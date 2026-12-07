@@ -245,6 +245,88 @@ public sealed class TrainerStandingSourceTests
         _trainerClient.Verify(client => client.GetCurrentAsync(), Times.Never);
     }
 
+    /// <summary>
+    /// The caller changed, reads again rather than answering the previous caller's standing.
+    /// </summary>
+    /// <remarks>
+    /// Signing out and in happen inside the running application, and this source lives as long as
+    /// it does. Before it listened, the trainer who signed in after a suspended one was shown that
+    /// one's banner — the administrator's reason included — and had their own controls disabled
+    /// for it. The read is one caller's document, so it is forgotten when the caller is.
+    /// </remarks>
+    [Fact]
+    public async Task TheCallerChanged_ReadsAgainRatherThanAnsweringThePreviousCallersStanding()
+    {
+        _trainerClient
+            .SetupSequence(client => client.GetCurrentAsync())
+            .ReturnsAsync(Profile("Suspended", Motive))
+            .ReturnsAsync(Profile("Active", reason: null));
+
+        var identity = new StubAuthenticationStateProvider(isTrainer: true);
+        using var source = new TrainerStandingSource(_trainerClient.Object, identity);
+
+        (await source.GetAsync()).IsSuspended.Should().BeTrue();
+
+        identity.ChangeTo(isTrainer: true);
+
+        var standing = await source.GetAsync();
+
+        standing.IsSuspended.Should().BeFalse("the sanction belonged to whoever was signed in before");
+        standing.Reason.Should().BeNull();
+        _trainerClient.Verify(client => client.GetCurrentAsync(), Times.Exactly(2));
+    }
+
+    /// <summary>
+    /// The caller signed out, says so and asks the API nothing.
+    /// </summary>
+    /// <remarks>
+    /// The announcement is what takes the banner down: it listens to <c>Changed</c> and asks
+    /// again, and the answer for a visitor is the active standing no call is spent on. Forgetting
+    /// without announcing would leave one trainer's sanction on the next visitor's screen until
+    /// some page happened to ask.
+    /// </remarks>
+    [Fact]
+    public async Task TheCallerSignedOut_SaysSoAndAsksTheApiNothing()
+    {
+        Answering("Suspended", Motive);
+
+        var identity = new StubAuthenticationStateProvider(isTrainer: true);
+        using var source = new TrainerStandingSource(_trainerClient.Object, identity);
+        var announced = 0;
+        source.Changed += () => announced++;
+
+        (await source.GetAsync()).IsSuspended.Should().BeTrue();
+
+        identity.ChangeTo(isTrainer: false);
+
+        announced.Should().Be(1);
+        (await source.GetAsync()).IsSuspended.Should().BeFalse();
+        (await source.FindOwnPortraitAsync()).Should().BeNull();
+        _trainerClient.Verify(client => client.GetCurrentAsync(), Times.Once);
+    }
+
+    /// <summary>
+    /// Disposed, stops listening to the identity it was given.
+    /// </summary>
+    /// <remarks>
+    /// The provider outlives nothing in the browser, where both last as long as the application.
+    /// During a prerender both are scoped to a request, and a source the container has released
+    /// must not stay reachable through the event it subscribed to.
+    /// </remarks>
+    [Fact]
+    public void Disposed_StopsListeningToTheIdentityItWasGiven()
+    {
+        var identity = new StubAuthenticationStateProvider(isTrainer: true);
+        var source = new TrainerStandingSource(_trainerClient.Object, identity);
+        var announced = 0;
+        source.Changed += () => announced++;
+
+        source.Dispose();
+        identity.ChangeTo(isTrainer: false);
+
+        announced.Should().Be(0);
+    }
+
     private TrainerStandingSource Source(bool isTrainer = true) =>
         new(_trainerClient.Object, new StubAuthenticationStateProvider(isTrainer));
 
@@ -257,9 +339,20 @@ public sealed class TrainerStandingSourceTests
     /// </remarks>
     private sealed class StubAuthenticationStateProvider(bool isTrainer) : AuthenticationStateProvider
     {
-        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
+        private bool _isTrainer = isTrainer;
+
+        public override Task<AuthenticationState> GetAuthenticationStateAsync() => State();
+
+        /// <summary>Signs somebody else in — or nobody — and announces it, as the BFF's provider does.</summary>
+        public void ChangeTo(bool isTrainer)
+        {
+            _isTrainer = isTrainer;
+            NotifyAuthenticationStateChanged(State());
+        }
+
+        private Task<AuthenticationState> State() =>
             Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
-                isTrainer ? [new Claim(SessionClaims.TrainerId, Guid.NewGuid().ToString())] : [],
+                _isTrainer ? [new Claim(SessionClaims.TrainerId, Guid.NewGuid().ToString())] : [],
                 authenticationType: "test"))));
     }
 

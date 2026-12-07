@@ -37,7 +37,7 @@ public static class CatalogPageHead
             return singleLine;
         }
 
-        var boundary = singleLine.LastIndexOf(' ', SummaryLength);
+        var boundary = singleLine.LastIndexOf(' ', SummaryLength, StringComparison.Ordinal);
 
         return $"{singleLine[..(boundary > 0 ? boundary : SummaryLength)]}…";
     }

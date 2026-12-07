@@ -109,7 +109,7 @@ public sealed partial class AdrCoverageRules
                 continue;
             }
 
-            if (!insideFence && line.StartsWith('#'))
+            if (!insideFence && line.StartsWith('#', StringComparison.Ordinal))
             {
                 anchors.Add(Anchor(line.TrimStart('#').Trim()));
             }

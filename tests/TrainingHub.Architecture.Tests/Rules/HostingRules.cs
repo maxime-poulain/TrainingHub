@@ -365,8 +365,8 @@ public sealed class HostingRules
     [
         .. SourceTree.ReadLines(Path.Combine(SourceTree.RepositoryRoot, ".dockerignore"))
             .Select(line => line.Trim())
-            .Where(line => line.Length > 0 && !line.StartsWith('#'))
-            .Select(line => line.StartsWith('!')
+            .Where(line => line.Length > 0 && !line.StartsWith('#', StringComparison.Ordinal))
+            .Select(line => line.StartsWith('!', StringComparison.Ordinal)
                 ? (Match: Translate(line[1..]), Negated: true)
                 : (Match: Translate(line), Negated: false))
     ];

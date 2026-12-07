@@ -166,9 +166,10 @@ public sealed class TelemetryRules
     /// <remarks>
     /// The compiled rules cannot see an unused package reference — the compiler prunes it — so
     /// this one reads the project files, the way the graph rules do. The kernel, the domains and
-    /// the applications reference nothing named OpenTelemetry or Serilog;
-    /// <c>Microsoft.Extensions.Logging.Abstractions</c> in the shared application layer stays the
-    /// one recorded exception, carried since the audit handlers exist, and is not matched here.
+    /// the applications reference nothing named OpenTelemetry or Serilog. The one package the
+    /// shared application layer used to carry beside them, for the <c>ILogger</c> its audit
+    /// handlers write through, is not a package anymore: the base framework ships the logging
+    /// abstractions from .NET 11 on, so that layer references none at all (ADR 0098).
     /// </remarks>
     [Fact]
     [ArchitectureRule("0096",

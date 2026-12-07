@@ -3,14 +3,14 @@
   "isRoot": true,
   "tools": {
     "nswag.consolecore": {
-      "version": "14.7.1",
+      "version": "14.8.0",
       "commands": [
         "nswag"
       ],
       "rollForward": true
     },
     "dotnet-sonarscanner": {
-      "version": "11.2.1",
+      "version": "12.1.0",
       "commands": [
         "dotnet-sonarscanner"
       ],

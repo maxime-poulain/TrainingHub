@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Bunit;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using TrainingHub.Blazor.Client.Infrastructure;
@@ -124,8 +123,7 @@ public sealed class ForgotPasswordTests : ComponentTest
         page.WaitForState(() => !send().HasAttribute("disabled"));
 
         // Act
-        var submitted = page.InvokeAsync(() =>
-            page.Find("form").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
+        var submitted = PressEnterAsync(page);
 
         // Assert
         page.WaitForState(() => send().TextContent.Contains("Sending", StringComparison.Ordinal));
@@ -151,7 +149,7 @@ public sealed class ForgotPasswordTests : ComponentTest
 
         // The gesture is Enter, dispatched where MudForm listens for it — its own form element.
         // The button's OnClick names the same handler, held by the architecture rule (ADR 0093).
-        await page.InvokeAsync(() => page.Find("form").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
+        await PressEnterAsync(page);
 
         return page;
     }

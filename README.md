@@ -4,7 +4,7 @@
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=maxime-poulain_BLRefactoring&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=maxime-poulain_BLRefactoring)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=maxime-poulain_BLRefactoring&metric=coverage)](https://sonarcloud.io/component_measures?id=maxime-poulain_BLRefactoring&metric=coverage)
 
-A .NET 10 reference implementation that runs **two application styles over one shared domain
+A .NET 11 reference implementation that runs **two application styles over one shared domain
 model**: a classic layered DDD stack and a CQRS stack. Both expose the same trainer/training
 business capabilities, persist through the same EF Core model against SQL Server, and react to
 the same domain events — so the two styles can be compared on identical ground rather than on
@@ -153,7 +153,8 @@ them — the layered one had none at all. See
 ### Solution layout
 
 Twenty-eight projects: seventeen under `src/`, eleven under `tests/`. Every one of them targets
-**net10.0** ([ADR 0076](docs/adr/0076-target-one-framework-across-the-solution.md)).
+**net11.0** ([ADR 0076](docs/adr/0076-target-one-framework-across-the-solution.md), moved there by
+[ADR 0098](docs/adr/0098-move-the-solution-to-dotnet-11.md)).
 
 | Project | Responsibility |
 |---|---|
@@ -881,7 +882,7 @@ this does *not* protect against are in
 
 **A form with no multi-line field is submitted by the keyboard as well as by the button.**
 `MudForm` renders a real `form` element whose implicit submission it suppresses, and offers
-`OnEnterPressed` in its place — a form-level keydown that names no target. The five screens whose
+`OnEnterPressed` in its place — a form-level key press that names no target. The five screens whose
 fields are all single lines wire it to the handler the button already clicks, so Enter does what
 clicking does and both gestures name one method; the four screens with a textarea deliberately do
 not, because a callback that cannot tell which field Enter was pressed in would turn a paragraph
@@ -1129,7 +1130,7 @@ is always whole.
 | `bunit` | Renders a Blazor component in-process, so the profile page's client-side decisions are tested rather than only clicked |
 | `xunit`, `AwesomeAssertions`, `Moq` | Testing — `AwesomeAssertions` is the Apache 2.0 community fork of FluentAssertions, whose 8.x line moved to a commercial license |
 | `NetArchTest.eNhancedEdition` | The engine of the dependency half of the architecture rules — the maintained fork of NetArchTest, which is how the records become the executable rules in `TrainingHub.Architecture.Tests` |
-| `Microsoft.EntityFrameworkCore.InMemory` | A `DbContext` without a server, for the unit-side tests that need EF's change tracker but not SQL Server — and, pinned to the EF 10 build, the provider the health dashboard's store runs on |
+| `Microsoft.EntityFrameworkCore.InMemory` | A `DbContext` without a server, for the unit-side tests that need EF's change tracker but not SQL Server — and, pinned to the EF 11 build, the provider the health dashboard's store runs on |
 | `AWSSDK.S3` | The object store photos live in — pointed at a SeaweedFS container locally, and at any S3-compatible provider by configuration |
 | `MailKit` | The SMTP client the emails leave through — pointed at a Mailpit container locally, and at any relay by configuration ([ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)) |
 | `Testcontainers`, `Testcontainers.MsSql` | A real SQL Server, a real object store and a real mail server per integration test run |
@@ -1144,7 +1145,7 @@ without a version attribute, every version is exact, and transitive pinning is e
 
 ### Prerequisites
 
-- **.NET SDK 10**
+- **.NET SDK 11**
 - **Docker** — for SQL Server, the object store, the mail server and the telemetry dashboard, for
   the three application images, and required by the integration tests
 - **A TLS certificate for the BFF container** — only when running the whole stack in containers

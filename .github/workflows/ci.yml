@@ -129,7 +129,7 @@ jobs:
         if: steps.delegation.outputs.build == 'true'
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       # Restore is run three times per job — inside the generator script, by the build, and for the
       # pinned NSwag CLI — and every one of them reaches the network without this.

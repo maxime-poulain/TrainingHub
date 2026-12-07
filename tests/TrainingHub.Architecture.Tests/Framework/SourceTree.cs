@@ -193,7 +193,7 @@ internal static class SourceTree
         {
             var line = raw.Trim();
 
-            if (line.StartsWith('[') && line.EndsWith(']'))
+            if (line.StartsWith('[', StringComparison.Ordinal) && line.EndsWith(']', StringComparison.Ordinal))
             {
                 section = line[1..^1];
                 continue;

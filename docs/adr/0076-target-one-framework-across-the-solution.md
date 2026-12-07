@@ -1,6 +1,6 @@
 # 0076 — Target one framework across the solution
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0098](0098-move-the-solution-to-dotnet-11.md): the one framework is `net11.0`, and a rule holds the images, the workflows and the client generator to it
 - **Amends:** [0037](0037-answer-for-the-hosts-health-at-two-endpoints.md),
   [0019](0019-enforce-the-ruleset-this-repository-already-declared.md)
 - **Date:** 2026-08-11

@@ -9,13 +9,13 @@
       integration suites, so it names types whose namespaces do contain the substring.
     -->
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <IsTestProject>true</IsTestProject>
     </PropertyGroup>
 
     <!--
       Half these rules read files rather than assemblies: the csproj graph, the records under
-      docs/adr, the namespace of every source file. A test runs from bin/Release/net10.0, so the
+      docs/adr, the namespace of every source file. A test runs from bin/Release/net11.0, so the
       repository root is stamped in at build time rather than walked for at run time. A root guessed
       wrong would make every file scan run over an empty set — which is the one failure mode a green
       suite cannot show you, and the reason SourceTree refuses to hand out a root that holds no

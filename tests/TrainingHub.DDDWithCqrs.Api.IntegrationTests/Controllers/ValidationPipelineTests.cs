@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Api.IntegrationTests.Fixtures;
 using Xunit;

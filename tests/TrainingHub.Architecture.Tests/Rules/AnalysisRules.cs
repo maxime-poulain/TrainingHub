@@ -141,7 +141,9 @@ public sealed partial class AnalysisRules
     {
         SourceTree.ReadLines(EditorConfig)
             .Select((line, index) => (Line: line.Trim(), Number: index + 1))
-            .Where(entry => !entry.Line.StartsWith('#') && !entry.Line.StartsWith(';'))
+            .Where(entry =>
+                !entry.Line.StartsWith('#', StringComparison.Ordinal)
+                && !entry.Line.StartsWith(';', StringComparison.Ordinal))
             .Select(entry => (entry.Number, Match: Setting.Match(entry.Line)))
             .Where(entry => entry.Match.Success)
             .Selected("setting in .editorconfig")
@@ -181,7 +183,8 @@ public sealed partial class AnalysisRules
     }
 
     private static bool IsComment(string line) =>
-        line.TrimStart().StartsWith('#') || line.TrimStart().StartsWith(';');
+        line.TrimStart().StartsWith('#', StringComparison.Ordinal)
+        || line.TrimStart().StartsWith(';', StringComparison.Ordinal);
 
     [GeneratedRegex(@"^dotnet_diagnostic\.(?<rule>[A-Za-z]+[0-9]+)\.severity\s*=")]
     private static partial Regex Severity { get; }

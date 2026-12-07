@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using TrainingHub.GeneratedClients;
 
 namespace TrainingHub.Blazor.Client.Infrastructure;

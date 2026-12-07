@@ -161,7 +161,19 @@
             return;
         }
 
-        var painted = await JS.InvokeAsync<string?>("document.documentElement.getAttribute", ThemeAttribute);
+        string? painted;
+
+        try
+        {
+            painted = await JS.InvokeAsync<string?>("document.documentElement.getAttribute", ThemeAttribute);
+        }
+        catch (JSException exception)
+        {
+            // A document that cannot be asked is read as the one the head's script falls back to
+            // when it cannot ask either: light.
+            Console.Error.WriteLine(exception);
+            painted = null;
+        }
 
         _isDarkMode = string.Equals(painted, "dark", StringComparison.Ordinal);
 
@@ -178,7 +190,18 @@
         // attribute is what this page is painted by, because app.css's dark block outranks the
         // :root variables MudBlazor rewrites at runtime. A toggle that only told C# would leave
         // that block winning, and a visitor who asked for light would stay in the dark.
-        await JS.InvokeVoidAsync("localStorage.setItem", ThemeKey, chosen);
-        await JS.InvokeVoidAsync("document.documentElement.setAttribute", ThemeAttribute, chosen);
+        //
+        // The attribute goes first, because the storage is the write a browser may refuse: one
+        // that blocks site data throws on it, exactly as it throws on the read the head's script
+        // guards. The page is repainted by then, and the choice lasts for this visit.
+        try
+        {
+            await JS.InvokeVoidAsync("document.documentElement.setAttribute", ThemeAttribute, chosen);
+            await JS.InvokeVoidAsync("localStorage.setItem", ThemeKey, chosen);
+        }
+        catch (JSException exception)
+        {
+            Console.Error.WriteLine(exception);
+        }
     }
 }

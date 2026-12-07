@@ -20,15 +20,37 @@ namespace TrainingHub.Blazor.Client.Infrastructure;
 /// user menu and three pages all ask this class, and a guard repeated five times is four chances
 /// to forget it (ADR 0078).
 /// </para>
+/// <para>
+/// What is shared is one caller's document, so it lasts exactly as long as that caller does.
+/// Signing in and out happen inside the running application — no page is reloaded — and this
+/// source lives as long as the application: without the subscription below, the trainer who signs
+/// in after somebody else signed out is answered the previous one's standing, reason included.
+/// </para>
 /// </remarks>
-public sealed class TrainerStandingSource(
-    ITrainerClient trainerClient,
-    AuthenticationStateProvider authenticationStateProvider)
-    : ITrainerStandingSource, ITrainerPortraitSource
+public sealed class TrainerStandingSource
+    : ITrainerStandingSource, ITrainerPortraitSource, IDisposable
 {
     private const string Suspended = "Suspended";
 
+    private readonly ITrainerClient _trainerClient;
+    private readonly AuthenticationStateProvider _authenticationStateProvider;
+
     private Task<TrainerHttpResponse?>? _trainer;
+
+    /// <summary>
+    /// Builds the source, and has it told whenever the caller changes.
+    /// </summary>
+    /// <param name="trainerClient">The API's own account of the caller's profile.</param>
+    /// <param name="authenticationStateProvider">Who the caller is, and when that changes.</param>
+    public TrainerStandingSource(
+        ITrainerClient trainerClient,
+        AuthenticationStateProvider authenticationStateProvider)
+    {
+        _trainerClient = trainerClient;
+        _authenticationStateProvider = authenticationStateProvider;
+
+        _authenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+    }
 
     /// <inheritdoc />
     public event Action? Changed;
@@ -89,7 +111,7 @@ public sealed class TrainerStandingSource(
 
         try
         {
-            return (await trainerClient.GetCurrentAsync()).Result;
+            return (await _trainerClient.GetCurrentAsync()).Result;
         }
         catch (Exception exception)
         {
@@ -108,8 +130,27 @@ public sealed class TrainerStandingSource(
 
     private async Task<bool> IsTrainerAsync()
     {
-        var state = await authenticationStateProvider.GetAuthenticationStateAsync();
+        var state = await _authenticationStateProvider.GetAuthenticationStateAsync();
 
         return state.User.HasClaim(claim => claim.Type == SessionClaims.TrainerId);
     }
+
+    /// <summary>
+    /// Forgets the document read for the previous caller, and says so.
+    /// </summary>
+    /// <remarks>
+    /// Nothing is read here: the next question asks the new identity first, exactly as the first
+    /// one did, so a visitor who has just signed out costs no call at all. The banners listen to
+    /// <see cref="Changed"/> and ask again, which is what takes one trainer's sanction off the
+    /// next one's screen.
+    /// </remarks>
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> state)
+    {
+        _trainer = null;
+        Changed?.Invoke();
+    }
+
+    /// <inheritdoc />
+    public void Dispose() =>
+        _authenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
 }

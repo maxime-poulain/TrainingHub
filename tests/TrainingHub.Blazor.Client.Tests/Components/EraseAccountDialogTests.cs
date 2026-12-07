@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Bunit;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Components;
@@ -98,8 +97,7 @@ public sealed class EraseAccountDialogTests : ComponentTest
         dialog.WaitForAssertion(() => Erasing(dialog).HasAttribute("disabled").Should().BeFalse());
 
         // Act
-        await dialog.InvokeAsync(() =>
-            dialog.Find("form").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
+        await PressEnterAsync(dialog);
 
         // Assert
         var result = await ClosedAsync(dialog, reference);

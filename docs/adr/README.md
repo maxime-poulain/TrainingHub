@@ -103,7 +103,7 @@ simpler from the outside.
 | [0064](0064-write-this-repository-in-american-english.md) | Write this repository in American English | Accepted — amended by [0066](0066-close-the-spelling-rules-selection-against-its-exemptions.md): the selection is closed against its exemptions, so a file governed by neither fails the build |
 | [0065](0065-ship-every-host-as-an-image-and-build-them-in-the-pipeline.md) | Ship every host as an image, and build them in the pipeline | Accepted — amended by [0067](0067-cache-the-image-layers-without-taking-a-dependency.md): the layer cache it turned down is taken, the objection having been the dependency rather than the caching; amended by [0068](0068-remove-the-image-layer-cache.md): the cache is removed on measurement, and building without one stands again; amended by [0075](0075-give-the-bare-compose-up-to-the-developer.md): the bare compose up starts the dependencies alone, and the stack whole moves behind the full profile; amended by [0079](0079-build-the-development-catalog-with-the-domain.md): an image compiles under this repository's ruleset rather than the analyzers' defaults, the root's build configuration being derived rather than listed |
 | [0075](0075-give-the-bare-compose-up-to-the-developer.md) | Give the bare compose up to the developer | Accepted |
-| [0076](0076-target-one-framework-across-the-solution.md) | Target one framework across the solution | Accepted |
+| [0076](0076-target-one-framework-across-the-solution.md) | Target one framework across the solution | Accepted — amended by [0098](0098-move-the-solution-to-dotnet-11.md): the one framework is `net11.0`, and a rule holds the images, the workflows and the client generator to it |
 | [0077](0077-resolve-the-theme-before-the-first-paint.md) | Resolve the theme before the first paint | Accepted |
 | [0078](0078-land-the-administrator-in-the-administration.md) | Land the administrator in the administration | Accepted |
 | [0079](0079-build-the-development-catalog-with-the-domain.md) | Build the development catalog with the domain | Accepted |
@@ -120,8 +120,9 @@ simpler from the outside.
 | [0090](0090-prove-the-address-before-the-catalog-grows.md) | Prove the address before the catalog grows | Accepted — amended by [0091](0091-write-to-everyone-in-the-language-they-read.md): the deferral it recorded is lifted, `IVerificationEmailComposer` is folded into `INotificationComposer`, and the verification fact no longer carries a culture |
 | [0091](0091-write-to-everyone-in-the-language-they-read.md) | Write to everyone in the language they read | Accepted |
 | [0092](0092-hold-a-documents-claims-of-absence-to-the-code.md) | Hold a document's claims of absence to the code | Accepted |
-| [0093](0093-let-the-keyboard-finish-what-the-form-starts.md) | Let the keyboard finish what the form starts | Accepted |
+| [0093](0093-let-the-keyboard-finish-what-the-form-starts.md) | Let the keyboard finish what the form starts | Accepted — the `MudForm` handler it quotes is dated by [0098](0098-move-the-solution-to-dotnet-11.md): from MudBlazor 9.14 the callback is answered when the key is released; the decision and both rules stand |
 | [0094](0094-read-the-catalog-from-a-snapshot.md) | Read the catalog from a snapshot | Accepted |
 | [0095](0095-observe-every-host-with-opentelemetry-through-one-seam.md) | Observe every host with OpenTelemetry, through one seam | Accepted |
 | [0096](0096-name-the-operation-once-and-bound-every-tag.md) | Name the operation once, and bound every tag | Accepted |
 | [0097](0097-link-the-delivery-to-the-trace-that-committed-the-fact.md) | Link the delivery to the trace that committed the fact | Accepted |
+| [0098](0098-move-the-solution-to-dotnet-11.md) | Move the solution to .NET 11 | Accepted |
