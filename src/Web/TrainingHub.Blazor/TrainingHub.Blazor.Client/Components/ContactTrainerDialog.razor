@@ -236,9 +236,20 @@
         // token is minted when the check completes — invisibly, for most visitors — and an empty
         // answer means the check is not done, or never came up (ADR 0083). With the challenge off
         // there is no widget and no token to ask for, and the draft honestly carries none.
-        var token = _widgetId is null
-            ? null
-            : await JS.InvokeAsync<string?>("turnstile.getResponse", _widgetId);
+        string? token = null;
+
+        if (_widgetId is not null)
+        {
+            try
+            {
+                token = await JS.InvokeAsync<string?>("turnstile.getResponse", _widgetId);
+            }
+            catch (JSException)
+            {
+                // A widget that throws has no token to give: the same refusal as the check not
+                // done, worded for the visitor just below.
+            }
+        }
 
         if (!_challengeDisabled && string.IsNullOrEmpty(token))
         {

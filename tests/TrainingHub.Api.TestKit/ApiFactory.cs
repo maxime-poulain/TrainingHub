@@ -81,7 +81,7 @@ public abstract class ApiFactory<TEntryPoint>
         //
         // Declaring an identity also moves this closer to production rather than further from it:
         // requests are signed and the signature is verified, as a hosted bucket would.
-        .WithResourceMapping(Encoding.UTF8.GetBytes(S3Config), S3ConfigPath)
+        .WithResourceMapping(Encoding.UTF8.GetBytes(S3Config), FilePath.Of(S3ConfigPath))
         .WithPortBinding(SeaweedS3Port, assignRandomHostPort: true)
         .WithPortBinding(SeaweedMasterPort, assignRandomHostPort: true)
         // Two probes, because "the store is up" and "the store can accept a write" are different

@@ -1,4 +1,5 @@
 @page "/login"
+@using System.Diagnostics.CodeAnalysis
 @using TrainingHub.Blazor.Client.Infrastructure
 @inject IBffSessionClient SessionClient
 @inject IAuthenticationStateNotifier AuthenticationNotifier
@@ -117,6 +118,11 @@
     /// behind an authority they use occasionally.
     /// </para>
     /// </remarks>
+    [SuppressMessage("Usage", "BL0013:Subscribe to AuthenticationStateChanged when reading AuthenticationStateProvider",
+        Justification = "Nothing read here outlives the click that asked for it. The identity is " +
+                        "read once, on the line after the sign-in that changed it, to choose one " +
+                        "address to navigate to — and the page is left by the time anything could " +
+                        "change again. The rule guards an answer that is kept; this one is spent.")]
     private async Task<string> LandingAsync()
     {
         var user = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User;

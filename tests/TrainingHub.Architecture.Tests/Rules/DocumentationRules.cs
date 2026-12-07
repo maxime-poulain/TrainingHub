@@ -456,7 +456,7 @@ public sealed partial class DocumentationRules
                 continue;
             }
 
-            if (inside && !line.StartsWith('|'))
+            if (inside && !line.StartsWith('|', StringComparison.Ordinal))
             {
                 break;
             }

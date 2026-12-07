@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using AwesomeAssertions;
 using TrainingHub.Shared.Api.Contracts.Trainings;
 using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;

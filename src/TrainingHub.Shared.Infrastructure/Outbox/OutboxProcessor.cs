@@ -46,7 +46,7 @@ public sealed class OutboxProcessor(
         // another worker holds are skipped (READPAST), not waited on. Raw SQL because the claim is
         // the one query EF cannot say: UPDATE TOP … OUTPUT with locking hints.
         var claimed = await trainingContext.Set<OutboxMessage>()
-            .FromSqlInterpolated($@"
+            .FromSql($@"
 WITH claimable AS (
     SELECT TOP ({configured.BatchSize}) *
     FROM OutboxMessage WITH (UPDLOCK, READPAST, ROWLOCK)

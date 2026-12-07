@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using AwesomeAssertions;
 
 namespace TrainingHub.Api.TestKit;

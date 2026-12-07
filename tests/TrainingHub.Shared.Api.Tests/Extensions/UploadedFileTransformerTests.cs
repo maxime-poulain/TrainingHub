@@ -115,7 +115,7 @@ public sealed class UploadedFileTransformerTests
                     {
                         RequestBody = new OpenApiRequestBody
                         {
-                            Content = new Dictionary<string, OpenApiMediaType>
+                            Content = new Dictionary<string, IOpenApiMediaType>
                             {
                                 ["multipart/form-data"] = new OpenApiMediaType
                                 {

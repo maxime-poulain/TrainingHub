@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-
 namespace TrainingHub.Blazor.Client.Infrastructure;
 
 /// <summary>

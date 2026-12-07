@@ -64,7 +64,7 @@ public sealed partial class OptionsRules
 
         foreach (Match match in BindingSite.Matches(text))
         {
-            var end = text.IndexOf(';', match.Index);
+            var end = text.IndexOf(';', match.Index, StringComparison.Ordinal);
             var statement = end < 0 ? text[match.Index..] : text[match.Index..end];
 
             yield return (

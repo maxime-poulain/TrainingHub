@@ -11,11 +11,11 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// <remarks>
 /// <c>MudForm</c> is a real <c>form</c> element whose implicit submission the component suppresses
 /// with a hidden disabled submit button, and whose <c>OnEnterPressed</c> is raised by a form-level
-/// <c>keydown</c> that checks nothing but the key. That shape decides everything here: the gesture
-/// is answered by the component's own callback, never by markup around it — a second <c>form</c>
-/// element or a submitting button would fight the form the component already renders — and the
-/// callback may only exist where no multi-line field does, because a <c>keydown</c> without a
-/// target cannot tell a paragraph break from a submission.
+/// key press that checks nothing but the key — noted as it goes down, answered as it is released.
+/// That shape decides everything here: the gesture is answered by the component's own callback,
+/// never by markup around it — a second <c>form</c> element or a submitting button would fight the
+/// form the component already renders — and the callback may only exist where no multi-line field
+/// does, because a key press without a target cannot tell a paragraph break from a submission.
 /// </remarks>
 public sealed partial class FormRules
 {
@@ -107,7 +107,7 @@ public sealed partial class FormRules
             {
                 yield return
                     $"{screen} has a multi-line field and a MudForm declaring OnEnterPressed. The " +
-                    "callback is raised by a form-level keydown that cannot tell which field Enter " +
+                    "callback is raised by a form-level key press that cannot tell which field Enter " +
                     "was pressed in, so it would submit from a textarea — and a paragraph break " +
                     "must never save a form (ADR 0093)";
             }
@@ -206,14 +206,14 @@ public sealed partial class FormRules
     {
         foreach (var options in DialogOptions().Matches(text).Cast<Match>())
         {
-            var opening = text.IndexOf('{', options.Index);
+            var opening = text.IndexOf('{', options.Index, StringComparison.Ordinal);
 
             if (opening < 0)
             {
                 continue;
             }
 
-            var closing = text.IndexOf('}', opening);
+            var closing = text.IndexOf('}', opening, StringComparison.Ordinal);
 
             yield return closing < 0 ? text[opening..] : text[opening..(closing + 1)];
         }

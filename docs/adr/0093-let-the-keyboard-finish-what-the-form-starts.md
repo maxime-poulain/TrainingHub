@@ -1,6 +1,6 @@
 # 0093 — Let the keyboard finish what the form starts
 
-- **Status:** Accepted
+- **Status:** Accepted — the `MudForm` handler it quotes is dated by [0098](0098-move-the-solution-to-dotnet-11.md): from MudBlazor 9.14 the callback is answered when the key is released; the decision and both rules stand
 - **Date:** 2026-08-19
 
 ## Context

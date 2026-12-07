@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
@@ -253,8 +252,7 @@ public sealed class LoginTests : ComponentTest
         page.WaitForState(() => !signIn().HasAttribute("disabled"));
 
         // Act
-        var submitted = page.InvokeAsync(() =>
-            page.Find("form").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
+        var submitted = PressEnterAsync(page);
 
         // Assert
         page.WaitForState(() => signIn().TextContent.Contains("Signing in", StringComparison.Ordinal));
@@ -297,7 +295,7 @@ public sealed class LoginTests : ComponentTest
         // The gesture is Enter, dispatched where MudForm listens for it — its own form element.
         // The button's OnClick names the same handler, and the architecture rule holds that,
         // so one gesture exercises the one path both share (ADR 0093).
-        await page.InvokeAsync(() => page.Find("form").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
+        await PressEnterAsync(page);
 
         return navigation;
     }

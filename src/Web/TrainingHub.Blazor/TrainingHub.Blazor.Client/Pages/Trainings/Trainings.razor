@@ -214,7 +214,6 @@
     {
         _standing = await StandingSource.GetAsync();
         await LoadTrainings();
-        StateHasChanged();
     }
 
     private async Task OnPageSelectedAsync(int page)

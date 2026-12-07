@@ -15,7 +15,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// reference no type happens to use, so a layering mistake can be invisible in the build output
 /// while sitting in plain sight in the csproj.
 /// </remarks>
-public sealed class ProjectGraphRules
+public sealed partial class ProjectGraphRules
 {
     /// <summary>
     /// The diagram, describes exactly the edges the projects declare.
@@ -207,11 +207,18 @@ public sealed class ProjectGraphRules
     /// two frameworks would still satisfy "they all agree with whichever is commonest", which is
     /// the failure this replaces.
     /// </para>
+    /// <para>
+    /// The literal is also where a later record moves the framework: ADR 0098 took it from
+    /// <c>net10.0</c> to <c>net11.0</c> by changing the one constant below, and the rule that
+    /// follows this one is what says where else the same version has to be written.
+    /// </para>
     /// </remarks>
     [Fact]
     [ArchitectureRule("0076",
         "one target framework for the whole solution: a second one is an island, and it is paid " +
         "for in overrides, in a runtime nobody was told to install, and in what a rule cannot see")]
+    [ArchitectureRule("0098",
+        "every project of this solution targets net11.0: the one framework stands, and it moves")]
     public void EveryProject_TargetsTheSameFramework() =>
         ProjectGraph.Projects
             .Where(project => project.TargetFramework is not null)
@@ -225,7 +232,90 @@ public sealed class ProjectGraphRules
             .ShouldHold();
 
     /// <summary>The one framework this solution targets.</summary>
-    private const string Framework = "net10.0";
+    private const string Framework = "net11.0";
+
+    /// <summary>
+    /// Every place that names the framework, names the one the projects target.
+    /// </summary>
+    /// <remarks>
+    /// A project file is not the only place the version is written. Each Dockerfile names it twice
+    /// — the SDK image that builds and the runtime image that runs — each workflow names the SDK
+    /// it installs, and the client generator is told which runtime to load. None of them is read
+    /// by MSBuild, so the rule above cannot see them, and each one left behind fails somewhere
+    /// else: a workflow installing the previous SDK stops at the first restore, an image built
+    /// from it stops inside <c>docker build</c>, and a runtime image one release behind builds
+    /// green and refuses to start. See ADR 0098.
+    /// <para>
+    /// Derived from the constant above rather than written beside it, so moving the framework is
+    /// one line here and this rule lists every other line it owes. Each of the three populations
+    /// is asserted non-empty on its own: a Dockerfile that stopped naming its base image the way
+    /// this reads it would otherwise drop out of the rule in silence, behind the other two.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0098",
+        "the version is written in the images, the workflows and the client generator as well, " +
+        "and all of them move with the projects")]
+    public void EveryPlaceThatNamesTheFramework_NamesTheOneTheProjectsTarget()
+    {
+        var version = Framework["net".Length..];
+
+        FrameworkMention[] mentions =
+        [
+            .. Mentions(Dockerfiles(), BaseImage, expected: version)
+                .Selected("base image a Dockerfile builds from"),
+            .. Mentions(Workflows(), InstalledSdk, expected: $"{version}.x")
+                .Selected("SDK a workflow installs"),
+            .. Mentions([GeneratorSettings], GeneratorRuntime,
+                    expected: $"Net{version.Replace(".", string.Empty, StringComparison.Ordinal)}")
+                .Selected("runtime the client generator is told to load"),
+        ];
+
+        mentions
+            .Where(mention => !mention.Found.Equals(mention.Expected, StringComparison.Ordinal))
+            .Select(mention =>
+                $"{mention.File} names '{mention.Found}' where the projects target {Framework}, " +
+                $"which is written '{mention.Expected}' there. The version is one decision written " +
+                "in several places, and the place left behind fails far from this line — at a " +
+                "restore, inside an image build, or when a container starts (ADR 0098)")
+            .ShouldHold();
+    }
+
+    /// <summary>A version written outside a project file: where, what, and what it should say.</summary>
+    private sealed record FrameworkMention(string File, string Found, string Expected);
+
+    /// <summary>The settings the client generator runs from.</summary>
+    private static string GeneratorSettings { get; } =
+        Path.Combine(SourceTree.RepositoryRoot, "generator.nswag");
+
+    /// <summary>A stage built from one of the framework's own images, and the tag it asks for.</summary>
+    [GeneratedRegex(@"^FROM\s+mcr\.microsoft\.com/dotnet/(?:sdk|aspnet|runtime):(?<version>\S+)")]
+    private static partial Regex BaseImage { get; }
+
+    /// <summary>The SDK a workflow asks <c>actions/setup-dotnet</c> for.</summary>
+    [GeneratedRegex(@"^\s*dotnet-version:\s*'(?<version>[^']+)'")]
+    private static partial Regex InstalledSdk { get; }
+
+    /// <summary>The runtime NSwag is told to load the generator on.</summary>
+    [GeneratedRegex(@"^\s*""runtime"":\s*""(?<version>[^""]+)""")]
+    private static partial Regex GeneratorRuntime { get; }
+
+    private static IEnumerable<string> Dockerfiles() =>
+        SourceTree.AllFiles.Where(file =>
+            Path.GetFileName(file).Equals("Dockerfile", StringComparison.Ordinal));
+
+    private static IEnumerable<string> Workflows() =>
+        Directory.EnumerateFiles(
+            Path.Combine(SourceTree.RepositoryRoot, ".github", "workflows"), "*.yml");
+
+    /// <summary>Every line of the given files that names a version the given way.</summary>
+    private static IEnumerable<FrameworkMention> Mentions(
+        IEnumerable<string> files, Regex naming, string expected) =>
+        files.SelectMany(file => SourceTree.ReadLines(file)
+            .Select(line => naming.Match(line))
+            .Where(match => match.Success)
+            .Select(match => new FrameworkMention(
+                SourceTree.Relative(file), match.Groups["version"].Value, expected)));
 
     /// <summary>
     /// Every test project, declares whether it is one.

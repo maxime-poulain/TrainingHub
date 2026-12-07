@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
     </PropertyGroup>
 
     <!--
@@ -36,13 +36,6 @@
       -->
       <PackageReference Include="SkiaSharp" />
       <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
-      <!--
-        AddInfrastructure asks IHostEnvironment whether it is running in Development before
-        enabling EF Core's sensitive-data logging. That abstraction used to arrive through the
-        ASP.NET Core framework reference; now that persistence no longer carries the whole web
-        framework, the one piece it genuinely needs is requested on its own.
-      -->
-      <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
       <!--
         IStringLocalizer, for VerificationEmailComposer. The hosts register the localization
         services; this project only needs the abstraction the composer injects, and the resource

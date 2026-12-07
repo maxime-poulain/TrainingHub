@@ -18,10 +18,20 @@ var host = builder.Build();
 // or not the route prerenders — and the two runtimes agreeing on one source is what makes the
 // first interactive frame speak the same language as the first painted one (ADR 0088). The
 // framework loaded the globalization data and every language's satellite assembly at boot, so
-// setting the culture is all that remains. Anything unexpected in the attribute falls back to the
-// default rather than throwing before the application exists.
-var language = await host.Services.GetRequiredService<IJSRuntime>()
-    .InvokeAsync<string?>("document.documentElement.getAttribute", "lang");
+// setting the culture is all that remains. Anything unexpected — an attribute that cannot be read,
+// or one naming no supported language — falls back to the default rather than throwing before the
+// application exists.
+string? language;
+
+try
+{
+    language = await host.Services.GetRequiredService<IJSRuntime>()
+        .InvokeAsync<string?>("document.documentElement.getAttribute", "lang");
+}
+catch (JSException)
+{
+    language = null;
+}
 
 var culture = new CultureInfo(
     language is not null && SupportedLanguages.All.Contains(language, StringComparer.OrdinalIgnoreCase)

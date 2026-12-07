@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-
 namespace TrainingHub.Api.TestKit;
 
 /// <summary>

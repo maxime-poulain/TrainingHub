@@ -4,6 +4,7 @@ using AwesomeAssertions;
 using TrainingHub.Blazor.Client.Authorization;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Moq;
 using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Layout;
@@ -298,6 +299,66 @@ public sealed class MainLayoutTests : ComponentTest
             .Should().Contain(invocation =>
                 invocation.Identifier == "localStorage.setItem"
                 && Equals(invocation.Arguments[1], "light")));
+    }
+
+    /// <summary>
+    /// The theme toggle, the browser refused the storage, still repaints the document.
+    /// </summary>
+    /// <remarks>
+    /// A browser that blocks site data throws on <c>localStorage</c>, on the write as on the read
+    /// the head's script already guards. Unguarded, the refusal reached the framework as an
+    /// unhandled error and, worse, the attribute was never written — so the one visitor who cannot
+    /// keep a preference could not have one for the page in front of them either. The paint goes
+    /// first and the storage is allowed to fail: the choice lasts for this visit (ADR 0077).
+    /// </remarks>
+    [Fact]
+    public void TheThemeToggle_TheBrowserRefusedTheStorage_StillRepaintsTheDocument()
+    {
+        // Arrange
+        this.AddAuthorization().SetNotAuthorized();
+        JSInterop.SetupVoid("localStorage.setItem", _ => true)
+            .SetException(new JSException("SecurityError: The operation is insecure."));
+
+        var layout = Render<MainLayout>();
+
+        // Act
+        layout.Find("button[aria-label='Toggle theme']").Click();
+
+        // Assert
+        layout.WaitForAssertion(() => JSInterop.Invocations
+            .Should().Contain(invocation =>
+                invocation.Identifier == "document.documentElement.setAttribute"
+                && Equals(invocation.Arguments[0], "data-theme")
+                && Equals(invocation.Arguments[1], "dark"),
+                "the page in front of the visitor is theirs to repaint whether or not it is remembered"));
+    }
+
+    /// <summary>
+    /// The document that cannot be asked, starts the layout from light.
+    /// </summary>
+    /// <remarks>
+    /// The fallback the head's script takes when it cannot read either, so the toggle and the
+    /// paint cannot disagree about where they started. Proved through the toggle, like the fact
+    /// above it: from light, the next choice stored is dark.
+    /// </remarks>
+    [Fact]
+    public void TheDocumentThatCannotBeAsked_StartsTheLayoutFromLight()
+    {
+        // Arrange
+        this.AddAuthorization().SetNotAuthorized();
+        JSInterop.Setup<string?>("document.documentElement.getAttribute", "data-theme")
+            .SetException(new JSException("document is not available"));
+
+        var layout = Render<MainLayout>();
+
+        // Act
+        layout.Find("button[aria-label='Toggle theme']").Click();
+
+        // Assert
+        layout.WaitForAssertion(() => JSInterop.Invocations
+            .Should().Contain(invocation =>
+                invocation.Identifier == "localStorage.setItem"
+                && Equals(invocation.Arguments[1], "dark")));
     }
 
     private static AngleSharp.Dom.IElement Activator(IRenderedComponent<MainLayout> layout) =>

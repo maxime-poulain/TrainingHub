@@ -3,6 +3,7 @@ using System.Text;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Components;
 using TrainingHub.Blazor.Client.Tests.Infrastructure;
@@ -215,6 +216,41 @@ public sealed class ContactTrainerDialogTests : ComponentTest
     {
         // Arrange
         _getResponse.SetResult(string.Empty);
+
+        var (dialog, reference) = await OpenAsync();
+
+        WriteVisibleFields(dialog,
+            firstname: "Grace",
+            lastname: "Hopper",
+            email: "grace@example.org",
+            message: "I would like to book this training.");
+
+        dialog.WaitForAssertion(() => Sending(dialog).HasAttribute("disabled").Should().BeFalse());
+
+        // Act
+        Sending(dialog).Click();
+
+        // Assert
+        dialog.WaitForAssertion(() =>
+            dialog.Markup.Should().Contain("Complete the check above to send your message."));
+        reference.Result.IsCompleted.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Confirming, the widget threw, refuses like a check not done.
+    /// </summary>
+    /// <remarks>
+    /// The widget is somebody else's script, and asking it for its token can fail outright — an
+    /// expired or removed widget throws rather than answering empty. Unguarded, that reached the
+    /// framework as an unhandled error in the middle of sending. A widget that throws has no token
+    /// to give, which is the case the dialog already words for the visitor, with everything they
+    /// typed kept (ADR 0083).
+    /// </remarks>
+    [Fact]
+    public async Task Confirming_TheWidgetThrew_RefusesLikeACheckNotDone()
+    {
+        // Arrange
+        _getResponse.SetException(new JSException("Turnstile: widget widget-1 was not found."));
 
         var (dialog, reference) = await OpenAsync();
 

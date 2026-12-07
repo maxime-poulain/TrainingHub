@@ -1,6 +1,8 @@
 using Bunit;
 using Moq;
 using TrainingHub.Blazor.Client.Infrastructure;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using MudBlazor;
 using MudBlazor.Services;
@@ -95,6 +97,24 @@ public abstract class ComponentTest : BunitContext, IAsyncLifetime
     /// </remarks>
     protected IEnumerable<Snackbar> Shown() =>
         Services.GetRequiredService<ISnackbar>().ShownSnackbars;
+
+    /// <summary>
+    /// Presses Enter where MudForm listens for it: on its own form element.
+    /// </summary>
+    /// <remarks>
+    /// One gesture written once, because it is two events and the second is easy to leave out.
+    /// MudForm notes the key going down and answers <c>OnEnterPressed</c> on its release, so a
+    /// key held down submits once rather than once per repeat — and a keydown dispatched alone
+    /// submits nothing, silently: every fact about what a submission does would then be asserted
+    /// against a form that was never sent (ADR 0093).
+    /// </remarks>
+    protected static Task PressEnterAsync<TComponent>(IRenderedComponent<TComponent> rendered)
+        where TComponent : IComponent =>
+        rendered.InvokeAsync(async () =>
+        {
+            await rendered.Find("form").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+            await rendered.Find("form").KeyUpAsync(new KeyboardEventArgs { Key = "Enter" });
+        });
 
     Task IAsyncLifetime.InitializeAsync() => Task.CompletedTask;
 

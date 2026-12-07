@@ -3,7 +3,6 @@ using AwesomeAssertions;
 using Bunit;
 using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using TrainingHub.Blazor.Client.Infrastructure;
@@ -207,8 +206,7 @@ public sealed class RegisterTests : ComponentTest
         page.WaitForState(() => !register().HasAttribute("disabled"));
 
         // Act
-        var submitted = page.InvokeAsync(() =>
-            page.Find("form").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
+        var submitted = PressEnterAsync(page);
 
         // Assert
         page.WaitForState(() => register().TextContent.Contains("Creating account", StringComparison.Ordinal));
@@ -242,6 +240,6 @@ public sealed class RegisterTests : ComponentTest
 
         // The gesture is Enter, dispatched where MudForm listens for it — its own form element.
         // The button's OnClick names the same handler, held by the architecture rule (ADR 0093).
-        await page.InvokeAsync(() => page.Find("form").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" }));
+        await PressEnterAsync(page);
     }
 }

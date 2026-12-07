@@ -404,7 +404,7 @@ public sealed partial class StrategicDesignRules
                 continue;
             }
 
-            if (!inside || !line.StartsWith('|'))
+            if (!inside || !line.StartsWith('|', StringComparison.Ordinal))
             {
                 continue;
             }

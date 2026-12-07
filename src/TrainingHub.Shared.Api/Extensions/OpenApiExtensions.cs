@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
-// Microsoft.OpenApi v2, which .NET 10 carries, flattened the old Microsoft.OpenApi.Models
-// namespace into this one.
+// Microsoft.OpenApi flattened the old Microsoft.OpenApi.Models namespace into this one in v2;
+// v3, which .NET 11 carries, kept it there.
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 

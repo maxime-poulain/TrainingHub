@@ -1,6 +1,5 @@
 using System.Net.Http.Headers;
 using AwesomeAssertions;
-using System.Net.Http.Json;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts.Auth;
 using Microsoft.AspNetCore.Identity;

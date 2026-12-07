@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
 WORKDIR /app
 # TLS only, and the two API images are the ones that differ rather than this one. Those speak HTTP
 # because nothing but this host calls them, inside the compose network; this host is the one a
@@ -6,7 +6,7 @@ WORKDIR /app
 # address that UseHttpsRedirection bounces and nothing else reaches.
 EXPOSE 8443
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 # Copy solution and project files for layer-cached restore.

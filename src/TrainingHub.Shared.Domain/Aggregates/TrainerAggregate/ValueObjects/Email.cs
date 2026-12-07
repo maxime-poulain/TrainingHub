@@ -42,7 +42,7 @@ public sealed class Email : ValueObject
     /// No guard for a missing separator: an <see cref="Email"/> only exists through
     /// <see cref="Create"/>, which rejects anything that is not a valid address.
     /// </remarks>
-    private int SeparatorIndex => FullAddress.LastIndexOf('@');
+    private int SeparatorIndex => FullAddress.LastIndexOf('@', StringComparison.Ordinal);
 
     private Email() { } // Private constructor for ORM or serialization.
 
