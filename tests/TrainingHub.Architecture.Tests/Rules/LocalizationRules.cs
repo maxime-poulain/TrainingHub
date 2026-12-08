@@ -47,6 +47,18 @@ public sealed partial class LocalizationRules
     /// <summary>The product's name, which is a name in every language and therefore not a word.</summary>
     private const string Brand = "TrainingHub";
 
+    /// <summary>The WebAssembly application's own project, as the repository writes the path.</summary>
+    private const string ClientRoot = "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/";
+
+    /// <summary>The assignments that would make the client choose a culture itself.</summary>
+    private static readonly string[] CultureAssignments =
+    [
+        "DefaultThreadCurrentCulture =",
+        "DefaultThreadCurrentUICulture =",
+        "CurrentCulture =",
+        "CurrentUICulture =",
+    ];
+
     /// <summary>The composition roots the culture decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
@@ -287,6 +299,44 @@ public sealed partial class LocalizationRules
                         "Shared.Api precisely so neither host can answer a language the other " +
                         "refuses — add the call, or record the new decision");
             })
+            .ShouldHold();
+
+    /// <summary>
+    /// The WebAssembly boot, resolves no culture of its own.
+    /// </summary>
+    /// <remarks>
+    /// ADR 0088 forbids resolving a culture a second time anywhere, and on .NET 10 the client still
+    /// had to set one: it read <c>&lt;html lang&gt;</c> back through interop and assigned it.
+    /// .NET 11 persists the server's culture into the page's state and applies it inside
+    /// <c>RunAsync</c>, so ADR 0100 removed that code — and this rule keeps a well-meaning
+    /// "fallback" from bringing back a second channel that could disagree with the first. Read
+    /// over every source file of the client, comments excluded, because a culture set in a page is
+    /// as much a second resolution as one set in <c>Program.cs</c>.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0100",
+        "the WebAssembly boot resolves no culture of its own: it applies the one the server " +
+        "persisted into the page, and nothing in the client sets a culture or reads <html lang> back")]
+    public void TheWebAssemblyBoot_ResolvesNoCultureOfItsOwn() =>
+        SourceTree.SourceFiles
+            .Select(SourceTree.Relative)
+            .Where(path => path.StartsWith(ClientRoot, StringComparison.Ordinal))
+            .Where(path => path.EndsWith(".cs", StringComparison.Ordinal)
+                           || path.EndsWith(".razor", StringComparison.Ordinal))
+            .Selected("client source file")
+            .SelectMany(path => SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, path))
+                .Split('\n')
+                .Select(line => line.Trim())
+                .Where(line => !line.StartsWith("//", StringComparison.Ordinal)
+                               && !line.StartsWith("///", StringComparison.Ordinal))
+                .Where(line => Array.Exists(CultureAssignments, assignment =>
+                                   line.Contains(assignment, StringComparison.Ordinal))
+                               || line.Contains("\"lang\"", StringComparison.Ordinal))
+                .Select(line =>
+                    $"{path} resolves a culture of its own: `{line}`. The server resolved the " +
+                    "visitor's language before it rendered the page, and the framework applies it " +
+                    "when the WebAssembly host starts (ADR 0100); a second resolution is a second " +
+                    "answer that can disagree with the first"))
             .ShouldHold();
 
     /// <summary>

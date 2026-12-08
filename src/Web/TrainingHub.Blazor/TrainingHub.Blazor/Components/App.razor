@@ -4,9 +4,10 @@
 <!DOCTYPE html>
 @* The language is the request's, resolved by the localization middleware before any component
    renders — the cookie choice first, the browser's Accept-Language otherwise, English when
-   neither says anything. Stamped here because this component renders on every route, so the
-   attribute is both the document's honest label and the one place the WebAssembly boot reads
-   the server's resolution back from (ADR 0088). *@
+   neither says anything. Stamped here because this component renders on every route, so every
+   document carries its honest label (ADR 0088). It is a label and nothing reads it back: the
+   WebAssembly boot receives the same resolution through the page's persisted state, carried
+   by the framework (ADR 0100). *@
 <html lang="@Language">
 
 <head>

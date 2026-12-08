@@ -99,19 +99,14 @@ public sealed class TrainingConfiguration : AggregateRootTypeConfiguration<Train
 
         // The business rule "a trainer cannot have two trainings with the same title" is checked
         // upfront by IUniquenessTitleChecker for fast feedback, and only a unique index makes it
-        // hold under concurrency (check-then-act race). That index is still there, on
-        // (TrainerId, Title), created by 20260730163126_AddUniqueTrainingTitlePerTrainer — but it is
-        // no longer declared here, and this absence is a decision rather than an omission.
+        // hold under concurrency (check-then-act race): UnitOfWork turns SQL error 2601 or 2627
+        // into Training.DuplicateTitle, and the caller gets the same 409 either way.
         //
-        // EF Core 10 cannot index a scalar nested in a complex type; asked to, it answers "The
-        // property or navigation 'Title' cannot be added to the 'Training' type because a property
-        // or navigation with the same name already exists". The capability lands in EF Core 11.
-        // So the model gives up describing the index and the database keeps enforcing it, which
-        // changes nothing a caller sees: UnitOfWork still turns SQL error 2601 or 2627 into
-        // Training.DuplicateTitle, and the same 409 comes back (ADR 0060).
-        //
-        // What guards it now is Create_DuplicateTitleForSameTrainer_Returns409 in the TestKit, run
-        // by both hosts against a migrated SQL Server, and an architecture rule holding the
-        // migration that creates it. Nothing here can, and pretending otherwise would be worse.
+        // Declared through the complex property, member and all. EF Core 10 could not index a
+        // scalar nested in a complex type, so for a while the model left this index to the
+        // migration that created it (ADR 0060); EF Core 11 can, and the model describes what the
+        // database enforces again (ADR 0099).
+        builder.HasIndex(training => new { training.TrainerId, training.Title.Value })
+            .IsUnique();
     }
 }

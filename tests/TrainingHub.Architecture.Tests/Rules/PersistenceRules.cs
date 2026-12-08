@@ -1,5 +1,10 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -127,71 +132,112 @@ public sealed partial class PersistenceRules
     }
 
     /// <summary>
-    /// The uniqueness the model cannot express, is still created by a migration.
+    /// The title a trainer cannot reuse, is declared unique by the model, through the complex
+    /// property a search reads.
     /// </summary>
     /// <remarks>
-    /// A rule that exists because a guarantee moved out of the model and into the database, and
-    /// nothing fast was left watching it. "A trainer cannot have two trainings with the same title"
-    /// is enforced by a unique index on <c>(TrainerId, Title)</c>; EF Core 10 cannot declare an
-    /// index over a scalar nested in a complex type, and the title became one so that a substring
-    /// match would translate (ADR 0060). So <c>TrainingConfiguration</c> stopped describing the
-    /// index, and only the migration creates it.
+    /// Two records meet in one index. ADR 0060 made the title a complex property so a substring
+    /// match would translate, and EF Core 10 then refused to index a scalar nested in one — so the
+    /// index left the model for a while and only a migration held it. EF Core 11 indexes through a
+    /// complex property, and ADR 0099 brought the declaration home.
     /// <para>
-    /// What that costs is a hole a refactoring falls into silently: delete the <c>CreateIndex</c>
-    /// while squashing history, or write a <c>Down</c> nobody re-applies, and the pre-check in
-    /// <c>IUniquenessTitleChecker</c> goes on answering while two concurrent creations both win.
-    /// The only other defense is <c>Create_DuplicateTitleForSameTrainer_Returns409</c>, which runs
-    /// in the integration workflow the fast one excludes.
-    /// </para>
-    /// <para>
-    /// Read off the migrations' source rather than the model, which is the whole point: the model
-    /// is where the claim no longer is.
+    /// Read off the built model rather than the configuration's text: an index the model does not
+    /// carry is one the next generated migration would quietly drop, and only the model can say
+    /// which properties an index really covers. Building it needs a provider and no server.
     /// </para>
     /// </remarks>
     [Fact]
     [ArchitectureRule("0060",
-        "a unique index the model cannot declare is still created by a migration, or the rule it " +
-        "enforces holds nowhere")]
-    public void TheUniquenessTheModelCannotExpress_IsStillCreatedByAMigration() =>
-        Migrations()
-            .Selected("migration")
-            .Where(CreatesTheUniqueTitleIndex)
-            .Select(_ => (string?)null)
-            .DefaultIfEmpty(
-                "no migration creates the unique index on (TrainerId, Title). Since ADR 0060 the " +
-                "model cannot declare it — EF Core 10 refuses an index over a complex type's " +
-                "member — so the migration is the only place that rule exists. Without it two " +
-                "concurrent creations of the same title both succeed, and the pre-check in " +
-                "IUniquenessTitleChecker answers for a race it cannot see")
-            .OfType<string>()
-            .ShouldHold();
-
-    /// <summary>
-    /// Whether a migration's source creates the unique index the title rule rests on.
-    /// </summary>
-    /// <remarks>
-    /// Matched on the two column names and the uniqueness together, in one <c>CreateIndex</c> call:
-    /// an index over the same pair that had lost <c>unique: true</c> would read almost identically
-    /// and enforce nothing.
-    /// </remarks>
-    private static bool CreatesTheUniqueTitleIndex(string path)
+        "a value object whose column a query has to look inside is mapped as a complex property")]
+    [ArchitectureRule("0099",
+        "the model declares the unique index on (TrainerId, Title) again, through the complex property " +
+        "a search reads")]
+    public void TheUniqueTitle_IsDeclaredByTheModel_ThroughTheComplexTitle()
     {
-        var text = SourceTree.ReadText(path);
+        using var context = ModelOnlyContext();
 
-        var index = text.IndexOf("\"TrainerId\", \"Title\"", StringComparison.Ordinal);
+        var training = context.Model.FindEntityType(typeof(Training));
 
-        return index >= 0
-               && text.IndexOf("unique: true", index, StringComparison.Ordinal) >= 0;
+        if (training is null)
+        {
+            new[] { "Training is not an entity of TrainingContext's model" }.ShouldHold();
+            return;
+        }
+
+        var violations = new List<string>();
+
+        if (training.FindComplexProperty(nameof(Training.Title)) is null)
+        {
+            violations.Add(
+                "Training.Title is not mapped as a complex property. ADR 0060 maps it as one so " +
+                "that a substring match looks inside the column; a converted title is a column EF " +
+                "Core can only compare whole, and the administrative search stops translating");
+        }
+
+        if (!training.GetIndexes().Any(IsTheUniqueTitleIndex))
+        {
+            violations.Add(
+                "no unique index on Training covers exactly TrainerId and the title's Value. The " +
+                "database enforces \"a trainer cannot have two trainings with the same title\" with " +
+                "IX_Training_TrainerId_Title; a model that does not declare it is a model whose next " +
+                "generated migration drops it, and the pre-check in IUniquenessTitleChecker then " +
+                "answers for a race it cannot see (ADR 0099)");
+        }
+
+        violations.ShouldHold();
     }
 
-    private static IEnumerable<string> Migrations() =>
-        SourceTree.SourceFiles
-            .Select(SourceTree.Relative)
-            .Where(path => path.StartsWith(
-                "src/TrainingHub.Shared.Infrastructure/ThirdParty/EfCore/Migrations/",
-                StringComparison.Ordinal))
-            .Where(path => !path.EndsWith(".Designer.cs", StringComparison.Ordinal))
-            .Select(path => Path.Combine(SourceTree.RepositoryRoot, path.Replace('/', Path.DirectorySeparatorChar)));
+    /// <summary>
+    /// The model, is the one its migrations describe.
+    /// </summary>
+    /// <remarks>
+    /// The half of ADR 0099 a reviewer cannot see. Bringing the index into the model needed a
+    /// migration whose <c>Up</c> is empty on purpose — every database already carries the index —
+    /// and what that migration really carries is the snapshot. A snapshot that drifted from the
+    /// model would hand the next <c>dotnet ef migrations add</c> somebody else's change to emit, and
+    /// ADR 0005's acceptance check, an empty probe migration, is the same question asked by hand.
+    /// <c>HasPendingModelChanges</c> asks it on every build, with no server.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0099",
+        "the migrations describe the model exactly: a probe migration generated against it would be empty")]
+    public void TheModel_IsTheOneItsMigrationsDescribe()
+    {
+        using var context = ModelOnlyContext();
+
+        (context.Database.HasPendingModelChanges()
+                ? new[]
+                {
+                    "TrainingContext's model differs from its migrations' snapshot. Generate the " +
+                    "migration the change needs, or — where the database already holds what the " +
+                    "model now declares — an empty one that carries the snapshot, and say why in it"
+                }
+                : [])
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// Whether an index is the unique one over the trainer and the title's single member.
+    /// </summary>
+    /// <remarks>
+    /// Matched on uniqueness and on the exact pair: an index over the same columns that had lost
+    /// its uniqueness would look the same in a listing and enforce nothing.
+    /// </remarks>
+    private static bool IsTheUniqueTitleIndex(IIndex index) =>
+        index.IsUnique
+        && index.Properties.Count == 2
+        && index.Properties[0] is { Name: nameof(Training.TrainerId), DeclaringType: IEntityType }
+        && index.Properties[1] is { Name: nameof(TrainingTitle.Value), DeclaringType: IComplexType titleType }
+        && titleType.ComplexProperty.Name == nameof(Training.Title);
+
+    /// <summary>
+    /// A context built only to read its model: the production provider, an address nothing ever
+    /// dials. Model building and the snapshot comparison open no connection.
+    /// </summary>
+    private static TrainingContext ModelOnlyContext() =>
+        new(new DbContextOptionsBuilder<TrainingContext>()
+            .UseSqlServer("Server=model-only;Database=model-only")
+            .Options);
 
     /// <summary>
     /// Whether a member name is one of the moments this model stores: the audit pair every
