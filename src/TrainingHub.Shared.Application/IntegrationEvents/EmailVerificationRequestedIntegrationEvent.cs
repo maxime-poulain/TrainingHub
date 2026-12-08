@@ -21,4 +21,4 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// </para>
 /// </remarks>
 /// <param name="UserId">The account that asked to prove its address.</param>
-public sealed record EmailVerificationRequestedIntegrationEvent(Guid UserId) : IIntegrationEvent;
+public sealed record EmailVerificationRequestedIntegrationEvent(Guid UserId) : IntegrationEvent;

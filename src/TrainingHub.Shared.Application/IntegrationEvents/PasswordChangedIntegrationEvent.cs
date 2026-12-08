@@ -23,4 +23,4 @@ public sealed record PasswordChangedIntegrationEvent(
     Guid UserId,
     string Email,
     string Username,
-    string? Language) : IIntegrationEvent;
+    string? Language) : IntegrationEvent;

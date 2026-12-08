@@ -9,7 +9,13 @@ namespace TrainingHub.Shared.Common.Results;
 /// can be chained together, and errors are propagated without interrupting the flow.
 /// Unlike the <see cref="Result{TValue}"/> class, this class does not hold a value in case of a successful result.
 /// </summary>
-public abstract class Result
+/// <remarks>
+/// Closed, because its two cases are the whole set: a success and a failure, both private to this
+/// type. Abstract alone let any assembly derive a third that <see cref="Match{TResult}"/> was never
+/// written for; <c>closed</c> keeps every subtype in this assembly, where the two that exist are
+/// declared (ADR 0101).
+/// </remarks>
+public closed class Result
 {
     /// <summary>
     /// Chains computations by applying the provided function.

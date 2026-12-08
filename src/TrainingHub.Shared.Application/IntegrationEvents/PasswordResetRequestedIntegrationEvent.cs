@@ -18,4 +18,4 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// </para>
 /// </remarks>
 /// <param name="Email">The address the visitor asked to recover, known account or not.</param>
-public sealed record PasswordResetRequestedIntegrationEvent(string Email) : IIntegrationEvent;
+public sealed record PasswordResetRequestedIntegrationEvent(string Email) : IntegrationEvent;

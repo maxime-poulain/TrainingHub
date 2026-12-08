@@ -632,7 +632,9 @@ the retry policy will use.
 service that polls the table, claims the oldest unprocessed rows in a single
 `UPDATE … OUTPUT` under `READPAST` and a database lease — two hosts over one table are competing
 consumers, safely — and hands each fact to each of its consumers independently, through an
-explicit dispatcher that isolates every consumer from its neighbors' failures. Each success lands
+explicit dispatcher that isolates every consumer from its neighbors' failures. Its routing switch
+has no default arm: `IntegrationEvent` is a closed record, so a fact added without a route is a
+build error rather than a worker's exception (ADR 0102). Each success lands
 in a per-consumer delivery ledger (`OutboxMessageConsumer`), so a retry re-runs only the consumers
 still owed — a failing neighbor cannot replay a delivered welcome email (ADR 0034). The message
 is stamped `ProcessedOnUtc` when every consumer has settled; a failed pass records its reasons on
@@ -1663,7 +1665,7 @@ one the analysis of `master` produces.
   the root `Directory.Build.props`; the target framework stays per-project, one line each and the
   same line in every one.
 - **Code style** is described in `.editorconfig`: file-scoped namespaces, `var`, Allman braces,
-  naming conventions, and a hundred and sixty-two analyzer severities — all of them enforced at build
+  naming conventions, and a hundred and sixty-three analyzer severities — all of them enforced at build
   time, including the formatting ones.
 - **Line endings** are normalized to LF by `.gitattributes`, in the repository and the working
   tree, whatever the contributor's platform.
@@ -1685,7 +1687,7 @@ one the analysis of `master` produces.
   `maxime-poulain_`, which is the SonarCloud project key and cannot be renamed from here. The name
   itself is written down in exactly two places, and
   [ADR 0022](docs/adr/0022-name-the-repository-after-the-domain-it-serves.md) is one of them.
-- **The build fails on a warning.** `.editorconfig` sets a hundred and sixty-two analyzer rules on
+- **The build fails on a warning.** `.editorconfig` sets a hundred and sixty-three analyzer rules on
   purpose, and `Directory.Build.props` turns a warning into an error, so the severities written
   there are rules rather than preferences — an architecture rule checks that they stay that way.
   Every rule is either enforced or demoted with the argument for lowering it written beside it;

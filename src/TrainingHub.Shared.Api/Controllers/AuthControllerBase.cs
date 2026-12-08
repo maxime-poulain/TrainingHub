@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Transactions;
 using TrainingHub.Shared.Api.Authorization;
@@ -358,6 +359,8 @@ public abstract class AuthControllerBase(
     [HttpPost("reset-password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [SuppressMessage("Style", "IDE0072:Add missing cases to switch expression",
+        Justification = "The switch names all three cases of PasswordResetOutcome, a closed record, and the compiler holds it to that: a fourth case is CS8509 until this switch answers it. IDE0072 in the .NET 11.0.100 SDK does not yet read closed hierarchies and asks for a discard, which would turn that compile-time check back into a silent default. IDE0079 reports this suppression the day the analyzer learns (ADR 0101).")]
     public async Task<IActionResult> ResetPassword(
         [FromBody] ResetPasswordHttpRequest request,
         CancellationToken cancellationToken = default)
@@ -380,7 +383,7 @@ public abstract class AuthControllerBase(
         {
             PasswordResetOutcome.Succeeded => NoContent(),
             PasswordResetOutcome.PasswordRefused refused => IdentityRejection(refused.Errors),
-            _ => RefusedLink()
+            PasswordResetOutcome.LinkRefused => RefusedLink()
         };
     }
 

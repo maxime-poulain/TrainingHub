@@ -19,4 +19,4 @@ public sealed record TrainingWithheldIntegrationEvent(
     Guid TrainingId,
     Guid TrainerId,
     string Title,
-    string Reason) : IIntegrationEvent;
+    string Reason) : IntegrationEvent;

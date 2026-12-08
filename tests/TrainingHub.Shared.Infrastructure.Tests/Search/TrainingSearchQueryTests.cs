@@ -447,11 +447,11 @@ public sealed class TrainingSearchQueryTests : SearchIndexTest
 
         var facets = await Query().FacetsAsync("advanced");
 
-        facets.Should().BeEquivalentTo(new[]
-        {
+        facets.Should().BeEquivalentTo(
+        [
             new { Topic = "Design", OfferedCount = 1 },
             new { Topic = "Marketing", OfferedCount = 1 }
-        });
+        ]);
     }
 
     /// <summary>

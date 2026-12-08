@@ -42,9 +42,7 @@ public sealed class ErrorCollectionTests
     [Fact]
     public void Add_ErrorCodeAndMessage_CreatesAndAddsError()
     {
-        var collection = new ErrorCollection();
-
-        collection.Add(ErrorCodes.Unspecified, "test error");
+        var collection = new ErrorCollection { { ErrorCodes.Unspecified, "test error" } };
 
         collection.Count().Should().Be(1);
         collection.First().ErrorCode.Should().Be(ErrorCodes.Unspecified);

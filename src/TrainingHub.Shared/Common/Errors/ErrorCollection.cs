@@ -32,7 +32,7 @@ public sealed class ErrorCollection : IReadOnlyErrorCollection
     public ErrorCollection(IEnumerable<Error> errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
-        _errors = new List<Error>(errors);
+        _errors = [.. errors];
     }
 
     /// <summary>

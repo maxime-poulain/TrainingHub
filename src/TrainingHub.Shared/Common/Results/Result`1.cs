@@ -9,7 +9,11 @@ namespace TrainingHub.Shared.Common.Results;
 /// can be chained together, and errors are propagated without interrupting the flow.
 /// </summary>
 /// <typeparam name="TValue">The type of the value in case of a successful result.</typeparam>
-public abstract class Result<TValue>
+/// <remarks>
+/// Closed for the reason <see cref="Result"/> is: a success and a failure, private to this type, are
+/// the whole set, and no other assembly may add a case the matchers do not know (ADR 0101).
+/// </remarks>
+public closed class Result<TValue>
 {
     // Deliberately no IsSuccess/HasErrors and no Value: Match and Switch are the only ways in,
     // so an unchecked failure cannot slip through. HasErrors() used to be the one hole in that

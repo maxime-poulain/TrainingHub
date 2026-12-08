@@ -71,7 +71,8 @@ public sealed class AnonymousAccessRules
     /// The path prefixes the reverse proxy forwards with no authorization policy of its own.
     /// </summary>
     private static IReadOnlyList<string> ForwardedWithoutAToken() =>
-        Routes()
+    [
+        .. Routes()
             .Selected("route the proxy serves")
             .Where(route => !string.Equals(
                 route.AuthorizationPolicy, "default", StringComparison.OrdinalIgnoreCase))
@@ -79,7 +80,7 @@ public sealed class AnonymousAccessRules
                 ?? throw new InvalidOperationException(
                     $"Route '{route.RouteId}' matches on no path at all, which this rule cannot " +
                     "compare against a controller.")))
-            .ToList();
+    ];
 
     /// <summary>
     /// The route prefixes both hosts serve from the base that declares no refusal.
@@ -89,14 +90,15 @@ public sealed class AnonymousAccessRules
     /// controllers identically on purpose (<c>BothHosts_PublishTheSameOperations</c>).
     /// </remarks>
     private static IReadOnlyList<string> ServedWithoutAToken() =>
-        Solution.Hosts
+    [
+        .. Solution.Hosts
             .SelectMany(host => host.DeclaredTypes())
             .Where(type => typeof(CatalogControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
             .Selected("controller serving anonymous callers")
             .Select(controller => controller.Name.Replace(
                 "Controller", string.Empty, StringComparison.Ordinal))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+    ];
 
     /// <summary>The segment a proxy path opens, without the API prefix or the catch-all.</summary>
     private static string Prefix(string path) =>

@@ -19,4 +19,4 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// <param name="Reason">Why they were suspended.</param>
 public sealed record TrainerSuspendedIntegrationEvent(
     Guid TrainerId,
-    string Reason) : IIntegrationEvent;
+    string Reason) : IntegrationEvent;

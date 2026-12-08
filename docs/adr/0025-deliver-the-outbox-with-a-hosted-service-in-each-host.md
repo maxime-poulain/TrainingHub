@@ -1,6 +1,6 @@
 # 0025 — Deliver the outbox with a hosted service in each host
 
-- **Status:** Accepted — the email half of "they remain fakes" is dated by [0031](0031-send-email-over-smtp-and-prove-it-against-a-real-server.md); the search half stays true; the retry cadence, the poison's silence and the table's growth are hardened by [0033](0033-back-off-between-retries-log-the-poison-and-sweep-the-delivered-history.md); delivery is settled per consumer by [0034](0034-deliver-once-per-consumer-not-once-per-message.md); the dead-letter surface it deferred is built by [0061](0061-give-the-poison-a-url-and-an-operator-a-way-back-in.md)
+- **Status:** Accepted — the email half of "they remain fakes" is dated by [0031](0031-send-email-over-smtp-and-prove-it-against-a-real-server.md); the search half stays true; the retry cadence, the poison's silence and the table's growth are hardened by [0033](0033-back-off-between-retries-log-the-poison-and-sweep-the-delivered-history.md); delivery is settled per consumer by [0034](0034-deliver-once-per-consumer-not-once-per-message.md); the dead-letter surface it deferred is built by [0061](0061-give-the-poison-a-url-and-an-operator-a-way-back-in.md); the routing switch is held to every event by the compiler, with no default arm, in [0102](0102-route-every-integration-event-at-compile-time.md)
 - **Date:** 2026-08-04
 
 ## Context

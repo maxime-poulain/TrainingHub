@@ -10,4 +10,4 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// (ADR 0050).
 /// </remarks>
 /// <param name="TrainerId">The identifier of the reinstated trainer.</param>
-public sealed record TrainerReinstatedIntegrationEvent(Guid TrainerId) : IIntegrationEvent;
+public sealed record TrainerReinstatedIntegrationEvent(Guid TrainerId) : IntegrationEvent;

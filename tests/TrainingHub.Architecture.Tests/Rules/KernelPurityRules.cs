@@ -216,7 +216,7 @@ public sealed class KernelPurityRules
     {
         IEnumerable<Type> candidates = type.IsGenericType
             ? new[] { type }.Concat(type.GetGenericArguments())
-            : new[] { type };
+            : [type];
 
         return candidates.Any(candidate =>
             candidate.Namespace?.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) == true

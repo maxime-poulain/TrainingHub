@@ -31,17 +31,19 @@ public sealed class PageRequest
     /// </summary>
     public const int DefaultPageSize = 20;
 
-    private readonly int _page = 1;
-    private readonly int _pageSize = DefaultPageSize;
-
     /// <summary>
     /// The page to return, counted from 1.
     /// </summary>
+    /// <remarks>
+    /// Its storage is the compiler's (<c>field</c>): the initializer writes it directly, and every
+    /// other write goes through the clamp in <c>init</c>, so no member of this type can reach the
+    /// value around it.
+    /// </remarks>
     public int Page
     {
-        get => _page;
-        init => _page = value < 1 ? 1 : value;
-    }
+        get;
+        init => field = value < 1 ? 1 : value;
+    } = 1;
 
     /// <summary>
     /// How many items to return, never more than <see cref="MaxPageSize"/>.
@@ -60,12 +62,12 @@ public sealed class PageRequest
     /// </remarks>
     public int PageSize
     {
-        get => _pageSize;
-        init => _pageSize = value switch
+        get;
+        init => field = value switch
         {
             <= 0 => DefaultPageSize,
             > MaxPageSize => MaxPageSize,
             _ => value
         };
-    }
+    } = DefaultPageSize;
 }

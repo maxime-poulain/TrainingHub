@@ -12,4 +12,4 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// <param name="TrainerId">The identifier of the trainer who owned it.</param>
 public sealed record TrainingDeletedIntegrationEvent(
     Guid TrainingId,
-    Guid TrainerId) : IIntegrationEvent;
+    Guid TrainerId) : IntegrationEvent;

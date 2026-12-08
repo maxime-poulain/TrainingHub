@@ -14,4 +14,4 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// </remarks>
 /// <param name="TrainerId">The trainer that was deleted.</param>
 /// <param name="PhotoId">Their portrait's identity, when they had one — what the collector deletes.</param>
-public sealed record TrainerDeletedIntegrationEvent(Guid TrainerId, Guid? PhotoId) : IIntegrationEvent;
+public sealed record TrainerDeletedIntegrationEvent(Guid TrainerId, Guid? PhotoId) : IntegrationEvent;
