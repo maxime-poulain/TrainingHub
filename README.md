@@ -775,15 +775,17 @@ the line at *named criteria* from being the line at *anything*.
 EF Core maps the model without letting persistence concerns leak into it:
 
 - **A value object is persisted by its shape** (ADR 0032). One scalar converts on its column
-  (`TrainingTitle`, `TrainingDescription`, `TrainingPrerequisites`, `AcquiredSkills`); several
-  scalars — or an optional value — flatten as a complex property in the owner's table (`Name`,
-  `Email`, `Bio` and `TrainerPhoto` on `Trainer`); a collection owns a relational side table
-  (`Topic` in `TrainingTopic`), never a JSON column.
+  (`TrainingDescription`, `TrainingPrerequisites`, `AcquiredSkills`), unless a query has to look
+  inside it — `TrainingTitle` is a complex property of one member, so a substring search translates
+  (ADR 0060); several scalars — or an optional value — flatten as a complex property in the owner's
+  table (`Name`, `Email`, `Bio` and `TrainerPhoto` on `Trainer`); a collection owns a relational
+  side table (`Topic` in `TrainingTopic`), never a JSON column.
 - **Typed identifiers convert to `Guid`** through a converter declared once in
   `AggregateRootTypeConfiguration`, alongside the key, the audit columns and the concurrency
   token — so a new aggregate inherits all of it.
-- **Title uniqueness is a unique index** on `(TrainerId, Title)`. An application-level pre-check
-  gives a clean error message; only the index makes the rule hold under concurrency.
+- **Title uniqueness is a unique index** on `(TrainerId, Title)`, declared by the model through
+  the title's complex property (ADR 0099). An application-level pre-check gives a clean error
+  message; only the index makes the rule hold under concurrency.
 - **The `DomainEvents` collection is ignored**, so a domain concern never reaches a column.
 
 | Migration | What it does |

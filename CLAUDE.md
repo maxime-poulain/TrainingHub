@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 98 architecture decision records.
+2. `docs/adr/README.md` — the index of 100 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 243 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 245 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -184,8 +184,10 @@ repository a named question and maps the aggregates.
 - Resolution is the BFF's: culture cookie, then `Accept-Language`, then English. The API hosts
   read the header alone through `AddApiLocalization`/`UseApiLocalization`
   (`BothApiHosts_ResolveTheSameCulture`), and the BFF restates its resolution in that header on
-  both channels to the API. `<html lang>` carries the answer; the WebAssembly boot reads it back
-  — never resolve a culture a second time somewhere else.
+  both channels to the API. The page carries the answer twice — `<html lang>` labels the
+  document, and the framework persists the culture into the page's state, which the WebAssembly
+  boot applies before anything renders (ADR 0100) — never resolve a culture a second time
+  somewhere else.
 - Consumption is `IStringLocalizer<CommonResources>` and nothing custom. Neutral resx files are
   read by the spelling rule (English we write); `.fr.resx`/`.ru.resx` are declared unread — their
   keys are governed by the key-set rule instead.

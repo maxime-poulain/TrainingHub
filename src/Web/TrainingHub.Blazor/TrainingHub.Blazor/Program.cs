@@ -47,6 +47,10 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddCascadingAuthenticationState();
 // The prerendered layout injects IStringLocalizer, so this host resolves it too — over the same
 // resource assembly the browser carries, because the two passes must say the same words (ADR 0088).
+// The same registration is what switches on the framework's culture handoff: with a localizer
+// registered and Components:UseCultureFromServer left unset, every page persists the culture
+// resolved below, and the WebAssembly boot applies it instead of resolving one of its own
+// (ADR 0100). The BFF suite reads that state off the page rather than trusting this sentence.
 builder.Services.AddLocalization();
 // This host answers people, so the visitor's explicit choice comes first: the standard culture
 // cookie — written by /bff/culture, nothing else writes one — then the browser's Accept-Language,

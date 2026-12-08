@@ -1,6 +1,6 @@
 # 0088 — Answer in the visitor's language, and resolve it at the door
 
-- **Status:** Accepted — amended by [0089](0089-localize-every-surface-and-translate-the-refusal-at-its-funnel.md): the problem funnel now presents each cataloged refusal in the resolved culture, so `domainErrors[].errorMessage` is the domain's sentence only where the catalog has no entry
+- **Status:** Accepted — amended by [0089](0089-localize-every-surface-and-translate-the-refusal-at-its-funnel.md): the problem funnel now presents each cataloged refusal in the resolved culture, so `domainErrors[].errorMessage` is the domain's sentence only where the catalog has no entry; amended by [0100](0100-let-the-framework-carry-the-culture-to-the-webassembly-boot.md): the WebAssembly boot no longer reads `<html lang>` back — the framework persists the server's culture into the page and applies it, and the attribute is the document's label alone
 - **Date:** 2026-08-18
 
 ## Context

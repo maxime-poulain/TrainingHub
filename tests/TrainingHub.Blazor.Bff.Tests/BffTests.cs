@@ -1,6 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.Blazor.Client.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
@@ -1679,8 +1681,8 @@ public sealed class BffTests : IDisposable
     /// The no-flash requirement of ADR 0088, observed from outside: the prerendered response
     /// already carries the resolved language — the document's own attribute and a localized word
     /// of the layout — so the first paint is in the visitor's language, and the WebAssembly boot
-    /// reads the same attribute back rather than resolving a second time. Nothing here waits for
-    /// a script.
+    /// applies the same resolution rather than making a second one (the fact below). Nothing here
+    /// waits for a script.
     /// </remarks>
     [Fact]
     public async Task The_page_answers_in_the_language_the_browser_asks_for()
@@ -1696,6 +1698,41 @@ public sealed class BffTests : IDisposable
         html.Should().Contain("aria-label=\"Langue\"",
             "the layout's words come from the French satellite on the prerendered pass — the " +
             "proof the first paint needs no correction");
+    }
+
+    /// <summary>
+    /// The page hands its language to the WebAssembly boot.
+    /// </summary>
+    /// <remarks>
+    /// ADR 0100, observed from outside: the culture the middleware resolved travels in the page's
+    /// persisted component state, which the WebAssembly host applies before it renders anything —
+    /// the only channel the client has, now that it resolves nothing itself. Asked of a catalog
+    /// route, which prerenders, and of the sign-in page, which does not: the boot happens on both,
+    /// and so must the handoff. The cookie case is the one where the browser's own language would
+    /// otherwise win, which is the disagreement the handoff exists to prevent.
+    /// </remarks>
+    [Theory]
+    [InlineData("/catalog", "fr", null, "fr")]
+    [InlineData("/login", "fr", null, "fr")]
+    [InlineData("/login", "de", null, "en")]
+    [InlineData("/login", "fr", "ru", "ru")]
+    public async Task The_page_hands_its_language_to_the_webassembly_boot(
+        string path, string acceptLanguage, string? chosen, string expected)
+    {
+        if (chosen is not null)
+        {
+            (await SendAsync(HttpMethod.Post, CulturePath, JsonContent.Create(new { language = chosen })))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        var html = await (await GetInLanguageAsync(path, acceptLanguage)).Content.ReadAsStringAsync();
+
+        PersistedWebAssemblyState(html)
+            .Count(value => value == $"\"{expected}\"")
+            .Should().Be(2,
+                $"the formatting culture and the language both travel to the boot as '{expected}', " +
+                "the server's resolution, so the first interactive frame speaks the language of " +
+                "the first painted one (ADR 0100)");
     }
 
     /// <summary>
@@ -1769,7 +1806,7 @@ public sealed class BffTests : IDisposable
             "formatting culture and language travel together, one value for both");
         cookie.Should().ContainEquivalentOf("max-age=31536000", "a preference outlives the session");
         cookie.Should().ContainEquivalentOf("httponly", "nothing in the browser reads the cookie — " +
-            "the boot reads the document's lang attribute instead");
+            "the boot applies the culture the page persisted instead (ADR 0100)");
         cookie.Should().ContainEquivalentOf("secure");
         cookie.Should().ContainEquivalentOf("samesite=lax",
             "unlike the session's Strict, the preference must arrive on a navigation from " +
@@ -1886,6 +1923,28 @@ public sealed class BffTests : IDisposable
     }
 
     /// <summary>Fetches a page the way a browser with this language preference does.</summary>
+    /// <summary>
+    /// The values a page persisted for its WebAssembly components, each decoded to its JSON.
+    /// </summary>
+    /// <remarks>
+    /// The framework writes the state as one base64 comment holding a JSON object whose values are
+    /// themselves base64-encoded JSON, keyed by hashes nobody should depend on — so the values are
+    /// what a fact reads, never the keys.
+    /// </remarks>
+    private static IReadOnlyList<string> PersistedWebAssemblyState(string html)
+    {
+        const string Marker = "<!--Blazor-WebAssembly-Component-State:";
+
+        var start = html.IndexOf(Marker, StringComparison.Ordinal);
+
+        start.Should().BeGreaterThanOrEqualTo(0, "every page that boots WebAssembly persists its state");
+
+        var payload = html[(start + Marker.Length)..html.IndexOf("-->", start, StringComparison.Ordinal)];
+        var entries = JsonSerializer.Deserialize<Dictionary<string, string>>(Convert.FromBase64String(payload))!;
+
+        return [.. entries.Values.Select(value => Encoding.UTF8.GetString(Convert.FromBase64String(value)))];
+    }
+
     private async Task<HttpResponseMessage> GetInLanguageAsync(string path, string acceptLanguage)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path);
