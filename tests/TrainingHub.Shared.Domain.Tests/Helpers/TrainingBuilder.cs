@@ -52,7 +52,7 @@ public sealed class TrainingBuilder
     /// <summary>
     /// With topics.
     /// </summary>
-    public TrainingBuilder WithTopics(params string[] v) { _topics = v.ToList(); return this; }
+    public TrainingBuilder WithTopics(params string[] v) { _topics = [.. v]; return this; }
 
     /// <summary>
     /// With title already exists.
@@ -131,10 +131,12 @@ public sealed class TrainingBuilder
     /// Build topics.
     /// </summary>
     public IReadOnlyCollection<Topic> BuildTopics()
-        => _topics.Select(name => Topic.TryFromName(name, out var topic)
+        =>
+        [
+            .. _topics.Select(name => Topic.TryFromName(name, out var topic)
                 ? topic
                 : throw new ArgumentException($"Topic with name '{name}' does not exist."))
-            .ToList();
+        ];
 
     /// <summary>
     /// Build async.

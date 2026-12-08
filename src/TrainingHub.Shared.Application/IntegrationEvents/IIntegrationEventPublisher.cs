@@ -20,5 +20,5 @@ public interface IIntegrationEventPublisher
     /// </summary>
     /// <param name="integrationEvent">The fact to publish.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
-    Task PublishAsync(IIntegrationEvent integrationEvent, CancellationToken cancellationToken = default);
+    Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken = default);
 }

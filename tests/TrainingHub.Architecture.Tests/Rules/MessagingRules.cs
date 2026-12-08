@@ -552,7 +552,7 @@ public sealed partial class MessagingRules
                 .Select(property => property.PropertyType))
             .SelectMany(dependency => dependency.IsGenericType
                 ? dependency.GetGenericArguments().Prepend(dependency)
-                : new[] { dependency })
+                : [dependency])
             .Distinct();
 
     /// <summary>
@@ -715,7 +715,7 @@ public sealed partial class MessagingRules
     /// about what a query may answer apply to what is inside it.
     /// </remarks>
     private static IEnumerable<Type> Unwrap(Type answered) =>
-        answered.IsGenericType ? answered.GetGenericArguments() : new[] { answered };
+        answered.IsGenericType ? answered.GetGenericArguments() : [answered];
 
     private static bool IsAUseCase(string relative)
     {

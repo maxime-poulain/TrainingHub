@@ -817,7 +817,7 @@ public sealed partial class HttpBoundaryRules
     {
         var candidates = type.IsGenericType
             ? new[] { type }.Concat(type.GetGenericArguments())
-            : new[] { type };
+            : [type];
 
         return candidates.Any(candidate => IsNamedForTheBoundary(candidate.Name));
     }

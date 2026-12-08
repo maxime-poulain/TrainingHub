@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 100 architecture decision records.
+2. `docs/adr/README.md` — the index of 102 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 245 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 247 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -73,7 +73,9 @@ repository a named question and maps the aggregates.
 - Business rules live in the domain. Aggregates accept value objects and typed identifiers, never a
   `string`, a `Guid`, or an object shaped like an HTTP request.
 - Constructors are private; a value object is built through a factory that can refuse, returning
-  `Result<T>`. Classes are sealed unless inheritance is a decision (ADR 0014).
+  `Result<T>`. Classes are sealed unless inheritance is a decision (ADR 0014), and a base whose
+  cases the code already knows is `closed` — `Result`, `PasswordResetOutcome`, `IntegrationEvent`
+  — so a switch over it names every case instead of ending in a discard (ADR 0101, ADR 0102).
 - `Result` exposes no `IsSuccess` and no `Value`. Use `Match`, `MatchAsync`, `Bind`, `Switch`.
 - An aggregate answers whether a change was allowed; it is not a way of reading state
   (`NoAggregate_ReturnsData`). The one pinned exception is a boolean question wearing a domain
@@ -245,7 +247,7 @@ The build enforces the style, so match what is there rather than normalizing it:
   are errors).
 - **Primary constructors for injected dependencies** — controllers, handlers, adapters. Ordinary
   constructors elsewhere; IDE0290 is a suggestion on purpose, so do not convert the four that remain.
-- File-scoped namespaces, `var`, Allman braces, and a hundred and sixty-two analyzer severities, all
+- File-scoped namespaces, `var`, Allman braces, and a hundred and sixty-three analyzer severities, all
   enforced at build time.
 - **Where SonarQube and this repository's ruleset disagree, the ruleset wins.** A Sonar finding is
   never on its own a reason to rewrite code `.editorconfig` deliberately allows: the quality profile

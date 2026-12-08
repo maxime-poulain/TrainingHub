@@ -13,13 +13,14 @@ namespace TrainingHub.Shared.Api.Identity;
 /// into an oracle for which accounts exist (ADR 0084). A refused <em>password</em> is the one
 /// distinguishable failure, and only a caller holding a valid link — the account's owner — ever
 /// reaches it.
+/// <para>
+/// Closed, so the three are the set the compiler knows: a switch over an outcome names every case
+/// or does not compile, and no fourth can be added without every such switch saying what it means
+/// (ADR 0101). The private constructor that used to keep the set shut by hand is no longer needed.
+/// </para>
 /// </remarks>
-public abstract record PasswordResetOutcome
+public closed record PasswordResetOutcome
 {
-    private PasswordResetOutcome()
-    {
-    }
-
     /// <summary>
     /// The password was changed and the credential consumed.
     /// </summary>

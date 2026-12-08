@@ -26,7 +26,7 @@ public sealed class OutboxIntegrationEventPublisher(TrainingContext trainingCont
     /// </summary>
     /// <param name="integrationEvent">The fact to publish.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
-    public Task PublishAsync(IIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
+    public Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
         var (name, version) = IntegrationEventTypes.NameOf(integrationEvent.GetType());
 

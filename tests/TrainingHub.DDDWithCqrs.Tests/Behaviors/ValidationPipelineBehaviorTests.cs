@@ -34,7 +34,7 @@ public sealed class ValidationPipelineBehaviorTests
     // Match is the only way into a Result, by design, so a test that wants to look at the errors
     // asks for them the same way a controller does.
     private static IReadOnlyList<Error> ErrorsOf(Result result) =>
-        result.Match<IReadOnlyList<Error>>(() => [], errors => errors.ToArray());
+        result.Match<IReadOnlyList<Error>>(() => [], errors => [.. errors]);
 
     // -- Command without validator --
 
@@ -45,7 +45,7 @@ public sealed class ValidationPipelineBehaviorTests
     public async Task Handle_CommandWithoutValidator_ThrowsInvalidOperationException()
     {
         var behavior = new ValidationPipelineBehavior<CreateTrainerCommand, Result>(
-            Enumerable.Empty<IValidator<CreateTrainerCommand>>());
+            []);
 
         var command = new CreateTrainerCommand
         {
@@ -78,7 +78,7 @@ public sealed class ValidationPipelineBehaviorTests
             new ValidationFailure("Email", "Email is required"));
 
         var behavior = new ValidationPipelineBehavior<CreateTrainerCommand, Result>(
-            new[] { validator.Object });
+            [validator.Object]);
 
         MessageHandlerDelegate<CreateTrainerCommand, Result> next =
             (_, _) => new ValueTask<Result>(Result.Success());
@@ -106,7 +106,7 @@ public sealed class ValidationPipelineBehaviorTests
             new ValidationFailure("Email", "Email is required"));
 
         var behavior = new ValidationPipelineBehavior<CreateTrainerCommand, Result>(
-            new[] { validator.Object });
+            [validator.Object]);
 
         var nextCalled = false;
         MessageHandlerDelegate<CreateTrainerCommand, Result> next = (_, _) =>
@@ -133,7 +133,7 @@ public sealed class ValidationPipelineBehaviorTests
             new ValidationFailure("Lastname", "Lastname is required"));
 
         var behavior = new ValidationPipelineBehavior<CreateTrainerCommand, Result>(
-            new[] { validator.Object });
+            [validator.Object]);
 
         MessageHandlerDelegate<CreateTrainerCommand, Result> next =
             (_, _) => new ValueTask<Result>(Result.Success());
@@ -143,7 +143,7 @@ public sealed class ValidationPipelineBehaviorTests
         // Everything that was wrong, in one answer — the property the domain's own factories have,
         // and which a caller fixing a form depends on.
         ErrorsOf(result).Select(error => error.ErrorMessage)
-            .Should().BeEquivalentTo(new[] { "Firstname is required", "Lastname is required" });
+            .Should().BeEquivalentTo(["Firstname is required", "Lastname is required"]);
     }
 
     // -- Command with valid data --
@@ -160,7 +160,7 @@ public sealed class ValidationPipelineBehaviorTests
             .ReturnsAsync(new ValidationResult());
 
         var behavior = new ValidationPipelineBehavior<CreateTrainerCommand, Result>(
-            new[] { validator.Object });
+            [validator.Object]);
 
         var command = new CreateTrainerCommand
         {
@@ -193,7 +193,7 @@ public sealed class ValidationPipelineBehaviorTests
             new ValidationFailure("Id", "'Id' must not be empty."));
 
         var behavior = new ValidationPipelineBehavior<GetTrainerByIdQuery, TrainerDto?>(
-            new[] { validator.Object });
+            [validator.Object]);
 
         MessageHandlerDelegate<GetTrainerByIdQuery, TrainerDto?> next =
             (_, _) => new ValueTask<TrainerDto?>((TrainerDto?)null);
@@ -217,7 +217,7 @@ public sealed class ValidationPipelineBehaviorTests
     public async Task Handle_QueryWithoutValidator_DoesNotThrow()
     {
         var behavior = new ValidationPipelineBehavior<GetTrainingsByCurrentTrainerQuery, PagedResult<TrainingDto>>(
-            Enumerable.Empty<IValidator<GetTrainingsByCurrentTrainerQuery>>());
+            []);
 
         var query = new GetTrainingsByCurrentTrainerQuery();
         var expected = new PagedResult<TrainingDto>([], Page: 1, PageSize: 20, TotalCount: 0);

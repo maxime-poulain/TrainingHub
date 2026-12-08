@@ -509,7 +509,7 @@ public sealed partial class LocalizationRules
             .Selected("topic")
             .ToDictionary(TopicKey, name => name, StringComparer.Ordinal);
 
-        var keys = NeutralKeysOf(new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), "TopicResources");
+        var keys = NeutralKeysOf([with(StringComparer.Ordinal)], "TopicResources");
 
         declared.Keys
             .Except(keys, StringComparer.Ordinal)

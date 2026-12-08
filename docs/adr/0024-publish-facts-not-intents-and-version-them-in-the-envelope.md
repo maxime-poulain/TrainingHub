@@ -1,6 +1,6 @@
 # 0024 — Publish facts, not intents, and version them in the envelope
 
-- **Status:** Accepted — the email half of "the ports remain fakes" is dated by [0031](0031-send-email-over-smtp-and-prove-it-against-a-real-server.md); the search half stays true; the retry contract gains its schedule in [0033](0033-back-off-between-retries-log-the-poison-and-sweep-the-delivered-history.md); the per-consumer half of its at-least-once promise is made true by [0034](0034-deliver-once-per-consumer-not-once-per-message.md)
+- **Status:** Accepted — the email half of "the ports remain fakes" is dated by [0031](0031-send-email-over-smtp-and-prove-it-against-a-real-server.md); the search half stays true; the retry contract gains its schedule in [0033](0033-back-off-between-retries-log-the-poison-and-sweep-the-delivered-history.md); the per-consumer half of its at-least-once promise is made true by [0034](0034-deliver-once-per-consumer-not-once-per-message.md); the marker interface becomes the closed record `IntegrationEvent` in [0102](0102-route-every-integration-event-at-compile-time.md)
 - **Date:** 2026-08-04
 
 ## Context

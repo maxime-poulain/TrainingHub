@@ -21,4 +21,4 @@ public sealed record TrainerContactEmailChangedIntegrationEvent(
     Guid TrainerId,
     string OldContactEmail,
     string NewContactEmail,
-    string? Language) : IIntegrationEvent;
+    string? Language) : IntegrationEvent;

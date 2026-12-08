@@ -27,7 +27,7 @@ public sealed class DeleteTrainingWhenTrainerDeletedDomainEventHandlerTests
         var domainEvent = new TrainerDeletedDomainEvent(trainer.Id, null);
         _trainingRepository
             .Setup(r => r.GetByTrainerIdAsync(trainer.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Training>());
+            .ReturnsAsync([]);
 
         var sut = CreateSut();
         await sut.Handle(domainEvent, CancellationToken.None);
@@ -66,7 +66,7 @@ public sealed class DeleteTrainingWhenTrainerDeletedDomainEventHandlerTests
         var domainEvent = new TrainerDeletedDomainEvent(trainer.Id, null);
         _trainingRepository
             .Setup(r => r.GetByTrainerIdAsync(trainer.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Training>());
+            .ReturnsAsync([]);
 
         var sut = CreateSut();
         await sut.Handle(domainEvent, CancellationToken.None);

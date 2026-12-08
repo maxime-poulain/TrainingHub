@@ -24,4 +24,4 @@ public sealed record TrainerCreatedIntegrationEvent(
     string Firstname,
     string Lastname,
     string ContactEmail,
-    string? Language) : IIntegrationEvent;
+    string? Language) : IntegrationEvent;

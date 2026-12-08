@@ -24,4 +24,4 @@ public sealed record AccountErasedIntegrationEvent(
     Guid UserId,
     string Email,
     string Username,
-    string? Language) : IIntegrationEvent;
+    string? Language) : IntegrationEvent;

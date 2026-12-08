@@ -10,21 +10,19 @@ namespace TrainingHub.Shared.Infrastructure.Tests.Outbox;
 /// The dispatcher, held to its routing table and to its isolation contract.
 /// </summary>
 /// <remarks>
-/// The dispatcher's switch restates the registry's closed set where the routing happens, and the
-/// first facts keep the two lists from drifting: every registered event must route without
-/// refusal, and anything the registry never named must be refused loudly rather than dropped.
-/// The later facts hold ADR 0034's isolation: a consumer's failure is its own outcome, never its
+/// The dispatcher's switch restates the registry's closed set where the routing happens. The
+/// compiler now holds the switch to every subtype of the closed <c>IntegrationEvent</c> (ADR 0102),
+/// so an event with no route no longer compiles, let alone reaches this suite; the first fact keeps
+/// the registry and the instances below from drifting, so that every registered event is seen to
+/// route without refusal. The later facts hold ADR 0034's isolation: a consumer's failure is its own outcome, never its
 /// neighbor's, and a delivery the ledger already recorded is never run again.
 /// </remarks>
 public sealed class IntegrationEventDispatcherTests
 {
     private static readonly IReadOnlySet<string> NothingDeliveredYet = new HashSet<string>();
 
-    /// <summary>An event the registry and the dispatcher have never heard of.</summary>
-    private sealed record UnroutedIntegrationEvent : IIntegrationEvent;
-
     // One hand-built instance per registered event, like the serializer's own guard.
-    private static readonly IIntegrationEvent[] Instances =
+    private static readonly IntegrationEvent[] Instances =
     [
         new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "John", "Doe", "john.doe@example.com", "en"),
         new TrainerContactEmailChangedIntegrationEvent(Guid.NewGuid(), "old@example.com", "new@example.com", "en"),
@@ -146,19 +144,5 @@ public sealed class IntegrationEventDispatcherTests
         outcome.Delivered.Should().Equal(["Second"],
             "the skipped consumer ran in an earlier pass, and reporting it again would write a duplicate ledger row");
         outcome.EveryConsumerSettled.Should().BeTrue();
-    }
-
-    /// <summary>
-    /// An unrouted event, is refused by name.
-    /// </summary>
-    [Fact]
-    public async Task AnUnroutedEvent_IsRefusedByName()
-    {
-        var sut = CreateSutWithoutConsumers();
-
-        var act = () => sut.DispatchAsync(new UnroutedIntegrationEvent(), NothingDeliveredYet, CancellationToken.None);
-
-        (await act.Should().ThrowAsync<InvalidOperationException>())
-            .WithMessage($"*{nameof(UnroutedIntegrationEvent)}*no route*");
     }
 }

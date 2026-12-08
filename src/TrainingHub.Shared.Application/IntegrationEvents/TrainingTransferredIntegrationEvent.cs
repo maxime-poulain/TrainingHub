@@ -14,4 +14,4 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 public sealed record TrainingTransferredIntegrationEvent(
     Guid TrainingId,
     Guid FormerTrainerId,
-    Guid NewTrainerId) : IIntegrationEvent;
+    Guid NewTrainerId) : IntegrationEvent;

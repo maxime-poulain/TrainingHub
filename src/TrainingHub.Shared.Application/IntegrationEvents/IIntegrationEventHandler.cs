@@ -16,7 +16,7 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// </remarks>
 /// <typeparam name="TEvent">The integration event this handler consumes.</typeparam>
 public interface IIntegrationEventHandler<in TEvent>
-    where TEvent : IIntegrationEvent
+    where TEvent : IntegrationEvent
 {
     /// <summary>
     /// The name this consumer's deliveries are recorded under in the ledger — a hand-written

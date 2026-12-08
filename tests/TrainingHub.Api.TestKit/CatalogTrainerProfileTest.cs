@@ -330,7 +330,7 @@ public abstract class CatalogTrainerProfileTest<TFactory>(TFactory factory)
             if (read.StatusCode == HttpStatusCode.OK)
             {
                 var profile = await read.Content.ReadFromJsonAsync<CatalogTrainerHttpResponse>();
-                titles = profile!.Trainings.Select(offered => offered.Title).ToList();
+                titles = [.. profile!.Trainings.Select(offered => offered.Title)];
 
                 if (titles.Count == expectedCount)
                 {

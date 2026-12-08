@@ -24,8 +24,8 @@ public static class IntegrationEventSerializer
     /// Serializes <paramref name="integrationEvent"/> into the payload its outbox row stores.
     /// </summary>
     /// <param name="integrationEvent">The event to serialize.</param>
-    public static string Serialize(IIntegrationEvent integrationEvent) =>
-        // The runtime type, never the declared one: serializing as IIntegrationEvent would write
+    public static string Serialize(IntegrationEvent integrationEvent) =>
+        // The runtime type, never the declared one: serializing as IntegrationEvent would write
         // the interface's properties — that is, nothing — and every payload would be "{}".
         JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType(), Options);
 
@@ -36,9 +36,9 @@ public static class IntegrationEventSerializer
     /// <param name="name">The stable name on the envelope.</param>
     /// <param name="version">The version on the envelope.</param>
     /// <param name="payload">The stored JSON.</param>
-    public static IIntegrationEvent Deserialize(string name, int version, string payload) =>
+    public static IntegrationEvent Deserialize(string name, int version, string payload) =>
         JsonSerializer.Deserialize(payload, IntegrationEventTypes.Resolve(name, version), Options)
-            as IIntegrationEvent
+            as IntegrationEvent
         ?? throw new InvalidOperationException(
             $"The payload stored for '{name}' v{version} deserialized to null. The row is corrupt " +
             "or was written by something other than this serializer.");

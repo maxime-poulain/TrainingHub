@@ -499,25 +499,10 @@ dotnet_diagnostic.IDE0024.severity = suggestion
 dotnet_diagnostic.IDE0045.severity = suggestion
 dotnet_diagnostic.IDE0046.severity = suggestion
 
-# IDE0028, IDE0300, IDE0301, IDE0305: Collection initialization can be simplified (8, 10, 2, 3)
-# Collection expressions, `[a, b]` for `new List<T> { a, b }`. Twenty-three mechanical rewrites for
-# a syntax this repository has not adopted anywhere yet. Adopting a language feature is a decision
-# about how the code reads, and it belongs to whoever makes it — not to a ruleset changing the
-# subject in the middle of enforcing one.
-dotnet_diagnostic.IDE0028.severity = suggestion
-dotnet_diagnostic.IDE0300.severity = suggestion
-dotnet_diagnostic.IDE0301.severity = suggestion
-dotnet_diagnostic.IDE0305.severity = suggestion
-
 # IDE0039: Use local function instead of lambda (10)
 # All ten are one-line test doubles passed straight into a call. A local function would name them
 # and move them away from the assertion that reads them.
 dotnet_diagnostic.IDE0039.severity = suggestion
-
-# IDE0032: Use auto property (2)
-# Both are `PageRequest`, whose backing fields are written by its init accessors after clamping
-# and never again. An auto property would be an unclamped one.
-dotnet_diagnostic.IDE0032.severity = suggestion
 
 # IDE0230: Use UTF-8 string literal (1)
 # One occurrence, in a test that builds an ETag byte-for-byte on purpose — the literal is the
@@ -535,6 +520,34 @@ dotnet_diagnostic.IDE0270.severity = suggestion
 # member, which is a different thing from a constructor that assigns readonly fields once. Four
 # occurrences is not a reason to trade the second for the first.
 dotnet_diagnostic.IDE0290.severity = suggestion
+
+
+# --- Taken up once the language answered the objection. ----------------------------------------
+#
+# Two declines above used to stand here, and both rested on a fact about the language rather than
+# on a preference. When the fact changed, the decline became the stale half of a contradiction,
+# so each moved down with its count and the reason it no longer holds. See ADR 0101.
+
+# IDE0028, IDE0300, IDE0301, IDE0305, IDE0306: Collection initialization can be simplified
+# (7, 12, 2, 6, 1)
+# Declined in ADR 0020's census as "a syntax this repository has not adopted anywhere yet". By
+# .NET 11 it had been adopted by hand across the source and the tests, file by file, beside
+# twenty-eight sites still in the older form. The decision the decline left to whoever made it had
+# been made, and the rule now holds the tree to it. C# 15's `with(...)` argument carries a comparer into an expression, so a
+# comparer is no longer a reason to keep the constructor. IDE0306 is the spread form, declared
+# with its family.
+dotnet_diagnostic.IDE0028.severity = warning
+dotnet_diagnostic.IDE0300.severity = warning
+dotnet_diagnostic.IDE0301.severity = warning
+dotnet_diagnostic.IDE0305.severity = warning
+dotnet_diagnostic.IDE0306.severity = warning
+
+# IDE0032: Use auto property (2)
+# Declined because both sites were `PageRequest`, whose init accessors clamp, and an auto property
+# would have been an unclamped one. C# 14's `field` keyword gives an accessor a body over
+# compiler-owned storage, so the clamp and the auto property are no longer alternatives. Both sites
+# took it, and the count is zero.
+dotnet_diagnostic.IDE0032.severity = warning
 
 
 # --- Naming. -----------------------------------------------------------------------------------

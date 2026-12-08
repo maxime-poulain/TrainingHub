@@ -18,7 +18,7 @@ public sealed class IntegrationEventSerializerTests
 {
     // The single source both the theory and its completeness guard read: one hand-built instance
     // of each registered integration event.
-    private static readonly IIntegrationEvent[] Instances =
+    private static readonly IntegrationEvent[] Instances =
     [
         new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "John", "Doe", "john.doe@example.com", "en"),
         new TrainerContactEmailChangedIntegrationEvent(Guid.NewGuid(), "old@example.com", "new@example.com", "en"),
@@ -41,9 +41,7 @@ public sealed class IntegrationEventSerializerTests
     ];
 
     /// <summary>One instance of each registered integration event, as theory rows.</summary>
-    // Built through the constructor rather than a collection expression: the spread's lowering
-    // allocates an empty array on some SDKs, which CA1825 turns into a failed build.
-    public static TheoryData<IIntegrationEvent> RegisteredEvents() => new(Instances);
+    public static TheoryData<IntegrationEvent> RegisteredEvents() => [.. Instances];
 
     /// <summary>
     /// Every registered event, survives the round trip whole.
@@ -51,7 +49,7 @@ public sealed class IntegrationEventSerializerTests
     /// <param name="integrationEvent">The event instance to push through the round trip.</param>
     [Theory]
     [MemberData(nameof(RegisteredEvents))]
-    public void EveryRegisteredEvent_SurvivesTheRoundTripWhole(IIntegrationEvent integrationEvent)
+    public void EveryRegisteredEvent_SurvivesTheRoundTripWhole(IntegrationEvent integrationEvent)
     {
         var (name, version) = IntegrationEventTypes.NameOf(integrationEvent.GetType());
 
@@ -71,7 +69,7 @@ public sealed class IntegrationEventSerializerTests
     /// </remarks>
     [Theory]
     [MemberData(nameof(RegisteredEvents))]
-    public void APayload_IsNeverEmptyBraces(IIntegrationEvent integrationEvent) =>
+    public void APayload_IsNeverEmptyBraces(IntegrationEvent integrationEvent) =>
         IntegrationEventSerializer.Serialize(integrationEvent).Should().NotBe("{}");
 
     /// <summary>

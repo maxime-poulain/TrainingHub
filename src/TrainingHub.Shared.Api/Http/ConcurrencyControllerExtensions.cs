@@ -53,14 +53,13 @@ public static class ConcurrencyControllerExtensions
 
         return controller.Problem(
             StatusCodes.Status428PreconditionRequired,
-            new[]
-            {
+            [
                 new ErrorHttpResponse
                 {
                     ErrorMessage =
                         "This request must carry an If-Match header holding the ETag returned when the resource was read.",
                     ErrorCode = ErrorCodes.ConcurrencyConflict.Value
                 }
-            });
+            ]);
     }
 }

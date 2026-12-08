@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using TrainingHub.Shared.Application.IntegrationEvents;
 
 namespace TrainingHub.Shared.Infrastructure.Outbox;
@@ -16,8 +17,13 @@ namespace TrainingHub.Shared.Infrastructure.Outbox;
 /// them in its constructor like any other dependency instead of going shopping with a service
 /// locator. The set of integration events is closed and explicit in
 /// <see cref="IntegrationEventTypes"/>; a dispatcher that lists the same events again is not
-/// duplication, it is the same decision stated where the routing happens — and a unit test holds
-/// the two lists together, exactly as one holds the serializer to the registry.
+/// duplication, it is the same decision stated where the routing happens.
+/// <para>
+/// And since <see cref="IntegrationEvent"/> is a closed record, it is the compiler that holds the
+/// switch to that set: there is no default arm, and an event added without a route here is CS8509,
+/// a red build, where it used to be an exception thrown by the delivery worker on the first
+/// envelope that carried it (ADR 0102).
+/// </para>
 /// </remarks>
 public sealed class IntegrationEventDispatcher(
     IEnumerable<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>> trainerCreatedConsumers,
@@ -46,8 +52,10 @@ public sealed class IntegrationEventDispatcher(
     /// <param name="integrationEvent">The fact, deserialized from its envelope.</param>
     /// <param name="alreadyDelivered">The ledger's answer: consumers this message already reached.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    [SuppressMessage("Style", "IDE0072:Add missing cases to switch expression",
+        Justification = "The switch names every case of IntegrationEvent, a closed record, and the compiler holds it to that: an event without an arm is CS8509 until it gets one. IDE0072 in the .NET 11.0.100 SDK does not yet read closed hierarchies and asks for a discard, which would turn that compile-time check back into the runtime exception it replaced. IDE0079 reports this suppression the day the analyzer learns (ADR 0102).")]
     public Task<DispatchOutcome> DispatchAsync(
-        IIntegrationEvent integrationEvent,
+        IntegrationEvent integrationEvent,
         IReadOnlySet<string> alreadyDelivered,
         CancellationToken cancellationToken) =>
         integrationEvent switch
@@ -69,9 +77,6 @@ public sealed class IntegrationEventDispatcher(
             EmailVerificationRequestedIntegrationEvent fact => HandleAllAsync(emailVerificationRequestedConsumers, fact, alreadyDelivered, cancellationToken),
             PasswordChangedIntegrationEvent fact => HandleAllAsync(passwordChangedConsumers, fact, alreadyDelivered, cancellationToken),
             AccountErasedIntegrationEvent fact => HandleAllAsync(accountErasedConsumers, fact, alreadyDelivered, cancellationToken),
-            _ => throw new InvalidOperationException(
-                $"{integrationEvent.GetType().Name} has no route in {nameof(IntegrationEventDispatcher)}. " +
-                "A new integration event is registered, serialized, consumed — and routed here."),
         };
 
     private static async Task<DispatchOutcome> HandleAllAsync<TEvent>(
@@ -79,7 +84,7 @@ public sealed class IntegrationEventDispatcher(
         TEvent integrationEvent,
         IReadOnlySet<string> alreadyDelivered,
         CancellationToken cancellationToken)
-        where TEvent : IIntegrationEvent
+        where TEvent : IntegrationEvent
     {
         var delivered = new List<string>();
         var failures = new List<ConsumerFailure>();

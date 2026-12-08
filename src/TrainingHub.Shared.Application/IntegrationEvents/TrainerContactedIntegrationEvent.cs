@@ -33,4 +33,4 @@ public sealed record TrainerContactedIntegrationEvent(
     string SenderFirstname,
     string SenderLastname,
     string SenderEmailAddress,
-    string Message) : IIntegrationEvent;
+    string Message) : IntegrationEvent;

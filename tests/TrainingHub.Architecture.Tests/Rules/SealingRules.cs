@@ -81,4 +81,64 @@ public sealed class SealingRules
                 $"{type.FullName} is abstract and nothing derives from it — a base class with no " +
                 "hierarchy under it")
             .ShouldHold();
+
+    /// <summary>
+    /// Every set the code closes, is declared closed.
+    /// </summary>
+    /// <remarks>
+    /// The third position between sealed and open, which C# 15 gave a keyword. A base whose cases
+    /// all live inside it — <c>Result</c>'s private success and failure, the three nested outcomes
+    /// of a password reset — or whose constructors nobody outside can call is a closed set in
+    /// everything but name. Before <c>closed</c> it said so with a private constructor, or did not
+    /// say so at all and let any assembly derive a case the matchers were never written for.
+    /// Declared, the compiler keeps every subtype in the base's assembly and holds every switch
+    /// over it to naming each case (ADR 0101).
+    /// <para>
+    /// Read through the attribute the compiler emits for the keyword, because metadata has no flag
+    /// for it: a closed type is an abstract class carrying <c>IsClosedTypeAttribute</c>.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0101",
+        "a set whose every case the code already knows is declared closed, so the compiler rather " +
+        "than a private constructor keeps it shut")]
+    public void EverySetTheCodeCloses_IsDeclaredClosed() =>
+        Everything
+            .Where(type => type is { IsClass: true, IsAbstract: true, IsSealed: false })
+            .Where(IsClosedByHand)
+            .Selected("abstract class whose cases the code already closes")
+            .Where(type => !IsDeclaredClosed(type))
+            .Select(type =>
+                $"{type.FullName} is a closed set — every case is declared inside it, or no one " +
+                "outside can call its constructor — and does not say so. Declare it `closed`, and " +
+                "drop the private constructor that kept it shut by hand")
+            .ShouldHold();
+
+    /// <summary>
+    /// Whether a type is shut by its own shape: every subtype nested inside it, or every
+    /// constructor private.
+    /// </summary>
+    private static bool IsClosedByHand(Type type)
+    {
+        var cases = Everything
+            .Where(candidate => candidate.BaseType is { } baseType
+                                && (baseType.IsGenericType ? baseType.GetGenericTypeDefinition() : baseType) == type)
+            .ToArray();
+
+        var constructors = type.GetConstructors(
+            System.Reflection.BindingFlags.Instance
+            | System.Reflection.BindingFlags.Public
+            | System.Reflection.BindingFlags.NonPublic);
+
+        return cases.Length > 0
+               && (cases.All(subtype => subtype.DeclaringType == type)
+                   || constructors.All(constructor => constructor.IsPrivate));
+    }
+
+    /// <summary>
+    /// Whether a type carries the attribute the compiler emits for the <c>closed</c> keyword.
+    /// </summary>
+    private static bool IsDeclaredClosed(Type type) =>
+        type.CustomAttributes.Any(attribute =>
+            attribute.AttributeType.FullName == "System.Runtime.CompilerServices.IsClosedTypeAttribute");
 }

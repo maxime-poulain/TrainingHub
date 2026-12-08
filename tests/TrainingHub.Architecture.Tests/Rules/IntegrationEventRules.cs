@@ -22,7 +22,7 @@ public sealed partial class IntegrationEventRules
 {
     private static IEnumerable<Type> IntegrationEvents =>
         Solution.Application.DeclaredTypes()
-            .Where(type => typeof(IIntegrationEvent).IsAssignableFrom(type)
+            .Where(type => typeof(IntegrationEvent).IsAssignableFrom(type)
                            && !type.IsInterface
                            && !type.IsAbstract);
 
@@ -79,7 +79,7 @@ public sealed partial class IntegrationEventRules
         "for one that is serialized and read back by another process")]
     public void NoIntegrationEvent_TouchesTheMessagingLibrary() =>
         IntegrationEvents
-            .Append(typeof(IIntegrationEvent))
+            .Append(typeof(IntegrationEvent))
             .Selected("integration event, and the marker itself")
             .Where(integrationEvent => integrationEvent.GetInterfaces()
                 .Any(contract => contract.Namespace?.StartsWith("Mediator", StringComparison.Ordinal) == true))
@@ -87,6 +87,51 @@ public sealed partial class IntegrationEventRules
                 $"{integrationEvent.Name} reaches a Mediator interface. A message that outlives the " +
                 "process must not carry the process's own bus contract")
             .ShouldHold();
+
+    /// <summary>
+    /// The set of integration events, is closed, and the routing table names every case.
+    /// </summary>
+    /// <remarks>
+    /// Two halves of one guarantee, and either alone is nothing. The base must be a closed type —
+    /// the compiler then keeps every event in the application assembly and holds every switch over
+    /// one to naming them all — and the delivery worker's switch must not answer the rest with a
+    /// default arm, which would satisfy the compiler and give back exactly the runtime refusal
+    /// ADR 0102 replaced. The analyzer that asks for that default arm today (IDE0072, blind to
+    /// closed types in the .NET 11.0.100 SDK) is the most likely way back, which is why the second
+    /// half reads the source rather than trusting a suppression to stay put.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0102",
+        "the set of integration events is closed, so a fact the delivery worker cannot route is a " +
+        "build error rather than an exception thrown on the first envelope that carries it")]
+    public void TheSetOfIntegrationEvents_IsClosed_AndEveryCaseIsRouted()
+    {
+        var violations = new List<string>();
+
+        if (!typeof(IntegrationEvent).CustomAttributes.Any(attribute =>
+                attribute.AttributeType.FullName == "System.Runtime.CompilerServices.IsClosedTypeAttribute"))
+        {
+            violations.Add(
+                $"{nameof(IntegrationEvent)} is not a closed type. Without `closed`, any assembly may " +
+                "derive an event, and the routing switch can only answer one it does not know with a " +
+                "default arm — a runtime refusal instead of a red build");
+        }
+
+        var dispatcher = Path.Combine(
+            SourceTree.RepositoryRoot, "src", "TrainingHub.Shared.Infrastructure", "Outbox", "IntegrationEventDispatcher.cs");
+
+        violations.AddRange(SourceTree.ReadText(dispatcher)
+            .Split('\n')
+            .Select(line => line.Trim())
+            .Where(line => !line.StartsWith("//", StringComparison.Ordinal))
+            .Where(line => line.StartsWith("_ =>", StringComparison.Ordinal))
+            .Select(line =>
+                $"IntegrationEventDispatcher answers the cases it does not name with `{line}`. The " +
+                "compiler already holds the switch to every integration event; a default arm turns " +
+                "a missing route back into something only a running worker discovers"));
+
+        violations.ShouldHold();
+    }
 
     /// <summary>
     /// Every integration event, has a stable name.
@@ -111,7 +156,7 @@ public sealed partial class IntegrationEventRules
                 $"{integrationEvent.Name} has no entry in {nameof(IntegrationEventTypes)}, so it has no " +
                 "wire name and the publisher will refuse it at runtime")
             .Concat(registered
-                .Where(entry => !typeof(IIntegrationEvent).IsAssignableFrom(entry))
+                .Where(entry => !typeof(IntegrationEvent).IsAssignableFrom(entry))
                 .Select(entry =>
                     $"{entry.Name} is registered as an integration event and is not one. The registry " +
                     "names what crosses the boundary, nothing else"))

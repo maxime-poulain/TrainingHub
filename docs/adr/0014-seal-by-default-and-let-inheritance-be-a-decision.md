@@ -1,6 +1,6 @@
 # 0014 — Seal by default, and let inheritance be a decision
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0101](0101-let-the-compiler-hold-what-the-code-already-decided.md): a third position beside sealed and open, `closed`, for a base whose cases the code already knows
 - **Date:** 2026-08-02
 
 ## Context
