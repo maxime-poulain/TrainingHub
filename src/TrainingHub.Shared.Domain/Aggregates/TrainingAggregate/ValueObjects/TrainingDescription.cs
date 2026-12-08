@@ -19,9 +19,7 @@ public sealed class TrainingDescription : ValueObject
     /// <summary>
     /// Gets the description text.
     /// </summary>
-    public string Value { get; private init; } = null!;
-
-    private TrainingDescription() { } // For ORM
+    public string Value { get; private init; }
 
     private TrainingDescription(string value)
     {

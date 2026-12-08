@@ -5,6 +5,7 @@ using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
 
 namespace TrainingHub.Shared.Infrastructure.Search;
@@ -145,7 +146,10 @@ public sealed class TrainingSearchIndexer(TrainingContext trainingContext) : ITr
                 Title = candidate.Title.Value,
                 candidate.CreatedOn,
                 IsPublished = candidate.Status == TrainingStatus.Published,
-                Topics = candidate.Topics.Select(topic => topic.Name).ToList()
+                // The whole column, and the names taken from it once read: the topics are one JSON
+                // value on the row, and reading it whole is a plain column on every provider
+                // where unpacking it in SQL needs an APPLY that SQLite does not have (ADR 0107).
+                Topics = EF.Property<List<Topic>>(candidate, TrainingConfiguration.TopicsField)
             })
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -168,7 +172,7 @@ public sealed class TrainingSearchIndexer(TrainingContext trainingContext) : ITr
             training.CreatedOn,
             training.IsPublished,
             isTrainerHidden,
-            training.Topics);
+            [.. training.Topics.Select(topic => topic.Name)]);
     }
 
     /// <summary>What one fact makes the index know about one training.</summary>

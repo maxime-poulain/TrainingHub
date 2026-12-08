@@ -17,7 +17,7 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208085128_DeclareTheUniqueTitleIndex";
+    public override string LastMigrationId => "20261208134956_StoreTopicsAsAValueCollection";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -193,6 +193,18 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                             .HasColumnName("WithholdingReason");
                     });
 
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_topics", "TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training._topics#Topic", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Name")
+                            .IsRequired();
+
+                        b1
+                            .ToJson("Topics")
+                            .HasColumnType("nvarchar(max)");
+                    });
+
                 b.HasKey("Id");
 
                 b.HasIndex("TrainerId", "Title.Value")
@@ -352,35 +364,6 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_TrainingSearchTopic_Topic");
 
                 b.ToTable("TrainingSearchTopic");
-            });
-
-        modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training", b =>
-            {
-                b.OwnsMany("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects.Topic", "Topics", b1 =>
-                    {
-                        b1.Property<Guid>("Id")
-                            .ValueGeneratedOnAdd()
-                            .HasColumnType("uniqueidentifier");
-
-                        b1.Property<string>("Name")
-                            .IsRequired()
-                            .HasMaxLength(50)
-                            .HasColumnType("nvarchar(50)");
-
-                        b1.Property<Guid>("TrainingId")
-                            .HasColumnType("uniqueidentifier");
-
-                        b1.HasKey("Id");
-
-                        b1.HasIndex("TrainingId");
-
-                        b1.ToTable("TrainingTopic");
-
-                        b1.WithOwner()
-                            .HasForeignKey("TrainingId");
-                    });
-
-                b.Navigation("Topics");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>

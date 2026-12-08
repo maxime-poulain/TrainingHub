@@ -21,9 +21,7 @@ public sealed class TrainingTitle : ValueObject
     /// <summary>
     /// Gets the title text.
     /// </summary>
-    public string Value { get; private init; } = null!;
-
-    private TrainingTitle() { } // For ORM
+    public string Value { get; private init; }
 
     private TrainingTitle(string value)
     {

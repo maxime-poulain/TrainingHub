@@ -780,8 +780,10 @@ EF Core maps the model without letting persistence concerns leak into it:
   (`TrainingDescription`, `TrainingPrerequisites`, `AcquiredSkills`), unless a query has to look
   inside it — `TrainingTitle` is a complex property of one member, so a substring search translates
   (ADR 0060); several scalars — or an optional value — flatten as a complex property in the owner's
-  table (`Name`, `Email`, `Bio` and `TrainerPhoto` on `Trainer`); a collection owns a relational
-  side table (`Topic` in `TrainingTopic`), never a JSON column.
+  table (`Name`, `Email`, `Bio` and `TrainerPhoto` on `Trainer`); a collection is a complex
+  collection in a JSON column (`Topics` on `Training`), never an owned entity — an owned row has an
+  identity, and the shared `Topic` instances collided on it until topics silently went missing
+  (ADR 0107).
 - **Typed identifiers convert to `Guid`** through a converter declared once in
   `AggregateRootTypeConfiguration`, alongside the key, the audit columns and the concurrency
   token — so a new aggregate inherits all of it.
@@ -806,6 +808,14 @@ EF Core maps the model without letting persistence concerns leak into it:
 | `AddLifecycleStatuses` | `Status` on both aggregates: a training is published or not, a trainer is in good standing or not |
 | `AddModerationReasons` | `SuspensionReason` on `Trainer` and `WithholdingReason` on `Training`: a reasoned state is written with its reason |
 | `AddTrainingSearchIndex` | The search index's own two tables — an entry per training, a row per token — with the term-leading index a search seeks through |
+| `AddOutboxRequeue` | `RequeuedOnUtc` on `OutboxMessage`: when an operator last put a poisoned message back in line |
+| `AddTrainerPhotoSanitization` | `PhotoSanitizedOnUtc` on `Trainer`: when the stored portrait was stripped of its metadata, null for one stored before |
+| `AddTrainingSearchTopics` | The search index's topic table, with the index a browse by topic seeks through |
+| `AddSearchEntryCreatedOn` | `CreatedOnUtc` on the search entry, backfilled, and the index the newest-first order reads |
+| `ReadTheCatalogFromASnapshot` | Turns `READ_COMMITTED_SNAPSHOT` on, so a reader can no longer be a deadlock victim |
+| `AddOutboxTraceParent` | `TraceParent` on `OutboxMessage`: the producer's trace context, carried to every delivery |
+| `DeclareTheUniqueTitleIndex` | Nothing in the schema: the model declares the unique title index the database already had |
+| `StoreTopicsAsAValueCollection` | `Topics` becomes a JSON column on `Training`, copied from `TrainingTopic` by hand-written SQL before the table is dropped |
 
 ASP.NET Identity lives in its own `DbContext` with its own migrations — the framework's seven
 tables, and beside them the one table this repository added to that store: the password-reset

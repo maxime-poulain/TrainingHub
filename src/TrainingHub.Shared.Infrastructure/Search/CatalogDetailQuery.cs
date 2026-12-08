@@ -4,8 +4,10 @@ using TrainingHub.Shared.Application.Dtos.Trainer;
 using TrainingHub.Shared.Application.Dtos.Training;
 using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
 
 namespace TrainingHub.Shared.Infrastructure.Search;
@@ -61,7 +63,8 @@ public sealed class CatalogDetailQuery(
                 Description = candidate.Description.Value,
                 Prerequisites = candidate.Prerequisites.Value,
                 AcquiredSkills = candidate.AcquiredSkills.Value,
-                Topics = candidate.Topics.Select(topic => topic.Name).ToList(),
+                // The whole JSON column, its names read once it is here (ADR 0107).
+                Topics = EF.Property<List<Topic>>(candidate, TrainingConfiguration.TopicsField),
                 TrainerName = trainingContext.Trainers
                     .Where(trainer => trainer.Id == candidate.TrainerId)
                     .Select(trainer => trainer.Name.Firstname + " " + trainer.Name.Lastname)
@@ -94,7 +97,7 @@ public sealed class CatalogDetailQuery(
             // training, the reading the administrative listing already gives the same situation.
             TrainerName = detail.TrainerName ?? string.Empty,
             TrainerId = detail.TrainerId.Value,
-            Topics = detail.Topics,
+            Topics = [.. detail.Topics.Select(topic => topic.Name)],
             Description = detail.Description,
             Prerequisites = detail.Prerequisites,
             AcquiredSkills = detail.AcquiredSkills,

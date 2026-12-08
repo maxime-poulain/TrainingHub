@@ -261,20 +261,33 @@ public sealed class DomainModelingRules
             .ShouldHold();
 
     /// <summary>
-    /// Every value object, has a private constructor for the orm.
+    /// Every value object, declares one private constructor.
     /// </summary>
+    /// <remarks>
+    /// This rule used to demand the opposite: a private parameterless constructor on every value
+    /// object, "for the ORM". Nine of them existed for nothing else, each leaving a way to build an
+    /// instance with no value in it, hidden behind a <c>null!</c> initializer. EF Core binds a
+    /// constructor whose parameters name the properties — <c>Name(firstname, lastname)</c>,
+    /// <c>Email(fullAddress)</c>, <c>Topic(name)</c> — and a converted value is rebuilt through its
+    /// factory, so none of the nine was ever needed. One constructor means the one the factory
+    /// calls is the only way in, for the domain and the database alike (ADR 0107).
+    /// </remarks>
     [Fact]
-    [ArchitectureRule("README#value-objects",
-        "a value object keeps a parameterless constructor for the ORM, and keeps it private")]
-    public void EveryValueObject_HasAPrivateConstructorForTheOrm() =>
+    [ArchitectureRule("0107",
+        "a value object declares one private constructor, the one its factory calls, and none for the ORM alone")]
+    public void EveryValueObject_DeclaresOnePrivateConstructor() =>
         ValueObjects
             .Selected("value object")
-            .Where(valueObject => valueObject
-                .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
-                .All(constructor => constructor.GetParameters().Length != 0))
-            .Select(valueObject =>
-                $"{valueObject.Name} declares no private parameterless constructor. EF Core needs one " +
-                "to materialize it, and it fails at query time rather than at build time")
+            .Select(valueObject => (
+                ValueObject: valueObject,
+                Constructors: valueObject.GetConstructors(
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)))
+            .Where(entry => entry.Constructors.Length != 1 || !entry.Constructors[0].IsPrivate)
+            .Select(entry =>
+                $"{entry.ValueObject.Name} declares {entry.Constructors.Length} constructor(s), " +
+                $"{entry.Constructors.Count(constructor => !constructor.IsPrivate)} of them not private. " +
+                "A second one is a way to build the value its factory never checked, and EF Core does " +
+                "not need it: it binds the constructor whose parameters name the properties")
             .ShouldHold();
 
     /// <summary>

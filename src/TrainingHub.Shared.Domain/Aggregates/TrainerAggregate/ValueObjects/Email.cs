@@ -18,7 +18,7 @@ public sealed class Email : ValueObject
     /// <summary>
     /// The address in full, local part and domain together.
     /// </summary>
-    public string FullAddress { get; } = null!;
+    public string FullAddress { get; }
 
     /// <summary>
     /// The mailbox name, before the separator.
@@ -43,8 +43,6 @@ public sealed class Email : ValueObject
     /// <see cref="Create"/>, which rejects anything that is not a valid address.
     /// </remarks>
     private int SeparatorIndex => FullAddress.LastIndexOf('@', StringComparison.Ordinal);
-
-    private Email() { } // Private constructor for ORM or serialization.
 
     private Email(string fullAddress)
     {
