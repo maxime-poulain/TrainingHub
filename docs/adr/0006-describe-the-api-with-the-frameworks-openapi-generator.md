@@ -1,6 +1,6 @@
 # 0006 — Describe the API with the framework's OpenAPI generator
 
-- **Status:** Accepted — one paragraph superseded by [0008](0008-generate-the-http-client-from-a-script-and-verify-it-in-ci.md)
+- **Status:** Accepted — one paragraph superseded by [0008](0008-generate-the-http-client-from-a-script-and-verify-it-in-ci.md); the served images are described as files by [0104](0104-describe-a-served-image-as-a-file.md)
 - **Date:** 2026-08-01
 
 > **Superseded in part.** The paragraph below that keeps `NSwag.MSBuild` "deliberately, named so

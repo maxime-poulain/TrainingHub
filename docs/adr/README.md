@@ -33,10 +33,10 @@ simpler from the outside.
 | [0003](0003-apply-migrations-on-startup-in-development-only.md) | Apply migrations on startup in Development only | Accepted — amended by [0045](0045-fail-readiness-while-a-migration-is-pending.md): the readiness probe this record said to revisit it for now exists, and a pending migration fails it |
 | [0004](0004-publish-every-error-as-rfc-7807-problem-details.md) | Publish every error as RFC 7807 Problem Details | Accepted — amended in part by 0012 |
 | [0005](0005-store-audit-timestamps-at-full-precision.md) | Store audit timestamps at full precision | Accepted |
-| [0006](0006-describe-the-api-with-the-frameworks-openapi-generator.md) | Describe the API with the framework's OpenAPI generator | Accepted — one paragraph superseded by 0008 |
+| [0006](0006-describe-the-api-with-the-frameworks-openapi-generator.md) | Describe the API with the framework's OpenAPI generator | Accepted — one paragraph superseded by 0008; the served images are described as files by [0104](0104-describe-a-served-image-as-a-file.md) |
 | [0007](0007-assert-with-awesomeassertions.md) | Assert with AwesomeAssertions | Accepted |
 | [0008](0008-generate-the-http-client-from-a-script-and-verify-it-in-ci.md) | Regenerate the HTTP client from the API, and commit it automatically | Accepted — the list-shape argument for the source host is dated by 0029; the hosts now answer alike, and the layered one remains the source |
-| [0009](0009-hold-the-access-token-in-the-bff-instead-of-the-browser.md) | Hold the access token in the BFF instead of the browser | Accepted — amended by [0063](0063-strip-the-metadata-before-the-bytes-are-stored.md): the forgery guard also admits a safe same-origin read the browser attests, because a custom header is one this application's own images cannot set either |
+| [0009](0009-hold-the-access-token-in-the-bff-instead-of-the-browser.md) | Hold the access token in the BFF instead of the browser | Accepted — amended by [0063](0063-strip-the-metadata-before-the-bytes-are-stored.md): the forgery guard also admits a safe same-origin read the browser attests, because a custom header is one this application's own images cannot set either; the pages' forgery protection is the framework's own since [0105](0105-let-the-framework-guard-the-pages-and-keep-the-proxy-guard.md), and the proxy's guard stays |
 | [0010](0010-declare-the-conditional-request-contract-in-the-document.md) | Declare the conditional-request contract in the document | Accepted |
 | [0011](0011-answer-a-creation-with-201-and-the-address-of-what-was-created.md) | Answer a creation with 201 and the address of what was created | Accepted, amended — see the Amendment section below |
 | [0012](0012-finish-the-one-error-shape-and-name-its-members-apart.md) | Finish the one error shape, and name its members apart | Accepted — amended by 0016 |
@@ -47,7 +47,7 @@ simpler from the outside.
 | [0017](0017-measure-what-the-rules-cannot-with-sonarqube-cloud.md) | Measure what the rules cannot, with SonarQube Cloud | Accepted — amended by 0018, and by [0049](0049-measure-duplication-where-repetition-is-a-defect.md): the duplication measure exempts the two hosts, whose published declarations two rules require to be identical |
 | [0018](0018-fail-on-the-gate-where-failing-stops-something.md) | Fail on the gate where failing stops something | Accepted |
 | [0019](0019-enforce-the-ruleset-this-repository-already-declared.md) | Enforce the ruleset this repository already declared | Accepted — amended by 0020; amended by [0076](0076-target-one-framework-across-the-solution.md): the `AnalysisLevel` pin is removed — one framework across the solution makes it a no-op |
-| [0020](0020-declare-every-rule-this-codebase-already-satisfies.md) | Declare every rule this codebase already satisfies | Accepted — amended by [0101](0101-let-the-compiler-hold-what-the-code-already-decided.md): the collection-expression and auto-property declines are reversed, the language having answered both objections |
+| [0020](0020-declare-every-rule-this-codebase-already-satisfies.md) | Declare every rule this codebase already satisfies | Accepted — amended by [0101](0101-let-the-compiler-hold-what-the-code-already-decided.md): the collection-expression and auto-property declines are reversed, the language having answered both objections; the census is run again on .NET 11 and the style rules held to a name by [0103](0103-census-the-analyzers-again-on-dotnet-11.md) |
 | [0021](0021-store-a-photo-beside-the-row-that-names-it.md) | Store a photo beside the row that names it, and never overwrite in place | Accepted — amended by [0063](0063-strip-the-metadata-before-the-bytes-are-stored.md): the metadata this record deferred stripping is stripped when the bytes arrive, and the domain records that it was |
 | [0022](0022-name-the-repository-after-the-domain-it-serves.md) | Name the repository after the domain it serves | Accepted |
 | [0023](0023-document-the-strategic-design-and-hold-it-to-the-model.md) | Document the strategic design, and hold it to the model | Accepted |
@@ -122,7 +122,7 @@ simpler from the outside.
 | [0092](0092-hold-a-documents-claims-of-absence-to-the-code.md) | Hold a document's claims of absence to the code | Accepted |
 | [0093](0093-let-the-keyboard-finish-what-the-form-starts.md) | Let the keyboard finish what the form starts | Accepted — the `MudForm` handler it quotes is dated by [0098](0098-move-the-solution-to-dotnet-11.md): from MudBlazor 9.14 the callback is answered when the key is released; the decision and both rules stand |
 | [0094](0094-read-the-catalog-from-a-snapshot.md) | Read the catalog from a snapshot | Accepted |
-| [0095](0095-observe-every-host-with-opentelemetry-through-one-seam.md) | Observe every host with OpenTelemetry, through one seam | Accepted |
+| [0095](0095-observe-every-host-with-opentelemetry-through-one-seam.md) | Observe every host with OpenTelemetry, through one seam | Accepted — amended by [0106](0106-keep-the-aspnet-core-instrumentation-over-the-native-source.md): the ASP.NET Core instrumentation is kept over the framework's native source, for the probe filter and the recorded exception |
 | [0096](0096-name-the-operation-once-and-bound-every-tag.md) | Name the operation once, and bound every tag | Accepted |
 | [0097](0097-link-the-delivery-to-the-trace-that-committed-the-fact.md) | Link the delivery to the trace that committed the fact | Accepted |
 | [0098](0098-move-the-solution-to-dotnet-11.md) | Move the solution to .NET 11 | Accepted |
@@ -130,3 +130,7 @@ simpler from the outside.
 | [0100](0100-let-the-framework-carry-the-culture-to-the-webassembly-boot.md) | Let the framework carry the culture to the WebAssembly boot | Accepted |
 | [0101](0101-let-the-compiler-hold-what-the-code-already-decided.md) | Let the compiler hold what the code already decided | Accepted |
 | [0102](0102-route-every-integration-event-at-compile-time.md) | Route every integration event at compile time | Accepted |
+| [0103](0103-census-the-analyzers-again-on-dotnet-11.md) | Census the analyzers again, on .NET 11 | Accepted |
+| [0104](0104-describe-a-served-image-as-a-file.md) | Describe a served image as a file | Accepted |
+| [0105](0105-let-the-framework-guard-the-pages-and-keep-the-proxy-guard.md) | Let the framework guard the pages, and keep the proxy's guard | Accepted |
+| [0106](0106-keep-the-aspnet-core-instrumentation-over-the-native-source.md) | Keep the ASP.NET Core instrumentation over the native source | Accepted |

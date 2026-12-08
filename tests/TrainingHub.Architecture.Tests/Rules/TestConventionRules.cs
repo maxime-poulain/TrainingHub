@@ -199,7 +199,7 @@ public sealed partial class TestConventionRules
     public void NoFact_IsAssertedByBothSuitesInTheirOwnCode() =>
         Solution.Suites
             .SelectMany(suite => FactsDeclaredBy(suite)
-                .Select(fact => (Suite: suite.GetName().Name!, fact.Type, fact.Name)))
+                .Select(fact => (Suite: suite.GetName().Name, fact.Type, fact.Name)))
             .Selected("fact a suite declares outside a derivation")
             .GroupBy(entry => entry.Name, StringComparer.Ordinal)
             .Where(group => group
@@ -249,7 +249,7 @@ public sealed partial class TestConventionRules
     private static bool IsDerivedIn(Assembly suite, Type sharedBase) =>
         suite.DeclaredTypes().Any(type =>
             type is { IsAbstract: false, BaseType.IsGenericType: true }
-            && type.BaseType!.GetGenericTypeDefinition() == sharedBase);
+            && type.BaseType.GetGenericTypeDefinition() == sharedBase);
 
     private static string StripArity(string name) =>
         name.Contains('`', StringComparison.Ordinal)

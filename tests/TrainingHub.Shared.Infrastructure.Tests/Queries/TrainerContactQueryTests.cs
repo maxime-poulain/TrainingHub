@@ -74,7 +74,7 @@ public sealed class TrainerContactQueryTests : IAsyncLifetime
         var contact = await Sut().GetByTrainerIdAsync(ada.Id.Value);
 
         contact.Should().NotBeNull();
-        contact!.EmailAddress.Should().Be("ada.published@example.com");
+        contact.EmailAddress.Should().Be("ada.published@example.com");
         contact.Firstname.Should().Be("Ada");
         contact.Lastname.Should().Be("Lovelace");
         contact.Language.Should().Be(

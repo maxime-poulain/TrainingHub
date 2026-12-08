@@ -113,7 +113,7 @@ public sealed class LocalizationExtensionsTests
         options.Value.DataAnnotationLocalizerProvider.Should().NotBeNull(
             "AddApiValidationLocalization is the one place the provider is set");
 
-        return options.Value.DataAnnotationLocalizerProvider!(typeof(object), factory);
+        return options.Value.DataAnnotationLocalizerProvider(typeof(object), factory);
     }
 
     /// <summary>Runs one assertion under a culture, and restores the runner's own whatever happens.</summary>

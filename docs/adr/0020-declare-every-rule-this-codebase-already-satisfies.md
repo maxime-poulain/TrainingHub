@@ -1,6 +1,6 @@
 # 0020 — Declare every rule this codebase already satisfies
 
-- **Status:** Accepted — amended by [0101](0101-let-the-compiler-hold-what-the-code-already-decided.md): the collection-expression and auto-property declines are reversed, the language having answered both objections
+- **Status:** Accepted — amended by [0101](0101-let-the-compiler-hold-what-the-code-already-decided.md): the collection-expression and auto-property declines are reversed, the language having answered both objections; the census is run again on .NET 11 and the style rules held to a name by [0103](0103-census-the-analyzers-again-on-dotnet-11.md)
 - **Date:** 2026-08-03
 - **Amends:** [0019](0019-enforce-the-ruleset-this-repository-already-declared.md)
 

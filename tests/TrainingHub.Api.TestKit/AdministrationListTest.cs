@@ -262,7 +262,7 @@ public abstract class AdministrationListTest<TFactory>(TFactory factory) : Integ
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         refused.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
 
-        JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement
+        JsonElement.Parse(await refused.Content.ReadAsStringAsync())
             .GetProperty("errors")
             .TryGetProperty(nameof(AdministrationTrainerFilterHttpRequest.Status), out _)
             .Should().BeTrue("the caller is told which parameter is at fault");

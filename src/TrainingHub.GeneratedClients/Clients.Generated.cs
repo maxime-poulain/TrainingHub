@@ -2512,12 +2512,12 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<byte[]> GetOfferedPortraitAsync(System.Guid trainingId, System.Guid photoId);
+        System.Threading.Tasks.Task<FileResponse> GetOfferedPortraitAsync(System.Guid trainingId, System.Guid photoId);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<byte[]> GetOfferedPortraitAsync(System.Guid trainingId, System.Guid photoId, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<FileResponse> GetOfferedPortraitAsync(System.Guid trainingId, System.Guid photoId, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -2539,12 +2539,12 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<byte[]> GetTrainerPortraitAsync(System.Guid trainerId, System.Guid photoId);
+        System.Threading.Tasks.Task<FileResponse> GetTrainerPortraitAsync(System.Guid trainerId, System.Guid photoId);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<byte[]> GetTrainerPortraitAsync(System.Guid trainerId, System.Guid photoId, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<FileResponse> GetTrainerPortraitAsync(System.Guid trainerId, System.Guid photoId, System.Threading.CancellationToken cancellationToken);
 
     }
 
@@ -2906,7 +2906,7 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<byte[]> GetOfferedPortraitAsync(System.Guid trainingId, System.Guid photoId)
+        public virtual System.Threading.Tasks.Task<FileResponse> GetOfferedPortraitAsync(System.Guid trainingId, System.Guid photoId)
         {
             return GetOfferedPortraitAsync(trainingId, photoId, System.Threading.CancellationToken.None);
         }
@@ -2914,7 +2914,7 @@ namespace TrainingHub.GeneratedClients
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<byte[]> GetOfferedPortraitAsync(System.Guid trainingId, System.Guid photoId, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<FileResponse> GetOfferedPortraitAsync(System.Guid trainingId, System.Guid photoId, System.Threading.CancellationToken cancellationToken)
         {
             if (trainingId == null)
                 throw new System.ArgumentNullException("trainingId");
@@ -2962,14 +2962,12 @@ namespace TrainingHub.GeneratedClients
                         ProcessResponse(client_, response_);
 
                         var status_ = (int)response_.StatusCode;
-                        if (status_ == 200)
+                        if (status_ == 200 || status_ == 206)
                         {
-                            var objectResponse_ = await ReadObjectResponseAsync<byte[]>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            return objectResponse_.Object;
+                            var responseStream_ = response_.Content == null ? System.IO.Stream.Null : await ReadAsStreamAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            var fileResponse_ = new FileResponse(status_, headers_, responseStream_, null, response_);
+                            disposeClient_ = false; disposeResponse_ = false; // response and client are disposed by FileResponse
+                            return fileResponse_;
                         }
                         else
                         if (status_ == 304)
@@ -3231,7 +3229,7 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<byte[]> GetTrainerPortraitAsync(System.Guid trainerId, System.Guid photoId)
+        public virtual System.Threading.Tasks.Task<FileResponse> GetTrainerPortraitAsync(System.Guid trainerId, System.Guid photoId)
         {
             return GetTrainerPortraitAsync(trainerId, photoId, System.Threading.CancellationToken.None);
         }
@@ -3239,7 +3237,7 @@ namespace TrainingHub.GeneratedClients
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<byte[]> GetTrainerPortraitAsync(System.Guid trainerId, System.Guid photoId, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<FileResponse> GetTrainerPortraitAsync(System.Guid trainerId, System.Guid photoId, System.Threading.CancellationToken cancellationToken)
         {
             if (trainerId == null)
                 throw new System.ArgumentNullException("trainerId");
@@ -3287,14 +3285,12 @@ namespace TrainingHub.GeneratedClients
                         ProcessResponse(client_, response_);
 
                         var status_ = (int)response_.StatusCode;
-                        if (status_ == 200)
+                        if (status_ == 200 || status_ == 206)
                         {
-                            var objectResponse_ = await ReadObjectResponseAsync<byte[]>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            return objectResponse_.Object;
+                            var responseStream_ = response_.Content == null ? System.IO.Stream.Null : await ReadAsStreamAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            var fileResponse_ = new FileResponse(status_, headers_, responseStream_, null, response_);
+                            disposeClient_ = false; disposeResponse_ = false; // response and client are disposed by FileResponse
+                            return fileResponse_;
                         }
                         else
                         if (status_ == 304)
@@ -3916,12 +3912,12 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<byte[]> GetPhotoAsync(System.Guid id);
+        System.Threading.Tasks.Task<FileResponse> GetPhotoAsync(System.Guid id);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<byte[]> GetPhotoAsync(System.Guid id, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<FileResponse> GetPhotoAsync(System.Guid id, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -4217,7 +4213,7 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<byte[]> GetPhotoAsync(System.Guid id)
+        public virtual System.Threading.Tasks.Task<FileResponse> GetPhotoAsync(System.Guid id)
         {
             return GetPhotoAsync(id, System.Threading.CancellationToken.None);
         }
@@ -4225,7 +4221,7 @@ namespace TrainingHub.GeneratedClients
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<byte[]> GetPhotoAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<FileResponse> GetPhotoAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
         {
             if (id == null)
                 throw new System.ArgumentNullException("id");
@@ -4269,14 +4265,12 @@ namespace TrainingHub.GeneratedClients
                         ProcessResponse(client_, response_);
 
                         var status_ = (int)response_.StatusCode;
-                        if (status_ == 200)
+                        if (status_ == 200 || status_ == 206)
                         {
-                            var objectResponse_ = await ReadObjectResponseAsync<byte[]>(response_, headers_, cancellationToken).ConfigureAwait(false);
-                            if (objectResponse_.Object == null)
-                            {
-                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
-                            }
-                            return objectResponse_.Object;
+                            var responseStream_ = response_.Content == null ? System.IO.Stream.Null : await ReadAsStreamAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            var fileResponse_ = new FileResponse(status_, headers_, responseStream_, null, response_);
+                            disposeClient_ = false; disposeResponse_ = false; // response and client are disposed by FileResponse
+                            return fileResponse_;
                         }
                         else
                         if (status_ == 304)

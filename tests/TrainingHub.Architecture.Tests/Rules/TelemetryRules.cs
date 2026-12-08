@@ -62,6 +62,39 @@ public sealed class TelemetryRules
             .ShouldHold();
 
     /// <summary>
+    /// No host, subscribes to the framework's HTTP source around the instrumentation.
+    /// </summary>
+    /// <remarks>
+    /// ASP.NET Core 11 writes the OpenTelemetry semantic conventions onto its own request activity,
+    /// under the <c>Microsoft.AspNetCore</c> source, and the release notes offer
+    /// <c>AddSource("Microsoft.AspNetCore")</c> as the way to collect it with no instrumentation
+    /// package. The package this repository keeps already subscribes to that very source on .NET 11;
+    /// what it adds is the filter that keeps the health probes out of every trace, and the recorded
+    /// exception. Subscribing to the source directly would bring both losses back while looking
+    /// like a simplification, which is why it is a red build rather than a review comment
+    /// (ADR 0106).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0106",
+        "the HTTP server spans are collected through the ASP.NET Core instrumentation, which filters " +
+        "the health probes and records exceptions, never by subscribing to the framework's source directly")]
+    public void NoHost_SubscribesToTheFrameworksHttpSourceAroundTheInstrumentation() =>
+        SourceTree.SourceFiles
+            .Select(SourceTree.Relative)
+            .Where(path => path.StartsWith("src/", StringComparison.Ordinal))
+            .Selected("source file under src/")
+            .SelectMany(path => SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, path))
+                .Split('\n')
+                .Select(line => line.Trim())
+                .Where(line => !line.StartsWith("//", StringComparison.Ordinal))
+                .Where(line => line.Contains("AddSource(\"Microsoft.AspNetCore", StringComparison.Ordinal))
+                .Select(line =>
+                    $"{path} subscribes to the framework's own HTTP source: `{line}`. The " +
+                    "instrumentation already collects it, with the probe filter and the recorded " +
+                    "exception this bypasses (ADR 0106)"))
+            .ShouldHold();
+
+    /// <summary>
     /// Only the telemetry seam, touches open telemetry.
     /// </summary>
     /// <remarks>

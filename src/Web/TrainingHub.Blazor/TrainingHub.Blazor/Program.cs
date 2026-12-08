@@ -128,12 +128,12 @@ app.UseHttpsRedirection();
 // never chose; English otherwise (ADR 0088).
 app.UseRequestLocalization();
 
-// Before UseAntiforgery, because it is what authenticates the request: antiforgery binds its
-// token to the signed-in user, and a pipeline that validated before knowing who the caller is
-// would be validating against nobody.
+// The forgery guard for /api and /bff, then authentication. No UseAntiforgery after it: the pages
+// are the only endpoints here carrying antiforgery metadata, and .NET 11 protects those itself —
+// WebApplication inserts its cross-origin protection after routing and judges them from the
+// browser's Sec-Fetch-Site and Origin. The proxy and the BFF's own endpoints carry no such metadata,
+// which is why their guard stays this host's own (ADR 0105).
 app.UseBff();
-
-app.UseAntiforgery();
 
 // A 200 here means this process is up and routing — all a container restart decision should read.
 app.MapHealthChecks("/health/live");

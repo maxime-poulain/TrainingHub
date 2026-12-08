@@ -158,11 +158,10 @@ public sealed class CatalogController(
     /// 404 Not Found when there is no portrait a visitor may see at this address.
     /// </returns>
     [HttpGet("trainings/{trainingId:guid}/photo/{photoId:guid}")]
-    // byte[] rather than a FileResult, for the reason GET /Trainer/{id}/photo gives at length: it is
-    // what the document generator renders as a binary body, and naming the result type instead had
-    // the generated client offering to deserialize a portrait as JSON.
+    // A file, declared as one, for the reason GET /Trainer/{id}/photo gives: on .NET 11 the result
+    // type is what the document describes as a binary body (ADR 0104).
     [Produces(TrainerPhoto.PngContentType, TrainerPhoto.JpegContentType, TrainerPhoto.WebpContentType)]
-    [ProducesResponseType(typeof(byte[]), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -282,11 +281,10 @@ public sealed class CatalogController(
     /// 404 Not Found when there is no portrait a visitor may see at this address.
     /// </returns>
     [HttpGet("trainers/{trainerId:guid}/photo/{photoId:guid}")]
-    // byte[] rather than a FileResult, for the reason GET /Trainer/{id}/photo gives at length: it is
-    // what the document generator renders as a binary body, and naming the result type instead had
-    // the generated client offering to deserialize a portrait as JSON.
+    // A file, declared as one, for the reason GET /Trainer/{id}/photo gives: on .NET 11 the result
+    // type is what the document describes as a binary body (ADR 0104).
     [Produces(TrainerPhoto.PngContentType, TrainerPhoto.JpegContentType, TrainerPhoto.WebpContentType)]
-    [ProducesResponseType(typeof(byte[]), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

@@ -37,7 +37,7 @@ public abstract class OpenApiDocumentTest<TFactory>(TFactory factory) : Integrat
             HttpStatusCode.OK,
             "the document is what generated clients are built from");
 
-        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        return JsonElement.Parse(await response.Content.ReadAsStringAsync());
     }
 
     /// <summary>
@@ -128,6 +128,42 @@ public abstract class OpenApiDocumentTest<TFactory>(TFactory factory) : Integrat
         var etag = Property(Property(success, "headers"), "ETag");
 
         etag.GetProperty("schema").GetProperty("type").GetString().Should().Be("string");
+    }
+
+    /// <summary>
+    /// A served portrait, is described as a binary file.
+    /// </summary>
+    /// <remarks>
+    /// It used to say <c>format: byte</c> — a base64 string — on every image the API serves, while
+    /// the action answered raw bytes. A generated client built from that document parsed a portrait
+    /// out of JSON, and only the absence of a caller kept anyone from finding out. The three
+    /// addresses are each image the API serves (ADR 0104).
+    /// </remarks>
+    [Theory]
+    [InlineData("/Trainer/{id}/photo")]
+    [InlineData("/Catalog/trainings/{trainingId}/photo/{photoId}")]
+    [InlineData("/Catalog/trainers/{trainerId}/photo/{photoId}")]
+    public async Task Document_DescribesAServedPortrait_AsABinaryFile(string path)
+    {
+        var document = await DocumentAsync();
+
+        var content = Property(
+            Property(Property(Property(Property(document, "paths"), path), "get"), "responses"),
+            "200").GetProperty("content");
+
+        foreach (var mediaType in content.EnumerateObject())
+        {
+            var schema = mediaType.Value.GetProperty("schema");
+
+            schema.TryGetProperty("$ref", out _).Should().BeFalse(
+                $"{mediaType.Name} is described inline, under no name the framework gave it");
+            schema.GetProperty("type").GetString().Should().Be("string");
+            schema.GetProperty("format").GetString().Should().Be("binary",
+                $"{path} answers the image's bytes as {mediaType.Name}, not a base64 string");
+        }
+
+        Property(document, "components").GetProperty("schemas").TryGetProperty("FileContentResult", out _)
+            .Should().BeFalse("a language-neutral document names no ASP.NET Core class");
     }
 
     /// <summary>

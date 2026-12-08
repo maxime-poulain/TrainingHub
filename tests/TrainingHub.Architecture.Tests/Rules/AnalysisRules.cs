@@ -156,6 +156,92 @@ public sealed partial class AnalysisRules
     }
 
     /// <summary>
+    /// Every style rule the SDK ships, is named in the configuration.
+    /// </summary>
+    /// <remarks>
+    /// ADR 0020 named every IDE rule there was, and two SDKs later ten more existed that nothing
+    /// mentioned — the file had drifted back into the state the census was run to end, silently,
+    /// because a new rule arrives at its default severity and the default for most is hidden. The
+    /// list is not maintained here: the SDK ships its own, the <c>globalconfig</c> its code-style
+    /// analyzer applies under <c>AnalysisLevelStyle=All</c>, and that file names every IDE rule
+    /// the analyzer knows. Read from the SDK running this suite, so the day an upgrade brings a
+    /// rule this file has not decided, the build says which (ADR 0103).
+    /// <para>
+    /// The CA side is not held the same way, on purpose: ADR 0020 settled it by category rather
+    /// than by name, and the categories this repository turns on already enforce whatever is added
+    /// to them.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0103",
+        "every style rule the SDK's code-style analyzer ships is named in .editorconfig, at warning " +
+        "or with the argument and the count that declined it")]
+    public void EveryStyleRuleTheSdkShips_IsNamedInTheConfiguration()
+    {
+        var named = SourceTree.ReadLines(EditorConfig)
+            .Select(line => Severity.Match(line.Trim()))
+            .Where(match => match.Success)
+            .Select(match => match.Groups["rule"].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var shipped = File.Exists(StyleRulesTheSdkShips)
+            ? SourceTree.ReadLines(StyleRulesTheSdkShips)
+                .Select(line => Severity.Match(line.Trim()))
+                .Where(match => match.Success)
+                .Select(match => match.Groups["rule"].Value)
+                .Where(rule => rule.StartsWith("IDE", StringComparison.Ordinal))
+                .ToArray()
+            : [];
+
+        (shipped.Length == 0
+                ? [
+                    $"the SDK's list of style rules was not found at '{StyleRulesTheSdkShips}'. The " +
+                    "rule reads it from the SDK beside the runtime running this suite; a layout it " +
+                    "cannot find is one it cannot check, and saying so beats passing"
+                ]
+                : shipped
+                    .Where(rule => !named.Contains(rule))
+                    .Select(rule =>
+                        $"{rule} ships with the SDK's code-style analyzer and '.editorconfig' never " +
+                        "names it. Measure it against the tree and declare it — at warning if it " +
+                        "costs nothing or once paid for, below warning with the count and the " +
+                        "argument if declined (ADR 0103)"))
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// The code-style analyzer's own list of rules, in the SDK whose runtime runs this suite.
+    /// </summary>
+    /// <remarks>
+    /// The runtime lives at <c>{dotnet}/shared/Microsoft.NETCore.App/{version}</c> and the SDKs at
+    /// <c>{dotnet}/sdk/{version}</c>; the newest SDK of the runtime's major version is the one a
+    /// build of this repository would have used.
+    /// </remarks>
+    private static string StyleRulesTheSdkShips { get; } = FindStyleRules();
+
+    private static string FindStyleRules()
+    {
+        var runtime = new DirectoryInfo(System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory());
+        var root = runtime.Parent?.Parent?.Parent;
+        var sdks = root is null ? null : new DirectoryInfo(Path.Combine(root.FullName, "sdk"));
+        var major = Environment.Version.Major.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".";
+
+        var sdk = sdks is { Exists: true }
+            ? sdks.GetDirectories()
+                .Where(directory => directory.Name.StartsWith(major, StringComparison.Ordinal))
+                .Select(directory => (Directory: directory, Version: Version.TryParse(
+                    directory.Name.Split('-')[0], out var version) ? version : new Version(0, 0)))
+                .OrderByDescending(candidate => candidate.Version)
+                .Select(candidate => candidate.Directory.FullName)
+                .FirstOrDefault()
+            : null;
+
+        return Path.Combine(
+            sdk ?? "<no SDK found>", "Sdks", "Microsoft.NET.Sdk", "codestyle", "cs", "build", "config",
+            "analysislevelstyle_all.globalconfig");
+    }
+
+    /// <summary>
     /// Counts the comment lines above a declaration, beyond the one that merely names the rule.
     /// </summary>
     /// <remarks>

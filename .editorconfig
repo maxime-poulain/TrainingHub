@@ -550,6 +550,90 @@ dotnet_diagnostic.IDE0306.severity = warning
 dotnet_diagnostic.IDE0032.severity = warning
 
 
+# ---------------------------------------------------------------------------------------------
+# The census again, on .NET 11 (ADR 0103).
+#
+# ADR 0020 enumerated every IDE rule this file did not name and every CA rule `AnalysisMode=All`
+# would raise, and decided each one. Two SDKs later the analyzers ship rules that census never
+# saw, and the file had stopped naming everything again. The same instrument, run on 11.0.100: every
+# IDE rule still unnamed switched to warning, a purged Release build. The CA side stays as ADR 0020
+# settled it — categories, not `AnalysisMode=All` — and this census names only the seven CA rules
+# .NET 11 added, individually, because a category this file does not turn on would otherwise leave
+# them silent.
+# ---------------------------------------------------------------------------------------------
+
+# --- Free. Twenty-six rules, zero occurrences. ------------------------------------------------
+#
+# Ten IDE rules and six CA ones that guard a shape the tree does not write today and could start
+# writing tomorrow — among them the C# 14 and C# 15 forms (an accessor body `field` makes needless,
+# a jump C# 15 can now label) and the six CA rules .NET 11 added.
+dotnet_diagnostic.IDE0064.severity = warning
+dotnet_diagnostic.IDE0070.severity = warning
+dotnet_diagnostic.IDE0076.severity = warning
+dotnet_diagnostic.IDE0077.severity = warning
+dotnet_diagnostic.IDE0121.severity = warning
+dotnet_diagnostic.IDE0360.severity = warning
+dotnet_diagnostic.IDE0380.severity = warning
+dotnet_diagnostic.IDE0390.severity = warning
+dotnet_diagnostic.IDE0391.severity = warning
+dotnet_diagnostic.IDE0410.severity = warning
+dotnet_diagnostic.CA1517.severity = warning
+dotnet_diagnostic.CA1876.severity = warning
+dotnet_diagnostic.CA1877.severity = warning
+dotnet_diagnostic.CA2027.severity = warning
+dotnet_diagnostic.CA2028.severity = warning
+dotnet_diagnostic.CA2267.severity = warning
+#
+# The other ten report nothing because a preference stated elsewhere in this file already chose the
+# other side, and they would only ever fire if that preference flipped: IDE0008 is `var`'s opposite,
+# IDE0160 the block-scoped namespace, IDE0211 the `Program.Main` style, IDE0073 a file header nobody
+# templated, and IDE2001 to IDE2006 the experimental blank-line options, all left at their default.
+# Named anyway, so that no rule the analyzers ship is one this file has never mentioned.
+dotnet_diagnostic.IDE0008.severity = warning
+dotnet_diagnostic.IDE0073.severity = warning
+dotnet_diagnostic.IDE0160.severity = warning
+dotnet_diagnostic.IDE0211.severity = warning
+dotnet_diagnostic.IDE2001.severity = warning
+dotnet_diagnostic.IDE2002.severity = warning
+dotnet_diagnostic.IDE2003.severity = warning
+dotnet_diagnostic.IDE2004.severity = warning
+dotnet_diagnostic.IDE2005.severity = warning
+dotnet_diagnostic.IDE2006.severity = warning
+
+# --- Adopted, and paid for. Thirty occurrences, all in the tests, all fixed in the same change. --
+
+# CA2026: Prefer JsonElement.Parse over JsonDocument.Parse().RootElement (11)
+# Every one was a test reading a response body: `JsonDocument.Parse(...).RootElement`, which keeps
+# the element and drops the document — a pooled buffer nobody returns. .NET 11's JsonElement.Parse
+# answers the same element and owns its own memory. The parses that hold their document in a
+# `using`, and the one that reads a stream, which JsonElement.Parse does not take, stay as they are.
+dotnet_diagnostic.CA2026.severity = warning
+
+# IDE0370: Remove unnecessary suppression (19)
+# A `!` after a value the compiler already knows is not null — almost always the line after an
+# assertion that says so, `.Should().NotBeNull()`, which carries the annotation the flow analysis
+# reads. Each one was a claim with nothing left to claim, and a reader cannot tell a stale `!` from
+# one that still hides a null.
+dotnet_diagnostic.IDE0370.severity = warning
+
+# --- Declined, with the count that decided it. -------------------------------------------------
+
+# IDE0221: Add explicit cast (4)
+# All four are `(TrainerId)guid` and `(TrainingId)guid` in the tests of that exact spelling: the
+# operator converts a Guid into EntityId<T>, and the cast to the derived identifier is the idiom
+# those tests exist to pin. The explicit intermediate cast the rule asks for would test a different
+# spelling from the one the codebase writes.
+dotnet_diagnostic.IDE0221.severity = suggestion
+
+# IDE0053, IDE0061: Use block body for lambda / expression body for local function (0, 2)
+# The lambda and local-function members of the expression-bodied family ADR 0020 declined as
+# IDE0021 to IDE0024, for the same reason: this repository writes a block where there is a guard
+# and an arrow where there is one expression, and picks no side for the analyzer to enforce.
+# Declined together although only one fires, as IDE0045 and IDE0046 are above.
+dotnet_diagnostic.IDE0053.severity = suggestion
+dotnet_diagnostic.IDE0061.severity = suggestion
+
+
 # --- Naming. -----------------------------------------------------------------------------------
 #
 # This repository had no naming convention of any kind. Not one `dotnet_naming_rule` existed

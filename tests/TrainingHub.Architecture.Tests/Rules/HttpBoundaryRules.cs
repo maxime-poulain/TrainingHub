@@ -419,6 +419,38 @@ public sealed partial class HttpBoundaryRules
             .ShouldHold();
 
     /// <summary>
+    /// Every action that serves an image, declares a file.
+    /// </summary>
+    /// <remarks>
+    /// The three portrait actions of each host declared <c>byte[]</c>, on the belief that the
+    /// document generator describes it as a binary body. It describes it as <c>format: byte</c> —
+    /// base64 inside JSON — and the generated client read every portrait through its JSON
+    /// deserializer. On .NET 11 <c>FileContentResult</c> is the declaration the generator renders as
+    /// a file, which <c>ServedFileTransformer</c> then inlines (ADR 0104). Held on the actions rather
+    /// than on the document, because the actions are where the next image endpoint will be written.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0104",
+        "an action that answers an image declares a file result, so the document describes a binary body " +
+        "rather than a base64 string")]
+    public void EveryActionThatServesAnImage_DeclaresAFile() =>
+        Actions
+            .Where(pair => pair.Action.GetCustomAttributes<ProducesAttribute>(inherit: true)
+                .Any(produces => produces.ContentTypes.Any(type =>
+                    type.StartsWith("image/", StringComparison.Ordinal))))
+            .Selected("action that serves an image")
+            .SelectMany(pair => pair.Action
+                .GetCustomAttributes<ProducesResponseTypeAttribute>(inherit: true)
+                .Where(produces => produces.StatusCode is >= 200 and < 300
+                                   && produces.Type != typeof(FileContentResult))
+                .Select(produces => (pair.Controller, pair.Action, produces)))
+            .Select(hit =>
+                $"{hit.Controller.Assembly.GetName().Name}: {hit.Controller.Name}.{hit.Action.Name} " +
+                $"serves an image and declares {hit.produces.Type.Name} for its {hit.produces.StatusCode}. " +
+                "Declare FileContentResult, the result the document describes as a binary body")
+            .ShouldHold();
+
+    /// <summary>
     /// Every action, declares what it can answer.
     /// </summary>
     [Fact]

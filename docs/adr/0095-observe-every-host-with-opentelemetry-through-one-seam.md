@@ -1,6 +1,6 @@
 # 0095 — Observe every host with OpenTelemetry, through one seam
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0106](0106-keep-the-aspnet-core-instrumentation-over-the-native-source.md): the ASP.NET Core instrumentation is kept over the framework's native source, for the probe filter and the recorded exception
 - **Amends:** [0026](0026-log-with-serilog-to-console-and-files-through-typed-options.md)
 - **Date:** 2026-08-22
 

@@ -54,7 +54,7 @@ public abstract class TrainingTransferTest<TFactory>(TFactory factory) : Integra
 
         // The fact rode the outbox: committed with the transfer, carrying both owners.
         var fact = await WaitForTransferredFactAsync();
-        var payload = JsonDocument.Parse(fact.Payload).RootElement;
+        var payload = JsonElement.Parse(fact.Payload);
         payload.GetProperty("TrainingId").GetGuid().Should().Be(trainingId);
         payload.GetProperty("NewTrainerId").GetGuid().Should().Be(recipientId);
     }
@@ -83,7 +83,7 @@ public abstract class TrainingTransferTest<TFactory>(TFactory factory) : Integra
         // code a caller can branch on (ADR 0015, ADR 0016).
         refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
         refused.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        var body = JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement;
+        var body = JsonElement.Parse(await refused.Content.ReadAsStringAsync());
         body.GetProperty("domainErrors")
             .EnumerateArray()
             .Select(error => error.GetProperty("errorCode").GetString())
