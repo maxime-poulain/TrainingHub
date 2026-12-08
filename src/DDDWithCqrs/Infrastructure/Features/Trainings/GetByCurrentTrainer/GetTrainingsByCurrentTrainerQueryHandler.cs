@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Dtos.Training;
@@ -8,6 +9,7 @@ using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 
 namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Trainings.GetByCurrentTrainer;
 
@@ -30,6 +32,10 @@ public sealed class GetTrainingsByCurrentTrainerQueryHandler(
     ICurrentUserService currentUserService)
     : IQueryHandler<GetTrainingsByCurrentTrainerQuery, PagedResult<TrainingDto>>
 {
+    // The shared projection, reading the topics from the column the model maps them to (ADR 0107).
+    private static readonly Expression<Func<Training, TrainingDto>> ToDto =
+        StoredTopics.ReadFromTheirColumn(TrainingProjections.ToDtoExpression);
+
     /// <summary>
     /// Runs the command.
     /// </summary>
@@ -42,6 +48,6 @@ public sealed class GetTrainingsByCurrentTrainerQueryHandler(
         return await trainingContext.Trainings
             .Where(training => training.TrainerId == trainerId)
             .NewestFirst<Training, TrainingId>()
-            .ToPagedResultAsync(TrainingProjections.ToDtoExpression, request.Paging, cancellationToken);
+            .ToPagedResultAsync(ToDto, request.Paging, cancellationToken);
     }
 }

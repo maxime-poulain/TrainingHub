@@ -12,6 +12,15 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 public sealed class TrainingConfiguration : AggregateRootTypeConfiguration<Training, TrainingId>
 {
     /// <summary>
+    /// The aggregate's private field the topics are stored through.
+    /// </summary>
+    /// <remarks>
+    /// One spelling for the mapping and for every reader that projects the topics with
+    /// <c>EF.Property</c>. A renamed field fails the model at its first build, naming this one.
+    /// </remarks>
+    internal const string TopicsField = "_topics";
+
+    /// <summary>
     /// Maps the detail value objects, the topics and the per-trainer unique title.
     /// </summary>
     protected override void ConfigureAggregate(EntityTypeBuilder<Training> builder)
@@ -44,28 +53,25 @@ public sealed class TrainingConfiguration : AggregateRootTypeConfiguration<Train
         builder.Property(training => training.Description)
             .HasConversion(
                 description => description.Value,
-                value => TrainingDescription.Create(value).Match(description => description,
-                    errors => null!))
+                value => StoredValue.Read(TrainingDescription.Create(value), "Description"))
             .HasMaxLength(500)
             .IsRequired();
 
         builder.Property(training => training.Prerequisites)
             .HasConversion(
                 prerequisites => prerequisites.Value,
-                value => TrainingPrerequisites.Create(value).Match(prerequisites => prerequisites,
-                    errors => null!))
+                value => StoredValue.Read(TrainingPrerequisites.Create(value), "Prerequisites"))
             .HasMaxLength(500)
             .IsRequired();
 
         builder.Property(training => training.AcquiredSkills)
             .HasConversion(
                 acquiredSkills => acquiredSkills.Value,
-                value => AcquiredSkills.Create(value).Match(acquiredSkills => acquiredSkills,
-                    errors => null!))
+                value => StoredValue.Read(AcquiredSkills.Create(value), "AcquiredSkills"))
             .HasMaxLength(500)
             .IsRequired();
 
-        // One column, not a table: a status is a single value, unlike the topics below. Persisted
+        // One column holding one word: a status is a single value of a closed set. Persisted
         // as the word the domain uses rather than an ordinal — a column a human can read, and one
         // that cannot silently change meaning when a value is inserted into the middle of the set.
         builder.Property(training => training.Status)
@@ -87,13 +93,23 @@ public sealed class TrainingConfiguration : AggregateRootTypeConfiguration<Train
                 .HasMaxLength(WithholdingReason.MaximumLength);
         });
 
-        builder.OwnsMany(training => training.Topics, topicsBuilder =>
+        // A collection of values, stored as one: a JSON column on the training's own row, read
+        // back through a complex collection that gives a topic no key and no tracked identity.
+        // It used to be an owned entity in a TrainingTopic side table, and an owned entity is an
+        // identity: the domain files every training under the same sixteen Topic instances, so
+        // two trainings saved together naming one topic handed it to the second and silently
+        // dropped it from the first (ADR 0107).
+        //
+        // Mapped on the field rather than on Topics, because the aggregate exposes a read-only
+        // view and EF Core 11 sets a complex collection only through an IList<T>. The domain keeps
+        // its encapsulation; this configuration and every query that projects the topics name the
+        // field instead, through TopicsField — StoredTopics rewrites the application's own
+        // projection to do the same.
+        builder.Ignore(training => training.Topics);
+        builder.ComplexCollection<List<Topic>, Topic>(TopicsField, topicsBuilder =>
         {
-            topicsBuilder.ToTable("TrainingTopic");
-            topicsBuilder.Property<Guid>("Id");
-            topicsBuilder.HasKey("Id");
+            topicsBuilder.ToJson("Topics");
             topicsBuilder.Property(topic => topic.Name)
-                .HasMaxLength(50)
                 .IsRequired();
         });
 

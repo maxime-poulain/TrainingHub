@@ -12,16 +12,12 @@ public sealed class Name : ValueObject
     /// <summary>
     /// The trainer's first name.
     /// </summary>
-    public string Firstname { get; } = null!;
+    public string Firstname { get; }
 
     /// <summary>
     /// The trainer's last name.
     /// </summary>
-    public string Lastname { get; } = null!;
-
-    private Name()
-    {
-    }
+    public string Lastname { get; }
 
     private Name(string firstname, string lastname)
     {

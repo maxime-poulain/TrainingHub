@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetById;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Dtos.Training;
@@ -7,6 +8,7 @@ using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 
 namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Trainings.GetById;
 
@@ -29,6 +31,10 @@ public sealed class GetTrainingByIdQueryHandler(
     ICurrentUserService currentUserService)
     : IQueryHandler<GetTrainingByIdQuery, TrainingDto?>
 {
+    // The shared projection, reading the topics from the column the model maps them to (ADR 0107).
+    private static readonly Expression<Func<Training, TrainingDto>> ToDto =
+        StoredTopics.ReadFromTheirColumn(TrainingProjections.ToDtoExpression);
+
     /// <summary>
     /// Runs the command.
     /// </summary>
@@ -41,7 +47,7 @@ public sealed class GetTrainingByIdQueryHandler(
 
         return await trainingContext.Trainings
             .Where(training => training.Id == trainingId && training.TrainerId == trainerId)
-            .Select(TrainingProjections.ToDtoExpression)
+            .Select(ToDto)
             .FirstOrDefaultAsync(cancellationToken);
     }
 }

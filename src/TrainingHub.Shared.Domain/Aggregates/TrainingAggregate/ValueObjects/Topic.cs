@@ -114,9 +114,7 @@ public sealed class Topic : ValueObject
     /// <summary>
     /// The topic's name, as the domain spells it.
     /// </summary>
-    public string Name { get; private init; } = null!;
-
-    private Topic() { } // For ORM
+    public string Name { get; private init; }
 
     private Topic(string name)
     {

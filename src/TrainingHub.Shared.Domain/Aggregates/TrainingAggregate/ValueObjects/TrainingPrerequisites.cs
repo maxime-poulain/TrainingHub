@@ -19,9 +19,7 @@ public sealed class TrainingPrerequisites : ValueObject
     /// <summary>
     /// Gets the prerequisites text.
     /// </summary>
-    public string Value { get; private init; } = null!;
-
-    private TrainingPrerequisites() { } // For ORM
+    public string Value { get; private init; }
 
     private TrainingPrerequisites(string value)
     {

@@ -157,6 +157,10 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
         response.Headers.ETag.Should().NotBeNull("an edit needs the version this read served");
         var dto = await response.Content.ReadFromJsonAsync<TrainingHttpResponse>();
         dto!.Id.Should().Be(trainingId);
+        dto.Topics.Should().Equal(
+            ["Programming"],
+            "the topics are read from their JSON column, which the CQRS host projects in SQL and "
+            + "the layered host reads with the aggregate (ADR 0107)");
     }
 
     /// <summary>

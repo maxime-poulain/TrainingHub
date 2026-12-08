@@ -39,9 +39,7 @@ public sealed class TrainerStatus : ValueObject
     /// <summary>
     /// The status's name, as the domain spells it and as it is persisted.
     /// </summary>
-    public string Name { get; private init; } = null!;
-
-    private TrainerStatus() { } // For ORM
+    public string Name { get; private init; }
 
     private TrainerStatus(string name)
     {

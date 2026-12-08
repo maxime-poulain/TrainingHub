@@ -19,9 +19,7 @@ public sealed class AcquiredSkills : ValueObject
     /// <summary>
     /// Gets the acquired skills text.
     /// </summary>
-    public string Value { get; private init; } = null!;
-
-    private AcquiredSkills() { } // For ORM
+    public string Value { get; private init; }
 
     private AcquiredSkills(string value)
     {

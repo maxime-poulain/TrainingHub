@@ -75,8 +75,9 @@ public sealed class TrainingRepository(TrainingContext trainingContext)
 
     // Marking the aggregate modified is what makes optimistic concurrency work here,
     // not just a formality on an already-tracked instance: it guarantees an UPDATE on
-    // the Training row, and therefore a check of its concurrency token, even when the
-    // edition only touched owned rows in another table such as TrainingTopic.
+    // the Training row, and therefore a check of its concurrency token, whatever the
+    // edition changed. Every part of a training now lives on that row — the topics
+    // included, since ADR 0107 — but the guarantee should not depend on that staying so.
 
     /// <summary>
     /// Marks a training as changed.

@@ -14,8 +14,9 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </summary>
 /// <remarks>
 /// ADR 0032 decides the mapping by shape: one scalar converts, several scalars flatten as a
-/// complex property, a collection owns a side table. These rules hold the two halves a scan can
-/// check — nothing flattened is owned, nothing collected is JSON. The scan reads the hand-written
+/// complex property; ADR 0107 sends a collection to a JSON complex collection where 0032 had it
+/// own a side table. These rules hold the two halves a scan can check — nothing flattened is
+/// owned, nothing collected is owned either. The scan reads the hand-written
 /// configurations only: a migration designer file records what the model was, not what it is, and
 /// all of them live in <c>Migrations/</c>, beside the folder scanned here rather than inside it.
 /// </remarks>
@@ -68,44 +69,52 @@ public sealed partial class PersistenceRules
             .ShouldHold();
 
     /// <summary>
-    /// Every value object collection, lives in a relational side table.
+    /// No configuration, owns a collection of value objects.
     /// </summary>
+    /// <remarks>
+    /// Replaces the rule that held the opposite — every collection in a side table — because the
+    /// owned mapping it defended lost data: an owned row is an entity, the domain hands every
+    /// training the same static <c>Topic</c> instances, and one change tracker cannot hold one
+    /// instance as the row of two trainings, so whichever saved second came back without topics.
+    /// A complex collection has no identity to collide on. EF Core stores one only in a JSON
+    /// column and refuses the model otherwise, so the absence of <c>OwnsMany</c> is the whole of
+    /// what a scan has left to check (ADR 0107).
+    /// </remarks>
     [Fact]
-    [ArchitectureRule("0032",
-        "a collection of value objects lives in a relational side table, never in a JSON column")]
-    public void EveryValueObjectCollection_LivesInARelationalSideTable() =>
+    [ArchitectureRule("0107",
+        "a collection of value objects is a complex collection in a JSON column, never an owned entity with an identity of its own")]
+    public void NoConfiguration_OwnsACollectionOfValueObjects() =>
         Configurations()
             .Selected("EF Core configuration file")
-            .Select(path => (Path: SourceTree.Relative(path), Text: SourceTree.ReadText(path)))
-            .Where(file => OwnsACollectionWithoutNamingItsTable(file.Text)
-                           || file.Text.Contains("ToJson(", StringComparison.Ordinal))
-            .Select(file =>
-                $"'{file.Path}' stores a value object collection without naming its side table, or " +
-                "sends one to a JSON column. ADR 0032 keeps collections relational, where their " +
-                "columns stay typed, bounded and indexable")
+            .Where(path => SourceTree.ReadText(path).Contains("OwnsMany(", StringComparison.Ordinal))
+            .Select(path =>
+                $"'{SourceTree.Relative(path)}' maps a collection with OwnsMany, which gives each value " +
+                "a tracked identity: two owners holding the same instance cannot both be saved, and " +
+                "the second loses it without an error. ADR 0107 maps it as a JSON complex collection")
             .ShouldHold();
 
     /// <summary>
-    /// Whether any <c>OwnsMany</c> in the text reaches the next one — or the end — without a
-    /// <c>ToTable</c>, which is what leaves the collection's table to convention.
+    /// No converter, answers null for a value the domain refuses.
     /// </summary>
-    private static bool OwnsACollectionWithoutNamingItsTable(string text)
-    {
-        for (var index = text.IndexOf("OwnsMany(", StringComparison.Ordinal);
-             index >= 0;
-             index = text.IndexOf("OwnsMany(", index + 1, StringComparison.Ordinal))
-        {
-            var next = text.IndexOf("OwnsMany(", index + 1, StringComparison.Ordinal);
-            var end = next < 0 ? text.Length : next;
-
-            if (text.IndexOf("ToTable(", index, end - index, StringComparison.Ordinal) < 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <remarks>
+    /// A converter that rebuilds a value object through its factory has to do something with a
+    /// refusal, and <c>null!</c> is the shortest thing that compiles: it tells the compiler a value
+    /// is there and hands the aggregate a null its type says it cannot hold. The converters fail
+    /// through <c>StoredValue.Read</c> instead, which names the column (ADR 0107).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0107",
+        "a stored value the domain refuses fails the read and names its column, never comes back as a null the type forbids")]
+    public void NoConverter_AnswersNullForAValueTheDomainRefuses() =>
+        Configurations()
+            .Selected("EF Core configuration file")
+            .SelectMany(path => SourceTree.ReadLines(path)
+                .Select((line, index) => (Path: SourceTree.Relative(path), Line: index + 1, Text: line)))
+            .Where(entry => entry.Text.Contains("=> null!", StringComparison.Ordinal))
+            .Select(entry =>
+                $"'{entry.Path}' line {entry.Line} answers null! from a mapping. A refused value read " +
+                "back as null surfaces far from its row; StoredValue.Read fails the read and names the column")
+            .ShouldHold();
 
     /// <summary>
     /// Every timestamp a configuration declares, with the text that configures it — up to the next
