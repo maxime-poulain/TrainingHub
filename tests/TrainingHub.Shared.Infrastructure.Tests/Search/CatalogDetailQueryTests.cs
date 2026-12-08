@@ -81,7 +81,7 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         var offered = await _detail.FindOfferedAsync(training.Id.Value);
 
         offered.Should().NotBeNull();
-        offered!.Id.Should().Be(training.Id.Value);
+        offered.Id.Should().Be(training.Id.Value);
         offered.Title.Should().Be("Domain Driven Design");
         offered.TrainerName.Should().Be("Ada Lovelace");
         offered.Description.Should().NotBeNullOrWhiteSpace();
@@ -263,7 +263,7 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         var portrait = await _detail.FindOfferedPortraitAsync(training.Id.Value, photo.PhotoId.Value);
 
         portrait.Should().NotBeNull();
-        portrait!.PhotoId.Should().Be(photo.PhotoId.Value);
+        portrait.PhotoId.Should().Be(photo.PhotoId.Value);
         portrait.ContentType.Should().Be(TrainerPhoto.PngContentType);
         portrait.Content.ToArray().Should().Equal(Png());
     }
@@ -425,7 +425,7 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         var profile = await _detail.FindOfferedTrainerAsync(trainer.Id.Value);
 
         profile.Should().NotBeNull();
-        profile!.Id.Should().Be(trainer.Id.Value);
+        profile.Id.Should().Be(trainer.Id.Value);
         profile.Firstname.Should().Be("Ada");
         profile.Lastname.Should().Be("Lovelace");
         profile.Bio.Should().NotBeNullOrWhiteSpace();
@@ -593,7 +593,7 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         var portrait = await _detail.FindTrainerPortraitAsync(trainer.Id.Value, photo.PhotoId.Value);
 
         portrait.Should().NotBeNull();
-        portrait!.PhotoId.Should().Be(photo.PhotoId.Value);
+        portrait.PhotoId.Should().Be(photo.PhotoId.Value);
         portrait.ContentType.Should().Be(TrainerPhoto.PngContentType);
         portrait.Content.ToArray().Should().Equal(Png());
     }

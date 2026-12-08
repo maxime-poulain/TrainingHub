@@ -34,6 +34,7 @@ public static class OpenApiExtensions
         {
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
             options.AddDocumentTransformer<UploadedFileTransformer>();
+            options.AddDocumentTransformer<ServedFileTransformer>();
             options.AddOperationTransformer<OperationIdTransformer>();
             options.AddOperationTransformer<EntityTagTransformer>();
         });
@@ -232,6 +233,66 @@ public sealed class UploadedFileTransformer : IOpenApiDocumentTransformer
     private static bool IsFormFileReference(IOpenApiSchema schema) =>
         schema is OpenApiSchemaReference reference
         && string.Equals(reference.Reference?.Id, FormFileSchemaName, StringComparison.Ordinal);
+}
+
+/// <summary>
+/// Describes a served file inline, and takes the name <c>FileContentResult</c> out of the document.
+/// </summary>
+/// <remarks>
+/// The response-side twin of <see cref="UploadedFileTransformer"/>. On .NET 11 an action that
+/// declares <c>FileContentResult</c> is described as <c>{ type: string, format: binary }</c> — the
+/// schema for "this response is a file" — but under a component named after the framework type,
+/// referenced from every image the API serves. A language-neutral document should not name an
+/// ASP.NET Core class, and generators read an inline binary schema most reliably, so the reference
+/// is replaced by what it points at and the component is dropped (ADR 0104).
+/// </remarks>
+public sealed class ServedFileTransformer : IOpenApiDocumentTransformer
+{
+    private const string FileResultSchemaName = "FileContentResult";
+
+    /// <summary>
+    /// Inlines every response reference to the file-result schema and drops the component.
+    /// </summary>
+    /// <param name="document">The document being emitted.</param>
+    /// <param name="context">Unused: the change is decided from the document alone.</param>
+    /// <param name="cancellationToken">Unused.</param>
+    /// <returns>A completed task.</returns>
+    public Task TransformAsync(
+        OpenApiDocument document,
+        OpenApiDocumentTransformerContext context,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        if (document.Components?.Schemas?.ContainsKey(FileResultSchemaName) is not true)
+        {
+            return Task.CompletedTask;
+        }
+
+        var contents = (document.Paths?.Values ?? Enumerable.Empty<IOpenApiPathItem>())
+            .SelectMany(path => path.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>())
+            .SelectMany(operation => operation.Responses?.Values ?? Enumerable.Empty<IOpenApiResponse>())
+            .SelectMany(response => response.Content?.Values ?? Enumerable.Empty<IOpenApiMediaType>());
+
+        // The generator emits the concrete media type; the interface's Schema is read-only, the
+        // class's is not.
+        foreach (var content in contents.OfType<OpenApiMediaType>().Where(content => IsFileResultReference(content.Schema)))
+        {
+            content.Schema = new OpenApiSchema
+            {
+                Type = JsonSchemaType.String,
+                Format = "binary"
+            };
+        }
+
+        document.Components.Schemas.Remove(FileResultSchemaName);
+
+        return Task.CompletedTask;
+    }
+
+    private static bool IsFileResultReference(IOpenApiSchema? schema) =>
+        schema is OpenApiSchemaReference reference
+        && string.Equals(reference.Reference?.Id, FileResultSchemaName, StringComparison.Ordinal);
 }
 
 /// <summary>

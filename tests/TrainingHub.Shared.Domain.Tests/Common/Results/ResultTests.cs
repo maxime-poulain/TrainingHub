@@ -289,7 +289,7 @@ public sealed class ResultTests
         result.TapError(errs => capturedErrors = errs);
 
         capturedErrors.Should().NotBeNull();
-        capturedErrors!.First().ErrorMessage.Should().Be("test error");
+        capturedErrors.First().ErrorMessage.Should().Be("test error");
     }
 
     /// <summary>

@@ -34,7 +34,7 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         var entry = await EntryOfAsync(training.Id.Value);
 
         entry.Should().NotBeNull();
-        entry!.Title.Should().Be("Domain Driven Design");
+        entry.Title.Should().Be("Domain Driven Design");
         entry.TrainerId.Should().Be(trainer.Id.Value);
         entry.IsPublished.Should().BeTrue();
         entry.IsTrainerHidden.Should().BeFalse();
@@ -60,7 +60,7 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         var entry = await EntryOfAsync(training.Id.Value);
 
         entry.Should().NotBeNull();
-        entry!.CreatedOnUtc.Should().Be(training.CreatedOn,
+        entry.CreatedOnUtc.Should().Be(training.CreatedOn,
             "the age is a fact about the training, read back from the write model");
     }
 
@@ -83,7 +83,7 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         var entry = await EntryOfAsync(training.Id.Value);
 
         entry.Should().NotBeNull();
-        entry!.IsPublished.Should().BeFalse();
+        entry.IsPublished.Should().BeFalse();
     }
 
     /// <summary>
@@ -105,7 +105,7 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         var entry = await EntryOfAsync(training.Id.Value);
 
         entry.Should().NotBeNull();
-        entry!.IsTrainerHidden.Should().BeTrue();
+        entry.IsTrainerHidden.Should().BeTrue();
     }
 
     /// <summary>
@@ -153,7 +153,7 @@ public sealed class TrainingSearchIndexerTests : SearchIndexTest
         var entry = await EntryOfAsync(training.Id.Value);
 
         entry.Should().NotBeNull();
-        entry!.Topics.Select(topic => topic.Topic)
+        entry.Topics.Select(topic => topic.Topic)
             .Should().BeEquivalentTo("Programming", "Design");
     }
 

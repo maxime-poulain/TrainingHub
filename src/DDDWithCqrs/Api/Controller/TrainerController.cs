@@ -147,11 +147,12 @@ public sealed class TrainerController(
     /// </para>
     /// </remarks>
     [HttpGet("{id:guid}/photo")]
-    // byte[], which the document generator renders as `type: string, format: binary` — the schema
-    // for "this response is a file". Naming a FileResult here instead described the body as a JSON
-    // object with that name, and the generated client dutifully offered to deserialize a portrait.
+    // A file, declared as one. .NET 11 describes FileContentResult as `type: string, format:
+    // binary` — the schema for "this response is a file" — where byte[] had been rendered as
+    // `format: byte`, a base64 string the generated client would have parsed out of JSON.
+    // ServedFileTransformer inlines the schema and drops the framework's type name (ADR 0104).
     [Produces(TrainerPhoto.PngContentType, TrainerPhoto.JpegContentType, TrainerPhoto.WebpContentType)]
-    [ProducesResponseType(typeof(byte[]), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> GetPhotoAsync(

@@ -43,7 +43,7 @@ public abstract class AuthTest<TFactory>(TFactory factory) : IntegrationTest<TFa
         // address the created trainer has now; the identifier a caller needs is in the body, which
         // is why the address being relative to the token costs nothing here. See ADR 0011.
         response.Headers.Location.Should().NotBeNull();
-        response.Headers.Location!.AbsolutePath.Should().Be("/Trainer/me");
+        response.Headers.Location.AbsolutePath.Should().Be("/Trainer/me");
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ public abstract class AuthTest<TFactory>(TFactory factory) : IntegrationTest<TFa
         var request = AuthHelper.CreateUniqueRegisterRequest();
 
         var response = await AuthHelper.RegisterAsync(client, request);
-        var location = response.Headers.Location!;
+        var location = response.Headers.Location;
 
         // The address needs a token the registration deliberately does not hand out, so following
         // it means signing in first. Doing it here is what proves the header points at something

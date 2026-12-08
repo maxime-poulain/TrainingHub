@@ -29,7 +29,7 @@ public abstract class ErrorFormatTest<TFactory>(TFactory factory) : IntegrationT
     where TFactory : IResettableDatabase, IHttpClientSource, IServiceScopeSource
 {
     private static async Task<JsonElement> BodyAsync(HttpResponseMessage response)
-        => JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        => JsonElement.Parse(await response.Content.ReadAsStringAsync());
 
     /// <summary>
     /// Business failure, is a problem document carrying the domain code.

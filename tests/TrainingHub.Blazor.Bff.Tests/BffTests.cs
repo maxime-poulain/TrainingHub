@@ -1127,6 +1127,37 @@ public sealed class BffTests : IDisposable
         _factory.ProxiedApi.Requests.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A form another site posts to a page is refused by the framework.
+    /// </summary>
+    /// <remarks>
+    /// The other half of this host's forgery story, and the half it no longer writes itself. The
+    /// pages are Razor component endpoints, and every one carries the framework's antiforgery
+    /// metadata; .NET 11 inserts its cross-origin protection into every application built with
+    /// <c>WebApplication.CreateBuilder</c> and judges those endpoints from the browser's
+    /// <c>Sec-Fetch-Site</c> and <c>Origin</c>. A form another site submits here — the forgery
+    /// case for a page — is refused before any component reads it, with no <c>UseAntiforgery</c>
+    /// in the pipeline (ADR 0105).
+    /// </remarks>
+    [Fact]
+    public async Task A_form_another_site_posts_to_a_page_is_refused_by_the_framework()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/login")
+        {
+            Content = new FormUrlEncodedContent([new("username", "admin"), new("password", "admin")])
+        };
+
+        request.Headers.Add("Sec-Fetch-Site", "cross-site");
+        request.Headers.Add("Origin", "https://elsewhere.example");
+
+        var response = await _browser.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest,
+            "the framework's cross-origin protection marks the request invalid and the page refuses it");
+        _factory.ProxiedApi.Requests.Should().BeEmpty();
+        _factory.LoginApi.Requests.Should().BeEmpty();
+    }
+
     // ---------------------------------------------------------------- signing out
 
     /// <summary>

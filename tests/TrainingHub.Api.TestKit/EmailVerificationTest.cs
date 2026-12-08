@@ -102,7 +102,7 @@ public abstract partial class EmailVerificationTest<TFactory>(TFactory factory)
         // Assert
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var body = JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement;
+        var body = JsonElement.Parse(await refused.Content.ReadAsStringAsync());
         body.GetProperty("domainErrors")
             .EnumerateArray()
             .Select(error => error.GetProperty("errorCode").GetString())
@@ -269,7 +269,7 @@ public abstract partial class EmailVerificationTest<TFactory>(TFactory factory)
     /// <summary>The one sentence of a refusal, read off the problem document's Token field.</summary>
     private static async Task<string> Sentence(HttpResponseMessage refusal)
     {
-        var body = JsonDocument.Parse(await refusal.Content.ReadAsStringAsync()).RootElement;
+        var body = JsonElement.Parse(await refusal.Content.ReadAsStringAsync());
 
         return body.GetProperty("errors").GetProperty("Token")[0].GetString()!;
     }

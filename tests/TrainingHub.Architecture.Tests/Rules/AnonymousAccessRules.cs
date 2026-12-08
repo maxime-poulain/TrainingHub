@@ -433,4 +433,35 @@ public sealed class AnonymousAccessRules
 
     /// <summary>The template's segments, as the router reads them.</summary>
     private static string[] Segments(string template) => template.Trim('/').Split('/');
+
+    /// <summary>
+    /// Nothing, turns the framework's cross-origin protection off.
+    /// </summary>
+    /// <remarks>
+    /// Since ADR 0105 the BFF's pages are protected by the framework alone: .NET 11 inserts its
+    /// cross-origin protection into every application built with <c>WebApplication</c>, and the
+    /// host no longer calls <c>UseAntiforgery</c>. The one switch that would undo that is the
+    /// <c>DisableCsrfProtection</c> configuration key — and with it set, the endpoint middleware
+    /// finds the pages' antiforgery metadata unserved and answers every page with a 500. Read over
+    /// the source, the settings and the deployment files, which are the places a configuration key
+    /// can be set from.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0105",
+        "the pages are protected by the framework's cross-origin protection, so nothing in this " +
+        "repository turns it off")]
+    public void Nothing_TurnsTheFrameworksCrossOriginProtectionOff() =>
+        SourceTree.AllFiles
+            .Select(SourceTree.Relative)
+            .Where(path => path.StartsWith("src/", StringComparison.Ordinal)
+                           || path.StartsWith("docker", StringComparison.Ordinal)
+                           || path.StartsWith(".github/", StringComparison.Ordinal))
+            .Selected("source, settings or deployment file")
+            .Where(path => SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, path))
+                .Contains("DisableCsrfProtection", StringComparison.Ordinal))
+            .Select(path =>
+                $"{path} names DisableCsrfProtection. The BFF's pages rely on the framework's " +
+                "cross-origin protection alone (ADR 0105); with it off they answer 500")
+            .ShouldHold();
+
 }

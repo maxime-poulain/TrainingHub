@@ -53,7 +53,7 @@ public abstract class CatalogCapacityTest<TFactory>(TFactory factory) : Integrat
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         refused.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
 
-        var body = JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement;
+        var body = JsonElement.Parse(await refused.Content.ReadAsStringAsync());
         body.GetProperty("domainErrors")
             .EnumerateArray()
             .Select(error => error.GetProperty("errorCode").GetString())
@@ -104,7 +104,7 @@ public abstract class CatalogCapacityTest<TFactory>(TFactory factory) : Integrat
         refused.StatusCode.Should().Be(HttpStatusCode.BadRequest,
             "a slot freed by being moderated would reward the moderation");
 
-        var body = JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement;
+        var body = JsonElement.Parse(await refused.Content.ReadAsStringAsync());
         body.GetProperty("domainErrors")
             .EnumerateArray()
             .Select(error => error.GetProperty("errorCode").GetString())

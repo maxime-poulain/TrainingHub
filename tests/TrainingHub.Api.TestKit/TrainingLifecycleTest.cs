@@ -67,7 +67,7 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
 
         var trainingId = await response.Content.ReadFromJsonAsync<Guid>();
         response.Headers.Location.Should().NotBeNull();
-        response.Headers.Location!.AbsolutePath.Should().Be($"/Training/{trainingId}");
+        response.Headers.Location.AbsolutePath.Should().Be($"/Training/{trainingId}");
     }
 
     /// <summary>
