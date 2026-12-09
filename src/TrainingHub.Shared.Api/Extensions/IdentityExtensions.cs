@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Api.Identity;
+using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,10 @@ public static class IdentityExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddDbContext<TrainingIdentityDbContext>(options =>
+        // Through the registry of migrated contexts, like every context of this solution: the
+        // start-up step and the readiness probes walk that registry instead of naming a context
+        // (ADR 0108).
+        services.AddMigratedDbContext<TrainingIdentityDbContext>((_, options) =>
         {
             options.UseSqlServer(configuration.GetConnectionString("TrainingContext"));
         });

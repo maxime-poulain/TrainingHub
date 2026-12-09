@@ -1,6 +1,7 @@
-using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Storage;
 using NetArchTest.Rules;
+using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Infrastructure.Storage;
+using TrainingHub.Shared.Storage;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -39,7 +40,7 @@ public sealed class ObjectStorageRules
         // subject. A rule that forbids testing the one type it is about would be answered by
         // deleting the test, which is the opposite of what it is for.
         var everywhereElse = Solution.Backend
-            .Where(assembly => assembly != Solution.Infrastructure)
+            .Where(assembly => assembly != typeof(S3ObjectStore).Assembly)
             .ToArray();
 
         foreach (var assembly in everywhereElse)

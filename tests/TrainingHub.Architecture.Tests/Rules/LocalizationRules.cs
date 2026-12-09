@@ -38,8 +38,8 @@ public sealed partial class LocalizationRules
     /// <summary>Where the resource families live, as the repository writes the path.</summary>
     private const string TranslationsRoot = "src/TrainingHub.Translations/";
 
-    /// <summary>Where the consumers that send an email live, as the repository writes the path.</summary>
-    private const string ConsumersRoot = "src/TrainingHub.Shared.Application/IntegrationEventHandlers/";
+    /// <summary>The folder, inside an application layer, where the consumers that send an email live.</summary>
+    private const string ConsumersFolder = "IntegrationEventHandlers/";
 
     /// <summary>Where the browser's half of this product lives, as the repository writes the path.</summary>
     private const string WebRoot = "src/Web/";
@@ -62,8 +62,7 @@ public sealed partial class LocalizationRules
     /// <summary>The composition roots the culture decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        .. Layout.ApiHostPrograms,
     ];
 
     /// <summary>
@@ -115,7 +114,7 @@ public sealed partial class LocalizationRules
         "the words of an email are presentation: inside the shared infrastructure, only the Email " +
         "namespace — the ring's presenter and its gateway — may read the resource assembly")]
     public void OnlyTheEmailCorner_OfTheInfrastructureReadsTheTranslations() =>
-        Types.InAssembly(Solution.Infrastructure)
+        Types.InAssemblies(Solution.Infrastructures)
             .That()
             .DoNotResideInNamespaceEndingWith(".Email")
             .Should()
@@ -480,7 +479,8 @@ public sealed partial class LocalizationRules
     [
         .. SourceTree.SourceFiles
             .Select(path => (Relative: SourceTree.Relative(path), Text: SourceTree.ReadText(path)))
-            .Where(file => file.Relative.StartsWith(ConsumersRoot, StringComparison.Ordinal)
+            .Where(file => Layout.ApplicationSources.Any(root =>
+                               file.Relative.StartsWith(root + ConsumersFolder, StringComparison.Ordinal))
                            && file.Text.Contains("new EmailMessage(", StringComparison.Ordinal))
             .OrderBy(file => file.Relative, StringComparer.Ordinal)
     ];

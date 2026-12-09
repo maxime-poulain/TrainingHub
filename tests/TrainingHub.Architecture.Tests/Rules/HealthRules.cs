@@ -1,6 +1,7 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
-using TrainingHub.Architecture.Tests.Framework;
 using NetArchTest.Rules;
+using TrainingHub.Architecture.Tests.Framework;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -24,8 +25,7 @@ public sealed partial class HealthRules
     /// <summary>The composition roots the decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        .. Layout.ApiHostPrograms,
     ];
 
     /// <summary>
@@ -145,13 +145,15 @@ public sealed partial class HealthRules
     {
         // One assembly at a time, like the Serilog rule: a failure names the layer that broke
         // the line instead of a merged set the reader has to sort out.
-        foreach (var assembly in new[]
-        {
-            Solution.Kernel, Solution.Domain, Solution.Application,
+        Assembly[] outsideTheSeam =
+        [
+            Solution.Kernel, .. Solution.Domains, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
-            Solution.Infrastructure, Solution.CqrsInfrastructure,
+            .. Solution.Infrastructures, Solution.CqrsInfrastructure,
             Solution.LayeredApi, Solution.CqrsApi
-        })
+        ];
+
+        foreach (var assembly in outsideTheSeam)
         {
             Types.InAssembly(assembly)
                 .Should()
@@ -160,7 +162,7 @@ public sealed partial class HealthRules
                 .ShouldHold();
         }
 
-        Types.InAssembly(Solution.SharedApi)
+        Types.InAssemblies(Solution.ApiLibraries)
             .That()
             .DoNotResideInNamespace("TrainingHub.Shared.Api.Health")
             .And()

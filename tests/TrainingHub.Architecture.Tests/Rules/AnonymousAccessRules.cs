@@ -228,7 +228,7 @@ public sealed class AnonymousAccessRules
     [
         "src/DDD/",
         "src/DDDWithCqrs/",
-        "src/TrainingHub.Shared.Api/",
+        .. Layout.ApiLibrarySources,
         "src/Web/"
     ];
 

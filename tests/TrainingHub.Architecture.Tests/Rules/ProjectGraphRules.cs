@@ -57,10 +57,13 @@ public sealed partial class ProjectGraphRules
     [ArchitectureRule("README#the-dependency-rule",
         "the domain references exactly one project — the shared kernel — and nothing else")]
     public void TheDomain_ReferencesTheKernelAndNothingElse() =>
-        ProjectGraph.Project("TrainingHub.Shared.Domain").ProjectReferences
-            .Selected("reference on the domain project")
-            .Where(reference => reference != "TrainingHub.Shared")
-            .Select(reference => $"TrainingHub.Shared.Domain references '{reference}'")
+        Solution.Domains
+            .Select(assembly => ProjectGraph.Project(assembly.GetName().Name!))
+            .Selected("domain project")
+            .SelectMany(domain => domain.ProjectReferences
+                .Selected($"reference on {domain.Name}")
+                .Where(reference => reference != Solution.Kernel.GetName().Name)
+                .Select(reference => $"{domain.Name} references '{reference}'"))
             .ShouldHold();
 
     /// <summary>

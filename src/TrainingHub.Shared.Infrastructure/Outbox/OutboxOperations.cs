@@ -7,14 +7,13 @@ using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Infrastructure.Pagination;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 
 namespace TrainingHub.Shared.Infrastructure.Outbox;
 
 /// <inheritdoc />
 public sealed class OutboxOperations(
-    TrainingContext trainingContext,
+    OutboxSession outbox,
     TimeProvider timeProvider,
     IOptions<OutboxOptions> options,
     ILogger<OutboxOperations> logger) : IOutboxOperations
@@ -38,7 +37,7 @@ public sealed class OutboxOperations(
     {
         var budget = options.Value.MaxAttempts;
 
-        var page = await trainingContext.Set<OutboxMessage>()
+        var page = await outbox.Context.Set<OutboxMessage>()
             .AsNoTracking()
             .Where(message => message.ProcessedOnUtc == null && message.Attempts >= budget)
             // The order the worker would have delivered them in, which is the order an operator
@@ -59,7 +58,7 @@ public sealed class OutboxOperations(
 
         var identifiers = page.Items.Select(message => message.Id).ToList();
 
-        var settled = await trainingContext.Set<OutboxMessageConsumer>()
+        var settled = await outbox.Context.Set<OutboxMessageConsumer>()
             .AsNoTracking()
             .Where(delivery => identifiers.Contains(delivery.MessageId))
             .Select(delivery => new { delivery.MessageId, delivery.ConsumerName })
@@ -119,7 +118,7 @@ public sealed class OutboxOperations(
     /// </remarks>
     public async Task<Result> RequeueAsync(Guid messageId, CancellationToken cancellationToken = default)
     {
-        var message = await trainingContext.Set<OutboxMessage>()
+        var message = await outbox.Context.Set<OutboxMessage>()
             .FirstOrDefaultAsync(candidate => candidate.Id == messageId, cancellationToken);
 
         if (message is null)
@@ -142,7 +141,7 @@ public sealed class OutboxOperations(
 
         message.Requeue(timeProvider.GetUtcNow().UtcDateTime);
 
-        await trainingContext.SaveChangesAsync(cancellationToken);
+        await outbox.Context.SaveChangesAsync(cancellationToken);
 
         // Information, and said here rather than left to the worker: the retry logs only if it
         // fails again, so without this line the only record of the decision would be the row.

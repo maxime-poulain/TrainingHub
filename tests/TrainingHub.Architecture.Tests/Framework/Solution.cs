@@ -1,10 +1,13 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Http;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Projections;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Infrastructure;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 
 // Aliased rather than imported: the two hosts each declare a TrainerController, and the two
 // integration suites each declare an ApiFactory. Naming them through an alias keeps both in scope
@@ -52,13 +55,42 @@ internal static class Solution
 {
     public static readonly Assembly Kernel = typeof(Result).Assembly;
 
-    public static readonly Assembly Domain = typeof(Trainer).Assembly;
+    /// <summary>The application contracts every module shares: the facts and the ports around them.</summary>
+    /// <remarks>
+    /// Anchored on a type that belongs to the shared layer by decision rather than by accident —
+    /// the base of every integration fact — so the day a module's code leaves this assembly, the
+    /// name keeps meaning the shared one instead of following the code out (ADR 0108).
+    /// </remarks>
+    public static readonly Assembly SharedApplication = typeof(IntegrationEvent).Assembly;
 
-    public static readonly Assembly Application = typeof(TrainerProjections).Assembly;
+    /// <summary>The infrastructure every module shares, anchored on the outbox for the same reason.</summary>
+    public static readonly Assembly SharedInfrastructure = typeof(OutboxMessage).Assembly;
 
-    public static readonly Assembly Infrastructure = typeof(UnitOfWork).Assembly;
+    /// <summary>The HTTP plumbing every module shares, anchored on the problem funnel.</summary>
+    public static readonly Assembly SharedApi = typeof(ProblemResultExtensions).Assembly;
 
-    public static readonly Assembly SharedApi = typeof(ApiControllerBase).Assembly;
+    /// <summary>Every assembly that declares a domain model.</summary>
+    /// <remarks>
+    /// A layer is a set of assemblies, not one. Each set names a type on every side of the line
+    /// between what is shared and what a module owns, and keeps the distinct assemblies they live
+    /// in: while two anchors share an assembly the set has one element, and the day a module's code
+    /// moves into a project of its own the set grows by itself. The alternative — one marker per
+    /// layer — re-points silently when its marker moves, and every rule about the layer goes on
+    /// passing over half of it (ADR 0108).
+    /// </remarks>
+    public static readonly IReadOnlyList<Assembly> Domains = Distinct(typeof(Trainer));
+
+    /// <summary>Every assembly that declares application-layer code both hosts share.</summary>
+    public static readonly IReadOnlyList<Assembly> Applications =
+        Distinct(typeof(IntegrationEvent), typeof(TrainerProjections));
+
+    /// <summary>Every assembly that declares infrastructure both hosts share.</summary>
+    public static readonly IReadOnlyList<Assembly> Infrastructures =
+        Distinct(typeof(OutboxMessage), typeof(UnitOfWork));
+
+    /// <summary>Every class library that declares part of the HTTP boundary both hosts share.</summary>
+    public static readonly IReadOnlyList<Assembly> ApiLibraries =
+        Distinct(typeof(ProblemResultExtensions), typeof(CatalogControllerBase));
 
     public static readonly Assembly LayeredApplication = typeof(LayeredTrainerService).Assembly;
 
@@ -85,7 +117,7 @@ internal static class Solution
     /// <summary>Every backend assembly under inspection.</summary>
     public static readonly IReadOnlyList<Assembly> Backend =
     [
-        Kernel, Domain, Application, Infrastructure, SharedApi,
+        Kernel, .. Domains, .. Applications, .. Infrastructures, .. ApiLibraries,
         LayeredApplication, LayeredApi,
         CqrsApplication, CqrsInfrastructure, CqrsApi
     ];
@@ -135,6 +167,16 @@ internal static class Solution
     /// looks exactly like a hand-written one, and the sealing rule found two and was right to.
     /// </para>
     /// </remarks>
+    public static IEnumerable<Type> DeclaredTypes(this IEnumerable<Assembly> assemblies) =>
+        assemblies.SelectMany(assembly => assembly.DeclaredTypes());
+
+    /// <summary>The distinct assemblies the given anchors live in, in the order given.</summary>
+    private static Assembly[] Distinct(params Type[] anchors) =>
+        [.. anchors.Select(anchor => anchor.Assembly).Distinct()];
+
+    /// <summary>
+    /// The types a rule should look at in one assembly: everything a human wrote.
+    /// </summary>
     public static IEnumerable<Type> DeclaredTypes(this Assembly assembly) =>
         assembly.GetTypes().Where(type =>
             !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)

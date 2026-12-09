@@ -237,6 +237,42 @@ list, the shared infrastructure for the words its email presenter composes
 ([ADR 0090](docs/adr/0090-prove-the-address-before-the-catalog-grows.md)) — and they reference
 nothing at all ([ADR 0088](docs/adr/0088-answer-in-the-visitors-language-and-resolve-it-at-the-door.md)).
 
+### Shared layers and modules
+
+The four `TrainingHub.Shared.*` projects were named for what they were shared *between*: the two
+application styles. A second bounded context turns that into *shared between modules*, and under
+that reading the name is wrong for about half of what it covers — the Training Catalog's own
+aggregates, use-case contracts, repositories, migrations, HTTP contracts and policies. So the
+solution is being sorted in two
+([ADR 0108](docs/adr/0108-give-a-module-its-own-layers-and-let-the-shared-ones-name-none.md)):
+
+> **The shared layers hold what any module could reuse and name no module. A module owns its
+> business, in four layers of its own** — `src/TrainingCatalog/{Domain,Application,Infrastructure,Api}`,
+> compiled as `TrainingHub.TrainingCatalog.*`.
+
+The move is three changes — the seams, the move itself, the styles sorted by module — and the first
+is the one made so far. The catalog still lives in the shared projects described above; what
+changed is that the shared code stopped naming it, which is what lets the files move without
+anything going quiet:
+
+- **The outbox works through `OutboxSession`**, a handle over whichever context hosts its two
+  tables. The module that owns that context calls `AddOutbox<TContext>()` when it composes itself
+  and `ApplyOutbox()` when it builds its model — and a model that forgets the second differs from
+  its migrations, which a rule already refuses.
+- **A context is registered with `AddMigratedDbContext<TContext>()`**, which enters it in the
+  registry the start-up migration step and the readiness probes walk. None of them names a context
+  anymore.
+- **Each owner composes itself, and both hosts call every one**:
+  `AddTrainingCatalogInfrastructure` then `AddSharedInfrastructure`, `AddApiAuthorization` and
+  `AddTrainingCatalogAuthorization`. The catalog goes first because it hosts the outbox, and hosted
+  services start in the order they were registered.
+- **The architecture suite reads a layer as a set of assemblies** rather than as one, so a layer
+  that gains a project gains its rules without anybody editing them — and seven rules close every
+  list a move of this size would otherwise empty in silence: the projects under inspection, the
+  registered consumers, the assemblies each host gives its mediator, the registration methods both
+  hosts call, the registered contexts, the re-inclusions of the two ignore files, and the
+  references a shared project may hold.
+
 ---
 
 ## Domain model

@@ -27,9 +27,8 @@ public sealed class AuthorizationRules
     /// </summary>
     private static readonly string[] BoundaryPrefixes =
     [
-        "src/TrainingHub.Shared.Api/",
-        "src/DDD/Api/",
-        "src/DDDWithCqrs/Api/",
+        .. Layout.ApiLibrarySources,
+        .. Layout.ApiHostSources,
         "src/Web/"
     ];
 

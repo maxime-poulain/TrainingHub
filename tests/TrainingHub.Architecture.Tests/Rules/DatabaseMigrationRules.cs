@@ -21,8 +21,7 @@ public sealed class DatabaseMigrationRules
 
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        .. Layout.ApiHostPrograms,
     ];
 
     /// <summary>
@@ -47,7 +46,7 @@ public sealed class DatabaseMigrationRules
             line.Contains("if (environment.IsDevelopment())", StringComparison.Ordinal));
 
         var report = Array.FindIndex(code, line =>
-            line.Contains("await ReportPendingMigrationsAsync<", StringComparison.Ordinal));
+            line.Contains("await ReportPendingMigrationsAsync(", StringComparison.Ordinal));
 
         var violations = new List<string>();
 
@@ -61,7 +60,7 @@ public sealed class DatabaseMigrationRules
         {
             violations.AddRange(code
                 .Select((line, index) => (line, index))
-                .Where(entry => entry.line.Contains("await MigrateAsync<", StringComparison.Ordinal))
+                .Where(entry => entry.line.Contains("await MigrateAsync(", StringComparison.Ordinal))
                 .Where(entry => entry.index < guard || entry.index > report)
                 .Select(entry =>
                     $"{Extension} applies a migration outside the Development branch, at line " +
@@ -80,6 +79,34 @@ public sealed class DatabaseMigrationRules
             .Concat(OtherMigrators())
             .ShouldHold();
     }
+
+    /// <summary>
+    /// Every context, is registered where the migration step can see it.
+    /// </summary>
+    /// <remarks>
+    /// The start-up step and the readiness probes used to name the two contexts. They are shared
+    /// code and a context belongs to a module, so they now walk a registry each context joins when
+    /// it is registered through <c>AddMigratedDbContext</c>. The failure this closes is silent by
+    /// construction: a context registered with a bare <c>AddDbContext</c> works for every request
+    /// and is applied by nobody in Development, reported by nobody elsewhere, and answers no probe
+    /// (ADR 0003, ADR 0108).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0108",
+        "a context is registered through the registry of migrated contexts, so the shared start-up step and probes hear of it without naming it")]
+    public void EveryContext_IsRegisteredWhereTheMigrationStepCanSeeIt() =>
+        SourceTree.SourceFiles
+            .Select(SourceTree.Relative)
+            .Where(file => file.StartsWith("src/", StringComparison.Ordinal))
+            .Where(file => !file.EndsWith("MigratedDbContextServiceCollectionExtensions.cs", StringComparison.Ordinal))
+            .Where(file => !SourceTree.IsGenerated(Path.Combine(SourceTree.RepositoryRoot, file)))
+            .Selected("source file")
+            .Where(file => Code(file).Any(line => line.Contains("AddDbContext<", StringComparison.Ordinal)))
+            .Select(file =>
+                $"'{file}' registers a context with a bare AddDbContext. The start-up step would " +
+                "never apply or report its migrations and no probe would read it; register it with " +
+                "AddMigratedDbContext")
+            .ShouldHold();
 
     /// <summary>
     /// The catalog's database reads from a snapshot.

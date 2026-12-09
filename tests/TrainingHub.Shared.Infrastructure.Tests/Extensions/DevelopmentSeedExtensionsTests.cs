@@ -496,7 +496,7 @@ public sealed class DevelopmentSeedExtensionsTests
             services.AddScoped<ITrainingRepository, TrainingRepository>();
 
             // Resolved through the repository rather than registered a second time against the same
-            // implementation, exactly as AddInfrastructure does it.
+            // implementation, exactly as AddTrainingCatalogInfrastructure does it.
             services.AddScoped<IUniquenessTitleChecker>(serviceProvider =>
                 (TrainingRepository)serviceProvider.GetRequiredService<ITrainingRepository>());
             services.AddScoped<ITrainingCounter>(serviceProvider =>
@@ -504,8 +504,8 @@ public sealed class DevelopmentSeedExtensionsTests
             services.AddScoped<ITrainerStanding>(serviceProvider =>
                 (TrainerRepository)serviceProvider.GetRequiredService<ITrainerRepository>());
 
-            // The real adapter over both stores, exactly as AddInfrastructure registers it: the
-            // seeder confirms every account it creates (ADR 0090), and whether that satisfies the
+            // The real adapter over both stores, exactly as the catalog's composition registers it:
+            // the seeder confirms every account it creates (ADR 0090), and whether that satisfies the
             // factory's verification check is one of the things this world must prove.
             services.AddScoped<ITrainerVerification, TrainerVerification>();
 

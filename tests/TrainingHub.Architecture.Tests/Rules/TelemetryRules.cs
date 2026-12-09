@@ -26,8 +26,7 @@ public sealed class TelemetryRules
     /// <summary>The composition roots the decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        .. Layout.ApiHostPrograms,
     ];
 
     /// <summary>
@@ -113,13 +112,15 @@ public sealed class TelemetryRules
     {
         // One assembly at a time, like the kernel-purity rules: a failure names the layer that
         // broke the line instead of a merged set the reader has to sort out.
-        foreach (var assembly in new[]
-        {
-            Solution.Kernel, Solution.Domain, Solution.Application,
+        Assembly[] outsideTheSeam =
+        [
+            Solution.Kernel, .. Solution.Domains, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
-            Solution.Infrastructure, Solution.CqrsInfrastructure,
+            .. Solution.Infrastructures, Solution.CqrsInfrastructure,
             Solution.LayeredApi, Solution.CqrsApi
-        })
+        ];
+
+        foreach (var assembly in outsideTheSeam)
         {
             Types.InAssembly(assembly)
                 .Should()
@@ -128,7 +129,7 @@ public sealed class TelemetryRules
                 .ShouldHold();
         }
 
-        Types.InAssembly(Solution.SharedApi)
+        Types.InAssemblies(Solution.ApiLibraries)
             .That()
             .DoNotResideInNamespace("TrainingHub.Shared.Api.Telemetry")
             .And()
@@ -239,7 +240,7 @@ public sealed class TelemetryRules
     {
         var violations = new List<string>();
 
-        var traceParent = Solution.Infrastructure
+        var traceParent = Solution.Infrastructures
             .DeclaredTypes()
             .Single(type => type.Name == "OutboxMessage")
             .GetProperty("TraceParent");

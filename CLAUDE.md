@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 107 architecture decision records.
+2. `docs/adr/README.md` — the index of 108 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 252 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 259 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -67,6 +67,39 @@ stacks consume it and every use case exists in both:
 Both hosts page their lists with the kernel's `PageRequest`/`PagedResult` over the same total
 order (ADR 0001, ADR 0029): the CQRS handler projects columns, the layered service asks the
 repository a named question and maps the aggregates.
+
+## Shared layers and modules
+
+- **`TrainingHub.Shared.*` holds what any module could reuse and names no module; a module owns its
+  business in four layers of its own** — `src/<Module>/{Domain,Application,Infrastructure,Api}`,
+  compiled as `TrainingHub.<Module>.<Layer>` (ADR 0108). One question sorts a type: *does it name a
+  module's business?* The move is staged — the seams, then the files, then the styles by module —
+  and only the seams are in: **the Training Catalog still lives in the `Shared.*` projects**, and
+  the shared code already names nothing of it. Do not move files ahead of the step that moves them
+  all, and do not make a shared seam name the catalog again.
+- **Shared code never names a context.** The outbox works through `OutboxSession`; the module whose
+  context hosts its tables calls `AddOutbox<TContext>()`, and its model calls `ApplyOutbox()`. A
+  context is registered with `AddMigratedDbContext<TContext>()` — never a bare `AddDbContext` — so
+  the start-up migration step and the readiness probes hear of it without naming it
+  (`EveryContext_IsRegisteredWhereTheMigrationStepCanSeeIt`).
+- **Each owner composes itself, and both hosts call every one**: `AddTrainingCatalogInfrastructure`
+  *before* `AddSharedInfrastructure` — hosted services start in registration order, and the catalog
+  hosts the outbox — then `AddApiAuthorization` and `AddTrainingCatalogAuthorization`
+  (`BothApiHosts_ComposeTheSameModules`). A consumer is registered by its owner, exactly once
+  (`EveryIntegrationEventConsumer_IsRegistered`), and an assembly that declares handlers is named
+  in each host's `AddMediator` list (`EveryAssemblyHoldingAHandler_IsGivenToTheMediator`) — the
+  generator refuses a message it can see without a handler, and says nothing about an assembly it
+  was never shown.
+- **A new project joins a set in `Solution`, or says how it is read instead**
+  (`EveryProject_IsUnderInspection`). The rules read a layer as a set of assemblies —
+  `Solution.Domains`, `Applications`, `Infrastructures`, `ApiLibraries` — and a folder through
+  `Layout`, never through a literal path: a literal that matches nothing selects nothing, and an
+  empty selection passes.
+- **A shared project references shared projects and the translations, nothing else**
+  (`NoSharedProject_ReferencesAModule`).
+- **A folder named `Release/` is re-included by exact path in `.gitignore` and `.dockerignore`.**
+  Moving it means moving both lines in the same commit, or its files leave that commit silently
+  (`EveryReinclusion_NamesAFolderThatExists_InBothIgnoreFiles`).
 
 ## Domain
 

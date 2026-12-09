@@ -13,14 +13,16 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 /// and the pair also answers the processor's only question (all consumers of one message) as a
 /// leftmost-prefix seek, so the table needs no other index. See ADR 0034.
 /// </remarks>
-public sealed class OutboxMessageConsumerConfiguration : IEntityTypeConfiguration<OutboxMessageConsumer>
+public static class OutboxMessageConsumerConfiguration
 {
     /// <summary>
     /// Maps the ledger columns, the composite key, and the cascade that ties the ledger to its
     /// envelope's lifecycle.
     /// </summary>
-    public void Configure(EntityTypeBuilder<OutboxMessageConsumer> builder)
+    public static void Configure(EntityTypeBuilder<OutboxMessageConsumer> builder)
     {
+        ArgumentNullException.ThrowIfNull(builder);
+
         builder.ToTable("OutboxMessageConsumer");
 
         builder.HasKey(delivery => new { delivery.MessageId, delivery.ConsumerName });

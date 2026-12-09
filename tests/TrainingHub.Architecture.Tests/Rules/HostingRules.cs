@@ -359,6 +359,74 @@ public sealed class HostingRules
     }
 
     /// <summary>
+    /// Every reinclusion, names a folder that exists in both ignore files.
+    /// </summary>
+    /// <remarks>
+    /// The rule above reads `.dockerignore` against the folders on disk, which is the whole truth
+    /// about a build context. `.gitignore` cannot be read that way from here: its template runs to
+    /// several hundred patterns in a grammar of its own, and the folder that would prove a mistake
+    /// is the very one git has stopped showing. So its exception is held another way, from both
+    /// ends.
+    /// <para>
+    /// A re-inclusion is written by exact path — that is what keeps it as narrow as the collision
+    /// that caused it — and an exact path is read by no compiler. Move the folder and the line goes
+    /// on naming the place it used to be: git ignores the new one again, the commit leaves without
+    /// its files, and the machine that wrote them builds perfectly. So the path has to exist, which
+    /// turns a move into a failure here rather than in somebody else's checkout. And the two files
+    /// have to re-include the same folders under <c>src/</c>, which ties `.gitignore` to the one
+    /// file the rule above can actually check — <c>tests/</c> is outside the build context whole,
+    /// so a re-inclusion there owes Docker nothing.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0108",
+        "a re-inclusion is a path no compiler reads: it names a folder that exists, and both ignore " +
+        "files carry it, so moving a folder cannot silently drop its files from a commit")]
+    public void EveryReinclusion_NamesAFolderThatExists_InBothIgnoreFiles()
+    {
+        var ignoreFiles = new[] { ".gitignore", ".dockerignore" }
+            .Select(file => (
+                File: file,
+                Folders: SourceReinclusions(file).Selected($"re-inclusion of a source folder in {file}")))
+            .ToArray();
+
+        ignoreFiles
+            .SelectMany(ignore => ignore.Folders
+                .Where(folder => !Path.Exists(Path.Combine(SourceTree.RepositoryRoot, folder)))
+                .Select(folder =>
+                    $"{ignore.File} re-includes '{folder}', and nothing exists at that path. A " +
+                    "re-inclusion left behind by a move protects the old place: the folder that " +
+                    "moved is ignored again, and its files leave the next commit without a word"))
+            .Concat(ignoreFiles.SelectMany(ignore => ignoreFiles
+                .Where(other => other.File != ignore.File)
+                .SelectMany(other => ignore.Folders
+                    .Where(folder => folder.StartsWith("src/", StringComparison.Ordinal))
+                    .Except(other.Folders, StringComparer.Ordinal)
+                    .Select(folder =>
+                        $"{ignore.File} re-includes '{folder}' and {other.File} does not. The two " +
+                        "files carry the same blanket rule for folders named after a build " +
+                        "configuration, so they owe the same exception to it (ADR 0052, ADR 0065)"))))
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// The folders of this repository an ignore file re-includes by exact path, without their
+    /// trailing separator.
+    /// </summary>
+    /// <remarks>
+    /// Only the ones under <c>src/</c> and <c>tests/</c>. The template `.gitignore` started from
+    /// re-includes a dozen files of tools this repository does not use, and those name nothing
+    /// here on purpose.
+    /// </remarks>
+    private static IEnumerable<string> SourceReinclusions(string ignoreFile) =>
+        SourceTree.ReadLines(Path.Combine(SourceTree.RepositoryRoot, ignoreFile))
+            .Select(line => line.Trim())
+            .Where(line => line.StartsWith('!', StringComparison.Ordinal))
+            .Select(line => line[1..].TrimEnd('/'))
+            .Where(path => path.StartsWith("src/", StringComparison.Ordinal)
+                           || path.StartsWith("tests/", StringComparison.Ordinal));
+
+    /// <summary>
     /// The patterns `.dockerignore` carries, in order, each with whether it re-includes.
     /// </summary>
     private static IReadOnlyList<(Regex Match, bool Negated)> DockerIgnorePatterns() =>

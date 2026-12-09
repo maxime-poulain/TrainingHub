@@ -1,6 +1,5 @@
 using Amazon.Runtime;
 using Amazon.S3;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Infrastructure.Storage;
 using TrainingHub.Shared.Storage;
 using Microsoft.Extensions.Configuration;
@@ -10,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace TrainingHub.Shared.Infrastructure.Extensions;
 
 /// <summary>
-/// Registers the object store and the photo store that sits on it.
+/// Registers the object store. What a module keeps in it is that module's to register.
 /// </summary>
 public static class ObjectStorageServiceCollectionExtensions
 {
@@ -82,7 +81,6 @@ public static class ObjectStorageServiceCollectionExtensions
             })
             .AddSingleton<IObjectStore, S3ObjectStore>()
             .AddSingleton<IObjectStoreReachability, S3Reachability>()
-            .AddSingleton<ITrainerPhotoStore, TrainerPhotoStore>()
             .AddHostedService<ObjectStorageBootstrapper>();
     }
 }

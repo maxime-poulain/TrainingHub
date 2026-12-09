@@ -74,7 +74,7 @@ public sealed partial class ErrorVocabularyRules
     public void NoDomainType_RaisesAKernelCode() =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(file => file.StartsWith("src/TrainingHub.Shared.Domain/", StringComparison.Ordinal))
+            .Where(Layout.IsDomainSource)
             .Selected("domain source file")
             .SelectMany(file => SourceTree
                 .ReadLines(Path.Combine(SourceTree.RepositoryRoot, file.Replace('/', Path.DirectorySeparatorChar)))
@@ -135,7 +135,7 @@ public sealed partial class ErrorVocabularyRules
         "a code declared by an aggregate carries that aggregate's name, so no two owners collide")]
     public void EveryDomainCode_NamesItsOwner() =>
         Declared
-            .Where(entry => entry.Holder.Assembly == Solution.Domain)
+            .Where(entry => Solution.Domains.Contains(entry.Holder.Assembly))
             .Selected("code declared by an aggregate")
             .Where(entry => !entry.Code.Value.StartsWith(
                 $"{entry.Holder.Name[..^"ErrorCodes".Length]}.", StringComparison.Ordinal))

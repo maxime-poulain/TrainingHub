@@ -30,14 +30,34 @@ public static class OpenApiExtensions
     /// </summary>
     public static IServiceCollection AddApiOpenApi(this IServiceCollection services)
     {
-        return services.AddOpenApi(options =>
-        {
-            options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
-            options.AddDocumentTransformer<UploadedFileTransformer>();
-            options.AddDocumentTransformer<ServedFileTransformer>();
-            options.AddOperationTransformer<OperationIdTransformer>();
-            options.AddOperationTransformer<EntityTagTransformer>();
-        });
+        return services.AddOpenApi(options => options.AddApiTransformers());
+    }
+
+    /// <summary>
+    /// Adds the five transformers that make the document this API's own.
+    /// </summary>
+    /// <remarks>
+    /// Apart from the registration above, and for a reason that has nothing to do with the
+    /// transformers. The framework reads a contract's description from XML comments, and it only
+    /// reads the comments of the project that calls <c>AddOpenApi</c> and of the projects that
+    /// project references. A contract declared above the call is published with no description at
+    /// all, and nothing fails. So the call has to sit where every contract is visible, while the
+    /// transformers stay here with the HTTP plumbing they belong to — which takes a seam between
+    /// the two (ADR 0108).
+    /// </remarks>
+    /// <param name="options">The document's options.</param>
+    /// <returns>The same options, so the call chains.</returns>
+    public static OpenApiOptions AddApiTransformers(this OpenApiOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+        options.AddDocumentTransformer<UploadedFileTransformer>();
+        options.AddDocumentTransformer<ServedFileTransformer>();
+        options.AddOperationTransformer<OperationIdTransformer>();
+        options.AddOperationTransformer<EntityTagTransformer>();
+
+        return options;
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
-using TrainingHub.Architecture.Tests.Framework;
 using NetArchTest.Rules;
+using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Infrastructure.Photos;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -49,7 +50,7 @@ public sealed class PhotoSanitizationRules
     public void OnlyTheInfrastructure_DecodesAnImage()
     {
         var everywhereElse = Solution.Backend
-            .Where(assembly => assembly != Solution.Infrastructure)
+            .Where(assembly => assembly != typeof(SkiaSharpPhotoSanitizer).Assembly)
             .ToArray();
 
         foreach (var assembly in everywhereElse)

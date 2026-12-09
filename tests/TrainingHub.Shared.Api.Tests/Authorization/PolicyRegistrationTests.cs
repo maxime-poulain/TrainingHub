@@ -28,7 +28,8 @@ public sealed class PolicyRegistrationTests
     /// </summary>
     /// <remarks>
     /// One call registers all three so a host cannot hold two of them, which is what this asserts:
-    /// the names, together, from one <c>AddApiAuthorization</c>.
+    /// the names, together, from one <c>AddApiAuthorization</c>. The two the catalog decides are
+    /// registered by the catalog and asserted beside it (ADR 0108).
     /// </remarks>
     [Fact]
     public async Task TheThreePolicies_AreAllRegistered()
@@ -36,7 +37,7 @@ public sealed class PolicyRegistrationTests
         var provider = PolicyProvider();
 
         var policies = await Task.WhenAll(
-            provider.GetPolicyAsync(TrainingOwnerPolicy.Name),
+            provider.GetPolicyAsync(VerifiedTrainerPolicy.Name),
             provider.GetPolicyAsync(TrainerPolicy.Name),
             provider.GetPolicyAsync(AdministratorPolicy.Name));
 
@@ -81,45 +82,6 @@ public sealed class PolicyRegistrationTests
     }
 
     /// <summary>
-    /// The ownership policy, carries the handler that decides it.
-    /// </summary>
-    /// <remarks>
-    /// The half a policy cannot state about itself. Its requirement is empty by design — ownership
-    /// is a database question — so the policy is worth nothing without the handler, and the two are
-    /// registered by one call precisely so neither can arrive alone.
-    /// </remarks>
-    [Fact]
-    public void TheOwnershipPolicy_CarriesTheHandlerThatDecidesIt() =>
-        Services().BuildServiceProvider()
-            .GetServices<IAuthorizationHandler>()
-            .Should().ContainSingle(handler => handler is TrainingOwnerAuthorizationHandler);
-
-    /// <summary>
-    /// The standing policy, carries the handler that decides it.
-    /// </summary>
-    /// <remarks>
-    /// The second policy whose question only the database can answer, and the second that fails
-    /// silently without its handler: a requirement nothing decides never succeeds, so every write of
-    /// the trainer surface would answer <c>403</c> to everybody (ADR 0053).
-    /// </remarks>
-    [Fact]
-    public void TheStandingPolicy_CarriesTheHandlerThatDecidesIt() =>
-        Services().BuildServiceProvider()
-            .GetServices<IAuthorizationHandler>()
-            .Should().ContainSingle(handler => handler is ActiveTrainerAuthorizationHandler);
-
-    /// <summary>
-    /// The standing policy, demands a trainer who is not suspended.
-    /// </summary>
-    [Fact]
-    public async Task TheStandingPolicy_DemandsATrainerWhoIsNotSuspended()
-    {
-        var policy = await PolicyProvider().GetPolicyAsync(ActiveTrainerPolicy.Name);
-
-        policy!.Requirements.Should().ContainSingle().Which.Should().BeOfType<ActiveTrainerRequirement>();
-    }
-
-    /// <summary>
     /// The verification policy, carries the handler that decides it.
     /// </summary>
     /// <remarks>
@@ -144,12 +106,6 @@ public sealed class PolicyRegistrationTests
         policy!.Requirements.Should().ContainSingle().Which.Should().BeOfType<VerifiedTrainerRequirement>();
     }
 
-    private sealed class StubTrainerStandingQuery : ITrainerStandingQuery
-    {
-        public Task<bool> IsSuspendedAsync(Guid trainerId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(false);
-    }
-
     private sealed class StubAccountVerificationQuery : IAccountVerificationQuery
     {
         public Task<bool> IsVerifiedAsync(Guid userId, CancellationToken cancellationToken = default) =>
@@ -160,8 +116,8 @@ public sealed class PolicyRegistrationTests
         Services().BuildServiceProvider().GetRequiredService<IAuthorizationPolicyProvider>();
 
     /// <remarks>
-    /// Logging because <c>AddAuthorization</c>'s own services ask for it, and the handlers'
-    /// dependencies because resolving <c>IAuthorizationHandler</c> constructs them.
+    /// Logging because <c>AddAuthorization</c>'s own services ask for it, and the handler's
+    /// dependencies because resolving <c>IAuthorizationHandler</c> constructs it.
     /// Nothing else of the host is present, which is the point: this asserts the registration and
     /// not a pipeline.
     /// </remarks>
@@ -169,14 +125,6 @@ public sealed class PolicyRegistrationTests
         new ServiceCollection()
             .AddLogging()
             .AddHttpContextAccessor()
-            .AddSingleton<ITrainingOwnerQuery, StubTrainingOwnerQuery>()
-            .AddSingleton<ITrainerStandingQuery, StubTrainerStandingQuery>()
             .AddSingleton<IAccountVerificationQuery, StubAccountVerificationQuery>()
             .AddApiAuthorization();
-
-    private sealed class StubTrainingOwnerQuery : ITrainingOwnerQuery
-    {
-        public Task<Guid?> GetOwnerIdAsync(Guid trainingId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<Guid?>(null);
-    }
 }

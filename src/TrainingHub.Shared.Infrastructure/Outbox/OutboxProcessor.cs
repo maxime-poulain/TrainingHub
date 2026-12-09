@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -24,7 +23,7 @@ namespace TrainingHub.Shared.Infrastructure.Outbox;
 /// (ADR 0025, ADR 0034).
 /// </remarks>
 public sealed class OutboxProcessor(
-    TrainingContext trainingContext,
+    OutboxSession outbox,
     IntegrationEventDispatcher dispatcher,
     TimeProvider timeProvider,
     IOptions<OutboxOptions> options,
@@ -45,7 +44,7 @@ public sealed class OutboxProcessor(
         // One statement claims and reads: rows come back already leased to this worker, and rows
         // another worker holds are skipped (READPAST), not waited on. Raw SQL because the claim is
         // the one query EF cannot say: UPDATE TOP … OUTPUT with locking hints.
-        var claimed = await trainingContext.Set<OutboxMessage>()
+        var claimed = await outbox.Context.Set<OutboxMessage>()
             .FromSql($@"
 WITH claimable AS (
     SELECT TOP ({configured.BatchSize}) *
@@ -83,7 +82,7 @@ OUTPUT inserted.*")
                 // outcome, so a retry re-runs only the consumers still owed (ADR 0034).
                 foreach (var consumerName in outcome.Delivered)
                 {
-                    trainingContext.Set<OutboxMessageConsumer>().Add(new OutboxMessageConsumer(
+                    outbox.Context.Set<OutboxMessageConsumer>().Add(new OutboxMessageConsumer(
                         message.Id,
                         consumerName,
                         timeProvider.GetUtcNow().UtcDateTime));
@@ -119,7 +118,7 @@ OUTPUT inserted.*")
 
             // Saved per message rather than per batch: an outcome, once known, survives whatever
             // the next message does to this process.
-            await trainingContext.SaveChangesAsync(cancellationToken);
+            await outbox.Context.SaveChangesAsync(cancellationToken);
 
             if (fullyDelivered)
             {
@@ -165,7 +164,7 @@ OUTPUT inserted.*")
             return new HashSet<string>();
         }
 
-        var delivered = await trainingContext.Set<OutboxMessageConsumer>()
+        var delivered = await outbox.Context.Set<OutboxMessageConsumer>()
             .Where(delivery => delivery.MessageId == message.Id)
             .Select(delivery => delivery.ConsumerName)
             .ToListAsync(cancellationToken);
@@ -229,7 +228,7 @@ OUTPUT inserted.*")
     {
         var boundary = timeProvider.GetUtcNow().UtcDateTime - options.Value.RetentionPeriod;
 
-        var swept = await trainingContext.Set<OutboxMessage>()
+        var swept = await outbox.Context.Set<OutboxMessage>()
             .Where(message => message.ProcessedOnUtc != null && message.ProcessedOnUtc < boundary)
             .ExecuteDeleteAsync(cancellationToken);
 

@@ -64,7 +64,11 @@ builder.Services.AddTransient<ITrainerApplicationService, TrainerApplicationServ
 builder.Services.AddTransient<ICatalogApplicationService, CatalogApplicationService>();
 builder.Services.AddTransient<IOutboxApplicationService, OutboxApplicationService>();
 
-builder.Services.AddInfrastructure(builder.Configuration);
+// The catalog module first, then what every module shares. The order is not cosmetic: the
+// catalog hosts the outbox, and registering it first keeps the delivery worker ahead of the
+// object storage bootstrapper among the hosted services, as it has always been (ADR 0108).
+builder.Services.AddTrainingCatalogInfrastructure(builder.Configuration);
+builder.Services.AddSharedInfrastructure(builder.Configuration);
 
 builder.Services.AddMediator(options =>
 {
@@ -72,11 +76,13 @@ builder.Services.AddMediator(options =>
     options.Assemblies = [typeof(TrainerDeletedDomainEvent).Assembly, typeof(DeleteTrainingWhenTrainerDeletedDomainEventHandler).Assembly];
 });
 
-// Identity, JWT validation and the three authorization policies are the same on both hosts, and
-// are declared once in TrainingHub.Shared.Api so neither can quietly lose a rule the other keeps.
+// Identity, JWT validation and the authorization policies are the same on both hosts, and are
+// declared once rather than per host so neither can quietly lose a rule the other keeps: the
+// policies about the account in the shared layer, the two only the catalog can decide beside it.
 builder.Services.AddApiIdentity(builder.Configuration);
 builder.Services.AddJwtBearerAuthentication(builder.Configuration);
 builder.Services.AddApiAuthorization();
+builder.Services.AddTrainingCatalogAuthorization();
 
 // The two windows this host enforces: how much mail one trainer can be made to receive,
 // partitioned by the recipient because behind the proxy every caller wears the same address

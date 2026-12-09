@@ -54,7 +54,7 @@ public sealed class PendingMigrationsHealthCheckTests
         await using var business = BusinessContextOn(connection);
         await using var identity = IdentityContextOn(connection);
 
-        var result = await new PendingMigrationsHealthCheck(business, identity)
+        var result = await ProbeOver(business, identity)
             .CheckHealthAsync(new HealthCheckContext());
 
         result.Status.Should().Be(HealthStatus.Unhealthy,
@@ -83,7 +83,7 @@ public sealed class PendingMigrationsHealthCheckTests
         await using var business = BusinessContextOn(connection);
         await using var identity = IdentityContextOn(connection);
 
-        var probe = new PendingMigrationsHealthCheck(business, identity);
+        var probe = ProbeOver(business, identity);
 
         (await probe.CheckHealthAsync(new HealthCheckContext())).Status
             .Should().Be(HealthStatus.Unhealthy, "nothing has been applied yet");
@@ -97,6 +97,19 @@ public sealed class PendingMigrationsHealthCheckTests
             "the probe reads the history on every poll and caches nothing, so it goes green on " +
             "its own once the schema catches up");
         result.Description.Should().BeNull("a healthy probe has nothing to tell an operator");
+    }
+
+    // The probe walks the registry of migrated contexts rather than naming one (ADR 0108). Each
+    // entry here hands back the instance the test holds, so the scope it is offered is never
+    // asked for anything — which is what the empty provider says.
+    private static PendingMigrationsHealthCheck ProbeOver(params DbContext[] contexts) =>
+        new(
+            [.. contexts.Select(context => new MigratedContext(context.GetType().Name, _ => context))],
+            new NoServices());
+
+    private sealed class NoServices : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
     }
 
     private static TrainingContext BusinessContextOn(SqliteConnection connection) =>

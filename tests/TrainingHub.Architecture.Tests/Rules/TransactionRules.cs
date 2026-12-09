@@ -25,7 +25,7 @@ public sealed partial class TransactionRules
     private static readonly string[] ContextRegistrations =
     [
         Path.Combine("src", "TrainingHub.Shared.Api", "Extensions", "IdentityExtensions.cs"),
-        Path.Combine("src", "TrainingHub.Shared.Infrastructure", "Extensions", "ServiceCollectionExtensions.cs"),
+        Path.Combine("src", "TrainingHub.Shared.Infrastructure", "Extensions", "TrainingCatalogServiceCollectionExtensions.cs"),
     ];
 
     private const string ConnectionStringKey = "GetConnectionString(\"TrainingContext\")";

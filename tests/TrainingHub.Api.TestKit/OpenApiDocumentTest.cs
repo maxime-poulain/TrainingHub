@@ -280,6 +280,45 @@ public abstract class OpenApiDocumentTest<TFactory>(TFactory factory) : Integrat
     }
 
     /// <summary>
+    /// Every schema the document publishes carries the description its contract was written with.
+    /// </summary>
+    /// <remarks>
+    /// The descriptions are the XML documentation of the contracts, and the generator reads them
+    /// from one place only: the project that registers the document, and the projects that one
+    /// references. A contract declared anywhere else is still published — its schema is derived
+    /// from the type — and arrives without a word, on a build that is green from end to end. That
+    /// is the one way moving a contract from one project to another changes the document a client
+    /// is generated from, and no other fact here would notice: each of them asks whether something
+    /// is declared, never whether it is explained. See ADR 0108.
+    /// <para>
+    /// <c>ProblemDetails</c> is the one exemption, and it is the framework's own: the type is
+    /// ASP.NET Core's, its documentation ships in no file this build reads, and its schema has
+    /// never carried a description.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    public async Task Document_DescribesEverySchemaItPublishes()
+    {
+        var document = await DocumentAsync();
+
+        var schemas = Property(Property(document, "components"), "schemas")
+            .EnumerateObject()
+            .ToArray();
+
+        schemas.Should().NotBeEmpty("a document publishing no schema describes no contract at all");
+
+        schemas
+            .Where(schema => schema.Name != "ProblemDetails")
+            .Where(schema => !schema.Value.TryGetProperty("description", out var description)
+                             || string.IsNullOrWhiteSpace(description.GetString()))
+            .Select(schema => schema.Name)
+            .Should().BeEmpty(
+                "a schema's description is its contract's XML documentation, which the generator " +
+                "reads only from the project registering the document and the ones it references — " +
+                "a contract declared out of that reach is published without a word");
+    }
+
+    /// <summary>
     /// Reads a member, failing with the path asked for rather than a bare
     /// <see cref="KeyNotFoundException"/>.
     /// </summary>

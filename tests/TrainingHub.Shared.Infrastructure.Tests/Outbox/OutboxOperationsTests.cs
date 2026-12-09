@@ -1,15 +1,12 @@
 using AwesomeAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TrainingHub.Shared.Application.Outbox;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.Outbox;
-using TrainingHub.Shared.Infrastructure.Tests.Queries;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using Xunit;
 
@@ -19,7 +16,7 @@ namespace TrainingHub.Shared.Infrastructure.Tests.Outbox;
 /// What an operator can see and do about the messages delivery gave up on (ADR 0061).
 /// </summary>
 /// <remarks>
-/// Against SQLite through the real model, for the reason <c>TitleUniquenessTests</c> gives: the
+/// Against SQLite through the outbox's real mapping, for the reason <c>TitleUniquenessTests</c> gives: the
 /// selection is a predicate a database has to answer, and the in-memory provider would answer it in
 /// LINQ to objects — the one evaluation this suite exists not to trust.
 /// <para>
@@ -45,7 +42,7 @@ public sealed class OutboxOperationsTests : IAsyncLifetime
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly TimeProvider _clock = new StoppedClock(Requeued);
-    private TrainingContext _context = null!;
+    private OutboxOnlyContext _context = null!;
     private IOutboxOperations _operations = null!;
 
     /// <summary>Opens the connection the database lives inside, and builds the schema on it.</summary>
@@ -53,15 +50,14 @@ public sealed class OutboxOperationsTests : IAsyncLifetime
     {
         await _connection.OpenAsync();
 
-        _context = new TrainingContext(new DbContextOptionsBuilder<TrainingContext>()
+        _context = new OutboxOnlyContext(new DbContextOptionsBuilder<OutboxOnlyContext>()
             .UseSqlite(_connection)
-            .ReplaceService<IModelCustomizer, RowVersionWrittenByTheTest>()
             .Options);
 
         await _context.Database.EnsureCreatedAsync();
 
         _operations = new OutboxOperations(
-            _context,
+            new OutboxSession(_context),
             _clock,
             Options.Create(new OutboxOptions { MaxAttempts = MaxAttempts }),
             NullLogger<OutboxOperations>.Instance);

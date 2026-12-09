@@ -48,7 +48,7 @@ public sealed class EmailVerificationRules
         "none of them a string a raw token could hide in")]
     public void TheVerificationCredential_IsThreeColumnsAndNoString()
     {
-        var entity = Solution.Infrastructure.DeclaredTypes()
+        var entity = Solution.Infrastructures.DeclaredTypes()
             .Single(type => type.Name == "EmailVerificationToken");
 
         var properties = entity

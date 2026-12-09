@@ -518,7 +518,7 @@ public sealed partial class DocumentationRules
 
     private static IReadOnlyList<Type> DomainEventHandlers() =>
     [
-        .. Solution.Application.DeclaredTypes()
+        .. Solution.Applications.DeclaredTypes()
             .Where(type => !type.IsAbstract && !type.IsInterface)
             .Where(type => type.GetInterfaces().Any(contract =>
                 contract.IsGenericType
@@ -527,7 +527,7 @@ public sealed partial class DocumentationRules
 
     private static IReadOnlyList<Type> IntegrationEventHandlers() =>
     [
-        .. Solution.Application.DeclaredTypes()
+        .. Solution.Applications.DeclaredTypes()
             .Where(type => !type.IsAbstract && !type.IsInterface)
             .Where(type => type.GetInterfaces().Any(contract =>
                 contract.IsGenericType
@@ -578,11 +578,11 @@ public sealed partial class DocumentationRules
             handler.Name.StartsWith("PublishIntegrationEventWhen", StringComparison.Ordinal));
 
     private static int DomainEvents() =>
-        Solution.Domain.DeclaredTypes()
+        Solution.Domains.DeclaredTypes()
             .Count(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract);
 
     private static int Aggregates() =>
-        Solution.Domain.DeclaredTypes()
+        Solution.Domains.DeclaredTypes()
             .Count(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract);
 
     /// <summary>The CQRS stack's use-case folders — one per command or query, by ADR 0016.</summary>
@@ -655,7 +655,7 @@ public sealed partial class DocumentationRules
     /// <summary>What one integration event carries, by the members of the record that is it.</summary>
     private static IReadOnlySet<string> MembersOf(string fact)
     {
-        var carrier = Solution.Application.DeclaredTypes().SingleOrDefault(type => type.Name == fact)
+        var carrier = Solution.Applications.DeclaredTypes().SingleOrDefault(type => type.Name == fact)
             ?? throw new InvalidOperationException(
                 $"The application layer declares no '{fact}'. The named-list ledger reads its " +
                 "members to compute what the documents should enumerate; with none found, the row " +
@@ -689,7 +689,7 @@ public sealed partial class DocumentationRules
 
     /// <summary>Whether the catalog is still one nobody enrolls in.</summary>
     private static bool NobodyEnrolls() =>
-        !Solution.Domain.DeclaredTypes().Any(type => EnrolledWords.Contains(type.Name, StringComparer.Ordinal));
+        !Solution.Domains.DeclaredTypes().Any(type => EnrolledWords.Contains(type.Name, StringComparer.Ordinal));
 
     /// <summary>Whether a trainer still comes into being through registration or not at all.</summary>
     private static bool NoEndpointCreatesATrainer() =>
@@ -701,7 +701,7 @@ public sealed partial class DocumentationRules
                 .Any(attribute => attribute.GetType().Name == "HttpPostAttribute"));
 
     private static Type DomainType(string name) =>
-        Solution.Domain.DeclaredTypes().SingleOrDefault(type => type.Name == name)
+        Solution.Domains.DeclaredTypes().SingleOrDefault(type => type.Name == name)
         ?? throw new InvalidOperationException(
             $"The domain declares no '{name}'. A claim of absence is computed from it; with none " +
             "found, the row citing it asserts nothing.");

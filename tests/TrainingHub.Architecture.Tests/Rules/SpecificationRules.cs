@@ -47,7 +47,7 @@ public sealed partial class SpecificationRules
         Specifications
             .Selected("specification")
             .Where(specification =>
-                specification.Assembly != Solution.Domain
+                !Solution.Domains.Contains(specification.Assembly)
                 || specification.Namespace is null
                 || !AggregateSpecificationsNamespace.IsMatch(specification.Namespace))
             .Select(specification =>
@@ -89,7 +89,7 @@ public sealed partial class SpecificationRules
     [ArchitectureRule("0028",
         "a repository's surface is named questions; no domain contract passes a specification through")]
     public void NoRepositoryContract_TakesASpecification() =>
-        Solution.Domain.DeclaredTypes()
+        Solution.Domains.DeclaredTypes()
             .Where(type => type.IsInterface)
             .SelectMany(contract => contract.GetMethods()
                 .Select(method => (contract, method)))
@@ -140,7 +140,7 @@ public sealed partial class SpecificationRules
     [ArchitectureRule("0055",
         "a repository question takes named criteria, never a predicate: a status and a term are values the adapter interprets, an expression is a query the caller wrote")]
     public void NoRepositoryQuestion_TakesAPredicateOrAnOrdering() =>
-        Solution.Domain.DeclaredTypes()
+        Solution.Domains.DeclaredTypes()
             .Where(type => type.IsInterface)
             .SelectMany(contract => contract.GetMethods()
                 .SelectMany(method => method.GetParameters()
