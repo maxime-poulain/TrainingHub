@@ -1,6 +1,6 @@
 # 0012 — Finish the one error shape, and name its members apart
 
-- **Status:** Accepted — amended by [0016](0016-let-a-rejected-command-fail-like-every-other-command.md)
+- **Status:** Accepted — amended by [0016](0016-let-a-rejected-command-fail-like-every-other-command.md); amended by [0108](0108-share-one-domain-per-bounded-context-between-the-two-styles.md): the command and query contracts leave the kernel for the shared application layer, and the kernel keeps the two that speak of domain events
 - **Date:** 2026-08-01
 - **Amends:** [0004](0004-publish-every-error-as-rfc-7807-problem-details.md)
 

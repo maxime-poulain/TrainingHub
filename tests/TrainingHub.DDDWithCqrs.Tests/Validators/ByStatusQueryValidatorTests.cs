@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetByStatus;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByStatus;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.GetByStatus;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.GetByStatus;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Tests.Validators;

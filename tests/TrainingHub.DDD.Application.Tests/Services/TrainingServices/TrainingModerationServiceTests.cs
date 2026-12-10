@@ -1,9 +1,9 @@
 using AwesomeAssertions;
 using TrainingHub.DDD.Application.Tests.Helpers;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Tests.Helpers;
 using Moq;
 using Xunit;
 

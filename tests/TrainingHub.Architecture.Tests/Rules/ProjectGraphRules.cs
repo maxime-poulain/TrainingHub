@@ -8,10 +8,10 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// What the solution's project files declare, against what the README says they declare.
 /// </summary>
 /// <remarks>
-/// These rules read MSBuild, not metadata, for two reasons. Three projects — DDD.Domain,
-/// DDD.Infrastructure and DDDWithCqrs.Domain — hold no source file on purpose, so they compile to
-/// assemblies with nothing in them and a type scanner has nothing to say about them; their entire
-/// contribution to the architecture is an edge in this graph. And the compiler prunes a project
+/// These rules read MSBuild, not metadata, for two reasons. One project — DDD.Catalog.Infrastructure
+/// — holds no source file on purpose, so it compiles to an assembly with nothing in it and a type
+/// scanner has nothing to say about it; its entire contribution to the architecture is an edge in
+/// this graph. And the compiler prunes a project
 /// reference no type happens to use, so a layering mistake can be invisible in the build output
 /// while sitting in plain sight in the csproj.
 /// </remarks>
@@ -50,18 +50,111 @@ public sealed partial class ProjectGraphRules
         violations.ShouldHold();
     }
 
+    /// <summary>The prefix every context's domain project carries: one project per bounded context.</summary>
+    private const string DomainProjectPrefix = "TrainingHub.Shared.Domain.";
+
+    /// <summary>The two application styles, each a folder under <c>src/</c>.</summary>
+    private static readonly string[] Styles = ["DDD", "DDDWithCqrs"];
+
+    /// <summary>The layers a style writes once per context.</summary>
+    private static readonly string[] ContextLayers = ["Application", "Infrastructure"];
+
     /// <summary>
-    /// The domain, references the kernel and nothing else.
+    /// Every context's domain, references the kernel and nothing else.
     /// </summary>
     [Fact]
-    [ArchitectureRule("README#the-dependency-rule",
-        "the domain references exactly one project — the shared kernel — and nothing else")]
-    public void TheDomain_ReferencesTheKernelAndNothingElse() =>
-        ProjectGraph.Project("TrainingHub.Shared.Domain").ProjectReferences
-            .Selected("reference on the domain project")
-            .Where(reference => reference != "TrainingHub.Shared")
-            .Select(reference => $"TrainingHub.Shared.Domain references '{reference}'")
+    [ArchitectureRule("0108",
+        "a context's domain references exactly one project — the shared kernel — so it reaches neither a style nor another context")]
+    public void EveryContextsDomain_ReferencesTheKernelAndNothingElse() =>
+        ProjectGraph.Projects
+            .Where(project => project.Name.StartsWith(DomainProjectPrefix, StringComparison.Ordinal)
+                              && !project.IsTestProject)
+            .Selected("context domain project")
+            .SelectMany(project => project.ProjectReferences
+                .Where(reference => reference != "TrainingHub.Shared")
+                .Select(reference => $"{project.Name} references '{reference}'"))
             .ShouldHold();
+
+    /// <summary>
+    /// Every style project, sits under the context it serves.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0108",
+        "under a style, a layer is written once per bounded context: src/{Style}/{Context}/{Layer}, for a context whose domain project exists")]
+    public void EveryStyleProject_SitsUnderTheContextItServes()
+    {
+        var contexts = ProjectGraph.Projects
+            .Where(project => project.Name.StartsWith(DomainProjectPrefix, StringComparison.Ordinal)
+                              && !project.IsTestProject)
+            .Select(project => project.Name[DomainProjectPrefix.Length..])
+            .ToHashSet(StringComparer.Ordinal);
+
+        StyleProjects()
+            .Selected("project under one of the two styles")
+            .Where(project => !IsTheStylesHost(project) && !SitsUnderAKnownContext(project, contexts))
+            .Select(project =>
+                $"{project.RelativePath} is neither the style's host nor a layer of a context: " +
+                "expected src/{Style}/{Context}/{Application|Infrastructure}/" +
+                "TrainingHub.{Style}.{Context}.{Layer}.csproj, with a TrainingHub.Shared.Domain.{Context} beside it")
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// No context, references another.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0108",
+        "a bounded context is a boundary: no layer of one context references a project of another")]
+    public void NoContext_ReferencesAnother() =>
+        StyleProjects()
+            .Where(project => !IsTheStylesHost(project))
+            .Selected("context project under one of the two styles")
+            .SelectMany(project => project.ProjectReferences
+                .Where(reference => ContextOf(reference) is { } other
+                                    && other != project.RelativePath.Split('/')[2])
+                .Select(reference => $"{project.Name} references '{reference}', across two contexts"))
+            .ShouldHold();
+
+    /// <summary>The projects under <c>src/DDD</c> and <c>src/DDDWithCqrs</c>.</summary>
+    private static IEnumerable<ProjectFile> StyleProjects() =>
+        ProjectGraph.Projects.Where(project => Styles.Any(style =>
+            project.RelativePath.StartsWith($"src/{style}/", StringComparison.Ordinal)));
+
+    /// <summary>Whether a project is its style's one host: <c>src/{Style}/Api</c>.</summary>
+    private static bool IsTheStylesHost(ProjectFile project)
+    {
+        var segments = project.RelativePath.Split('/');
+
+        return segments.Length == 4
+               && segments[2] == "Api"
+               && project.Name == $"TrainingHub.{segments[1]}.Api";
+    }
+
+    /// <summary>Whether a project sits at <c>src/{Style}/{Context}/{Layer}</c> and is named for all three.</summary>
+    private static bool SitsUnderAKnownContext(ProjectFile project, IReadOnlySet<string> contexts)
+    {
+        var segments = project.RelativePath.Split('/');
+
+        return segments.Length == 5
+               && contexts.Contains(segments[2])
+               && ContextLayers.Contains(segments[3], StringComparer.Ordinal)
+               && project.Name == $"TrainingHub.{segments[1]}.{segments[2]}.{segments[3]}";
+    }
+
+    /// <summary>The context a project name places it in, or nothing when it belongs to none.</summary>
+    private static string? ContextOf(string projectName)
+    {
+        if (projectName.StartsWith(DomainProjectPrefix, StringComparison.Ordinal))
+        {
+            return projectName[DomainProjectPrefix.Length..];
+        }
+
+        var segments = projectName.Split('.');
+
+        return segments.Length == 4 && Styles.Contains(segments[1], StringComparer.Ordinal)
+            ? segments[2]
+            : null;
+    }
 
     /// <summary>
     /// The kernel, references no project.
@@ -339,7 +432,7 @@ public sealed partial class ProjectGraphRules
 /// </summary>
 /// <remarks>
 /// Mermaid declares a node as <c>Alias["Label"]</c> and an edge as <c>Alias --&gt; Alias</c>. The
-/// labels are written short — <c>Shared.Domain</c>, not <c>TrainingHub.Shared.Domain</c> — so the
+/// labels are written short — <c>Shared.Domain</c>, not <c>TrainingHub.Shared.Domain.Catalog</c> — so the
 /// prefix every project name carries is put back before comparing.
 /// </remarks>
 internal static partial class MermaidGraph

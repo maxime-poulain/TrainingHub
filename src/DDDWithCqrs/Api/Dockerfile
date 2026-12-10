@@ -18,14 +18,13 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY TrainingHub.slnx .
 COPY src/TrainingHub.Shared/TrainingHub.Shared.csproj src/TrainingHub.Shared/
-COPY src/TrainingHub.Shared.Domain/TrainingHub.Shared.Domain.csproj src/TrainingHub.Shared.Domain/
+COPY src/TrainingHub.Shared.Domain.Catalog/TrainingHub.Shared.Domain.Catalog.csproj src/TrainingHub.Shared.Domain.Catalog/
 COPY src/TrainingHub.Shared.Application/TrainingHub.Shared.Application.csproj src/TrainingHub.Shared.Application/
 COPY src/TrainingHub.Shared.Infrastructure/TrainingHub.Shared.Infrastructure.csproj src/TrainingHub.Shared.Infrastructure/
 COPY src/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj src/TrainingHub.Shared.Api/
 COPY src/TrainingHub.Translations/TrainingHub.Translations.csproj src/TrainingHub.Translations/
-COPY src/DDDWithCqrs/Domain/TrainingHub.DDDWithCqrs.Domain.csproj src/DDDWithCqrs/Domain/
-COPY src/DDDWithCqrs/Application/TrainingHub.DDDWithCqrs.Application.csproj src/DDDWithCqrs/Application/
-COPY src/DDDWithCqrs/Infrastructure/TrainingHub.DDDWithCqrs.Infrastructure.csproj src/DDDWithCqrs/Infrastructure/
+COPY src/DDDWithCqrs/Catalog/Application/TrainingHub.DDDWithCqrs.Catalog.Application.csproj src/DDDWithCqrs/Catalog/Application/
+COPY src/DDDWithCqrs/Catalog/Infrastructure/TrainingHub.DDDWithCqrs.Catalog.Infrastructure.csproj src/DDDWithCqrs/Catalog/Infrastructure/
 COPY src/DDDWithCqrs/Api/TrainingHub.DDDWithCqrs.Api.csproj src/DDDWithCqrs/Api/
 
 RUN dotnet restore src/DDDWithCqrs/Api/TrainingHub.DDDWithCqrs.Api.csproj

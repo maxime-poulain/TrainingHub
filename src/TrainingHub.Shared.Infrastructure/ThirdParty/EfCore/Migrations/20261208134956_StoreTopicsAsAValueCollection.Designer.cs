@@ -26,7 +26,7 @@ partial class StoreTopicsAsAValueCollection
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-        modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer", b =>
+        modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -55,7 +55,7 @@ partial class StoreTopicsAsAValueCollection
                     .HasColumnType("uniqueidentifier")
                     .HasColumnName("UserId");
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "Bio", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.Bio#Bio", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Bio", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.Bio#Bio", b1 =>
                     {
                         b1.Property<string>("Value")
                             .IsRequired()
@@ -64,7 +64,7 @@ partial class StoreTopicsAsAValueCollection
                             .HasColumnName("Bio");
                     });
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "ContactEmail", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.ContactEmail#Email", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "ContactEmail", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.ContactEmail#Email", b1 =>
                     {
                         b1.IsRequired();
 
@@ -75,7 +75,7 @@ partial class StoreTopicsAsAValueCollection
                             .HasColumnName("ContactEmail");
                     });
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.Name#Name", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.Name#Name", b1 =>
                     {
                         b1.IsRequired();
 
@@ -92,7 +92,7 @@ partial class StoreTopicsAsAValueCollection
                             .HasColumnName("Lastname");
                     });
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "Photo", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.Photo#TrainerPhoto", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Photo", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.Photo#TrainerPhoto", b1 =>
                     {
                         b1.Property<int>("ByteSize")
                             .HasColumnType("int")
@@ -114,7 +114,7 @@ partial class StoreTopicsAsAValueCollection
                             .HasColumnName("PhotoSanitizedOnUtc");
                     });
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "SuspensionReason", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.SuspensionReason#SuspensionReason", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "SuspensionReason", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.SuspensionReason#SuspensionReason", b1 =>
                     {
                         b1.Property<string>("Value")
                             .IsRequired()
@@ -128,7 +128,7 @@ partial class StoreTopicsAsAValueCollection
                 b.ToTable("Trainer");
             });
 
-        modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training", b =>
+        modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -171,7 +171,7 @@ partial class StoreTopicsAsAValueCollection
                 b.Property<Guid>("TrainerId")
                     .HasColumnType("uniqueidentifier");
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training.Title#TrainingTitle", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training.Title#TrainingTitle", b1 =>
                     {
                         b1.IsRequired();
 
@@ -182,7 +182,7 @@ partial class StoreTopicsAsAValueCollection
                             .HasColumnName("Title");
                     });
 
-                b.ComplexProperty(typeof(Dictionary<string, object>), "WithholdingReason", "TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training.WithholdingReason#WithholdingReason", b1 =>
+                b.ComplexProperty(typeof(Dictionary<string, object>), "WithholdingReason", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training.WithholdingReason#WithholdingReason", b1 =>
                     {
                         b1.Property<string>("Value")
                             .IsRequired()
@@ -191,7 +191,7 @@ partial class StoreTopicsAsAValueCollection
                             .HasColumnName("WithholdingReason");
                     });
 
-                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_topics", "TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training._topics#Topic", b1 =>
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "_topics", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training._topics#Topic", b1 =>
                     {
                         b1.IsRequired();
 

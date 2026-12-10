@@ -763,4 +763,4 @@ docker/https/*.pfx
 # `obj/Release` and wrong here — it silently dropped four source files from a commit that built
 # perfectly on the machine that wrote them. Re-included by exact path rather than by wildcard, so
 # the exception stays as narrow as the collision that caused it.
-!src/DDDWithCqrs/Application/Features/Trainings/Release/
+!src/DDDWithCqrs/Catalog/Application/Features/Trainings/Release/

@@ -120,7 +120,7 @@ public sealed partial class HttpBoundaryRules
                 .Should()
                 .NotHaveDependencyOnAny(
                     "TrainingHub.Shared.Infrastructure",
-                    "TrainingHub.DDDWithCqrs.Infrastructure",
+                    "TrainingHub.DDDWithCqrs.Catalog.Infrastructure",
                     "Microsoft.EntityFrameworkCore")
                 .GetResult()
                 .ShouldHold();
@@ -139,7 +139,7 @@ public sealed partial class HttpBoundaryRules
         // was therefore not a rule.
         Types.InAssembly(Solution.SharedApi)
             .Should()
-            .NotHaveDependencyOnAny("TrainingHub.Shared.Domain")
+            .NotHaveDependencyOnAny("TrainingHub.Shared.Domain.Catalog")
             .GetResult()
             .ShouldHold();
 

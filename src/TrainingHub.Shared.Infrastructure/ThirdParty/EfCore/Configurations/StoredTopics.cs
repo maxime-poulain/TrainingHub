@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 

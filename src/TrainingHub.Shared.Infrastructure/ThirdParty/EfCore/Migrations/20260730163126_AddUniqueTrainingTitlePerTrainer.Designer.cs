@@ -25,7 +25,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -48,7 +48,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                     b.ToTable("Trainer", (string)null);
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -93,9 +93,9 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                     b.ToTable("Training", (string)null);
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer", b =>
                 {
-                    b.OwnsOne("TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects.Bio", "Bio", b1 =>
+                    b.OwnsOne("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects.Bio", "Bio", b1 =>
                         {
                             b1.Property<Guid>("TrainerId")
                                 .HasColumnType("uniqueidentifier");
@@ -114,7 +114,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                                 .HasForeignKey("TrainerId");
                         });
 
-                    b.OwnsOne("TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects.Email", "Email", b1 =>
+                    b.OwnsOne("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects.Email", "Email", b1 =>
                         {
                             b1.Property<Guid>("TrainerId")
                                 .HasColumnType("uniqueidentifier");
@@ -133,7 +133,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                                 .HasForeignKey("TrainerId");
                         });
 
-                    b.OwnsOne("TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects.Name", "Name", b1 =>
+                    b.OwnsOne("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects.Name", "Name", b1 =>
                         {
                             b1.Property<Guid>("TrainerId")
                                 .HasColumnType("uniqueidentifier");
@@ -168,9 +168,9 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training", b =>
                 {
-                    b.OwnsMany("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects.Topic", "Topics", b1 =>
+                    b.OwnsMany("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects.Topic", "Topics", b1 =>
                         {
                             b1.Property<Guid>("Id")
                                 .ValueGeneratedOnAdd()

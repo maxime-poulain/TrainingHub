@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using NetArchTest.Rules;
 using Xunit;
@@ -13,7 +15,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// something at four in the afternoon does not look like an architectural decision, and by the time
 /// it is one, the reason it was added has been forgotten.
 /// </remarks>
-public sealed class KernelPurityRules
+public sealed partial class KernelPurityRules
 {
     /// <summary>The namespaces the inner layers are defined by not knowing.</summary>
     private static readonly string[] TheOutsideWorld =
@@ -77,42 +79,78 @@ public sealed class KernelPurityRules
     }
 
     /// <summary>
-    /// Only the eight recorded kernel types, touch the messaging library.
+    /// Only the two recorded kernel types, touch the messaging library.
     /// </summary>
     [Fact]
     [ArchitectureRule("0012",
-        "the kernel knows Mediator, and that is a recorded trade covering exactly eight types")]
-    public void OnlyTheEightRecordedKernelTypes_TouchTheMessagingLibrary()
-    {
+        "the kernel knows Mediator, and that is a recorded trade — narrowed by ADR 0108 to the two contracts that speak of domain events")]
+    public void OnlyTheTwoRecordedKernelTypes_TouchTheMessagingLibrary() =>
         // Restating a list is normally the wrong shape for a test — the set is what the code says,
         // and a test that repeats it is wrong in the same way. Here the list *is* the decision: ADR
-        // 0002 records that the coupling blocks the outbox, and ADR 0012 records that it is accepted
-        // for these members and no others. A ninth type reaching for Mediator is a new decision, and
-        // this is the test that says so instead of letting it arrive as a diff nobody questions.
-        string[] recorded =
-        [
-            "IDomainEvent", "IDomainEventHandler`1",
-            "ICommandBase", "ICommand`1", "ICommandHandler`2",
-            "IQuery", "IQuery`1", "IQueryHandler`2"
-        ];
+        // 0012 accepted the coupling for eight kernel types, and ADR 0108 moved the six that speak
+        // of commands and queries out to the application layer. A third kernel type reaching for
+        // Mediator is a new decision, and this is the test that says so instead of letting it
+        // arrive as a diff nobody questions.
+        PinnedMediatorContracts(Solution.Kernel, "kernel", "IDomainEvent", "IDomainEventHandler`1")
+            .ShouldHold();
 
-        var touching = Solution.Kernel.DeclaredTypes()
-            .Where(type => type.GetInterfaces()
+    /// <summary>
+    /// The command and query contracts, are declared by the application layer.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0108",
+        "a command and a query are one style's vocabulary, so their contracts are declared by the shared application layer, where the domain cannot see them")]
+    public void TheCommandAndQueryContracts_AreDeclaredByTheApplicationLayer() =>
+        PinnedMediatorContracts(
+                Solution.Application,
+                "shared application layer",
+                "ICommandBase", "ICommand`1", "ICommandHandler`2",
+                "IQuery", "IQuery`1", "IQueryHandler`2")
+            .ShouldHold();
+
+    /// <summary>
+    /// Neither the kernel nor the domain, declares a command or a query contract.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0108",
+        "the domain is the common ground of two styles, so neither it nor the kernel it stands on declares the vocabulary of one of them")]
+    public void NeitherTheKernelNorTheDomain_DeclaresACommandOrAQueryContract() =>
+        new[] { Solution.Kernel, Solution.Domain }
+            .SelectMany(assembly => assembly.DeclaredTypes())
+            .Selected("type in the kernel or the domain")
+            .Where(type => type.Namespace?.Contains("CQS", StringComparison.Ordinal) == true
+                           || CommandOrQueryContractName.IsMatch(type.Name))
+            .Select(type =>
+                $"{type.FullName} is a command or query contract declared where the domain can see " +
+                "it. That vocabulary belongs to the application layer")
+            .ShouldHold();
+
+    /// <summary>A contract named for a command, a query or one of their dispatchers.</summary>
+    [GeneratedRegex(@"^I(Command|Query)(Base|Handler|Dispatcher)?(`\d)?$")]
+    private static partial Regex CommandOrQueryContractName { get; }
+
+    /// <summary>
+    /// Compares the interfaces of one assembly that inherit a Mediator interface with a pinned list.
+    /// </summary>
+    private static IEnumerable<string> PinnedMediatorContracts(Assembly assembly, string layer, params string[] recorded)
+    {
+        var touching = assembly.DeclaredTypes()
+            .Where(type => type.IsInterface && type.GetInterfaces()
                 .Any(contract => contract.Namespace?.StartsWith("Mediator", StringComparison.Ordinal) == true))
             .Select(type => type.Name)
-            .Selected("kernel type inheriting a Mediator interface");
+            .Selected($"{layer} interface inheriting a Mediator interface");
 
-        touching
+        return touching
             .Except(recorded, StringComparer.Ordinal)
             .Select(name =>
-                $"'{name}' inherits a Mediator interface and is not one of the eight types ADR 0012 " +
-                "accepts. Coupling the kernel to a messaging library is a decision; it needs a record")
+                $"'{name}' inherits a Mediator interface in the {layer} and is not one of the " +
+                "contracts ADR 0108 records there. Coupling a contract to the messaging library is " +
+                "a decision; it needs a record")
             .Concat(recorded
                 .Except(touching, StringComparer.Ordinal)
                 .Select(name =>
-                    $"'{name}' no longer inherits a Mediator interface. If the coupling is being " +
-                    "removed, ADR 0012 and ADR 0002 both say something that is no longer true"))
-            .ShouldHold();
+                    $"'{name}' no longer inherits a Mediator interface in the {layer}. If the " +
+                    "coupling moved or was removed, ADR 0108 says something that is no longer true"));
     }
 
     /// <summary>
@@ -164,7 +202,7 @@ public sealed class KernelPurityRules
     /// Only the composition root, registers services.
     /// </summary>
     /// <remarks>
-    /// One name is excused, and it is a pinned decision like the kernel's eight: a hosted service
+    /// One name is excused, and it is a pinned decision like the kernel's two: a hosted service
     /// is a singleton by the framework's own fiat, so the outbox worker cannot inject the scoped
     /// processor it drives — opening a scope per batch is the documented pattern for exactly this
     /// shape, and it is resolution inside a boundary the host already composed, not registration

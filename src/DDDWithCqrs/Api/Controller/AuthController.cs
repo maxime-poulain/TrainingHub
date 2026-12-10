@@ -1,9 +1,9 @@
 using TrainingHub.DDDWithCqrs.Api.Mappings;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Erase;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Erase;
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.CQS;
 using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Identity;

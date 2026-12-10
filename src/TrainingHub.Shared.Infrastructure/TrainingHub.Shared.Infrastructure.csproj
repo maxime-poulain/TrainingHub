@@ -50,12 +50,12 @@
       ITrainerAccountQuery are declared where the projections live and implemented here, where the
       DbContexts are — the last of the three opens both of them. Infrastructure
       depending on Application is the direction Clean Architecture expects — the same edge
-      TrainingHub.DDDWithCqrs.Infrastructure already carries for its query handlers — and it is the
+      TrainingHub.DDDWithCqrs.Catalog.Infrastructure already carries for its query handlers — and it is the
       reason the API layer no longer holds a domain repository to answer a question about one column.
     -->
     <ItemGroup>
       <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
-      <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
+      <ProjectReference Include="..\TrainingHub.Shared.Domain.Catalog\TrainingHub.Shared.Domain.Catalog.csproj" />
       <!--
         Translations, for the one presenter this ring holds: VerificationEmailComposer reads
         NotificationResources to put finished words into an email. A rule fences the reference to

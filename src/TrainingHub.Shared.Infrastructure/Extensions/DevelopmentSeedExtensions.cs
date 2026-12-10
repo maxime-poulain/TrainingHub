@@ -7,11 +7,11 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TrainingHub.Shared.Application.Photos;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Infrastructure.Development;
 using TrainingHub.Shared.Infrastructure.Photos;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
@@ -19,7 +19,7 @@ using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 // This project already has a namespace called Email — the SMTP adapter lives in it — so importing
 // the value object beside it would make `Email` mean whichever using the compiler reached first.
 // The alias names it once, and it names it the way the aggregate's own property does.
-using ContactEmail = TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects.Email;
+using ContactEmail = TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects.Email;
 
 namespace TrainingHub.Shared.Infrastructure.Extensions;
 

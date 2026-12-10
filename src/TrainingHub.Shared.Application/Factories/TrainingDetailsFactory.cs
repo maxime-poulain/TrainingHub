@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
 
 namespace TrainingHub.Shared.Application.Factories;
 

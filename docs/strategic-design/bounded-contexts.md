@@ -11,7 +11,7 @@ because it decides where effort goes.
 
 | Subdomain | Kind | Why | Where it lives |
 |---|---|---|---|
-| Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Every rule that is specific to this business is here. | `src/TrainingHub.Shared.Domain/` |
+| Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Every rule that is specific to this business is here. | `src/TrainingHub.Shared.Domain.Catalog/` |
 | Identity & Access | Supporting | Necessary, not distinctive. Bought rather than modeled — ASP.NET Core Identity, unmodified. | `Shared.Infrastructure/ThirdParty/Identity/` |
 | Notification | Generic | Sending an email is the same problem for everybody. | `IEmailSender` in `Shared.Application/Notifications/`, a MailKit adapter behind it — see [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) |
 | Search Indexing | Generic | Keeping a read model in step with writes. | `ITrainingSearchIndexer` and `ITrainingSearchQuery`, over an inverted index |
@@ -53,7 +53,7 @@ what a training may be called, what it promises, what it requires, and who is al
 
 ### Ubiquitous language
 
-Every term below is a type in `src/TrainingHub.Shared.Domain/`. The name in the document *is* the
+Every term below is a type in `src/TrainingHub.Shared.Domain.Catalog/`. The name in the document *is* the
 name in the code; that is the point of a ubiquitous language.
 
 | Term | What it means in this business | Rule it carries |

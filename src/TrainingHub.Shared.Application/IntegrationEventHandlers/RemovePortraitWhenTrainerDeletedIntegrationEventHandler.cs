@@ -1,5 +1,5 @@
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
 
 namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
 

@@ -6,7 +6,8 @@
 
   <!--
     One third-party package, and it is the one ADR 0012 argues about: Mediator.Abstractions backs
-    IDomainEvent and the CQS marker interfaces. Nothing else. EmailValidation moved to the domain
+    IDomainEvent and its handler contract. Nothing else: the command and query contracts it used to
+    back here live in the shared application layer (ADR 0108). EmailValidation moved to the domain
     project, next to the Email value object that calls it; neither Microsoft.Extensions.Logging nor
     DependencyInjection was ever referenced from a single file here; and Ardalis.SmartEnum went with
     the error codes, which now live with the aggregates that raise them. See ADR 0015.

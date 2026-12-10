@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
 
 namespace TrainingHub.Shared.Application.EventHandlers;
 

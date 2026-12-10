@@ -26,7 +26,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -55,7 +55,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("UserId");
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Bio", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.Bio#Bio", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Bio", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.Bio#Bio", b1 =>
                         {
                             b1.Property<string>("Value")
                                 .IsRequired()
@@ -64,7 +64,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                                 .HasColumnName("Bio");
                         });
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "ContactEmail", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.ContactEmail#Email", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "ContactEmail", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.ContactEmail#Email", b1 =>
                         {
                             b1.IsRequired();
 
@@ -75,7 +75,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                                 .HasColumnName("ContactEmail");
                         });
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.Name#Name", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.Name#Name", b1 =>
                         {
                             b1.IsRequired();
 
@@ -92,7 +92,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                                 .HasColumnName("Lastname");
                         });
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Photo", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.Photo#TrainerPhoto", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Photo", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.Photo#TrainerPhoto", b1 =>
                         {
                             b1.Property<int>("ByteSize")
                                 .HasColumnType("int")
@@ -114,7 +114,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                                 .HasColumnName("PhotoSanitizedOnUtc");
                         });
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "SuspensionReason", "TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.Trainer.SuspensionReason#SuspensionReason", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "SuspensionReason", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.Trainer.SuspensionReason#SuspensionReason", b1 =>
                         {
                             b1.Property<string>("Value")
                                 .IsRequired()
@@ -128,7 +128,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                     b.ToTable("Trainer", (string)null);
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -171,7 +171,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                     b.Property<Guid>("TrainerId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training.Title#TrainingTitle", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training.Title#TrainingTitle", b1 =>
                         {
                             b1.IsRequired();
 
@@ -182,7 +182,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                                 .HasColumnName("Title");
                         });
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "WithholdingReason", "TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training.WithholdingReason#WithholdingReason", b1 =>
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "WithholdingReason", "TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training.WithholdingReason#WithholdingReason", b1 =>
                         {
                             b1.Property<string>("Value")
                                 .IsRequired()
@@ -349,9 +349,9 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Migrations
                     b.ToTable("TrainingSearchTopic", (string)null);
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training", b =>
                 {
-                    b.OwnsMany("TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects.Topic", "Topics", b1 =>
+                    b.OwnsMany("TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects.Topic", "Topics", b1 =>
                         {
                             b1.Property<Guid>("Id")
                                 .ValueGeneratedOnAdd()

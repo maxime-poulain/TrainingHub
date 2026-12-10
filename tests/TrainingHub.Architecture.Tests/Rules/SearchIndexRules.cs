@@ -1,5 +1,5 @@
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;

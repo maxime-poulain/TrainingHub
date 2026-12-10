@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Application.Features.Outbox.Requeue;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Outbox.Requeue;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Tests.Validators;

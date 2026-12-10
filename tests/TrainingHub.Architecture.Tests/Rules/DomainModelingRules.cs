@@ -64,7 +64,7 @@ public sealed class DomainModelingRules
     /// The questions an aggregate is allowed to answer: each wears a domain specification.
     /// </summary>
     /// <remarks>
-    /// A pinned list, like the kernel's eight (ADR 0012) and the worker's carve-out: ADR 0028
+    /// A pinned list, like the kernel's two (ADR 0108) and the worker's carve-out: ADR 0028
     /// lets an aggregate wear a specification as a boolean question about itself —
     /// <c>Training.IsOwnedBy</c> delegates to <c>TrainingOwnedBySpecification</c> and reads
     /// nothing out. Pinned by name rather than by shape ("any bool method") on purpose, because

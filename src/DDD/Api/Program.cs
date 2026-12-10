@@ -1,10 +1,10 @@
-using TrainingHub.DDD.Application.Services.CatalogServices;
-using TrainingHub.DDD.Application.Services.OutboxServices;
-using TrainingHub.DDD.Application.Services.TrainerServices;
-using TrainingHub.DDD.Application.Services.TrainingServices;
+using TrainingHub.DDD.Catalog.Application.Services.CatalogServices;
+using TrainingHub.DDD.Catalog.Application.Services.OutboxServices;
+using TrainingHub.DDD.Catalog.Application.Services.TrainerServices;
+using TrainingHub.DDD.Catalog.Application.Services.TrainingServices;
 using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Application.EventHandlers;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.DomainEvents;
 using TrainingHub.Shared.Infrastructure.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);

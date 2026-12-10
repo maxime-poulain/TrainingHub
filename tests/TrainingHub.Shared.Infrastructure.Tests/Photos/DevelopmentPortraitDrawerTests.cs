@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Infrastructure.Photos;
 using Xunit;
 

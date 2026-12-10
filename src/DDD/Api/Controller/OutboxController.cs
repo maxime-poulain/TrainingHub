@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using TrainingHub.DDD.Application.Services.OutboxServices;
+using TrainingHub.DDD.Catalog.Application.Services.OutboxServices;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Outbox;

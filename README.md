@@ -37,7 +37,7 @@ two different problems.
 The domain is deliberately small — trainers publish trainings — so that the architecture stays
 the subject. What the repository actually demonstrates:
 
-- **One domain, two application styles.** `TrainingHub.Shared.Domain` is consumed unchanged by
+- **One domain, two application styles.** `TrainingHub.Shared.Domain.Catalog` is consumed unchanged by
   an application-service stack (`src/DDD`) and a command/query stack (`src/DDDWithCqrs`). Every
   use case exists in both, which makes the trade-offs of each style directly observable.
 - **A domain that speaks only in business concepts.** Aggregates accept value objects and typed
@@ -95,8 +95,16 @@ flowchart TB
     A -. composition root only .-> E
 ```
 
-`TrainingHub.Shared.Domain` references exactly one project — the shared kernel — and nothing
+`TrainingHub.Shared.Domain.Catalog` references exactly one project — the shared kernel — and nothing
 else.
+
+**The domain is written once per bounded context, and each style writes its layers once per
+context.** `TrainingHub.Shared.Domain.Catalog` is the Catalog context's model, shared by both
+stacks; under a style, a layer sits beneath its context — `src/DDD/Catalog/Application`,
+`src/DDDWithCqrs/Catalog/Infrastructure` — while each style keeps one host at `src/{Style}/Api`. A
+command and a query are one style's vocabulary, so their contracts live in
+`TrainingHub.Shared.Application`, where neither the kernel nor the domain can see them
+([ADR 0108](docs/adr/0108-share-one-domain-per-bounded-context-between-the-two-styles.md)).
 
 The two API hosts are thin. What they have in common — controller bases, the `TrainingOwner`
 policy, CORS, Identity and JWT wiring, the logging pipeline, the HTTP side of optimistic
@@ -152,23 +160,23 @@ them — the layered one had none at all. See
 
 ### Solution layout
 
-Twenty-eight projects: seventeen under `src/`, eleven under `tests/`. Every one of them targets
+Twenty-six projects: fifteen under `src/`, eleven under `tests/`. Every one of them targets
 **net11.0** ([ADR 0076](docs/adr/0076-target-one-framework-across-the-solution.md), moved there by
 [ADR 0098](docs/adr/0098-move-the-solution-to-dotnet-11.md)).
 
 | Project | Responsibility |
 |---|---|
-| `TrainingHub.Shared` | Shared kernel: `Entity`, `AggregateRoot`, `ValueObject`, `EntityId`, `Result`/`ErrorCollection`, `Specification`, `PageRequest`/`PagedResult`, and the cross-cutting ports `IUnitOfWork` and `ICurrentUserService`, plus the CQS marker interfaces |
-| `TrainingHub.Shared.Domain` | The domain model: `Trainer` and `Training` aggregates, value objects, domain events, specifications, repository interfaces, and the fact ports `IUniquenessTitleChecker`, `ITrainingCounter`, `ITrainerStanding`, `ITrainerVerification` and `ITrainerPhotoStore` |
-| `TrainingHub.Shared.Application` | Value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, the integration events with their stable-name registry and both ports (publisher and consumer), and the twenty post-commit consumers — all shared by both stacks |
+| `TrainingHub.Shared` | Shared kernel: `Entity`, `AggregateRoot`, `ValueObject`, `EntityId`, `Result`/`ErrorCollection`, `Specification`, `PageRequest`/`PagedResult`, and the cross-cutting ports `IUnitOfWork` and `ICurrentUserService` |
+| `TrainingHub.Shared.Domain.Catalog` | The Catalog context's domain model, written once for both stacks: `Trainer` and `Training` aggregates, value objects, domain events, specifications, repository interfaces, and the fact ports `IUniquenessTitleChecker`, `ITrainingCounter`, `ITrainerStanding`, `ITrainerVerification` and `ITrainerPhotoStore` |
+| `TrainingHub.Shared.Application` | The CQS contracts (`ICommand`, `IQuery`, their handlers and dispatchers), value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, the integration events with their stable-name registry and both ports (publisher and consumer), and the twenty post-commit consumers — all shared by both stacks |
 | `TrainingHub.Shared.Infrastructure` | Persistence only: EF Core `TrainingContext`, mappings, migrations, interceptors, `UnitOfWork`, repositories, the paged-read extensions (`NewestFirst`, `ToPagedResultAsync`), the identity store, and the transactional outbox — publisher, delivery worker, dispatcher |
 | `TrainingHub.Shared.Api` | The HTTP boundary: the `*HttpRequest` and `*HttpResponse` contracts both hosts publish, their mappings to the application layer, the controller bases, the `TrainingOwner` policy, CORS, Identity, JWT wiring, token issuance, concurrency helpers |
-| `DDD.Application` | Application services: `TrainerApplicationService`, `TrainingApplicationService`, `CatalogApplicationService`, `OutboxApplicationService` |
+| `DDD.Catalog.Application` | Application services: `TrainerApplicationService`, `TrainingApplicationService`, `CatalogApplicationService`, `OutboxApplicationService` |
 | `DDD.Api` | REST host for the layered stack — controllers, composition root |
-| `DDDWithCqrs.Application` | Commands, command handlers, FluentValidation validators |
-| `DDDWithCqrs.Infrastructure` | **Query handlers**, Mediator dispatchers, pipeline behaviors |
+| `DDDWithCqrs.Catalog.Application` | Commands, command handlers, FluentValidation validators |
+| `DDDWithCqrs.Catalog.Infrastructure` | **Query handlers**, Mediator dispatchers, pipeline behaviors |
 | `DDDWithCqrs.Api` | REST host for the CQRS stack — controllers, composition root |
-| `DDD.Domain`, `DDD.Infrastructure`, `DDDWithCqrs.Domain` | Routing projects with no source files; the domain and infrastructure they stand for live in the `TrainingHub.Shared.*` projects |
+| `DDD.Catalog.Infrastructure` | A routing project with no source file; the persistence it stands for lives in `TrainingHub.Shared.Infrastructure` |
 | `TrainingHub.GeneratedClients` | NSwag-generated typed HTTP clients, checked in as source |
 | `TrainingHub.Translations` | The words: marker types and the `.resx` families beside them — neutral English plus `fr` and `ru`, one satellite assembly per language — and the supported-language list every surface shares. References nothing, so every surface may load it ([ADR 0088](docs/adr/0088-answer-in-the-visitors-language-and-resolve-it-at-the-door.md)) |
 | `TrainingHub.Blazor` / `.Client` | Blazor WebAssembly front end built with MudBlazor, and the **backend for frontend** that serves it: cookie authentication, and a YARP proxy that attaches the API's access token server-side |
@@ -179,19 +187,17 @@ Twenty-eight projects: seventeen under `src/`, eleven under `tests/`. Every one 
 ```mermaid
 flowchart LR
     Kernel["TrainingHub.Shared"]
-    Domain["Shared.Domain"]
+    Domain["Shared.Domain.Catalog"]
     SharedApp["Shared.Application"]
     SharedInfra["Shared.Infrastructure"]
     SharedApi["Shared.Api"]
 
-    DddDomain["DDD.Domain"]
-    DddApp["DDD.Application"]
-    DddInfra["DDD.Infrastructure"]
+    DddApp["DDD.Catalog.Application"]
+    DddInfra["DDD.Catalog.Infrastructure"]
     DddApi["DDD.Api"]
 
-    CqrsDomain["DDDWithCqrs.Domain"]
-    CqrsApp["DDDWithCqrs.Application"]
-    CqrsInfra["DDDWithCqrs.Infrastructure"]
+    CqrsApp["DDDWithCqrs.Catalog.Application"]
+    CqrsInfra["DDDWithCqrs.Catalog.Infrastructure"]
     CqrsApi["DDDWithCqrs.Api"]
 
     Clients["GeneratedClients"]
@@ -208,17 +214,15 @@ flowchart LR
     SharedApi --> SharedInfra
     SharedApi --> Translations
 
-    DddDomain --> Kernel
     DddApp --> SharedApp
-    DddApp --> DddDomain
+    DddApp --> Domain
     DddInfra --> SharedInfra
     DddInfra --> DddApp
     DddApi --> DddInfra
     DddApi --> SharedApi
 
-    CqrsDomain --> Kernel
     CqrsApp --> SharedApp
-    CqrsApp --> CqrsDomain
+    CqrsApp --> Domain
     CqrsInfra --> SharedInfra
     CqrsInfra --> Kernel
     CqrsInfra --> CqrsApp
@@ -1456,7 +1460,7 @@ The two filters are exact inverses, so between them every test runs exactly once
 
 | Project | Scope |
 |---|---|
-| `TrainingHub.Shared.Domain.Tests` | Aggregates, value objects, typed identifiers, `Result`, specifications, the page vocabulary's bounds and arithmetic |
+| `TrainingHub.Shared.Domain.Catalog.Tests` | Aggregates, value objects, typed identifiers, `Result`, specifications, the page vocabulary's bounds and arithmetic |
 | `TrainingHub.DDD.Application.Tests` | Application services, factories, mappers, domain event handlers — including the twelve that translate a domain event into an integration event — and the twenty post-commit consumers |
 | `TrainingHub.DDDWithCqrs.Tests` | Command handlers, validators, pipeline behaviors |
 | `TrainingHub.Shared.Api.Tests` | Entity-tag encoding and parsing, the guard that keeps client generation away from a database, what the unhandled-exception handler is allowed to tell a caller, and the transformer that describes an uploaded file inline so a client generator recognizes it as one |

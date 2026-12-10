@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
 
 namespace TrainingHub.Shared.Application.Projections;
 

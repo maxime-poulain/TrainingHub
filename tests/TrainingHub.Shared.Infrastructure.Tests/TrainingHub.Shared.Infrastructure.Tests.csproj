@@ -28,7 +28,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
     <!-- TrainerBuilder: the aggregate is assembled the way every other suite assembles it. -->
-    <ProjectReference Include="..\TrainingHub.Shared.Domain.Tests\TrainingHub.Shared.Domain.Tests.csproj" />
+    <ProjectReference Include="..\TrainingHub.Shared.Domain.Catalog.Tests\TrainingHub.Shared.Domain.Catalog.Tests.csproj" />
   </ItemGroup>
 
 </Project>

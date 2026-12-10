@@ -1,9 +1,9 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.GetByCurrentTrainer;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Mediator;

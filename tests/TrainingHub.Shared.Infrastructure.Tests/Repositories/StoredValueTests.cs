@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.Catalog.Tests.Helpers;
 using TrainingHub.Shared.Infrastructure.Tests.Queries;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Xunit;

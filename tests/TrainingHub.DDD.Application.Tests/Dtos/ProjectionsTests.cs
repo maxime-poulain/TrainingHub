@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.Catalog.Tests.Helpers;
 using Xunit;
 
 namespace TrainingHub.DDD.Application.Tests.Dtos;
@@ -178,7 +178,7 @@ public sealed class ProjectionsTests
     [Fact]
     public void TrainingsToDtos_EmptyCollection_ReturnsEmptyList()
     {
-        var dtos = Array.Empty<TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Training>().ToDtos();
+        var dtos = Array.Empty<TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.Training>().ToDtos();
         dtos.Should().BeEmpty();
     }
 }

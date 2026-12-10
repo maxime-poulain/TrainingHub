@@ -39,7 +39,7 @@ simpler from the outside.
 | [0009](0009-hold-the-access-token-in-the-bff-instead-of-the-browser.md) | Hold the access token in the BFF instead of the browser | Accepted — amended by [0063](0063-strip-the-metadata-before-the-bytes-are-stored.md): the forgery guard also admits a safe same-origin read the browser attests, because a custom header is one this application's own images cannot set either; the pages' forgery protection is the framework's own since [0105](0105-let-the-framework-guard-the-pages-and-keep-the-proxy-guard.md), and the proxy's guard stays |
 | [0010](0010-declare-the-conditional-request-contract-in-the-document.md) | Declare the conditional-request contract in the document | Accepted |
 | [0011](0011-answer-a-creation-with-201-and-the-address-of-what-was-created.md) | Answer a creation with 201 and the address of what was created | Accepted, amended — see the Amendment section below |
-| [0012](0012-finish-the-one-error-shape-and-name-its-members-apart.md) | Finish the one error shape, and name its members apart | Accepted — amended by 0016 |
+| [0012](0012-finish-the-one-error-shape-and-name-its-members-apart.md) | Finish the one error shape, and name its members apart | Accepted — amended by 0016; amended by [0108](0108-share-one-domain-per-bounded-context-between-the-two-styles.md): the command and query contracts leave the kernel for the shared application layer, and the kernel keeps the two that speak of domain events |
 | [0013](0013-make-every-record-answer-to-a-test.md) | Make every record answer to a test | Accepted — amended by 0039: the ledger of exemptions is what says how many there are |
 | [0014](0014-seal-by-default-and-let-inheritance-be-a-decision.md) | Seal by default, and let inheritance be a decision | Accepted — amended by [0101](0101-let-the-compiler-hold-what-the-code-already-decided.md): a third position beside sealed and open, `closed`, for a base whose cases the code already knows |
 | [0015](0015-let-each-aggregate-own-the-errors-it-raises.md) | Let each aggregate own the errors it raises | Accepted |
@@ -135,3 +135,4 @@ simpler from the outside.
 | [0105](0105-let-the-framework-guard-the-pages-and-keep-the-proxy-guard.md) | Let the framework guard the pages, and keep the proxy's guard | Accepted |
 | [0106](0106-keep-the-aspnet-core-instrumentation-over-the-native-source.md) | Keep the ASP.NET Core instrumentation over the native source | Accepted |
 | [0107](0107-store-a-collection-of-values-as-a-json-complex-collection.md) | Store a collection of values as a JSON complex collection | Accepted |
+| [0108](0108-share-one-domain-per-bounded-context-between-the-two-styles.md) | Share one domain per bounded context between the two styles | Accepted |

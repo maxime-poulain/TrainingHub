@@ -4,11 +4,11 @@ using TrainingHub.Shared.Infrastructure.Development;
 // The project under test has a namespace of its own called Email, so the value object is aliased
 // exactly as the seeder aliases it — and for the same reason.
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
-using ContactEmail = TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects.Email;
+using ContactEmail = TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects.Email;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Development;
 

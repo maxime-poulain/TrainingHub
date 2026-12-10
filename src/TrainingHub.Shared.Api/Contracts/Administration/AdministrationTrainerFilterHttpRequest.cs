@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Api.Contracts.Administration;
 

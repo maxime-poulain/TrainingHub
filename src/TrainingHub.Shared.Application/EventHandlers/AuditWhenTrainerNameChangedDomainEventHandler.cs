@@ -1,5 +1,5 @@
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.DomainEvents;
 using Microsoft.Extensions.Logging;
 
 namespace TrainingHub.Shared.Application.EventHandlers;

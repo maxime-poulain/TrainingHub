@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Infrastructure.Queries;

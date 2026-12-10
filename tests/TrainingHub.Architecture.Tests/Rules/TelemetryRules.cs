@@ -1,7 +1,7 @@
 using System.Diagnostics.Metrics;
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 using TrainingHub.Shared.Infrastructure.Email;
 using TrainingHub.Shared.Infrastructure.Outbox;
 using NetArchTest.Rules;

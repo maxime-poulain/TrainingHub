@@ -33,7 +33,7 @@ echo "==> Restoring the pinned NSwag CLI"
 dotnet tool restore
 # TreatWarningsAsErrors is off for this one build, deliberately. It exists to emit a JSON
 # document, not to judge the code: it compiles nine of the twenty-six projects, in Debug, and it
-# runs before the build in all three workflows. A warning in Shared.Domain would therefore fail a
+# runs before the build in all three workflows. A warning in Shared.Domain.Catalog would therefore fail a
 # step called "Regenerate the HTTP client", and the first hypothesis every reader forms would be
 # wrong — `set -e` would even swallow this script's own diagnostics on the way out. The gate is
 # the Release build of the whole solution, fifty lines later, and it catches the same warning in

@@ -1,12 +1,12 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetById;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.GetById;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 using TrainingHub.Shared.Application.Dtos.Trainer;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
 using Mediator;
 using Xunit;
 

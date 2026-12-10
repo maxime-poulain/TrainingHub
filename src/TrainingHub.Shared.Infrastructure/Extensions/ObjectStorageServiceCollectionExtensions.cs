@@ -1,6 +1,6 @@
 using Amazon.Runtime;
 using Amazon.S3;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Infrastructure.Storage;
 using TrainingHub.Shared.Storage;
 using Microsoft.Extensions.Configuration;

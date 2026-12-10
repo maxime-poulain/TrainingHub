@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using Moq;
-using TrainingHub.DDD.Application.Services.CatalogServices;
+using TrainingHub.DDD.Catalog.Application.Services.CatalogServices;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Catalog;
 using TrainingHub.Shared.Application.Dtos.Trainer;
@@ -9,7 +9,7 @@ using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Search;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.Catalog.Tests.Helpers;
 using Xunit;
 
 namespace TrainingHub.DDD.Application.Tests.Services;

@@ -1,5 +1,5 @@
 using TrainingHub.DDD.Api.Mappings;
-using TrainingHub.DDD.Application.Services.TrainerServices;
+using TrainingHub.DDD.Catalog.Application.Services.TrainerServices;
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Results;

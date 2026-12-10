@@ -8,7 +8,7 @@ using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Application.Outbox;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.CQS;
 
 namespace TrainingHub.DDDWithCqrs.Api.Controller;
 

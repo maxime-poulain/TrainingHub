@@ -1,7 +1,7 @@
 using TrainingHub.DDDWithCqrs.Api.Mappings;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetPhoto;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.RemovePhoto;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.SetPhoto;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.GetPhoto;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.RemovePhoto;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.SetPhoto;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts;
@@ -10,9 +10,9 @@ using TrainingHub.Shared.Api.Contracts.Trainers;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.CQS;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

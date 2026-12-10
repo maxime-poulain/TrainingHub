@@ -1,10 +1,10 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create;
 using TrainingHub.Shared.Application.EventHandlers;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 using TrainingHub.Shared.Api.Extensions;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.DomainEvents;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using FluentValidation;
 

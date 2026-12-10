@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Application.Factories;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Tests.Helpers;
 using Xunit;
 
 namespace TrainingHub.DDD.Application.Tests.Factories;

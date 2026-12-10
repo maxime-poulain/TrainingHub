@@ -2,7 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Application.Search;
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Infrastructure.Search;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
 using Xunit;

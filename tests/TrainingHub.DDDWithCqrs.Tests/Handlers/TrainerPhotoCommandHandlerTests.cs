@@ -1,14 +1,14 @@
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.RemovePhoto;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.SetPhoto;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.RemovePhoto;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.SetPhoto;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Application.Photos;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Tests.Helpers;
 using Moq;
 using Xunit;
 

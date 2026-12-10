@@ -1,6 +1,6 @@
 using System.Globalization;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Storage;
 
 namespace TrainingHub.Shared.Infrastructure.Storage;

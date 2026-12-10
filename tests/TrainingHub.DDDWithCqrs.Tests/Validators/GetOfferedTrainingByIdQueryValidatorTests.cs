@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOffered;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Catalog.GetOffered;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Tests.Validators;

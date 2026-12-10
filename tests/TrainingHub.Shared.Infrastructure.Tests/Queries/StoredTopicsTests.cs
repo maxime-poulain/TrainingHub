@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 using Xunit;
 

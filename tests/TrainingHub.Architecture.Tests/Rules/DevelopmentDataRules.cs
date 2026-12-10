@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Api.Extensions;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Infrastructure.Development;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using Xunit;

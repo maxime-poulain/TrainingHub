@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 107 architecture decision records.
+2. `docs/adr/README.md` — the index of 108 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 252 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 256 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -63,6 +63,14 @@ stacks consume it and every use case exists in both:
 - `src/DDD` — application services. Controllers inject `ITrainerApplicationService` and friends.
 - `src/DDDWithCqrs` — commands and queries, dispatched through `ICommandDispatcher` /
   `IQueryDispatcher`. Controllers name no command or query; `HttpToApplicationMappings` builds them.
+
+**The domain is written once per bounded context** — `src/TrainingHub.Shared.Domain.Catalog` today —
+and under a style a layer sits beneath its context: `src/{Style}/{Context}/{Application|Infrastructure}`,
+in a project named `TrainingHub.{Style}.{Context}.{Layer}`, with one host per style at
+`src/{Style}/Api`. A context's domain references the kernel alone, no context references another,
+and `ICommand`/`IQuery` live in `TrainingHub.Shared.Application`, never in the kernel or the domain
+(ADR 0108, `EveryStyleProject_SitsUnderTheContextItServes`, `NoContext_ReferencesAnother`,
+`NeitherTheKernelNorTheDomain_DeclaresACommandOrAQueryContract`).
 
 Both hosts page their lists with the kernel's `PageRequest`/`PagedResult` over the same total
 order (ADR 0001, ADR 0029): the CQRS handler projects columns, the layered service asks the

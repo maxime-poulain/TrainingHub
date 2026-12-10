@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Application.Dtos.Trainer;
 

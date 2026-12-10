@@ -28,10 +28,10 @@ internal sealed record ProjectFile(
 /// The solution's project graph, as the csproj files declare it.
 /// </summary>
 /// <remarks>
-/// The strongest fitness function available here, and the one NetArchTest cannot express: three of
-/// these projects — DDD.Domain, DDD.Infrastructure and DDDWithCqrs.Domain — compile to assemblies
-/// holding no type at all, on purpose, so a type scanner sees nothing to assert on. Their whole
-/// contribution to the architecture is an edge in this graph.
+/// The strongest fitness function available here, and the one NetArchTest cannot express: one of
+/// these projects — DDD.Catalog.Infrastructure — compiles to an assembly holding no type at all,
+/// on purpose, so a type scanner sees nothing to assert on. Its whole contribution to the
+/// architecture is an edge in this graph.
 /// <para>
 /// Reading MSBuild rather than compiled metadata also catches what the compiler prunes. A project
 /// reference that no type happens to use disappears from an assembly's referenced-assembly list; it

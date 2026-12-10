@@ -6,7 +6,7 @@ using TrainingHub.Architecture.Tests.Traceability;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -589,10 +589,10 @@ public sealed partial class DocumentationRules
     private static int UseCases() =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(path => path.StartsWith("src/DDDWithCqrs/Application/Features/", StringComparison.Ordinal))
+            .Where(path => path.StartsWith("src/DDDWithCqrs/Catalog/Application/Features/", StringComparison.Ordinal))
             .Select(path => path.Split('/'))
-            .Where(segments => segments.Length > 6)
-            .Select(segments => $"{segments[4]}/{segments[5]}")
+            .Where(segments => segments.Length > 7)
+            .Select(segments => $"{segments[5]}/{segments[6]}")
             .Distinct(StringComparer.Ordinal)
             .Count();
 

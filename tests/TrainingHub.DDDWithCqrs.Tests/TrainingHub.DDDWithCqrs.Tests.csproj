@@ -16,9 +16,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\DDDWithCqrs\Application\TrainingHub.DDDWithCqrs.Application.csproj" />
-    <ProjectReference Include="..\..\src\DDDWithCqrs\Infrastructure\TrainingHub.DDDWithCqrs.Infrastructure.csproj" />
-    <ProjectReference Include="..\TrainingHub.Shared.Domain.Tests\TrainingHub.Shared.Domain.Tests.csproj" />
+    <ProjectReference Include="..\..\src\DDDWithCqrs\Catalog\Application\TrainingHub.DDDWithCqrs.Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\src\DDDWithCqrs\Catalog\Infrastructure\TrainingHub.DDDWithCqrs.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\TrainingHub.Shared.Domain.Catalog.Tests\TrainingHub.Shared.Domain.Catalog.Tests.csproj" />
   </ItemGroup>
 
 </Project>

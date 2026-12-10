@@ -1,7 +1,7 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create;
 using TrainingHub.Shared;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.Catalog.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Catalog.Tests.Helpers;
 using Moq;
 using Xunit;
 
