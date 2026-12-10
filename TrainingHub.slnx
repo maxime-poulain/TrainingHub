@@ -31,14 +31,14 @@
     <Project Path="src/DDDWithCqrs/TrainingCatalog/Infrastructure/TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Shared/">
-    <Project Path="src/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
-    <Project Path="src/TrainingHub.Shared/TrainingHub.Shared.csproj" />
+    <Project Path="src/Shared/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
+    <Project Path="src/Shared/TrainingHub.Shared/TrainingHub.Shared.csproj" />
   </Folder>
   <Folder Name="/Shared/TrainingCatalog/">
+    <Project Path="src/Shared/TrainingCatalog/TrainingHub.Shared.Application/TrainingHub.Shared.TrainingCatalog.Application.csproj" />
+    <Project Path="src/Shared/TrainingCatalog/TrainingHub.Shared.Infrastructure/TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
     <Project Path="src/Shared/TrainingCatalog/TrainingHub.Shared.TraiDomain/TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
     <Project Path="src/Shared/TrainingCatalog/TrainingHub.Shared.TrainingCatalog.Api/TrainingHub.Shared.TrainingCatalog.Api.csproj" Id="abae0225-8594-4894-b2ff-8f5ac6fe34da" />
-    <Project Path="src/TrainingHub.Shared.Application/TrainingHub.Shared.TrainingCatalog.Application.csproj" />
-    <Project Path="src/TrainingHub.Shared.Infrastructure/TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Tests/" />
   <Project Path="src/TrainingHub.GeneratedClients/TrainingHub.GeneratedClients.csproj" />

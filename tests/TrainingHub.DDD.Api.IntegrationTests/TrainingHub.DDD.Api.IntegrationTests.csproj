@@ -15,7 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\DDD\Api\TrainingHub.DDD.TrainingCatalog.Api.csproj" />
+    <ProjectReference Include="..\..\src\DDD\TrainingCatalog\Api\TrainingHub.DDD.TrainingCatalog.Api.csproj" />
+    <ProjectReference Include="..\..\src\Shared\TrainingCatalog\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
+    <ProjectReference Include="..\..\src\Shared\TrainingCatalog\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
     <ProjectReference Include="..\TrainingHub.Api.TestKit\TrainingHub.Api.TestKit.csproj" />
   </ItemGroup>
 

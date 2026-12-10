@@ -31,8 +31,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\TrainingCatalog\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
+    <ProjectReference Include="..\..\..\Shared\TrainingCatalog\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Shared\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Api\TrainingHub.Shared.TrainingCatalog.Api.csproj" />
-    <ProjectReference Include="..\..\..\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\Application\TrainingHub.DDD.TrainingCatalog.Application.csproj" />
+    <ProjectReference Include="..\Infrastructure\TrainingHub.DDD.TrainingCatalog.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

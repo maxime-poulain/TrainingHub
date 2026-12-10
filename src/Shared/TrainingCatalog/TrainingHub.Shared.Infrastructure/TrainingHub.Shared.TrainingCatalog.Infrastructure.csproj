@@ -55,14 +55,12 @@
     -->
     <ItemGroup>
       <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
-      <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
       <!--
         Translations, for the one presenter this ring holds: VerificationEmailComposer reads
         NotificationResources to put finished words into an email. A rule fences the reference to
         the Email namespace — the domain and the application stay clean of it, and no repository,
         interceptor or outbox plumbing composes prose. See ADR 0090.
       -->
-      <ProjectReference Include="..\TrainingHub.Translations\TrainingHub.Translations.csproj" />
     </ItemGroup>
 
 </Project>
