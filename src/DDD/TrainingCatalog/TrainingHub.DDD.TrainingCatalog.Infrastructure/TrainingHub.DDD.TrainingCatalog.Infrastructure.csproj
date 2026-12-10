@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDD.TrainingCatalog.Application\TrainingHub.DDD.TrainingCatalog.Application.csproj" />
+  </ItemGroup>
+
+</Project>
