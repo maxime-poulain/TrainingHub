@@ -1,10 +1,10 @@
 <Solution>
   <Folder Name="/DDD/" />
   <Folder Name="/DDD/TrainingCatalog/">
-    <Project Path="src/DDD/Api/TrainingHub.DDD.TrainingCatalog.Api.csproj" />
-    <Project Path="src/DDD/Application/TrainingHub.DDD.TrainingCatalog.Application.csproj" />
-    <Project Path="src/DDD/Domain/TrainingHub.DDD.TrainingCatalog.Domain.csproj" />
-    <Project Path="src/DDD/Infrastructure/TrainingHub.DDD.TrainingCatalog.Infrastructure.csproj" />
+    <Project Path="src/DDD/TrainingCatalog/Api/TrainingHub.DDD.TrainingCatalog.Api.csproj" />
+    <Project Path="src/DDD/TrainingCatalog/Application/TrainingHub.DDD.TrainingCatalog.Application.csproj" />
+    <Project Path="src/DDD/TrainingCatalog/Domain/TrainingHub.DDD.TrainingCatalog.Domain.csproj" />
+    <Project Path="src/DDD/TrainingCatalog/Infrastructure/TrainingHub.DDD.TrainingCatalog.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/DDDWithCqrs/" />
   <Folder Name="/Tests/TrainingCatalog/">
@@ -25,19 +25,19 @@
     <Project Path="src/Web/TrainingHub.Blazor/TrainingHub.Blazor/TrainingHub.Blazor.csproj" />
   </Folder>
   <Folder Name="/DDDWithCqrs/TrainingCatalog/">
-    <Project Path="src/DDDWithCqrs/Api/TrainingHub.DDDWithCqrs.TrainingCatalog.Api.csproj" />
-    <Project Path="src/DDDWithCqrs/Application/TrainingHub.DDDWithCqrs.TrainingCatalog.Application.csproj" />
-    <Project Path="src/DDDWithCqrs/Domain/TrainingHub.DDDWithCqrs.TrainingCatalog.Domain.csproj" />
-    <Project Path="src/DDDWithCqrs/Infrastructure/TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.csproj" />
+    <Project Path="src/DDDWithCqrs/TrainingCatalog/Api/TrainingHub.DDDWithCqrs.TrainingCatalog.Api.csproj" />
+    <Project Path="src/DDDWithCqrs/TrainingCatalog/Application/TrainingHub.DDDWithCqrs.TrainingCatalog.Application.csproj" />
+    <Project Path="src/DDDWithCqrs/TrainingCatalog/Domain/TrainingHub.DDDWithCqrs.TrainingCatalog.Domain.csproj" />
+    <Project Path="src/DDDWithCqrs/TrainingCatalog/Infrastructure/TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
     <Project Path="src/TrainingHub.Shared/TrainingHub.Shared.csproj" />
   </Folder>
   <Folder Name="/Shared/TrainingCatalog/">
+    <Project Path="src/Shared/TrainingCatalog/TrainingHub.Shared.TraiDomain/TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
     <Project Path="src/Shared/TrainingCatalog/TrainingHub.Shared.TrainingCatalog.Api/TrainingHub.Shared.TrainingCatalog.Api.csproj" Id="abae0225-8594-4894-b2ff-8f5ac6fe34da" />
     <Project Path="src/TrainingHub.Shared.Application/TrainingHub.Shared.TrainingCatalog.Application.csproj" />
-    <Project Path="src/TrainingHub.Shared.Domain/TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
     <Project Path="src/TrainingHub.Shared.Infrastructure/TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Tests/" />

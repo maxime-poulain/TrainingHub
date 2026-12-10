@@ -10,12 +10,13 @@
       Microsoft.EntityFrameworkCore.Abstractions, for a single [Owned] attribute that the EF
       configuration already declared.
     -->
-    <ItemGroup>
-      <ProjectReference Include="..\TrainingHub.Shared\TrainingHub.Shared.csproj" />
-    </ItemGroup>
 
     <ItemGroup>
       <PackageReference Include="EmailValidation" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\..\TrainingHub.Shared\TrainingHub.Shared.csproj" />
     </ItemGroup>
 
 </Project>

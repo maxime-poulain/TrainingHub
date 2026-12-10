@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
+  </ItemGroup>
+
 </Project>

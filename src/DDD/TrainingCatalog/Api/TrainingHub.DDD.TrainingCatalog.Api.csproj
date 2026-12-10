@@ -30,6 +30,11 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Api\TrainingHub.Shared.TrainingCatalog.Api.csproj" />
+    <ProjectReference Include="..\..\..\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
+  </ItemGroup>
+
   <PropertyGroup>
     <!--
       Off by default, and that is the point of choosing a CLI over an MSBuild target: an ordinary
@@ -44,10 +49,5 @@
     <OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)</OpenApiDocumentsDirectory>
   </PropertyGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
-    <ProjectReference Include="..\Infrastructure\TrainingHub.DDD.Infrastructure.csproj" />
-  </ItemGroup>
 
 </Project>
