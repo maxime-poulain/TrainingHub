@@ -1,10 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Erase;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Erase;
 
 /// <summary>
 /// Asks that the calling trainer be erased: the profile, and — through the cascade the deletion

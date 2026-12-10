@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
-namespace TrainingHub.Shared.Infrastructure.Development;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Development;
 
 /// <summary>
 /// Turns the written corpus into a placed one: who owns what, when it appeared, and which of it

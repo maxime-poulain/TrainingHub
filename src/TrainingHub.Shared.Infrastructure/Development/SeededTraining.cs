@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Development;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Development;
 
 /// <summary>
 /// One training the dataset asks the seeder to create, with the owner already decided.

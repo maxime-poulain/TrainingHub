@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 
 /// <summary>
 /// Represents the database context for identity management, including users and roles.

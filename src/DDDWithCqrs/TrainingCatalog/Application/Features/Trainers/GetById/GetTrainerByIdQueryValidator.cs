@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetById;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.GetById;
 
 /// <summary>
 /// Checks <see cref="GetTrainerByIdQuery"/> before any handler sees it.

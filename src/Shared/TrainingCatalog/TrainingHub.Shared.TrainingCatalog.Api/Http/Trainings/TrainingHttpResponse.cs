@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Api.Contracts.Trainings;
+namespace TrainingHub.Shared.TrainingCatalog.Api.Http.Trainings;
 
 /// <summary>
 /// A training as the API publishes it.

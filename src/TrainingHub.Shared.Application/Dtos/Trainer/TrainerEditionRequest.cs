@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Dtos.Trainer;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
 
 /// <summary>
 /// The new state of a trainer's profile. The whole profile is replaced, so a

@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
 
 /// <summary>
 /// One consumer's failed delivery: who, and what it threw.

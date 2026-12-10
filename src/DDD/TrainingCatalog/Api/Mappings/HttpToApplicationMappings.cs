@@ -1,12 +1,12 @@
 using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Api.Contracts.Catalog;
 using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainers;
+using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainings;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
-namespace TrainingHub.DDD.Api.Mappings;
+namespace TrainingHub.DDD.TrainingCatalog.Api.Mappings;
 
 /// <summary>
 /// Turns the API's request contracts into the messages this stack's application services accept.

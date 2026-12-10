@@ -1,8 +1,8 @@
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 
 /// <summary>
 /// Represents a repository for the <see cref="Training"/> aggregate.

@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
-namespace TrainingHub.Shared.Infrastructure.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
 
 /// <summary>
 /// Routes a delivered integration event to every <see cref="IIntegrationEventHandler{TEvent}"/>

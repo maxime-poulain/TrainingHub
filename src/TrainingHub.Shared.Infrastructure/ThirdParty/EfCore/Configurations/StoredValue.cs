@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common.Results;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Configurations;
 
 /// <summary>
 /// Turns a column read back from the database into the value object it was written from.

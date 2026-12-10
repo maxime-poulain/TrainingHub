@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 /// <summary>
 /// Represents the skills or competencies that participants will acquire

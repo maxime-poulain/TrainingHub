@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 
-namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Collects an erased trainer's portrait: deletes the bytes the erasing transaction could not.

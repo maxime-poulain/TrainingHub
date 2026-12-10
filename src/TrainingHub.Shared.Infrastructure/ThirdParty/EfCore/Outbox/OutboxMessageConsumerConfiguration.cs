@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Outbox;
 
 /// <summary>
 /// Maps the delivery ledger onto its table.

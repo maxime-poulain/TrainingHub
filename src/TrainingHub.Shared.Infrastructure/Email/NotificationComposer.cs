@@ -1,9 +1,9 @@
 using System.Globalization;
 using Microsoft.Extensions.Localization;
-using TrainingHub.Shared.Application.Notifications;
+using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
 using TrainingHub.Translations;
 
-namespace TrainingHub.Shared.Infrastructure.Email;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 
 /// <summary>
 /// Composes every notice this application sends from <see cref="NotificationResources"/>, in the

@@ -1,10 +1,10 @@
-using TrainingHub.Shared.Domain;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TrainingHub.Shared.TrainingCatalog.Domain;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Configurations;
 
 /// <summary>
 /// Maps the trainer aggregate onto its table.

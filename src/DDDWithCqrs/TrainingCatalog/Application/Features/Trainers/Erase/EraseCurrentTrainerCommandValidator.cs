@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Erase;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Erase;
 
 /// <summary>
 /// Validates <see cref="EraseCurrentTrainerCommand"/>.

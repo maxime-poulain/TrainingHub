@@ -3,10 +3,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Architecture.Tests.Traceability;
-using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;

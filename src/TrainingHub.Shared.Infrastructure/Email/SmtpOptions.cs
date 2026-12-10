@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Email;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 
 /// <summary>
 /// Where the mail server is, who the messages come from, and how to authenticate.

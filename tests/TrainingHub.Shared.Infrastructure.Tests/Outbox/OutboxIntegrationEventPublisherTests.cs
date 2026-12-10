@@ -1,9 +1,10 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Infrastructure.Outbox;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Outbox;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Outbox;

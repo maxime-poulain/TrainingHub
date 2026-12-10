@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 /// <summary>
 /// Where a training stands in its owner's catalog: offered to the public, withdrawn by its owner,

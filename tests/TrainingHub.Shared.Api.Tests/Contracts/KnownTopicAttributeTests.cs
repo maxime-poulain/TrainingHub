@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Api.Contracts;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Shared.Api.Tests.Contracts;

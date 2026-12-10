@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Development;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Development;
 
 /// <summary>
 /// The written material a development database is filled from: who the trainers are, what they

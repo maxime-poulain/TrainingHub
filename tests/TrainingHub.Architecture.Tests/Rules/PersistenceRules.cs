@@ -2,9 +2,10 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;

@@ -1,11 +1,7 @@
-using TrainingHub.DDD.Application.Services.CatalogServices;
-using TrainingHub.DDD.Application.Services.OutboxServices;
-using TrainingHub.DDD.Application.Services.TrainerServices;
-using TrainingHub.DDD.Application.Services.TrainingServices;
 using TrainingHub.Shared.Api.Extensions;
-using TrainingHub.Shared.Application.EventHandlers;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
-using TrainingHub.Shared.Infrastructure.Extensions;
+using TrainingHub.Shared.TrainingCatalog.Application.EventHandlers;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -142,11 +138,14 @@ await app.EnsureDevelopmentCatalogAsync();
 
 app.Run();
 
-/// <summary>
-/// The entry point of the layered host.
-/// </summary>
-/// <remarks>
-/// Declared explicitly, rather than left to the compiler, so the integration tests can
-/// name it as the type argument to <c>WebApplicationFactory</c>.
-/// </remarks>
-public sealed partial class Program { }
+namespace TrainingHub.DDD.TrainingCatalog.Api
+{
+    /// <summary>
+    /// The entry point of the layered host.
+    /// </summary>
+    /// <remarks>
+    /// Declared explicitly, rather than left to the compiler, so the integration tests can
+    /// name it as the type argument to <c>WebApplicationFactory</c>.
+    /// </remarks>
+    public sealed partial class Program { }
+}

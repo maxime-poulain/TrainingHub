@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using TrainingHub.Shared.Application.Notifications;
-using TrainingHub.Shared.Infrastructure.Email;
+using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 
-namespace TrainingHub.Shared.Infrastructure.Extensions;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Extensions;
 
 /// <summary>
 /// Registers the SMTP adapter behind the application's email port.

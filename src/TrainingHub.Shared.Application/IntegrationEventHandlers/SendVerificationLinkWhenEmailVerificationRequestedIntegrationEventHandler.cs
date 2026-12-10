@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Application.Accounts;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Notifications;
+using TrainingHub.Shared.TrainingCatalog.Application.Accounts;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
 
-namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Mints the verification credential and mails its link — or, for an account that is gone or has

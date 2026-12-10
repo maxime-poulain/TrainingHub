@@ -2,7 +2,7 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Options;
 
-namespace TrainingHub.Shared.Infrastructure.Storage;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 
 /// <summary>
 /// Proves the object store reachable with one signed, single-key list of the bucket.

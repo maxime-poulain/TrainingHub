@@ -1,38 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.Contact;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOffered;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOfferedPortrait;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTopics;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTrainerPortrait;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTrainerProfile;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.Search;
-using TrainingHub.DDDWithCqrs.Application.Features.Outbox.GetPoisoned;
-using TrainingHub.DDDWithCqrs.Application.Features.Outbox.Requeue;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Edit;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetByStatus;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetById;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Reinstate;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Suspend;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Create;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Delete;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Edit;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByStatus;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetById;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Publish;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Release;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Transfer;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Unpublish;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Withhold;
-using TrainingHub.Shared.Api.Contracts.Administration;
-using TrainingHub.Shared.Api.Contracts.Catalog;
-using TrainingHub.Shared.Api.Contracts.Auth;
-using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
-
-namespace TrainingHub.DDDWithCqrs.Api.Mappings;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Mappings;
 
 /// <summary>
 /// Turns the API's request contracts into this stack's commands and queries.

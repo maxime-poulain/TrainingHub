@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Dtos.Training;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
 /// <summary>
 /// One facet of the offered catalog: a topic, and how many trainings are on offer under it.

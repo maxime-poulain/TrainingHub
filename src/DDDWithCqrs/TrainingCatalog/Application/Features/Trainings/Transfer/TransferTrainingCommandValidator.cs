@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.Transfer;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.Transfer;
 
 /// <summary>
 /// Checks <see cref="TransferTrainingCommand"/> before any handler sees it.

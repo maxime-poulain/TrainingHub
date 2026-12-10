@@ -1,13 +1,13 @@
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Domain;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.Pagination;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Domain;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 
-namespace TrainingHub.Shared.Infrastructure.Repositories;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Repositories;
 
 /// <summary>
 /// Reads and writes trainers through EF Core.

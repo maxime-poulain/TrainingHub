@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Queries;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Queries;
 
 /// <summary>
 /// Reads the names of several trainers at once, for a list that has to say whose each row is.

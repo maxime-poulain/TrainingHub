@@ -1,6 +1,6 @@
 using System.Text;
 using SkiaSharp;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
 namespace TrainingHub.Api.TestKit;
 

@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.IntegrationEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
 /// <summary>
 /// Somebody asked to reset the password of the account behind an address — the fact, exactly as

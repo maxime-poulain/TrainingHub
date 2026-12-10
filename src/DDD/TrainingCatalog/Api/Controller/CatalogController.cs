@@ -1,18 +1,17 @@
-using TrainingHub.DDD.Api.Mappings;
-using TrainingHub.DDD.Application.Services.CatalogServices;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using TrainingHub.DDD.TrainingCatalog.Api.Mappings;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Catalog;
-using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.DDD.Api.Controller;
+namespace TrainingHub.DDD.TrainingCatalog.Api.Controller;
 
 /// <summary>
 /// The public catalog, on the layered stack.

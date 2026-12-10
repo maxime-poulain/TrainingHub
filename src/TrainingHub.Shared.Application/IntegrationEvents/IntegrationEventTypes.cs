@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.IntegrationEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
 /// <summary>
 /// The stable wire identity of every integration event: name and version on one side, CLR type on

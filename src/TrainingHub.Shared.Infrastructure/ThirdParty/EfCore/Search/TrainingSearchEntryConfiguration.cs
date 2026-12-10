@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 
 /// <summary>
 /// Maps the search index's entries onto their table.

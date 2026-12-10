@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Api.Contracts.Catalog;
 using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Application.Search;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
 using Xunit;
 
 namespace TrainingHub.Shared.Api.Tests.Contracts;

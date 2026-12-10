@@ -1,9 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTrainerPortrait;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetTrainerPortrait;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Catalog.GetTrainerPortrait;
 
 /// <summary>
 /// Answers the profile's portrait by asking the port that knows which authority owns which half.

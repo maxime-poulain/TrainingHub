@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Photos;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Photos;
 
 /// <summary>
 /// An image as it will be stored: decoded, oriented, bounded, re-encoded, and carrying nothing a

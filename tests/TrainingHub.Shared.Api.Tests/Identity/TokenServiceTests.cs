@@ -4,7 +4,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using TrainingHub.Shared.Api.Identity;
-using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
 using Xunit;
 
 namespace TrainingHub.Shared.Api.Tests.Identity;

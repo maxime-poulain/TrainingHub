@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Identity;
-using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
 using Xunit;
 
 namespace TrainingHub.Shared.Api.Tests.Authorization;

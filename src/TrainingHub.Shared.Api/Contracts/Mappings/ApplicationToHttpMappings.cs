@@ -4,10 +4,10 @@ using TrainingHub.Shared.Api.Contracts.Errors;
 using TrainingHub.Shared.Api.Contracts.Outbox;
 using TrainingHub.Shared.Api.Contracts.Trainers;
 using TrainingHub.Shared.Api.Contracts.Trainings;
-using TrainingHub.Shared.Application.Dtos.Outbox;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Outbox;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
 namespace TrainingHub.Shared.Api.Contracts.Mappings;
 

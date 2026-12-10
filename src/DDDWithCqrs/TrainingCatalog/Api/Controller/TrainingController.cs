@@ -1,18 +1,8 @@
-using TrainingHub.DDDWithCqrs.Api.Mappings;
-using TrainingHub.Shared.Api.Authorization;
-using TrainingHub.Shared.Api.Contracts;
-using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Api.Contracts.Trainings;
-using TrainingHub.Shared.Api.Controllers;
-using TrainingHub.Shared.Api.Http;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Mappings;
 
-namespace TrainingHub.DDDWithCqrs.Api.Controller;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Controller;
 
 /// <summary>
 /// REST endpoints for trainings, on the CQRS stack.

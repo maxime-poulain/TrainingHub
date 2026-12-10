@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 /// <summary>
 /// The closed set of subjects a training can be about.

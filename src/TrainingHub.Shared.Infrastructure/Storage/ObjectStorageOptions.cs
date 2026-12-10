@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Storage;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 
 /// <summary>
 /// Where the object store is and how to authenticate against it.

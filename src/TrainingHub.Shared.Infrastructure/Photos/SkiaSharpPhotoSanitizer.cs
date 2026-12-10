@@ -1,10 +1,10 @@
 using SkiaSharp;
-using TrainingHub.Shared.Application.Photos;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Application.Photos;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Infrastructure.Photos;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Photos;
 
 /// <inheritdoc />
 /// <remarks>

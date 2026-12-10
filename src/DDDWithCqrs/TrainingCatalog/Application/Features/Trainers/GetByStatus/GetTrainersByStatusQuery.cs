@@ -1,8 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetByStatus;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.GetByStatus;
 
 /// <summary>
 /// One page of trainers as the administration reads them, newest first (ADR 0055).

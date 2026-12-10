@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.DomainEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.DomainEvents;
 
 /// <summary>
 /// Raised when the administration has lifted the interdiction on a <see cref="Training"/>.

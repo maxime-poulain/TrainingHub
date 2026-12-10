@@ -1,7 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTopics;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.GetTopics;
 
 /// <summary>
 /// The facets of the offered catalog: each topic at least one offered training declares, with its

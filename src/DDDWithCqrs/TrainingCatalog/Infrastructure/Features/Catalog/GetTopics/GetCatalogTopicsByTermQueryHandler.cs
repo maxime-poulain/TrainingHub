@@ -1,9 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTopics;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Search;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetTopics;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Catalog.GetTopics;
 
 /// <summary>
 /// Answers the catalog's facets by asking the search index, and nothing else.

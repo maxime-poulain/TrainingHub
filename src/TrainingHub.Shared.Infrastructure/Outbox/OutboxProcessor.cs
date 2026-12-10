@@ -1,11 +1,11 @@
 using System.Diagnostics;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Outbox;
 
-namespace TrainingHub.Shared.Infrastructure.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
 
 /// <summary>
 /// Delivers one claimed batch of outbox messages: claim under a lease, dispatch, record the

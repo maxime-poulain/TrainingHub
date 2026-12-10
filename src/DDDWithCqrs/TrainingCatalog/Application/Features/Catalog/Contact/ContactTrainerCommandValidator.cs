@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.Contact;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.Contact;
 
 /// <summary>
 /// Checks <see cref="ContactTrainerCommand"/> before any handler sees it.

@@ -1,8 +1,4 @@
-using TrainingHub.Shared.Application.Outbox;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Outbox.Requeue;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Outbox.Requeue;
 
 /// <summary>
 /// Asks that one poison message be handed back to the delivery worker (ADR 0061).

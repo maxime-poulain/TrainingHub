@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.IntegrationEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
 /// <summary>
 /// Publishes an integration event to whoever consumes this bounded context's facts.

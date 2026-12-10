@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.TrainingCatalog.Application.Accounts;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 
 /// <inheritdoc />
 /// <remarks>

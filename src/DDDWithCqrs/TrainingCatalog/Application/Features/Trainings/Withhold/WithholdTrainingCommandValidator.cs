@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.Withhold;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.Withhold;
 
 /// <summary>
 /// Checks <see cref="WithholdTrainingCommand"/> before any handler sees it.

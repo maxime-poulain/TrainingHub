@@ -1,9 +1,9 @@
 using System.Globalization;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Storage;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Infrastructure.Storage;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 
 /// <summary>
 /// Turns trainers and photos into keys, and defers the rest to the object store.

@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 
 /// <summary>
 /// The language an account asked to be written to in.

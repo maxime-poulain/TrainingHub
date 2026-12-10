@@ -1,16 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using TrainingHub.DDDWithCqrs.Api.Mappings;
-using TrainingHub.Shared.Api.Contracts;
-using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Api.Contracts.Outbox;
-using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Api.Controllers;
-using TrainingHub.Shared.Api.Http;
-using TrainingHub.Shared.Application.Outbox;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.CQS;
+using TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Mappings;
 
-namespace TrainingHub.DDDWithCqrs.Api.Controller;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Controller;
 
 /// <summary>
 /// The outbox's operator surface, on the CQRS stack: what delivery gave up on, and the one way back

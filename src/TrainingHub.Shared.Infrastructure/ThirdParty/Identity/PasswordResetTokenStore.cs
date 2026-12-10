@@ -4,9 +4,9 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.TrainingCatalog.Application.Accounts;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 
 /// <summary>
 /// The reset credential's store: mints from the system's entropy, keeps only a digest, and

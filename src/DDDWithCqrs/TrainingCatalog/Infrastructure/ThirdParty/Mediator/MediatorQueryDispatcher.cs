@@ -1,7 +1,4 @@
-using TrainingHub.Shared.CQS;
-using Mediator;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Mediator;
 
 /// <summary>
 /// Implements <see cref="IQueryDispatcher"/> using MediatR.

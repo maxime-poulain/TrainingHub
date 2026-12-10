@@ -1,5 +1,5 @@
 
-namespace TrainingHub.Shared.Application.Dtos.Training;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
 /// <summary>
 /// What the application layer needs to create a training, before any of it has been

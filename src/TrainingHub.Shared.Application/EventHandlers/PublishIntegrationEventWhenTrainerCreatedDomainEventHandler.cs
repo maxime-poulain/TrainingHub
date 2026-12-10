@@ -1,9 +1,9 @@
 using System.Globalization;
-using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
 
-namespace TrainingHub.Shared.Application.EventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.EventHandlers;
 
 /// <summary>
 /// Announces a trainer's creation outside the bounded context: translates the domain event into

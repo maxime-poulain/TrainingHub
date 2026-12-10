@@ -1,7 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetById;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.GetById;
 
 /// <summary>
 /// Asks for a trainer by id.

@@ -1,14 +1,14 @@
 using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Search;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.TrainingCatalog.Application.Catalog;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
 
-namespace TrainingHub.DDD.Application.Services.CatalogServices;
+namespace TrainingHub.DDD.TrainingCatalog.Application.Services.CatalogServices;
 
 /// <summary>
 /// Application service interface for the public catalog: five reads, and one write that changes

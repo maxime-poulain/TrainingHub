@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace TrainingHub.Shared.Infrastructure.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
 
 /// <summary>
 /// The outbox's read side: a hosted service that drains the table on a timer and delivers each

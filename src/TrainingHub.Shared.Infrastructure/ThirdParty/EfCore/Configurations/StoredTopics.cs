@@ -1,10 +1,10 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Configurations;
 
 /// <summary>
 /// Lets a projection written against the aggregate read the topics where the model stores them.

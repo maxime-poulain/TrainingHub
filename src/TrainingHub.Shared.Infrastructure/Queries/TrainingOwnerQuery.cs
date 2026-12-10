@@ -1,9 +1,8 @@
-using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 
-namespace TrainingHub.Shared.Infrastructure.Queries;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Queries;
 
 /// <inheritdoc />
 public sealed class TrainingOwnerQuery(TrainingContext trainingContext) : ITrainingOwnerQuery

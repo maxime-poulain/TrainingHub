@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Interceptors;
 
 /// <summary>
 /// Collects the domain events accumulated by the tracked aggregates and dispatches

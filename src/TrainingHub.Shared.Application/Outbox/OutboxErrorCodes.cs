@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common.Errors;
 
-namespace TrainingHub.Shared.Application.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Outbox;
 
 /// <summary>
 /// The codes the outbox's operator surface raises.

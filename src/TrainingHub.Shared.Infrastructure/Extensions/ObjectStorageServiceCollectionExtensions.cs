@@ -1,13 +1,13 @@
 using Amazon.Runtime;
 using Amazon.S3;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Infrastructure.Storage;
-using TrainingHub.Shared.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Storage;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 
-namespace TrainingHub.Shared.Infrastructure.Extensions;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Extensions;
 
 /// <summary>
 /// Registers the object store and the photo store that sits on it.

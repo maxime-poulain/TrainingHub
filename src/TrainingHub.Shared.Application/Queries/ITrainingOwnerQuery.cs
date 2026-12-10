@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Queries;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Queries;
 
 /// <summary>
 /// Answers who owns a training, without loading the training.

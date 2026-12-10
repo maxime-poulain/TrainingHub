@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.RemovePhoto;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.RemovePhoto;
 
 /// <summary>
 /// Validates <see cref="RemoveCurrentTrainerPhotoCommand"/>.

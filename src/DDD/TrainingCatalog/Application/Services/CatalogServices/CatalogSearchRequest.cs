@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Application.Search;
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
 
-namespace TrainingHub.DDD.Application.Services.CatalogServices;
+namespace TrainingHub.DDD.TrainingCatalog.Application.Services.CatalogServices;
 
 /// <summary>
 /// What the layered stack's catalog search takes: the question, whole.

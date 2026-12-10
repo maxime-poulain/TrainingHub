@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Dtos.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Outbox;
 
 /// <summary>
 /// One message the outbox gave up on, as an operator reads it.

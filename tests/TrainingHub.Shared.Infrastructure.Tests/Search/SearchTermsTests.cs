@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Infrastructure.Search;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Search;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Search;

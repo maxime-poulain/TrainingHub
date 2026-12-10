@@ -1,12 +1,4 @@
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Application.Factories;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Edit;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Edit;
 
 /// <summary>
 /// Replaces the profile of a trainer. The whole profile is replaced, so a

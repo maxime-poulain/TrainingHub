@@ -1,23 +1,20 @@
-using TrainingHub.DDD.Application.Services.TrainerServices;
-using TrainingHub.DDD.Application.Services.TrainingServices;
+using Microsoft.AspNetCore.Mvc;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Administration;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
 using TrainingHub.Shared.Api.Controllers;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using Microsoft.AspNetCore.Mvc;
+using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainers;
+using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainings;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.DDD.Api.Controller;
+namespace TrainingHub.DDD.TrainingCatalog.Api.Controller;
 
 /// <summary>
 /// The administration's four decisions, on the layered stack.

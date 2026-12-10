@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
 /// <summary>
 /// Whether a trainer is in good standing, or under sanction.

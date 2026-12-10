@@ -1,6 +1,6 @@
-using TrainingHub.Shared.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
-namespace TrainingHub.Shared.Application.Dtos.Trainer;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
 
 /// <summary>
 /// A trainer as their public profile reads them: who they are, and what they offer (ADR 0070).

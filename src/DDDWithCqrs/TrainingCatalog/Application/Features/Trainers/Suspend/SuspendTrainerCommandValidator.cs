@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Suspend;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Suspend;
 
 /// <summary>
 /// Checks <see cref="SuspendTrainerCommand"/> before any handler sees it.

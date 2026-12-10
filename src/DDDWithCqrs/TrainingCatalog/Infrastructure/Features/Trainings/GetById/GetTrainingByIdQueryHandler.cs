@@ -1,16 +1,6 @@
 using System.Linq.Expressions;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetById;
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Trainings.GetById;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Trainings.GetById;
 
 /// <summary>
 /// Reads one training, and only if it belongs to the caller.

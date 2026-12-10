@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Application.Accounts;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.TrainingCatalog.Application.Accounts;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 
-namespace TrainingHub.Shared.Infrastructure.Queries;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Queries;
 
 /// <inheritdoc />
 /// <remarks>

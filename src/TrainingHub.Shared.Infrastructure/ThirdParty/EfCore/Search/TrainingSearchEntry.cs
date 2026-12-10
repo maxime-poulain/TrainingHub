@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 
 /// <summary>
 /// One training as the search index holds it: what a visitor would read, and whether they may.

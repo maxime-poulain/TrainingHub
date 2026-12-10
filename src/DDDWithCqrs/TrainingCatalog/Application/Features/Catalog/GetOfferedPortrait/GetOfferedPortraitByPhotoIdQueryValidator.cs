@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOfferedPortrait;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.GetOfferedPortrait;
 
 /// <summary>
 /// Checks <see cref="GetOfferedPortraitByPhotoIdQuery"/> before any handler sees it.

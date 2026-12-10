@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Notifications;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
 
-namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Welcomes a new trainer — the policy the outbox deferred, reattached on the consuming side.

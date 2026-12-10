@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace TrainingHub.Shared.Infrastructure.Photos;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Photos;
 
 /// <summary>
 /// Draws the portrait a seeded trainer publishes.

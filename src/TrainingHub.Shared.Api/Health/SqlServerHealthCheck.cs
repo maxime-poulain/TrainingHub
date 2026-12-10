@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Api.Health;
 

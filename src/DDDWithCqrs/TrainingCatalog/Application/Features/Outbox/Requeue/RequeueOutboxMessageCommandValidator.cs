@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Outbox.Requeue;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Outbox.Requeue;
 
 /// <summary>
 /// Checks <see cref="RequeueOutboxMessageCommand"/> before any handler sees it.

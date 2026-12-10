@@ -1,8 +1,8 @@
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.DomainEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.DomainEvents;
 
 /// <summary>
 /// Raised when a <see cref="Training"/> has been taken out of public view by the administration.

@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.IntegrationEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
 /// <summary>
 /// A training was offered to the public — the fact, as published to consumers outside this bounded

@@ -1,13 +1,13 @@
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Specifications;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Infrastructure.Pagination;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.Specifications;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 
-namespace TrainingHub.Shared.Infrastructure.Repositories;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Repositories;
 
 /// <summary>
 /// Entity Framework Core implementation of <see cref="ITrainingRepository"/>,

@@ -1,15 +1,16 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Domain.Tests.Helpers;
-using TrainingHub.Shared.Infrastructure.Search;
 using TrainingHub.Shared.Infrastructure.Tests.Queries;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Search;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Search;

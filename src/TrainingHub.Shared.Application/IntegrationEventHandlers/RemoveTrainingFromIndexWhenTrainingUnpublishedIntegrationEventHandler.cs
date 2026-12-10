@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Search;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
 
-namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Takes a withdrawn training out of the read-side search index, from the committed fact.

@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Application.Dtos.Training;
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
-namespace TrainingHub.Shared.Application.Search;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Search;
 
 /// <summary>
 /// Reads the search index: the query half of the language this context publishes.

@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Dtos.Trainer;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
 
 /// <summary>
 /// What the application layer needs to create a trainer, before any of it has been

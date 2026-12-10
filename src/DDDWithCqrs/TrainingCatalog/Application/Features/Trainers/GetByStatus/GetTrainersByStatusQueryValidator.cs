@@ -1,7 +1,6 @@
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetByStatus;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.GetByStatus;
 
 /// <summary>
 /// Checks <see cref="GetTrainersByStatusQuery"/> before any handler sees it.

@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Notifications;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
 
-namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Warns the address a trainer just moved away from — the security policy, running where it always

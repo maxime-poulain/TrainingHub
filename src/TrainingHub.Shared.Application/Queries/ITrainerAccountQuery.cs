@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Queries;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Queries;
 
 /// <summary>
 /// What a notice needs in order to reach a trainer and address them by name.

@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace TrainingHub.Shared.Api.Contracts.Trainings;
+namespace TrainingHub.Shared.TrainingCatalog.Api.Http.Trainings;
 
 /// <summary>
 /// The body of <c>PUT /Training/{trainingId}</c>: the new state of the training.

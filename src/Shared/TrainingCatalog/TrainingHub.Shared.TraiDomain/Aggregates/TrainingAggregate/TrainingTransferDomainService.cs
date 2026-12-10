@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 
 /// <summary>
 /// Decides whether a training may change hands — the one decision no aggregate can own.

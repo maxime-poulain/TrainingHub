@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Queries;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Queries;
 
 /// <summary>
 /// Answers whether an account has proven its email address, without loading anything.

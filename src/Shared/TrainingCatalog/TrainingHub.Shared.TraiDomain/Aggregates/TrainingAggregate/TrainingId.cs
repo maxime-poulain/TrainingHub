@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 
 /// <summary>
 /// Identifies a training.

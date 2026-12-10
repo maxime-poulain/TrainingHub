@@ -1,7 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTrainerProfile;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.GetTrainerProfile;
 
 /// <summary>
 /// Asks for one offering trainer's public profile, on behalf of nobody in particular (ADR 0070).

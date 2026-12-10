@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Notifications;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Notifications;
 
 /// <summary>
 /// The finished words of one notice: what a mail client shows in its list, and what it shows when

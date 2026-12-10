@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Dtos.Trainer;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
 
 /// <summary>
 /// A trainer as the administration reads them: who they are, and where they stand.

@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 /// <summary>
 /// Why a training was withheld, in the words of whoever withheld it.

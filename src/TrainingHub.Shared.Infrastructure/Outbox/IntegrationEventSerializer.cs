@@ -1,7 +1,7 @@
 using System.Text.Json;
-using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
-namespace TrainingHub.Shared.Infrastructure.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
 
 /// <summary>
 /// Turns an integration event into the JSON an outbox row stores, and back.

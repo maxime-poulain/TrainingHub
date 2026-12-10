@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Edit;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Edit;
 
 /// <summary>
 /// Stands between <see cref="EditCurrentTrainerCommand"/> and its handler, and asks nothing.

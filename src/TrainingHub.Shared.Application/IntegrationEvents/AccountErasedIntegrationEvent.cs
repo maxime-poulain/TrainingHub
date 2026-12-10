@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.IntegrationEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
 /// <summary>
 /// An account erased itself — the fact, committed by the endpoint inside the erasing transaction.

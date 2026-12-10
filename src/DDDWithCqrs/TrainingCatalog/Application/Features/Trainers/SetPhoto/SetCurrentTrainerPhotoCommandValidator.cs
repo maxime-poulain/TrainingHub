@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.SetPhoto;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.SetPhoto;
 
 /// <summary>
 /// Stands between <see cref="SetCurrentTrainerPhotoCommand"/> and its handler, and asks nothing.

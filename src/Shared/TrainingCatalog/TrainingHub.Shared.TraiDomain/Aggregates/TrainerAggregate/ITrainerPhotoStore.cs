@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Storage;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 
 /// <summary>
 /// Keeps the bytes of a trainer's photo, wherever those end up living.

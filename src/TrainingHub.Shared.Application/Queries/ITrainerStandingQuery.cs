@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Queries;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Queries;
 
 /// <summary>
 /// Answers whether a trainer is under suspension, without loading the trainer.

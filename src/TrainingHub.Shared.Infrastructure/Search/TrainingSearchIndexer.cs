@@ -1,14 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Application.Search;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Configurations;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 
-namespace TrainingHub.Shared.Infrastructure.Search;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Search;
 
 /// <summary>
 /// The search index, kept in two tables of the same database (ADR 0059).

@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Configurations;
 
 /// <summary>
 /// Shared mapping for every aggregate root: the typed identifier conversion and the row version

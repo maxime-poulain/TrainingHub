@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace TrainingHub.Shared.Infrastructure.Search;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Search;
 
 /// <summary>
 /// Turns a title into the tokens the index is seeked by, and a query into the tokens it seeks with.

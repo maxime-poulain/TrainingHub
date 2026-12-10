@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Development;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Development;
 
 /// <summary>
 /// One training as the development catalog writes it, before any trainer owns it.

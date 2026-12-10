@@ -1,13 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Photos;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.SetPhoto;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.SetPhoto;
 
 /// <summary>
 /// Publishes a photo on the calling trainer's profile, replacing any they already had.

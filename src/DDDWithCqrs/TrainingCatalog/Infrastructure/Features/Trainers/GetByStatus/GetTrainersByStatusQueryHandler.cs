@@ -1,14 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetByStatus;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Infrastructure.Pagination;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Trainers.GetByStatus;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Trainers.GetByStatus;
 
 /// <summary>
 /// Projects one page of trainers for the administration, filtered in the database rather than

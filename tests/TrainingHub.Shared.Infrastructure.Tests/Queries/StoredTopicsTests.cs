@@ -1,9 +1,9 @@
 using System.Linq.Expressions;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+using TrainingHub.Shared.TrainingCatalog.Application.Projections;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Configurations;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Queries;

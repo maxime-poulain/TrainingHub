@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.DomainEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.DomainEvents;
 
-namespace TrainingHub.Shared.Application.EventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.EventHandlers;
 
 /// <summary>
 /// Announces an administrative removal outside the bounded context: translates the domain event

@@ -1,10 +1,10 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.DomainEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.DomainEvents;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 
 /// <summary>
 /// A training a trainer publishes.

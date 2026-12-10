@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 
 /// <summary>
 /// Where the emailed verification link points.

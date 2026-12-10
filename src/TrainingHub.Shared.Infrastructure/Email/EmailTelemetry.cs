@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
-namespace TrainingHub.Shared.Infrastructure.Email;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 
 /// <summary>
 /// The mail adapter's telemetry vocabulary: the activity source its send spans come from, and the

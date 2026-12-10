@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using TrainingHub.Shared.Common.Specifications;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Specifications;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.Specifications;
 
 /// <summary>
 /// The training holds a place in its owner's catalog quota: everything the owner has not

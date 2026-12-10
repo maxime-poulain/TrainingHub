@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 
 /// <summary>
 /// One token a training is findable by: the row that makes this an index rather than a copy.

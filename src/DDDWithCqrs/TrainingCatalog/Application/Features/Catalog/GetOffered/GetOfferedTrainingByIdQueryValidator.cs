@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOffered;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.GetOffered;
 
 /// <summary>
 /// Checks <see cref="GetOfferedTrainingByIdQuery"/> before any handler sees it.

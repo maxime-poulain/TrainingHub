@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 
 /// <summary>
 /// The one reset credential an account can have outstanding, stored as a digest.

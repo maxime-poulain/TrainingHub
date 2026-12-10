@@ -1,5 +1,5 @@
 using TrainingHub.Shared.Api.Contracts.Catalog;
-using TrainingHub.Shared.Application.Search;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
 
 namespace TrainingHub.Shared.Api.Contracts.Mappings;
 

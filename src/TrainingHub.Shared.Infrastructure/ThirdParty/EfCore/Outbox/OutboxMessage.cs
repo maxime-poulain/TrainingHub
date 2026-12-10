@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Outbox;
 
 /// <summary>
 /// The envelope an integration event is stored in: the row the transactional outbox is made of.

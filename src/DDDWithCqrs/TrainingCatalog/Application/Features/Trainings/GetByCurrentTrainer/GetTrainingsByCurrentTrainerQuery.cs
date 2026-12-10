@@ -1,8 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.GetByCurrentTrainer;
 
 /// <summary>
 /// One page of the calling trainer's own trainings, newest first.

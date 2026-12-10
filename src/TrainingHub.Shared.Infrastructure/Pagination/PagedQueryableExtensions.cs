@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
-using TrainingHub.Shared.Common.Pagination;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Common.Pagination;
 
-namespace TrainingHub.Shared.Infrastructure.Pagination;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Pagination;
 
 /// <summary>
 /// Turns an ordered query into one page.

@@ -1,11 +1,3 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
-using TrainingHub.Shared.Application.EventHandlers;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
-using TrainingHub.Shared.Api.Extensions;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
-using TrainingHub.Shared.Infrastructure.Extensions;
 using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -152,11 +144,14 @@ await app.EnsureDevelopmentCatalogAsync();
 
 app.Run();
 
-/// <summary>
-/// The entry point of the CQRS host.
-/// </summary>
-/// <remarks>
-/// Declared explicitly, rather than left to the compiler, so the integration tests can
-/// name it as the type argument to <c>WebApplicationFactory</c>.
-/// </remarks>
-public sealed partial class Program { }
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Api
+{
+    /// <summary>
+    /// The entry point of the CQRS host.
+    /// </summary>
+    /// <remarks>
+    /// Declared explicitly, rather than left to the compiler, so the integration tests can
+    /// name it as the type argument to <c>WebApplicationFactory</c>.
+    /// </remarks>
+    public sealed partial class Program { }
+}

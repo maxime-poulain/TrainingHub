@@ -1,8 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByStatus;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.GetByStatus;
 
 /// <summary>
 /// One page of trainings across every trainer, as the administration reads them, newest first

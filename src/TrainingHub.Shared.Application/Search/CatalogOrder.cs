@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Search;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Search;
 
 /// <summary>
 /// The two orders the offered catalog can be read in — a closed set, not a sort expression.

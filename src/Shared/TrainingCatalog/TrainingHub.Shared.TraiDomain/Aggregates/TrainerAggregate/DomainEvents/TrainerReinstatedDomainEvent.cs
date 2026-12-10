@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
 
 /// <summary>
 /// Raised when the sanction against a <see cref="Trainer"/> has been lifted.

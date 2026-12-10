@@ -6,14 +6,14 @@ using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Api.Identity;
-using TrainingHub.Shared.Application.Accounts;
-using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using TrainingHub.Shared.TrainingCatalog.Application.Accounts;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
 namespace TrainingHub.Shared.Api.Controllers;
 

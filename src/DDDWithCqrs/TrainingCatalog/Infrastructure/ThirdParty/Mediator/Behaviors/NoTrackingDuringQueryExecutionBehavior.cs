@@ -1,9 +1,6 @@
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using Mediator;
 using Microsoft.EntityFrameworkCore;
 
-namespace TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 
 /// <summary>
 /// Disables EF Core tracking during query execution.

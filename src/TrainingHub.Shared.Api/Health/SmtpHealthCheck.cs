@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using TrainingHub.Shared.Infrastructure.Email;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 
 namespace TrainingHub.Shared.Api.Health;
 

@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Development;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Development;
 
 /// <summary>
 /// What one trainer of the development catalog knows about, and everything they could teach.

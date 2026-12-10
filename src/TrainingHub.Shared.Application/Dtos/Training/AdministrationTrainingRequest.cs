@@ -1,6 +1,6 @@
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Application.Dtos.Training;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
 /// <summary>
 /// What narrows the administration's page of trainings, as the layered application layer takes it.

@@ -1,10 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.Delete;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.Delete;
 
 /// <summary>
 /// Asks that a training be deleted.

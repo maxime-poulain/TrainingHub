@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common.Errors;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 
 /// <summary>
 /// Everything that can go wrong with a trainer, named by the aggregate that owns the rule.

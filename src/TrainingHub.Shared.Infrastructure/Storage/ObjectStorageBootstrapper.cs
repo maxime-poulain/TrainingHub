@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace TrainingHub.Shared.Infrastructure.Storage;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 
 /// <summary>
 /// Creates the bucket at start-up when it is not there.

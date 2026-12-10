@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Search;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
 
-namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Moves a transferred training's search entry to its new owner, from the committed fact.

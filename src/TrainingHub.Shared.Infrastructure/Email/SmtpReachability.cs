@@ -2,7 +2,7 @@ using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 
-namespace TrainingHub.Shared.Infrastructure.Email;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 
 /// <summary>
 /// Proves the mail relay reachable with one connect-and-quit, never authenticating.

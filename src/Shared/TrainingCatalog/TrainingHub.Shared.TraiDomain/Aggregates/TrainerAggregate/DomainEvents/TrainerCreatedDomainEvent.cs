@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
 
 /// <summary>
 /// Raised when a <see cref="Trainer"/> has been created.

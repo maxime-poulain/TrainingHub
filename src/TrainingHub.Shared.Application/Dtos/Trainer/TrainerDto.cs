@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Dtos.Trainer;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
 
 /// <summary>
 /// A trainer as the application layer hands it back: already valid, no behavior attached.

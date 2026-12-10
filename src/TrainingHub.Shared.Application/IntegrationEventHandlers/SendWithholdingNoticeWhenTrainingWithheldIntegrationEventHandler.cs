@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Notifications;
-using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
 
-namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Tells a trainer that one of their trainings has been taken out of public view, and why.

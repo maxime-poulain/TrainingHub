@@ -1,19 +1,17 @@
-using TrainingHub.DDD.Api.Mappings;
-using TrainingHub.DDD.Application.Services.TrainerServices;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using TrainingHub.DDD.TrainingCatalog.Api.Mappings;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts;
-using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Api.Contracts.Trainers;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
-using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Common.Errors;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainers;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.DDD.Api.Controller;
+namespace TrainingHub.DDD.TrainingCatalog.Api.Controller;
 
 /// <summary>
 /// API controller for reading and editing trainer resources.

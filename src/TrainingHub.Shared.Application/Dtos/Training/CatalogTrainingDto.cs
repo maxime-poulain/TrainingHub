@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Dtos.Training;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
 /// <summary>
 /// A training as the public catalog reads it: what it is called, and whose it is.

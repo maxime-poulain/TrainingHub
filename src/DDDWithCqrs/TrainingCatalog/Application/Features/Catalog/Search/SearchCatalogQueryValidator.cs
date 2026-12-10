@@ -1,7 +1,6 @@
 using FluentValidation;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.Search;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.Search;
 
 /// <summary>
 /// Checks <see cref="SearchCatalogQuery"/> before any handler sees it.

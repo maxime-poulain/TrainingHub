@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using TrainingHub.Shared.Common.Specifications;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Specifications;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.Specifications;
 
 /// <summary>
 /// A training answers only to the trainer that published it.

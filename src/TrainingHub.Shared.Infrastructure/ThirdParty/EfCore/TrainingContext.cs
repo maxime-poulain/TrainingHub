@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 
 /// <summary>
 /// The EF Core session over the trainer and training tables.

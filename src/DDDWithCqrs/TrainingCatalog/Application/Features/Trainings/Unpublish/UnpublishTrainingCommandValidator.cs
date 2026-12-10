@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.Unpublish;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.Unpublish;
 
 /// <summary>
 /// Checks <see cref="UnpublishTrainingCommand"/> before any handler sees it.

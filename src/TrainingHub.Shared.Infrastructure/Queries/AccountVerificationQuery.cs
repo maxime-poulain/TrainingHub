@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 
-namespace TrainingHub.Shared.Infrastructure.Queries;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Queries;
 
 /// <inheritdoc />
 /// <remarks>

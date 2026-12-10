@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Interceptors;
 
 /// <summary>
 /// Stamps <see cref="IAuditable.CreatedOn"/> and <see cref="IAuditable.ModifiedOn"/> as entities

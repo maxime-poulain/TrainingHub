@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
-namespace TrainingHub.Shared.Application.Catalog;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Catalog;
 
 /// <summary>
 /// Reads one offered training in full, or one offering trainer's profile, for a visitor who

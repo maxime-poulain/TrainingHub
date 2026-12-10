@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Notifications;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Notifications;
 
 /// <summary>
 /// Outbound port for sending emails, declared beside its only consumers — the integration

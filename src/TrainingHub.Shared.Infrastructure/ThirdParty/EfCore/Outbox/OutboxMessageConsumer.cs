@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Outbox;
 
 /// <summary>
 /// One consumer's delivery of one outbox message: the row the delivery ledger is made of.

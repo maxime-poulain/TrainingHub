@@ -1,11 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.Contact;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.Contact;
 
 /// <summary>
 /// Asks that a visitor's message be carried to a trainer (ADR 0082).

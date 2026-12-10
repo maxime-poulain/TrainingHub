@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace TrainingHub.Shared.Api.Contracts.Trainers;
+namespace TrainingHub.Shared.TrainingCatalog.Api.Http.Trainers;
 
 /// <summary>
 /// The body of <c>PUT /Trainer/me</c>: the new state of the caller's profile.

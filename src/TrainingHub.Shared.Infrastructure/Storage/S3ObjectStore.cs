@@ -1,9 +1,9 @@
 using Amazon.S3;
 using Amazon.S3.Model;
-using TrainingHub.Shared.Storage;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Storage;
 
-namespace TrainingHub.Shared.Infrastructure.Storage;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 
 /// <summary>
 /// An <see cref="IObjectStore"/> over anything that speaks S3.

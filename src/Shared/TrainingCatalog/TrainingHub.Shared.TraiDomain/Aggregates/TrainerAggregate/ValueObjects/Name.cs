@@ -2,7 +2,7 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
 /// <summary>
 /// A trainer's first and last name, held together because they are validated together.

@@ -1,9 +1,9 @@
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Application.Factories;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Factories;
 
 /// <summary>
 /// Turns the primitives carried by an incoming request or command into the value

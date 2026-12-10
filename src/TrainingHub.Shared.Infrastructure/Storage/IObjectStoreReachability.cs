@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Storage;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 
 /// <summary>
 /// Answers whether the object store is reachable, for the readiness probe alone.

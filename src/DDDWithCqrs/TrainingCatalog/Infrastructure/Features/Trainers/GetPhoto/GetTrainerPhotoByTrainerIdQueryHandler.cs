@@ -1,11 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetPhoto;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using Microsoft.EntityFrameworkCore;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Trainers.GetPhoto;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Trainers.GetPhoto;
 
 /// <summary>
 /// Handles <see cref="GetTrainerPhotoByTrainerIdQuery"/>.

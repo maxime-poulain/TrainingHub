@@ -5,9 +5,9 @@ using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using MimeKit.Text;
-using TrainingHub.Shared.Application.Notifications;
+using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
 
-namespace TrainingHub.Shared.Infrastructure.Email;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 
 /// <summary>
 /// An <see cref="IEmailSender"/> over anything that speaks SMTP.

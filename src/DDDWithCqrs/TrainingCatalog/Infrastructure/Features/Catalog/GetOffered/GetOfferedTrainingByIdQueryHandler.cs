@@ -1,9 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOffered;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetOffered;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Catalog.GetOffered;
 
 /// <summary>
 /// Answers the catalog's detail by asking the port that knows which authority owns which half.

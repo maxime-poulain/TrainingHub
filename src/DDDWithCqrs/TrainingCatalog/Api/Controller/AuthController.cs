@@ -1,15 +1,6 @@
-using TrainingHub.DDDWithCqrs.Api.Mappings;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Erase;
-using TrainingHub.Shared.Application.Accounts;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Api.Contracts.Auth;
-using TrainingHub.Shared.Api.Controllers;
-using TrainingHub.Shared.Api.Identity;
 using Microsoft.AspNetCore.Identity;
 
-namespace TrainingHub.DDDWithCqrs.Api.Controller;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Controller;
 
 /// <summary>
 /// Account endpoints of the CQRS stack. The registration, login, recovery and erasure flows

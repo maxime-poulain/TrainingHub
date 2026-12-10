@@ -2,7 +2,7 @@ using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using TrainingHub.Shared.Infrastructure.Email;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 using TrainingHub.Translations;
 using Xunit;
 

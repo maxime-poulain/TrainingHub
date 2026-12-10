@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Dtos.Training;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
 
 /// <summary>
 /// One offered training, as a visitor reads it (ADR 0062).

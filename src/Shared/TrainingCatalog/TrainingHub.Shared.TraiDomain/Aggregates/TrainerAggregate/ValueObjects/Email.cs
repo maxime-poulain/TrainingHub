@@ -1,9 +1,9 @@
+using EmailValidation;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
-using EmailValidation;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
 /// <summary>
 /// An address a trainer is reachable at.

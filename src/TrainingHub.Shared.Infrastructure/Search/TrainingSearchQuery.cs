@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Search;
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Infrastructure.Pagination;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 
-namespace TrainingHub.Shared.Infrastructure.Search;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Search;
 
 /// <inheritdoc />
 public sealed class TrainingSearchQuery(TrainingContext trainingContext) : ITrainingSearchQuery

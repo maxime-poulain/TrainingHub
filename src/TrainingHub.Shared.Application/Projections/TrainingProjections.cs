@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 
-namespace TrainingHub.Shared.Application.Projections;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Projections;
 
 /// <summary>
 /// The single description of how a <see cref="Training"/> becomes a <see cref="TrainingDto"/>.

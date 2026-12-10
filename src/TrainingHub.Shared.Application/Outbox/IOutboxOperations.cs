@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Application.Dtos.Outbox;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Outbox;
 
-namespace TrainingHub.Shared.Application.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Outbox;
 
 /// <summary>
 /// The outbox's operator surface: read what delivery gave up on, and hand one message back.

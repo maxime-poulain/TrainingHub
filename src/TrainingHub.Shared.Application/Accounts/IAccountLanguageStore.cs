@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Accounts;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Accounts;
 
 /// <summary>
 /// Records the language an account asks to be written to in.

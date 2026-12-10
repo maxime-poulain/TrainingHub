@@ -1,5 +1,5 @@
-using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;

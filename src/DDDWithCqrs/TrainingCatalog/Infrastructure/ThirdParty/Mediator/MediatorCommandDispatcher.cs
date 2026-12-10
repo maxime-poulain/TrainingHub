@@ -1,8 +1,4 @@
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using Mediator;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Mediator;
 
 /// <summary>
 /// Implements <see cref="ICommandDispatcher"/> using Mediator.

@@ -1,9 +1,9 @@
-using TrainingHub.Shared.Application.Dtos.Outbox;
-using TrainingHub.Shared.Application.Outbox;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Outbox;
+using TrainingHub.Shared.TrainingCatalog.Application.Outbox;
 
-namespace TrainingHub.DDD.Application.Services.OutboxServices;
+namespace TrainingHub.DDD.TrainingCatalog.Application.Services.OutboxServices;
 
 /// <summary>
 /// Application service interface for the outbox's operator surface: what delivery gave up on, and

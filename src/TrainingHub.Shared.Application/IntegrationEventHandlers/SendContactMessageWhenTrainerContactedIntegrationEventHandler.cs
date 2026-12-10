@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Notifications;
-using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.TrainingCatalog.Application.Catalog;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
 
-namespace TrainingHub.Shared.Application.IntegrationEventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Carries a visitor's message to the trainer they wrote to.

@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Common.Results;
 
-namespace TrainingHub.Shared.Application.Photos;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Photos;
 
 /// <summary>
 /// Turns the bytes a trainer uploaded into the bytes this system is willing to publish (ADR 0063).

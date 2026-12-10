@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Create;
 
 /// <summary>
 /// Stands between <see cref="CreateTrainerCommand"/> and its handler, and asks about its identifiers.

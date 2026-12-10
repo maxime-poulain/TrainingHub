@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
 /// <summary>
 /// The portrait a trainer publishes on their profile.

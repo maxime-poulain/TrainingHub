@@ -1,9 +1,9 @@
-using TrainingHub.Shared.Application.Accounts;
-using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.Accounts;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
 
-namespace TrainingHub.Shared.Application.EventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.EventHandlers;
 
 /// <summary>
 /// Announces a contact-address change outside the bounded context: translates the domain event into

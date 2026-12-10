@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Application.Accounts;
+namespace TrainingHub.Shared.TrainingCatalog.Application.Accounts;
 
 /// <summary>
 /// What the verification email carries for one account: the finished link, the name to greet,

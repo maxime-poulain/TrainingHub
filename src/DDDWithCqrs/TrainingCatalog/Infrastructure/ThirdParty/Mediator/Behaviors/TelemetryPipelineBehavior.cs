@@ -1,9 +1,6 @@
 using System.Diagnostics;
-using Mediator;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
 
-namespace TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 
 /// <summary>
 /// Wraps every command and query in a span and a duration measurement, so the pipeline is the one

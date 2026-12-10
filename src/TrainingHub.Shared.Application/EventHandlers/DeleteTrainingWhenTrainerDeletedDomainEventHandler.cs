@@ -1,8 +1,8 @@
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 
-namespace TrainingHub.Shared.Application.EventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.EventHandlers;
 
 /// <summary>
 /// Reacts to <see cref="TrainerDeletedDomainEvent"/>: removes the trainings the departing trainer

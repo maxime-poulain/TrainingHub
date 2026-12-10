@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Outbox;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
 
 /// <summary>
 /// How eagerly the outbox is drained, and when a message is given up on.

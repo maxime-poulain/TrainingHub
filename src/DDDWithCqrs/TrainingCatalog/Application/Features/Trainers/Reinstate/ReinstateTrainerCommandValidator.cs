@@ -1,6 +1,6 @@
 using FluentValidation;
 
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Reinstate;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Reinstate;
 
 /// <summary>
 /// Checks <see cref="ReinstateTrainerCommand"/> before any handler sees it.

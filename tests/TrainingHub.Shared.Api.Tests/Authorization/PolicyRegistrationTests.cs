@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Api.Identity;
-using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
 using Xunit;
 
 namespace TrainingHub.Shared.Api.Tests.Authorization;

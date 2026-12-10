@@ -1,9 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOfferedPortrait;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetOfferedPortrait;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Catalog.GetOfferedPortrait;
 
 /// <summary>
 /// Answers the catalog's portrait by asking the port that knows which authority owns which half.

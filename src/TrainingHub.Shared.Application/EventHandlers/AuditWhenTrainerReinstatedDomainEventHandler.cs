@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
 using Microsoft.Extensions.Logging;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
 
-namespace TrainingHub.Shared.Application.EventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.EventHandlers;
 
 /// <summary>
 /// Writes an audit trail entry when the sanction against a trainer is lifted.

@@ -1,11 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Suspend;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Suspend;
 
 /// <summary>
 /// Asks that a trainer be placed under sanction, with a stated reason (ADR 0052).

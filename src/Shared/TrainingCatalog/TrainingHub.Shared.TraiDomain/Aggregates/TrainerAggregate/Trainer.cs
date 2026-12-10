@@ -1,9 +1,9 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 
 /// <summary>
 /// Represents an aggregate root entity for a Trainer.

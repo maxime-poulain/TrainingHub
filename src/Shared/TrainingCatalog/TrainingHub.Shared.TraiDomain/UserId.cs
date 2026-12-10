@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Domain;
+namespace TrainingHub.Shared.TrainingCatalog.Domain;
 
 /// <summary>
 /// Identifies an identity account.

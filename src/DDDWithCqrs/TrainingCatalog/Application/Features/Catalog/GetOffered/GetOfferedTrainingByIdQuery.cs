@@ -1,7 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOffered;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.GetOffered;
 
 /// <summary>
 /// Asks for one offered training, by identifier, on behalf of nobody in particular (ADR 0062).

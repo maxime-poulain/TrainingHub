@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
 
-namespace TrainingHub.Shared.Api.Contracts.Trainers;
+namespace TrainingHub.Shared.TrainingCatalog.Api.Http.Trainers;
 
 /// <summary>
 /// The multipart body of a photo upload.

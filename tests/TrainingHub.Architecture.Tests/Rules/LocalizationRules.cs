@@ -5,7 +5,7 @@ using System.Xml.Linq;
 using NetArchTest.Rules;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;

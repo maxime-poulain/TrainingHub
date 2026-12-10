@@ -1,9 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTrainerProfile;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetTrainerProfile;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Catalog.GetTrainerProfile;
 
 /// <summary>
 /// Answers the catalog's trainer profile by asking the port that knows which authority owns which

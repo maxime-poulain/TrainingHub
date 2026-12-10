@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
 namespace TrainingHub.Api.TestKit;
 

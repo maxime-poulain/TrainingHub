@@ -1,13 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Application.Factories;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.Create;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.Create;
 
 /// <summary>
 /// Asks that a training be created.

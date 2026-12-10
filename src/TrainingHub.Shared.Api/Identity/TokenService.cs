@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using TrainingHub.Shared.Application.Queries;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using TrainingHub.Shared.TrainingCatalog.Application.Queries;
 
 namespace TrainingHub.Shared.Api.Identity;
 

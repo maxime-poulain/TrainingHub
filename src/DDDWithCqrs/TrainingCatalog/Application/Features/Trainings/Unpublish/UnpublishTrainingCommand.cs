@@ -1,10 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.Unpublish;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.Unpublish;
 
 /// <summary>
 /// Asks that a training be withdrawn from public view (ADR 0050).

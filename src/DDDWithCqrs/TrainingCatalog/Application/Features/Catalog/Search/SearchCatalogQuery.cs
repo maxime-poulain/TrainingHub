@@ -1,9 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Search;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.Search;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.Search;
 
 /// <summary>
 /// One page of the offered catalog, narrowed by a term when there is one (ADR 0059).

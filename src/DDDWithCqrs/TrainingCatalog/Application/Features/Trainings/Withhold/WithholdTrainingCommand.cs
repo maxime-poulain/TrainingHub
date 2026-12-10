@@ -1,11 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.Withhold;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.Withhold;
 
 /// <summary>
 /// Asks that a training be taken out of public view by the administration, with a stated reason

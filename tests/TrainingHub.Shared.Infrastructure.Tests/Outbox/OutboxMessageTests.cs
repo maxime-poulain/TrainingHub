@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Outbox;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Outbox;

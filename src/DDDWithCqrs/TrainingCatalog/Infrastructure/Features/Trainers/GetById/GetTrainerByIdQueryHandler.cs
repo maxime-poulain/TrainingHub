@@ -1,12 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetById;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using Microsoft.EntityFrameworkCore;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Trainers.GetById;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Trainers.GetById;
 
 /// <summary>
 /// Answers <see cref="GetTrainerByIdQuery"/>.

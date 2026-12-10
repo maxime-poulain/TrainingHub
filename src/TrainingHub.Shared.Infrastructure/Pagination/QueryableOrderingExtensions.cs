@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 
-namespace TrainingHub.Shared.Infrastructure.Pagination;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Pagination;
 
 /// <summary>
 /// The orders every paged read uses, each defined once and named for what a caller gets.

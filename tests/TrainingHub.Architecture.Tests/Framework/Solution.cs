@@ -1,10 +1,11 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using TrainingHub.Shared.Api.Controllers;
-using TrainingHub.Shared.Application.Projections;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Infrastructure;
+using TrainingHub.Shared.TrainingCatalog.Application.Projections;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure;
 
 // Aliased rather than imported: the two hosts each declare a TrainerController, and the two
 // integration suites each declare an ApiFactory. Naming them through an alias keeps both in scope

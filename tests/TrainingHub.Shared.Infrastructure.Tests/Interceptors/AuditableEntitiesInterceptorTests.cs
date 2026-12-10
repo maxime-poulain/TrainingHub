@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Interceptors;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Interceptors;

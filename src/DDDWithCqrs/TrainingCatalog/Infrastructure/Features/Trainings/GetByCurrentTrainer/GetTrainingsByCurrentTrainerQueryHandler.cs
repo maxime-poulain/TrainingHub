@@ -1,17 +1,6 @@
 using System.Linq.Expressions;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.Pagination;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Trainings.GetByCurrentTrainer;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Trainings.GetByCurrentTrainer;
 
 /// <summary>
 /// Projects the calling trainer's trainings, filtered in the database rather than after it.

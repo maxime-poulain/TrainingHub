@@ -1,9 +1,10 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Infrastructure.Queries;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Queries;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Queries;
 

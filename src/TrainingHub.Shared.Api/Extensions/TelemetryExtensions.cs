@@ -9,8 +9,8 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using TrainingHub.Shared.Api.Telemetry;
-using TrainingHub.Shared.Infrastructure.Email;
-using TrainingHub.Shared.Infrastructure.Outbox;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
 
 namespace TrainingHub.Shared.Api.Extensions;
 

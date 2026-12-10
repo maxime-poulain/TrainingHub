@@ -5,23 +5,22 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using TrainingHub.Shared.Application.Photos;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Infrastructure.Development;
-using TrainingHub.Shared.Infrastructure.Photos;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-
+using TrainingHub.Shared.TrainingCatalog.Application.Photos;
+using TrainingHub.Shared.TrainingCatalog.Domain;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Development;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Photos;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 // This project already has a namespace called Email — the SMTP adapter lives in it — so importing
 // the value object beside it would make `Email` mean whichever using the compiler reached first.
 // The alias names it once, and it names it the way the aggregate's own property does.
-using ContactEmail = TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects.Email;
+using ContactEmail = TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects.Email;
 
-namespace TrainingHub.Shared.Infrastructure.Extensions;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Extensions;
 
 /// <summary>
 /// Fills a development database with the written catalog — in Development, when asked, and never

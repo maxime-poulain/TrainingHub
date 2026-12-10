@@ -1,14 +1,13 @@
-using TrainingHub.DDD.Api.Mappings;
-using TrainingHub.DDD.Application.Services.TrainerServices;
-using TrainingHub.Shared.Application.Accounts;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common.Results;
+using Microsoft.AspNetCore.Identity;
+using TrainingHub.DDD.TrainingCatalog.Api.Mappings;
 using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Identity;
-using Microsoft.AspNetCore.Identity;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.TrainingCatalog.Application.Accounts;
+using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
 
-namespace TrainingHub.DDD.Api.Controller;
+namespace TrainingHub.DDD.TrainingCatalog.Api.Controller;
 
 /// <summary>
 /// Account endpoints of the DDD stack. The registration, login, recovery and erasure flows

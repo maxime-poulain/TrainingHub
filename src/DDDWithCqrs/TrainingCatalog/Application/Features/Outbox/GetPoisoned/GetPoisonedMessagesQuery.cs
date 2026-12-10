@@ -1,8 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Outbox;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Outbox.GetPoisoned;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Outbox.GetPoisoned;
 
 /// <summary>
 /// One page of the messages delivery gave up on (ADR 0061).

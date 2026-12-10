@@ -1,7 +1,7 @@
-using TrainingHub.Blazor.Bff;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Localization;
 using MudBlazor.Services;
+using TrainingHub.Blazor.Bff;
 using TrainingHub.Blazor.Client.Authorization;
 using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Components;
@@ -150,8 +150,11 @@ app.MapRazorComponents<App>()
 
 app.Run();
 
-/// <summary>
-/// Named so the BFF suite can host this application. Top-level statements compile to an internal
-/// <c>Program</c>, which <c>WebApplicationFactory&lt;T&gt;</c> cannot reach.
-/// </summary>
-public sealed partial class Program { }
+namespace TrainingHub.Blazor
+{
+    /// <summary>
+    /// Named so the BFF suite can host this application. Top-level statements compile to an internal
+    /// <c>Program</c>, which <c>WebApplicationFactory&lt;T&gt;</c> cannot reach.
+    /// </summary>
+    public sealed partial class Program { }
+}

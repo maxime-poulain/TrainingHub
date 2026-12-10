@@ -1,7 +1,7 @@
-using TrainingHub.Shared.Common;
 using Mediator;
+using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Infrastructure;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure;
 
 /// <summary>
 /// <see cref="IDomainEventDispatcher"/> implementation that dispatches each event of

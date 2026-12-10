@@ -1,10 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.Search;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Search;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.Search;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Catalog.Search;
 
 /// <summary>
 /// Answers the catalog search by asking the search index the one question it answers.

@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using TrainingHub.Shared.Infrastructure.Storage;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 
 namespace TrainingHub.Shared.Api.Health;
 

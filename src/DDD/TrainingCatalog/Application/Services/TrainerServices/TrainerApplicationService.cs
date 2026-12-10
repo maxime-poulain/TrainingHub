@@ -1,17 +1,17 @@
-using TrainingHub.Shared.Common;
 using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Factories;
-using TrainingHub.Shared.Application.Photos;
+using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.TrainingCatalog.Application.Factories;
+using TrainingHub.Shared.TrainingCatalog.Application.Photos;
+using TrainingHub.Shared.TrainingCatalog.Application.Projections;
+using TrainingHub.Shared.TrainingCatalog.Domain;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 
-namespace TrainingHub.DDD.Application.Services.TrainerServices;
+namespace TrainingHub.DDD.TrainingCatalog.Application.Services.TrainerServices;
 
 // A good alternative would have been to have one application service per use case.
 // This would have allowed us to have a more granular control over the dependencies.

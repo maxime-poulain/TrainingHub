@@ -1,11 +1,4 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.RemovePhoto;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.RemovePhoto;
 
 /// <summary>
 /// Takes the calling trainer's photo down.

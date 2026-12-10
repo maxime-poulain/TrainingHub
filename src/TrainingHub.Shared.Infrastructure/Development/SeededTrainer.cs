@@ -1,4 +1,4 @@
-namespace TrainingHub.Shared.Infrastructure.Development;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Development;
 
 /// <summary>
 /// One trainer the dataset asks the seeder to create, with their account, their profile and

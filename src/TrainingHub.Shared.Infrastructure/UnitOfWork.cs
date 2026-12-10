@@ -1,9 +1,9 @@
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 
-namespace TrainingHub.Shared.Infrastructure;
+namespace TrainingHub.Shared.TrainingCatalog.Infrastructure;
 
 /// <summary>
 /// Entity Framework Core implementation of <see cref="IUnitOfWork"/>, backed by the

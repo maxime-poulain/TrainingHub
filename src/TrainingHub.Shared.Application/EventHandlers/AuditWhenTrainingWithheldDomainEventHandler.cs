@@ -1,8 +1,8 @@
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.DomainEvents;
 using Microsoft.Extensions.Logging;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.DomainEvents;
 
-namespace TrainingHub.Shared.Application.EventHandlers;
+namespace TrainingHub.Shared.TrainingCatalog.Application.EventHandlers;
 
 /// <summary>
 /// Writes an audit trail entry when a training is withheld by the administration.

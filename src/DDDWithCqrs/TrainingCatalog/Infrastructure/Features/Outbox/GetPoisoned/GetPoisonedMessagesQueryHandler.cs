@@ -1,10 +1,4 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Outbox.GetPoisoned;
-using TrainingHub.Shared.Application.Dtos.Outbox;
-using TrainingHub.Shared.Application.Outbox;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Outbox.GetPoisoned;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Outbox.GetPoisoned;
 
 /// <summary>
 /// Answers the poison listing by asking the outbox's operator surface.

@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+namespace TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 
 /// <summary>
 /// Identifies a published portrait.

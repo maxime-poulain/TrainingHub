@@ -1,7 +1,4 @@
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
-
-namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTrainerPortrait;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.GetTrainerPortrait;
 
 /// <summary>
 /// Asks for an offering trainer's portrait, on behalf of nobody in particular (ADR 0070).

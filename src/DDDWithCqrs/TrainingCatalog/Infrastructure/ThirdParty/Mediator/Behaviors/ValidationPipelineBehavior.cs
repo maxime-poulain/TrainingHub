@@ -1,11 +1,4 @@
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using FluentValidation;
-using FluentValidation.Results;
-using Mediator;
-
-namespace TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
+namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 
 /// <summary>
 /// Performs validation of Mediator's requests before it is handled by the handler.
