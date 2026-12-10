@@ -1,6 +1,8 @@
 using AwesomeAssertions;
-using TrainingHub.Architecture.Tests.Framework;
 using NetArchTest.Rules;
+using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.TrainingCatalog.Infrastructure.Photos;
+using TrainingHub.TrainingCatalog.Infrastructure.Search;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -22,7 +24,7 @@ public sealed class PhotoSanitizationRules
     private const string ImageCodecNamespace = "SkiaSharp";
 
     /// <summary>The adapter that owns the write side's half of ADR 0063.</summary>
-    private const string CatalogReader = "src/TrainingHub.Shared.Infrastructure/Search/CatalogDetailQuery.cs";
+    private static readonly string CatalogReader = Layout.FileOf(typeof(CatalogDetailQuery));
 
     /// <summary>The stamp a publishable portrait carries, named as the reader must name it.</summary>
     private const string SanitizationStamp = "SanitizedOnUtc";
@@ -49,7 +51,7 @@ public sealed class PhotoSanitizationRules
     public void OnlyTheInfrastructure_DecodesAnImage()
     {
         var everywhereElse = Solution.Backend
-            .Where(assembly => assembly != Solution.Infrastructure)
+            .Where(assembly => assembly != typeof(SkiaSharpPhotoSanitizer).Assembly)
             .ToArray();
 
         foreach (var assembly in everywhereElse)

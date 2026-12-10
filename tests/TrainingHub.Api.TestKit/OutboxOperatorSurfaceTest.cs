@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Api.Contracts.Outbox;
 using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Api.TestKit;

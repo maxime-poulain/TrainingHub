@@ -1,6 +1,6 @@
 # 0015 — Let each aggregate own the errors it raises
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0108](0108-share-one-domain-model-between-the-two-styles-one-project-per-bounded-context.md): the general codes leave the kernel for the shared application layer, out of the domain's reach
 - **Date:** 2026-08-02
 
 ## Context

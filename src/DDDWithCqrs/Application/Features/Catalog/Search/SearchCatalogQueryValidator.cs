@@ -1,5 +1,5 @@
 using FluentValidation;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.Search;
 

@@ -8,7 +8,7 @@ namespace TrainingHub.Shared.Infrastructure.Queries;
 /// <remarks>
 /// The Identity store alone: the fact is a column of <c>AspNetUsers</c>, the caller hands over
 /// the user identifier their token already carries, and no trainer row is involved — which is
-/// what separates this reader from <see cref="Repositories.TrainerVerification"/>, the domain's
+/// what separates this reader from <c>TrainerVerification</c>, the domain's
 /// adapter that starts from a <c>TrainerId</c> and has to open both stores (ADR 0090).
 /// </remarks>
 public sealed class AccountVerificationQuery(TrainingIdentityDbContext identityContext)

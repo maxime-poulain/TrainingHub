@@ -1,7 +1,7 @@
 using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTopics;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Search;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.TrainingCatalog.Application.Search;
 
 namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetTopics;
 

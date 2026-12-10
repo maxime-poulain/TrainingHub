@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Extensions;
+using TrainingHub.TrainingCatalog.Infrastructure.Extensions;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -18,14 +21,13 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed partial class TransactionRules
 {
-    private static readonly string Registration =
-        Path.Combine("src", "TrainingHub.Shared.Api", "Controllers", "AuthControllerBase.cs");
+    private static readonly string Registration = Layout.FileOf(typeof(AuthControllerBase));
 
     /// <summary>The two places a context is told where its database is.</summary>
     private static readonly string[] ContextRegistrations =
     [
-        Path.Combine("src", "TrainingHub.Shared.Api", "Extensions", "IdentityExtensions.cs"),
-        Path.Combine("src", "TrainingHub.Shared.Infrastructure", "Extensions", "ServiceCollectionExtensions.cs"),
+        Layout.FileOf(typeof(IdentityExtensions)),
+        Layout.FileOf(typeof(TrainingCatalogServiceCollectionExtensions)),
     ];
 
     private const string ConnectionStringKey = "GetConnectionString(\"TrainingContext\")";

@@ -2,8 +2,8 @@ using AwesomeAssertions;
 using Moq;
 using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTopics;
 using TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetTopics;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Search;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.TrainingCatalog.Application.Search;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Tests.Handlers;

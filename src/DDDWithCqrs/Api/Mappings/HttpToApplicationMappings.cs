@@ -24,13 +24,14 @@ using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Release;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Transfer;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Unpublish;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Withhold;
-using TrainingHub.Shared.Api.Contracts.Administration;
-using TrainingHub.Shared.Api.Contracts.Catalog;
+using TrainingHub.TrainingCatalog.Api.Contracts.Administration;
+using TrainingHub.TrainingCatalog.Api.Contracts.Catalog;
 using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainers;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainings;
 
 namespace TrainingHub.DDDWithCqrs.Api.Mappings;
 

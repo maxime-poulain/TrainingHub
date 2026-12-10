@@ -1,4 +1,5 @@
-using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Application.DomainEvents;
+using TrainingHub.Shared.Domain.Common;
 using Mediator;
 
 namespace TrainingHub.Shared.Infrastructure;

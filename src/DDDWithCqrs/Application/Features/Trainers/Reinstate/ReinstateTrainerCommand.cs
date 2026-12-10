@@ -1,8 +1,8 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Reinstate;
 

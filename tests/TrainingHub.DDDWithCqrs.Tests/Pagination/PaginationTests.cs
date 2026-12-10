@@ -1,6 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
-using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Domain.Pagination;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Tests.Pagination;

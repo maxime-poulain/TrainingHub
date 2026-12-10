@@ -1,10 +1,10 @@
 using System.Globalization;
-using TrainingHub.Shared.Application.EventHandlers;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers.DomainEvents;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers.ValueObjects;
+using TrainingHub.TrainingCatalog.Application.EventHandlers;
 using Moq;
 using Xunit;
 

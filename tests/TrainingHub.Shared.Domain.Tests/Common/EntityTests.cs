@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using AwesomeAssertions;
-using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Domain.Common;
 using Xunit;
 
 namespace TrainingHub.Shared.Domain.Tests.Common;

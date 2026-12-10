@@ -9,7 +9,7 @@ namespace TrainingHub.Shared.Api.Authorization;
 /// <c>RequireRole(IdentityRoles.Administrator)</c> and nothing more — see
 /// <c>AuthorizationExtensions</c>.
 /// <para>
-/// A <see langword="const"/> for the same reason <see cref="TrainingOwnerPolicy.Name"/> is one: an
+/// A <see langword="const"/> for the same reason <see cref="TrainerPolicy.Name"/> is one: an
 /// attribute argument must be a compile-time constant, and a policy named by a literal that does
 /// not exist is reported at request time rather than at start-up.
 /// </para>

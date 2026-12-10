@@ -1,6 +1,6 @@
 using System.Net;
 using AwesomeAssertions;
-using TrainingHub.Shared.Api.Contracts.Trainers;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainers;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
 

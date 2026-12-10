@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Xunit;
+using TrainingHub.Shared.Infrastructure;
 
 namespace TrainingHub.Shared.Api.Tests.Extensions;
 

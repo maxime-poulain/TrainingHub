@@ -2,6 +2,7 @@ using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Identity;
+using TrainingHub.TrainingCatalog.Api.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -27,9 +28,8 @@ public sealed class AuthorizationRules
     /// </summary>
     private static readonly string[] BoundaryPrefixes =
     [
-        "src/TrainingHub.Shared.Api/",
-        "src/DDD/Api/",
-        "src/DDDWithCqrs/Api/",
+        .. Layout.ApiLibrarySources,
+        .. Layout.ApiHostSources,
         "src/Web/"
     ];
 

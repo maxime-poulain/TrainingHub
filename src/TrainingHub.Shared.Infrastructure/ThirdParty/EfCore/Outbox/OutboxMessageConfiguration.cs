@@ -6,7 +6,15 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 /// <summary>
 /// Maps the outbox envelope onto its table.
 /// </summary>
-public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<OutboxMessage>
+/// <remarks>
+/// A static class rather than an <c>IEntityTypeConfiguration</c>, in the mold of the Identity
+/// store's mappings and for the same reason turned around: a context that scans its own assembly
+/// for configurations must not find this one by accident. The outbox is shared machinery mapped
+/// into whichever context owns the unit of work, and <see cref="OutboxModelBuilderExtensions.ApplyOutbox"/>
+/// is the only way in — a call a reader can see, where a scan would have gone quiet the day the
+/// context and this mapping stopped sharing an assembly (ADR 0108).
+/// </remarks>
+public static class OutboxMessageConfiguration
 {
     /// <summary>
     /// Maps the envelope columns, and the one index the delivery worker will scan.
@@ -17,8 +25,10 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
     /// Measured, not assumed — <c>Version</c>, <c>Attempts</c> and <c>Error</c> were missing from
     /// the first draft of this table's migration, with nothing but a smaller file to show for it.
     /// </remarks>
-    public void Configure(EntityTypeBuilder<OutboxMessage> builder)
+    public static void Configure(EntityTypeBuilder<OutboxMessage> builder)
     {
+        ArgumentNullException.ThrowIfNull(builder);
+
         builder.ToTable("OutboxMessage");
 
         builder.HasKey(message => message.Id);

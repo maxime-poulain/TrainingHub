@@ -2,6 +2,7 @@ using System.Transactions;
 using Microsoft.AspNetCore.Identity;
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.Persistence;
 
 namespace TrainingHub.Shared.Api.Identity;
 

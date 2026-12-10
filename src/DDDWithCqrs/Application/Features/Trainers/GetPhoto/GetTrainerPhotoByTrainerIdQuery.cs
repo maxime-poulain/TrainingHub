@@ -1,5 +1,5 @@
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.TrainingCatalog.Application.Dtos.Trainer;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetPhoto;
 

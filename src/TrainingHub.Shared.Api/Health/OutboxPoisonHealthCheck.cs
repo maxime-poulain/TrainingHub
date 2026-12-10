@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using TrainingHub.Shared.Infrastructure.Outbox;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 
 namespace TrainingHub.Shared.Api.Health;
@@ -21,7 +20,7 @@ namespace TrainingHub.Shared.Api.Health;
 /// writer emits names and statuses only.
 /// </remarks>
 internal sealed class OutboxPoisonHealthCheck(
-    TrainingContext trainingContext,
+    OutboxSession outbox,
     IOptions<OutboxOptions> options) : IHealthCheck
 {
     /// <inheritdoc />
@@ -31,7 +30,7 @@ internal sealed class OutboxPoisonHealthCheck(
     {
         var configured = options.Value;
 
-        var poisoned = await trainingContext.Set<OutboxMessage>()
+        var poisoned = await outbox.Context.Set<OutboxMessage>()
             .CountAsync(
                 message => message.ProcessedOnUtc == null && message.Attempts >= configured.MaxAttempts,
                 cancellationToken);

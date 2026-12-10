@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Infrastructure.Queries;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Xunit;
 
@@ -94,35 +93,6 @@ public sealed class AccountLanguageStoreTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// By user id async, an account that stated no preference, answers nothing.
-    /// </summary>
-    /// <remarks>
-    /// Null rather than the default, because the fallback belongs to the composer: this is the
-    /// silence ADR 0091 passes through rather than fills, and every account created before this
-    /// table sends it.
-    /// </remarks>
-    [Fact]
-    public async Task ByUserIdAsync_AnAccountThatStatedNoPreference_AnswersNothing()
-    {
-        var language = await Query().ByUserIdAsync(_knownUserId);
-
-        language.Should().BeNull();
-    }
-
-    /// <summary>
-    /// By user id async, an account that chose, answers what it chose.
-    /// </summary>
-    [Fact]
-    public async Task ByUserIdAsync_AnAccountThatChose_AnswersWhatItChose()
-    {
-        await _store.SetAsync(_knownUserId, "ru");
-
-        var language = await Query().ByUserIdAsync(_knownUserId);
-
-        language.Should().Be("ru");
-    }
-
-    /// <summary>
     /// The preference, follows its account out of existence.
     /// </summary>
     /// <remarks>
@@ -140,12 +110,4 @@ public sealed class AccountLanguageStoreTests : IAsyncLifetime
 
         (await _context.Set<AccountLanguage>().AsNoTracking().AnyAsync()).Should().BeFalse();
     }
-
-    /// <summary>The read port over the same database, for the questions the store's writes answer.</summary>
-    /// <remarks>
-    /// The business context is null because <c>ByUserIdAsync</c> never opens it — the preference
-    /// is a row of the Identity store alone, and the trainer half of that port has its own suite
-    /// against the write model it projects from.
-    /// </remarks>
-    private AccountLanguageQuery Query() => new(null!, _context);
 }

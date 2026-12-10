@@ -6,43 +6,34 @@ using Microsoft.Extensions.DependencyInjection;
 namespace TrainingHub.Shared.Api.Extensions;
 
 /// <summary>
-/// The authorization policies an API host enforces.
+/// The authorization policies every module's surface relies on.
 /// </summary>
 public static class AuthorizationExtensions
 {
     /// <summary>
-    /// Registers the five policies both hosts publish, and the three handlers they need.
+    /// Registers the three policies that speak about the caller's account, and the handler one of
+    /// them needs.
     /// </summary>
     /// <remarks>
-    /// Registering the requirements and their handlers together is the point: a policy without its
-    /// handler never succeeds, and a handler without its policy is never consulted. Kept as one
-    /// call so a host cannot end up with half of a pair — nor with four of the five policies.
+    /// Registering a requirement and its handler together is the point: a policy without its
+    /// handler never succeeds, and a handler without its policy is never consulted.
     /// <para>
-    /// Three of them need a handler of their own, because their questions are ones only the
-    /// database can answer: who owns a training, whether a trainer is under suspension, and
-    /// whether the account has proven its address. The other two are decided from the token the
-    /// caller already presented, and the framework's own requirements read it.
+    /// These three are decided from the account alone — whether its token carries a trainer,
+    /// whether it holds the administrator role, whether it has proven its address — which is why
+    /// they are shared. The two that need a module's own rows to answer, who owns a training and
+    /// whether a trainer is under suspension, are registered by that module. Both API hosts call
+    /// both registrations, and a rule holds them to it, so a host cannot end up with half of the
+    /// five policies (ADR 0108).
     /// </para>
     /// </remarks>
     public static IServiceCollection AddApiAuthorization(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddScoped<IAuthorizationHandler, TrainingOwnerAuthorizationHandler>();
-        services.AddScoped<IAuthorizationHandler, ActiveTrainerAuthorizationHandler>();
         services.AddScoped<IAuthorizationHandler, VerifiedTrainerAuthorizationHandler>();
 
         return services.AddAuthorization(options =>
         {
-            options.AddPolicy(TrainingOwnerPolicy.Name, policy =>
-                policy.Requirements.Add(new TrainingOwnerRequirement()));
-
-            // Named at each write rather than carried by ApiControllerBase: a suspended trainer
-            // keeps every read, so a policy on the base would take their own profile and catalog
-            // away from them — the alternative ADR 0053 rejected by name.
-            options.AddPolicy(ActiveTrainerPolicy.Name, policy =>
-                policy.Requirements.Add(new ActiveTrainerRequirement()));
-
             // Named at exactly one action — creating a training — because that is the only door
             // verification guards: an unverified trainer can never already own a training, so
             // every other write is out of their reach by construction (ADR 0090).

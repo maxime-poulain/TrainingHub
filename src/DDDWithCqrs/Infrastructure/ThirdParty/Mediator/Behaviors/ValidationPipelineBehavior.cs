@@ -1,6 +1,7 @@
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Errors;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Application.CQS;
 using FluentValidation;
 using FluentValidation.Results;
 using Mediator;

@@ -13,7 +13,7 @@ namespace TrainingHub.Shared.Infrastructure.Outbox;
 /// One instance runs in each API host, competing over the same table; the claim's lease and
 /// <c>READPAST</c> make that a feature — two hosts drain twice as fast — rather than a race. Each
 /// batch runs in its own service scope, as a request would, so the processor gets the same scoped
-/// <c>TrainingContext</c> wiring the rest of the application uses. The loop survives everything
+/// session wiring the rest of the application uses. The loop survives everything
 /// except shutdown: a failing poll is logged and retried at the next tick, because a delivery
 /// worker that dies on the first database hiccup delivers nothing at all.
 /// </remarks>

@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Application.Dtos.Outbox;
 using TrainingHub.Shared.Application.Outbox;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Domain.Pagination;
+using TrainingHub.Shared.Domain.Results;
 
 namespace TrainingHub.DDD.Application.Services.OutboxServices;
 

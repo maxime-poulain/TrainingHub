@@ -1,9 +1,9 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.Withhold;
 

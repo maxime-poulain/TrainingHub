@@ -8,7 +8,7 @@ using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Api.Identity;
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Domain.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -90,20 +90,18 @@ public abstract class AuthControllerBase(
     /// and a trainer is addressable at <c>/Trainer/me</c>. That is the <c>Location</c>, and the
     /// identifier is repeated in the body so a caller need not parse a URL to get it — the shape
     /// <c>POST /Training</c> already publishes.
-    /// <para>
+    ///
     /// The address requires a token the registration response does not hand out. That is not a
     /// reason to withhold it: <c>Location</c> identifies the resource created, it does not promise
     /// the caller is authorized to read it, and the caller is one <c>POST /Auth/login</c> away.
     /// <c>/Trainer/me</c> was the wrong candidate to compare it against — it is an alias for
     /// whoever is calling, not the address of the thing this request created.
-    /// </para>
-    /// <para>
+    ///
     /// A username or email already in use is a <c>409</c>, not a <c>400</c>: the request is
     /// well-formed and the caller can act on it — by choosing another — which is exactly the
     /// distinction this API already draws for a duplicate training title. Everything else Identity
     /// rejects (password policy, malformed email, illegal characters in a username) stays a
     /// <c>400</c>.
-    /// </para>
     /// </remarks>
     [AllowAnonymous]
     [HttpPost("register")]
@@ -471,13 +469,12 @@ public abstract class AuthControllerBase(
     /// choosing a language grants nothing a suspension withholds, and a suspended trainer still
     /// receives the notice telling them so — in whatever language they last asked for (ADR 0085,
     /// ADR 0091).
-    /// <para>
+    ///
     /// A <c>PUT</c> because it is idempotent and the account holds exactly one preference:
     /// sending the same language twice leaves the same single row, which is what the primary key
     /// already guarantees. The language selector calls it beside the culture cookie, so a visitor
     /// who is signed in changes both in one gesture and a visitor who is not changes the cookie
     /// alone.
-    /// </para>
     /// </remarks>
     [Authorize(Policy = TrainerPolicy.Name)]
     [HttpPut("language")]
@@ -521,19 +518,17 @@ public abstract class AuthControllerBase(
     /// trainer keeps this one write, because the right to leave outlives the sanction
     /// (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
     /// refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
-    /// <para>
+    ///
     /// The password is checked before anything opens, because a session is not proof of intent:
     /// an access token outlives an unlocked device by up to sixty minutes, and this is the one
     /// action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
     /// already authenticated as this account's holder, so there is nothing to enumerate.
-    /// </para>
-    /// <para>
+    ///
     /// The transaction is registration's mirror (ADR 0040): the account fact is staged first —
     /// carrying the address and username the farewell will need, because at delivery time this
     /// row no longer exists — then the host-supplied trainer half stages, cascades and saves,
     /// flushing the fact with it; then the account row goes, and the reset credential follows it
     /// by foreign key (ADR 0084). Either everything is gone or nothing is.
-    /// </para>
     /// </remarks>
     [Authorize(Policy = TrainerPolicy.Name)]
     [HttpPost("erase-account")]

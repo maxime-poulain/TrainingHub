@@ -1,6 +1,6 @@
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.CQS;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.Shared.Domain.Pagination;
+using TrainingHub.Shared.Application.CQS;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
 

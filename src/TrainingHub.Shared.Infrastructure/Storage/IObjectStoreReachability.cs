@@ -6,7 +6,7 @@ namespace TrainingHub.Shared.Infrastructure.Storage;
 /// <remarks>
 /// A port with one consumer: the health check in <c>Shared.Api</c>. It exists because the AWS SDK
 /// may only be named by the infrastructure (ADR 0021's confinement rule), and it is deliberately
-/// not a fourth method on <see cref="TrainingHub.Shared.Storage.IObjectStore"/> — that interface
+/// not a fourth method on <see cref="TrainingHub.Shared.Application.Storage.IObjectStore"/> — that interface
 /// is the application's storage vocabulary, pinned to its three verbs, and "are you there?" is an
 /// operational question, not a storage one (ADR 0037).
 /// </remarks>

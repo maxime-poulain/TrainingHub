@@ -1,5 +1,5 @@
 using TrainingHub.Shared.Api.Contracts.Errors;
-using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Application.Errors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 

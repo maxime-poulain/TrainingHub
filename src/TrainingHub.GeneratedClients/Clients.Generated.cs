@@ -1014,21 +1014,23 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// A registration creates something, so it answers `201` and says where. This used to be a
-        /// <br/>    `204`, argued from the account having no address of its own — which is true of the
-        /// <br/>    identity user and false of what the caller actually gets: registration creates a *trainer*,
-        /// <br/>    and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
-        /// <br/>    identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-        /// <br/>    `POST /Training` already publishes.
-        /// <br/>    The address requires a token the registration response does not hand out. That is not a
-        /// <br/>reason to withhold it: Location identifies the resource created, it does not promise
-        /// <br/>the caller is authorized to read it, and the caller is one POST /Auth/login away.
-        /// <br/>/Trainer/me was the wrong candidate to compare it against — it is an alias for
+        /// <br/>`204`, argued from the account having no address of its own — which is true of the
+        /// <br/>identity user and false of what the caller actually gets: registration creates a *trainer*,
+        /// <br/>and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
+        /// <br/>identifier is repeated in the body so a caller need not parse a URL to get it — the shape
+        /// <br/>`POST /Training` already publishes.
+        /// <br/>
+        /// <br/>The address requires a token the registration response does not hand out. That is not a
+        /// <br/>reason to withhold it: `Location` identifies the resource created, it does not promise
+        /// <br/>the caller is authorized to read it, and the caller is one `POST /Auth/login` away.
+        /// <br/>`/Trainer/me` was the wrong candidate to compare it against — it is an alias for
         /// <br/>whoever is calling, not the address of the thing this request created.
-        /// <br/>    A username or email already in use is a 409, not a 400: the request is
+        /// <br/>
+        /// <br/>A username or email already in use is a `409`, not a `400`: the request is
         /// <br/>well-formed and the caller can act on it — by choosing another — which is exactly the
         /// <br/>distinction this API already draws for a duplicate training title. Everything else Identity
         /// <br/>rejects (password policy, malformed email, illegal characters in a username) stays a
-        /// <br/>400.
+        /// <br/>`400`.
         /// </remarks>
         /// <param name="body">The registration request containing username, email, and password.</param>
         /// <returns>Created</returns>
@@ -1041,21 +1043,23 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// A registration creates something, so it answers `201` and says where. This used to be a
-        /// <br/>    `204`, argued from the account having no address of its own — which is true of the
-        /// <br/>    identity user and false of what the caller actually gets: registration creates a *trainer*,
-        /// <br/>    and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
-        /// <br/>    identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-        /// <br/>    `POST /Training` already publishes.
-        /// <br/>    The address requires a token the registration response does not hand out. That is not a
-        /// <br/>reason to withhold it: Location identifies the resource created, it does not promise
-        /// <br/>the caller is authorized to read it, and the caller is one POST /Auth/login away.
-        /// <br/>/Trainer/me was the wrong candidate to compare it against — it is an alias for
+        /// <br/>`204`, argued from the account having no address of its own — which is true of the
+        /// <br/>identity user and false of what the caller actually gets: registration creates a *trainer*,
+        /// <br/>and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
+        /// <br/>identifier is repeated in the body so a caller need not parse a URL to get it — the shape
+        /// <br/>`POST /Training` already publishes.
+        /// <br/>
+        /// <br/>The address requires a token the registration response does not hand out. That is not a
+        /// <br/>reason to withhold it: `Location` identifies the resource created, it does not promise
+        /// <br/>the caller is authorized to read it, and the caller is one `POST /Auth/login` away.
+        /// <br/>`/Trainer/me` was the wrong candidate to compare it against — it is an alias for
         /// <br/>whoever is calling, not the address of the thing this request created.
-        /// <br/>    A username or email already in use is a 409, not a 400: the request is
+        /// <br/>
+        /// <br/>A username or email already in use is a `409`, not a `400`: the request is
         /// <br/>well-formed and the caller can act on it — by choosing another — which is exactly the
         /// <br/>distinction this API already draws for a duplicate training title. Everything else Identity
         /// <br/>rejects (password policy, malformed email, illegal characters in a username) stays a
-        /// <br/>400.
+        /// <br/>`400`.
         /// </remarks>
         /// <param name="body">The registration request containing username, email, and password.</param>
         /// <returns>Created</returns>
@@ -1228,10 +1232,11 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-        /// <br/>    choosing a language grants nothing a suspension withholds, and a suspended trainer still
-        /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-        /// <br/>    ADR 0091).
-        /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
+        /// <br/>choosing a language grants nothing a suspension withholds, and a suspended trainer still
+        /// <br/>receives the notice telling them so — in whatever language they last asked for (ADR 0085,
+        /// <br/>ADR 0091).
+        /// <br/>
+        /// <br/>A `PUT` because it is idempotent and the account holds exactly one preference:
         /// <br/>sending the same language twice leaves the same single row, which is what the primary key
         /// <br/>already guarantees. The language selector calls it beside the culture cookie, so a visitor
         /// <br/>who is signed in changes both in one gesture and a visitor who is not changes the cookie
@@ -1248,10 +1253,11 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-        /// <br/>    choosing a language grants nothing a suspension withholds, and a suspended trainer still
-        /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-        /// <br/>    ADR 0091).
-        /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
+        /// <br/>choosing a language grants nothing a suspension withholds, and a suspended trainer still
+        /// <br/>receives the notice telling them so — in whatever language they last asked for (ADR 0085,
+        /// <br/>ADR 0091).
+        /// <br/>
+        /// <br/>A `PUT` because it is idempotent and the account holds exactly one preference:
         /// <br/>sending the same language twice leaves the same single row, which is what the primary key
         /// <br/>already guarantees. The language selector calls it beside the culture cookie, so a visitor
         /// <br/>who is signed in changes both in one gesture and a visitor who is not changes the cookie
@@ -1268,14 +1274,16 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-        /// <br/>    trainer keeps this one write, because the right to leave outlives the sanction
-        /// <br/>    (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-        /// <br/>    refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
-        /// <br/>    The password is checked before anything opens, because a session is not proof of intent:
+        /// <br/>trainer keeps this one write, because the right to leave outlives the sanction
+        /// <br/>(ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
+        /// <br/>refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+        /// <br/>
+        /// <br/>The password is checked before anything opens, because a session is not proof of intent:
         /// <br/>an access token outlives an unlocked device by up to sixty minutes, and this is the one
         /// <br/>action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
         /// <br/>already authenticated as this account's holder, so there is nothing to enumerate.
-        /// <br/>    The transaction is registration's mirror (ADR 0040): the account fact is staged first —
+        /// <br/>
+        /// <br/>The transaction is registration's mirror (ADR 0040): the account fact is staged first —
         /// <br/>carrying the address and username the farewell will need, because at delivery time this
         /// <br/>row no longer exists — then the host-supplied trainer half stages, cascades and saves,
         /// <br/>flushing the fact with it; then the account row goes, and the reset credential follows it
@@ -1293,14 +1301,16 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-        /// <br/>    trainer keeps this one write, because the right to leave outlives the sanction
-        /// <br/>    (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-        /// <br/>    refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
-        /// <br/>    The password is checked before anything opens, because a session is not proof of intent:
+        /// <br/>trainer keeps this one write, because the right to leave outlives the sanction
+        /// <br/>(ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
+        /// <br/>refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+        /// <br/>
+        /// <br/>The password is checked before anything opens, because a session is not proof of intent:
         /// <br/>an access token outlives an unlocked device by up to sixty minutes, and this is the one
         /// <br/>action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
         /// <br/>already authenticated as this account's holder, so there is nothing to enumerate.
-        /// <br/>    The transaction is registration's mirror (ADR 0040): the account fact is staged first —
+        /// <br/>
+        /// <br/>The transaction is registration's mirror (ADR 0040): the account fact is staged first —
         /// <br/>carrying the address and username the farewell will need, because at delivery time this
         /// <br/>row no longer exists — then the host-supplied trainer half stages, cascades and saves,
         /// <br/>flushing the fact with it; then the account row goes, and the reset credential follows it
@@ -1350,21 +1360,23 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// A registration creates something, so it answers `201` and says where. This used to be a
-        /// <br/>    `204`, argued from the account having no address of its own — which is true of the
-        /// <br/>    identity user and false of what the caller actually gets: registration creates a *trainer*,
-        /// <br/>    and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
-        /// <br/>    identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-        /// <br/>    `POST /Training` already publishes.
-        /// <br/>    The address requires a token the registration response does not hand out. That is not a
-        /// <br/>reason to withhold it: Location identifies the resource created, it does not promise
-        /// <br/>the caller is authorized to read it, and the caller is one POST /Auth/login away.
-        /// <br/>/Trainer/me was the wrong candidate to compare it against — it is an alias for
+        /// <br/>`204`, argued from the account having no address of its own — which is true of the
+        /// <br/>identity user and false of what the caller actually gets: registration creates a *trainer*,
+        /// <br/>and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
+        /// <br/>identifier is repeated in the body so a caller need not parse a URL to get it — the shape
+        /// <br/>`POST /Training` already publishes.
+        /// <br/>
+        /// <br/>The address requires a token the registration response does not hand out. That is not a
+        /// <br/>reason to withhold it: `Location` identifies the resource created, it does not promise
+        /// <br/>the caller is authorized to read it, and the caller is one `POST /Auth/login` away.
+        /// <br/>`/Trainer/me` was the wrong candidate to compare it against — it is an alias for
         /// <br/>whoever is calling, not the address of the thing this request created.
-        /// <br/>    A username or email already in use is a 409, not a 400: the request is
+        /// <br/>
+        /// <br/>A username or email already in use is a `409`, not a `400`: the request is
         /// <br/>well-formed and the caller can act on it — by choosing another — which is exactly the
         /// <br/>distinction this API already draws for a duplicate training title. Everything else Identity
         /// <br/>rejects (password policy, malformed email, illegal characters in a username) stays a
-        /// <br/>400.
+        /// <br/>`400`.
         /// </remarks>
         /// <param name="body">The registration request containing username, email, and password.</param>
         /// <returns>Created</returns>
@@ -1380,21 +1392,23 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// A registration creates something, so it answers `201` and says where. This used to be a
-        /// <br/>    `204`, argued from the account having no address of its own — which is true of the
-        /// <br/>    identity user and false of what the caller actually gets: registration creates a *trainer*,
-        /// <br/>    and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
-        /// <br/>    identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-        /// <br/>    `POST /Training` already publishes.
-        /// <br/>    The address requires a token the registration response does not hand out. That is not a
-        /// <br/>reason to withhold it: Location identifies the resource created, it does not promise
-        /// <br/>the caller is authorized to read it, and the caller is one POST /Auth/login away.
-        /// <br/>/Trainer/me was the wrong candidate to compare it against — it is an alias for
+        /// <br/>`204`, argued from the account having no address of its own — which is true of the
+        /// <br/>identity user and false of what the caller actually gets: registration creates a *trainer*,
+        /// <br/>and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
+        /// <br/>identifier is repeated in the body so a caller need not parse a URL to get it — the shape
+        /// <br/>`POST /Training` already publishes.
+        /// <br/>
+        /// <br/>The address requires a token the registration response does not hand out. That is not a
+        /// <br/>reason to withhold it: `Location` identifies the resource created, it does not promise
+        /// <br/>the caller is authorized to read it, and the caller is one `POST /Auth/login` away.
+        /// <br/>`/Trainer/me` was the wrong candidate to compare it against — it is an alias for
         /// <br/>whoever is calling, not the address of the thing this request created.
-        /// <br/>    A username or email already in use is a 409, not a 400: the request is
+        /// <br/>
+        /// <br/>A username or email already in use is a `409`, not a `400`: the request is
         /// <br/>well-formed and the caller can act on it — by choosing another — which is exactly the
         /// <br/>distinction this API already draws for a duplicate training title. Everything else Identity
         /// <br/>rejects (password policy, malformed email, illegal characters in a username) stays a
-        /// <br/>400.
+        /// <br/>`400`.
         /// </remarks>
         /// <param name="body">The registration request containing username, email, and password.</param>
         /// <returns>Created</returns>
@@ -2070,10 +2084,11 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-        /// <br/>    choosing a language grants nothing a suspension withholds, and a suspended trainer still
-        /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-        /// <br/>    ADR 0091).
-        /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
+        /// <br/>choosing a language grants nothing a suspension withholds, and a suspended trainer still
+        /// <br/>receives the notice telling them so — in whatever language they last asked for (ADR 0085,
+        /// <br/>ADR 0091).
+        /// <br/>
+        /// <br/>A `PUT` because it is idempotent and the account holds exactly one preference:
         /// <br/>sending the same language twice leaves the same single row, which is what the primary key
         /// <br/>already guarantees. The language selector calls it beside the culture cookie, so a visitor
         /// <br/>who is signed in changes both in one gesture and a visitor who is not changes the cookie
@@ -2093,10 +2108,11 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-        /// <br/>    choosing a language grants nothing a suspension withholds, and a suspended trainer still
-        /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
-        /// <br/>    ADR 0091).
-        /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
+        /// <br/>choosing a language grants nothing a suspension withholds, and a suspended trainer still
+        /// <br/>receives the notice telling them so — in whatever language they last asked for (ADR 0085,
+        /// <br/>ADR 0091).
+        /// <br/>
+        /// <br/>A `PUT` because it is idempotent and the account holds exactly one preference:
         /// <br/>sending the same language twice leaves the same single row, which is what the primary key
         /// <br/>already guarantees. The language selector calls it beside the culture cookie, so a visitor
         /// <br/>who is signed in changes both in one gesture and a visitor who is not changes the cookie
@@ -2200,14 +2216,16 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-        /// <br/>    trainer keeps this one write, because the right to leave outlives the sanction
-        /// <br/>    (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-        /// <br/>    refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
-        /// <br/>    The password is checked before anything opens, because a session is not proof of intent:
+        /// <br/>trainer keeps this one write, because the right to leave outlives the sanction
+        /// <br/>(ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
+        /// <br/>refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+        /// <br/>
+        /// <br/>The password is checked before anything opens, because a session is not proof of intent:
         /// <br/>an access token outlives an unlocked device by up to sixty minutes, and this is the one
         /// <br/>action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
         /// <br/>already authenticated as this account's holder, so there is nothing to enumerate.
-        /// <br/>    The transaction is registration's mirror (ADR 0040): the account fact is staged first —
+        /// <br/>
+        /// <br/>The transaction is registration's mirror (ADR 0040): the account fact is staged first —
         /// <br/>carrying the address and username the farewell will need, because at delivery time this
         /// <br/>row no longer exists — then the host-supplied trainer half stages, cascades and saves,
         /// <br/>flushing the fact with it; then the account row goes, and the reset credential follows it
@@ -2228,14 +2246,16 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         /// <remarks>
         /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-        /// <br/>    trainer keeps this one write, because the right to leave outlives the sanction
-        /// <br/>    (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-        /// <br/>    refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
-        /// <br/>    The password is checked before anything opens, because a session is not proof of intent:
+        /// <br/>trainer keeps this one write, because the right to leave outlives the sanction
+        /// <br/>(ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
+        /// <br/>refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+        /// <br/>
+        /// <br/>The password is checked before anything opens, because a session is not proof of intent:
         /// <br/>an access token outlives an unlocked device by up to sixty minutes, and this is the one
         /// <br/>action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
         /// <br/>already authenticated as this account's holder, so there is nothing to enumerate.
-        /// <br/>    The transaction is registration's mirror (ADR 0040): the account fact is staged first —
+        /// <br/>
+        /// <br/>The transaction is registration's mirror (ADR 0040): the account fact is staged first —
         /// <br/>carrying the address and username the farewell will need, because at delivery time this
         /// <br/>row no longer exists — then the host-supplied trainer half stages, cascades and saves,
         /// <br/>flushing the fact with it; then the account row goes, and the reset credential follows it

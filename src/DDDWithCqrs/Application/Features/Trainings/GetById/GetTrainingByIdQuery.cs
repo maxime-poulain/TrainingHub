@@ -1,5 +1,5 @@
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetById;
 

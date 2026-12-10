@@ -1,14 +1,14 @@
 using System.Linq.Expressions;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetById;
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Application;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.TrainingCatalog.Application.Projections;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Configurations;
 
 namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Trainings.GetById;
 

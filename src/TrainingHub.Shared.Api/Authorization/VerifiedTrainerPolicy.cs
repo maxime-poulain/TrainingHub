@@ -14,7 +14,7 @@ namespace TrainingHub.Shared.Api.Authorization;
 /// domain's own check exists and this one is the courtesy in front of it, exactly the division
 /// of labor ADR 0053 established for the suspension.
 /// <para>
-/// It combines with <see cref="TrainerPolicy"/> and <see cref="ActiveTrainerPolicy"/> rather
+/// It combines with <see cref="TrainerPolicy"/> and the catalog's <c>ActiveTrainerPolicy</c> rather
 /// than replacing either: the create door ends up behind "is somebody's trainer", "is not
 /// suspended" and "has proven their address", each refusing its own thing.
 /// </para>

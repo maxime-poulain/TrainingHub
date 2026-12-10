@@ -9,7 +9,7 @@ namespace TrainingHub.Shared.Api.Extensions;
 /// The window bounding how often one account can ask for its verification email (ADR 0090).
 /// </summary>
 /// <remarks>
-/// <see cref="ContactRateLimiting"/>'s mold with a partition the contact form could not have:
+/// The mold of the catalog's <c>ContactRateLimiting</c>, with a partition the contact form could not have:
 /// the resend route is authenticated, so the caller's account identity is real here — signed
 /// into the bearer token — where a caller address never is behind the BFF. One permit is one
 /// email <em>and one revocation of the earlier link</em> (latest-only), so the window bounds two

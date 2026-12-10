@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\TrainingCatalog\TrainingCatalog.Application\TrainingHub.TrainingCatalog.Application.csproj" />
     <ProjectReference Include="..\Domain\TrainingHub.DDDWithCqrs.Domain.csproj" />
   </ItemGroup>
 

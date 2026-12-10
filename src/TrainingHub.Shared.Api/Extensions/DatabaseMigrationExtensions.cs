@@ -1,5 +1,5 @@
+using TrainingHub.Shared.Infrastructure;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -63,40 +63,48 @@ public static class DatabaseMigrationExtensions
         var logger = app.Services.GetRequiredService<ILoggerFactory>()
             .CreateLogger(typeof(DatabaseMigrationExtensions).FullName!);
 
+        // Every context this host registered, in the order it registered them. The step names
+        // none of them: a context belongs to a module, and this code is shared (ADR 0108).
+        var contexts = app.Services.GetServices<MigratedContext>().ToArray();
+
         if (environment.IsDevelopment())
         {
-            await MigrateAsync<TrainingContext>(app, cancellationToken);
-            await MigrateAsync<TrainingIdentityDbContext>(app, cancellationToken);
+            foreach (var context in contexts)
+            {
+                await MigrateAsync(app, context, cancellationToken);
+            }
+
             return;
         }
 
-        await ReportPendingMigrationsAsync<TrainingContext>(app, logger, cancellationToken);
-        await ReportPendingMigrationsAsync<TrainingIdentityDbContext>(app, logger, cancellationToken);
+        foreach (var context in contexts)
+        {
+            await ReportPendingMigrationsAsync(app, context, logger, cancellationToken);
+        }
     }
 
-    private static async Task MigrateAsync<TContext>(IHost app, CancellationToken cancellationToken)
-        where TContext : DbContext
+    private static async Task MigrateAsync(IHost app, MigratedContext migrated, CancellationToken cancellationToken)
     {
         using var scope = app.Services.CreateScope();
 
-        var context = scope.ServiceProvider.GetRequiredService<TContext>();
+        var context = migrated.Resolve(scope.ServiceProvider);
         await context.Database.MigrateAsync(cancellationToken);
     }
 
-    private static async Task ReportPendingMigrationsAsync<TContext>(
+    private static async Task ReportPendingMigrationsAsync(
         IHost app,
+        MigratedContext migrated,
         ILogger logger,
         CancellationToken cancellationToken)
-        where TContext : DbContext
     {
         using var scope = app.Services.CreateScope();
 
-        var context = scope.ServiceProvider.GetRequiredService<TContext>();
+        var context = migrated.Resolve(scope.ServiceProvider);
         var pending = (await context.Database.GetPendingMigrationsAsync(cancellationToken)).ToArray();
 
         if (pending.Length == 0)
         {
-            logger.LogInformation("{Context}: schema is up to date.", typeof(TContext).Name);
+            logger.LogInformation("{Context}: schema is up to date.", migrated.Name);
             return;
         }
 
@@ -104,7 +112,7 @@ public static class DatabaseMigrationExtensions
             "{Context}: {Count} migration(s) have not been applied to this database, and this host "
             + "does not apply them outside Development. Requests touching the affected tables will "
             + "fail. Pending: {Migrations}.",
-            typeof(TContext).Name,
+            migrated.Name,
             pending.Length,
             string.Join(", ", pending));
     }

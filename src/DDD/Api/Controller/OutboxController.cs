@@ -6,8 +6,9 @@ using TrainingHub.Shared.Api.Contracts.Outbox;
 using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
+using TrainingHub.Shared.Application.Errors;
 using TrainingHub.Shared.Application.Outbox;
-using TrainingHub.Shared.Common.Errors;
+using TrainingHub.TrainingCatalog.Api.Contracts.Mappings;
 
 namespace TrainingHub.DDD.Api.Controller;
 

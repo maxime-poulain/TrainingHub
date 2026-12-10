@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      What the Training Catalog asks of its application layer whichever style drives it: the DTOs
+      and requests both stacks answer with, the read ports, the factories that turn a request into
+      value objects, the reactions to the catalog's domain events and the consumers of its
+      integration facts. Written once and referenced by both stacks (ADR 0108).
+
+      Two references, and they are the whole of what this layer may know: the catalog's domain
+      model, and the application contracts every module shares — the CQS contracts, the facts, the
+      ports. No package: nothing here reaches for a database, a request or a container.
+    -->
+    <ItemGroup>
+      <ProjectReference Include="..\..\..\TrainingHub.Shared.Domain.TrainingCatalog\TrainingHub.Shared.Domain.TrainingCatalog.csproj" />
+      <ProjectReference Include="..\..\..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
+    </ItemGroup>
+
+</Project>

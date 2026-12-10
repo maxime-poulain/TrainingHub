@@ -1,5 +1,5 @@
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 

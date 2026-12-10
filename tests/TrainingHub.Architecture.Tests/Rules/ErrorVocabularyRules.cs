@@ -1,7 +1,8 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Errors;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -22,7 +23,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed partial class ErrorVocabularyRules
 {
     /// <summary>
-    /// A reference to the kernel's own holder, and not to an aggregate's.
+    /// A reference to the holder of the general codes, and not to an aggregate's.
     /// </summary>
     /// <remarks>
     /// The lookbehind is the whole rule: <c>TrainerErrorCodes.InvalidEmail</c> ends in the same
@@ -64,8 +65,15 @@ public sealed partial class ErrorVocabularyRules
     /// "something went wrong", from the one layer that always knows what went wrong and whose
     /// aggregate is right there to own it. It was the only such call under <c>src/</c>.
     /// <para>
-    /// The kernel's codes are for callers with no aggregate to name: the validation pipeline
+    /// The general codes are for callers with no aggregate to name: the validation pipeline
     /// (ADR 0016), and the boundary. Inside the domain there is always an owner. See ADR 0044.
+    /// </para>
+    /// <para>
+    /// The compiler holds most of this since ADR 0108: <c>ErrorCodes</c> lives in the shared
+    /// application layer, which no domain references, so the name does not resolve from a domain
+    /// file at all. The scan stays, over the kernel and every context's domain, for what the
+    /// compiler would not refuse — a second holder of that bare name declared inside a domain,
+    /// which is how the four general codes would find their way back under the model.
     /// </para>
     /// </remarks>
     [Fact]
@@ -74,15 +82,16 @@ public sealed partial class ErrorVocabularyRules
     public void NoDomainType_RaisesAKernelCode() =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(file => file.StartsWith("src/TrainingHub.Shared.Domain/", StringComparison.Ordinal))
-            .Selected("domain source file")
+            .Where(file => Layout.IsDomainSource(file)
+                           || file.StartsWith(Layout.SourceRoot(Solution.Kernel), StringComparison.Ordinal))
+            .Selected("source file of the kernel or of a domain")
             .SelectMany(file => SourceTree
                 .ReadLines(Path.Combine(SourceTree.RepositoryRoot, file.Replace('/', Path.DirectorySeparatorChar)))
                 .Select((line, number) => (line: line.TrimStart(), number))
                 .Where(entry => !entry.line.StartsWith("//", StringComparison.Ordinal))
                 .Where(entry => KernelCodeReference.IsMatch(entry.line))
                 .Select(entry =>
-                    $"'{file}' line {entry.number + 1} raises a kernel code. ADR 0015 gives each " +
+                    $"'{file}' line {entry.number + 1} raises a general code. ADR 0015 gives each " +
                     "aggregate the codes it raises, and a domain refusal always has an owner — " +
                     "declare it on the aggregate's own holder"))
             .ShouldHold();
@@ -135,7 +144,7 @@ public sealed partial class ErrorVocabularyRules
         "a code declared by an aggregate carries that aggregate's name, so no two owners collide")]
     public void EveryDomainCode_NamesItsOwner() =>
         Declared
-            .Where(entry => entry.Holder.Assembly == Solution.Domain)
+            .Where(entry => Solution.Domains.Contains(entry.Holder.Assembly))
             .Selected("code declared by an aggregate")
             .Where(entry => !entry.Code.Value.StartsWith(
                 $"{entry.Holder.Name[..^"ErrorCodes".Length]}.", StringComparison.Ordinal))
@@ -145,19 +154,28 @@ public sealed partial class ErrorVocabularyRules
             .ShouldHold();
 
     /// <summary>
-    /// Every kernel code, belongs to nobody.
+    /// Every general code, belongs to nobody.
     /// </summary>
+    /// <remarks>
+    /// The holder is named by its type, and the type lives in the shared application layer since
+    /// ADR 0108. It used to be found as <em>whatever holder the kernel declares</em>; the day the
+    /// four codes left the kernel that selection came back empty, and only the vacuity guard said
+    /// so.
+    /// </remarks>
     [Fact]
     [ArchitectureRule("0015",
         "the kernel declares only what belongs to nobody, so its codes carry no owner at all")]
-    public void EveryKernelCode_BelongsToNobody() =>
+    [ArchitectureRule("0108",
+        "the four general codes are the application layer's, out of the domain's reach, and still " +
+        "name no owner")]
+    public void EveryGeneralCode_BelongsToNobody() =>
         Declared
-            .Where(entry => entry.Holder.Assembly == Solution.Kernel)
-            .Selected("code declared by the kernel")
+            .Where(entry => entry.Holder == typeof(ErrorCodes))
+            .Selected("general code")
             .Where(entry => entry.Code.Value.Contains('.', StringComparison.Ordinal))
             .Select(entry =>
-                $"the kernel declares '{entry.Code.Value}', which names an owner. A code the kernel " +
-                "holds is one that is true of any aggregate — if it has an owner, it belongs with them")
+                $"ErrorCodes declares '{entry.Code.Value}', which names an owner. A general code is " +
+                "one that is true of any aggregate — if it has an owner, it belongs with them")
             .ShouldHold();
 
     /// <summary>

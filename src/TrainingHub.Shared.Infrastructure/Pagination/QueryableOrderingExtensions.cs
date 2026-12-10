@@ -1,17 +1,16 @@
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Search;
+using TrainingHub.Shared.Domain.Common;
 
 namespace TrainingHub.Shared.Infrastructure.Pagination;
 
 /// <summary>
-/// The orders every paged read uses, each defined once and named for what a caller gets.
+/// The order every paged read of an aggregate uses, defined once and named for what a caller gets.
 /// </summary>
 /// <remarks>
-/// One for the aggregates and two for the search index, and no fourth without an argument: a total
-/// order is a correctness property rather than a preference, so the way to add one is to explain
-/// why the existing ones do not fit — which is what ADR 0071 does for the second of the index's
-/// pair, and why the index's orders are a closed set a caller chooses from rather than a sort
-/// expression it composes.
+/// One for the aggregates, and no second without an argument: a total order is a correctness
+/// property rather than a preference, so the way to add one is to explain why the existing one
+/// does not fit. The search index has two orders of its own, argued by ADR 0071 and defined beside
+/// the index they sort — a read model's orders belong to the module that owns the read model,
+/// while this one belongs to every aggregate of every module (ADR 0108).
 /// <para>
 /// The aggregates' is newest first, which is what a list of content is expected to show, and then
 /// by identifier.
@@ -76,64 +75,5 @@ public static class QueryableOrderingExtensions
         return source
             .OrderByDescending(aggregate => aggregate.CreatedOn)
             .ThenBy(aggregate => aggregate.Id);
-    }
-
-    /// <summary>
-    /// Orders search index entries by title, ties broken by identifier.
-    /// </summary>
-    /// <remarks>
-    /// The second order in this repository, and the exception is argued rather than assumed. The
-    /// index is not made of aggregates, and the day a document was written into a read model is a
-    /// fact about the read model rather than about the training — a catalog sorted by when the
-    /// indexer happened to reach a row would reshuffle itself after every replay. A title is what
-    /// a visitor scans, so a title is the default it sorts on; the age its sibling below sorts on
-    /// is the <em>training's</em> own, read back from the write model, which no replay moves
-    /// (ADR 0071).
-    /// <para>
-    /// The tie-break is the same decision <see cref="NewestFirst{TAggregate,TEntityId}"/> makes and
-    /// matters more here: two trainers may legitimately offer the same title — the uniqueness index
-    /// is per trainer — so ties are ordinary rather than a clock accident.
-    /// </para>
-    /// <para>
-    /// One definition, for the same reason as the other: both stacks page this index, and two
-    /// endpoints ordering differently would page the same data inconsistently (ADR 0001, ADR 0029).
-    /// </para>
-    /// </remarks>
-    /// <param name="source">The query to order, already filtered.</param>
-    public static IOrderedQueryable<TrainingSearchEntry> AlphabeticallyByTitle(
-        this IQueryable<TrainingSearchEntry> source)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-
-        return source
-            .OrderBy(entry => entry.Title)
-            .ThenBy(entry => entry.TrainingId);
-    }
-
-    /// <summary>
-    /// Orders search index entries newest training first, ties broken by identifier.
-    /// </summary>
-    /// <remarks>
-    /// The third order, and the argument the class doc demands is ADR 0071's: what a visitor asking
-    /// for "newest" is owed is the training's age, not the row's — the entry carries the training's
-    /// own <c>CreatedOn</c>, read back from the write model beside the title, so a re-index rewrites
-    /// the same instant rather than a new one. A training that was withdrawn and republished keeps
-    /// its age for the same reason: it is back, not new.
-    /// <para>
-    /// The tie-break is the identifier, as everywhere: creation instants collide at the platform's
-    /// timer interval, and a tied pair left to the server's whim is a row on two pages or on none
-    /// (ADR 0001). Descending on age, ascending on the tie — the pair the
-    /// <c>IX_TrainingSearchEntry_OfferedNewest</c> index stores.
-    /// </para>
-    /// </remarks>
-    /// <param name="source">The query to order, already filtered.</param>
-    public static IOrderedQueryable<TrainingSearchEntry> NewestOnOffer(
-        this IQueryable<TrainingSearchEntry> source)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-
-        return source
-            .OrderByDescending(entry => entry.CreatedOnUtc)
-            .ThenBy(entry => entry.TrainingId);
     }
 }

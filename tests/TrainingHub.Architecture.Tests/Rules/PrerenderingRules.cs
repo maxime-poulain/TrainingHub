@@ -1,4 +1,5 @@
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.TrainingCatalog.Api.Contracts.Mappings;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -129,8 +130,7 @@ public sealed class PrerenderingRules
     public void TheFrontDoor_IsTheCatalog()
     {
         const string TheCatalogPage = "Pages/Catalog/Catalog.razor";
-        const string TheSharedMapping =
-            "src/TrainingHub.Shared.Api/Contracts/Mappings/CatalogSearchMappings.cs";
+        var theSharedMapping = Layout.FileOf(typeof(CatalogSearchMappings));
 
         static string Text(string relative) => SourceTree.ReadText(Path.Combine(
             SourceTree.RepositoryRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
@@ -143,7 +143,7 @@ public sealed class PrerenderingRules
                 Shape: "@page \"/catalog\""),
             (File: TheDecidingFile, Text: Text(TheDecidingFile),
                 Shape: "string.Equals(path, \"/\", StringComparison.Ordinal)"),
-            (File: TheSharedMapping, Text: Text(TheSharedMapping),
+            (File: theSharedMapping, Text: Text(theSharedMapping),
                 Shape: ": CatalogOrder.Newest")
         }
             .Selected("shape the front door must keep")

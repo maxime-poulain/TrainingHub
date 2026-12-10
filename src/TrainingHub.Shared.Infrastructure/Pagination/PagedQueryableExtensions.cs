@@ -1,5 +1,5 @@
 using System.Linq.Expressions;
-using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Domain.Pagination;
 using Microsoft.EntityFrameworkCore;
 
 namespace TrainingHub.Shared.Infrastructure.Pagination;

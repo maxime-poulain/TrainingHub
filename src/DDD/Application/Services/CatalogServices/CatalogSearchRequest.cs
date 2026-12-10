@@ -1,5 +1,5 @@
-using TrainingHub.Shared.Application.Search;
-using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Domain.Pagination;
+using TrainingHub.TrainingCatalog.Application.Search;
 
 namespace TrainingHub.DDD.Application.Services.CatalogServices;
 

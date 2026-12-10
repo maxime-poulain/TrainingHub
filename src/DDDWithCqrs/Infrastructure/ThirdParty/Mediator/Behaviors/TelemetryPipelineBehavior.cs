@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Mediator;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Application.CQS;
 
 namespace TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
 

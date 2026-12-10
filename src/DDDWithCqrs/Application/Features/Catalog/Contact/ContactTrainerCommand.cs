@@ -1,9 +1,9 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Catalog;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.TrainingCatalog.Application.Catalog;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Application.CQS;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Catalog.Contact;
 

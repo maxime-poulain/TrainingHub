@@ -1,21 +1,23 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-    <PropertyGroup>
-        <TargetFramework>net11.0</TargetFramework>
-    </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
 
-    <!--
-      The domain references the shared kernel and one format-checking library, used inside the
-      Email value object. Nothing about persistence, HTTP or messaging: it used to reference
-      Microsoft.EntityFrameworkCore.Abstractions, for a single [Owned] attribute that the EF
-      configuration already declared.
-    -->
-    <ItemGroup>
-      <ProjectReference Include="..\TrainingHub.Shared\TrainingHub.Shared.csproj" />
-    </ItemGroup>
+  <!--
+    The base classes a domain model is built on, and no business: Entity, AggregateRoot,
+    ValueObject, Result, Error, Specification. Every bounded context's domain references this
+    project and nothing else, and this project references none (ADR 0108).
 
-    <ItemGroup>
-      <PackageReference Include="EmailValidation" />
-    </ItemGroup>
+    One third-party package, and it is the one ADR 0012 argues about: Mediator.Abstractions backs
+    IDomainEvent, the last of the eight types that record covered still living here — the handler
+    contract and the CQS contracts are the shared application layer's now. Nothing else:
+    EmailValidation sits in the catalog's domain, next to the Email value object that calls it,
+    and Ardalis.SmartEnum went with the error codes, which live with the aggregates that raise
+    them. See ADR 0015.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Mediator.Abstractions" />
+  </ItemGroup>
 
 </Project>

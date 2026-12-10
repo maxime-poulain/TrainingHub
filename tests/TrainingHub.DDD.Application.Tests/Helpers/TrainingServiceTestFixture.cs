@@ -1,8 +1,9 @@
 using TrainingHub.DDD.Application.Services.TrainingServices;
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Application;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
+using TrainingHub.TrainingCatalog.Application.Queries;
 using Moq;
 
 namespace TrainingHub.DDD.Application.Tests.Helpers;

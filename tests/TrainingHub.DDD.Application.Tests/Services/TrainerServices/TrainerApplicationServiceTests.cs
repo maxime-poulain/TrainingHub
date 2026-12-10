@@ -1,11 +1,12 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Application.Persistence;
 using TrainingHub.DDD.Application.Tests.Helpers;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers.DomainEvents;
 using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Tests.Helpers;
 using Moq;
 using Xunit;
 

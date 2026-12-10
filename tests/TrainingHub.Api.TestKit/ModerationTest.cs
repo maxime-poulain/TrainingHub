@@ -1,11 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.Errors;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainers;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainings;
 using Xunit;
 
 namespace TrainingHub.Api.TestKit;

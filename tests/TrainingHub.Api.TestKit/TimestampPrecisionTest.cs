@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

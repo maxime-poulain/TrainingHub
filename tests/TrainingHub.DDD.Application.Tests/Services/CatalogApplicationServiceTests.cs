@@ -1,15 +1,15 @@
 using AwesomeAssertions;
 using Moq;
 using TrainingHub.DDD.Application.Services.CatalogServices;
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
+using TrainingHub.Shared.Application.Errors;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Search;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.Shared.Domain.Pagination;
 using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.TrainingCatalog.Application.Catalog;
+using TrainingHub.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.TrainingCatalog.Application.Search;
 using Xunit;
 
 namespace TrainingHub.DDD.Application.Tests.Services;

@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Blazor.Bff;
-using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.TrainingCatalog.Api.Controllers;
+using TrainingHub.TrainingCatalog.Infrastructure.Search;
 using Xunit;
 using Yarp.ReverseProxy.Configuration;
 
@@ -130,8 +131,7 @@ public sealed class AnonymousAccessRules
     ];
 
     /// <summary>The adapter that answers the catalog's read by identifier.</summary>
-    private const string TheDetailAdapter =
-        "src/TrainingHub.Shared.Infrastructure/Search/CatalogDetailQuery.cs";
+    private static readonly string TheDetailAdapter = Layout.FileOf(typeof(CatalogDetailQuery));
 
     /// <summary>The index entry, which is where "on offer" is composed.</summary>
     private const string TheIndexEntry = "TrainingSearchEntry";
@@ -228,7 +228,7 @@ public sealed class AnonymousAccessRules
     [
         "src/DDD/",
         "src/DDDWithCqrs/",
-        "src/TrainingHub.Shared.Api/",
+        .. Layout.ApiLibrarySources,
         "src/Web/"
     ];
 

@@ -1,3 +1,4 @@
+
 namespace TrainingHub.Shared.Api.Contracts.Auth;
 
 /// <summary>

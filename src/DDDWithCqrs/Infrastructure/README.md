@@ -2,10 +2,13 @@
 
 The read side of the CQRS stack, plus the Mediator plumbing it runs on.
 
-Shared persistence — the `DbContext`, the entity configurations, the migrations, the repositories,
-the unit of work and the save-time interceptors — lives in
-[`src/TrainingHub.Shared.Infrastructure`](../../TrainingHub.Shared.Infrastructure) and is used
-by both stacks. What is here is what only the CQRS stack has.
+Persistence is written once and used by both stacks. What the catalog owns — its `DbContext`, the
+entity configurations, the migrations, the repositories and the unit of work — lives in the
+catalog's module,
+[`src/Modules/TrainingCatalog/TrainingCatalog.Infrastructure`](../../Modules/TrainingCatalog/TrainingCatalog.Infrastructure);
+the outbox and the save-time interceptors, which no bounded context owns, live in
+[`src/TrainingHub.Shared.Infrastructure`](../../TrainingHub.Shared.Infrastructure). What is here
+is what only the CQRS stack has.
 
 ## What it holds
 

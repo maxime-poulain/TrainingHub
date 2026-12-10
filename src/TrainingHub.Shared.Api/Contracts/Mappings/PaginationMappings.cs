@@ -1,5 +1,5 @@
 using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Domain.Pagination;
 
 namespace TrainingHub.Shared.Api.Contracts.Mappings;
 

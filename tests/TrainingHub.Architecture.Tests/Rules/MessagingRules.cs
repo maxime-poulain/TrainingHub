@@ -2,11 +2,11 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentValidation;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Application;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Application.DomainEvents;
+using TrainingHub.Shared.Domain.Pagination;
+using TrainingHub.Shared.Domain.Results;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -128,7 +128,7 @@ public sealed partial class MessagingRules
             .Selected("query handler")
             .SelectMany(pair => Unwrap(pair.contract!.GetGenericArguments()[1])
                 .Select(answered => (pair.type, answered)))
-            .Where(pair => pair.answered.Assembly == Solution.Domain || pair.answered.Assembly == Solution.Kernel)
+            .Where(pair => Solution.Domains.Contains(pair.answered.Assembly) || pair.answered.Assembly == Solution.Kernel)
             .Select(pair =>
                 $"{pair.type.FullName} answers with {pair.answered.Name}, which belongs to the domain. " +
                 "A read model that is an aggregate hands callers the write side's vocabulary")

@@ -55,11 +55,14 @@
       trades a compiler for a regular expression.
     -->
     <ItemGroup>
-        <ProjectReference Include="..\..\src\TrainingHub.Shared\TrainingHub.Shared.csproj" />
         <ProjectReference Include="..\..\src\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
+        <ProjectReference Include="..\..\src\TrainingHub.Shared.Domain.TrainingCatalog\TrainingHub.Shared.Domain.TrainingCatalog.csproj" />
         <ProjectReference Include="..\..\src\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
         <ProjectReference Include="..\..\src\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
         <ProjectReference Include="..\..\src\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
+        <ProjectReference Include="..\..\src\Modules\TrainingCatalog\TrainingCatalog.Application\TrainingHub.TrainingCatalog.Application.csproj" />
+        <ProjectReference Include="..\..\src\Modules\TrainingCatalog\TrainingCatalog.Infrastructure\TrainingHub.TrainingCatalog.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\src\Modules\TrainingCatalog\TrainingCatalog.Api\TrainingHub.TrainingCatalog.Api.csproj" />
         <ProjectReference Include="..\..\src\DDD\Application\TrainingHub.DDD.Application.csproj" />
         <ProjectReference Include="..\..\src\DDD\Api\TrainingHub.DDD.Api.csproj" />
         <ProjectReference Include="..\..\src\DDDWithCqrs\Application\TrainingHub.DDDWithCqrs.Application.csproj" />
@@ -71,7 +74,7 @@
     </ItemGroup>
 
     <!--
-      The remaining seven test projects, for one rule and one rule only: "no type inherits this
+      The remaining ten test projects, for one rule and one rule only: "no type inherits this
       class". That statement cannot be made from a partial view of the solution. A production class
       whose only subclass is a test double is inherited, and demanding a `sealed` it cannot carry
       would be a rule that is confidently wrong. So the project that says it has to see everything —
@@ -82,8 +85,11 @@
     -->
     <ItemGroup>
         <ProjectReference Include="..\TrainingHub.Shared.Domain.Tests\TrainingHub.Shared.Domain.Tests.csproj" />
+        <ProjectReference Include="..\TrainingHub.Shared.Domain.TrainingCatalog.Tests\TrainingHub.Shared.Domain.TrainingCatalog.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Shared.Api.Tests\TrainingHub.Shared.Api.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Shared.Infrastructure.Tests\TrainingHub.Shared.Infrastructure.Tests.csproj" />
+        <ProjectReference Include="..\TrainingHub.TrainingCatalog.Api.Tests\TrainingHub.TrainingCatalog.Api.Tests.csproj" />
+        <ProjectReference Include="..\TrainingHub.TrainingCatalog.Infrastructure.Tests\TrainingHub.TrainingCatalog.Infrastructure.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.DDD.Application.Tests\TrainingHub.DDD.Application.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Tests\TrainingHub.DDDWithCqrs.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Blazor.Bff.Tests\TrainingHub.Blazor.Bff.Tests.csproj" />

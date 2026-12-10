@@ -1,7 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
-using TrainingHub.Shared.Api.Contracts.Trainings;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainings;
 using Xunit;
 
 namespace TrainingHub.Api.TestKit;

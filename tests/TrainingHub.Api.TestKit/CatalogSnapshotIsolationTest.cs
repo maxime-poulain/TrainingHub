@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Api.TestKit;

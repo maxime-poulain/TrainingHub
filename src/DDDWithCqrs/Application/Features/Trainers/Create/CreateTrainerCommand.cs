@@ -1,9 +1,9 @@
-using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Persistence;
 using TrainingHub.Shared.Domain;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Application.Factories;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.TrainingCatalog.Application.Factories;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
 

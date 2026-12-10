@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Domain.Results;
 
 namespace TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 

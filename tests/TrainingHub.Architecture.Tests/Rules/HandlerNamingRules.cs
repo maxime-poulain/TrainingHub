@@ -1,6 +1,6 @@
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Application.DomainEvents;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;

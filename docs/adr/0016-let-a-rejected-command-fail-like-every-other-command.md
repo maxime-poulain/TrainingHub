@@ -1,6 +1,6 @@
 # 0016 — Let a rejected command fail like every other command
 
-- **Status:** Accepted — the validation cost it recorded and deferred is paid off by [0043](0043-validate-once-where-the-rule-lives.md)
+- **Status:** Accepted — the validation cost it recorded and deferred is paid off by [0043](0043-validate-once-where-the-rule-lives.md); amended by [0108](0108-share-one-domain-model-between-the-two-styles-one-project-per-bounded-context.md): `ErrorCodes.Validation` is the shared application layer's code, the kernel's no longer
 - **Date:** 2026-08-02
 - **Amends:** [0012](0012-finish-the-one-error-shape-and-name-its-members-apart.md)
 

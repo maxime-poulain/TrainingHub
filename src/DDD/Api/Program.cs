@@ -3,9 +3,11 @@ using TrainingHub.DDD.Application.Services.OutboxServices;
 using TrainingHub.DDD.Application.Services.TrainerServices;
 using TrainingHub.DDD.Application.Services.TrainingServices;
 using TrainingHub.Shared.Api.Extensions;
-using TrainingHub.Shared.Application.EventHandlers;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers.DomainEvents;
 using TrainingHub.Shared.Infrastructure.Extensions;
+using TrainingHub.TrainingCatalog.Api.Extensions;
+using TrainingHub.TrainingCatalog.Application.EventHandlers;
+using TrainingHub.TrainingCatalog.Infrastructure.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,6 +48,12 @@ builder.Services.AddApiLocalization();
 // a different library, and without a security scheme at all. See ADR 0006.
 builder.Services.AddApiOpenApi();
 
+// The same document, registered a second time from the catalog's own API library. The generator
+// describes a contract from the XML documentation visible from where it is called, and the
+// catalog's contracts are declared above the shared layer: without this call they would be
+// published from their types alone, without a word (ADR 0108).
+builder.Services.AddTrainingCatalogOpenApi();
+
 // The five readiness probes — database, object store, mail relay, outbox poison, pending
 // migrations — shared with the CQRS host so neither can answer less than the other. See ADR 0037
 // for the pair of endpoints, ADR 0045 for the schema.
@@ -64,7 +72,11 @@ builder.Services.AddTransient<ITrainerApplicationService, TrainerApplicationServ
 builder.Services.AddTransient<ICatalogApplicationService, CatalogApplicationService>();
 builder.Services.AddTransient<IOutboxApplicationService, OutboxApplicationService>();
 
-builder.Services.AddInfrastructure(builder.Configuration);
+// The catalog module first, then what every module shares. The order is not cosmetic: the
+// catalog hosts the outbox, and registering it first keeps the delivery worker ahead of the
+// object storage bootstrapper among the hosted services, as it has always been (ADR 0108).
+builder.Services.AddTrainingCatalogInfrastructure(builder.Configuration);
+builder.Services.AddSharedInfrastructure(builder.Configuration);
 
 builder.Services.AddMediator(options =>
 {
@@ -72,11 +84,13 @@ builder.Services.AddMediator(options =>
     options.Assemblies = [typeof(TrainerDeletedDomainEvent).Assembly, typeof(DeleteTrainingWhenTrainerDeletedDomainEventHandler).Assembly];
 });
 
-// Identity, JWT validation and the three authorization policies are the same on both hosts, and
-// are declared once in TrainingHub.Shared.Api so neither can quietly lose a rule the other keeps.
+// Identity, JWT validation and the authorization policies are the same on both hosts, and are
+// declared once rather than per host so neither can quietly lose a rule the other keeps: the
+// policies about the account in the shared layer, the two only the catalog can decide beside it.
 builder.Services.AddApiIdentity(builder.Configuration);
 builder.Services.AddJwtBearerAuthentication(builder.Configuration);
 builder.Services.AddApiAuthorization();
+builder.Services.AddTrainingCatalogAuthorization();
 
 // The two windows this host enforces: how much mail one trainer can be made to receive,
 // partitioned by the recipient because behind the proxy every caller wears the same address

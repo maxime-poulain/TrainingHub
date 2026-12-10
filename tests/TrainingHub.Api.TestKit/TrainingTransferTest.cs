@@ -1,11 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainers;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainings;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

@@ -1,11 +1,13 @@
 using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
-using TrainingHub.Shared.Application.EventHandlers;
+using TrainingHub.TrainingCatalog.Application.EventHandlers;
 using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator;
 using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
 using TrainingHub.Shared.Api.Extensions;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
+using TrainingHub.TrainingCatalog.Api.Extensions;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers.DomainEvents;
 using TrainingHub.Shared.Infrastructure.Extensions;
+using TrainingHub.TrainingCatalog.Infrastructure.Extensions;
 using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -48,6 +50,12 @@ builder.Services.AddApiLocalization();
 // be tried from its UI. See ADR 0006.
 builder.Services.AddApiOpenApi();
 
+// The same document, registered a second time from the catalog's own API library. The generator
+// describes a contract from the XML documentation visible from where it is called, and the
+// catalog's contracts are declared above the shared layer: without this call they would be
+// published from their types alone, without a word (ADR 0108).
+builder.Services.AddTrainingCatalogOpenApi();
+
 // The five readiness probes — database, object store, mail relay, outbox poison, pending
 // migrations — shared with the layered host so neither can answer less than the other. See ADR 0037
 // for the pair of endpoints, ADR 0045 for the schema.
@@ -62,9 +70,9 @@ builder.Services.AddMediator(configuration =>
     configuration.Assemblies =
     [
         typeof(CreateTrainerCommand).Assembly,      // DDDWithCqrs.Application: commands + command handlers
-        typeof(TrainerCreatedDomainEvent).Assembly, // Shared.Domain: domain events
+        typeof(TrainerCreatedDomainEvent).Assembly, // Shared.Domain.TrainingCatalog: domain events
         typeof(MediatorCommandDispatcher).Assembly, // DDDWithCqrs.Infrastructure: query handlers
-        typeof(PublishIntegrationEventWhenTrainerCreatedDomainEventHandler).Assembly // Shared.Application: domain event handlers
+        typeof(PublishIntegrationEventWhenTrainerCreatedDomainEventHandler).Assembly // TrainingCatalog.Application: domain event handlers
     ];
     // Telemetry first, so its span wraps validation and a rejected command counts as a failed
     // command — the same statement ADR 0016 makes about the HTTP answer (ADR 0096).
@@ -75,15 +83,21 @@ builder.Services.AddMediator(configuration =>
 builder.Services.AddTransient<ICommandDispatcher, MediatorCommandDispatcher>();
 builder.Services.AddTransient<IQueryDispatcher, MediatorQueryDispatcher>();
 
-builder.Services.AddInfrastructure(builder.Configuration);
+// The catalog module first, then what every module shares. The order is not cosmetic: the
+// catalog hosts the outbox, and registering it first keeps the delivery worker ahead of the
+// object storage bootstrapper among the hosted services, as it has always been (ADR 0108).
+builder.Services.AddTrainingCatalogInfrastructure(builder.Configuration);
+builder.Services.AddSharedInfrastructure(builder.Configuration);
 
 builder.Services.AddValidatorsFromAssembly(typeof(CreateTrainerCommandValidator).Assembly);
 
-// Identity, JWT validation and the three authorization policies are the same on both hosts, and
-// are declared once in TrainingHub.Shared.Api so neither can quietly lose a rule the other keeps.
+// Identity, JWT validation and the authorization policies are the same on both hosts, and are
+// declared once rather than per host so neither can quietly lose a rule the other keeps: the
+// policies about the account in the shared layer, the two only the catalog can decide beside it.
 builder.Services.AddApiIdentity(builder.Configuration);
 builder.Services.AddJwtBearerAuthentication(builder.Configuration);
 builder.Services.AddApiAuthorization();
+builder.Services.AddTrainingCatalogAuthorization();
 
 // The two windows this host enforces: how much mail one trainer can be made to receive,
 // partitioned by the recipient because behind the proxy every caller wears the same address

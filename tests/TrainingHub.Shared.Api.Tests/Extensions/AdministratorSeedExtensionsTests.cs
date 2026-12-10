@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Extensions;
+using TrainingHub.Shared.Infrastructure;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Xunit;
 

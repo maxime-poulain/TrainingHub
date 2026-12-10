@@ -51,16 +51,31 @@ public sealed partial class ProjectGraphRules
     }
 
     /// <summary>
-    /// The domain, references the kernel and nothing else.
+    /// Every context's domain, references the kernel and nothing else.
     /// </summary>
+    /// <remarks>
+    /// One edge, and it is the boundary of a bounded context. A domain that references the kernel
+    /// alone cannot see an application contract, a persistence type or a request — and it cannot
+    /// see another context's model either, which is what a second context arriving beside the
+    /// first makes worth saying: two contexts that must not share an <c>internal</c> are kept
+    /// apart by the reference neither of them has, not by a folder (ADR 0108).
+    /// </remarks>
     [Fact]
     [ArchitectureRule("README#the-dependency-rule",
-        "the domain references exactly one project — the shared kernel — and nothing else")]
-    public void TheDomain_ReferencesTheKernelAndNothingElse() =>
-        ProjectGraph.Project("TrainingHub.Shared.Domain").ProjectReferences
-            .Selected("reference on the domain project")
-            .Where(reference => reference != "TrainingHub.Shared")
-            .Select(reference => $"TrainingHub.Shared.Domain references '{reference}'")
+        "a bounded context's domain references exactly one project — the kernel — and nothing else")]
+    [ArchitectureRule("0108",
+        "a context's domain references the base classes and nothing else: that one edge is the " +
+        "boundary, so a context cannot reference another")]
+    public void EveryContextsDomain_ReferencesTheKernelAndNothingElse() =>
+        Solution.Domains
+            .Select(assembly => ProjectGraph.Project(assembly.GetName().Name!))
+            .Selected("bounded context's domain project")
+            .SelectMany(domain => domain.ProjectReferences
+                .Selected($"reference on {domain.Name}")
+                .Where(reference => reference != Solution.Kernel.GetName().Name)
+                .Select(reference =>
+                    $"{domain.Name} references '{reference}'. A bounded context's domain references " +
+                    "the kernel and nothing else: not a layer above it, and not another context's model"))
             .ShouldHold();
 
     /// <summary>
@@ -70,7 +85,7 @@ public sealed partial class ProjectGraphRules
     [ArchitectureRule("README#the-dependency-rule",
         "the kernel is the root of the graph: it references no project of this solution")]
     public void TheKernel_ReferencesNoProject() =>
-        ProjectGraph.Project("TrainingHub.Shared").ProjectReferences
+        ProjectGraph.Project(Solution.Kernel.GetName().Name!).ProjectReferences
             .Select(reference => $"the kernel references '{reference}', so it is no longer the root of anything")
             .ShouldHold();
 
@@ -120,23 +135,35 @@ public sealed partial class ProjectGraphRules
             .ShouldHold();
 
     /// <summary>
-    /// Only the shared api layer, carries the web framework reference.
+    /// Only the api libraries, carry the web framework reference.
     /// </summary>
+    /// <remarks>
+    /// The libraries are read from <see cref="Solution.ApiLibraries"/> rather than recognized by a
+    /// name ending in <c>.Api</c>: a suffix would excuse whatever happened to be called that, and
+    /// the two hosts — which are called that — get the framework from their SDK and declare no
+    /// reference to excuse.
+    /// </remarks>
     [Fact]
     [ArchitectureRule("README#the-dependency-rule",
-        "persistence carries no ASP.NET Core framework reference; only the shared API layer does")]
-    public void OnlyTheSharedApiLayer_CarriesTheWebFrameworkReference() =>
+        "persistence carries no ASP.NET Core framework reference; only the API libraries do")]
+    public void OnlyTheApiLibraries_CarryTheWebFrameworkReference()
+    {
+        var apiLibraries = Solution.ApiLibraries
+            .Select(assembly => assembly.GetName().Name)
+            .ToHashSet(StringComparer.Ordinal);
+
         ProjectGraph.Projects
-            .Where(project => project.Name != "TrainingHub.Shared.Api")
-            .Selected("project outside the shared API layer")
+            .Where(project => !apiLibraries.Contains(project.Name))
+            .Selected("project outside the API libraries")
             .Where(project => project.FrameworkReferences.Contains("Microsoft.AspNetCore.App"))
-            // The two hosts and the Blazor pair get it from their SDK, which is a different thing:
-            // this rule is about a class library asking for the whole web framework by name.
-            .Where(project => !project.Name.EndsWith(".Api", StringComparison.Ordinal)
-                              && !project.Name.StartsWith("TrainingHub.Blazor", StringComparison.Ordinal)
+            // The Blazor pair gets it from its SDK, which is a different thing, and this suite
+            // names MVC types on purpose: the rule is about a class library of the product asking
+            // for the whole web framework by name.
+            .Where(project => !project.Name.StartsWith("TrainingHub.Blazor", StringComparison.Ordinal)
                               && !project.Name.StartsWith("TrainingHub.Architecture", StringComparison.Ordinal))
             .Select(project => $"{project.RelativePath} asks for Microsoft.AspNetCore.App by name")
             .ShouldHold();
+    }
 
     /// <summary>
     /// No project, pins its own package version.

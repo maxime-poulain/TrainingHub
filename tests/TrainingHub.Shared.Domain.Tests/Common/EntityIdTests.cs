@@ -1,6 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using AwesomeAssertions;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Domain.Common;
 using Xunit;
 
 namespace TrainingHub.Shared.Domain.Tests.Common;
@@ -11,12 +11,22 @@ namespace TrainingHub.Shared.Domain.Tests.Common;
 public sealed class EntityIdTests
 {
     /// <summary>
+    /// Test id.
+    /// </summary>
+    public sealed class TestId : EntityId<TestId>
+    {
+        [SuppressMessage("Style", "IDE0051:Remove unused private members",
+            Justification = "EntityId<T>.BuildFactory resolves this constructor with GetConstructor(..., NonPublic) and compiles it into the factory every Create and Generate call goes through. It is the only way an identifier is ever built; the analyzer cannot see a call that a compiled expression tree makes.")]
+        private TestId(Guid value) : base(value) { }
+    }
+
+    /// <summary>
     /// Generate, returns non empty guid.
     /// </summary>
     [Fact]
     public void Generate_ReturnsNonEmptyGuid()
     {
-        var id = TrainerId.Generate();
+        var id = TestId.Generate();
 
         id.Value.Should().NotBeEmpty();
     }
@@ -27,8 +37,8 @@ public sealed class EntityIdTests
     [Fact]
     public void Generate_ReturnsDifferentIdsEachTime()
     {
-        var id1 = TrainerId.Generate();
-        var id2 = TrainerId.Generate();
+        var id1 = TestId.Generate();
+        var id2 = TestId.Generate();
 
         id1.Value.Should().NotBe(id2.Value);
     }
@@ -41,7 +51,7 @@ public sealed class EntityIdTests
     {
         var guid = Guid.NewGuid();
 
-        var id = TrainerId.Create(guid);
+        var id = TestId.Create(guid);
 
         id.Value.Should().Be(guid);
     }
@@ -53,8 +63,8 @@ public sealed class EntityIdTests
     public void Equals_SameValue_ReturnsTrue()
     {
         var guid = Guid.NewGuid();
-        var id1 = TrainerId.Create(guid);
-        var id2 = TrainerId.Create(guid);
+        var id1 = TestId.Create(guid);
+        var id2 = TestId.Create(guid);
 
         id1.Equals(id2).Should().BeTrue();
     }
@@ -65,8 +75,8 @@ public sealed class EntityIdTests
     [Fact]
     public void Equals_DifferentValue_ReturnsFalse()
     {
-        var id1 = TrainerId.Create(Guid.NewGuid());
-        var id2 = TrainerId.Create(Guid.NewGuid());
+        var id1 = TestId.Create(Guid.NewGuid());
+        var id2 = TestId.Create(Guid.NewGuid());
 
         id1.Equals(id2).Should().BeFalse();
     }
@@ -77,7 +87,7 @@ public sealed class EntityIdTests
     [Fact]
     public void Equals_Null_ReturnsFalse()
     {
-        var id = TrainerId.Create(Guid.NewGuid());
+        var id = TestId.Create(Guid.NewGuid());
 
         id.Equals(null).Should().BeFalse();
     }
@@ -89,8 +99,8 @@ public sealed class EntityIdTests
     public void GetHashCode_SameValue_ReturnsSameHash()
     {
         var guid = Guid.NewGuid();
-        var id1 = TrainerId.Create(guid);
-        var id2 = TrainerId.Create(guid);
+        var id1 = TestId.Create(guid);
+        var id2 = TestId.Create(guid);
 
         id1.GetHashCode().Should().Be(id2.GetHashCode());
     }
@@ -101,7 +111,7 @@ public sealed class EntityIdTests
     [Fact]
     public void CompareTo_Null_ReturnsPositive()
     {
-        var id = TrainerId.Create(Guid.NewGuid());
+        var id = TestId.Create(Guid.NewGuid());
 
         id.CompareTo(null).Should().Be(1);
     }
@@ -113,8 +123,8 @@ public sealed class EntityIdTests
     public void CompareTo_SameValue_ReturnsZero()
     {
         var guid = Guid.NewGuid();
-        var id1 = TrainerId.Create(guid);
-        var id2 = TrainerId.Create(guid);
+        var id1 = TestId.Create(guid);
+        var id2 = TestId.Create(guid);
 
         id1.CompareTo(id2).Should().Be(0);
     }
@@ -126,7 +136,7 @@ public sealed class EntityIdTests
     public void Value_ExposesTheUnderlyingGuid()
     {
         var guid = Guid.NewGuid();
-        var id = TrainerId.Create(guid);
+        var id = TestId.Create(guid);
 
         id.Value.Should().Be(guid);
     }
@@ -137,12 +147,12 @@ public sealed class EntityIdTests
     [Fact]
     public void Create_DefaultValue_Throws()
     {
-        var act = () => TrainerId.Create(Guid.Empty);
+        var act = () => TestId.Create(Guid.Empty);
 
         // The named type rather than ArgumentException: the base type would also be satisfied by a
         // throw from somewhere else entirely, which is the assertion this one replaces.
         act.Should().Throw<EmptyIdentifierException>()
-            .Which.IdentifierType.Should().Be(nameof(TrainerId));
+            .Which.IdentifierType.Should().Be(nameof(TestId));
     }
 
     /// <summary>
@@ -151,7 +161,7 @@ public sealed class EntityIdTests
     [Fact]
     public void Generate_ProducesNonEmptyValue()
     {
-        var id = TrainerId.Generate();
+        var id = TestId.Generate();
 
         id.Value.Should().NotBe(Guid.Empty);
     }
@@ -163,8 +173,8 @@ public sealed class EntityIdTests
     public void OperatorEquals_SameValue_ReturnsTrue()
     {
         var guid = Guid.NewGuid();
-        var id1 = TrainerId.Create(guid);
-        var id2 = TrainerId.Create(guid);
+        var id1 = TestId.Create(guid);
+        var id2 = TestId.Create(guid);
 
         (id1 == id2).Should().BeTrue();
     }
@@ -175,8 +185,8 @@ public sealed class EntityIdTests
     [Fact]
     public void OperatorNotEquals_DifferentValue_ReturnsTrue()
     {
-        var id1 = TrainerId.Create(Guid.NewGuid());
-        var id2 = TrainerId.Create(Guid.NewGuid());
+        var id1 = TestId.Create(Guid.NewGuid());
+        var id2 = TestId.Create(Guid.NewGuid());
 
         (id1 != id2).Should().BeTrue();
     }

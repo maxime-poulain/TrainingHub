@@ -1,4 +1,5 @@
-using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Errors;
 
 namespace TrainingHub.Shared.Application.Outbox;
 
@@ -11,7 +12,7 @@ namespace TrainingHub.Shared.Application.Outbox;
 /// follows ADR 0015's shape — declared on a holder, prefixed with what owns it, never built at a
 /// call site — so the vocabulary stays greppable whoever raises it (ADR 0061).
 /// <para>
-/// A message the caller named but that does not exist answers the kernel's
+/// A message the caller named but that does not exist answers the general
 /// <see cref="ErrorCodes.NotFound"/> instead: "there is no such row" is true of anything with an
 /// identifier, and naming an owner for it would be inventing one.
 /// </para>

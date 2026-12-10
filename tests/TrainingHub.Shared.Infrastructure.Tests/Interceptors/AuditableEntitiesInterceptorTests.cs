@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Domain.Common;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

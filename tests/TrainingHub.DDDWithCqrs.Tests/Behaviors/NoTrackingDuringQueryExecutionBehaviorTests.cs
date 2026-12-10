@@ -1,11 +1,11 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Application.Dtos.Training;
+using TrainingHub.Shared.Domain.Pagination;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
 using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

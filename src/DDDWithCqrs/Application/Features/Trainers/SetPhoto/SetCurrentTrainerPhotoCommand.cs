@@ -1,11 +1,11 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Photos;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.Application;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.TrainingCatalog.Application.Photos;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers.ValueObjects;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.SetPhoto;
 

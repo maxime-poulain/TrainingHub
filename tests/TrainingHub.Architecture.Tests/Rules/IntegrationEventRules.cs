@@ -21,7 +21,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed partial class IntegrationEventRules
 {
     private static IEnumerable<Type> IntegrationEvents =>
-        Solution.Application.DeclaredTypes()
+        Solution.Applications.DeclaredTypes()
             .Where(type => typeof(IntegrationEvent).IsAssignableFrom(type)
                            && !type.IsInterface
                            && !type.IsAbstract);
@@ -202,7 +202,7 @@ public sealed partial class IntegrationEventRules
         "a fact nobody consumes is a decision that was never finished")]
     public void EveryIntegrationEvent_IsConsumed()
     {
-        var consumed = Solution.Application.DeclaredTypes()
+        var consumed = Solution.Applications.DeclaredTypes()
             .SelectMany(consumer => consumer.GetInterfaces())
             .Where(contract => contract.IsGenericType
                                && contract.GetGenericTypeDefinition().Name.StartsWith("IIntegrationEventHandler", StringComparison.Ordinal))
@@ -226,7 +226,7 @@ public sealed partial class IntegrationEventRules
         "a consumer runs after the commit it reacts to, so one that writes through the unit of work " +
         "opens a transaction nobody scoped")]
     public void NoIntegrationEventHandler_Commits() =>
-        Solution.Application.DeclaredTypes()
+        Solution.Applications.DeclaredTypes()
             .Where(consumer => consumer.GetInterfaces().Any(contract =>
                 contract.IsGenericType
                 && contract.GetGenericTypeDefinition().Name.StartsWith("IIntegrationEventHandler", StringComparison.Ordinal)))
@@ -258,7 +258,7 @@ public sealed partial class IntegrationEventRules
     [ArchitectureRule("0056",
         "a post-commit consumer reads through a port that cannot write, never through a repository")]
     public void NoIntegrationEventConsumer_ReadsThroughARepository() =>
-        Solution.Application.DeclaredTypes()
+        Solution.Applications.DeclaredTypes()
             .Where(consumer => consumer.GetInterfaces().Any(contract =>
                 contract.IsGenericType
                 && contract.GetGenericTypeDefinition().Name.StartsWith("IIntegrationEventHandler", StringComparison.Ordinal)))
@@ -289,7 +289,7 @@ public sealed partial class IntegrationEventRules
         "a consumer's ledger identity is a hand-written stable name, never a type name a refactoring could change")]
     public void EveryIntegrationEventConsumer_OwnsAStableName()
     {
-        var named = Solution.Application.DeclaredTypes()
+        var named = Solution.Applications.DeclaredTypes()
             .SelectMany(consumer => consumer.GetInterfaces()
                 .Where(contract => contract.IsGenericType
                                    && contract.GetGenericTypeDefinition().Name.StartsWith("IIntegrationEventHandler", StringComparison.Ordinal))

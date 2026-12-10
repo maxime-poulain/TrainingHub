@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="AwesomeAssertions" />
+    <!--
+      For PendingMigrationsHealthCheckTests: the probe asks EF for the migrations a database has
+      not seen, which needs a relational provider. SQLite in memory answers that question with the
+      real migrations assemblies and no container, so the fact stays in the suite that runs without
+      Docker.
+    -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\TrainingCatalog\TrainingCatalog.Api\TrainingHub.TrainingCatalog.Api.csproj" />
+    <!--
+      Stated rather than inherited: the schema probe is shared plumbing, and what it is proven
+      over here is the pair of contexts the product registers — the catalog's, declared in this
+      module's infrastructure, and Identity's. The same suite holds the two validation attributes
+      to the closed sets the catalog's contracts hand them.
+    -->
+    <ProjectReference Include="..\..\src\Modules\TrainingCatalog\TrainingCatalog.Infrastructure\TrainingHub.TrainingCatalog.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

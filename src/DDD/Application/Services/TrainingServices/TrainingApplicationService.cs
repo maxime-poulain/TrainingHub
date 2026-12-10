@@ -1,15 +1,16 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Application.Factories;
+using TrainingHub.Shared.Application;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.TrainingCatalog.Application.Projections;
+using TrainingHub.TrainingCatalog.Application.Queries;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.Shared.Domain.Common;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Pagination;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
+using TrainingHub.TrainingCatalog.Application.Factories;
 
 namespace TrainingHub.DDD.Application.Services.TrainingServices;
 

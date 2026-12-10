@@ -1,6 +1,6 @@
 # 0021 — Store a photo beside the row that names it, and never overwrite in place
 
-- **Status:** Accepted — amended by [0063](0063-strip-the-metadata-before-the-bytes-are-stored.md): the metadata this record deferred stripping is stripped when the bytes arrive, and the domain records that it was
+- **Status:** Accepted — amended by [0063](0063-strip-the-metadata-before-the-bytes-are-stored.md): the metadata this record deferred stripping is stripped when the bytes arrive, and the domain records that it was; amended by [0108](0108-share-one-domain-model-between-the-two-styles-one-project-per-bounded-context.md): `IObjectStore` is a port of the shared application layer, the kernel's no longer
 - **Date:** 2026-08-03
 
 ## Context

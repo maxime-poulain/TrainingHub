@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 

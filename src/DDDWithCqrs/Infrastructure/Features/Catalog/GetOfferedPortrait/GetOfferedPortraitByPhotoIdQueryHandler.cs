@@ -1,7 +1,7 @@
 using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetOfferedPortrait;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.TrainingCatalog.Application.Catalog;
+using TrainingHub.TrainingCatalog.Application.Dtos.Trainer;
 
 namespace TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetOfferedPortrait;
 

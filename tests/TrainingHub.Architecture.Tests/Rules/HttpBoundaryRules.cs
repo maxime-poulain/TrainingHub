@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Reflection;
-using TrainingHub.Shared.Api.Contracts.Mappings;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
@@ -75,7 +74,7 @@ public sealed partial class HttpBoundaryRules
     [ArchitectureRule("0011",
         "the controller bases are abstract, or MVC discovers them as controllers of their own")]
     public void EveryControllerBase_IsAbstract() =>
-        Solution.SharedApi.DeclaredTypes()
+        Solution.ApiLibraries.DeclaredTypes()
             .Where(type => type.Name.EndsWith("ControllerBase", StringComparison.Ordinal))
             .Selected("shared controller base")
             .Where(type => !type.IsAbstract)
@@ -119,9 +118,13 @@ public sealed partial class HttpBoundaryRules
                 .HaveNameEndingWith("Controller")
                 .Should()
                 .NotHaveDependencyOnAny(
-                    "TrainingHub.Shared.Infrastructure",
-                    "TrainingHub.DDDWithCqrs.Infrastructure",
-                    "Microsoft.EntityFrameworkCore")
+                [
+                    // A namespace begins with its assembly's name (EveryNamespace_AgreesWithItsFolder),
+                    // so the assemblies name what is refused and a new one is refused with them.
+                    .. Solution.Infrastructures.Select(assembly => assembly.GetName().Name),
+                    Solution.CqrsInfrastructure.GetName().Name,
+                    "Microsoft.EntityFrameworkCore"
+                ])
                 .GetResult()
                 .ShouldHold();
         }
@@ -137,9 +140,9 @@ public sealed partial class HttpBoundaryRules
         // True since the authorization policy and the token service stopped asking a repository for
         // an aggregate to read one field out of it. Before that, this rule had two exceptions and
         // was therefore not a rule.
-        Types.InAssembly(Solution.SharedApi)
+        Types.InAssemblies(Solution.ApiLibraries)
             .Should()
-            .NotHaveDependencyOnAny("TrainingHub.Shared.Domain")
+            .NotHaveDependencyOnAny([.. Solution.Domains.Select(assembly => assembly.GetName().Name)])
             .GetResult()
             .ShouldHold();
 
@@ -265,12 +268,12 @@ public sealed partial class HttpBoundaryRules
         "commands, queries and application DTOs stop at the boundary: the layers below never see a contract")]
     public void NoInnerLayer_NamesAnHttpContract()
     {
-        var inner = new[]
-        {
-            Solution.Kernel, Solution.Domain, Solution.Application,
+        Assembly[] inner =
+        [
+            Solution.Kernel, .. Solution.Domains, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
-            Solution.Infrastructure, Solution.CqrsInfrastructure
-        };
+            .. Solution.Infrastructures, Solution.CqrsInfrastructure
+        ];
 
         inner
             .SelectMany(assembly => assembly.DeclaredTypes())
@@ -286,6 +289,24 @@ public sealed partial class HttpBoundaryRules
                 "below the layer that is supposed to own it")
             .ShouldHold();
     }
+
+    /// <summary>
+    /// Every assembly inside the HTTP boundary, with the name its layer goes by in a failure.
+    /// </summary>
+    /// <remarks>
+    /// A layer is a set of assemblies (ADR 0108): the domain, the shared application layer and the
+    /// infrastructure each contribute as many entries as they have projects.
+    /// </remarks>
+    private static (string Layer, Assembly Assembly)[] InnerLayers =>
+    [
+        (Layer: "the kernel", Assembly: Solution.Kernel),
+        .. Solution.Domains.Select(assembly => (Layer: "the domain", Assembly: assembly)),
+        .. Solution.Applications.Select(assembly => (Layer: "the shared application layer", Assembly: assembly)),
+        (Layer: "the layered application", Assembly: Solution.LayeredApplication),
+        (Layer: "the CQRS application layer", Assembly: Solution.CqrsApplication),
+        .. Solution.Infrastructures.Select(assembly => (Layer: "infrastructure", Assembly: assembly)),
+        (Layer: "the CQRS infrastructure layer", Assembly: Solution.CqrsInfrastructure)
+    ];
 
     /// <summary>
     /// No inner layer, declares a type named for the transport.
@@ -315,16 +336,7 @@ public sealed partial class HttpBoundaryRules
         "the HTTP qualifier belongs to the API assemblies: an inner layer names no *HttpRequest and no " +
         "*HttpResponse, whatever its own suffixes look like")]
     public void NoInnerLayer_DeclaresATypeNamedForTheTransport() =>
-        new[]
-        {
-            (Layer: "the kernel", Assembly: Solution.Kernel),
-            (Layer: "the domain", Assembly: Solution.Domain),
-            (Layer: "the shared application layer", Assembly: Solution.Application),
-            (Layer: "the layered application", Assembly: Solution.LayeredApplication),
-            (Layer: "the CQRS application layer", Assembly: Solution.CqrsApplication),
-            (Layer: "infrastructure", Assembly: Solution.Infrastructure),
-            (Layer: "the CQRS infrastructure layer", Assembly: Solution.CqrsInfrastructure)
-        }
+        InnerLayers
             .SelectMany(layer => layer.Assembly.DeclaredTypes().Select(type => (layer.Layer, Type: type)))
             .Selected("type declared inside the boundary")
             .Where(entry => IsNamedForTheBoundary(Bare(entry.Type)))
@@ -616,7 +628,7 @@ public sealed partial class HttpBoundaryRules
         "a non-nullable Guid never carries [Required] in a contract: there the annotation refuses nothing " +
         "and reads as a guard")]
     public void NoContract_MarksAnIdentifierRequired() =>
-        Solution.SharedApi.DeclaredTypes()
+        Solution.ApiLibraries.DeclaredTypes()
             .Where(IsHttpContract)
             .SelectMany(contract => contract
                 .GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -654,7 +666,7 @@ public sealed partial class HttpBoundaryRules
     [ArchitectureRule("0057",
         "a trainer's own surface reports every state it can be in, with the reason for it")]
     public void EveryStateAResponseReports_CarriesItsReason() =>
-        Solution.SharedApi
+        Solution.ApiLibraries
             .DeclaredTypes()
             .Where(type => type.Name.EndsWith("HttpResponse", StringComparison.Ordinal))
             .Selected("published response")
@@ -715,8 +727,9 @@ public sealed partial class HttpBoundaryRules
         "a translation to a published contract is total: a member the mapping forgets is a null the " +
         "API serves and nobody asked for")]
     public void EveryMappingToAPublishedContract_AssignsEveryMember() =>
-        typeof(ApplicationToHttpMappings)
-            .GetMethods(BindingFlags.Public | BindingFlags.Static)
+        Solution.ApiLibraries.DeclaredTypes()
+            .Where(type => type.Name.EndsWith("ToHttpMappings", StringComparison.Ordinal))
+            .SelectMany(mappings => mappings.GetMethods(BindingFlags.Public | BindingFlags.Static))
             .Where(IsATranslationToAContract)
             .Selected("translation to a published contract")
             .SelectMany(UnassignedMembers)

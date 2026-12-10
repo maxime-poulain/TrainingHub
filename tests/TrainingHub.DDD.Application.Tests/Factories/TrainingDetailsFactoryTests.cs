@@ -1,7 +1,7 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Application.Factories;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.TrainingCatalog.Application.Factories;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Xunit;
 

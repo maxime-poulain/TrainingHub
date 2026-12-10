@@ -1,14 +1,16 @@
 using TrainingHub.Shared.Api.Contracts;
-using TrainingHub.Shared.Api.Contracts.Catalog;
-using TrainingHub.Shared.Api.Extensions;
+using TrainingHub.TrainingCatalog.Api.Contracts.Catalog;
+using TrainingHub.TrainingCatalog.Api.Extensions;
 using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.TrainingCatalog.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.TrainingCatalog.Api.Http;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers.ValueObjects;
 using TrainingHub.DDDWithCqrs.Api.Mappings;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Application.CQS;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 

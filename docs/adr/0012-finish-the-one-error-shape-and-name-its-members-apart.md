@@ -1,6 +1,6 @@
 # 0012 — Finish the one error shape, and name its members apart
 
-- **Status:** Accepted — amended by [0016](0016-let-a-rejected-command-fail-like-every-other-command.md)
+- **Status:** Accepted — amended by [0016](0016-let-a-rejected-command-fail-like-every-other-command.md); amended by [0108](0108-share-one-domain-model-between-the-two-styles-one-project-per-bounded-context.md): the CQS contracts leave the kernel for the shared application layer, and one of the eight Mediator types is left in the domain
 - **Date:** 2026-08-01
 - **Amends:** [0004](0004-publish-every-error-as-rfc-7807-problem-details.md)
 

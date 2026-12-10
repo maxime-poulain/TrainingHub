@@ -4,6 +4,13 @@
         <TargetFramework>net11.0</TargetFramework>
     </PropertyGroup>
 
+    <!--
+      The application contracts every bounded context shares: the CQS contracts, the integration
+      facts and the ports around them, the unit of work, the current user, the general error
+      codes. One reference, to the base classes a model is built on — and none to a bounded
+      context, neither its domain nor its module: what is here is reusable by any of them because
+      it names none (ADR 0108).
+    -->
     <ItemGroup>
       <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
     </ItemGroup>

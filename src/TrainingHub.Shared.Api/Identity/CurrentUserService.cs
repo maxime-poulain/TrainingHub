@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using TrainingHub.Shared.Application;
 
 namespace TrainingHub.Shared.Api.Identity;
 

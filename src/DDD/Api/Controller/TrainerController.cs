@@ -1,15 +1,17 @@
 using TrainingHub.DDD.Api.Mappings;
 using TrainingHub.DDD.Application.Services.TrainerServices;
-using TrainingHub.Shared;
-using TrainingHub.Shared.Api.Authorization;
+using TrainingHub.Shared.Application;
+using TrainingHub.TrainingCatalog.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Api.Contracts.Trainers;
+using TrainingHub.TrainingCatalog.Api.Contracts.Mappings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainers;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
+using TrainingHub.TrainingCatalog.Api.Http;
 using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers.ValueObjects;
+using TrainingHub.Shared.Application.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

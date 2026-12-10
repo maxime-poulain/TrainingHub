@@ -3,10 +3,13 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Architecture.Tests.Traceability;
+using TrainingHub.Shared.Application.DomainEvents;
+using TrainingHub.Shared.Application.Errors;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Common;
+using TrainingHub.Shared.Domain.Errors;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
+using TrainingHub.TrainingCatalog.Application.Projections;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -63,8 +66,15 @@ public sealed partial class DocumentationRules
             "test suites", () => Projects().Count(project => project.IsTestProject)),
         ("README.md", @"the (?<count>[\w-]+) domain event handlers",
             "domain event handlers", () => DomainEventHandlers().Count),
-        ("README.md", @"(?<count>[\w-]+) post-commit consumers — all shared",
-            "post-commit consumers", () => IntegrationEventHandlers().Count),
+        // The consumers are counted where they are declared since ADR 0108 parted them: those of
+        // an account's own facts in the shared application layer, the catalog's in its module. One
+        // row for the total would have gone on passing while either sentence drifted.
+        ("README.md", @"the (?<count>[\w-]+) post-commit consumers of an account's own facts",
+            "post-commit consumers the shared application layer declares",
+            () => ConsumersDeclaredBy(Solution.SharedApplication)),
+        ("README.md", @"the (?<count>[\w-]+) post-commit consumers of the catalog's facts",
+            "post-commit consumers the catalog's module declares",
+            () => ConsumersDeclaredBy(typeof(TrainerProjections).Assembly)),
         ("README.md", @"Closed set of (?<count>[\w-]+) values",
             "topics", () => ValuesOf<Topic>(typeof(Topic))),
         ("README.md", @"(?<count>[\w-]+) of the [\w-]+ handlers act inside the transaction",
@@ -73,7 +83,7 @@ public sealed partial class DocumentationRules
         ("README.md", @"of the (?<count>[\w-]+) handlers act inside the transaction",
             "domain event handlers", () => DomainEventHandlers().Count),
         ("README.md", @"the (?<count>[\w-]+) that belong to nobody",
-            "codes the kernel declares", () => ValuesOf<ErrorCode>(KernelCodes())),
+            "general codes", () => ValuesOf<ErrorCode>(GeneralCodes())),
         ("README.md", @"and (?<count>[\w-]+) architecture rules hold each of those lines",
             "rules holding the specifications", () => RulesDeclaredBy(typeof(SpecificationRules))),
         ("README.md", @"(?<count>[\w-]+) endpoints, and not one of them",
@@ -174,7 +184,7 @@ public sealed partial class DocumentationRules
             @"`Shared\.Application/Notifications/IEmailSender\.cs`.+?the facts that feed it: (?<list>.+?), committed",
             "the facts that feed Notification", () => FactsFeeding(EmailPort)),
         (StrategicDesign + "context-map.md",
-            @"`Shared\.Application/Search/ITrainingSearchIndexer\.cs`.+?the facts that feed it: (?<list>.+?), committed",
+            @"`TrainingCatalog\.Application/Search/ITrainingSearchIndexer\.cs`.+?the facts that feed it: (?<list>.+?), committed",
             "the facts that feed Search Indexing", () => FactsFeeding(IndexerPort)),
         (StrategicDesign + "context-map.md",
             @"The facts it would subscribe to are now durable — (?<list>.+?) land in the transactional outbox",
@@ -518,7 +528,7 @@ public sealed partial class DocumentationRules
 
     private static IReadOnlyList<Type> DomainEventHandlers() =>
     [
-        .. Solution.Application.DeclaredTypes()
+        .. Solution.Applications.DeclaredTypes()
             .Where(type => !type.IsAbstract && !type.IsInterface)
             .Where(type => type.GetInterfaces().Any(contract =>
                 contract.IsGenericType
@@ -527,12 +537,16 @@ public sealed partial class DocumentationRules
 
     private static IReadOnlyList<Type> IntegrationEventHandlers() =>
     [
-        .. Solution.Application.DeclaredTypes()
+        .. Solution.Applications.DeclaredTypes()
             .Where(type => !type.IsAbstract && !type.IsInterface)
             .Where(type => type.GetInterfaces().Any(contract =>
                 contract.IsGenericType
                 && contract.GetGenericTypeDefinition() == typeof(IIntegrationEventHandler<>)))
     ];
+
+    /// <summary>The post-commit consumers one application layer declares.</summary>
+    private static int ConsumersDeclaredBy(Assembly application) =>
+        IntegrationEventHandlers().Count(consumer => consumer.Assembly == application);
 
     /// <summary>
     /// The integration events a context is fed, named by the port its consumers speak through.
@@ -578,11 +592,11 @@ public sealed partial class DocumentationRules
             handler.Name.StartsWith("PublishIntegrationEventWhen", StringComparison.Ordinal));
 
     private static int DomainEvents() =>
-        Solution.Domain.DeclaredTypes()
+        Solution.Domains.DeclaredTypes()
             .Count(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract);
 
     private static int Aggregates() =>
-        Solution.Domain.DeclaredTypes()
+        Solution.Domains.DeclaredTypes()
             .Count(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract);
 
     /// <summary>The CQRS stack's use-case folders — one per command or query, by ADR 0016.</summary>
@@ -655,7 +669,7 @@ public sealed partial class DocumentationRules
     /// <summary>What one integration event carries, by the members of the record that is it.</summary>
     private static IReadOnlySet<string> MembersOf(string fact)
     {
-        var carrier = Solution.Application.DeclaredTypes().SingleOrDefault(type => type.Name == fact)
+        var carrier = Solution.Applications.DeclaredTypes().SingleOrDefault(type => type.Name == fact)
             ?? throw new InvalidOperationException(
                 $"The application layer declares no '{fact}'. The named-list ledger reads its " +
                 "members to compute what the documents should enumerate; with none found, the row " +
@@ -689,7 +703,7 @@ public sealed partial class DocumentationRules
 
     /// <summary>Whether the catalog is still one nobody enrolls in.</summary>
     private static bool NobodyEnrolls() =>
-        !Solution.Domain.DeclaredTypes().Any(type => EnrolledWords.Contains(type.Name, StringComparer.Ordinal));
+        !Solution.Domains.DeclaredTypes().Any(type => EnrolledWords.Contains(type.Name, StringComparer.Ordinal));
 
     /// <summary>Whether a trainer still comes into being through registration or not at all.</summary>
     private static bool NoEndpointCreatesATrainer() =>
@@ -701,7 +715,7 @@ public sealed partial class DocumentationRules
                 .Any(attribute => attribute.GetType().Name == "HttpPostAttribute"));
 
     private static Type DomainType(string name) =>
-        Solution.Domain.DeclaredTypes().SingleOrDefault(type => type.Name == name)
+        Solution.Domains.DeclaredTypes().SingleOrDefault(type => type.Name == name)
         ?? throw new InvalidOperationException(
             $"The domain declares no '{name}'. A claim of absence is computed from it; with none " +
             "found, the row citing it asserts nothing.");
@@ -731,17 +745,23 @@ public sealed partial class DocumentationRules
             .Count(line => line.StartsWith("dotnet_diagnostic.", StringComparison.Ordinal)
                 && line.Contains(".severity", StringComparison.Ordinal));
 
-    private static Type KernelCodes() =>
-        Solution.Kernel.DeclaredTypes().Single(type => type.Name == "ErrorCodes");
+    /// <summary>The holder of the codes that belong to no aggregate — the application layer's since ADR 0108.</summary>
+    private static Type GeneralCodes() => typeof(ErrorCodes);
 
     /// <summary>The values a holder declares as public static readonly fields of one type.</summary>
     private static int ValuesOf<TValue>(Type holder) =>
         holder.GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
             .Count(field => field.FieldType == typeof(TValue));
 
-    /// <summary>Every code the three holders publish, as the value a client branches on.</summary>
+    /// <summary>Every code the product's holders publish, as the value a client branches on.</summary>
+    /// <remarks>
+    /// The product's assemblies, not every assembly: the suite of the base classes declares two
+    /// sample codes of its own to build an <c>Error</c> with, since no real code is in its reach
+    /// (ADR 0108). They are held to the rules about how a code is declared like any other, and
+    /// they are no part of the vocabulary a client can meet — which is what the table lists.
+    /// </remarks>
     private static IReadOnlySet<string> DeclaredCodes() =>
-        Solution.All
+        Solution.Backend
             .SelectMany(assembly => assembly.DeclaredTypes())
             .Where(type => type.Name.EndsWith("ErrorCodes", StringComparison.Ordinal))
             .SelectMany(holder => holder

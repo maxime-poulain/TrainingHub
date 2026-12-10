@@ -4,8 +4,9 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using NetArchTest.Rules;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.Errors;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
+using TrainingHub.Shared.Infrastructure.Email;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -24,22 +25,11 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed partial class LocalizationRules
 {
-    /// <summary>
-    /// The suffix an inner-circle project's name carries, per stack and shared alike.
-    /// </summary>
-    /// <remarks>
-    /// <c>.Infrastructure</c> left the list in ADR 0090: the infrastructure projects are the
-    /// interface-adapters ring, not an inner circle, and the shared one now holds the presenter
-    /// that composes the verification email — fenced to its <c>Email</c> namespace by the rule
-    /// below.
-    /// </remarks>
-    private static readonly string[] InnerCircleSuffixes = [".Domain", ".Application"];
-
     /// <summary>Where the resource families live, as the repository writes the path.</summary>
     private const string TranslationsRoot = "src/TrainingHub.Translations/";
 
-    /// <summary>Where the consumers that send an email live, as the repository writes the path.</summary>
-    private const string ConsumersRoot = "src/TrainingHub.Shared.Application/IntegrationEventHandlers/";
+    /// <summary>The folder, inside an application layer, where the consumers that send an email live.</summary>
+    private const string ConsumersFolder = "IntegrationEventHandlers/";
 
     /// <summary>Where the browser's half of this product lives, as the repository writes the path.</summary>
     private const string WebRoot = "src/Web/";
@@ -62,33 +52,32 @@ public sealed partial class LocalizationRules
     /// <summary>The composition roots the culture decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        .. Layout.ApiHostPrograms,
     ];
 
     /// <summary>
     /// No inner circle, references the translations.
     /// </summary>
     /// <remarks>
-    /// The domain's half of this line is already held by <c>TheDomain_ReferencesTheKernelAnd
-    /// NothingElse</c>; this rule is what keeps the application projects honest, because nothing
-    /// else bounds what they may reference. Read from the project graph rather than compiled
-    /// metadata, like every layering rule: the compiler prunes a reference no type uses yet, and
-    /// the csproj is where the coupling decision is written. The infrastructure projects left the
-    /// census in ADR 0090: an adapter ring is where presenters live, and the shared one now
-    /// composes the verification email there — the reference it gained is fenced to its Email
-    /// namespace by <see cref="OnlyTheEmailCorner_OfTheInfrastructureReadsTheTranslations"/>,
-    /// which is the companion this narrowing leans on.
+    /// The domain's half of this line is already held by <c>EveryContextsDomain_ReferencesThe
+    /// KernelAndNothingElse</c>; this rule is what keeps the application projects honest, because
+    /// nothing else bounds what they may reference. Read from the project graph rather than
+    /// compiled metadata, like every layering rule: the compiler prunes a reference no type uses
+    /// yet, and the csproj is where the coupling decision is written. The circle is the list
+    /// <see cref="Layout.InnerCircleProjects"/> holds, not a name's ending: a context's domain is
+    /// called <c>TrainingHub.Shared.Domain.TrainingCatalog</c>, and a suffix would have let it out
+    /// of this rule without a failure (ADR 0108). The infrastructure projects left the census in
+    /// ADR 0090: an adapter ring is where presenters live, and the shared one now composes the
+    /// verification email there — the reference it gained is fenced to its Email namespace by
+    /// <see cref="OnlyTheEmailCorner_OfTheInfrastructureReadsTheTranslations"/>, which is the
+    /// companion this narrowing leans on.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0088",
         "translations are presentation: the domain answers codes, the edge answers sentences, " +
         "and no use-case or entity circle references the resource assembly")]
     public void NoInnerCircle_ReferencesTheTranslations() =>
-        ProjectGraph.Projects
-            .Where(project => project.Name == "TrainingHub.Shared"
-                              || InnerCircleSuffixes.Any(suffix =>
-                                  project.Name.EndsWith(suffix, StringComparison.Ordinal)))
+        Layout.InnerCircleProjects
             .Selected("inner-circle project")
             .Where(project => project.ProjectReferences.Contains("TrainingHub.Translations"))
             .Select(project =>
@@ -109,15 +98,21 @@ public sealed partial class LocalizationRules
     /// admitted to a capability, and a namespace names the one place inside it allowed to
     /// exercise it. A repository, an interceptor or the outbox plumbing reaching for a localizer
     /// goes red here: a persisted fact never varies with a language (ADR 0026, ADR 0088).
+    /// <para>
+    /// Every infrastructure is walked, a module's included, and the corner is named through the
+    /// presenter that lives in it rather than by a namespace's ending: a module reaches the
+    /// resource assembly through the shared infrastructure it references, and a folder of its own
+    /// called <c>Email</c> would otherwise have been admitted on its name (ADR 0108).
+    /// </para>
     /// </remarks>
     [Fact]
     [ArchitectureRule("0090",
         "the words of an email are presentation: inside the shared infrastructure, only the Email " +
         "namespace — the ring's presenter and its gateway — may read the resource assembly")]
     public void OnlyTheEmailCorner_OfTheInfrastructureReadsTheTranslations() =>
-        Types.InAssembly(Solution.Infrastructure)
+        Types.InAssemblies(Solution.Infrastructures)
             .That()
-            .DoNotResideInNamespaceEndingWith(".Email")
+            .DoNotResideInNamespace(typeof(NotificationComposer).Namespace)
             .Should()
             .NotHaveDependencyOnAny("TrainingHub.Translations")
             .GetResult()
@@ -480,7 +475,8 @@ public sealed partial class LocalizationRules
     [
         .. SourceTree.SourceFiles
             .Select(path => (Relative: SourceTree.Relative(path), Text: SourceTree.ReadText(path)))
-            .Where(file => file.Relative.StartsWith(ConsumersRoot, StringComparison.Ordinal)
+            .Where(file => Layout.ApplicationSources.Any(root =>
+                               file.Relative.StartsWith(root + ConsumersFolder, StringComparison.Ordinal))
                            && file.Text.Contains("new EmailMessage(", StringComparison.Ordinal))
             .OrderBy(file => file.Relative, StringComparer.Ordinal)
     ];

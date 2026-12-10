@@ -1,10 +1,11 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Delete;
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.DomainEvents;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Application.Persistence;
 using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Tests.Helpers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.DomainEvents;
 using Moq;
 using Xunit;
 

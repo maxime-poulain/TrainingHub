@@ -1,5 +1,7 @@
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
+using TrainingHub.TrainingCatalog.Infrastructure.Search;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -29,7 +31,7 @@ public sealed class SearchIndexRules
     /// The layer allowed to name them: the one holding the adapter, its configuration and the
     /// migration that created them.
     /// </summary>
-    private const string TheIndexsOwnLayer = "src/TrainingHub.Shared.Infrastructure/";
+    private static readonly string TheIndexsOwnLayer = Layout.SourceRoot(typeof(TrainingSearchIndexer).Assembly);
 
     /// <summary>
     /// No layer above the index, names the tables it is made of.
@@ -138,7 +140,7 @@ public sealed class SearchIndexRules
     /// <summary>
     /// The catalog's reader, and the two names its orders answer to.
     /// </summary>
-    private const string TheCatalogsReader = "src/TrainingHub.Shared.Infrastructure/Search/TrainingSearchQuery.cs";
+    private static readonly string TheCatalogsReader = Layout.FileOf(typeof(TrainingSearchQuery));
 
     /// <summary>
     /// The catalog, orders only by its named orders.
@@ -255,8 +257,7 @@ public sealed class SearchIndexRules
     /// </summary>
     private static int TopicColumnBound()
     {
-        var configuration = Text(
-            $"{TheIndexsOwnLayer}ThirdParty/EfCore/Search/TrainingSearchTopicConfiguration.cs");
+        var configuration = Text(Layout.FileOf(typeof(TrainingSearchTopicConfiguration)));
 
         const string Marker = ".HasMaxLength(";
         var start = configuration.IndexOf(Marker, StringComparison.Ordinal);

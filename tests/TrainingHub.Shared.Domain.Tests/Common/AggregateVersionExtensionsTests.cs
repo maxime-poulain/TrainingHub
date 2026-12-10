@@ -1,6 +1,5 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.Domain.Common;
 using Xunit;
 
 namespace TrainingHub.Shared.Domain.Tests.Common;
@@ -16,9 +15,9 @@ public sealed class AggregateVersionExtensionsTests
     [Fact]
     public void IsAtVersion_MatchingVersion_ReturnsTrue()
     {
-        var trainer = new TrainerBuilder().Build();
+        var aggregate = new AggregateRootTests.TestAggregate();
 
-        trainer.IsAtVersion(trainer.RowVersion).Should().BeTrue();
+        aggregate.IsAtVersion(aggregate.RowVersion).Should().BeTrue();
     }
 
     /// <summary>
@@ -27,21 +26,21 @@ public sealed class AggregateVersionExtensionsTests
     [Fact]
     public void IsAtVersion_DifferentVersion_ReturnsFalse()
     {
-        var trainer = new TrainerBuilder().Build();
+        var aggregate = new AggregateRootTests.TestAggregate();
 
-        trainer.IsAtVersion([1, 2, 3, 4, 5, 6, 7, 8]).Should().BeFalse();
+        aggregate.IsAtVersion([1, 2, 3, 4, 5, 6, 7, 8]).Should().BeFalse();
     }
 
     /// <summary>
     /// Is at version, compares content rather than reference.
     /// </summary>
     [Fact]
-    public async Task IsAtVersion_ComparesContentRatherThanReference()
+    public void IsAtVersion_ComparesContentRatherThanReference()
     {
-        var training = await new TrainingBuilder().BuildValidAsync();
+        var aggregate = new AggregateRootTests.TestAggregate();
 
         // A version read back from an ETag is a fresh array; only its bytes matter.
-        training.IsAtVersion([.. training.RowVersion]).Should().BeTrue();
+        aggregate.IsAtVersion([.. aggregate.RowVersion]).Should().BeTrue();
     }
 
     /// <summary>
@@ -50,9 +49,9 @@ public sealed class AggregateVersionExtensionsTests
     [Fact]
     public void IsAtVersion_NullVersion_ThrowsArgumentNullException()
     {
-        var trainer = new TrainerBuilder().Build();
+        var aggregate = new AggregateRootTests.TestAggregate();
 
-        var act = () => trainer.IsAtVersion(null!);
+        var act = () => aggregate.IsAtVersion(null!);
 
         act.Should().Throw<ArgumentNullException>();
     }

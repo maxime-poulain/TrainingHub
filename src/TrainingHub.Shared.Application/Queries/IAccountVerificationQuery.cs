@@ -6,7 +6,7 @@ namespace TrainingHub.Shared.Application.Queries;
 /// <remarks>
 /// The authorization policy that guards creating a training needs one bit: whether the caller's
 /// account is verified (ADR 0090). It reads one column of the Identity store and materializes
-/// nothing, on the authorization path — <see cref="ITrainerStandingQuery"/>'s reasoning, one
+/// nothing, on the authorization path — the catalog's <c>ITrainerStandingQuery</c>'s reasoning, one
 /// policy over. The two boundary readers also serve the two <c>GetCurrent</c> endpoints, which
 /// compose the flag into the trainer response so the browser can say what the catalog door will
 /// refuse (ADR 0057).

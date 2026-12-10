@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.TrainingCatalog.Infrastructure.Development;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -202,7 +203,7 @@ public sealed partial class PipelineRules
     /// </remarks>
     private static readonly (string Path, string Why)[] WrittenCorpora =
     [
-        ("src/TrainingHub.Shared.Infrastructure/Development/DevelopmentCatalog.cs",
+        (Layout.FileOf(typeof(DevelopmentCatalog)),
          "ninety-six training blueprints across twelve areas of expertise, each a record of the " +
          "same shape carrying different prose (ADR 0079)")
     ];

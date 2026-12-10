@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Api.Contracts.Errors;
 using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Domain.Errors;
 using TrainingHub.Translations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;

@@ -1,16 +1,17 @@
 using TrainingHub.DDDWithCqrs.Api.Mappings;
 using TrainingHub.Shared.Api.Contracts;
-using TrainingHub.Shared.Api.Contracts.Administration;
+using TrainingHub.TrainingCatalog.Api.Contracts.Administration;
 using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainers;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
 using Microsoft.AspNetCore.Mvc;
 
 namespace TrainingHub.DDDWithCqrs.Api.Controller;

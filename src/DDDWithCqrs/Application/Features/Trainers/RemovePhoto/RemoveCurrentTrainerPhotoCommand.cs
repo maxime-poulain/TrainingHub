@@ -1,9 +1,9 @@
-using TrainingHub.Shared;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Application;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.Shared.Application.Errors;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Application.CQS;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainers.RemovePhoto;
 
@@ -42,7 +42,7 @@ public sealed class RemoveCurrentTrainerPhotoCommandHandler(
         {
             // Nothing to take down. Said as a failure rather than a silent success so the endpoint
             // can answer 404 for a photo that is not there, which is what a caller deleting one
-            // twice deserves to be told. The kernel's code, because the thing this request named —
+            // twice deserves to be told. The general code, because the thing this request named —
             // the photo — is what could not be found.
             return Result.Failure(ErrorCodes.NotFound, "This trainer has no photo.");
         }

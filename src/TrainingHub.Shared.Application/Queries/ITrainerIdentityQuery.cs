@@ -17,10 +17,15 @@ public sealed record TrainerIdentityDto(Guid TrainerId, string Firstname, string
 /// Reads the trainer behind an Identity user, for the claims a token is built from.
 /// </summary>
 /// <remarks>
-/// Same reasoning as <see cref="ITrainingOwnerQuery"/>: signing in used to load the whole
+/// Same reasoning as the catalog's <c>ITrainingOwnerQuery</c>: signing in used to load the whole
 /// <c>Trainer</c> aggregate through a domain repository to copy three strings out of it. Nothing
 /// on the token path mutates a trainer, so nothing on it needs an aggregate — and the API layer
 /// needs no domain port at all once this one exists.
+/// <para>
+/// The question is asked by the shared token service and answered by the Training Catalog, which
+/// is why the port is declared here and its adapter there: a port generic code asks stays
+/// generic, and the context that holds the answer implements it (ADR 0108).
+/// </para>
 /// </remarks>
 public interface ITrainerIdentityQuery
 {

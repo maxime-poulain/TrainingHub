@@ -59,8 +59,8 @@ is what lets one caller edit another's work."*
 
 | File | What it does |
 |---|---|
-| `Shared.Domain/UserId.cs` | The only account-shaped thing the domain owns — an opaque typed identifier |
-| `Shared/ICurrentUserService.cs` | Translates a request into **both** `UserId` and `TrainerId`, as separate properties |
+| `Shared.Domain/UserId.cs` | The only account-shaped thing a domain model sees — an opaque typed identifier, kept in the kernel so that every context names an account the same way |
+| `Shared.Application/ICurrentUserService.cs` | Translates a request into **both** `UserId` and `TrainerId`, as separate properties |
 | `Shared.Infrastructure/ThirdParty/Identity/TrainingIdentityDbContext.cs` | A `DbContext` of its own, with its own migration history |
 
 **What it costs.** Two identifiers for one person, and a mapping to maintain. Bought in exchange for
@@ -104,12 +104,12 @@ trainers because it is never shown one.
 `PasswordResetRequestedIntegrationEvent`, `EmailVerificationRequestedIntegrationEvent`,
 `PasswordChangedIntegrationEvent` and
 `AccountErasedIntegrationEvent`, committed to the
-outbox by ten producers — six policies in `Shared.Application/EventHandlers/`, and four flows
+outbox by ten producers — six policies in `TrainingCatalog.Application/EventHandlers/`, and four flows
 whose endpoints commit their own fact, the contact message, the account recovery, the email
 verification and the account's
 erasure (ADR 0002, ADR 0024, ADR 0056, ADR 0082, ADR 0084, ADR 0085, ADR 0090).
 A second port sits beside the sender for the three sanction notices, `ITrainerAccountQuery` —
-one of the three read ports in `Shared.Application/Queries/`, and the only one that opens two
+one of the read ports in `TrainingCatalog.Application/Queries/`, and the only one that opens two
 stores. Those notices are addressed to the account rather than to the published contact address,
 and it answers where that is when the notice is sent rather than when the decision committed.
 
@@ -140,7 +140,7 @@ The language now has a read half as well, `ITrainingSearchQuery`, which
 until there was an index behind it and
 [ADR 0059](../adr/0059-give-the-search-index-a-body-and-a-query-surface.md) opens now that there is.
 
-**The seam:** `Shared.Application/Search/ITrainingSearchIndexer.cs` — and the facts that feed it:
+**The seam:** `TrainingCatalog.Application/Search/ITrainingSearchIndexer.cs` — and the facts that feed it:
 `TrainingCreatedIntegrationEvent`, `TrainingEditedIntegrationEvent`,
 `TrainingTransferredIntegrationEvent`, `TrainingPublishedIntegrationEvent`,
 `TrainingUnpublishedIntegrationEvent`, `TrainingDeletedIntegrationEvent`,

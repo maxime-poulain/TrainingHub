@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 107 architecture decision records.
+2. `docs/adr/README.md` — the index of 108 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 252 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 260 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -54,15 +54,60 @@ the dependencies-only workflow needs no certificate at all.
 - Never set `RootNamespace` or `AssemblyName`. A namespace is the csproj file name followed by the
   folders (`EveryNamespace_AgreesWithItsFolder`).
 - `src/TrainingHub.GeneratedClients/Clients.Generated.cs` is generated. Regenerate it; never edit it.
+- **A new project is wired by hand in four places no compiler reads**: a set of the architecture
+  suite's `Solution` (`EveryProject_IsUnderInspection`), the `COPY` list of each API Dockerfile
+  that reaches it (`EveryImage_CopiesEveryProjectItsHostReaches`), the README's graph and project
+  count, and — when it declares a handler — the `Assemblies` list of the `AddMediator` call in
+  **both** `Program.cs` (`EveryAssemblyHoldingAHandler_IsGivenToTheMediator`). Each has its rule,
+  because each one forgotten is silent: a handler nothing calls, a project no rule reads.
+- **Migrations live beside their context** — `TrainingContext`'s in
+  `src/Modules/TrainingCatalog/TrainingCatalog.Infrastructure`, Identity's in
+  `src/TrainingHub.Shared.Infrastructure` — and `dotnet ef` takes that project as `--project` with
+  an API host as `--startup-project`. A model snapshot keeps the CLR names it was generated
+  with; never hand-edit one to follow a rename.
 
 ## One domain, two application styles
 
-`src/TrainingHub.Shared.*` holds the domain, the kernel, persistence and the HTTP boundary. Two
-stacks consume it and every use case exists in both:
+The domain model is written once, in one project per bounded context, and both stacks reference
+the same assembly (ADR 0108). The tree holds three kinds of code, and a type's place follows from
+what it names:
 
-- `src/DDD` — application services. Controllers inject `ITrainerApplicationService` and friends.
-- `src/DDDWithCqrs` — commands and queries, dispatched through `ICommandDispatcher` /
-  `IQueryDispatcher`. Controllers name no command or query; `HttpToApplicationMappings` builds them.
+- **Generic — reusable by any bounded context, naming none.** `src/TrainingHub.Shared.Domain` is
+  the kernel: the base classes a model is built on (`Entity`, `AggregateRoot`, `ValueObject`,
+  `Result`, `Specification`, the page vocabulary), no business, no project reference. Over it,
+  `Shared.Application`, `Shared.Infrastructure` and `Shared.Api`: the CQS contracts, the
+  integration facts, the outbox, the interceptors, email, storage, Identity, the problem funnel,
+  the probes. None of the three references a context's domain or a module
+  (`NoGenericSharedProject_ReferencesABoundedContext`).
+- **A bounded context — written once for both stacks.** Its model is
+  `src/TrainingHub.Shared.Domain.TrainingCatalog`, which references the kernel and nothing else
+  (`EveryContextsDomain_ReferencesTheKernelAndNothingElse`). Everything else it owns is its module,
+  `src/Modules/TrainingCatalog/`: `TrainingCatalog.Application` (DTOs, ports, factories, domain
+  event handlers, consumers), `.Infrastructure` (`TrainingContext`, repositories, migrations,
+  search) and `.Api` (published contracts, their mappings, the policies that read its rows).
+- **A style — what differs between the two stacks, and nothing else.** Every use case exists in
+  both:
+  - `src/DDD` — application services. Controllers inject `ITrainerApplicationService` and friends.
+  - `src/DDDWithCqrs` — commands and queries, dispatched through `ICommandDispatcher` /
+    `IQueryDispatcher`. Controllers name no command or query; `HttpToApplicationMappings` builds
+    them.
+
+**Neither stack declares a domain model** (`NeitherStack_DeclaresADomainModel`): an aggregate, a
+value object, a typed identifier, a domain event, a specification or a domain service declared
+under `src/DDD` or `src/DDDWithCqrs` is a red build. Each stack keeps four projects, wired layer
+by layer — each references the layer below it in its own stack and the same layer of the module —
+and three of the eight (`DDD.Domain`, `DDD.Infrastructure`, `DDDWithCqrs.Domain`) hold no source
+file at all: a file added to one of them fails `EveryProject_IsUnderInspection`.
+
+**A second bounded context arrives as a checklist the build runs**: a domain project
+`TrainingHub.Shared.Domain.<Context>` referencing the kernel alone, a module under
+`src/Modules/<Context>/`, an anchor type in each set of the architecture suite's `Solution`, its
+consumers registered, its assemblies in each host's mediator list, its context registered through
+`AddMigratedDbContext`, its contracts described by its own registration of the OpenAPI document,
+and both hosts calling every registration method it publishes
+(`BothApiHosts_ComposeTheSameModules`). One context never references another: it names a
+neighbor's aggregate by an identifier of its own and hears of it through the integration facts,
+which stay in `Shared.Application` as the published language.
 
 Both hosts page their lists with the kernel's `PageRequest`/`PagedResult` over the same total
 order (ADR 0001, ADR 0029): the CQRS handler projects columns, the layered service asks the
@@ -72,6 +117,15 @@ repository a named question and maps the aggregates.
 
 - Business rules live in the domain. Aggregates accept value objects and typed identifiers, never a
   `string`, a `Guid`, or an object shaped like an HTTP request.
+- **The domain names neither application style, and no framework.** A context's domain references
+  the kernel alone, so `ICommand`, `IQuery`, `IUnitOfWork`, `ICurrentUserService` and the four
+  general `ErrorCodes` — all `Shared.Application`'s — are out of its reach by reference rather
+  than by discipline, as are EF Core and ASP.NET Core (`TheDomain_KnowsNeitherPersistenceNorHttp`).
+  A package added to a domain project is a red build until a record admits it: the list is two
+  entries long, `Mediator.Abstractions` and `EmailValidation`
+  (`TheDomain_ReferencesNoPackageButTheRecordedOnes`). One messaging type is left in the kernel,
+  `IDomainEvent`, and the count is pinned
+  (`OnlyTheEightRecordedContracts_InheritTheMessagingLibrary`, ADR 0108).
 - Constructors are private; a value object is built through a factory that can refuse, returning
   `Result<T>`. Classes are sealed unless inheritance is a decision (ADR 0014), and a base whose
   cases the code already knows is `closed` — `Result`, `PasswordResetOutcome`, `IntegrationEvent`
@@ -137,8 +191,18 @@ repository a named question and maps the aggregates.
 
 ## HTTP boundary
 
-- The published contracts are `*HttpRequest` and `*HttpResponse`, under `Shared.Api/Contracts/`. No
+- The published contracts are `*HttpRequest` and `*HttpResponse`, under the `Contracts/` folder of
+  the API library that owns them: `Shared.Api/Contracts/` for what no context owns — accounts,
+  errors, pagination, the outbox — and `TrainingCatalog.Api/Contracts/` for the catalog's. No
   controller names a command, a query or an application DTO, and no inner layer names a contract.
+- **Each API library registers the OpenAPI document from its own assembly** — `AddApiOpenApi` in
+  `Shared.Api`, `AddTrainingCatalogOpenApi` in the module — because the framework's generator
+  reads XML comments from the project that makes the call and the projects under it. A contract
+  declared out of that reach is still published, with no description at all, and
+  `Document_DescribesEverySchemaItPublishes` is the kit fact that says so on both hosts. A
+  `<remarks>` the document publishes is written as plain paragraphs separated by a blank `///`
+  line, never as loose text followed by `<para>`: that shape is rendered with the comment's own
+  indentation, which Markdown reads as a code block (ADR 0108).
 - **The qualifier says which boundary a type belongs to, and the two must never be confused.** The
   layered stack's application services take a `*Request` and answer a `*Dto`; the API's published
   contracts are `*HttpRequest` and `*HttpResponse`. `EditTrainerHttpRequest` is what a client sends;

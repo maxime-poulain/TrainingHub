@@ -3,8 +3,8 @@ using System.Net;
 using System.Security.Claims;
 using AwesomeAssertions;
 using TrainingHub.Shared.Api.Authorization;
-using TrainingHub.Shared.Api.Contracts.Trainers;
 using TrainingHub.Shared.Api.Identity;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainers;
 using Xunit;
 
 namespace TrainingHub.Api.TestKit;

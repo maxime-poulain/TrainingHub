@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Common.Specifications;
+using TrainingHub.Shared.Domain.Specifications;
 using NetArchTest.Rules;
 using Xunit;
 
@@ -17,11 +17,24 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// time, until the domain vocabulary is a thin wrapper over <c>Where</c>. These rules are the
 /// ratchet against the slide.
 /// </remarks>
-public sealed partial class SpecificationRules
+public sealed class SpecificationRules
 {
-    /// <summary>The home of a specification: the Specifications namespace of one aggregate.</summary>
-    [GeneratedRegex(@"^TrainingHub\.Shared\.Domain\.Aggregates\.\w+Aggregate\.Specifications$")]
-    private static partial Regex AggregateSpecificationsNamespace { get; }
+    /// <summary>
+    /// Whether a specification sits where one belongs: the <c>Specifications</c> namespace of one
+    /// aggregate, in the domain of a bounded context.
+    /// </summary>
+    /// <remarks>
+    /// Derived from the assembly rather than written as one pattern. The pattern used to spell the
+    /// catalog's namespace in full, so it described one context and would have refused every
+    /// specification of a second; an aggregate's folder sits directly under its context's domain
+    /// project, whichever context that is (ADR 0108).
+    /// </remarks>
+    private static bool SitsBesideItsAggregate(Type specification) =>
+        Solution.Domains.Contains(specification.Assembly)
+        && specification.Namespace is { } declared
+        && Regex.IsMatch(
+            declared,
+            $@"^{Regex.Escape(specification.Assembly.GetName().Name!)}\.\w+\.Specifications$");
 
     /// <summary>Every concrete specification the backend declares.</summary>
     private static IEnumerable<Type> Specifications =>
@@ -46,10 +59,7 @@ public sealed partial class SpecificationRules
     public void EverySpecification_IsDeclaredInTheDomain() =>
         Specifications
             .Selected("specification")
-            .Where(specification =>
-                specification.Assembly != Solution.Domain
-                || specification.Namespace is null
-                || !AggregateSpecificationsNamespace.IsMatch(specification.Namespace))
+            .Where(specification => !SitsBesideItsAggregate(specification))
             .Select(specification =>
                 $"{specification.FullName} implements ISpecification<T> outside the domain's " +
                 "aggregate Specifications namespaces. A rule the domain does not declare is a rule " +
@@ -69,9 +79,16 @@ public sealed partial class SpecificationRules
     [ArchitectureRule("0028",
         "the CQRS readers read directly; no specification ever filters a query-side read")]
     public void NoQueryHandler_TouchesASpecification() =>
+        // The namespaces are read from the types: the kernel's, where the contract and its base
+        // live, and each one a concrete specification is declared in. Written as a literal, this
+        // named the kernel's namespace of the day and went on passing after that namespace moved.
         Types.InAssembly(Solution.CqrsInfrastructure)
             .Should()
-            .NotHaveDependencyOnAny("TrainingHub.Shared.Common.Specifications")
+            .NotHaveDependencyOnAny(
+            [
+                typeof(ISpecification<>).Namespace,
+                .. Specifications.Selected("specification").Select(specification => specification.Namespace).Distinct()
+            ])
             .GetResult()
             .ShouldHold();
 
@@ -89,7 +106,7 @@ public sealed partial class SpecificationRules
     [ArchitectureRule("0028",
         "a repository's surface is named questions; no domain contract passes a specification through")]
     public void NoRepositoryContract_TakesASpecification() =>
-        Solution.Domain.DeclaredTypes()
+        Solution.Domains.DeclaredTypes()
             .Where(type => type.IsInterface)
             .SelectMany(contract => contract.GetMethods()
                 .Select(method => (contract, method)))
@@ -140,7 +157,7 @@ public sealed partial class SpecificationRules
     [ArchitectureRule("0055",
         "a repository question takes named criteria, never a predicate: a status and a term are values the adapter interprets, an expression is a query the caller wrote")]
     public void NoRepositoryQuestion_TakesAPredicateOrAnOrdering() =>
-        Solution.Domain.DeclaredTypes()
+        Solution.Domains.DeclaredTypes()
             .Where(type => type.IsInterface)
             .SelectMany(contract => contract.GetMethods()
                 .SelectMany(method => method.GetParameters()

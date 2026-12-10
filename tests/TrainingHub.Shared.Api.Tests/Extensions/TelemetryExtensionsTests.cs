@@ -13,6 +13,7 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Api.Telemetry;
+using TrainingHub.Shared.Infrastructure;
 using Xunit;
 
 namespace TrainingHub.Shared.Api.Tests.Extensions;

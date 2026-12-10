@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      The Training Catalog's domain model, written once and referenced by both application
+      styles (ADR 0108). It references the base classes of a model and one format-checking
+      library, used inside the Email value object — and nothing else: no persistence, no HTTP, no
+      messaging, no application contract, and no other bounded context. That single project
+      reference is the boundary of the context, and a rule holds it.
+    -->
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="EmailValidation" />
+    </ItemGroup>
+
+</Project>

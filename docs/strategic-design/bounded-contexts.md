@@ -11,7 +11,7 @@ because it decides where effort goes.
 
 | Subdomain | Kind | Why | Where it lives |
 |---|---|---|---|
-| Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Every rule that is specific to this business is here. | `src/TrainingHub.Shared.Domain/` |
+| Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Every rule that is specific to this business is here. | `src/TrainingHub.Shared.Domain.TrainingCatalog/` for the model, `src/Modules/TrainingCatalog/` for what the context owns around it |
 | Identity & Access | Supporting | Necessary, not distinctive. Bought rather than modeled — ASP.NET Core Identity, unmodified. | `Shared.Infrastructure/ThirdParty/Identity/` |
 | Notification | Generic | Sending an email is the same problem for everybody. | `IEmailSender` in `Shared.Application/Notifications/`, a MailKit adapter behind it — see [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) |
 | Search Indexing | Generic | Keeping a read model in step with writes. | `ITrainingSearchIndexer` and `ITrainingSearchQuery`, over an inverted index |
@@ -53,7 +53,8 @@ what a training may be called, what it promises, what it requires, and who is al
 
 ### Ubiquitous language
 
-Every term below is a type in `src/TrainingHub.Shared.Domain/`. The name in the document *is* the
+Every term below is a type in `src/TrainingHub.Shared.Domain.TrainingCatalog/`. The name in the
+document *is* the
 name in the code; that is the point of a ubiquitous language.
 
 | Term | What it means in this business | Rule it carries |
@@ -419,6 +420,13 @@ catalog and its own rules about seats and cancellation.
 
 Neither is being built. If either ever is, this section should be deleted and replaced by a context
 above it, with the same evidence the others carry.
+
+What *is* decided is the shape either would arrive in
+([ADR 0108](../adr/0108-share-one-domain-model-between-the-two-styles-one-project-per-bounded-context.md)):
+a domain project of its own beside the catalog's, referencing the kernel and nothing else, and a
+module for what it owns around its model. The boundary between two contexts is then a project
+reference neither of them has — one names the other's aggregate by an identifier of its own and
+hears of it through published facts — rather than a folder nothing enforces.
 
 A third hypothesis is worth naming for what it is *not*. **Moderation** — a sanction with a reason, a
 duration, an author, an appeal — would be a context, because those concepts describe a judgment

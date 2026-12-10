@@ -40,7 +40,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
+    <ProjectReference Include="..\..\src\Modules\TrainingCatalog\TrainingCatalog.Api\TrainingHub.TrainingCatalog.Api.csproj" />
+    <ProjectReference Include="..\..\src\Modules\TrainingCatalog\TrainingCatalog.Infrastructure\TrainingHub.TrainingCatalog.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

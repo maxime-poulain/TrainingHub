@@ -6,9 +6,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Api.Extensions;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.Development;
-using TrainingHub.Shared.Infrastructure.Extensions;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings;
+using TrainingHub.TrainingCatalog.Infrastructure.Development;
+using TrainingHub.TrainingCatalog.Infrastructure.Extensions;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -28,8 +28,7 @@ public sealed class DevelopmentDataRules
     /// <summary>
     /// The one place the gates are written.
     /// </summary>
-    private const string TheSeeder =
-        "src/TrainingHub.Shared.Infrastructure/Extensions/DevelopmentSeedExtensions.cs";
+    private static readonly string TheSeeder = Layout.FileOf(typeof(DevelopmentSeedExtensions));
 
     /// <summary>
     /// The three questions asked before anything is written, in the seeder's own words.

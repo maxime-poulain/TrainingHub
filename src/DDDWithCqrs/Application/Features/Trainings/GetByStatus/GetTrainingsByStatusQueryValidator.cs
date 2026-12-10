@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
 using FluentValidation;
 
 namespace TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByStatus;

@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Application.Factories;
 using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.TrainingCatalog.Application.Factories;
 using Xunit;
 
 namespace TrainingHub.DDD.Application.Tests.Factories;

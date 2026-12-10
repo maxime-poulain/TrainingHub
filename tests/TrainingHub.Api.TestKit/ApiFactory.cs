@@ -4,9 +4,9 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
@@ -202,10 +202,10 @@ public abstract class ApiFactory<TEntryPoint>
         builder.ConfigureServices(services =>
         {
             // The interceptors are re-attached deliberately. Replacing the options
-            // drops the ones AddInfrastructure had configured, and without them no
-            // domain event is dispatched and the audit columns stay unstamped —
-            // the suite would exercise a different pipeline than production and
-            // pass for the wrong reasons.
+            // drops the ones AddTrainingCatalogInfrastructure had configured, and
+            // without them no domain event is dispatched and the audit columns stay
+            // unstamped — the suite would exercise a different pipeline than
+            // production and pass for the wrong reasons.
             ReplaceDbContext<TrainingContext>(services, (serviceProvider, options) =>
                 options.AddInterceptors(
                     serviceProvider.GetRequiredService<DomainEventInterceptor>(),
@@ -213,7 +213,7 @@ public abstract class ApiFactory<TEntryPoint>
 
             ReplaceDbContext<TrainingIdentityDbContext>(services);
 
-            // The failing neighbor production does not have: appended after AddInfrastructure's
+            // The failing neighbor production does not have: appended after the catalog's own
             // registrations, so it runs after the welcome-email consumer — the interleaving the
             // per-consumer isolation proof needs (ADR 0034). A singleton, so its once-only memory
             // survives the worker's per-batch scopes; it acts only on marked registrations.
@@ -306,7 +306,9 @@ public abstract class ApiFactory<TEntryPoint>
         }
 
         // Only DbContextOptions<TContext> is removed, so the interceptor
-        // registrations made by AddInfrastructure survive and stay resolvable.
+        // registrations made by AddSharedInfrastructure survive and stay resolvable —
+        // and so does the context's entry in the registry of migrated contexts, which
+        // is why the start-up step and the probes still hear of it (ADR 0108).
         services.AddDbContext<TContext>((serviceProvider, options) =>
         {
             options.UseSqlServer(SuiteConnectionString);

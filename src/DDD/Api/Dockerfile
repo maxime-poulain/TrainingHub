@@ -17,12 +17,15 @@ WORKDIR /src
 # the root.
 COPY Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY TrainingHub.slnx .
-COPY src/TrainingHub.Shared/TrainingHub.Shared.csproj src/TrainingHub.Shared/
 COPY src/TrainingHub.Shared.Domain/TrainingHub.Shared.Domain.csproj src/TrainingHub.Shared.Domain/
+COPY src/TrainingHub.Shared.Domain.TrainingCatalog/TrainingHub.Shared.Domain.TrainingCatalog.csproj src/TrainingHub.Shared.Domain.TrainingCatalog/
 COPY src/TrainingHub.Shared.Application/TrainingHub.Shared.Application.csproj src/TrainingHub.Shared.Application/
 COPY src/TrainingHub.Shared.Infrastructure/TrainingHub.Shared.Infrastructure.csproj src/TrainingHub.Shared.Infrastructure/
 COPY src/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj src/TrainingHub.Shared.Api/
 COPY src/TrainingHub.Translations/TrainingHub.Translations.csproj src/TrainingHub.Translations/
+COPY src/Modules/TrainingCatalog/TrainingCatalog.Application/TrainingHub.TrainingCatalog.Application.csproj src/Modules/TrainingCatalog/TrainingCatalog.Application/
+COPY src/Modules/TrainingCatalog/TrainingCatalog.Infrastructure/TrainingHub.TrainingCatalog.Infrastructure.csproj src/Modules/TrainingCatalog/TrainingCatalog.Infrastructure/
+COPY src/Modules/TrainingCatalog/TrainingCatalog.Api/TrainingHub.TrainingCatalog.Api.csproj src/Modules/TrainingCatalog/TrainingCatalog.Api/
 COPY src/DDD/Domain/TrainingHub.DDD.Domain.csproj src/DDD/Domain/
 COPY src/DDD/Application/TrainingHub.DDD.Application.csproj src/DDD/Application/
 COPY src/DDD/Infrastructure/TrainingHub.DDD.Infrastructure.csproj src/DDD/Infrastructure/

@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Domain.Errors;
+using TrainingHub.Shared.Domain.Results;
 
 namespace TrainingHub.Shared.Domain.Tests.Helpers;
 

@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Application.Dtos.Outbox;
-using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Domain.Pagination;
+using TrainingHub.Shared.Domain.Results;
 
 namespace TrainingHub.Shared.Application.Outbox;
 
@@ -50,7 +50,7 @@ public interface IOutboxOperations
     /// <param name="messageId">The envelope to requeue.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>
-    /// Success when the message is back in the pool; <see cref="Common.Errors.ErrorCodes.NotFound"/>
+    /// Success when the message is back in the pool; <see cref="Errors.ErrorCodes.NotFound"/>
     /// when no such message exists, and <see cref="OutboxErrorCodes.NotPoison"/> when the one named
     /// is still owed or already delivered.
     /// </returns>

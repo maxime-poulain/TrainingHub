@@ -1,10 +1,10 @@
 using TrainingHub.Shared.Api.Contracts.Auth;
-using TrainingHub.Shared.Api.Contracts.Catalog;
-using TrainingHub.Shared.Api.Contracts.Mappings;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
+using TrainingHub.TrainingCatalog.Api.Contracts.Catalog;
+using TrainingHub.TrainingCatalog.Api.Contracts.Mappings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainers;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainings;
+using TrainingHub.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.TrainingCatalog.Application.Dtos.Training;
 
 namespace TrainingHub.DDD.Api.Mappings;
 

@@ -28,15 +28,6 @@
       -->
       <PackageReference Include="MailKit" />
       <!--
-        The imaging library, for SkiaSharpPhotoSanitizer. Same containment as the two above, and
-        held by the same kind of rule: a portrait is decoded and re-encoded in exactly one place,
-        and nothing above the infrastructure knows what decodes it. The native assets are requested
-        beside it because a managed reference alone loads nothing at run time on Linux — the first
-        decode would throw DllNotFoundException, in the container rather than here. See ADR 0063.
-      -->
-      <PackageReference Include="SkiaSharp" />
-      <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
-      <!--
         IStringLocalizer, for VerificationEmailComposer. The hosts register the localization
         services; this project only needs the abstraction the composer injects, and the resource
         lookup machinery rides along with it. See ADR 0090.
@@ -45,17 +36,14 @@
     </ItemGroup>
 
     <!--
-      Domain, for the aggregates this project maps and the repository interfaces it implements.
-      Application, for the read ports it answers: ITrainingOwnerQuery, ITrainerIdentityQuery and
-      ITrainerAccountQuery are declared where the projections live and implemented here, where the
-      DbContexts are — the last of the three opens both of them. Infrastructure
-      depending on Application is the direction Clean Architecture expects — the same edge
-      TrainingHub.DDDWithCqrs.Infrastructure already carries for its query handlers — and it is the
-      reason the API layer no longer holds a domain repository to answer a question about one column.
+      Application, for the ports this project answers — the outbox, the mail relay, the object
+      store, the Identity stores — and for the base classes that arrive through it. Infrastructure
+      depending on Application is the direction Clean Architecture expects. No bounded context is
+      referenced, neither a domain nor a module: what any module's persistence is built with has to
+      be loadable by each of them (ADR 0108).
     -->
     <ItemGroup>
       <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
-      <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
       <!--
         Translations, for the one presenter this ring holds: VerificationEmailComposer reads
         NotificationResources to put finished words into an email. A rule fences the reference to

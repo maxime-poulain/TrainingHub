@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Domain.Common;
 
 namespace TrainingHub.Shared.Domain;
 

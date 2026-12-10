@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Blazor.Client.Pages.Catalog;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainings.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;

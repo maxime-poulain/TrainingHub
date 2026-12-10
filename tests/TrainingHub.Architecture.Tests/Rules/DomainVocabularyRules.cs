@@ -1,6 +1,6 @@
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Domain.Common;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -26,7 +26,7 @@ public sealed class DomainVocabularyRules
     /// that a typed identifier be built out of a typed identifier.
     /// </remarks>
     private static IEnumerable<Type> ValueObjects =>
-        Solution.Domain
+        Solution.Domains
             .DeclaredTypes()
             .Where(type => typeof(ValueObject).IsAssignableFrom(type) && !type.IsAbstract)
             .Where(type => !IsAnIdentifier(type));
@@ -79,7 +79,7 @@ public sealed class DomainVocabularyRules
     public void EveryTextValueObject_TrimsWhatItStores() =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(file => file.StartsWith("src/TrainingHub.Shared.Domain/", StringComparison.Ordinal))
+            .Where(Layout.IsDomainSource)
             .Where(file => file.Contains("/ValueObjects/", StringComparison.Ordinal))
             .Selected("value object source file")
             .Select(file => (
@@ -113,7 +113,7 @@ public sealed class DomainVocabularyRules
     [ArchitectureRule("0044",
         "an application read model is built once: what a query answered is what the database said")]
     public void EveryApplicationReadModel_IsBuiltOnce() =>
-        Solution.Application
+        Solution.Applications
             .DeclaredTypes()
             .Where(type => type.Name.EndsWith("Dto", StringComparison.Ordinal) && !type.IsAbstract)
             .Selected("application read model")

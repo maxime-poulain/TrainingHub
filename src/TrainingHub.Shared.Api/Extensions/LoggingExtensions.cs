@@ -10,6 +10,7 @@ using Serilog;
 using Serilog.Sinks.OpenTelemetry;
 using TrainingHub.Shared.Api.Logging;
 using TrainingHub.Shared.Api.Telemetry;
+using TrainingHub.Shared.Infrastructure;
 
 namespace TrainingHub.Shared.Api.Extensions;
 

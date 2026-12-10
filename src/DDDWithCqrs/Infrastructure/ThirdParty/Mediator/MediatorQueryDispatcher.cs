@@ -1,4 +1,4 @@
-using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Application.CQS;
 using Mediator;
 
 namespace TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator;
@@ -11,7 +11,7 @@ public sealed class MediatorQueryDispatcher(IMediator mediator) : IQueryDispatch
     /// <summary>
     /// Sends a query to its handler through the mediator.
     /// </summary>
-    public ValueTask<TResult> DispatchAsync<TResult>(Shared.CQS.IQuery<TResult> query, CancellationToken cancellationToken = default)
+    public ValueTask<TResult> DispatchAsync<TResult>(Shared.Application.CQS.IQuery<TResult> query, CancellationToken cancellationToken = default)
     {
         return mediator.Send(query, cancellationToken);
     }

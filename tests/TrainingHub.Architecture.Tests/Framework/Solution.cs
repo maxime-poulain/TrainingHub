@@ -1,10 +1,13 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using TrainingHub.Shared.Api.Controllers;
-using TrainingHub.Shared.Application.Projections;
-using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Infrastructure;
+using TrainingHub.Shared.Api.Http;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Domain.Results;
+using TrainingHub.Shared.Domain.TrainingCatalog.Trainers;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
+using TrainingHub.TrainingCatalog.Api.Controllers;
+using TrainingHub.TrainingCatalog.Application.Projections;
+using TrainingHub.TrainingCatalog.Infrastructure;
 
 // Aliased rather than imported: the two hosts each declare a TrainerController, and the two
 // integration suites each declare an ApiFactory. Naming them through an alias keeps both in scope
@@ -15,8 +18,11 @@ using AuthHelper = TrainingHub.Api.TestKit.AuthHelper;
 using BffSuite = TrainingHub.Blazor.Bff.Tests.RecordingHandler;
 using ClientSuite = TrainingHub.Blazor.Client.Tests.Pages.Catalog.CatalogTopicsTests;
 using CqrsUnitSuite = TrainingHub.DDDWithCqrs.Tests.Pagination.PaginationTests;
-using DomainSuite = TrainingHub.Shared.Domain.Tests.Aggregates.TrainingAggregate.ValueObjects.AcquiredSkillsTests;
+using CatalogApiSuite = TrainingHub.TrainingCatalog.Api.Tests.Contracts.CatalogSearchMappingsTests;
+using CatalogDomainSuite = TrainingHub.Shared.Domain.TrainingCatalog.Tests.Trainings.ValueObjects.AcquiredSkillsTests;
+using CatalogInfrastructureSuite = TrainingHub.TrainingCatalog.Infrastructure.Tests.Search.SearchTermsTests;
 using InfrastructureSuite = TrainingHub.Shared.Infrastructure.Tests.Interceptors.AuditableEntitiesInterceptorTests;
+using KernelSuite = TrainingHub.Shared.Domain.Tests.Results.ResultTests;
 using LayeredApplicationSuite = TrainingHub.DDD.Application.Tests.Dtos.ProjectionsTests;
 using SharedApiSuite = TrainingHub.Shared.Api.Tests.Extensions.OpenApiDocumentGenerationTests;
 using CqrsApiFactory = TrainingHub.DDDWithCqrs.Api.IntegrationTests.Fixtures.ApiFactory;
@@ -37,6 +43,12 @@ namespace TrainingHub.Architecture.Tests.Framework;
 /// renaming a project is a compile error here instead of a rule that quietly stops selecting
 /// anything and goes on passing.
 /// <para>
+/// The solution has three kinds of code, and the names below follow them (ADR 0108). What every
+/// bounded context could reuse and that names none: the kernel and the three generic layers over
+/// it. What one bounded context owns, written once for both application styles: its domain model
+/// and the three layers of its module. And what makes each style a style: the two stacks.
+/// </para>
+/// <para>
 /// Both API hosts declare <c>public partial class Program</c> in the global namespace, and this
 /// project references both, so the bare name <c>Program</c> is ambiguous here and using it is
 /// CS0433. Nothing in this suite needs it. The alternative, <c>extern alias</c>, is a
@@ -50,15 +62,65 @@ namespace TrainingHub.Architecture.Tests.Framework;
 /// </remarks>
 internal static class Solution
 {
+    /// <summary>The kernel: the base classes a domain model is built on, and no business.</summary>
+    /// <remarks>
+    /// <c>TrainingHub.Shared.Domain</c> since ADR 0108. The records and rules written before it
+    /// say <em>the kernel</em> of a project that also held the CQS contracts, the unit of work and
+    /// the general error codes; those are the shared application layer's now, and what kept the
+    /// name is what the word always meant — the root of the graph, referencing no project.
+    /// </remarks>
     public static readonly Assembly Kernel = typeof(Result).Assembly;
 
-    public static readonly Assembly Domain = typeof(Trainer).Assembly;
+    /// <summary>The application contracts every bounded context shares: the facts and the ports around them.</summary>
+    /// <remarks>
+    /// Anchored on a type that belongs to the shared layer by decision rather than by accident —
+    /// the base of every integration fact — so the name keeps meaning the generic layer wherever a
+    /// context's own code goes (ADR 0108).
+    /// </remarks>
+    public static readonly Assembly SharedApplication = typeof(IntegrationEvent).Assembly;
 
-    public static readonly Assembly Application = typeof(TrainerProjections).Assembly;
+    /// <summary>The infrastructure every bounded context shares, anchored on the outbox for the same reason.</summary>
+    public static readonly Assembly SharedInfrastructure = typeof(OutboxMessage).Assembly;
 
-    public static readonly Assembly Infrastructure = typeof(UnitOfWork).Assembly;
+    /// <summary>The HTTP plumbing every bounded context shares, anchored on the problem funnel.</summary>
+    public static readonly Assembly SharedApi = typeof(ProblemResultExtensions).Assembly;
 
-    public static readonly Assembly SharedApi = typeof(ApiControllerBase).Assembly;
+    /// <summary>The three generic layers over the kernel, which reference no bounded context.</summary>
+    public static readonly IReadOnlyList<Assembly> GenericLayers = [SharedApplication, SharedInfrastructure, SharedApi];
+
+    /// <summary>Every bounded context's domain model: one assembly per context, shared by both stacks.</summary>
+    /// <remarks>
+    /// A layer is a set of assemblies, not one. Each set below names a type on every side of the
+    /// line between what is generic and what a bounded context owns, and keeps the distinct
+    /// assemblies they live in — so a second context adds one anchor to each set and every rule
+    /// about the layer reads it, with no rule edited. The alternative — one marker per layer —
+    /// re-points silently when its marker moves, and every rule about the layer goes on passing
+    /// over half of it (ADR 0108).
+    /// </remarks>
+    public static readonly IReadOnlyList<Assembly> Domains = Distinct(typeof(Trainer));
+
+    /// <summary>Every application layer both stacks share: the generic one, then each module's.</summary>
+    public static readonly IReadOnlyList<Assembly> Applications =
+        Distinct(typeof(IntegrationEvent), typeof(TrainerProjections));
+
+    /// <summary>Every infrastructure both stacks share: the generic one, then each module's.</summary>
+    public static readonly IReadOnlyList<Assembly> Infrastructures =
+        Distinct(typeof(OutboxMessage), typeof(UnitOfWork));
+
+    /// <summary>Every class library of the HTTP boundary both hosts share: the generic one, then each module's.</summary>
+    public static readonly IReadOnlyList<Assembly> ApiLibraries =
+        Distinct(typeof(ProblemResultExtensions), typeof(CatalogControllerBase));
+
+    /// <summary>What the bounded contexts own between them: each domain model, and each module's three layers.</summary>
+    /// <remarks>
+    /// Derived rather than listed: everything in the four sets above that is neither the kernel nor
+    /// a generic layer. It is what the generic layers are forbidden to reference.
+    /// </remarks>
+    public static readonly IReadOnlyList<Assembly> BoundedContexts =
+    [
+        .. Domains,
+        .. Applications.Concat(Infrastructures).Concat(ApiLibraries).Except(GenericLayers)
+    ];
 
     public static readonly Assembly LayeredApplication = typeof(LayeredTrainerService).Assembly;
 
@@ -82,12 +144,18 @@ internal static class Solution
     /// <summary>The two integration suites, for the rule that the shared kit is run by both.</summary>
     public static readonly IReadOnlyList<Assembly> Suites = [LayeredSuite, CqrsSuite];
 
+    /// <summary>The code of the two stacks: what makes each application style a style.</summary>
+    public static readonly IReadOnlyList<Assembly> Stacks =
+    [
+        LayeredApplication, LayeredApi,
+        CqrsApplication, CqrsInfrastructure, CqrsApi
+    ];
+
     /// <summary>Every backend assembly under inspection.</summary>
     public static readonly IReadOnlyList<Assembly> Backend =
     [
-        Kernel, Domain, Application, Infrastructure, SharedApi,
-        LayeredApplication, LayeredApi,
-        CqrsApplication, CqrsInfrastructure, CqrsApi
+        Kernel, .. Domains, .. Applications, .. Infrastructures, .. ApiLibraries,
+        .. Stacks
     ];
 
     /// <summary>
@@ -97,7 +165,7 @@ internal static class Solution
     /// For the rules whose statement is about all of it at once. "Nobody inherits this class" cannot
     /// be said from a partial view — a production class whose only subclass is a test double is
     /// inherited, and sealing it would not compile — so the rule that says it has to see every test
-    /// project too. That is what the seven unit-test references in this csproj are for; nothing else
+    /// project too. That is what the ten unit-test references in this csproj are for; nothing else
     /// uses them.
     /// <para>
     /// Whole since ADR 0076. The bUnit suite was the one absentee, kept out by a package override
@@ -109,11 +177,14 @@ internal static class Solution
     [
         .. Backend,
         TestKit, LayeredSuite, CqrsSuite,
-        typeof(DomainSuite).Assembly,
+        typeof(KernelSuite).Assembly,
+        typeof(CatalogDomainSuite).Assembly,
         typeof(LayeredApplicationSuite).Assembly,
         typeof(CqrsUnitSuite).Assembly,
         typeof(SharedApiSuite).Assembly,
         typeof(InfrastructureSuite).Assembly,
+        typeof(CatalogApiSuite).Assembly,
+        typeof(CatalogInfrastructureSuite).Assembly,
         typeof(BffSuite).Assembly,
         typeof(ClientSuite).Assembly,
         typeof(Solution).Assembly
@@ -135,6 +206,16 @@ internal static class Solution
     /// looks exactly like a hand-written one, and the sealing rule found two and was right to.
     /// </para>
     /// </remarks>
+    public static IEnumerable<Type> DeclaredTypes(this IEnumerable<Assembly> assemblies) =>
+        assemblies.SelectMany(assembly => assembly.DeclaredTypes());
+
+    /// <summary>The distinct assemblies the given anchors live in, in the order given.</summary>
+    private static Assembly[] Distinct(params Type[] anchors) =>
+        [.. anchors.Select(anchor => anchor.Assembly).Distinct()];
+
+    /// <summary>
+    /// The types a rule should look at in one assembly: everything a human wrote.
+    /// </summary>
     public static IEnumerable<Type> DeclaredTypes(this Assembly assembly) =>
         assembly.GetTypes().Where(type =>
             !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)

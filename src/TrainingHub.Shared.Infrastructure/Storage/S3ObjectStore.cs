@@ -1,6 +1,7 @@
 using Amazon.S3;
 using Amazon.S3.Model;
-using TrainingHub.Shared.Storage;
+using TrainingHub.Shared.Application.Storage;
+using TrainingHub.Shared.Domain.Storage;
 using Microsoft.Extensions.Options;
 
 namespace TrainingHub.Shared.Infrastructure.Storage;

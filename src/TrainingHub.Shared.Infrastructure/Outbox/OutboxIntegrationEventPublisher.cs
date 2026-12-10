@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 
 namespace TrainingHub.Shared.Infrastructure.Outbox;
 
 /// <summary>
 /// The transactional outbox: publishes an integration event by staging its envelope in the same
-/// <see cref="TrainingContext"/> the business change is being saved through.
+/// session the business change is being saved through — the one <see cref="OutboxSession"/> hands
+/// out.
 /// </summary>
 /// <remarks>
 /// This is the whole trick, and it is deliberately small. Domain events are dispatched by the
@@ -17,7 +17,7 @@ namespace TrainingHub.Shared.Infrastructure.Outbox;
 /// commit; a save that fails takes its messages down with it. Nothing here opens a transaction,
 /// because the ambient one is the point.
 /// </remarks>
-public sealed class OutboxIntegrationEventPublisher(TrainingContext trainingContext, TimeProvider timeProvider)
+public sealed class OutboxIntegrationEventPublisher(OutboxSession outbox, TimeProvider timeProvider)
     : IIntegrationEventPublisher
 {
     /// <summary>
@@ -44,7 +44,7 @@ public sealed class OutboxIntegrationEventPublisher(TrainingContext trainingCont
             timeProvider.GetUtcNow().UtcDateTime,
             Activity.Current?.Id);
 
-        trainingContext.Set<OutboxMessage>().Add(message);
+        outbox.Context.Set<OutboxMessage>().Add(message);
 
         // Adding to the change tracker is synchronous; the port stays asynchronous because
         // publishing is not promised to be a local write — that is this implementation's secret.

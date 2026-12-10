@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Api.Contracts.Trainings;
+using TrainingHub.TrainingCatalog.Api.Contracts.Trainings;
 
 namespace TrainingHub.Api.TestKit;
 

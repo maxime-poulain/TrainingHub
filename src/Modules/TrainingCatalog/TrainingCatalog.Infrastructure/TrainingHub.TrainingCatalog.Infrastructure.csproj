@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      The Training Catalog's persistence, written once for both stacks (ADR 0108): TrainingContext
+      with its mappings and migrations, the unit of work, the repositories, the read ports'
+      adapters, the search index, the portrait store and the development dataset.
+    -->
+    <ItemGroup>
+      <!--
+        Stated here rather than left to arrive through the shared infrastructure: this project
+        registers the context with UseSqlServer and holds the migrations written for that provider.
+      -->
+      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+      <!--
+        The imaging library, for SkiaSharpPhotoSanitizer. This is the only project that references
+        it, and an architecture rule holds that line: a portrait is decoded and re-encoded in
+        exactly one place, and nothing above the infrastructure knows what decodes it. The native
+        assets are requested beside it because a managed reference alone loads nothing at run time
+        on Linux — the first decode would throw DllNotFoundException, in the container rather than
+        here. See ADR 0063.
+      -->
+      <PackageReference Include="SkiaSharp" />
+      <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    </ItemGroup>
+
+    <!--
+      The module's application layer, for the ports this project answers and the DTOs it projects
+      onto; the shared infrastructure, for what any module's persistence is built with — the
+      interceptors, the outbox this module's context hosts, the registry a context joins, the
+      object store the portraits are kept in. Infrastructure depending on Application is the
+      direction Clean Architecture expects.
+    -->
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingCatalog.Application\TrainingHub.TrainingCatalog.Application.csproj" />
+      <ProjectReference Include="..\..\..\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
+    </ItemGroup>
+
+</Project>

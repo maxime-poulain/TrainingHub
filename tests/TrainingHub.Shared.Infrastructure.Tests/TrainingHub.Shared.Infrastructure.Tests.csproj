@@ -16,19 +16,16 @@
     <!-- The interceptor is exercised through a real change tracker; the store itself is
          irrelevant to what is asserted, so the in-memory provider is enough. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
-    <!-- For TrainerNamesQueryTests: the in-memory provider cannot query a complex property
-         (ADR 0032) and would run the comparison in LINQ to objects anyway, which is the one thing
-         that query must not be proven by. -->
+    <!-- For the Identity stores and the outbox: what is asserted lives in the schema — a primary
+         key, a cascade, a unique index — and the in-memory provider enforces none of them. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
-    <!-- For DevelopmentSeedExtensionsTests: the seeder is an extension of IHost and reaches
-         everything through the scopes it opens, so proving it takes a real host to build. -->
+    <!-- For OutboxServiceCollectionExtensionsTests: what AddOutbox registers includes the delivery
+         worker, and a hosted service is only nameable with the hosting abstractions in reach. -->
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
-    <!-- TrainerBuilder: the aggregate is assembled the way every other suite assembles it. -->
-    <ProjectReference Include="..\TrainingHub.Shared.Domain.Tests\TrainingHub.Shared.Domain.Tests.csproj" />
   </ItemGroup>
 
 </Project>

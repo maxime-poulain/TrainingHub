@@ -1,4 +1,6 @@
-using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Application.DomainEvents;
+using TrainingHub.Shared.Application.Persistence;
+using TrainingHub.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 

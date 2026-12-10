@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      The Training Catalog's side of the HTTP boundary, written once for both hosts (ADR 0108):
+      the contracts it publishes, their mappings to and from the application layer, and the
+      policies that read the catalog's data. The controllers stay in the hosts — they are where an
+      application style shows.
+    -->
+    <ItemGroup>
+      <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <!--
+        For one call. The framework's generator describes a contract from its XML documentation,
+        and reads the documentation of the project that registers the document: so the project
+        that declares contracts registers the document itself, and AddTrainingCatalogOpenApi is
+        that registration. The generator and its build targets do not flow through a project
+        reference, which is why the package is named here as well as in TrainingHub.Shared.Api.
+      -->
+      <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingCatalog.Application\TrainingHub.TrainingCatalog.Application.csproj" />
+      <ProjectReference Include="..\..\..\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
+    </ItemGroup>
+
+</Project>

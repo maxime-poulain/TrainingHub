@@ -11,6 +11,12 @@
     <Project Path="src/DDDWithCqrs/Domain/TrainingHub.DDDWithCqrs.Domain.csproj" />
     <Project Path="src/DDDWithCqrs/Infrastructure/TrainingHub.DDDWithCqrs.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/Modules/" />
+  <Folder Name="/Modules/TrainingCatalog/">
+    <Project Path="src/Modules/TrainingCatalog/TrainingCatalog.Api/TrainingHub.TrainingCatalog.Api.csproj" />
+    <Project Path="src/Modules/TrainingCatalog/TrainingCatalog.Application/TrainingHub.TrainingCatalog.Application.csproj" />
+    <Project Path="src/Modules/TrainingCatalog/TrainingCatalog.Infrastructure/TrainingHub.TrainingCatalog.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Web/">
     <Project Path="src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/TrainingHub.Blazor.Client.csproj" />
     <Project Path="src/Web/TrainingHub.Blazor/TrainingHub.Blazor/TrainingHub.Blazor.csproj" />
@@ -19,16 +25,19 @@
   <Project Path="src/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
   <Project Path="src/TrainingHub.Shared.Application/TrainingHub.Shared.Application.csproj" />
   <Project Path="src/TrainingHub.Shared.Domain/TrainingHub.Shared.Domain.csproj" />
+  <Project Path="src/TrainingHub.Shared.Domain.TrainingCatalog/TrainingHub.Shared.Domain.TrainingCatalog.csproj" />
   <Project Path="src/TrainingHub.Shared.Infrastructure/TrainingHub.Shared.Infrastructure.csproj" />
-  <Project Path="src/TrainingHub.Shared/TrainingHub.Shared.csproj" />
   <Project Path="src/TrainingHub.Translations/TrainingHub.Translations.csproj" />
   <Folder Name="/Tests/">
     <Project Path="tests/TrainingHub.Shared.Domain.Tests/TrainingHub.Shared.Domain.Tests.csproj" />
+    <Project Path="tests/TrainingHub.Shared.Domain.TrainingCatalog.Tests/TrainingHub.Shared.Domain.TrainingCatalog.Tests.csproj" />
     <Project Path="tests/TrainingHub.DDD.Application.Tests/TrainingHub.DDD.Application.Tests.csproj" />
     <Project Path="tests/TrainingHub.DDD.Api.IntegrationTests/TrainingHub.DDD.Api.IntegrationTests.csproj" />
     <Project Path="tests/TrainingHub.DDDWithCqrs.Tests/TrainingHub.DDDWithCqrs.Tests.csproj" />
     <Project Path="tests/TrainingHub.Shared.Api.Tests/TrainingHub.Shared.Api.Tests.csproj" />
     <Project Path="tests/TrainingHub.Shared.Infrastructure.Tests/TrainingHub.Shared.Infrastructure.Tests.csproj" />
+    <Project Path="tests/TrainingHub.TrainingCatalog.Api.Tests/TrainingHub.TrainingCatalog.Api.Tests.csproj" />
+    <Project Path="tests/TrainingHub.TrainingCatalog.Infrastructure.Tests/TrainingHub.TrainingCatalog.Infrastructure.Tests.csproj" />
     <Project Path="tests/TrainingHub.Api.TestKit/TrainingHub.Api.TestKit.csproj" />
     <Project Path="tests/TrainingHub.DDDWithCqrs.Api.IntegrationTests/TrainingHub.DDDWithCqrs.Api.IntegrationTests.csproj" />
     <Project Path="tests/TrainingHub.Blazor.Bff.Tests/TrainingHub.Blazor.Bff.Tests.csproj" />
