@@ -22,8 +22,7 @@
       solution file.
     -->
     <ItemGroup>
-        <AssemblyMetadata Include="RepositoryRoot"
-                          Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../../'))" />
+        <AssemblyMetadata Include="RepositoryRoot" Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../../'))" />
     </ItemGroup>
 
     <ItemGroup>
@@ -56,15 +55,15 @@
     -->
     <ItemGroup>
         <ProjectReference Include="..\..\src\TrainingHub.Shared\TrainingHub.Shared.csproj" />
-        <ProjectReference Include="..\..\src\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
-        <ProjectReference Include="..\..\src\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
-        <ProjectReference Include="..\..\src\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\src\TrainingHub.Shared.Domain\TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
+        <ProjectReference Include="..\..\src\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
+        <ProjectReference Include="..\..\src\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
         <ProjectReference Include="..\..\src\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
-        <ProjectReference Include="..\..\src\DDD\Application\TrainingHub.DDD.Application.csproj" />
-        <ProjectReference Include="..\..\src\DDD\Api\TrainingHub.DDD.Api.csproj" />
-        <ProjectReference Include="..\..\src\DDDWithCqrs\Application\TrainingHub.DDDWithCqrs.Application.csproj" />
-        <ProjectReference Include="..\..\src\DDDWithCqrs\Infrastructure\TrainingHub.DDDWithCqrs.Infrastructure.csproj" />
-        <ProjectReference Include="..\..\src\DDDWithCqrs\Api\TrainingHub.DDDWithCqrs.Api.csproj" />
+        <ProjectReference Include="..\..\src\DDD\Application\TrainingHub.DDD.TrainingCatalog.Application.csproj" />
+        <ProjectReference Include="..\..\src\DDD\Api\TrainingHub.DDD.TrainingCatalog.Api.csproj" />
+        <ProjectReference Include="..\..\src\DDDWithCqrs\Application\TrainingHub.DDDWithCqrs.TrainingCatalog.Application.csproj" />
+        <ProjectReference Include="..\..\src\DDDWithCqrs\Infrastructure\TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\src\DDDWithCqrs\Api\TrainingHub.DDDWithCqrs.TrainingCatalog.Api.csproj" />
         <ProjectReference Include="..\TrainingHub.Api.TestKit\TrainingHub.Api.TestKit.csproj" />
         <ProjectReference Include="..\TrainingHub.DDD.Api.IntegrationTests\TrainingHub.DDD.Api.IntegrationTests.csproj" />
         <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Api.IntegrationTests\TrainingHub.DDDWithCqrs.Api.IntegrationTests.csproj" />

@@ -5,7 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
+      <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
     </ItemGroup>
 
 </Project>

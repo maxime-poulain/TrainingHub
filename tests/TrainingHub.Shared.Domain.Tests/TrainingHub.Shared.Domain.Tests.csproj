@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
+    <ProjectReference Include="..\..\src\TrainingHub.Shared.Domain\TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
   </ItemGroup>
 
 </Project>

@@ -5,9 +5,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\TrainingHub.Shared\TrainingHub.Shared.csproj" />
-    <ProjectReference Include="..\Application\TrainingHub.DDDWithCqrs.Application.csproj" />
+    <ProjectReference Include="..\Application\TrainingHub.DDDWithCqrs.TrainingCatalog.Application.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

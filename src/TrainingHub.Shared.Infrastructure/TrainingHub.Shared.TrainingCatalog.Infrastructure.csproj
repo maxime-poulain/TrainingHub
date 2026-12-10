@@ -54,8 +54,8 @@
       reason the API layer no longer holds a domain repository to answer a question about one column.
     -->
     <ItemGroup>
-      <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
-      <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
+      <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
+      <ProjectReference Include="..\TrainingHub.Shared.Domain\TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
       <!--
         Translations, for the one presenter this ring holds: VerificationEmailComposer reads
         NotificationResources to put finished words into an email. A rule fences the reference to

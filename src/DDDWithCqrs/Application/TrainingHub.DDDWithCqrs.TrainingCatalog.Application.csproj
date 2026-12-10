@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
-    <ProjectReference Include="..\Domain\TrainingHub.DDDWithCqrs.Domain.csproj" />
+    <ProjectReference Include="..\..\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
+    <ProjectReference Include="..\Domain\TrainingHub.DDDWithCqrs.TrainingCatalog.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>
