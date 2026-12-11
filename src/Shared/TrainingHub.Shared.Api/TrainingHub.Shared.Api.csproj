@@ -53,18 +53,16 @@
       <PackageReference Include="Serilog.Sinks.OpenTelemetry" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\..\TrainingHub.Translations\TrainingHub.Translations.csproj" />
+      <ProjectReference Include="..\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
+    </ItemGroup>
+
     <!--
       The application layer is referenced so the HTTP contracts can be mapped to and from it in
       one place. The dependency runs the way the layering requires — the API knows the application
       layer, never the reverse — and it now stops at Contracts/Mappings instead of running through
       every controller signature.
     -->
-    <ItemGroup>
-      <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
-      <ProjectReference Include="..\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
-      <!-- The languages the hosts answer in: LocalizationExtensions reads the supported set from
-           the one authority every surface shares. See ADR 0088. -->
-      <ProjectReference Include="..\TrainingHub.Translations\TrainingHub.Translations.csproj" />
-    </ItemGroup>
 
 </Project>

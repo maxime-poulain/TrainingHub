@@ -43,6 +43,9 @@
       -->
       <PackageReference Include="Microsoft.Extensions.Localization" />
     </ItemGroup>
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingHub.Shared.TrainingCatalog.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
+    </ItemGroup>
 
     <!--
       Domain, for the aggregates this project maps and the repository interfaces it implements.
@@ -53,14 +56,5 @@
       TrainingHub.DDDWithCqrs.Infrastructure already carries for its query handlers — and it is the
       reason the API layer no longer holds a domain repository to answer a question about one column.
     -->
-    <ItemGroup>
-      <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
-      <!--
-        Translations, for the one presenter this ring holds: VerificationEmailComposer reads
-        NotificationResources to put finished words into an email. A rule fences the reference to
-        the Email namespace — the domain and the application stay clean of it, and no repository,
-        interceptor or outbox plumbing composes prose. See ADR 0090.
-      -->
-    </ItemGroup>
 
 </Project>
