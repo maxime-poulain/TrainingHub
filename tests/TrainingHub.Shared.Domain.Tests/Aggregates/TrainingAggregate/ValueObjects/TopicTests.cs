@@ -1,6 +1,5 @@
 using System.Reflection;
 using AwesomeAssertions;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Shared.Domain.Tests.Aggregates.TrainingAggregate.ValueObjects;

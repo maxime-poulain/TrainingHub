@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using AwesomeAssertions;
 using Microsoft.Extensions.Options;
-using TrainingHub.Shared.TrainingCatalog.Application.Notifications;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Email;

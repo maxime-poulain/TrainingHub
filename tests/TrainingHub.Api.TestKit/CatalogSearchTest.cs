@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
-using TrainingHub.Shared.Api.Contracts.Trainers;
+using TrainingHub.GeneratedClients;
 using TrainingHub.Shared.Common.Pagination;
 using Xunit;
 

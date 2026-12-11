@@ -1,7 +1,3 @@
-using TrainingHub.Shared.Application.IntegrationEventHandlers;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Notifications;
-using TrainingHub.Shared.Application.Queries;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;

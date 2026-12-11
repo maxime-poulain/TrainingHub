@@ -40,10 +40,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Shared\TrainingCatalog\TrainingHub.Shared.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
     <ProjectReference Include="..\..\src\Shared\TrainingCatalog\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Shared\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Api\TrainingHub.Shared.TrainingCatalog.Api.csproj" />
     <ProjectReference Include="..\..\src\Shared\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
+    <ProjectReference Include="..\..\src\Shared\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Domain\TrainingHub.Shared.TrainingCatalog.Domain.csproj" />
     <ProjectReference Include="..\..\src\Shared\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
   </ItemGroup>

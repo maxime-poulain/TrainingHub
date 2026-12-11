@@ -6,7 +6,6 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Api.Contracts.Auth;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 using Xunit;
 

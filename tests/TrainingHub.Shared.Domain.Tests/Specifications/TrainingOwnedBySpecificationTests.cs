@@ -1,6 +1,4 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.Specifications;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Xunit;
 

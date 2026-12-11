@@ -1,8 +1,6 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Domain.Tests.Helpers;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Shared.Domain.Tests.Aggregates.TrainerAggregate;

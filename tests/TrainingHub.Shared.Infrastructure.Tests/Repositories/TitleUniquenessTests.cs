@@ -5,12 +5,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using TrainingHub.Shared.Infrastructure.Tests.Queries;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.Repositories;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Repositories;

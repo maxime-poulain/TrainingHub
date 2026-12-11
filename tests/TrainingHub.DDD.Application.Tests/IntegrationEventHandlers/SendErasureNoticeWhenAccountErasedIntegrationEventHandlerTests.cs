@@ -1,7 +1,4 @@
 using Moq;
-using TrainingHub.Shared.Application.IntegrationEventHandlers;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Notifications;
 using Xunit;
 
 namespace TrainingHub.DDD.Application.Tests.IntegrationEventHandlers;

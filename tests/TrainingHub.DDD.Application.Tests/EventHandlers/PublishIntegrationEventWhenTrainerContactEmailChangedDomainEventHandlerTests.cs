@@ -1,9 +1,3 @@
-using TrainingHub.Shared.Application.Accounts;
-using TrainingHub.Shared.Application.EventHandlers;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Moq;
 using Xunit;

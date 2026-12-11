@@ -2,9 +2,6 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.Queries;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Identity;

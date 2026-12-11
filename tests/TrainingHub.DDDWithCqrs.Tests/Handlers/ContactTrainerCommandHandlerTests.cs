@@ -1,9 +1,5 @@
 using Moq;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.Contact;
 using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Xunit;

@@ -1,5 +1,4 @@
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.Identity;
 using Xunit;
 

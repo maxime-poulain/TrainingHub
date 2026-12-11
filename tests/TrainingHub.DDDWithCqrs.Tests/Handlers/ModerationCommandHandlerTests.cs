@@ -1,14 +1,7 @@
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Reinstate;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Suspend;
 using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Release;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Withhold;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Moq;
 using Xunit;

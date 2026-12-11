@@ -1,9 +1,5 @@
 using AwesomeAssertions;
 using Moq;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.Search;
-using TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.Search;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.Search;
 using TrainingHub.Shared.Common.Pagination;
 using Xunit;
 

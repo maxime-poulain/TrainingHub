@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Api.Contracts;
 
-namespace TrainingHub.Shared.TrainingCatalog.Api.Http.Trainings;
+namespace TrainingHub.Shared.TrainingCatalog.Api.TrainingCatalog.Http.Trainings;
 
 /// <summary>
 /// The body of <c>POST /Training/{trainingId}/transfer</c>.

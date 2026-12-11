@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
-using TrainingHub.Shared.Api.Contracts.Trainings;
+using TrainingHub.Shared.TrainingCatalog.Api.TrainingCatalog.Http.Trainings;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 using Xunit;
 

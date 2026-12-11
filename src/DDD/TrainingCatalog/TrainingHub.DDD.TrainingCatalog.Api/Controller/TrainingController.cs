@@ -9,7 +9,7 @@ using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainings;
+using TrainingHub.Shared.TrainingCatalog.Api.TrainingCatalog.Http.Trainings;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 
 namespace TrainingHub.DDD.TrainingCatalog.Api.Controller;

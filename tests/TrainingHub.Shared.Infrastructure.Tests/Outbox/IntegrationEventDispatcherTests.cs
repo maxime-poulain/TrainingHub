@@ -1,7 +1,5 @@
 using AwesomeAssertions;
 using Moq;
-using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.Outbox;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Outbox;

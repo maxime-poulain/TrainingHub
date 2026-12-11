@@ -1,4 +1,3 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Transfer;
 using FluentValidation.TestHelper;
 using Xunit;
 

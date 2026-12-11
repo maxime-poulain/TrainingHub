@@ -9,7 +9,7 @@ using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainers;
+using TrainingHub.Shared.TrainingCatalog.Api.TrainingCatalog.Http.Trainers;
 using TrainingHub.Shared.TrainingCatalog.Application.Queries;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 

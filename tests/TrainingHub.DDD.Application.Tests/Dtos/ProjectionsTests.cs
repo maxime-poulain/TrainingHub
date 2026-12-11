@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Application.Projections;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Xunit;
 

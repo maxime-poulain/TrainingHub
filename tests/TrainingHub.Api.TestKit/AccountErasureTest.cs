@@ -4,7 +4,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Api.Contracts.Auth;
-using TrainingHub.Shared.Api.Contracts.Trainers;
+using TrainingHub.Shared.TrainingCatalog.Api.TrainingCatalog.Http.Trainers;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using Xunit;

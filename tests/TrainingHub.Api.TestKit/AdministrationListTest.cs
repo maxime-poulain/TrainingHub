@@ -4,8 +4,6 @@ using AwesomeAssertions;
 using TrainingHub.GeneratedClients;
 using TrainingHub.Shared.Api.Contracts.Administration;
 using TrainingHub.Shared.Api.Contracts.Pagination;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
 using TrainingHub.Shared.Common.Pagination;
 using Xunit;
 using AdministrationTrainerHttpResponse = TrainingHub.Shared.Api.Contracts.Administration.AdministrationTrainerHttpResponse;

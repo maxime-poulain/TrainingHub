@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Search;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Search;

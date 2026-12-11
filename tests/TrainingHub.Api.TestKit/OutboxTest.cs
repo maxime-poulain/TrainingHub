@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.TrainingCatalog.Application.IntegrationEvents;

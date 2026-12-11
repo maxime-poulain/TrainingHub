@@ -3,8 +3,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using TrainingHub.GeneratedClients;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 using Xunit;
 using VerifyEmailHttpRequest = TrainingHub.Shared.Api.Contracts.Auth.VerifyEmailHttpRequest;

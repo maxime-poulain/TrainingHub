@@ -2,9 +2,6 @@ using System.Text;
 using AwesomeAssertions;
 using SkiaSharp;
 using TrainingHub.Shared.Domain.Tests.Helpers;
-using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.Photos;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Photos;

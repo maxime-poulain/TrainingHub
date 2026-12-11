@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace TrainingHub.Shared.TrainingCatalog.Api.Http.Trainers;
+namespace TrainingHub.Shared.TrainingCatalog.Api.TrainingCatalog.Http.Trainers;
 
 /// <summary>
 /// The body of <c>POST /Administration/trainers/{trainerId}/suspend</c>.

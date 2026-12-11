@@ -2,8 +2,6 @@ using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.Email;
-using TrainingHub.Translations;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Email;

@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.Storage;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Storage;

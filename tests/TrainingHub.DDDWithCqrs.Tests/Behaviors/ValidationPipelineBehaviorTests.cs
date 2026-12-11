@@ -1,11 +1,5 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.GetById;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using FluentValidation;

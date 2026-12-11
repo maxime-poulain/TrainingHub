@@ -1,8 +1,5 @@
 using AwesomeAssertions;
 using Moq;
-using TrainingHub.Shared.Application.IntegrationEventHandlers;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Search;
 using Xunit;
 
 namespace TrainingHub.DDD.Application.Tests.IntegrationEventHandlers;

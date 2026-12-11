@@ -1,9 +1,6 @@
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainers.Erase;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.DomainEvents;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Moq;
 using Xunit;

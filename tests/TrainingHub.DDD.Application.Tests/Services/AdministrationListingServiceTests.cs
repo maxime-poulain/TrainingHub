@@ -1,12 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.DDD.Application.Tests.Helpers;
-using TrainingHub.Shared.Application.Dtos.Trainer;
-using TrainingHub.Shared.Application.Dtos.Training;
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Moq;
 using Xunit;

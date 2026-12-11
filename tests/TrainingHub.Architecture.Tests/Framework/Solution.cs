@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Infrastructure;
 using TrainingHub.Shared.TrainingCatalog.Application.Projections;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.TrainingCatalog.Infrastructure;

@@ -1,9 +1,5 @@
 using AwesomeAssertions;
 using Moq;
-using TrainingHub.DDDWithCqrs.Application.Features.Catalog.GetTrainerProfile;
-using TrainingHub.DDDWithCqrs.Infrastructure.Features.Catalog.GetTrainerProfile;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Trainer;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Tests.Handlers;

@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.GetByCurrentTrainer;
 using TrainingHub.Shared.Common.Pagination;
 using Xunit;
 

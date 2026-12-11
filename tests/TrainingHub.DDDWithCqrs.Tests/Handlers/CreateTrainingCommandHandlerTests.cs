@@ -1,9 +1,5 @@
-using TrainingHub.DDDWithCqrs.Application.Features.Trainings.Create;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Domain.Tests.Helpers;
 using Moq;
 using Xunit;

@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.GeneratedClients;
-using TrainingHub.Shared.Api.Contracts.Trainers;
 using TrainingHub.Shared.Api.Extensions;
 using Xunit;
 using ContactTrainerHttpRequest = TrainingHub.Shared.Api.Contracts.Catalog.ContactTrainerHttpRequest;

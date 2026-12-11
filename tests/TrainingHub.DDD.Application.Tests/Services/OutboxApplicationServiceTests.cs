@@ -1,8 +1,5 @@
 using AwesomeAssertions;
 using Moq;
-using TrainingHub.DDD.Application.Services.OutboxServices;
-using TrainingHub.Shared.Application.Dtos.Outbox;
-using TrainingHub.Shared.Application.Outbox;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;

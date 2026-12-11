@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
-using TrainingHub.Shared.Api.Contracts.Trainers;
 using Microsoft.AspNetCore.Http;
 using TrainingHub.GeneratedClients;
 using Xunit;

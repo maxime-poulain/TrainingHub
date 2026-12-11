@@ -1,11 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using TrainingHub.Shared.Application.Catalog;
-using TrainingHub.Shared.Application.Dtos.Training;
-using TrainingHub.Shared.Application.IntegrationEventHandlers;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Notifications;
-using TrainingHub.Shared.Application.Queries;
 using Xunit;
 
 namespace TrainingHub.DDD.Application.Tests.IntegrationEventHandlers;

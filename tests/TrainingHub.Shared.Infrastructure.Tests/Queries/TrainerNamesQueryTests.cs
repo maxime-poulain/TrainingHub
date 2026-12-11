@@ -3,10 +3,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using TrainingHub.Shared.Domain.Tests.Helpers;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.Queries;
-using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Queries;

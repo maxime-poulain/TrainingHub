@@ -3,8 +3,6 @@ using System.Data.Common;
 using System.Globalization;
 using System.Net;
 using System.Text;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;

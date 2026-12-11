@@ -1,6 +1,3 @@
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate.ValueObjects;
-
 namespace TrainingHub.Shared.Domain.Tests.Helpers;
 
 /// <summary>
