@@ -1,3 +1,9 @@
+using TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Outbox.GetPoisoned;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Outbox;
+using TrainingHub.Shared.TrainingCatalog.Application.Outbox;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Outbox.GetPoisoned;
 
 /// <summary>

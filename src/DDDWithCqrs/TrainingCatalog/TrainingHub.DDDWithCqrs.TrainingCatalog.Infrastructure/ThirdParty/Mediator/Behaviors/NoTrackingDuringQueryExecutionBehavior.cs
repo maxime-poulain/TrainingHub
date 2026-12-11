@@ -1,4 +1,7 @@
+using Mediator;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 

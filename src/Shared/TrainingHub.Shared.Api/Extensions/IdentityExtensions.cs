@@ -1,5 +1,4 @@
 using TrainingHub.Shared.Api.Identity;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

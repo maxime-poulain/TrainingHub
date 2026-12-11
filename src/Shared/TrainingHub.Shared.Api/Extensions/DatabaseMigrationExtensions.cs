@@ -1,5 +1,3 @@
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

@@ -1,13 +1,17 @@
-using TrainingHub.Shared.Api.Contracts.Administration;
-using TrainingHub.Shared.Api.Contracts.Catalog;
+using TrainingHub.GeneratedClients;
 using TrainingHub.Shared.Api.Contracts.Errors;
-using TrainingHub.Shared.Api.Contracts.Outbox;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Trainings;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Outbox;
 using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
 using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
+using AdministrationTrainerHttpResponse = TrainingHub.Shared.Api.Contracts.Administration.AdministrationTrainerHttpResponse;
+using AdministrationTrainingHttpResponse = TrainingHub.Shared.Api.Contracts.Administration.AdministrationTrainingHttpResponse;
+using CatalogTopicHttpResponse = TrainingHub.Shared.Api.Contracts.Catalog.CatalogTopicHttpResponse;
+using CatalogTopicsHttpResponse = TrainingHub.Shared.Api.Contracts.Catalog.CatalogTopicsHttpResponse;
+using CatalogTrainerHttpResponse = TrainingHub.Shared.Api.Contracts.Catalog.CatalogTrainerHttpResponse;
+using CatalogTrainingDetailHttpResponse = TrainingHub.Shared.Api.Contracts.Catalog.CatalogTrainingDetailHttpResponse;
+using CatalogTrainingHttpResponse = TrainingHub.Shared.Api.Contracts.Catalog.CatalogTrainingHttpResponse;
+using PoisonedMessageHttpResponse = TrainingHub.Shared.Api.Contracts.Outbox.PoisonedMessageHttpResponse;
 
 namespace TrainingHub.Shared.Api.Contracts.Mappings;
 

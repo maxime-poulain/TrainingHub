@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using TrainingHub.DDD.TrainingCatalog.Api.Mappings;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.TrainerServices;
 using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Identity;

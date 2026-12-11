@@ -2,6 +2,7 @@ using System.Net;
 using AwesomeAssertions;
 using TrainingHub.Shared.Api.Contracts.Trainers;
 using Microsoft.AspNetCore.Mvc;
+using TrainingHub.GeneratedClients;
 using Xunit;
 
 namespace TrainingHub.Api.TestKit;

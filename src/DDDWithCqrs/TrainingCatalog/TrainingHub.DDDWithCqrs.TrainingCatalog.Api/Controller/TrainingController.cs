@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Mappings;
+using TrainingHub.GeneratedClients;
+using ProblemDetails = Microsoft.AspNetCore.Mvc.ProblemDetails;
 
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Controller;
 

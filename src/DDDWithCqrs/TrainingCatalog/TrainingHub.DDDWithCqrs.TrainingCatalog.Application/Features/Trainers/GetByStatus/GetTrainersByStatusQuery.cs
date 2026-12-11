@@ -1,3 +1,7 @@
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.GetByStatus;
 
 /// <summary>

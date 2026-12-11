@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
 using AwesomeAssertions;
+using TrainingHub.GeneratedClients;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts.Trainers;
 using TrainingHub.Shared.Api.Identity;

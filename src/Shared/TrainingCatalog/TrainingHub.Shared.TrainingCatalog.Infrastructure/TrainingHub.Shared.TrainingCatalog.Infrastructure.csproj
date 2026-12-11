@@ -44,6 +44,7 @@
       <PackageReference Include="Microsoft.Extensions.Localization" />
     </ItemGroup>
     <ItemGroup>
+      <ProjectReference Include="..\..\..\TrainingHub.Translations\TrainingHub.Translations.csproj" />
       <ProjectReference Include="..\TrainingHub.Shared.TrainingCatalog.Application\TrainingHub.Shared.TrainingCatalog.Application.csproj" />
     </ItemGroup>
 

@@ -1,3 +1,7 @@
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Outbox;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Outbox.Requeue;
 
 /// <summary>

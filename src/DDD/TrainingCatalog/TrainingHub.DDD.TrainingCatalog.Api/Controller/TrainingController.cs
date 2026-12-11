@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDD.TrainingCatalog.Api.Mappings;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.TrainingServices;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Mappings;

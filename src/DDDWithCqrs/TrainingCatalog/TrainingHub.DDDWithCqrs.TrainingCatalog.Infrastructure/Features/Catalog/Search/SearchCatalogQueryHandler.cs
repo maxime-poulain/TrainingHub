@@ -1,3 +1,9 @@
+using TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.Search;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Application.Search;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Catalog.Search;
 
 /// <summary>

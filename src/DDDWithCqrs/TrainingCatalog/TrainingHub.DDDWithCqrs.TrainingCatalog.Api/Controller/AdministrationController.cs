@@ -1,5 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Mappings;
+using TrainingHub.Shared.Api.Contracts;
+using TrainingHub.Shared.Api.Contracts.Administration;
+using TrainingHub.Shared.Api.Contracts.Pagination;
+using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.CQS;
 
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Controller;
 

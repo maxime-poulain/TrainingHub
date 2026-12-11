@@ -1,3 +1,7 @@
+using Mediator;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.CQS;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Mediator;
 
 /// <summary>

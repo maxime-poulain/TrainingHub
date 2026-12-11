@@ -1,3 +1,6 @@
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Catalog.GetOffered;
 
 /// <summary>

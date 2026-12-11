@@ -1,4 +1,15 @@
 using System.Linq.Expressions;
+using TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.GetByCurrentTrainer;
+using TrainingHub.Shared;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Training;
+using TrainingHub.Shared.TrainingCatalog.Application.Projections;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore.Configurations;
 
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Trainings.GetByCurrentTrainer;
 

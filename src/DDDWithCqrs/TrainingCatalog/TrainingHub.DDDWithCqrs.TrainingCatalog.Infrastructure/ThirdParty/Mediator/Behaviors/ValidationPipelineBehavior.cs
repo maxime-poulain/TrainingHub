@@ -1,3 +1,11 @@
+using FluentValidation;
+using Mediator;
+using Microsoft.IdentityModel.Tokens;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.CQS;
+using ValidationException = System.ComponentModel.DataAnnotations.ValidationException;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 
 /// <summary>
@@ -6,7 +14,7 @@ namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.ThirdParty.Medi
 /// <remarks>
 /// A command answers a rejection the way it answers every other failure: with a failed
 /// <see cref="Result"/> carrying this API's error codes. It used to throw a
-/// <see cref="ValidationException"/>, which <c>ValidationExceptionHandler</c> turned into a
+/// <see cref="System.ComponentModel.DataAnnotations.ValidationException"/>, which <c>ValidationExceptionHandler</c> turned into a
 /// <c>ValidationProblemDetails</c> — a second error shape, published under <c>errors</c>, for
 /// failures the layered host reported under <c>domainErrors</c>. The same request was answered
 /// differently depending on which host received it and, worse, on which rule it broke: a malformed

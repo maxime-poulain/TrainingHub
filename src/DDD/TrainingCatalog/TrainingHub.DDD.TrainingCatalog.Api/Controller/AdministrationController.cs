@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.TrainerServices;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.TrainingServices;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Administration;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainers;
 using TrainingHub.Shared.TrainingCatalog.Api.Http.Trainings;

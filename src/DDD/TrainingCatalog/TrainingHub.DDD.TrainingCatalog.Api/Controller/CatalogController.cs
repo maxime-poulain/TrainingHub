@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using TrainingHub.DDD.TrainingCatalog.Api.Mappings;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.CatalogServices;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Catalog;
 using TrainingHub.Shared.Api.Contracts.Mappings;

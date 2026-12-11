@@ -1,3 +1,5 @@
+using TrainingHub.GeneratedClients;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Api.Mappings;
 
 /// <summary>

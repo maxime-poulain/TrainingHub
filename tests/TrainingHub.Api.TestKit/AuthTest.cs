@@ -1,8 +1,10 @@
 using System.Net;
 using AwesomeAssertions;
-using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Auth;
+using TrainingHub.GeneratedClients;
 using Xunit;
+using LoginHttpRequest = TrainingHub.Shared.Api.Contracts.Auth.LoginHttpRequest;
+using LoginHttpResponse = TrainingHub.Shared.Api.Contracts.Auth.LoginHttpResponse;
+using RegisterHttpRequest = TrainingHub.Shared.Api.Contracts.Auth.RegisterHttpRequest;
 
 namespace TrainingHub.Api.TestKit;
 

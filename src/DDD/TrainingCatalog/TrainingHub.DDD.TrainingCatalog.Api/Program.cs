@@ -1,3 +1,7 @@
+using TrainingHub.DDD.TrainingCatalog.Application.Services.CatalogServices;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.OutboxServices;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.TrainerServices;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.TrainingServices;
 using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.TrainingCatalog.Application.EventHandlers;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.DomainEvents;

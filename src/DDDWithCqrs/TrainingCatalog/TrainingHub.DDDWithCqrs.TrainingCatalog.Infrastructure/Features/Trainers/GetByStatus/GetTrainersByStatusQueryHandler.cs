@@ -1,3 +1,13 @@
+using TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.GetByStatus;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.TrainingCatalog.Application.Projections;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.Pagination;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Trainers.GetByStatus;
 
 /// <summary>

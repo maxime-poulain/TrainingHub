@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using TrainingHub.DDD.TrainingCatalog.Application.Services.OutboxServices;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Outbox;
 using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.TrainingCatalog.Application.Outbox;
 

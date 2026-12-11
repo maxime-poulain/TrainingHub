@@ -1,3 +1,11 @@
+using TrainingHub.Shared;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Factories;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.Edit;
 
 /// <summary>

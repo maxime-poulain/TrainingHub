@@ -1,3 +1,10 @@
+using TrainingHub.Shared;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainings.Withhold;
 
 /// <summary>

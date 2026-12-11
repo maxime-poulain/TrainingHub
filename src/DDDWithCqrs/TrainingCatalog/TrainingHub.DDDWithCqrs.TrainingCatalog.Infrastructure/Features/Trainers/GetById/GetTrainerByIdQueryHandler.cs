@@ -1,3 +1,11 @@
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.DDDWithCqrs.TrainingCatalog.Application.Features.Trainers.GetById;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.TrainingCatalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.TrainingCatalog.Application.Projections;
+using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.TrainingCatalog.Infrastructure.ThirdParty.EfCore;
+
 namespace TrainingHub.DDDWithCqrs.TrainingCatalog.Infrastructure.Features.Trainers.GetById;
 
 /// <summary>

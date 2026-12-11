@@ -3,9 +3,10 @@ using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.Shared.Api.Contracts.Trainers;
-using TrainingHub.Shared.Api.Contracts.Auth;
 using Microsoft.AspNetCore.Http;
+using TrainingHub.GeneratedClients;
 using Xunit;
+using RegisterHttpRequest = TrainingHub.Shared.Api.Contracts.Auth.RegisterHttpRequest;
 
 namespace TrainingHub.Api.TestKit;
 

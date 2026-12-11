@@ -22,6 +22,10 @@ namespace TrainingHub.Shared.TrainingCatalog.Infrastructure.Development;
 /// whenever it is seeded, rather than frozen at whatever date this file was written.
 /// </para>
 /// </remarks>
+[SuppressMessage("Security", "CA5394:Do not use insecure randomness",
+    Justification = "Deterministic dev dataset: the constant seed is the point (ADR 0079). Nothing drawn here protects anything; see Build for the full argument.")]
+[SuppressMessage("Security", "S2245:Make sure that using this pseudorandom number generator is safe here",
+    Justification = "The constant seed is the decision, not an oversight: two runs of the seeder have to produce the same five hundred trainings, so that a screenshot keeps matching the database and a test can assert what was built (ADR 0079). A cryptographic generator would make that impossible by construction. Nothing drawn here protects anything — a catalog size, a hue, which sentence a biography closes with — and the one credential the seeder writes comes from configuration rather than from this.")]
 public static class DevelopmentDataset
 {
     /// <summary>

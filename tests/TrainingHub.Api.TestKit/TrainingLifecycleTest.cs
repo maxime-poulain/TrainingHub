@@ -1,5 +1,6 @@
 using System.Net;
 using AwesomeAssertions;
+using TrainingHub.GeneratedClients;
 using TrainingHub.Shared.Api.Contracts.Trainings;
 using TrainingHub.Shared.TrainingCatalog.Domain.Aggregates.TrainingAggregate;
 using Xunit;

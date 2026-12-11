@@ -54,6 +54,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\..\TrainingHub.GeneratedClients\TrainingHub.GeneratedClients.csproj" />
       <ProjectReference Include="..\..\TrainingHub.Translations\TrainingHub.Translations.csproj" />
       <ProjectReference Include="..\TrainingCatalog\TrainingHub.Shared.TrainingCatalog.Infrastructure\TrainingHub.Shared.TrainingCatalog.Infrastructure.csproj" />
     </ItemGroup>
