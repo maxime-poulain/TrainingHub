@@ -37,6 +37,17 @@
     -->
     <PackageVersion Include="KubernetesClient" Version="17.0.14" />
     <!--
+      Pinned, not referenced, for the same reason as KubernetesClient above. No project carries a
+      PackageReference to this package: Microsoft.IdentityModel.Tokens 8.25.0 — reached through the
+      JWT bearer handler, System.IdentityModel.Tokens.Jwt and Microsoft.Data.SqlClient — asks for
+      10.0.2, and that version carries GHSA-jhxf-6qff-p2jg (CVE-2026-128145, CVSS 7.5), a denial of
+      service. The first patched version on the 10.0 line its dependents were compiled against is
+      10.0.16, and the same reasoning applies: the lowest version that closes the advisory, not the
+      latest release. Remove this line once Microsoft.IdentityModel.Tokens references a patched
+      version itself.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!--
       Community fork of FluentAssertions 7, under Apache 2.0. FluentAssertions 8 moved to a
       commercial Xceed license; this keeps the same fluent API on a permissive one.
     -->
@@ -55,7 +66,7 @@
       choice of client is what makes the provider a configuration value rather than a rewrite —
       the server is the replaceable part. See ADR 0021.
     -->
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.4" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.3" />
     <!--
       Collects line coverage during `dotnet test`, in OpenCover format, for the analysis to read.
       Referenced by every project that runs tests and by no other — an architecture rule checks
@@ -74,28 +85,28 @@
       locally it is a Mailpit container, in production whatever relay the deployment names. Only the
       infrastructure references it, and an architecture rule holds that line. See ADR 0031.
     -->
-    <PackageVersion Include="MailKit" Version="5.0.0" />
+    <PackageVersion Include="MailKit" Version="5.1.0" />
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
     <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <!--
       Writes the API's OpenAPI document to disk during the build, so the client generator reads a
       file instead of loading the host itself. Only the layered API references it, and only
       scripts/generate-clients.sh turns the emission on. See ADR 0008.
     -->
-    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
     <!--
       The framework's own OpenAPI document generator, used by both hosts. It replaced NSwag on one
       and Swashbuckle on the other: two libraries describing one API produced two documents that
       disagreed on nullability and enum representation. See ADR 0006.
     -->
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
     <!--
       Pinned, not referenced — like KubernetesClient above, and for the same mechanism rather than
       the same reason. No project carries a PackageReference to the Abstractions package; it
@@ -109,9 +120,9 @@
       asks for the EF 8 provider, which threw MissingMethodException against the EF 10 runtime —
       this line is what boots it on the runtime the solution targets, the EF 11 one today.
     -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
     <!--
       A relational provider for one unit test, and it has to be relational: the schema probe asks
       GetPendingMigrationsAsync, which the in-memory provider above does not answer at all. SQLite
@@ -119,8 +130,8 @@
       without a container, which is what keeps that fact in the suite that runs without Docker
       (ADR 0045). It never touches src/ — the hosts speak SQL Server and nothing else.
     -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
     <!--
       The host builder itself, for DevelopmentSeedExtensionsTests. The seeder is an extension of
       IHost and reaches everything through the scopes it opens, so proving it takes a real host
@@ -128,17 +139,17 @@
       is something the API projects are handed rather than something they build. Those have no
       entry here: the base framework carries them from .NET 11 on (ADR 0098).
     -->
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <!--
       IStringLocalizer and AddLocalization for the WebAssembly client, which sits outside the
       shared framework that hands them to the three hosts for free. One package, browser side
       only. See ADR 0088.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Localization" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.Extensions.Localization" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Moq" Version="4.21.0" />
-    <PackageVersion Include="MudBlazor" Version="9.14.0" />
+    <PackageVersion Include="MudBlazor" Version="9.15.0" />
     <!--
       Reads compiled assemblies with Mono.Cecil and states an architectural rule as a fluent
       predicate, for TrainingHub.Architecture.Tests. The eNhanced fork rather than
@@ -169,7 +180,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.0" />
     <!--
       The logging pipeline of the two API hosts: console and rolling text files, from one typed
       options class. The framework's own logging has no file sink at all, and this meta-package is
@@ -187,7 +198,7 @@
       alone, like every other sink, and off with the same switch as the rest of the telemetry.
       See ADR 0095.
     -->
-    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.0" />
+    <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.3.1" />
     <!--
       The imaging library, under MIT, and the one ADR 0021 named by name when it deferred this:
       ImageSharp was declined there because its license changes for commercial use above a revenue
