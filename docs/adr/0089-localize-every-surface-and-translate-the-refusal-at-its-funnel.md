@@ -75,7 +75,7 @@ what keeps English byte-identical everywhere.**
   format-argument mechanism is decided, exactly as ADR 0088 deferred it; they fall back, in
   every language, to the domain's authored English.
 - **The annotations resolve by their own text.** `AddApiValidationLocalization` — one
-  `IMvcBuilder` extension in `Shared.Api`, called from both hosts' `AddControllers()` chain —
+  `IMvcBuilder` extension in `Shared.Catalog.Api`, called from both hosts' `AddControllers()` chain —
   points the framework's `DataAnnotationLocalizerProvider` at `ValidationResources`, whose keys
   are the four house attributes' English templates themselves. The template is the key: a hit
   answers the satellite's sentence, a miss answers the template, and English is identical either

@@ -51,7 +51,7 @@ identifier — six guard a value that arrives **in the request**, from a route o
 **An identifier is refused empty where it arrives, and again where it is used.**
 
 - **`NotEmptyIdentifier` does the refusing, because `[Required]` cannot.** A dedicated
-  `ValidationAttribute` in `Shared.Api`, applied to every identifier a caller supplies — five route
+  `ValidationAttribute` in `Shared.Catalog.Api`, applied to every identifier a caller supplies — five route
   identifiers per host, and the transfer's recipient on the body contract. `[ApiController]` answers
   it at model binding with the `ValidationProblemDetails` this API already standardised on, naming
   the offending field. Identical on both hosts, because both carry the annotation and the body

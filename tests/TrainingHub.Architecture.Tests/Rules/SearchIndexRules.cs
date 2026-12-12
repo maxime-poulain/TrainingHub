@@ -1,5 +1,5 @@
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -29,7 +29,7 @@ public sealed class SearchIndexRules
     /// The layer allowed to name them: the one holding the adapter, its configuration and the
     /// migration that created them.
     /// </summary>
-    private const string TheIndexsOwnLayer = "src/TrainingHub.Shared.Infrastructure/";
+    private const string TheIndexsOwnLayer = "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/";
 
     /// <summary>
     /// No layer above the index, names the tables it is made of.
@@ -138,7 +138,7 @@ public sealed class SearchIndexRules
     /// <summary>
     /// The catalog's reader, and the two names its orders answer to.
     /// </summary>
-    private const string TheCatalogsReader = "src/TrainingHub.Shared.Infrastructure/Search/TrainingSearchQuery.cs";
+    private const string TheCatalogsReader = "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Search/TrainingSearchQuery.cs";
 
     /// <summary>
     /// The catalog, orders only by its named orders.

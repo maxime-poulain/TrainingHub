@@ -29,7 +29,7 @@ internal sealed record ProjectFile(
 /// </summary>
 /// <remarks>
 /// The strongest fitness function available here, and the one NetArchTest cannot express: three of
-/// these projects — DDD.Domain, DDD.Infrastructure and DDDWithCqrs.Domain — compile to assemblies
+/// these projects — DDD.Catalog.Domain, DDD.Catalog.Infrastructure and DDDWithCqrs.Catalog.Domain — compile to assemblies
 /// holding no type at all, on purpose, so a type scanner sees nothing to assert on. Their whole
 /// contribution to the architecture is an edge in this graph.
 /// <para>

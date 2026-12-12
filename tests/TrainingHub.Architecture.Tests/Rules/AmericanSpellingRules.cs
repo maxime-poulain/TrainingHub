@@ -376,6 +376,8 @@ public sealed partial class AmericanSpellingRules
             ["appsettings.Local.json"] = "a developer's private overrides, versioned by nothing (ADR 0035)",
             [".pfx"] = "a developer's private key, which is not text at all (ADR 0065)",
             [".log"] = "a rolling log a running host writes into the working tree, versioned by nothing (ADR 0026)",
+            [".user"] = "a developer's IDE state — Rider's personal settings, Visual Studio's launch profiles — " +
+                        "written beside the solution by the tool and ignored by git",
             [".fr.resx"] = "a French translation: its words are French, so an English spelling convention has " +
                            "nothing to say about them — the keys it must carry are held against the neutral " +
                            "file's by EveryCultureResource_CarriesExactlyTheDefaultsKeys (ADR 0088)",

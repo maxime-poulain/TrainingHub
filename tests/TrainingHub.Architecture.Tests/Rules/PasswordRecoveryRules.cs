@@ -1,5 +1,5 @@
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.Identity;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -18,13 +18,13 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed class PasswordRecoveryRules
 {
     private static readonly string Store = Path.Combine(
-        "src", "TrainingHub.Shared.Infrastructure", "ThirdParty", "Identity", "PasswordResetTokenStore.cs");
+        "src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "ThirdParty", "Identity", "PasswordResetTokenStore.cs");
 
     private static readonly string Configuration = Path.Combine(
-        "src", "TrainingHub.Shared.Infrastructure", "ThirdParty", "Identity", "PasswordResetTokenConfiguration.cs");
+        "src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "ThirdParty", "Identity", "PasswordResetTokenConfiguration.cs");
 
     private static readonly string Entity = Path.Combine(
-        "src", "TrainingHub.Shared.Infrastructure", "ThirdParty", "Identity", "PasswordResetToken.cs");
+        "src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "ThirdParty", "Identity", "PasswordResetToken.cs");
 
     /// <summary>
     /// The reset credential, is stored only digested.

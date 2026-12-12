@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Web\TrainingHub.Blazor\TrainingHub.Blazor.Client\TrainingHub.Blazor.Client.csproj" />
+    <ProjectReference Include="..\..\src\Web\TrainingHub.Blazor.Client\TrainingHub.Blazor.Client.csproj" />
   </ItemGroup>
 
 </Project>

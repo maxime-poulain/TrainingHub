@@ -207,7 +207,7 @@ different address.
   swapped**, watched failing with `Expected width to be 50, but found 100` before the matrix was
   written; unreadable bytes answer `Trainer.PhotoUnreadable` rather than throwing.
 - **`OnlyTheInfrastructure_DecodesAnImage`**, watched failing with a `SkiaSharp` type used from
-  `TrainingHub.Shared.Api`.
+  `TrainingHub.Shared.Catalog.Api`.
 - **`NoUnsanitisedPortrait_IsPublished`**, watched failing with the stamp's predicate removed from
   `CatalogueDetailQuery`.
 - **The BFF, against the real proxy and the real pipeline**: a same-origin `GET` with

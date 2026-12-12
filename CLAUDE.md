@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 107 architecture decision records.
+2. `docs/adr/README.md` — the index of 108 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 252 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 254 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -46,7 +46,7 @@ the dependencies-only workflow needs no certificate at all.
 - The integration suites need Docker. Without it, run the filtered command above and say plainly
   which suites did not run — never report a suite green that never started.
 - Both API hosts must publish the same operations. Every endpoint is written twice, in
-  `src/DDD/Api/` and `src/DDDWithCqrs/Api/` (`BothHosts_PublishTheSameOperations`).
+  `src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/` and `src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/` (`BothHosts_PublishTheSameOperations`).
 - The README's mermaid graph is compared edge by edge with the project references. Changing a
   `ProjectReference` means updating the diagram in the same commit.
 - Every NuGet version lives in `Directory.Packages.props`; a `PackageReference` never carries
@@ -57,8 +57,9 @@ the dependencies-only workflow needs no certificate at all.
 
 ## One domain, two application styles
 
-`src/TrainingHub.Shared.*` holds the domain, the kernel, persistence and the HTTP boundary. Two
-stacks consume it and every use case exists in both:
+`src/Shared/` holds the kernel (`TrainingHub.Shared`) and, per bounded context, the domain,
+persistence and the HTTP boundary (`src/Shared/Catalog/TrainingHub.Shared.Catalog.*`). Two stacks
+consume it and every use case exists in both:
 
 - `src/DDD` — application services. Controllers inject `ITrainerApplicationService` and friends.
 - `src/DDDWithCqrs` — commands and queries, dispatched through `ICommandDispatcher` /
@@ -137,7 +138,7 @@ repository a named question and maps the aggregates.
 
 ## HTTP boundary
 
-- The published contracts are `*HttpRequest` and `*HttpResponse`, under `Shared.Api/Contracts/`. No
+- The published contracts are `*HttpRequest` and `*HttpResponse`, under `Shared.Catalog.Api/Contracts/`. No
   controller names a command, a query or an application DTO, and no inner layer names a contract.
 - **The qualifier says which boundary a type belongs to, and the two must never be confused.** The
   layered stack's application services take a `*Request` and answer a `*Dto`; the API's published
@@ -166,7 +167,7 @@ repository a named question and maps the aggregates.
   authoring codes; sentences are the boundary's.
 - Composing an email is presentation too: the application asks `INotificationComposer` for finished
   words — one method per notice, ten of them — and the adapter lives in
-  `Shared.Infrastructure/Email/` beside `SmtpEmailSender`, the one corner of the infrastructure
+  `Shared.Catalog.Infrastructure/Email/` beside `SmtpEmailSender`, the one corner of the infrastructure
   allowed to read Translations (`OnlyTheEmailCorner_OfTheInfrastructureReadsTheTranslations`,
   ADR 0090). A repository, an interceptor, the outbox processor never compose prose.
 - **An email is written in its recipient's language, and that language is read where their address
@@ -214,7 +215,7 @@ repository a named question and maps the aggregates.
 ## Observability
 
 - **Only the telemetry seam touches OpenTelemetry** (`OnlyTheTelemetrySeam_TouchesOpenTelemetry`,
-  ADR 0095): `AddApiTelemetry` in `Shared.Api`, called by both API hosts
+  ADR 0095): `AddApiTelemetry` in `Shared.Catalog.Api`, called by both API hosts
   (`BothApiHosts_ConfigureTheSameTelemetry`), plus the BFF's own small `Telemetry/` corner.
   Custom instrumentation everywhere else speaks the BCL's `ActivitySource` and `Meter` — no
   package, ever, in an inner layer (`TheInnerCircle_CarriesNoTelemetryPackage`).
@@ -259,7 +260,7 @@ The build enforces the style, so match what is there rather than normalizing it:
 ## Tests
 
 - Behavior changed → unit tests.
-- API behavior changed → an integration test in `tests/TrainingHub.Api.TestKit/`, so both suites run
+- API behavior changed → an integration test in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit/`, so both suites run
   it rather than one.
 - An architectural rule changed → the rule, carrying
   `[ArchitectureRule("<adr>", "the decision in the record's own words")]`.
@@ -380,9 +381,10 @@ coming from outside this repository keeps the spelling its author gave it — `C
 `IPipelineBehavior`, `AuthorizationPolicy`, `Serializer` are what .NET calls them, and renaming them
 is not an option. The sixty-three records merged before ADR 0064 keep the words they were written
 with, because a merged record is never rewritten. `AmericanSpellingRules.cs` is invisible to its own
-rule, because it is the file that lists what the rule refuses. And six kinds of file are read by
+rule, because it is the file that lists what the rule refuses. And seven kinds of file are read by
 nobody, each with its reason written beside it in that same file: the MIT license, a developer's
-`appsettings.Local.json` and their `.pfx`, the rolling `.log` a running host leaves in the tree,
+`appsettings.Local.json`, their `.pfx` and the `.user` files their IDE writes beside the solution,
+the rolling `.log` a running host leaves in the tree,
 and the two files a vendored Claude skill carries — its `SKILL.md` and its `LICENSE.txt`, words
 written outside this repository and kept verbatim.
 

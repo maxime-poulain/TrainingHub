@@ -737,5 +737,5 @@ generated_code = true
 # catalog size, a hue, which sentence a biography closes with — and the one credential the seeder
 # writes is a fixed word committed in plain sight beside it. The rule stays an error everywhere
 # else, which is where an unpredictable number is what somebody's security depends on.
-[src/TrainingHub.Shared.Infrastructure/Development/*.cs]
+[src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Development/*.cs]
 dotnet_diagnostic.CA5394.severity = none

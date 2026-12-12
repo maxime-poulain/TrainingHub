@@ -8,8 +8,8 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// What the solution's project files declare, against what the README says they declare.
 /// </summary>
 /// <remarks>
-/// These rules read MSBuild, not metadata, for two reasons. Three projects — DDD.Domain,
-/// DDD.Infrastructure and DDDWithCqrs.Domain — hold no source file on purpose, so they compile to
+/// These rules read MSBuild, not metadata, for two reasons. Three projects — DDD.Catalog.Domain,
+/// DDD.Catalog.Infrastructure and DDDWithCqrs.Catalog.Domain — hold no source file on purpose, so they compile to
 /// assemblies with nothing in them and a type scanner has nothing to say about them; their entire
 /// contribution to the architecture is an edge in this graph. And the compiler prunes a project
 /// reference no type happens to use, so a layering mistake can be invisible in the build output
@@ -57,10 +57,10 @@ public sealed partial class ProjectGraphRules
     [ArchitectureRule("README#the-dependency-rule",
         "the domain references exactly one project — the shared kernel — and nothing else")]
     public void TheDomain_ReferencesTheKernelAndNothingElse() =>
-        ProjectGraph.Project("TrainingHub.Shared.Domain").ProjectReferences
+        ProjectGraph.Project("TrainingHub.Shared.Catalog.Domain").ProjectReferences
             .Selected("reference on the domain project")
             .Where(reference => reference != "TrainingHub.Shared")
-            .Select(reference => $"TrainingHub.Shared.Domain references '{reference}'")
+            .Select(reference => $"TrainingHub.Shared.Catalog.Domain references '{reference}'")
             .ShouldHold();
 
     /// <summary>
@@ -127,7 +127,7 @@ public sealed partial class ProjectGraphRules
         "persistence carries no ASP.NET Core framework reference; only the shared API layer does")]
     public void OnlyTheSharedApiLayer_CarriesTheWebFrameworkReference() =>
         ProjectGraph.Projects
-            .Where(project => project.Name != "TrainingHub.Shared.Api")
+            .Where(project => project.Name != "TrainingHub.Shared.Catalog.Api")
             .Selected("project outside the shared API layer")
             .Where(project => project.FrameworkReferences.Contains("Microsoft.AspNetCore.App"))
             // The two hosts and the Blazor pair get it from their SDK, which is a different thing:
@@ -339,7 +339,7 @@ public sealed partial class ProjectGraphRules
 /// </summary>
 /// <remarks>
 /// Mermaid declares a node as <c>Alias["Label"]</c> and an edge as <c>Alias --&gt; Alias</c>. The
-/// labels are written short — <c>Shared.Domain</c>, not <c>TrainingHub.Shared.Domain</c> — so the
+/// labels are written short — <c>Shared.Catalog.Domain</c>, not <c>TrainingHub.Shared.Catalog.Domain</c> — so the
 /// prefix every project name carries is put back before comparing.
 /// </remarks>
 internal static partial class MermaidGraph

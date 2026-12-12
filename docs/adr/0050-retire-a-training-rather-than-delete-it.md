@@ -153,7 +153,7 @@ handler on the write side at all.
   `CreateAsync`, `PublishAsync` and both sides of the transfer; that they may still *unpublish* is
   asserted on the signature rather than on a call, because a method with no port cannot be made to
   ask.
-- **Shared facts in `tests/TrainingHub.Api.TestKit/`**, so both hosts answer them: nine additions to
+- **Shared facts in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit/`**, so both hosts answer them: nine additions to
   `TrainingLifecycleTest`, run twice. `DomainEventPipelineTest` gained a tenth,
   `DeletingATrainer_AnnouncesEveryTrainingItTakesWithIt`: the fact beside it proves the rows leave,
   and proved only that, which is how the cascade stayed silent through the commit that shipped this

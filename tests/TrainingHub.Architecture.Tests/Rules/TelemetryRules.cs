@@ -1,9 +1,9 @@
 using System.Diagnostics.Metrics;
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.Behaviors;
-using TrainingHub.Shared.Infrastructure.Email;
-using TrainingHub.Shared.Infrastructure.Outbox;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.Behaviors;
+using TrainingHub.Shared.Catalog.Infrastructure.Email;
+using TrainingHub.Shared.Catalog.Infrastructure.Outbox;
 using NetArchTest.Rules;
 using Xunit;
 
@@ -26,8 +26,8 @@ public sealed class TelemetryRules
     /// <summary>The composition roots the decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
+        Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
     ];
 
     /// <summary>
@@ -56,7 +56,7 @@ public sealed class TelemetryRules
                 return !Array.Exists(code, line => line.Contains("AddApiTelemetry(", StringComparison.Ordinal));
             })
             .Select(program =>
-                $"{program} never calls AddApiTelemetry. ADR 0095 wires telemetry once in Shared.Api " +
+                $"{program} never calls AddApiTelemetry. ADR 0095 wires telemetry once in Shared.Catalog.Api " +
                 "precisely so neither host can observe less than the other — add the call, or " +
                 "record the new decision")
             .ShouldHold();
@@ -130,7 +130,7 @@ public sealed class TelemetryRules
 
         Types.InAssembly(Solution.SharedApi)
             .That()
-            .DoNotResideInNamespace("TrainingHub.Shared.Api.Telemetry")
+            .DoNotResideInNamespace("TrainingHub.Shared.Catalog.Api.Telemetry")
             .And()
             .DoNotHaveName("TelemetryExtensions")
             .Should()
@@ -138,7 +138,7 @@ public sealed class TelemetryRules
             .GetResult()
             .ShouldHold();
 
-        var bffTelemetryExtension = "src/Web/TrainingHub.Blazor/TrainingHub.Blazor/Telemetry/TelemetryExtensions.cs";
+        var bffTelemetryExtension = "src/Web/TrainingHub.Blazor/Telemetry/TelemetryExtensions.cs";
 
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
@@ -254,10 +254,10 @@ public sealed class TelemetryRules
         violations
             .Concat(new (string File, string Literal, string Meaning)[]
             {
-                (Path.Combine("src", "TrainingHub.Shared.Infrastructure", "ThirdParty", "EfCore", "Outbox", "OutboxMessageConfiguration.cs"),
+                (Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "ThirdParty", "EfCore", "Outbox", "OutboxMessageConfiguration.cs"),
                     "TraceParent",
                     "the configuration no longer maps TraceParent, and a get-only property EF is not told about is silently not a column"),
-                (Path.Combine("src", "TrainingHub.Shared.Infrastructure", "Outbox", "OutboxIntegrationEventPublisher.cs"),
+                (Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "Outbox", "OutboxIntegrationEventPublisher.cs"),
                     "Activity.Current",
                     "the publisher no longer stamps the current activity, so every envelope commits with an empty pointer"),
             }

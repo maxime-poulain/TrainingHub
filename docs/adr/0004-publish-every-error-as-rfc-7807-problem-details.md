@@ -44,7 +44,7 @@ there left as whatever the host happened to produce.
   client reads why.
 - **Anything unhandled** becomes a 500 `ProblemDetails` with a fixed sentence. The exception, the
   method and the path go to the log; none of them go to the caller.
-- **Both hosts**, from `Shared.Api`, alongside CORS, identity and optimistic concurrency. The two
+- **Both hosts**, from `Shared.Catalog.Api`, alongside CORS, identity and optimistic concurrency. The two
   hosts advertise the same REST API, and error handling had already drifted between them.
 
 **The status codes do not move.** `DuplicateTitle` is still 409, `ConcurrencyConflict` still 412, a

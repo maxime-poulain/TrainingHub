@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\DDDWithCqrs\Catalog\TrainingHub.DDDWithCqrs.Catalog.Application\TrainingHub.DDDWithCqrs.Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\DDDWithCqrs\Catalog\TrainingHub.DDDWithCqrs.Catalog.Infrastructure\TrainingHub.DDDWithCqrs.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\TrainingHub.Shared.Catalog.Domain.Tests\TrainingHub.Shared.Catalog.Domain.Tests.csproj" />
+  </ItemGroup>
+
+</Project>

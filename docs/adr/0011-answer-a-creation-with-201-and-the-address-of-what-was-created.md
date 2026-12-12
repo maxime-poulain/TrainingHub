@@ -52,7 +52,7 @@ the document described responses that could not happen, and omitted ones that al
 - **`AuthControllerBase` asks each stack for the identifier** rather than deriving it, because the
   two know it by different routes. `CreateTrainerAsync` returns `Result<Guid>` instead of `Result`.
 - **The action is named by string across assemblies** — `CreatedAtAction("GetCurrent", "Trainer", …)`
-  from a base class in `Shared.Api`, resolved against whichever host is running. (It was `"GetById"`
+  from a base class in `Shared.Catalog.Api`, resolved against whichever host is running. (It was `"GetById"`
   when this was written; see the amendment at the end.) That is a real weakness, so an integration
   test on each host follows the published `Location` and asserts it serves the trainer. A rename now
   fails the suite instead of the caller.

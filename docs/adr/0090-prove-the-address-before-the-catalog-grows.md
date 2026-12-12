@@ -88,7 +88,7 @@ are forbidden every word of `TrainingHub.Translations` (ADR 0089's discipline, t
   consumer asks a port — `IVerificationEmailComposer.Compose(culture, username, link)` — for the
   finished subject and body, the same shape as the store handing back a finished link: the use
   case names an output boundary, and the thing that fills it lives with the other interface
-  adapters. The adapter sits in `Shared.Infrastructure/Email/` beside `SmtpEmailSender` — the
+  adapters. The adapter sits in `Shared.Catalog.Infrastructure/Email/` beside `SmtpEmailSender` — the
   content half of the email mechanics whose home `OnlyTheInfrastructure_SpeaksSmtp` already
   fixed — pins `CurrentUICulture` from the event's code, and reads
   `IStringLocalizer<NotificationResources>`, a new resource family in three languages. The

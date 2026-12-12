@@ -28,7 +28,7 @@ on its own. And this repository confines every adopted library to a named seam �
 **OpenTelemetry, as the subscriber and the wire — never as the vocabulary.** Custom
 instrumentation anywhere in the solution speaks the BCL's `ActivitySource` and `Meter`, which need
 no package. Only one seam references OpenTelemetry itself: `AddApiTelemetry` in
-`TrainingHub.Shared.Api`, following the `AddApiLogging` shape, called by both API hosts so neither
+`TrainingHub.Shared.Catalog.Api`, following the `AddApiLogging` shape, called by both API hosts so neither
 can quietly observe less than the other. The packages are the stable 1.18.0 train throughout; the
 EF Core bridge, which has never shipped a stable version, stays out — database spans come from the
 stable SqlClient bridge, database metrics from EF Core's own built-in meter.
@@ -68,7 +68,7 @@ ADR 0026 shaped them; this amends that record's format clause, nothing else.
 trace context to the API whether or not anything records, so an uninstrumented BFF would leave
 every API trace naming a parent span no backend ever received. Its `Telemetry` corner wires the
 same section shape with the platform bridges and the framework's logging provider — this host has
-no Serilog, deliberately — and never references `TrainingHub.Shared.Api`, which would drag the
+no Serilog, deliberately — and never references `TrainingHub.Shared.Catalog.Api`, which would drag the
 backend into a host that owns no domain and no persistence.
 
 **The Aspire Dashboard is the fourth dependency, and nothing depends on it.** One container

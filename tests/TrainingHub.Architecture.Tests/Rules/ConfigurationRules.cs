@@ -19,9 +19,9 @@ public sealed class ConfigurationRules
     /// <summary>The composition roots the decision is about — both APIs and the Blazor BFF.</summary>
     private static readonly string[] HostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
-        Path.Combine("src", "Web", "TrainingHub.Blazor", "TrainingHub.Blazor", "Program.cs"),
+        Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
+        Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
+        Path.Combine("src", "Web", "TrainingHub.Blazor", "Program.cs"),
     ];
 
     /// <summary>

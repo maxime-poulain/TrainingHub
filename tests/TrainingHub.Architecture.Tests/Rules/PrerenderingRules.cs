@@ -19,12 +19,12 @@ public sealed class PrerenderingRules
     /// The one file that decides, per request, what prerenders.
     /// </summary>
     private const string TheDecidingFile =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor/Components/App.razor";
+        "src/Web/TrainingHub.Blazor/Components/App.razor";
 
     /// <summary>
     /// The pages a decision could quietly move into.
     /// </summary>
-    private const string TheClientsPages = "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/";
+    private const string TheClientsPages = "src/Web/TrainingHub.Blazor.Client/";
 
     /// <summary>
     /// The prerendered routes, are exactly the catalogs.
@@ -130,7 +130,7 @@ public sealed class PrerenderingRules
     {
         const string TheCatalogPage = "Pages/Catalog/Catalog.razor";
         const string TheSharedMapping =
-            "src/TrainingHub.Shared.Api/Contracts/Mappings/CatalogSearchMappings.cs";
+            "src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/Contracts/Mappings/CatalogSearchMappings.cs";
 
         static string Text(string relative) => SourceTree.ReadText(Path.Combine(
             SourceTree.RepositoryRoot, relative.Replace('/', Path.DirectorySeparatorChar)));

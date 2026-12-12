@@ -53,7 +53,7 @@ boot reads it back. The domain keeps authoring codes and never learns the words.
   (`CommonResources`, `ValidationResources`, `DomainErrorResources`) sit beside their `.resx`
   families — neutral English plus `fr` and `ru`, compiled into satellite assemblies. The project
   declares zero references in either direction of concern: the WebAssembly client cannot reach
-  `Shared.Api` (only that layer may carry the web framework), so the words live in an assembly
+  `Shared.Catalog.Api` (only that layer may carry the web framework), so the words live in an assembly
   everything may load — which also means anything *it* referenced would ride into every surface,
   so it references nothing. `SupportedLanguages` lives there too: one list (`en`, `fr`, `ru`) and
   one default (`en`), read by the hosts' options, the culture endpoint, the boot and the selector,
@@ -73,7 +73,7 @@ boot reads it back. The domain keeps authoring codes and never learns the words.
   preference in this phase — the cookie survives sign-out, and cross-device continuity is a
   decision to take the day somebody asks for it.
 - **The API hosts read `Accept-Language` alone**, through a shared
-  `AddApiLocalization`/`UseApiLocalization` pair in `Shared.Api` (the logging and health
+  `AddApiLocalization`/`UseApiLocalization` pair in `Shared.Catalog.Api` (the logging and health
   precedent), seated before authentication because the culture is a fact about the request, not
   the caller. Stateless and standard — the API parses no cookie that is not its own. The BFF
   closes the two channels between them: a YARP request transform rewrites `Accept-Language` on
@@ -117,7 +117,7 @@ boot reads it back. The domain keeps authoring codes and never learns the words.
 - **`localStorage`, the theme's home (ADR 0077).** Unreadable before the first byte, so it
   guarantees the flash on exactly the pages that prerender. The theme accepts a corrected paint;
   a language cannot.
-- **Resources inside `Shared.Api`.** Unreachable from the WebAssembly client without dragging the
+- **Resources inside `Shared.Catalog.Api`.** Unreachable from the WebAssembly client without dragging the
   web framework into the browser.
 - **JSON dictionaries and a custom translation service.** Rebuilding `IStringLocalizer`,
   satellite loading and fallback by hand, to arrive where the framework already stands.
@@ -160,7 +160,7 @@ boot reads it back. The domain keeps authoring codes and never learns the words.
 ## Verification
 
 - `NoInnerLayer_ReferencesTheTranslations` — red with a `ProjectReference` from
-  `Shared.Infrastructure` to the translations, green on revert.
+  `Shared.Catalog.Infrastructure` to the translations, green on revert.
 - `TheTranslations_DependOnNothing` — red with a `PackageReference` added to the project.
 - `EveryCultureResource_CarriesExactlyTheDefaultsKeys` — red three ways at once: a key renamed in
   the French file (reported missing *and* left over), and a `de` file no supported language

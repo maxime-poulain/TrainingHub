@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Catalog\TrainingHub.Shared.Catalog.Infrastructure\TrainingHub.Shared.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Shared\TrainingHub.Shared\TrainingHub.Shared.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Catalog.Application\TrainingHub.DDDWithCqrs.Catalog.Application.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+</Project>

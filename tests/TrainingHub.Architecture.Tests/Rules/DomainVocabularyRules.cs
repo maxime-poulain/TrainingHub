@@ -79,7 +79,7 @@ public sealed class DomainVocabularyRules
     public void EveryTextValueObject_TrimsWhatItStores() =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(file => file.StartsWith("src/TrainingHub.Shared.Domain/", StringComparison.Ordinal))
+            .Where(file => file.StartsWith("src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/", StringComparison.Ordinal))
             .Where(file => file.Contains("/ValueObjects/", StringComparison.Ordinal))
             .Selected("value object source file")
             .Select(file => (

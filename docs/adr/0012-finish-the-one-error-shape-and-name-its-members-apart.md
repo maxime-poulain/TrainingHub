@@ -78,7 +78,7 @@ have something to say.
 - **Breaking for anyone reading `errors` for domain codes.** One name to change, and now
   unambiguous.
 - `ErrorFormatTest` moves into the test kit and runs on both hosts, which it never did — it covered
-  the CQRS suite only while testing handlers that live in `Shared.Api`. It now also pins the media
+  the CQRS suite only while testing handlers that live in `Shared.Catalog.Api`. It now also pins the media
   type, the two member names, and the two `/Auth/*` bodies.
 
 Against that:
@@ -95,7 +95,7 @@ Against that:
 ## Known trade-off, recorded rather than fixed
 
 `IDomainEvent` inherits `Mediator.INotification`, and `ICommand<T>` / `IQuery<T>` inherit
-`IRequest<T>`, so `TrainingHub.Shared` — the kernel that `Shared.Domain` depends on — carries
+`IRequest<T>`, so `TrainingHub.Shared` — the kernel that `Shared.Catalog.Domain` depends on — carries
 `Mediator.Abstractions`. Every domain event in this solution therefore implements a third-party
 messaging contract, which is the one place "the domain knows nothing about messaging" is not true.
 

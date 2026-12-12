@@ -101,7 +101,7 @@ to hold.
 - `EveryStateATrainerCanRead_CarriesItsReason` — a published response that names a state names the
   reason for it, and one that names a reason names the state it belongs to. Both directions, so
   neither a mute state nor an orphan reason survives.
-- Shared facts in `tests/TrainingHub.Api.TestKit/`, so both hosts answer them: a suspended trainer
+- Shared facts in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit/`, so both hosts answer them: a suspended trainer
   reads their standing and its reason at `/Trainer/me`, and a withheld training tells its owner why.
 - `bUnit` facts that each write control is **present and disabled** while the suspension lasts —
   asserted together, because presence alone is what this record adds to 0053.

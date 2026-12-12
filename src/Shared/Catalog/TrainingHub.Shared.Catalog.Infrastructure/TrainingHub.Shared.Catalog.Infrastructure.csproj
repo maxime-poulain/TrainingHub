@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      No FrameworkReference to Microsoft.AspNetCore.App: this project is about persistence, and
+      everything that needed MVC, authentication or authorization moved to
+      TrainingHub.Shared.Catalog.Api. Microsoft.AspNetCore.Identity.EntityFrameworkCore stays — it is
+      the store behind TrainingIdentityDbContext, and unlike the JwtBearer package it does not
+      drag the ASP.NET Core shared framework in with it.
+    -->
+    <ItemGroup>
+      <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+      <!--
+        The S3 client, for S3ObjectStore. This is the only project that references it, and an
+        architecture rule holds that line: the point of IObjectStore is that nothing above the
+        infrastructure knows which storage protocol is in use, and a reference reaching one project
+        further up would quietly make that untrue. See ADR 0021.
+      -->
+      <PackageReference Include="AWSSDK.S3" />
+      <!--
+        The SMTP client, for SmtpEmailSender. Same containment as AWSSDK.S3 above: this is the only
+        project that references it, and an architecture rule holds that line — nothing above the
+        infrastructure knows which mail protocol is in use. See ADR 0031.
+      -->
+      <PackageReference Include="MailKit" />
+      <!--
+        The imaging library, for SkiaSharpPhotoSanitizer. Same containment as the two above, and
+        held by the same kind of rule: a portrait is decoded and re-encoded in exactly one place,
+        and nothing above the infrastructure knows what decodes it. The native assets are requested
+        beside it because a managed reference alone loads nothing at run time on Linux — the first
+        decode would throw DllNotFoundException, in the container rather than here. See ADR 0063.
+      -->
+      <PackageReference Include="SkiaSharp" />
+      <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+      <!--
+        IStringLocalizer, for VerificationEmailComposer. The hosts register the localization
+        services; this project only needs the abstraction the composer injects, and the resource
+        lookup machinery rides along with it. See ADR 0090.
+      -->
+      <PackageReference Include="Microsoft.Extensions.Localization" />
+    </ItemGroup>
+
+    <!--
+      Domain, for the aggregates this project maps and the repository interfaces it implements.
+      Application, for the read ports it answers: ITrainingOwnerQuery, ITrainerIdentityQuery and
+      ITrainerAccountQuery are declared where the projections live and implemented here, where the
+      DbContexts are — the last of the three opens both of them. Infrastructure
+      depending on Application is the direction Clean Architecture expects — the same edge
+      TrainingHub.DDDWithCqrs.Catalog.Infrastructure already carries for its query handlers — and it is the
+      reason the API layer no longer holds a domain repository to answer a question about one column.
+    -->
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingHub.Shared.Catalog.Application\TrainingHub.Shared.Catalog.Application.csproj" />
+      <ProjectReference Include="..\TrainingHub.Shared.Catalog.Domain\TrainingHub.Shared.Catalog.Domain.csproj" />
+      <!--
+        Translations, for the one presenter this ring holds: VerificationEmailComposer reads
+        NotificationResources to put finished words into an email. A rule fences the reference to
+        the Email namespace — the domain and the application stay clean of it, and no repository,
+        interceptor or outbox plumbing composes prose. See ADR 0090.
+      -->
+      <ProjectReference Include="..\..\..\TrainingHub.Translations\TrainingHub.Translations.csproj" />
+    </ItemGroup>
+
+</Project>

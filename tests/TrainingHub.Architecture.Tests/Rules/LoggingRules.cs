@@ -8,7 +8,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// The logging pipeline: one configuration, both hosts, one owner for the library.
 /// </summary>
 /// <remarks>
-/// ADR 0026 puts Serilog behind a pair of extensions in <c>TrainingHub.Shared.Api</c> so the two
+/// ADR 0026 puts Serilog behind a pair of extensions in <c>TrainingHub.Shared.Catalog.Api</c> so the two
 /// hosts cannot drift — which is a promise about two <c>Program.cs</c> files, and nothing about
 /// host symmetry was checked before this. A host that quietly drops the call keeps compiling,
 /// keeps passing its suite, and logs to a console that dies with the process; the drift only
@@ -19,8 +19,8 @@ public sealed class LoggingRules
     /// <summary>The composition roots the decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
+        Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
     ];
 
     /// <summary>
@@ -54,7 +54,7 @@ public sealed class LoggingRules
                 return new[] { "AddApiLogging", "UseApiLogging" }
                     .Where(call => !Array.Exists(code, line => line.Contains(call + "(", StringComparison.Ordinal)))
                     .Select(call =>
-                        $"{program} never calls {call}. ADR 0026 wires logging once in Shared.Api " +
+                        $"{program} never calls {call}. ADR 0026 wires logging once in Shared.Catalog.Api " +
                         "precisely so neither host can log less than the other — add the call, or " +
                         "record the new decision");
             })
@@ -78,7 +78,7 @@ public sealed class LoggingRules
         "every line names its caller: the enricher writes the property and the one output template renders it")]
     public void EveryLogLine_NamesItsCaller()
     {
-        var extension = Path.Combine("src", "TrainingHub.Shared.Api", "Extensions", "LoggingExtensions.cs");
+        var extension = Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Api", "Extensions", "LoggingExtensions.cs");
 
         var code = SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, extension))
             .Split('\n')
@@ -139,7 +139,7 @@ public sealed class LoggingRules
 
         Types.InAssembly(Solution.SharedApi)
             .That()
-            .DoNotResideInNamespace("TrainingHub.Shared.Api.Logging")
+            .DoNotResideInNamespace("TrainingHub.Shared.Catalog.Api.Logging")
             .And()
             .DoNotHaveName("LoggingExtensions")
             .Should()

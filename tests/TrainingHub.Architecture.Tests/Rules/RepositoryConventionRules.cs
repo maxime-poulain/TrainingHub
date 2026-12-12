@@ -147,8 +147,8 @@ public sealed partial class RepositoryConventionRules
 
             var (projectName, projectDirectory) = project.Value;
 
-            // Anchored on the csproj file name, never on the folder path. src/DDD/Api/Controller/
-            // is TrainingHub.DDD.Api.Controller because the project is TrainingHub.DDD.Api.csproj:
+            // Anchored on the csproj file name, never on the folder path. src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/Controller/
+            // is TrainingHub.DDD.Catalog.Api.Controller because the project is TrainingHub.DDD.Catalog.Api.csproj:
             // the three folders above it contribute nothing, and a rule that derived the namespace
             // from the repository-relative path would be wrong about every project in both stacks.
             var withinProject = System.IO.Path.GetRelativePath(projectDirectory, System.IO.Path.GetDirectoryName(absolute)!)

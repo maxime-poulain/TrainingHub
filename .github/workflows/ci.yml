@@ -235,9 +235,9 @@ jobs:
         run: |
           set -euo pipefail
           for dockerfile in \
-            src/DDD/Api/Dockerfile \
-            src/DDDWithCqrs/Api/Dockerfile \
-            src/Web/TrainingHub.Blazor/TrainingHub.Blazor/Dockerfile
+            src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/Dockerfile \
+            src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/Dockerfile \
+            src/Web/TrainingHub.Blazor/Dockerfile
           do
             echo "::group::$dockerfile"
             docker build --file "$dockerfile" .

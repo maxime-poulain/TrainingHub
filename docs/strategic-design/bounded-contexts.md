@@ -11,9 +11,9 @@ because it decides where effort goes.
 
 | Subdomain | Kind | Why | Where it lives |
 |---|---|---|---|
-| Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Every rule that is specific to this business is here. | `src/TrainingHub.Shared.Domain/` |
-| Identity & Access | Supporting | Necessary, not distinctive. Bought rather than modeled — ASP.NET Core Identity, unmodified. | `Shared.Infrastructure/ThirdParty/Identity/` |
-| Notification | Generic | Sending an email is the same problem for everybody. | `IEmailSender` in `Shared.Application/Notifications/`, a MailKit adapter behind it — see [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) |
+| Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Every rule that is specific to this business is here. | `src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/` |
+| Identity & Access | Supporting | Necessary, not distinctive. Bought rather than modeled — ASP.NET Core Identity, unmodified. | `Shared.Catalog.Infrastructure/ThirdParty/Identity/` |
+| Notification | Generic | Sending an email is the same problem for everybody. | `IEmailSender` in `Shared.Catalog.Application/Notifications/`, a MailKit adapter behind it — see [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) |
 | Search Indexing | Generic | Keeping a read model in step with writes. | `ITrainingSearchIndexer` and `ITrainingSearchQuery`, over an inverted index |
 | Media Storage | Generic | Bytes under a key. Solved by an industry protocol. | `IObjectStore`, S3 adapter — see [ADR 0021](../adr/0021-store-a-photo-beside-the-row-that-names-it.md) |
 
@@ -53,7 +53,7 @@ what a training may be called, what it promises, what it requires, and who is al
 
 ### Ubiquitous language
 
-Every term below is a type in `src/TrainingHub.Shared.Domain/`. The name in the document *is* the
+Every term below is a type in `src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/`. The name in the document *is* the
 name in the code; that is the point of a ubiquitous language.
 
 | Term | What it means in this business | Rule it carries |

@@ -5,10 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Api.Extensions;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Infrastructure.Development;
-using TrainingHub.Shared.Infrastructure.Extensions;
+using TrainingHub.Shared.Catalog.Api.Extensions;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Infrastructure.Development;
+using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -29,7 +29,7 @@ public sealed class DevelopmentDataRules
     /// The one place the gates are written.
     /// </summary>
     private const string TheSeeder =
-        "src/TrainingHub.Shared.Infrastructure/Extensions/DevelopmentSeedExtensions.cs";
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Extensions/DevelopmentSeedExtensions.cs";
 
     /// <summary>
     /// The three questions asked before anything is written, in the seeder's own words.
@@ -201,7 +201,7 @@ public sealed class DevelopmentDataRules
     [
         .. SourceTree.AllFiles
             .Select(SourceTree.Relative)
-            .Where(file => file.EndsWith("/Api/appsettings.Development.json", StringComparison.Ordinal))
+            .Where(file => file.EndsWith(".Api/appsettings.Development.json", StringComparison.Ordinal))
             .OrderBy(file => file, StringComparer.Ordinal)
     ];
 

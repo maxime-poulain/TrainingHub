@@ -32,7 +32,7 @@ authenticated endpoint could be tried from it. The layered host had that configu
 had lost it, and nothing said so.
 
 **Packages referenced and never configured.** `Scalar.AspNetCore` and `Swashbuckle.AspNetCore` were
-both on `DDD.Api` while only NSwag was wired. The mixture there was more fragile than it looked:
+both on `DDD.Catalog.Api` while only NSwag was wired. The mixture there was more fragile than it looked:
 `UseOpenApi()` is NSwag's, while `UseSwaggerUI()` — capital `UI` — is Swashbuckle's spelling, NSwag
 v14 exposing `UseSwaggerUi`. On that reading the layered host's UI worked only because both
 libraries default to serving at `/swagger/v1/swagger.json`.
@@ -42,7 +42,7 @@ libraries default to serving at `/swagger/v1/swagger.json`.
 **`Microsoft.AspNetCore.OpenApi`, the framework's own generator, on both hosts, with Scalar as the
 reference UI.**
 
-Both are configured once in `Shared.Api/Extensions/OpenApiExtensions.cs`, next to CORS, identity,
+Both are configured once in `Shared.Catalog.Api/Extensions/OpenApiExtensions.cs`, next to CORS, identity,
 optimistic concurrency and problem details — the things the two hosts must not disagree on.
 `AddApiOpenApi()` registers the document; `UseApiOpenApi()` serves it and the UI, from the
 Development branch only, exactly as before.
@@ -52,11 +52,11 @@ forgets it. The transformer declares the scheme and stops there: which endpoints
 already visible from `[Authorize]` and the framework reflects that into the document. What a reader
 could not do was supply the token.
 
-Scalar was already a dependency of `DDD.Api`, referenced and never used — this decision is partly
+Scalar was already a dependency of `DDD.Catalog.Api`, referenced and never used — this decision is partly
 the completion of a path someone had started.
 
 **`NSwag.MSBuild` stays**, deliberately. It serves client generation only, which is a separate
-undecided question. Its MSBuild target is commented out in `DDD.Api.csproj` and invokes a
+undecided question. Its MSBuild target is commented out in `DDD.Catalog.Api.csproj` and invokes a
 `nswag.json` that does not exist through `$(NSwagExe_Net10)`, a property that does not exist either.
 Removing it here would pre-empt that decision; it is named so nobody mistakes it for an oversight.
 

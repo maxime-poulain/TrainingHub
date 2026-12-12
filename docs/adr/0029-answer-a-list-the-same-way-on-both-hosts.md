@@ -44,7 +44,7 @@ they get are the same idea in both stacks, and defining them twice would be the 
 kernel exists to prevent. `PagedQuery` dissolves — the CQRS list query now *holds* a
 `PageRequest` (initialised, so a query built bare still asks for the default page) rather than
 deriving from a base class, which is composition where inheritance bought nothing. The ordering
-and paging extensions move to `Shared.Infrastructure`, where both hosts reach them.
+and paging extensions move to `Shared.Catalog.Infrastructure`, where both hosts reach them.
 
 **The repository gains a named question, not a query surface.** `GetPageByTrainerIdAsync`
 answers "the page of this trainer's trainings, newest first" — the order is fixed inside the
@@ -55,7 +55,7 @@ unpaged `GetByTrainerIdAsync` stays, because the deletion cascade genuinely need
 and a page-walking loop there would be ceremony.
 
 **The HTTP contracts move where shared contracts live.** `PaginationRequestHttp` and
-`PagedResponseHttp<T>` leave the CQRS host for `Shared.Api/Contracts/Pagination`, which is where
+`PagedResponseHttp<T>` leave the CQRS host for `Shared.Catalog.Api/Contracts/Pagination`, which is where
 they always claimed to belong — a contract published by both hosts, held in the project both
 reference.
 

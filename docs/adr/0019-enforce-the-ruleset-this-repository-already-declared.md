@@ -95,7 +95,7 @@ the hazard is live. They stay loud in the log and stop being a gate.
 **Three builds opt out, each because it is not the gate:**
 
 - **`scripts/generate-clients.sh`** compiles nine of the twenty-six projects, in Debug, *before* the
-  build in all three workflows. A warning in `Shared.Domain` would fail a step called *"Regenerate
+  build in all three workflows. A warning in `Shared.Catalog.Domain` would fail a step called *"Regenerate
   the HTTP client"*, and `set -e` would swallow the script's own diagnostics on the way out. The
   real gate is the Release build of the whole solution fifty lines later, which catches the same
   warning in the same run.

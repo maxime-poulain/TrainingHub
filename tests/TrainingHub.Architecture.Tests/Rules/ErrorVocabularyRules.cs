@@ -74,7 +74,7 @@ public sealed partial class ErrorVocabularyRules
     public void NoDomainType_RaisesAKernelCode() =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(file => file.StartsWith("src/TrainingHub.Shared.Domain/", StringComparison.Ordinal))
+            .Where(file => file.StartsWith("src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/", StringComparison.Ordinal))
             .Selected("domain source file")
             .SelectMany(file => SourceTree
                 .ReadLines(Path.Combine(SourceTree.RepositoryRoot, file.Replace('/', Path.DirectorySeparatorChar)))

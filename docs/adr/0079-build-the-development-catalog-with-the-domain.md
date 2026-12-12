@@ -85,10 +85,10 @@ argument the administrator's seeder makes: a well-known credential committed in 
 whole safety is the environment gate above it.
 
 **It lives in the infrastructure, not beside the administrator's seeder.** `AdministratorSeedExtensions`
-sits in `Shared.Api` because it touches Identity alone; this one names aggregates and repositories,
+sits in `Shared.Catalog.Api` because it touches Identity alone; this one names aggregates and repositories,
 and `TheSharedApiLayer_NamesNoDomainType` refuses that — correctly, since seeding a database is not
-an HTTP concern. The corpus and the placement live in `Shared.Infrastructure/Development/`, the
-host-facing extension method in `Shared.Infrastructure/Extensions/`, which is also what keeps it
+an HTTP concern. The corpus and the placement live in `Shared.Catalog.Infrastructure/Development/`, the
+host-facing extension method in `Shared.Catalog.Infrastructure/Extensions/`, which is also what keeps it
 inside `OnlyTheCompositionRoot_RegistersServices`.
 
 ## Consequences

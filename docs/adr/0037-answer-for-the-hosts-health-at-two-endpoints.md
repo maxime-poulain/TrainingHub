@@ -27,7 +27,7 @@ and nothing else.**
   orchestrator holds no token, and the repository sets no fallback authorization policy that
   would need opting out of.
 - **Wired once, in the shared API layer.** `AddApiHealth` / `MapApiHealth` join the
-  `AddApiLogging` family in `Shared.Api`, so neither API host can answer less than the other.
+  `AddApiLogging` family in `Shared.Catalog.Api`, so neither API host can answer less than the other.
   The Blazor BFF cannot consume that extension — the TFM split keeps the net10 shared assemblies
   out of its net9 reach — so it carries two inline framework lines for liveness only; its world
   is the API, and proxying a readiness answer would be a decision of its own.
@@ -39,7 +39,7 @@ and nothing else.**
   reachability is the question, and spending an authentication per poll against a rate-limiting
   relay is a self-inflicted outage. The library-confinement rules shape where this code lives:
   MailKit and the AWS SDK may only be named by the infrastructure, so each probe's IO sits behind
-  a small reachability port there, and the health checks in `Shared.Api` consume the ports.
+  a small reachability port there, and the health checks in `Shared.Catalog.Api` consume the ports.
 - **Poison degrades; it does not fail.** The fourth check counts the outbox rows whose attempts
   exhausted the budget and answers Degraded when any exist. ADR 0033 made poison operator
   evidence that halts nothing — the host still serves, so failing readiness over it would take

@@ -355,7 +355,7 @@ public sealed partial class MessagingRules
         "a rejected command is a failed Result, so nothing on the write side raises one as an exception")]
     public void NoCommandPath_RaisesAValidationFailureAsAnException()
     {
-        var writeSide = Path.Combine(SourceTree.RepositoryRoot, "src", "DDDWithCqrs", "Application");
+        var writeSide = Path.Combine(SourceTree.RepositoryRoot, "src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Application");
 
         SourceTree.SourceFiles
             .Where(file => file.StartsWith(writeSide, StringComparison.Ordinal))
@@ -563,12 +563,12 @@ public sealed partial class MessagingRules
         "one folder per use case, under the aggregate it belongs to")]
     public void EveryUseCase_HasItsOwnFolder()
     {
-        var root = Path.Combine(SourceTree.RepositoryRoot, "src", "DDDWithCqrs", "Application");
+        var root = Path.Combine(SourceTree.RepositoryRoot, "src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Application");
 
         SourceTree.SourceFiles
             .Where(file => file.StartsWith(root, StringComparison.Ordinal))
             .Selected("file in the CQRS application layer")
-            .Select(file => SourceTree.Relative(file)["src/DDDWithCqrs/Application/".Length..])
+            .Select(file => SourceTree.Relative(file)["src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Application/".Length..])
             .Where(relative => !IsAUseCase(relative))
             .Select(relative =>
                 $"'{relative}' sits outside Features/<Aggregate>/<UseCase>/. The layer used to " +

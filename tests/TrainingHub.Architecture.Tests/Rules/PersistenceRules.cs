@@ -2,9 +2,9 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -261,7 +261,7 @@ public sealed partial class PersistenceRules
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
             .Where(path => path.StartsWith(
-                "src/TrainingHub.Shared.Infrastructure/ThirdParty/EfCore/",
+                "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/EfCore/",
                 StringComparison.Ordinal))
             .Where(path => path.EndsWith("Configuration.cs", StringComparison.Ordinal))
             .Select(path => Path.Combine(SourceTree.RepositoryRoot, path.Replace('/', Path.DirectorySeparatorChar)));

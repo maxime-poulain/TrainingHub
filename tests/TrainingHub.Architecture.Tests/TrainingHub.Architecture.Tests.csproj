@@ -22,8 +22,7 @@
       solution file.
     -->
     <ItemGroup>
-        <AssemblyMetadata Include="RepositoryRoot"
-                          Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../../'))" />
+        <AssemblyMetadata Include="RepositoryRoot" Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../../'))" />
     </ItemGroup>
 
     <ItemGroup>
@@ -37,7 +36,7 @@
 
     <!--
       The HTTP boundary rules name ControllerBase, ProblemDetails and the MVC application model.
-      Those arrive transitively through TrainingHub.Shared.Api, which declares the same line;
+      Those arrive transitively through TrainingHub.Shared.Catalog.Api, which declares the same line;
       stating it here means a rule stops compiling if that ever changes, rather than resolving
       through a path nobody chose.
     -->
@@ -46,8 +45,8 @@
     </ItemGroup>
 
     <!--
-      The backend graph, in full. The three routing projects — DDD.Domain, DDD.Infrastructure and
-      DDDWithCqrs.Domain — are absent on purpose: they hold no source file, so there is no type to
+      The backend graph, in full. The three routing projects — DDD.Catalog.Domain, DDD.Catalog.Infrastructure and
+      DDDWithCqrs.Catalog.Domain — are absent on purpose: they hold no source file, so there is no type to
       resolve them by. Their edges are checked from the csproj graph, which needs no reference.
 
       The kit and the two integration suites are here for one rule: every shared test base is run by
@@ -55,19 +54,19 @@
       trades a compiler for a regular expression.
     -->
     <ItemGroup>
-        <ProjectReference Include="..\..\src\TrainingHub.Shared\TrainingHub.Shared.csproj" />
-        <ProjectReference Include="..\..\src\TrainingHub.Shared.Domain\TrainingHub.Shared.Domain.csproj" />
-        <ProjectReference Include="..\..\src\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
-        <ProjectReference Include="..\..\src\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
-        <ProjectReference Include="..\..\src\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
-        <ProjectReference Include="..\..\src\DDD\Application\TrainingHub.DDD.Application.csproj" />
-        <ProjectReference Include="..\..\src\DDD\Api\TrainingHub.DDD.Api.csproj" />
-        <ProjectReference Include="..\..\src\DDDWithCqrs\Application\TrainingHub.DDDWithCqrs.Application.csproj" />
-        <ProjectReference Include="..\..\src\DDDWithCqrs\Infrastructure\TrainingHub.DDDWithCqrs.Infrastructure.csproj" />
-        <ProjectReference Include="..\..\src\DDDWithCqrs\Api\TrainingHub.DDDWithCqrs.Api.csproj" />
-        <ProjectReference Include="..\TrainingHub.Api.TestKit\TrainingHub.Api.TestKit.csproj" />
-        <ProjectReference Include="..\TrainingHub.DDD.Api.IntegrationTests\TrainingHub.DDD.Api.IntegrationTests.csproj" />
-        <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Api.IntegrationTests\TrainingHub.DDDWithCqrs.Api.IntegrationTests.csproj" />
+        <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared\TrainingHub.Shared.csproj" />
+        <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Domain\TrainingHub.Shared.Catalog.Domain.csproj" />
+        <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Application\TrainingHub.Shared.Catalog.Application.csproj" />
+        <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Infrastructure\TrainingHub.Shared.Catalog.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Api\TrainingHub.Shared.Catalog.Api.csproj" />
+        <ProjectReference Include="..\..\src\DDD\Catalog\TrainingHub.DDD.Catalog.Application\TrainingHub.DDD.Catalog.Application.csproj" />
+        <ProjectReference Include="..\..\src\DDD\Catalog\TrainingHub.DDD.Catalog.Api\TrainingHub.DDD.Catalog.Api.csproj" />
+        <ProjectReference Include="..\..\src\DDDWithCqrs\Catalog\TrainingHub.DDDWithCqrs.Catalog.Application\TrainingHub.DDDWithCqrs.Catalog.Application.csproj" />
+        <ProjectReference Include="..\..\src\DDDWithCqrs\Catalog\TrainingHub.DDDWithCqrs.Catalog.Infrastructure\TrainingHub.DDDWithCqrs.Catalog.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\src\DDDWithCqrs\Catalog\TrainingHub.DDDWithCqrs.Catalog.Api\TrainingHub.DDDWithCqrs.Catalog.Api.csproj" />
+        <ProjectReference Include="..\Catalog\TrainingHub.Shared.Catalog.Api.TestKit\TrainingHub.Shared.Catalog.Api.TestKit.csproj" />
+        <ProjectReference Include="..\Catalog\TrainingHub.DDD.Catalog.Api.IntegrationTests\TrainingHub.DDD.Catalog.Api.IntegrationTests.csproj" />
+        <ProjectReference Include="..\Catalog\TrainingHub.DDDWithCqrs.Catalog.Api.IntegrationTests\TrainingHub.DDDWithCqrs.Catalog.Api.IntegrationTests.csproj" />
     </ItemGroup>
 
     <!--
@@ -81,11 +80,11 @@
       that this list was short by one project, and the sealing rule was short by two classes.
     -->
     <ItemGroup>
-        <ProjectReference Include="..\TrainingHub.Shared.Domain.Tests\TrainingHub.Shared.Domain.Tests.csproj" />
-        <ProjectReference Include="..\TrainingHub.Shared.Api.Tests\TrainingHub.Shared.Api.Tests.csproj" />
-        <ProjectReference Include="..\TrainingHub.Shared.Infrastructure.Tests\TrainingHub.Shared.Infrastructure.Tests.csproj" />
-        <ProjectReference Include="..\TrainingHub.DDD.Application.Tests\TrainingHub.DDD.Application.Tests.csproj" />
-        <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Tests\TrainingHub.DDDWithCqrs.Tests.csproj" />
+        <ProjectReference Include="..\Catalog\TrainingHub.Shared.Catalog.Domain.Tests\TrainingHub.Shared.Catalog.Domain.Tests.csproj" />
+        <ProjectReference Include="..\Catalog\TrainingHub.Shared.Catalog.Api.Tests\TrainingHub.Shared.Catalog.Api.Tests.csproj" />
+        <ProjectReference Include="..\Catalog\TrainingHub.Shared.Catalog.Infrastructure.Tests\TrainingHub.Shared.Catalog.Infrastructure.Tests.csproj" />
+        <ProjectReference Include="..\Catalog\TrainingHub.DDD.Catalog.Application.Tests\TrainingHub.DDD.Catalog.Application.Tests.csproj" />
+        <ProjectReference Include="..\Catalog\TrainingHub.DDDWithCqrs.Catalog.Tests\TrainingHub.DDDWithCqrs.Catalog.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Blazor.Bff.Tests\TrainingHub.Blazor.Bff.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Blazor.Client.Tests\TrainingHub.Blazor.Client.Tests.csproj" />
     </ItemGroup>

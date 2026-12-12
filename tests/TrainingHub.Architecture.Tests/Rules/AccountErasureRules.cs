@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
 using TrainingHub.Architecture.Tests.Framework;
 using Xunit;
 

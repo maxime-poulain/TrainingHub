@@ -118,7 +118,7 @@ same shape.
   than replace one another, and a blank term narrows nothing.
 - **The trainings' half of `AdministrationListingServiceTests`**, which asserted for the trainers
   only that the criteria reach the named question unchanged — the suite's own doc claimed both.
-- **Shared facts in `tests/TrainingHub.Api.TestKit/`**, so both hosts answer them against SQL
+- **Shared facts in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit/`**, so both hosts answer them against SQL
   Server: a withheld training is findable by a word of its title, the two criteria compose, and a
   term nothing answers to empties the page without emptying the envelope.
 - **`Create_DuplicateTitleForSameTrainer_Returns409` and `Create_SameTitleForAnotherTrainer_Returns201`
