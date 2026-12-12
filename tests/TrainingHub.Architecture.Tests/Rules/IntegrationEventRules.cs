@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Application.Outbox;
+using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
+using TrainingHub.Shared.Catalog.Application.Outbox;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -118,7 +118,7 @@ public sealed partial class IntegrationEventRules
         }
 
         var dispatcher = Path.Combine(
-            SourceTree.RepositoryRoot, "src", "TrainingHub.Shared.Infrastructure", "Outbox", "IntegrationEventDispatcher.cs");
+            SourceTree.RepositoryRoot, "src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "Outbox", "IntegrationEventDispatcher.cs");
 
         violations.AddRange(SourceTree.ReadText(dispatcher)
             .Split('\n')

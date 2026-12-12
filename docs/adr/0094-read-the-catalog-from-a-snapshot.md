@@ -17,8 +17,8 @@ holds:
 Unhandled exception while handling GET /Catalog/trainings?term=erased&page=1&pageSize=50
 Microsoft.Data.SqlClient.SqlException: Transaction (Process ID 51) was deadlocked on lock resources
   with another process and has been chosen as the deadlock victim. Rerun the transaction.
-  at TrainingHub.Shared.Infrastructure.Pagination.PagedQueryableExtensions.ToPagedResultAsync
-  at TrainingHub.Shared.Infrastructure.Search.TrainingSearchQuery.SearchAsync
+  at TrainingHub.Shared.Catalog.Infrastructure.Pagination.PagedQueryableExtensions.ToPagedResultAsync
+  at TrainingHub.Shared.Catalog.Infrastructure.Search.TrainingSearchQuery.SearchAsync
 Error Number:1205,State:51,Class:13
 ```
 

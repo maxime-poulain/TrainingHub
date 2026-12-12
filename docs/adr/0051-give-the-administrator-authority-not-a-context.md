@@ -190,7 +190,7 @@ day this repository is deployed anywhere, this is the paragraph to come back to.
   boundary and refuses the vocabulary of authorization there. Stated by exclusion, so a project
   added tomorrow is watched without anybody remembering to add it. Watched failing by naming the
   role in a CQRS command, and it named the file and the term.
-- **Shared facts in `tests/TrainingHub.Api.TestKit/`**, so both hosts answer them: an account with
+- **Shared facts in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit/`**, so both hosts answer them: an account with
   no trainer signs in and receives a token whose `trainer_id` is absent rather than empty and whose
   role claim is present; that token is refused `403` on a read, a write and a creation of the
   trainer surface; an anonymous caller still receives `401` rather than `403`; and a trainer still

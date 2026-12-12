@@ -51,7 +51,7 @@ the second framework was blamed for are given their real reasons.**
   store and no mail server, so it has nothing to report readiness on; its world is the API, and
   proxying that answer would be a decision of its own. ADR 0037 said the same thing and put the
   framework in front of it. The framework is gone; the reason stands, and it is what the rule now
-  states. The BFF gains no reference to `Shared.Api`, so the project graph — and the README diagram
+  states. The BFF gains no reference to `Shared.Catalog.Api`, so the project graph — and the README diagram
   that mirrors it — is unchanged.
 - `AnalysisLevel` is no longer pinned. ADR 0019 pinned it to `10.0` so the three net9.0 projects
   would not analyze at a different level from the rest; with one framework the property is a no-op

@@ -164,7 +164,7 @@ jobs:
             /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" \
             /d:sonar.cs.vstest.reportsPaths="TestResults/*.trx" \
             /d:sonar.exclusions="src/TrainingHub.GeneratedClients/**,**/Migrations/**" \
-            /d:sonar.cpd.exclusions="src/DDD/Api/**,src/DDDWithCqrs/Api/**,src/TrainingHub.Shared.Infrastructure/Development/DevelopmentCatalog.cs" \
+            /d:sonar.cpd.exclusions="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/**,src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/**,src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Development/DevelopmentCatalog.cs" \
             /d:sonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
 
           # --no-incremental, because the scanner works by hooking the compilation: a project MSBuild

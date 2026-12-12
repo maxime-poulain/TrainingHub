@@ -22,7 +22,7 @@ public sealed class PhotoSanitizationRules
     private const string ImageCodecNamespace = "SkiaSharp";
 
     /// <summary>The adapter that owns the write side's half of ADR 0063.</summary>
-    private const string CatalogReader = "src/TrainingHub.Shared.Infrastructure/Search/CatalogDetailQuery.cs";
+    private const string CatalogReader = "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Search/CatalogDetailQuery.cs";
 
     /// <summary>The stamp a publishable portrait carries, named as the reader must name it.</summary>
     private const string SanitizationStamp = "SanitizedOnUtc";

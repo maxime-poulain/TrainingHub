@@ -19,13 +19,13 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed partial class TransactionRules
 {
     private static readonly string Registration =
-        Path.Combine("src", "TrainingHub.Shared.Api", "Controllers", "AuthControllerBase.cs");
+        Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Api", "Controllers", "AuthControllerBase.cs");
 
     /// <summary>The two places a context is told where its database is.</summary>
     private static readonly string[] ContextRegistrations =
     [
-        Path.Combine("src", "TrainingHub.Shared.Api", "Extensions", "IdentityExtensions.cs"),
-        Path.Combine("src", "TrainingHub.Shared.Infrastructure", "Extensions", "ServiceCollectionExtensions.cs"),
+        Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Api", "Extensions", "IdentityExtensions.cs"),
+        Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "Extensions", "ServiceCollectionExtensions.cs"),
     ];
 
     private const string ConnectionStringKey = "GetConnectionString(\"TrainingContext\")";

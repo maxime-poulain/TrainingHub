@@ -21,10 +21,10 @@ cruder instrument, and an unambiguous location. Every duplicated new line is in 
 
 | duplicated / new | file | matched against |
 | --- | --- | --- |
-| 6 / 8 | `src/DDD/Api/Controller/TrainerController.cs` | its `DDDWithCqrs` twin |
-| 6 / 8 | `src/DDDWithCqrs/Api/Controller/TrainerController.cs` | its `DDD` twin |
-| 1 / 8 | `src/DDD/Api/Controller/TrainingController.cs` | its `DDDWithCqrs` twin |
-| 1 / 9 | `src/DDDWithCqrs/Api/Controller/TrainingController.cs` | its `DDD` twin |
+| 6 / 8 | `src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/Controller/TrainerController.cs` | its `DDDWithCqrs` twin |
+| 6 / 8 | `src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/Controller/TrainerController.cs` | its `DDD` twin |
+| 1 / 8 | `src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/Controller/TrainingController.cs` | its `DDDWithCqrs` twin |
+| 1 / 9 | `src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/Controller/TrainingController.cs` | its `DDD` twin |
 
 And what is identical is the endpoint's *published declaration*: the routing attribute, the
 `[ProducesResponseType]` run, the action signature.
@@ -69,7 +69,7 @@ detector skips test files, so the figure is about main code alone.
 **The duplication measure exempts the two host API projects, and nothing else.**
 
 ```
-/d:sonar.cpd.exclusions="src/DDD/Api/**,src/DDDWithCqrs/Api/**" \
+/d:sonar.cpd.exclusions="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/**,src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/**" \
 ```
 
 - **`sonar.cpd.exclusions`, not `sonar.exclusions`.** The distinction is the decision. The first
@@ -137,9 +137,9 @@ after:
 1. **Every host is covered** — with the setting absent, both hosts are named as missing. The list
    comes from `Solution.Hosts` matched against the project files, per ADR 0041, so it cannot drift
    from the solution.
-2. **It is the duplication measure that is relaxed** — adding `src/DDD/Api/**` to `sonar.exclusions`
+2. **It is the duplication measure that is relaxed** — adding `src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/**` to `sonar.exclusions`
    fails the rule, naming the host and what would stop being read.
-3. **The exemption does not grow** — adding `src/TrainingHub.Shared.Api/**` to
+3. **The exemption does not grow** — adding `src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/**` to
    `sonar.cpd.exclusions` fails the rule, naming the path and calling it what it would be.
 
 The gate itself is the last proof, and it is checked rather than predicted: the four files carrying

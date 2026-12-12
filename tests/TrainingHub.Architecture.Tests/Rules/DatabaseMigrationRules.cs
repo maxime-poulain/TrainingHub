@@ -17,12 +17,12 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed class DatabaseMigrationRules
 {
     private static readonly string Extension =
-        Path.Combine("src", "TrainingHub.Shared.Api", "Extensions", "DatabaseMigrationExtensions.cs");
+        Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Api", "Extensions", "DatabaseMigrationExtensions.cs");
 
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
+        Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
     ];
 
     /// <summary>

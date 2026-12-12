@@ -9,7 +9,7 @@
 #
 # Two steps, in order:
 #   1. Build the layered API host with document emission turned on. The document lands next to the
-#      project as TrainingHub.DDD.Api.json. OPENAPI_GENERATION stops that build from applying
+#      project as TrainingHub.DDD.Catalog.Api.json. OPENAPI_GENERATION stops that build from applying
 #      migrations — producing the document loads the host, so everything before app.Run() runs.
 #   2. Run the pinned NSwag CLI over generator.nswag, which reads that document.
 #
@@ -25,15 +25,15 @@ set -euo pipefail
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 
-api_project="src/DDD/Api/TrainingHub.DDD.Api.csproj"
-document="src/DDD/Api/TrainingHub.DDD.Api.json"
+api_project="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/TrainingHub.DDD.Catalog.Api.csproj"
+document="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/TrainingHub.DDD.Catalog.Api.json"
 client="src/TrainingHub.GeneratedClients/Clients.Generated.cs"
 
 echo "==> Restoring the pinned NSwag CLI"
 dotnet tool restore
 # TreatWarningsAsErrors is off for this one build, deliberately. It exists to emit a JSON
 # document, not to judge the code: it compiles nine of the twenty-six projects, in Debug, and it
-# runs before the build in all three workflows. A warning in Shared.Domain would therefore fail a
+# runs before the build in all three workflows. A warning in Shared.Catalog.Domain would therefore fail a
 # step called "Regenerate the HTTP client", and the first hypothesis every reader forms would be
 # wrong — `set -e` would even swallow this script's own diagnostics on the way out. The gate is
 # the Release build of the whole solution, fifty lines later, and it catches the same warning in

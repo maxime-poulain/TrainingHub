@@ -28,7 +28,7 @@ characters passed that validator untouched, reached `TrainerProfileFactory`, and
 body, two shapes and two vocabularies, decided by which field was wrong.
 
 **Most of the duplicated rules were already unreachable.** `EditTrainerRequestHttp` lives in
-`Shared.Api` and is bound by both hosts. It carries `[Required]` and
+`Shared.Catalog.Api` and is bound by both hosts. It carries `[Required]` and
 `[StringLength(50, MinimumLength = 2)]` on `Firstname` and `Lastname`, and `[ApiController]` applies
 them at model binding — before the pipeline runs. `RuleFor(c => c.Firstname).NotEmpty()` therefore
 never fired on a request that had not already been rejected, and was weaker than the annotation that

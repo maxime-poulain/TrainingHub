@@ -26,7 +26,7 @@ JSON, retained fourteen days after delivery.
 
 - **Recovery is an Identity & Access capability, not a domain concept.** No aggregate, no domain
   event, no command in either stack: two actions on `AuthControllerBase`, a shared
-  `PasswordRecoveryService` in `Shared.Api/Identity` beside `TokenService`, and a port into the
+  `PasswordRecoveryService` in `Shared.Catalog.Api/Identity` beside `TokenService`, and a port into the
   Identity store. The invariants the feature carries — one live link, one redemption, fifteen
   minutes — are real, and they are written in this context's own idiom: a table shape, a primary
   key, one guarded `DELETE`.

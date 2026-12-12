@@ -170,7 +170,7 @@ public sealed partial class StrategicDesignRules
     /// </summary>
     /// <remarks>
     /// The document opens its own table with a promise — <em>"Every term below is a type in
-    /// <c>src/TrainingHub.Shared.Domain/</c>. The name in the document *is* the name in the code;
+    /// <c>src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/</c>. The name in the document *is* the name in the code;
     /// that is the point of a ubiquitous language."</em> — and nothing made it answer for it.
     /// <para>
     /// That sentence is also the switch. A section carrying it is held in both directions; the

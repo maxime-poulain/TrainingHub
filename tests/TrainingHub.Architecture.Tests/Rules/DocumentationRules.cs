@@ -3,10 +3,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Architecture.Tests.Traceability;
-using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -171,10 +171,10 @@ public sealed partial class DocumentationRules
             @"the facts that maintain it — (?<list>.+?) — already land durably",
             "the facts that feed Search Indexing", () => FactsFeeding(IndexerPort)),
         (StrategicDesign + "context-map.md",
-            @"`Shared\.Application/Notifications/IEmailSender\.cs`.+?the facts that feed it: (?<list>.+?), committed",
+            @"`Shared\.Catalog\.Application/Notifications/IEmailSender\.cs`.+?the facts that feed it: (?<list>.+?), committed",
             "the facts that feed Notification", () => FactsFeeding(EmailPort)),
         (StrategicDesign + "context-map.md",
-            @"`Shared\.Application/Search/ITrainingSearchIndexer\.cs`.+?the facts that feed it: (?<list>.+?), committed",
+            @"`Shared\.Catalog\.Application/Search/ITrainingSearchIndexer\.cs`.+?the facts that feed it: (?<list>.+?), committed",
             "the facts that feed Search Indexing", () => FactsFeeding(IndexerPort)),
         (StrategicDesign + "context-map.md",
             @"The facts it would subscribe to are now durable — (?<list>.+?) land in the transactional outbox",
@@ -589,10 +589,10 @@ public sealed partial class DocumentationRules
     private static int UseCases() =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(path => path.StartsWith("src/DDDWithCqrs/Application/Features/", StringComparison.Ordinal))
+            .Where(path => path.StartsWith("src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Application/Features/", StringComparison.Ordinal))
             .Select(path => path.Split('/'))
-            .Where(segments => segments.Length > 6)
-            .Select(segments => $"{segments[4]}/{segments[5]}")
+            .Where(segments => segments.Length > 7)
+            .Select(segments => $"{segments[5]}/{segments[6]}")
             .Distinct(StringComparer.Ordinal)
             .Count();
 

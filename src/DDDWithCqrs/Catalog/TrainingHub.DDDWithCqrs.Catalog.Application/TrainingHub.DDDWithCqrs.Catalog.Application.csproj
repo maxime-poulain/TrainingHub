@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Catalog\TrainingHub.Shared.Catalog.Application\TrainingHub.Shared.Catalog.Application.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Catalog.Domain\TrainingHub.DDDWithCqrs.Catalog.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+</Project>

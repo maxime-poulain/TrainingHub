@@ -135,3 +135,4 @@ simpler from the outside.
 | [0105](0105-let-the-framework-guard-the-pages-and-keep-the-proxy-guard.md) | Let the framework guard the pages, and keep the proxy's guard | Accepted |
 | [0106](0106-keep-the-aspnet-core-instrumentation-over-the-native-source.md) | Keep the ASP.NET Core instrumentation over the native source | Accepted |
 | [0107](0107-store-a-collection-of-values-as-a-json-complex-collection.md) | Store a collection of values as a JSON complex collection | Accepted |
+| [0108](0108-name-every-project-after-the-bounded-context-it-belongs-to.md) | Name every project after the bounded context it belongs to | Accepted |

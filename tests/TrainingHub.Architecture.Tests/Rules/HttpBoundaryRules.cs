@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Reflection;
-using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.Shared.Catalog.Api.Contracts.Mappings;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Api.Contracts;
+using TrainingHub.Shared.Catalog.Api.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using NetArchTest.Rules;
@@ -119,8 +119,8 @@ public sealed partial class HttpBoundaryRules
                 .HaveNameEndingWith("Controller")
                 .Should()
                 .NotHaveDependencyOnAny(
-                    "TrainingHub.Shared.Infrastructure",
-                    "TrainingHub.DDDWithCqrs.Infrastructure",
+                    "TrainingHub.Shared.Catalog.Infrastructure",
+                    "TrainingHub.DDDWithCqrs.Catalog.Infrastructure",
                     "Microsoft.EntityFrameworkCore")
                 .GetResult()
                 .ShouldHold();
@@ -139,7 +139,7 @@ public sealed partial class HttpBoundaryRules
         // was therefore not a rule.
         Types.InAssembly(Solution.SharedApi)
             .Should()
-            .NotHaveDependencyOnAny("TrainingHub.Shared.Domain")
+            .NotHaveDependencyOnAny("TrainingHub.Shared.Catalog.Domain")
             .GetResult()
             .ShouldHold();
 

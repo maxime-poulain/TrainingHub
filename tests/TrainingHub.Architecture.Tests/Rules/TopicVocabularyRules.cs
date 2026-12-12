@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Blazor.Client.Pages.Catalog;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -36,19 +36,19 @@ public sealed partial class TopicVocabularyRules
     /// The list the create-training picker offers.
     /// </summary>
     private const string ThePicker =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Models/Topic.cs";
+        "src/Web/TrainingHub.Blazor.Client/Models/Topic.cs";
 
     /// <summary>
     /// The one translation from a topic's name to the shelf hue it wears.
     /// </summary>
     private const string TheDictionary =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Pages/Catalog/CatalogTopics.cs";
+        "src/Web/TrainingHub.Blazor.Client/Pages/Catalog/CatalogTopics.cs";
 
     /// <summary>
     /// The sheet that declares the hues.
     /// </summary>
     private const string TheSheet =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor/wwwroot/app.css";
+        "src/Web/TrainingHub.Blazor/wwwroot/app.css";
 
     /// <summary>
     /// The answer the dictionary gives a name the closed set does not admit.

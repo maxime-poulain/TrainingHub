@@ -31,7 +31,7 @@ transaction committed and nobody receives, discovered by an operator. `EveryRegi
 caught it in the unit suite, provided its list of instances had been updated too.
 
 An interface cannot be closed in C# 15. A class or a record can, and a closed type's subtypes must
-live in its own assembly. All seventeen events already live in `Shared.Application`, beside the
+live in its own assembly. All seventeen events already live in `Shared.Catalog.Application`, beside the
 marker and the registry, and nothing else implements the marker except one test double that existed
 only to prove the default arm threw.
 
@@ -48,7 +48,7 @@ delivery worker's switch names each one with no default arm.**
   two test files, and no published contract: integration events travel under the registry's wire names, never
   under a CLR type name.
 - **The dispatcher's default arm is deleted.** An event added without a route is CS8509 in
-  `Shared.Infrastructure`, which sees the closed type's full list of subtypes through the metadata
+  `Shared.Catalog.Infrastructure`, which sees the closed type's full list of subtypes through the metadata
   the compiler emits, across the assembly boundary.
 - **IDE0072 is suppressed on `DispatchAsync`**, for the reason ADR 0101 gives: the .NET 11.0.100
   SDK's analyzer does not read closed types and asks for the very discard this record removes.
@@ -95,7 +95,7 @@ if the set grows large enough that the screen stops being readable.
 ## Verification
 
 - **CS8509, observed**: a probe event added beside the others, with no arm, failed the build of
-  `Shared.Infrastructure` naming the missing pattern, and was removed.
+  `Shared.Catalog.Infrastructure` naming the missing pattern, and was removed.
 - **CS9382, observed**: a probe subtype declared in the infrastructure test project failed to
   compile — *cannot use a closed type 'IntegrationEvent' from another assembly as a base type*.
 - **`TheSetOfIntegrationEvents_IsClosed_AndEveryCaseIsRouted`, watched failing** with

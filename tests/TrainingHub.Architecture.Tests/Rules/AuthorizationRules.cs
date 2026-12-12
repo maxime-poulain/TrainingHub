@@ -1,7 +1,7 @@
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Api.Authorization;
-using TrainingHub.Shared.Api.Identity;
+using TrainingHub.Shared.Catalog.Api.Authorization;
+using TrainingHub.Shared.Catalog.Api.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
@@ -27,9 +27,9 @@ public sealed class AuthorizationRules
     /// </summary>
     private static readonly string[] BoundaryPrefixes =
     [
-        "src/TrainingHub.Shared.Api/",
-        "src/DDD/Api/",
-        "src/DDDWithCqrs/Api/",
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/",
+        "src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/",
+        "src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/",
         "src/Web/"
     ];
 
@@ -246,22 +246,22 @@ public sealed class AuthorizationRules
 
     /// <summary>Where the browser's own vocabulary is written, and the guarded page families.</summary>
     private const string SessionClaimsFile =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Authorization/SessionClaims.cs";
+        "src/Web/TrainingHub.Blazor.Client/Authorization/SessionClaims.cs";
 
     private const string SessionPoliciesFile =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Authorization/SessionPolicies.cs";
+        "src/Web/TrainingHub.Blazor.Client/Authorization/SessionPolicies.cs";
 
     private const string SessionRolesFile =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Authorization/SessionRoles.cs";
+        "src/Web/TrainingHub.Blazor.Client/Authorization/SessionRoles.cs";
 
     private const string TrainerPages =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Pages/Trainings/";
+        "src/Web/TrainingHub.Blazor.Client/Pages/Trainings/";
 
     private const string ProfilePages =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Pages/Profile/";
+        "src/Web/TrainingHub.Blazor.Client/Pages/Profile/";
 
     private const string AdministrationPages =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Pages/Administration/";
+        "src/Web/TrainingHub.Blazor.Client/Pages/Administration/";
 
     /// <summary>
     /// The browser's trainer doors, ask the API's own question.

@@ -6,7 +6,7 @@
 ## Context
 
 The README states the convention without qualification: *"The published contracts are
-`*RequestHttp` and `*ResponseHttp`, under `Shared.Api/Contracts/`. No controller names a command, a
+`*RequestHttp` and `*ResponseHttp`, under `Shared.Catalog.Api/Contracts/`. No controller names a command, a
 query or an application DTO, and no inner layer names a contract."* `HttpBoundaryRules` holds one
 half of it — `EveryHttpContract_LivesInAContractsNamespace` — and the rule reads:
 
@@ -21,7 +21,7 @@ and unchecked in the direction that can.
 
 Three types have been sitting in that gap since before the suite existed. `RegisterRequest`,
 `LoginRequest` and `LoginResponse` are declared at the bottom of
-`src/TrainingHub.Shared.Api/Controllers/AuthControllerBase.cs`, outside `Contracts/`, without the
+`src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/Controllers/AuthControllerBase.cs`, outside `Contracts/`, without the
 suffix. They are not internal helpers: they are what `POST /Auth/register` and `POST /Auth/login`
 bind and answer, they appear in `Clients.Generated.cs`, and the Blazor front consumes them through
 `TrainingHub.GeneratedClients`. They are as published as any contract in this repository, and they

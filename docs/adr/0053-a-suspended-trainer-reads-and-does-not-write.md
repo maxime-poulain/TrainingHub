@@ -106,7 +106,7 @@ for a record of its own, if and when somebody asks.
 
 ## Verification
 
-- Shared facts in `tests/TrainingHub.Api.TestKit/`, so both hosts answer them: a suspended trainer
+- Shared facts in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit/`, so both hosts answer them: a suspended trainer
   receives `403` on every write of the trainer surface, and `200` on every read.
 - The one that would otherwise rot: **`unpublish` is refused too**. It is the endpoint ADR 0050
   explicitly permitted, so it is the one a future reader will assume still works.

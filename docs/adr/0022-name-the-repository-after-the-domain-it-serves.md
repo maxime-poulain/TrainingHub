@@ -44,7 +44,7 @@ authoring a training, owning one, or signing in.
 ### `AssemblyName` and `RootNamespace` stay unset, and that is what made the rename mechanical
 
 The SDK derives both from `$(MSBuildProjectName)` — the project *file* name, not its folder — and
-every project here is named in full (`src/DDD/Api/TrainingHub.DDD.Api.csproj` sits in a folder
+every project here is named in full (`src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/TrainingHub.DDD.Catalog.Api.csproj` sits in a folder
 called `Api`). `NoProject_OverridesItsRootNamespaceOrAssemblyName` has held that since ADR 0013's
 generation of rules, and this rename is the first time the property was worth its keep: renaming
 twenty-five project files renamed twenty-five assemblies and twenty-five namespace roots, and

@@ -20,7 +20,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed partial class SpecificationRules
 {
     /// <summary>The home of a specification: the Specifications namespace of one aggregate.</summary>
-    [GeneratedRegex(@"^TrainingHub\.Shared\.Domain\.Aggregates\.\w+Aggregate\.Specifications$")]
+    [GeneratedRegex(@"^TrainingHub\.Shared\.Catalog\.Domain\.Aggregates\.\w+Aggregate\.Specifications$")]
     private static partial Regex AggregateSpecificationsNamespace { get; }
 
     /// <summary>Every concrete specification the backend declares.</summary>

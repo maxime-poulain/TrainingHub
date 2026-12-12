@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Blazor.Bff;
-using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Catalog.Api.Controllers;
 using Xunit;
 using Yarp.ReverseProxy.Configuration;
 
@@ -131,7 +131,7 @@ public sealed class AnonymousAccessRules
 
     /// <summary>The adapter that answers the catalog's read by identifier.</summary>
     private const string TheDetailAdapter =
-        "src/TrainingHub.Shared.Infrastructure/Search/CatalogDetailQuery.cs";
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Search/CatalogDetailQuery.cs";
 
     /// <summary>The index entry, which is where "on offer" is composed.</summary>
     private const string TheIndexEntry = "TrainingSearchEntry";
@@ -228,7 +228,7 @@ public sealed class AnonymousAccessRules
     [
         "src/DDD/",
         "src/DDDWithCqrs/",
-        "src/TrainingHub.Shared.Api/",
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/",
         "src/Web/"
     ];
 
@@ -271,7 +271,7 @@ public sealed class AnonymousAccessRules
     /// <summary>
     /// The file declaring the proxy's route table, which the rule below holds shut.
     /// </summary>
-    private const string TheProxysRouteTable = "src/Web/TrainingHub.Blazor/TrainingHub.Blazor/Bff/BffExtensions.cs";
+    private const string TheProxysRouteTable = "src/Web/TrainingHub.Blazor/Bff/BffExtensions.cs";
 
     /// <summary>
     /// The proxy forwards no contact path.

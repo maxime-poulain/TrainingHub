@@ -1,31 +1,31 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using TrainingHub.Shared.Api.Controllers;
-using TrainingHub.Shared.Application.Projections;
+using TrainingHub.Shared.Catalog.Api.Controllers;
+using TrainingHub.Shared.Catalog.Application.Projections;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Domain.Aggregates.TrainerAggregate;
-using TrainingHub.Shared.Infrastructure;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Catalog.Infrastructure;
 
 // Aliased rather than imported: the two hosts each declare a TrainerController, and the two
 // integration suites each declare an ApiFactory. Naming them through an alias keeps both in scope
 // without ceremony at the use site, and states which host is meant at the one place it matters.
-using AuthHelper = TrainingHub.Api.TestKit.AuthHelper;
+using AuthHelper = TrainingHub.Shared.Catalog.Api.TestKit.AuthHelper;
 // One anchor per unit-test project. They are referenced for a single rule — "nobody inherits this
 // class" — which cannot be answered without seeing every project that could inherit one.
 using BffSuite = TrainingHub.Blazor.Bff.Tests.RecordingHandler;
 using ClientSuite = TrainingHub.Blazor.Client.Tests.Pages.Catalog.CatalogTopicsTests;
-using CqrsUnitSuite = TrainingHub.DDDWithCqrs.Tests.Pagination.PaginationTests;
-using DomainSuite = TrainingHub.Shared.Domain.Tests.Aggregates.TrainingAggregate.ValueObjects.AcquiredSkillsTests;
-using InfrastructureSuite = TrainingHub.Shared.Infrastructure.Tests.Interceptors.AuditableEntitiesInterceptorTests;
-using LayeredApplicationSuite = TrainingHub.DDD.Application.Tests.Dtos.ProjectionsTests;
-using SharedApiSuite = TrainingHub.Shared.Api.Tests.Extensions.OpenApiDocumentGenerationTests;
-using CqrsApiFactory = TrainingHub.DDDWithCqrs.Api.IntegrationTests.Fixtures.ApiFactory;
-using CqrsCommandDispatcher = TrainingHub.DDDWithCqrs.Infrastructure.ThirdParty.Mediator.MediatorCommandDispatcher;
-using CqrsCreateTrainerCommand = TrainingHub.DDDWithCqrs.Application.Features.Trainers.Create.CreateTrainerCommand;
-using CqrsTrainerController = TrainingHub.DDDWithCqrs.Api.Controller.TrainerController;
-using LayeredApiFactory = TrainingHub.DDD.Api.IntegrationTests.Fixtures.ApiFactory;
-using LayeredTrainerController = TrainingHub.DDD.Api.Controller.TrainerController;
-using LayeredTrainerService = TrainingHub.DDD.Application.Services.TrainerServices.TrainerApplicationService;
+using CqrsUnitSuite = TrainingHub.DDDWithCqrs.Catalog.Tests.Pagination.PaginationTests;
+using DomainSuite = TrainingHub.Shared.Catalog.Domain.Tests.Aggregates.TrainingAggregate.ValueObjects.AcquiredSkillsTests;
+using InfrastructureSuite = TrainingHub.Shared.Catalog.Infrastructure.Tests.Interceptors.AuditableEntitiesInterceptorTests;
+using LayeredApplicationSuite = TrainingHub.DDD.Catalog.Application.Tests.Dtos.ProjectionsTests;
+using SharedApiSuite = TrainingHub.Shared.Catalog.Api.Tests.Extensions.OpenApiDocumentGenerationTests;
+using CqrsApiFactory = TrainingHub.DDDWithCqrs.Catalog.Api.IntegrationTests.Fixtures.ApiFactory;
+using CqrsCommandDispatcher = TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.MediatorCommandDispatcher;
+using CqrsCreateTrainerCommand = TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create.CreateTrainerCommand;
+using CqrsTrainerController = TrainingHub.DDDWithCqrs.Catalog.Api.Controller.TrainerController;
+using LayeredApiFactory = TrainingHub.DDD.Catalog.Api.IntegrationTests.Fixtures.ApiFactory;
+using LayeredTrainerController = TrainingHub.DDD.Catalog.Api.Controller.TrainerController;
+using LayeredTrainerService = TrainingHub.DDD.Catalog.Application.Services.TrainerServices.TrainerApplicationService;
 
 namespace TrainingHub.Architecture.Tests.Framework;
 
@@ -33,7 +33,7 @@ namespace TrainingHub.Architecture.Tests.Framework;
 /// The assemblies the rules read, each resolved through a type that exists in exactly one of them.
 /// </summary>
 /// <remarks>
-/// Resolved by type rather than by <c>Assembly.Load("TrainingHub.Shared.Domain")</c>, so that
+/// Resolved by type rather than by <c>Assembly.Load("TrainingHub.Shared.Catalog.Domain")</c>, so that
 /// renaming a project is a compile error here instead of a rule that quietly stops selecting
 /// anything and goes on passing.
 /// <para>

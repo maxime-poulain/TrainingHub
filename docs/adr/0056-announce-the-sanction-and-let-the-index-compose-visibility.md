@@ -61,7 +61,7 @@ asserted by watching a mailbox stay empty for the whole delivery budget.
 - **The recipient is resolved when the notice is sent, not when the decision commits**, through a
   new port, `ITrainerAccountQuery`. An address is not part of a sanction — it is where the sanction
   has to be delivered, and behind an outbox those are separated by an unbounded delay. It joins
-  `ITrainingOwnerQuery` and `ITrainerIdentityQuery` in `Shared.Application/Queries/` rather than
+  `ITrainingOwnerQuery` and `ITrainerIdentityQuery` in `Shared.Catalog.Application/Queries/` rather than
   starting a naming family of its own: same shape, same folder, same reason — a handful of columns
   that used to cost a whole aggregate. Its adapter opens two stores because it is the only thing
   that knows both: the trainer is a row of `TrainingContext`, the address a column of

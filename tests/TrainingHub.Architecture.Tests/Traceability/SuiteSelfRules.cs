@@ -35,7 +35,7 @@ public sealed class SuiteSelfRules
     [ArchitectureRule("README#continuous-integration",
         "the two workflow filters are exact inverses, so between them every test runs exactly once")]
     public void NoRuleOfThisSuite_IsSelectedByTheSlowWorkflow() =>
-        // Not hypothetical here. Solution.cs names types from TrainingHub.DDD.Api.IntegrationTests
+        // Not hypothetical here. Solution.cs names types from TrainingHub.DDD.Catalog.Api.IntegrationTests
         // and its CQRS twin, because the kit-parity rule has to look at them. The filter reads a
         // test's own fully-qualified name and not its dependencies — which is exactly the sort of
         // thing worth proving rather than assuming.

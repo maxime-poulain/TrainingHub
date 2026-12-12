@@ -21,19 +21,19 @@ public sealed partial class ThemeRules
     /// The page that resolves the theme, before any stylesheet has painted anything.
     /// </summary>
     private const string TheResolvingFile =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor/Components/App.razor";
+        "src/Web/TrainingHub.Blazor/Components/App.razor";
 
     /// <summary>
     /// The layout that carries the palette C# knows.
     /// </summary>
     private const string TheLayout =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/Layout/MainLayout.razor";
+        "src/Web/TrainingHub.Blazor.Client/Layout/MainLayout.razor";
 
     /// <summary>
     /// The sheet that carries the palette the first paint uses.
     /// </summary>
     private const string TheSheet =
-        "src/Web/TrainingHub.Blazor/TrainingHub.Blazor/wwwroot/app.css";
+        "src/Web/TrainingHub.Blazor/wwwroot/app.css";
 
     /// <summary>
     /// The variables a page cannot be painted without: the ground, the panels standing on it, and

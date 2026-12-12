@@ -10,7 +10,7 @@ for the second reason, and one property of this codebase makes it unusually effe
 > **The reactions are already named as policies.** `DeleteTrainingWhenTrainerDeleted`,
 > `AuditWhenTrainerNameChanged`, `PublishIntegrationEventWhenTrainerCreated`.
 
-Those are file names in `Shared.Application/EventHandlers/`. The *when X then Y* notation of an
+Those are file names in `Shared.Catalog.Application/EventHandlers/`. The *when X then Y* notation of an
 event storming does not have to be invented for this repository — it maps one-to-one onto files that
 exist. A reader who understands the boards below can open any handler and recognize it.
 

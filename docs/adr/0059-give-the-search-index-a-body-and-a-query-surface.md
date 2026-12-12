@@ -76,7 +76,7 @@ adapter — and the query surface ADR 0055 made conditional on it.**
   usually separates the two hosts is how each drives the write model; over a read model there is
   nothing to separate, and a second reading of the same rows to make the halves look different would
   be duplication (ADR 0049).
-- **The port moves out of the kernel**, to `Shared.Application/Search/`, beside the query half. That
+- **The port moves out of the kernel**, to `Shared.Catalog.Application/Search/`, beside the query half. That
   is ADR 0031's own instruction, deferred until today by name.
 - **The trainers' `LIKE` is reconsidered, and kept.** This context indexes trainings for the public.
   The administrative listing of trainers is a read of the write model, over a bounded population,
@@ -147,7 +147,7 @@ record exists to remove. A prefix per word is what an index can answer.
   training's tokens with it, the single statement that flips a whole catalogue without forgetting
   what was published, the convergence of a re-delivered fact, and the composed match that answers
   only what carries every word.
-- **Shared facts in `tests/TrainingHub.Api.TestKit/`**, so both hosts answer them end to end: a
+- **Shared facts in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit/`**, so both hosts answer them end to end: a
   caller with no token finds a published training by one word of its title, stops finding it when
   the owner withdraws it, and stops finding the whole catalogue while its owner is suspended —
   finding all of it again once the sanction is lifted.

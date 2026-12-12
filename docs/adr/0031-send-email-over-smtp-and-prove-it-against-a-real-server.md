@@ -25,7 +25,7 @@ client library to the infrastructure. This record collects on the email promise 
 ### The port moves to the layer that owns it
 
 `IEmailSender` and `EmailMessage` leave the kernel for
-`TrainingHub.Shared.Application/Notifications/`. Their only consumers are the two integration
+`TrainingHub.Shared.Catalog.Application/Notifications/`. Their only consumers are the two integration
 event handlers of that same project; nothing in the domain, in either stack's services or in any
 controller names them. A port consumed by exactly one layer is that layer's vocabulary, and the
 direction was already established: `IIntegrationEventHandler` is declared in the application

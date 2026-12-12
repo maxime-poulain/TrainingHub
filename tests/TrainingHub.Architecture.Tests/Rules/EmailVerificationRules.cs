@@ -1,7 +1,7 @@
 using System.Reflection;
 using AwesomeAssertions;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Api.Authorization;
+using TrainingHub.Shared.Catalog.Api.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
@@ -23,15 +23,15 @@ public sealed class EmailVerificationRules
 {
     /// <summary>Where the credential's store is written.</summary>
     private const string TokenStoreFile =
-        "src/TrainingHub.Shared.Infrastructure/ThirdParty/Identity/EmailVerificationTokenStore.cs";
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/Identity/EmailVerificationTokenStore.cs";
 
     /// <summary>Where the credential's mapping is written.</summary>
     private const string TokenConfigurationFile =
-        "src/TrainingHub.Shared.Infrastructure/ThirdParty/Identity/EmailVerificationTokenConfiguration.cs";
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/Identity/EmailVerificationTokenConfiguration.cs";
 
     /// <summary>Where the Identity options are composed, for both hosts at once.</summary>
     private const string IdentityExtensionsFile =
-        "src/TrainingHub.Shared.Api/Extensions/IdentityExtensions.cs";
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/Extensions/IdentityExtensions.cs";
 
     /// <summary>
     /// The verification credential, is three columns and no string.

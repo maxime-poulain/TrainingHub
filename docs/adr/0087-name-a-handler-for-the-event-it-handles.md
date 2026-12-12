@@ -51,7 +51,7 @@ event that is — which is the moment it runs and the rules it runs under.
 
 ## Consequences
 
-- **Eighteen classes and their files are renamed** in `Shared.Application/EventHandlers/` — the
+- **Eighteen classes and their files are renamed** in `Shared.Catalog.Application/EventHandlers/` — the
   five audit lines, the twelve publishers and the cascade — by inserting `Domain` before
   `EventHandler`. Their tests are renamed with them.
 - **Nothing else moves.** The handlers are discovered by interface — `IDomainEventHandler<TEvent>`

@@ -10,7 +10,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// the other.
 /// </summary>
 /// <remarks>
-/// ADR 0037 wires liveness and readiness once, in <c>Shared.Api</c>, the same bargain the logging
+/// ADR 0037 wires liveness and readiness once, in <c>Shared.Catalog.Api</c>, the same bargain the logging
 /// pair struck in ADR 0026 — which again is a promise about <c>Program.cs</c> files that nothing
 /// compiled can prove. A host that drops the call keeps building and keeps serving; the drift only
 /// surfaces the day an orchestrator polls an endpoint that is not there.
@@ -19,13 +19,13 @@ public sealed partial class HealthRules
 {
     /// <summary>The seam ADR 0037 wires the probes in, and ADR 0045 adds one to.</summary>
     private static readonly string HealthSeam =
-        Path.Combine("src", "TrainingHub.Shared.Api", "Extensions", "HealthExtensions.cs");
+        Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Api", "Extensions", "HealthExtensions.cs");
 
     /// <summary>The composition roots the decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
+        Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
     ];
 
     /// <summary>
@@ -56,7 +56,7 @@ public sealed partial class HealthRules
                 return new[] { "AddApiHealth", "MapApiHealth" }
                     .Where(call => !Array.Exists(code, line => line.Contains(call + "(", StringComparison.Ordinal)))
                     .Select(call =>
-                        $"{program} never calls {call}. ADR 0037 wires health once in Shared.Api " +
+                        $"{program} never calls {call}. ADR 0037 wires health once in Shared.Catalog.Api " +
                         "precisely so neither host can answer less than the other — add the call, " +
                         "or record the new decision");
             })
@@ -78,7 +78,7 @@ public sealed partial class HealthRules
         "on, carries the framework's liveness pair inline")]
     public void TheBff_AnswersForItsLiveness()
     {
-        var program = Path.Combine("src", "Web", "TrainingHub.Blazor", "TrainingHub.Blazor", "Program.cs");
+        var program = Path.Combine("src", "Web", "TrainingHub.Blazor", "Program.cs");
         var code = SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, program))
             .Split('\n')
             .Select(line => line.TrimStart())
@@ -162,7 +162,7 @@ public sealed partial class HealthRules
 
         Types.InAssembly(Solution.SharedApi)
             .That()
-            .DoNotResideInNamespace("TrainingHub.Shared.Api.Health")
+            .DoNotResideInNamespace("TrainingHub.Shared.Catalog.Api.Health")
             .And()
             .DoNotHaveName("HealthExtensions")
             .Should()
@@ -203,7 +203,7 @@ public sealed partial class HealthRules
         if (probe is null || !Array.Exists(probe.GetInterfaces(), contract => contract.Name == "IHealthCheck"))
         {
             failures.Add(
-                $"{Probe} is not a health check in Shared.Api. ADR 0045 answers for the schema on " +
+                $"{Probe} is not a health check in Shared.Catalog.Api. ADR 0045 answers for the schema on " +
                 "the readiness route — a host whose database is behind must stop receiving traffic, " +
                 "not log about it");
         }

@@ -43,7 +43,7 @@ without failing anything. The flag stays on, and `LoggingTest` in the test kit w
 through each host's logger factory and demands it back from the recording — the silent flip is a
 red build now.
 
-**Wired once, in `TrainingHub.Shared.Api`, called by both hosts.** `AddApiLogging` /
+**Wired once, in `TrainingHub.Shared.Catalog.Api`, called by both hosts.** `AddApiLogging` /
 `UseApiLogging` follow the `CorsExtensions` shape: a pipeline configured in one `Program.cs` only
 observes that host. `UseApiLogging` adds Serilog's request logging — one line per request — which
 is why the default level overrides silence the framework's own per-request narration.
@@ -63,7 +63,7 @@ is why the default level overrides silence the framework's own per-request narra
   `BothApiHosts_ConfigureTheSameLogging` reads the two `Program.cs` files and says so. Serilog
   itself stays a detail of the shared API layer — its `Logging` namespace and the extension that
   wires it: `OnlyTheLoggingExtension_TouchesSerilog` keeps the library out of every inner layer,
-  out of the hosts' own code, and out of everything else in `Shared.Api`.
+  out of the hosts' own code, and out of everything else in `Shared.Catalog.Api`.
 
 ## Alternatives considered
 

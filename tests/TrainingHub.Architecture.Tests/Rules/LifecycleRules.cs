@@ -37,7 +37,7 @@ public sealed partial class LifecycleRules
     private static IEnumerable<string> DomainSourceFiles =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(file => file.StartsWith("src/TrainingHub.Shared.Domain/", StringComparison.Ordinal));
+            .Where(file => file.StartsWith("src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/", StringComparison.Ordinal));
 
     private static IEnumerable<string> ProductionSourceFiles =>
         SourceTree.SourceFiles

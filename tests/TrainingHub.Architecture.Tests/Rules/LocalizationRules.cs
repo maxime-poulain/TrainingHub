@@ -5,7 +5,7 @@ using System.Xml.Linq;
 using NetArchTest.Rules;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Common.Errors;
-using TrainingHub.Shared.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -39,7 +39,7 @@ public sealed partial class LocalizationRules
     private const string TranslationsRoot = "src/TrainingHub.Translations/";
 
     /// <summary>Where the consumers that send an email live, as the repository writes the path.</summary>
-    private const string ConsumersRoot = "src/TrainingHub.Shared.Application/IntegrationEventHandlers/";
+    private const string ConsumersRoot = "src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/IntegrationEventHandlers/";
 
     /// <summary>Where the browser's half of this product lives, as the repository writes the path.</summary>
     private const string WebRoot = "src/Web/";
@@ -48,7 +48,7 @@ public sealed partial class LocalizationRules
     private const string Brand = "TrainingHub";
 
     /// <summary>The WebAssembly application's own project, as the repository writes the path.</summary>
-    private const string ClientRoot = "src/Web/TrainingHub.Blazor/TrainingHub.Blazor.Client/";
+    private const string ClientRoot = "src/Web/TrainingHub.Blazor.Client/";
 
     /// <summary>The assignments that would make the client choose a culture itself.</summary>
     private static readonly string[] CultureAssignments =
@@ -62,8 +62,8 @@ public sealed partial class LocalizationRules
     /// <summary>The composition roots the culture decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Api", "Program.cs"),
+        Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
+        Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
     ];
 
     /// <summary>
@@ -273,7 +273,7 @@ public sealed partial class LocalizationRules
     /// </summary>
     /// <remarks>
     /// The logging rule's shape, for the logging rule's reason: ADR 0088 wires the culture
-    /// resolution once in <c>TrainingHub.Shared.Api</c> precisely so neither host can quietly
+    /// resolution once in <c>TrainingHub.Shared.Catalog.Api</c> precisely so neither host can quietly
     /// answer a language the other refuses, and that is a promise about two <c>Program.cs</c>
     /// files reflection cannot see. Comment lines are excluded before searching, so a call
     /// commented out stops counting as a call.
@@ -296,7 +296,7 @@ public sealed partial class LocalizationRules
                     .Where(call => !Array.Exists(code, line => line.Contains(call + "(", StringComparison.Ordinal)))
                     .Select(call =>
                         $"{program} never calls {call}. ADR 0088 resolves the culture once in " +
-                        "Shared.Api precisely so neither host can answer a language the other " +
+                        "Shared.Catalog.Api precisely so neither host can answer a language the other " +
                         "refuses — add the call, or record the new decision");
             })
             .ShouldHold();
@@ -344,7 +344,7 @@ public sealed partial class LocalizationRules
     /// </summary>
     /// <remarks>
     /// The presence half of the annotations bridge, in the mold of the culture rule above: the
-    /// wiring lives once in <c>Shared.Api</c>, and this holds each host to calling it. Which
+    /// wiring lives once in <c>Shared.Catalog.Api</c>, and this holds each host to calling it. Which
     /// family it wires to — and that a template's English is the key itself — is behavior, held
     /// by <c>LocalizationExtensionsTests</c> where behavior is held.
     /// </remarks>
@@ -363,7 +363,7 @@ public sealed partial class LocalizationRules
                 .Any(line => line.Contains("AddApiValidationLocalization(", StringComparison.Ordinal)))
             .Select(program =>
                 $"{program} never calls AddApiValidationLocalization. ADR 0089 localizes the " +
-                "data annotation templates once in Shared.Api so both hosts refuse a field in " +
+                "data annotation templates once in Shared.Catalog.Api so both hosts refuse a field in " +
                 "the caller's language — add the call to the AddControllers chain, or record " +
                 "the new decision")
             .ShouldHold();
