@@ -160,7 +160,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Migrations
                     b.ToTable("Training", (string)null);
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");

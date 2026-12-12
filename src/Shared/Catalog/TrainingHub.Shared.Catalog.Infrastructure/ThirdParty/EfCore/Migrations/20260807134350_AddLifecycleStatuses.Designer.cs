@@ -170,7 +170,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Migrations
                     b.ToTable("Training", (string)null);
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -226,7 +226,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Migrations
                     b.ToTable("OutboxMessage", (string)null);
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
                 {
                     b.Property<Guid>("MessageId")
                         .HasColumnType("uniqueidentifier");
@@ -273,9 +273,9 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Migrations
                     b.Navigation("Topics");
                 });
 
-            modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
+            modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
                 {
-                    b.HasOne("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", null)
+                    b.HasOne("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", null)
                         .WithMany()
                         .HasForeignKey("MessageId")
                         .OnDelete(DeleteBehavior.Cascade)

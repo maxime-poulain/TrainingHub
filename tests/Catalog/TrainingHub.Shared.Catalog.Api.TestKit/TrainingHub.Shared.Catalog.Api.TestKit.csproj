@@ -41,6 +41,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Api\TrainingHub.Shared.Catalog.Api.csproj" />
+    <!--
+      Stated rather than inherited: the kit names TrainingContext and the portrait decoder itself,
+      and the catalog's API library no longer carries its infrastructure along (ADR 0109).
+    -->
+    <ProjectReference Include="..\..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Infrastructure\TrainingHub.Shared.Catalog.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 108 architecture decision records.
+2. `docs/adr/README.md` — the index of 109 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 254 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 259 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -57,9 +57,14 @@ the dependencies-only workflow needs no certificate at all.
 
 ## One domain, two application styles
 
-`src/Shared/` holds the kernel (`TrainingHub.Shared`) and, per bounded context, the domain,
-persistence and the HTTP boundary (`src/Shared/Catalog/TrainingHub.Shared.Catalog.*`). Two stacks
-consume it and every use case exists in both:
+`src/Shared/` holds the kernel (`TrainingHub.Shared`), the three layers no bounded context owns
+(`TrainingHub.Shared.Application`, `.Infrastructure`, `.Api` — the outbox, the integration facts,
+email, storage, Identity, the problem funnel, the probes) and, per bounded context, the domain,
+persistence and the HTTP boundary (`src/Shared/Catalog/TrainingHub.Shared.Catalog.*`). A file
+belongs to a shared layer when it compiles without a type of any context; a project that names no
+context references none, and one context never references another (ADR 0109,
+`NoGenericSharedProject_ReferencesABoundedContext`, `NoBoundedContext_ReferencesAnother`). Two
+stacks consume it and every use case exists in both:
 
 - `src/DDD` — application services. Controllers inject `ITrainerApplicationService` and friends.
 - `src/DDDWithCqrs` — commands and queries, dispatched through `ICommandDispatcher` /
@@ -138,7 +143,9 @@ repository a named question and maps the aggregates.
 
 ## HTTP boundary
 
-- The published contracts are `*HttpRequest` and `*HttpResponse`, under `Shared.Catalog.Api/Contracts/`. No
+- The published contracts are `*HttpRequest` and `*HttpResponse`, under the `Contracts/` folder of
+  the API library that owns them: `Shared.Api/Contracts/` for what no context owns — accounts,
+  errors, pagination, the outbox — and `Shared.Catalog.Api/Contracts/` for the catalog's. No
   controller names a command, a query or an application DTO, and no inner layer names a contract.
 - **The qualifier says which boundary a type belongs to, and the two must never be confused.** The
   layered stack's application services take a `*Request` and answer a `*Dto`; the API's published
@@ -167,7 +174,7 @@ repository a named question and maps the aggregates.
   authoring codes; sentences are the boundary's.
 - Composing an email is presentation too: the application asks `INotificationComposer` for finished
   words — one method per notice, ten of them — and the adapter lives in
-  `Shared.Catalog.Infrastructure/Email/` beside `SmtpEmailSender`, the one corner of the infrastructure
+  `Shared.Infrastructure/Email/` beside `SmtpEmailSender`, the one corner of the infrastructure
   allowed to read Translations (`OnlyTheEmailCorner_OfTheInfrastructureReadsTheTranslations`,
   ADR 0090). A repository, an interceptor, the outbox processor never compose prose.
 - **An email is written in its recipient's language, and that language is read where their address
@@ -215,7 +222,7 @@ repository a named question and maps the aggregates.
 ## Observability
 
 - **Only the telemetry seam touches OpenTelemetry** (`OnlyTheTelemetrySeam_TouchesOpenTelemetry`,
-  ADR 0095): `AddApiTelemetry` in `Shared.Catalog.Api`, called by both API hosts
+  ADR 0095): `AddApiTelemetry` in `Shared.Api`, called by both API hosts
   (`BothApiHosts_ConfigureTheSameTelemetry`), plus the BFF's own small `Telemetry/` corner.
   Custom instrumentation everywhere else speaks the BCL's `ActivitySource` and `Meter` — no
   package, ever, in an inner layer (`TheInnerCircle_CarriesNoTelemetryPackage`).

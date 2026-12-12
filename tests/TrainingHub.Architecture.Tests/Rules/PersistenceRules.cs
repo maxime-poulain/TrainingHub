@@ -260,9 +260,11 @@ public sealed partial class PersistenceRules
     private static IEnumerable<string> Configurations() =>
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
-            .Where(path => path.StartsWith(
-                "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/EfCore/",
-                StringComparison.Ordinal))
+            .Where(path =>
+                path.StartsWith("src/Shared/TrainingHub.Shared.Infrastructure/ThirdParty/EfCore/", StringComparison.Ordinal)
+                || path.StartsWith(
+                    "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/EfCore/",
+                    StringComparison.Ordinal))
             .Where(path => path.EndsWith("Configuration.cs", StringComparison.Ordinal))
             .Select(path => Path.Combine(SourceTree.RepositoryRoot, path.Replace('/', Path.DirectorySeparatorChar)));
 }

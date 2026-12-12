@@ -1,12 +1,12 @@
 using TrainingHub.DDD.Catalog.Api.Mappings;
 using TrainingHub.DDD.Catalog.Application.Services.TrainerServices;
-using TrainingHub.Shared.Catalog.Application.Accounts;
-using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Catalog.Api.Contracts.Auth;
-using TrainingHub.Shared.Catalog.Api.Controllers;
-using TrainingHub.Shared.Catalog.Api.Identity;
+using TrainingHub.Shared.Api.Contracts.Auth;
+using TrainingHub.Shared.Api.Identity;
 using Microsoft.AspNetCore.Identity;
+using TrainingHub.Shared.Api.Controllers;
 
 namespace TrainingHub.DDD.Catalog.Api.Controller;
 

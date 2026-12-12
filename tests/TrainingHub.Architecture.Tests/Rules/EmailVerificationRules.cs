@@ -1,10 +1,10 @@
 using System.Reflection;
 using AwesomeAssertions;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Catalog.Api.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
+using TrainingHub.Shared.Api.Authorization;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -23,15 +23,15 @@ public sealed class EmailVerificationRules
 {
     /// <summary>Where the credential's store is written.</summary>
     private const string TokenStoreFile =
-        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/Identity/EmailVerificationTokenStore.cs";
+        "src/Shared/TrainingHub.Shared.Infrastructure/ThirdParty/Identity/EmailVerificationTokenStore.cs";
 
     /// <summary>Where the credential's mapping is written.</summary>
     private const string TokenConfigurationFile =
-        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/Identity/EmailVerificationTokenConfiguration.cs";
+        "src/Shared/TrainingHub.Shared.Infrastructure/ThirdParty/Identity/EmailVerificationTokenConfiguration.cs";
 
     /// <summary>Where the Identity options are composed, for both hosts at once.</summary>
     private const string IdentityExtensionsFile =
-        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/Extensions/IdentityExtensions.cs";
+        "src/Shared/TrainingHub.Shared.Api/Extensions/IdentityExtensions.cs";
 
     /// <summary>
     /// The verification credential, is three columns and no string.
@@ -48,7 +48,7 @@ public sealed class EmailVerificationRules
         "none of them a string a raw token could hide in")]
     public void TheVerificationCredential_IsThreeColumnsAndNoString()
     {
-        var entity = Solution.Infrastructure.DeclaredTypes()
+        var entity = Solution.Infrastructures.DeclaredTypes()
             .Single(type => type.Name == "EmailVerificationToken");
 
         var properties = entity

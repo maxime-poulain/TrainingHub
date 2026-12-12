@@ -2,8 +2,8 @@ using System.Diagnostics.Metrics;
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.Behaviors;
-using TrainingHub.Shared.Catalog.Infrastructure.Email;
-using TrainingHub.Shared.Catalog.Infrastructure.Outbox;
+using TrainingHub.Shared.Infrastructure.Email;
+using TrainingHub.Shared.Infrastructure.Outbox;
 using NetArchTest.Rules;
 using Xunit;
 
@@ -56,7 +56,7 @@ public sealed class TelemetryRules
                 return !Array.Exists(code, line => line.Contains("AddApiTelemetry(", StringComparison.Ordinal));
             })
             .Select(program =>
-                $"{program} never calls AddApiTelemetry. ADR 0095 wires telemetry once in Shared.Catalog.Api " +
+                $"{program} never calls AddApiTelemetry. ADR 0095 wires telemetry once in Shared.Api " +
                 "precisely so neither host can observe less than the other — add the call, or " +
                 "record the new decision")
             .ShouldHold();
@@ -113,13 +113,13 @@ public sealed class TelemetryRules
     {
         // One assembly at a time, like the kernel-purity rules: a failure names the layer that
         // broke the line instead of a merged set the reader has to sort out.
-        foreach (var assembly in new[]
-        {
-            Solution.Kernel, Solution.Domain, Solution.Application,
+        foreach (var assembly in (Assembly[])
+        [
+            Solution.Kernel, Solution.Domain, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
-            Solution.Infrastructure, Solution.CqrsInfrastructure,
+            .. Solution.Infrastructures, Solution.CqrsInfrastructure,
             Solution.LayeredApi, Solution.CqrsApi
-        })
+        ])
         {
             Types.InAssembly(assembly)
                 .Should()
@@ -128,9 +128,9 @@ public sealed class TelemetryRules
                 .ShouldHold();
         }
 
-        Types.InAssembly(Solution.SharedApi)
+        Types.InAssemblies(Solution.ApiLibraries)
             .That()
-            .DoNotResideInNamespace("TrainingHub.Shared.Catalog.Api.Telemetry")
+            .DoNotResideInNamespace("TrainingHub.Shared.Api.Telemetry")
             .And()
             .DoNotHaveName("TelemetryExtensions")
             .Should()
@@ -239,7 +239,7 @@ public sealed class TelemetryRules
     {
         var violations = new List<string>();
 
-        var traceParent = Solution.Infrastructure
+        var traceParent = Solution.SharedInfrastructure
             .DeclaredTypes()
             .Single(type => type.Name == "OutboxMessage")
             .GetProperty("TraceParent");
@@ -254,10 +254,10 @@ public sealed class TelemetryRules
         violations
             .Concat(new (string File, string Literal, string Meaning)[]
             {
-                (Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "ThirdParty", "EfCore", "Outbox", "OutboxMessageConfiguration.cs"),
+                (Path.Combine("src", "Shared", "TrainingHub.Shared.Infrastructure", "ThirdParty", "EfCore", "Outbox", "OutboxMessageConfiguration.cs"),
                     "TraceParent",
                     "the configuration no longer maps TraceParent, and a get-only property EF is not told about is silently not a column"),
-                (Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "Outbox", "OutboxIntegrationEventPublisher.cs"),
+                (Path.Combine("src", "Shared", "TrainingHub.Shared.Infrastructure", "Outbox", "OutboxIntegrationEventPublisher.cs"),
                     "Activity.Current",
                     "the publisher no longer stamps the current activity, so every envelope commits with an empty pointer"),
             }

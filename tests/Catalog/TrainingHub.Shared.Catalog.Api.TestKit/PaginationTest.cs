@@ -1,6 +1,6 @@
 using System.Net;
 using AwesomeAssertions;
-using TrainingHub.Shared.Catalog.Api.Contracts.Pagination;
+using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Common.Pagination;
 using Xunit;

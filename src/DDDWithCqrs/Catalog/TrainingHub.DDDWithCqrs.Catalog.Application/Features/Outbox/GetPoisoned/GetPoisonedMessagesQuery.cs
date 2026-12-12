@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Catalog.Application.Dtos.Outbox;
+using TrainingHub.Shared.Application.Dtos.Outbox;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.CQS;
 

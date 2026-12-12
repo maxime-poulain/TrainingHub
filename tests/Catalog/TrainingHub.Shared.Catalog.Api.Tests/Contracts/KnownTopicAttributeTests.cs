@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Catalog.Api.Contracts;
+using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Xunit;
 

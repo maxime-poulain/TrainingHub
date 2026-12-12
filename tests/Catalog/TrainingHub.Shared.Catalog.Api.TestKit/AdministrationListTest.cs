@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.Shared.Catalog.Api.Contracts.Administration;
-using TrainingHub.Shared.Catalog.Api.Contracts.Pagination;
+using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Common.Pagination;

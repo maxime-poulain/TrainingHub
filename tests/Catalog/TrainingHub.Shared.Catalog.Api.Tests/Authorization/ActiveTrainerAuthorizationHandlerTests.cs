@@ -3,9 +3,10 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using TrainingHub.Shared.Catalog.Api.Authorization;
-using TrainingHub.Shared.Catalog.Api.Identity;
+using TrainingHub.Shared.Api.Identity;
 using TrainingHub.Shared.Catalog.Application.Queries;
 using Xunit;
+using TrainingHub.Shared.Api.Authorization;
 
 namespace TrainingHub.Shared.Catalog.Api.Tests.Authorization;
 

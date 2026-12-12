@@ -1,3 +1,5 @@
+using TrainingHub.Shared.Application.Queries;
+
 namespace TrainingHub.Shared.Catalog.Application.Queries;
 
 /// <summary>

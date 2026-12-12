@@ -403,7 +403,7 @@ public sealed class DomainModelingRules
         "every domain event is reacted to; one nobody handles is a decision that was never finished")]
     public void EveryDomainEvent_HasAHandler()
     {
-        var handled = Solution.Application.DeclaredTypes()
+        var handled = Solution.Applications.DeclaredTypes()
             .SelectMany(handler => handler.GetInterfaces())
             .Where(contract => contract.IsGenericType
                                && contract.GetGenericTypeDefinition().Name.StartsWith("IDomainEventHandler", StringComparison.Ordinal))
@@ -425,7 +425,7 @@ public sealed class DomainModelingRules
     [ArchitectureRule("0002",
         "handlers run inside the transaction the aggregate is being saved in, so none of them commits")]
     public void NoDomainEventHandler_Commits() =>
-        Solution.Application.DeclaredTypes()
+        Solution.Applications.DeclaredTypes()
             .Where(handler => handler.GetInterfaces().Any(contract =>
                 contract.IsGenericType
                 && contract.GetGenericTypeDefinition().Name.StartsWith("IDomainEventHandler", StringComparison.Ordinal)))

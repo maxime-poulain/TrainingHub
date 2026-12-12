@@ -39,7 +39,11 @@ public sealed partial class LocalizationRules
     private const string TranslationsRoot = "src/TrainingHub.Translations/";
 
     /// <summary>Where the consumers that send an email live, as the repository writes the path.</summary>
-    private const string ConsumersRoot = "src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/IntegrationEventHandlers/";
+    private static readonly string[] ConsumersRoots =
+    [
+        "src/Shared/TrainingHub.Shared.Application/IntegrationEventHandlers/",
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/IntegrationEventHandlers/"
+    ];
 
     /// <summary>Where the browser's half of this product lives, as the repository writes the path.</summary>
     private const string WebRoot = "src/Web/";
@@ -115,7 +119,7 @@ public sealed partial class LocalizationRules
         "the words of an email are presentation: inside the shared infrastructure, only the Email " +
         "namespace — the ring's presenter and its gateway — may read the resource assembly")]
     public void OnlyTheEmailCorner_OfTheInfrastructureReadsTheTranslations() =>
-        Types.InAssembly(Solution.Infrastructure)
+        Types.InAssemblies(Solution.Infrastructures)
             .That()
             .DoNotResideInNamespaceEndingWith(".Email")
             .Should()
@@ -296,7 +300,7 @@ public sealed partial class LocalizationRules
                     .Where(call => !Array.Exists(code, line => line.Contains(call + "(", StringComparison.Ordinal)))
                     .Select(call =>
                         $"{program} never calls {call}. ADR 0088 resolves the culture once in " +
-                        "Shared.Catalog.Api precisely so neither host can answer a language the other " +
+                        "Shared.Api precisely so neither host can answer a language the other " +
                         "refuses — add the call, or record the new decision");
             })
             .ShouldHold();
@@ -363,7 +367,7 @@ public sealed partial class LocalizationRules
                 .Any(line => line.Contains("AddApiValidationLocalization(", StringComparison.Ordinal)))
             .Select(program =>
                 $"{program} never calls AddApiValidationLocalization. ADR 0089 localizes the " +
-                "data annotation templates once in Shared.Catalog.Api so both hosts refuse a field in " +
+                "data annotation templates once in Shared.Api so both hosts refuse a field in " +
                 "the caller's language — add the call to the AddControllers chain, or record " +
                 "the new decision")
             .ShouldHold();
@@ -480,7 +484,7 @@ public sealed partial class LocalizationRules
     [
         .. SourceTree.SourceFiles
             .Select(path => (Relative: SourceTree.Relative(path), Text: SourceTree.ReadText(path)))
-            .Where(file => file.Relative.StartsWith(ConsumersRoot, StringComparison.Ordinal)
+            .Where(file => ConsumersRoots.Any(root => file.Relative.StartsWith(root, StringComparison.Ordinal))
                            && file.Text.Contains("new EmailMessage(", StringComparison.Ordinal))
             .OrderBy(file => file.Relative, StringComparer.Ordinal)
     ];

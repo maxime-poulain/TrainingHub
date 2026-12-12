@@ -1,6 +1,6 @@
 using TrainingHub.Shared;
 using TrainingHub.Shared.Catalog.Application.Catalog;
-using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;

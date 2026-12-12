@@ -18,11 +18,17 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// being introduced: a project filed under a context folder without naming the context, and a
 /// project naming a context while sitting outside its folder.
 /// </para>
+/// <para>
+/// ADR 0109 adds the third case the first record could not name: a layer of the Shared stack that
+/// belongs to no context. It carries no context in its name, so it is filed beside the kernel
+/// rather than under a context — and a rule of its own holds that, because the two above only
+/// know how to place a project that names one.
+/// </para>
 /// </remarks>
 public sealed class BoundedContextNamingRules
 {
     /// <summary>The three stacks a context-bound project belongs to.</summary>
-    private static readonly string[] Stacks = ["DDD", "DDDWithCqrs", "Shared"];
+    private static readonly IReadOnlyList<string> Stacks = ProjectFile.Stacks;
 
     /// <summary>
     /// Every project filed under a bounded context, names it.
@@ -51,6 +57,8 @@ public sealed class BoundedContextNamingRules
     public void EveryProjectOfAStack_LivesInTheContextItNames() =>
         ProjectGraph.Projects
             .Where(project => Stacks.Any(stack => project.Name.StartsWith($"TrainingHub.{stack}.", StringComparison.Ordinal)))
+            // A shared layer no context owns names none, and has a rule of its own below (ADR 0109).
+            .Where(project => !project.IsContextLessSharedLayer)
             .Selected("project named for a stack")
             .Where(project => PlacementOf(project.RelativePath) is not { } placement
                               || !NamesItsPlacement(project.Name, placement))
@@ -64,6 +72,35 @@ public sealed class BoundedContextNamingRules
     /// Where a project file sits, read as a stack and a context: <c>src/Stack/Context/Name/Name.csproj</c>
     /// or <c>tests/Context/Name/Name.csproj</c>. Anything else is not filed under a context.
     /// </summary>
+    /// <summary>
+    /// Every layer no context owns, lives beside the kernel.
+    /// </summary>
+    /// <remarks>
+    /// The outbox, the mail relay, the Identity store and the problem funnel belong to no bounded
+    /// context, so the projects holding them name none: <c>TrainingHub.Shared.Application</c>,
+    /// <c>.Infrastructure</c> and <c>.Api</c>. Filed under <c>src/Shared/Catalog/</c> they would
+    /// say the Catalog owns them, which is the statement the split exists to withdraw.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0109",
+        "a layer of the Shared stack that belongs to no bounded context is named TrainingHub.Shared.<Layer> and lives beside the kernel, under src/Shared/")]
+    public void EveryLayerNoContextOwns_LivesBesideTheKernel() =>
+        ProjectGraph.Projects
+            .Where(project => project.IsContextLessSharedLayer)
+            .Selected("project of a shared layer that names no context")
+            .Where(project => project.RelativePath != ExpectedPathOf(project))
+            .Select(project =>
+                $"{project.RelativePath} names no bounded context and is not filed beside the kernel. " +
+                $"It belongs at {ExpectedPathOf(project)}: a shared layer no context owns lives under " +
+                "src/Shared/ in a folder of its own name, and its suite under tests/ (ADR 0109)")
+            .ShouldHold();
+
+    /// <summary>Where a project that names no context is filed: beside the kernel, or under tests/.</summary>
+    private static string ExpectedPathOf(ProjectFile project) =>
+        project.Name.Split('.').Length == 3
+            ? $"src/Shared/{project.Name}/{project.Name}.csproj"
+            : $"tests/{project.Name}/{project.Name}.csproj";
+
     private static (string? Stack, string Context, string Folder)? PlacementOf(string relativePath)
     {
         var segments = relativePath.Split('/');

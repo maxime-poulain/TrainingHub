@@ -16,9 +16,12 @@ using BffSuite = TrainingHub.Blazor.Bff.Tests.RecordingHandler;
 using ClientSuite = TrainingHub.Blazor.Client.Tests.Pages.Catalog.CatalogTopicsTests;
 using CqrsUnitSuite = TrainingHub.DDDWithCqrs.Catalog.Tests.Pagination.PaginationTests;
 using DomainSuite = TrainingHub.Shared.Catalog.Domain.Tests.Aggregates.TrainingAggregate.ValueObjects.AcquiredSkillsTests;
-using InfrastructureSuite = TrainingHub.Shared.Catalog.Infrastructure.Tests.Interceptors.AuditableEntitiesInterceptorTests;
+using CatalogApiSuite = TrainingHub.Shared.Catalog.Api.Tests.Contracts.CatalogSearchMappingsTests;
+using CatalogInfrastructureSuite = TrainingHub.Shared.Catalog.Infrastructure.Tests.Search.SearchTermsTests;
+using SharedApplicationSuite = TrainingHub.Shared.Application.Tests.IntegrationEventHandlers.SendErasureNoticeWhenAccountErasedIntegrationEventHandlerTests;
+using SharedInfrastructureSuite = TrainingHub.Shared.Infrastructure.Tests.Interceptors.AuditableEntitiesInterceptorTests;
 using LayeredApplicationSuite = TrainingHub.DDD.Catalog.Application.Tests.Dtos.ProjectionsTests;
-using SharedApiSuite = TrainingHub.Shared.Catalog.Api.Tests.Extensions.OpenApiDocumentGenerationTests;
+using SharedApiSuite = TrainingHub.Shared.Api.Tests.Extensions.OpenApiDocumentGenerationTests;
 using CqrsApiFactory = TrainingHub.DDDWithCqrs.Catalog.Api.IntegrationTests.Fixtures.ApiFactory;
 using CqrsCommandDispatcher = TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.MediatorCommandDispatcher;
 using CqrsCreateTrainerCommand = TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create.CreateTrainerCommand;
@@ -26,6 +29,9 @@ using CqrsTrainerController = TrainingHub.DDDWithCqrs.Catalog.Api.Controller.Tra
 using LayeredApiFactory = TrainingHub.DDD.Catalog.Api.IntegrationTests.Fixtures.ApiFactory;
 using LayeredTrainerController = TrainingHub.DDD.Catalog.Api.Controller.TrainerController;
 using LayeredTrainerService = TrainingHub.DDD.Catalog.Application.Services.TrainerServices.TrainerApplicationService;
+using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Infrastructure.Outbox;
 
 namespace TrainingHub.Architecture.Tests.Framework;
 
@@ -54,11 +60,29 @@ internal static class Solution
 
     public static readonly Assembly Domain = typeof(Trainer).Assembly;
 
-    public static readonly Assembly Application = typeof(TrainerProjections).Assembly;
+    // Each of the three shared layers is two assemblies since ADR 0109: what no bounded context
+    // owns, and what the Catalog owns. A rule about a layer reads both, through the sets below;
+    // a rule about one of the two names it.
+    public static readonly Assembly SharedApplication = typeof(IntegrationEvent).Assembly;
 
-    public static readonly Assembly Infrastructure = typeof(UnitOfWork).Assembly;
+    public static readonly Assembly CatalogApplication = typeof(TrainerProjections).Assembly;
+
+    public static readonly Assembly SharedInfrastructure = typeof(OutboxSession).Assembly;
+
+    public static readonly Assembly CatalogInfrastructure = typeof(UnitOfWork).Assembly;
 
     public static readonly Assembly SharedApi = typeof(ApiControllerBase).Assembly;
+
+    public static readonly Assembly CatalogApi = typeof(CatalogControllerBase).Assembly;
+
+    /// <summary>The application layer both stacks share: the generic half and the Catalog's.</summary>
+    public static readonly IReadOnlyList<Assembly> Applications = [SharedApplication, CatalogApplication];
+
+    /// <summary>The infrastructure both stacks share: the generic half and the Catalog's.</summary>
+    public static readonly IReadOnlyList<Assembly> Infrastructures = [SharedInfrastructure, CatalogInfrastructure];
+
+    /// <summary>The API libraries both hosts build on: the generic one and the Catalog's.</summary>
+    public static readonly IReadOnlyList<Assembly> ApiLibraries = [SharedApi, CatalogApi];
 
     public static readonly Assembly LayeredApplication = typeof(LayeredTrainerService).Assembly;
 
@@ -85,7 +109,7 @@ internal static class Solution
     /// <summary>Every backend assembly under inspection.</summary>
     public static readonly IReadOnlyList<Assembly> Backend =
     [
-        Kernel, Domain, Application, Infrastructure, SharedApi,
+        Kernel, Domain, .. Applications, .. Infrastructures, .. ApiLibraries,
         LayeredApplication, LayeredApi,
         CqrsApplication, CqrsInfrastructure, CqrsApi
     ];
@@ -112,8 +136,11 @@ internal static class Solution
         typeof(DomainSuite).Assembly,
         typeof(LayeredApplicationSuite).Assembly,
         typeof(CqrsUnitSuite).Assembly,
+        typeof(SharedApplicationSuite).Assembly,
+        typeof(SharedInfrastructureSuite).Assembly,
         typeof(SharedApiSuite).Assembly,
-        typeof(InfrastructureSuite).Assembly,
+        typeof(CatalogInfrastructureSuite).Assembly,
+        typeof(CatalogApiSuite).Assembly,
         typeof(BffSuite).Assembly,
         typeof(ClientSuite).Assembly,
         typeof(Solution).Assembly
@@ -135,6 +162,10 @@ internal static class Solution
     /// looks exactly like a hand-written one, and the sealing rule found two and was right to.
     /// </para>
     /// </remarks>
+    /// <summary>The types a rule should look at, across the assemblies that make one layer.</summary>
+    public static IEnumerable<Type> DeclaredTypes(this IEnumerable<Assembly> assemblies) =>
+        assemblies.SelectMany(assembly => assembly.DeclaredTypes());
+
     public static IEnumerable<Type> DeclaredTypes(this Assembly assembly) =>
         assembly.GetTypes().Where(type =>
             !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)

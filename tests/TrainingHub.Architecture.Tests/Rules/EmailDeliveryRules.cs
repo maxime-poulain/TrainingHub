@@ -34,7 +34,7 @@ public sealed class EmailDeliveryRules
         // swappable at all. The application layer owns the port; the moment it also named the
         // client, the port would be decoration around a dependency it exists to prevent.
         var everywhereElse = Solution.Backend
-            .Where(assembly => assembly != Solution.Infrastructure)
+            .Where(assembly => assembly != Solution.SharedInfrastructure)
             .ToArray();
 
         foreach (var assembly in everywhereElse)

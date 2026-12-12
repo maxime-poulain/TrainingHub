@@ -1,15 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Reflection;
-using TrainingHub.Shared.Catalog.Api.Contracts.Mappings;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Catalog.Api.Contracts;
+using TrainingHub.Shared.Api.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using NetArchTest.Rules;
 using Xunit;
+using TrainingHub.Shared.Api.Contracts.Mappings;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -75,7 +75,7 @@ public sealed partial class HttpBoundaryRules
     [ArchitectureRule("0011",
         "the controller bases are abstract, or MVC discovers them as controllers of their own")]
     public void EveryControllerBase_IsAbstract() =>
-        Solution.SharedApi.DeclaredTypes()
+        Solution.ApiLibraries.DeclaredTypes()
             .Where(type => type.Name.EndsWith("ControllerBase", StringComparison.Ordinal))
             .Selected("shared controller base")
             .Where(type => !type.IsAbstract)
@@ -119,6 +119,7 @@ public sealed partial class HttpBoundaryRules
                 .HaveNameEndingWith("Controller")
                 .Should()
                 .NotHaveDependencyOnAny(
+                    "TrainingHub.Shared.Infrastructure",
                     "TrainingHub.Shared.Catalog.Infrastructure",
                     "TrainingHub.DDDWithCqrs.Catalog.Infrastructure",
                     "Microsoft.EntityFrameworkCore")
@@ -137,7 +138,7 @@ public sealed partial class HttpBoundaryRules
         // True since the authorization policy and the token service stopped asking a repository for
         // an aggregate to read one field out of it. Before that, this rule had two exceptions and
         // was therefore not a rule.
-        Types.InAssembly(Solution.SharedApi)
+        Types.InAssemblies(Solution.ApiLibraries)
             .Should()
             .NotHaveDependencyOnAny("TrainingHub.Shared.Catalog.Domain")
             .GetResult()
@@ -265,12 +266,12 @@ public sealed partial class HttpBoundaryRules
         "commands, queries and application DTOs stop at the boundary: the layers below never see a contract")]
     public void NoInnerLayer_NamesAnHttpContract()
     {
-        var inner = new[]
-        {
-            Solution.Kernel, Solution.Domain, Solution.Application,
+        Assembly[] inner =
+        [
+            Solution.Kernel, Solution.Domain, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
-            Solution.Infrastructure, Solution.CqrsInfrastructure
-        };
+            .. Solution.Infrastructures, Solution.CqrsInfrastructure
+        ];
 
         inner
             .SelectMany(assembly => assembly.DeclaredTypes())
@@ -319,10 +320,12 @@ public sealed partial class HttpBoundaryRules
         {
             (Layer: "the kernel", Assembly: Solution.Kernel),
             (Layer: "the domain", Assembly: Solution.Domain),
-            (Layer: "the shared application layer", Assembly: Solution.Application),
+            (Layer: "the shared application layer", Assembly: Solution.SharedApplication),
+            (Layer: "the catalog's application layer", Assembly: Solution.CatalogApplication),
             (Layer: "the layered application", Assembly: Solution.LayeredApplication),
             (Layer: "the CQRS application layer", Assembly: Solution.CqrsApplication),
-            (Layer: "infrastructure", Assembly: Solution.Infrastructure),
+            (Layer: "the shared infrastructure", Assembly: Solution.SharedInfrastructure),
+            (Layer: "the catalog's infrastructure", Assembly: Solution.CatalogInfrastructure),
             (Layer: "the CQRS infrastructure layer", Assembly: Solution.CqrsInfrastructure)
         }
             .SelectMany(layer => layer.Assembly.DeclaredTypes().Select(type => (layer.Layer, Type: type)))
@@ -367,6 +370,52 @@ public sealed partial class HttpBoundaryRules
             .Select(operation => $"'{operation}' is published by the layered host and not by the CQRS one")
             .Concat(cqrs.Except(layered, StringComparer.Ordinal)
                 .Select(operation => $"'{operation}' is published by the CQRS host and not by the layered one"))
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// Both hosts, register the document once per API library, the shared one last.
+    /// </summary>
+    /// <remarks>
+    /// The framework's generator describes a contract from the XML documentation of the project
+    /// that registers the document, and of the projects under it. Since ADR 0109 the contracts are
+    /// declared in two libraries, so the document is registered from each — and the order is part
+    /// of what is published. Registered first, the shared library has its own contracts described
+    /// again by the catalog's registration, from the outside and in another rendering; dropped,
+    /// the catalog's registration leaves its contracts published without a word. Neither fails a
+    /// build or a request, which is why a rule reads the two lines.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0109",
+        "the OpenAPI document is registered once per API library, the shared one last, so every contract is described by the library that declares it")]
+    public void BothApiHosts_RegisterTheDocumentOncePerLibrary_TheSharedOneLast()
+    {
+        string[] programs =
+        [
+            Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
+            Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
+        ];
+
+        programs
+            .Selected("API host Program.cs")
+            .SelectMany(program =>
+            {
+                var code = File.ReadAllLines(Path.Combine(SourceTree.RepositoryRoot, program))
+                    .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+                    .ToArray();
+
+                var catalog = Array.FindIndex(code, line => line.Contains("AddCatalogOpenApi()", StringComparison.Ordinal));
+                var shared = Array.FindIndex(code, line => line.Contains("AddApiOpenApi()", StringComparison.Ordinal));
+
+                return catalog < 0 || shared < 0
+                    ? [$"{program} does not register the document from both API libraries. The contracts " +
+                       "of the one it leaves out are published from their types alone, without a description"]
+                    : catalog > shared
+                        ? [$"{program} registers the shared library's document before the catalog's. The " +
+                           "catalog's registration then describes the shared contracts a second time, from " +
+                           "the outside, and the published descriptions change (ADR 0109)"]
+                        : Array.Empty<string>();
+            })
             .ShouldHold();
     }
 
@@ -616,7 +665,7 @@ public sealed partial class HttpBoundaryRules
         "a non-nullable Guid never carries [Required] in a contract: there the annotation refuses nothing " +
         "and reads as a guard")]
     public void NoContract_MarksAnIdentifierRequired() =>
-        Solution.SharedApi.DeclaredTypes()
+        Solution.ApiLibraries.DeclaredTypes()
             .Where(IsHttpContract)
             .SelectMany(contract => contract
                 .GetProperties(BindingFlags.Public | BindingFlags.Instance)
@@ -654,7 +703,7 @@ public sealed partial class HttpBoundaryRules
     [ArchitectureRule("0057",
         "a trainer's own surface reports every state it can be in, with the reason for it")]
     public void EveryStateAResponseReports_CarriesItsReason() =>
-        Solution.SharedApi
+        Solution.ApiLibraries
             .DeclaredTypes()
             .Where(type => type.Name.EndsWith("HttpResponse", StringComparison.Ordinal))
             .Selected("published response")

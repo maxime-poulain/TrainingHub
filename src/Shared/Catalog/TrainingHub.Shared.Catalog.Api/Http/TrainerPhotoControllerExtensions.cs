@@ -4,6 +4,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
+using TrainingHub.Shared.Api.Http;
 
 namespace TrainingHub.Shared.Catalog.Api.Http;
 

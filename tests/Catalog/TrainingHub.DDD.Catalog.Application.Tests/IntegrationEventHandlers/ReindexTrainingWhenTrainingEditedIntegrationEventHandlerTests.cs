@@ -1,6 +1,6 @@
 using TrainingHub.Shared.Catalog.Application.Search;
 using TrainingHub.Shared.Catalog.Application.IntegrationEventHandlers;
-using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using Moq;
 using Xunit;
 

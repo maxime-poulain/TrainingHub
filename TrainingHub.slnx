@@ -14,6 +14,9 @@
     <Project Path="src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Infrastructure/TrainingHub.DDDWithCqrs.Catalog.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Shared/">
+    <Project Path="src/Shared/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
+    <Project Path="src/Shared/TrainingHub.Shared.Application/TrainingHub.Shared.Application.csproj" />
+    <Project Path="src/Shared/TrainingHub.Shared.Infrastructure/TrainingHub.Shared.Infrastructure.csproj" />
     <Project Path="src/Shared/TrainingHub.Shared/TrainingHub.Shared.csproj" />
   </Folder>
   <Folder Name="/Shared/Catalog/">
@@ -32,6 +35,9 @@
     <Project Path="tests/TrainingHub.Architecture.Tests/TrainingHub.Architecture.Tests.csproj" />
     <Project Path="tests/TrainingHub.Blazor.Bff.Tests/TrainingHub.Blazor.Bff.Tests.csproj" />
     <Project Path="tests/TrainingHub.Blazor.Client.Tests/TrainingHub.Blazor.Client.Tests.csproj" />
+    <Project Path="tests/TrainingHub.Shared.Api.Tests/TrainingHub.Shared.Api.Tests.csproj" />
+    <Project Path="tests/TrainingHub.Shared.Application.Tests/TrainingHub.Shared.Application.Tests.csproj" />
+    <Project Path="tests/TrainingHub.Shared.Infrastructure.Tests/TrainingHub.Shared.Infrastructure.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Catalog/">
     <Project Path="tests/Catalog/TrainingHub.DDD.Catalog.Api.IntegrationTests/TrainingHub.DDD.Catalog.Api.IntegrationTests.csproj" />

@@ -1,3 +1,5 @@
+using TrainingHub.Shared.Api.Authorization;
+
 namespace TrainingHub.Shared.Catalog.Api.Authorization;
 
 /// <summary>

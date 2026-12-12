@@ -5,7 +5,7 @@ using TrainingHub.Shared;
 using TrainingHub.Shared.Catalog.Application.Catalog;
 using TrainingHub.Shared.Catalog.Application.Dtos.Trainer;
 using TrainingHub.Shared.Catalog.Application.Dtos.Training;
-using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Catalog.Application.Search;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
-using TrainingHub.Shared.Catalog.Application.Accounts;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Catalog.Infrastructure.Queries;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;

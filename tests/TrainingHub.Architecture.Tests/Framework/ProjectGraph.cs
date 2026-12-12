@@ -19,6 +19,33 @@ internal sealed record ProjectFile(
         Properties.TryGetValue("IsTestProject", out var value)
         && value.Equals("true", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The three stacks a context-bound project belongs to (ADR 0108).</summary>
+    public static readonly IReadOnlyList<string> Stacks = ["DDD", "DDDWithCqrs", "Shared"];
+
+    /// <summary>
+    /// The layers of the Shared stack that belong to no bounded context (ADR 0109). They are layer
+    /// names, which is why none of them can ever be the name of a context.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ContextLessLayers = ["Application", "Infrastructure", "Api"];
+
+    /// <summary>
+    /// Whether this project is one of the shared layers no context owns, or a suite of one:
+    /// <c>TrainingHub.Shared.&lt;Layer&gt;</c>, optionally followed by what kind of suite it is.
+    /// </summary>
+    public bool IsContextLessSharedLayer =>
+        Name.Split('.') is ["TrainingHub", "Shared", var layer, ..] && ContextLessLayers.Contains(layer);
+
+    /// <summary>
+    /// The bounded context this project names, or <see langword="null"/> when it names none:
+    /// the third segment of <c>TrainingHub.&lt;Stack&gt;.&lt;Context&gt;.&lt;Layer&gt;</c>.
+    /// </summary>
+    public string? Context =>
+        Name.Split('.') is ["TrainingHub", var stack, var context, _, ..]
+        && Stacks.Contains(stack)
+        && !IsContextLessSharedLayer
+            ? context
+            : null;
+
     /// <summary>Whether this project belongs to one of the two stacks, and to which.</summary>
     public bool BelongsTo(string stack) =>
         Name.StartsWith($"TrainingHub.{stack}.", StringComparison.Ordinal);

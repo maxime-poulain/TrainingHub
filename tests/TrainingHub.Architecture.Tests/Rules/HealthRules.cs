@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using NetArchTest.Rules;
 using Xunit;
+using System.Reflection;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -19,7 +20,7 @@ public sealed partial class HealthRules
 {
     /// <summary>The seam ADR 0037 wires the probes in, and ADR 0045 adds one to.</summary>
     private static readonly string HealthSeam =
-        Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Api", "Extensions", "HealthExtensions.cs");
+        Path.Combine("src", "Shared", "TrainingHub.Shared.Api", "Extensions", "HealthExtensions.cs");
 
     /// <summary>The composition roots the decision is about, by host.</summary>
     private static readonly string[] ApiHostPrograms =
@@ -56,7 +57,7 @@ public sealed partial class HealthRules
                 return new[] { "AddApiHealth", "MapApiHealth" }
                     .Where(call => !Array.Exists(code, line => line.Contains(call + "(", StringComparison.Ordinal)))
                     .Select(call =>
-                        $"{program} never calls {call}. ADR 0037 wires health once in Shared.Catalog.Api " +
+                        $"{program} never calls {call}. ADR 0037 wires health once in Shared.Api " +
                         "precisely so neither host can answer less than the other — add the call, " +
                         "or record the new decision");
             })
@@ -145,13 +146,13 @@ public sealed partial class HealthRules
     {
         // One assembly at a time, like the Serilog rule: a failure names the layer that broke
         // the line instead of a merged set the reader has to sort out.
-        foreach (var assembly in new[]
-        {
-            Solution.Kernel, Solution.Domain, Solution.Application,
+        foreach (var assembly in (Assembly[])
+        [
+            Solution.Kernel, Solution.Domain, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
-            Solution.Infrastructure, Solution.CqrsInfrastructure,
+            .. Solution.Infrastructures, Solution.CqrsInfrastructure,
             Solution.LayeredApi, Solution.CqrsApi
-        })
+        ])
         {
             Types.InAssembly(assembly)
                 .Should()
@@ -160,9 +161,9 @@ public sealed partial class HealthRules
                 .ShouldHold();
         }
 
-        Types.InAssembly(Solution.SharedApi)
+        Types.InAssemblies(Solution.ApiLibraries)
             .That()
-            .DoNotResideInNamespace("TrainingHub.Shared.Catalog.Api.Health")
+            .DoNotResideInNamespace("TrainingHub.Shared.Api.Health")
             .And()
             .DoNotHaveName("HealthExtensions")
             .Should()
@@ -197,13 +198,13 @@ public sealed partial class HealthRules
 
         // DeclaredTypes, the same door DocumentationRules.Probes() counts through: two rules reading
         // the same fact from one assembly should not disagree about what "a type of this assembly" is.
-        var probe = Solution.SharedApi.DeclaredTypes()
+        var probe = Solution.ApiLibraries.DeclaredTypes()
             .FirstOrDefault(type => type.Name == Probe && !type.IsAbstract);
 
         if (probe is null || !Array.Exists(probe.GetInterfaces(), contract => contract.Name == "IHealthCheck"))
         {
             failures.Add(
-                $"{Probe} is not a health check in Shared.Catalog.Api. ADR 0045 answers for the schema on " +
+                $"{Probe} is not a health check in Shared.Api. ADR 0045 answers for the schema on " +
                 "the readiness route — a host whose database is behind must stop receiving traffic, " +
                 "not log about it");
         }

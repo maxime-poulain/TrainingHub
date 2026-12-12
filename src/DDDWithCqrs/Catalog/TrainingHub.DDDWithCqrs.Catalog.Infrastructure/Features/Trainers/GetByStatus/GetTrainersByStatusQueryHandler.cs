@@ -5,7 +5,7 @@ using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
-using TrainingHub.Shared.Catalog.Infrastructure.Pagination;
+using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.Catalog.Infrastructure.Features.Trainers.GetByStatus;

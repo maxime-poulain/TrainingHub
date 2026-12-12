@@ -1,6 +1,7 @@
 using TrainingHub.Architecture.Tests.Framework;
 using NetArchTest.Rules;
 using Xunit;
+using System.Reflection;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -126,7 +127,7 @@ public sealed class KernelPurityRules
         // One assembly at a time rather than InAssemblies: each result is asserted on its own, so a
         // failure names the layer that broke the rule instead of a merged set the reader then has to
         // sort out.
-        foreach (var layer in new[] { Solution.Application, Solution.LayeredApplication, Solution.CqrsApplication })
+        foreach (var layer in (Assembly[])[.. Solution.Applications, Solution.LayeredApplication, Solution.CqrsApplication])
         {
             Types.InAssembly(layer)
                 .Should()
@@ -144,11 +145,11 @@ public sealed class KernelPurityRules
         "wiring is the composition root's job, and the inner layers have no composition root")]
     public void NoInnerLayer_RegistersAService()
     {
-        var inner = new[]
-        {
-            Solution.Kernel, Solution.Domain, Solution.Application,
+        Assembly[] inner =
+        [
+            Solution.Kernel, Solution.Domain, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication
-        };
+        ];
 
         foreach (var layer in inner)
         {
@@ -175,7 +176,7 @@ public sealed class KernelPurityRules
         "outside the inner layers, only the extension methods a host calls may register services")]
     public void OnlyTheCompositionRoot_RegistersServices()
     {
-        foreach (var layer in new[] { Solution.Infrastructure, Solution.SharedApi })
+        foreach (var layer in (Assembly[])[.. Solution.Infrastructures, .. Solution.ApiLibraries])
         {
             Types.InAssembly(layer)
                 .That()

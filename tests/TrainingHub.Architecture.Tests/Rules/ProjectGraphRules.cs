@@ -107,6 +107,62 @@ public sealed partial class ProjectGraphRules
             .ShouldHold();
 
     /// <summary>
+    /// No project that names no context, references one.
+    /// </summary>
+    /// <remarks>
+    /// The point of moving the outbox, the mail relay and the Identity store out of the Catalog's
+    /// projects is that a second context can load them without loading the Catalog. One reference
+    /// from a shared layer back to a context undoes that for every context at once, and compiles
+    /// without a word — which is why the edge is refused rather than reviewed.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0109",
+        "a project that names no bounded context references none: the kernel and the shared layers stay loadable by every context")]
+    public void NoGenericSharedProject_ReferencesABoundedContext() =>
+        ProjectGraph.Projects
+            .Where(project => project.Name == "TrainingHub.Shared" || project.IsContextLessSharedLayer)
+            .Selected("project of the Shared stack that names no context")
+            .SelectMany(project => project.ProjectReferences
+                .Select(reference => ProjectGraph.Projects.SingleOrDefault(candidate => candidate.Name == reference))
+                .Where(reference => reference?.Context is not null)
+                .Select(reference =>
+                    $"{project.Name} references {reference!.Name}, a project of the {reference.Context} context. " +
+                    "What no context owns must be loadable by each of them, so it references none (ADR 0109)"))
+            .ShouldHold();
+
+    /// <summary>
+    /// No bounded context, references another.
+    /// </summary>
+    /// <remarks>
+    /// A context names a neighbor's aggregate by an identifier and hears of it through the published
+    /// facts. A project reference is the one way around both, and it is silent: the neighbor's model
+    /// becomes reachable from every file of the project that took the reference. Read from the
+    /// names, so the rule needs no list to keep — a project of a context may reference its own
+    /// context, the shared layers, the kernel and the projects that name no stack.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0109",
+        "one bounded context never references another: a project of a context references its own context, the shared layers and the kernel")]
+    public void NoBoundedContext_ReferencesAnother() =>
+        ProjectGraph.Projects
+            .Where(project => project.Context is not null)
+            .Selected("project that names a bounded context")
+            .SelectMany(project => project.ProjectReferences
+                .Select(reference => (Name: reference, Context: ContextNamedBy(reference)))
+                .Where(reference => reference.Context is not null && reference.Context != project.Context)
+                .Select(reference =>
+                    $"{project.Name} belongs to the {project.Context} context and references {reference.Name}, " +
+                    $"which belongs to {reference.Context}. One context never references another (ADR 0109)"))
+            .ShouldHold();
+
+    /// <summary>
+    /// The context a referenced project names — read from the name alone, so a reference to a
+    /// project this solution does not hold yet is still judged.
+    /// </summary>
+    private static string? ContextNamedBy(string projectName) =>
+        new ProjectFile(projectName, string.Empty, null, [], [], [], new Dictionary<string, string>()).Context;
+
+    /// <summary>
     /// The graph, has no cycle.
     /// </summary>
     [Fact]
@@ -127,7 +183,7 @@ public sealed partial class ProjectGraphRules
         "persistence carries no ASP.NET Core framework reference; only the shared API layer does")]
     public void OnlyTheSharedApiLayer_CarriesTheWebFrameworkReference() =>
         ProjectGraph.Projects
-            .Where(project => project.Name != "TrainingHub.Shared.Catalog.Api")
+            .Where(project => project.Name != "TrainingHub.Shared.Api")
             .Selected("project outside the shared API layer")
             .Where(project => project.FrameworkReferences.Contains("Microsoft.AspNetCore.App"))
             // The two hosts and the Blazor pair get it from their SDK, which is a different thing:

@@ -7,6 +7,8 @@ using TrainingHub.Shared.Catalog.Application.EventHandlers;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
 using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Api.Extensions;
+using TrainingHub.Shared.Infrastructure.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,6 +48,14 @@ builder.Services.AddApiLocalization();
 // The framework's OpenAPI generator, shared with the layered host. This one used to call a bare
 // AddSwaggerGen(), so its document declared no security scheme and no authenticated endpoint could
 // be tried from its UI. See ADR 0006.
+//
+// Registered once per API library, and the catalog's first. The generator describes a contract
+// from the XML documentation visible from where it is called: the catalog's contracts are
+// declared above the shared layer, so without its own call they would be published from their
+// types alone, without a word. The shared library is registered last so it has the final word on
+// what it declares itself — in the other order the account's operations are described a second
+// time from the outside, in another rendering (ADR 0109).
+builder.Services.AddCatalogOpenApi();
 builder.Services.AddApiOpenApi();
 
 // The five readiness probes — database, object store, mail relay, outbox poison, pending
@@ -75,15 +85,21 @@ builder.Services.AddMediator(configuration =>
 builder.Services.AddTransient<ICommandDispatcher, MediatorCommandDispatcher>();
 builder.Services.AddTransient<IQueryDispatcher, MediatorQueryDispatcher>();
 
-builder.Services.AddInfrastructure(builder.Configuration);
+// The catalog first, then what every context shares. The order is not cosmetic: the catalog
+// hosts the outbox, and registering it first keeps the delivery worker ahead of the object
+// storage bootstrapper among the hosted services, as it has always been (ADR 0109).
+builder.Services.AddCatalogInfrastructure(builder.Configuration);
+builder.Services.AddSharedInfrastructure(builder.Configuration);
 
 builder.Services.AddValidatorsFromAssembly(typeof(CreateTrainerCommandValidator).Assembly);
 
-// Identity, JWT validation and the three authorization policies are the same on both hosts, and
-// are declared once in TrainingHub.Shared.Catalog.Api so neither can quietly lose a rule the other keeps.
+// Identity, JWT validation and the authorization policies are the same on both hosts, and are
+// declared once rather than per host so neither can quietly lose a rule the other keeps: the
+// policies about the account in the shared layer, the two only the catalog can decide beside it.
 builder.Services.AddApiIdentity(builder.Configuration);
 builder.Services.AddJwtBearerAuthentication(builder.Configuration);
 builder.Services.AddApiAuthorization();
+builder.Services.AddCatalogAuthorization();
 
 // The two windows this host enforces: how much mail one trainer can be made to receive,
 // partitioned by the recipient because behind the proxy every caller wears the same address

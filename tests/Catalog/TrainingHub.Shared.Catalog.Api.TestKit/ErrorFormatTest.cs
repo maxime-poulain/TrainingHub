@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
-using TrainingHub.Shared.Catalog.Api.Contracts.Auth;
+using TrainingHub.Shared.Api.Contracts.Auth;
 using Microsoft.AspNetCore.Http;
 using Xunit;
 

@@ -1,3 +1,5 @@
+using TrainingHub.Shared.Api.Contracts;
+
 namespace TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 
 /// <summary>

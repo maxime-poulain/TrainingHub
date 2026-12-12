@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Catalog.Api.Contracts.Auth;
+using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
 using TrainingHub.Shared.Catalog.Api.Contracts.Mappings;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
