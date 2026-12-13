@@ -140,3 +140,4 @@ simpler from the outside.
 | [0110](0110-start-each-stack-from-a-host-that-assembles-its-modules.md) | Start each stack from a host that assembles its modules | Accepted — amended by [0111](0111-let-each-layer-register-what-it-declares.md): the module's one call registers nothing of another layer and calls the registration of each |
 | [0111](0111-let-each-layer-register-what-it-declares.md) | Let each layer register what it declares | Accepted |
 | [0112](0112-keep-the-identifier-of-an-account-in-the-kernel.md) | Keep the identifier of an account in the kernel | Accepted |
+| [0113](0113-hand-the-domain-the-present-instant-never-a-clock.md) | Hand the domain the present instant, never a clock | Accepted |

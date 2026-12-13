@@ -5,7 +5,26 @@ objects, domain events and ports. Both application styles build on it — the la
 `src/DDD` and the CQRS one under `src/DDDWithCqrs` — so a business rule is written once and the two
 stacks are compared at equal business scope.
 
-It holds no source file yet. The project marks the slot before the model arrives.
+## What it holds
+
+- **`TrainingSession`**, the aggregate of one planned delivery of a training: its occurrences
+  (`TrainingOccurrence`, each with the history of its reschedules), how it is delivered
+  (`DeliveryConfiguration` — a place, a remote room, or both, each with its own capacity), when it
+  can be enrolled in (`EnrollmentPeriod`) and how many seats are taken (`SeatOccupancy`). A draft
+  changes freely; so does a published session until somebody enrolls. The first enrollment freezes
+  the schedule, the delivery mode, the place, the enrollment period and the minimum number of
+  participants. From then on an occurrence moves through a reschedule: planned, at least
+  forty-eight hours ahead, or unforeseen, with no notice owed.
+- **`TrainerCalendar`**, one per trainer and identified by the trainer's account: the commitments
+  of that trainer, and the rule that no two of them overlap. A session cannot see the other
+  sessions of its trainer, so the rule lives here, and the application layer changes both
+  aggregates in one transaction.
+- **`TrainingId`**, Scheduling's own identifier for a training of the Catalog. The value is the
+  same; the type is not shared, because one bounded context never references another.
+
+Every behavior that depends on the present instant receives it as a parameter
+([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
+Nothing here raises a domain event yet: each one arrives with its first handler.
 
 ## What it may reference
 

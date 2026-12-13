@@ -16,7 +16,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed class DomainModelingRules
 {
-    private static IReadOnlyList<Type> DomainTypes { get; } = [.. Solution.Domain.DeclaredTypes()];
+    private static IReadOnlyList<Type> DomainTypes { get; } = [.. Solution.Domains.SelectMany(domain => domain.DeclaredTypes())];
 
     private static IEnumerable<Type> AggregateRoots =>
         DomainTypes.Where(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract);
@@ -485,7 +485,7 @@ public sealed class DomainModelingRules
     [ArchitectureRule("README#repository-conventions",
         "every asynchronous port takes a cancellation token, and says so in its name")]
     public void EveryAsynchronousPort_IsNamedAndCancellable() =>
-        Solution.Domain.DeclaredTypes()
+        DomainTypes
             .Concat(Solution.Kernel.DeclaredTypes())
             .Where(type => type.IsInterface)
             .SelectMany(port => port

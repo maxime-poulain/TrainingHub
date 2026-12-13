@@ -1,0 +1,132 @@
+using TrainingHub.Shared.Common.Errors;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+/// <summary>
+/// Everything that can go wrong with a training session, named by the aggregate that owns the rule.
+/// </summary>
+/// <remarks>
+/// The value objects of the aggregate raise their refusals from here too: each aggregate owns the
+/// error codes it raises, prefixed with its own name (ADR 0015).
+/// </remarks>
+public static class TrainingSessionErrorCodes
+{
+    /// <summary>An occurrence ends before it starts, or at the instant it starts.</summary>
+    public static readonly ErrorCode OccurrenceEndsBeforeItStarts = new("TrainingSession.OccurrenceEndsBeforeItStarts");
+
+    /// <summary>The local time given for an occurrence does not exist on that day in Brussels.</summary>
+    public static readonly ErrorCode LocalTimeDoesNotExist = new("TrainingSession.LocalTimeDoesNotExist");
+
+    /// <summary>The local time given for an occurrence happens twice on that day in Brussels.</summary>
+    public static readonly ErrorCode LocalTimeIsAmbiguous = new("TrainingSession.LocalTimeIsAmbiguous");
+
+    /// <summary>An occurrence would start in the past.</summary>
+    public static readonly ErrorCode OccurrenceInThePast = new("TrainingSession.OccurrenceInThePast");
+
+    /// <summary>Two occurrences of the same session would overlap.</summary>
+    public static readonly ErrorCode OccurrencesOverlap = new("TrainingSession.OccurrencesOverlap");
+
+    /// <summary>The session already holds an occurrence under that identifier.</summary>
+    public static readonly ErrorCode DuplicateOccurrence = new("TrainingSession.DuplicateOccurrence");
+
+    /// <summary>The session holds no occurrence under that identifier.</summary>
+    public static readonly ErrorCode UnknownOccurrence = new("TrainingSession.UnknownOccurrence");
+
+    /// <summary>The session has no occurrence, and a published session needs at least one.</summary>
+    public static readonly ErrorCode NoOccurrence = new("TrainingSession.NoOccurrence");
+
+    /// <summary>The session does not say how it is delivered.</summary>
+    public static readonly ErrorCode NoDelivery = new("TrainingSession.NoDelivery");
+
+    /// <summary>The session does not say when enrollment opens and closes.</summary>
+    public static readonly ErrorCode NoEnrollmentPeriod = new("TrainingSession.NoEnrollmentPeriod");
+
+    /// <summary>Enrollment would close before it opens, or at the instant it opens.</summary>
+    public static readonly ErrorCode EnrollmentClosesBeforeItOpens = new("TrainingSession.EnrollmentClosesBeforeItOpens");
+
+    /// <summary>Enrollment would still be open when the first occurrence starts.</summary>
+    public static readonly ErrorCode EnrollmentClosesAfterFirstOccurrence = new("TrainingSession.EnrollmentClosesAfterFirstOccurrence");
+
+    /// <summary>A capacity is not a positive number of seats.</summary>
+    public static readonly ErrorCode InvalidCapacity = new("TrainingSession.InvalidCapacity");
+
+    /// <summary>A minimum number of participants is not a positive number.</summary>
+    public static readonly ErrorCode InvalidMinimumParticipants = new("TrainingSession.InvalidMinimumParticipants");
+
+    /// <summary>The minimum number of participants exceeds what the session can seat.</summary>
+    public static readonly ErrorCode MinimumAboveCapacity = new("TrainingSession.MinimumAboveCapacity");
+
+    /// <summary>A part of a postal address is missing or too long.</summary>
+    public static readonly ErrorCode InvalidAddress = new("TrainingSession.InvalidAddress");
+
+    /// <summary>The name of a venue is too long.</summary>
+    public static readonly ErrorCode InvalidVenueName = new("TrainingSession.InvalidVenueName");
+
+    /// <summary>Instructions for reaching a place or a remote room are too long.</summary>
+    public static readonly ErrorCode InvalidInstructions = new("TrainingSession.InvalidInstructions");
+
+    /// <summary>The address of a remote room is not an absolute HTTPS address.</summary>
+    public static readonly ErrorCode InvalidRemoteAccessUrl = new("TrainingSession.InvalidRemoteAccessUrl");
+
+    /// <summary>
+    /// A delivery configuration lacks a part its mode needs, or carries one its mode has no use for.
+    /// </summary>
+    public static readonly ErrorCode InvalidDelivery = new("TrainingSession.InvalidDelivery");
+
+    /// <summary>The note written with a reschedule is blank or too long.</summary>
+    public static readonly ErrorCode InvalidRescheduleNote = new("TrainingSession.InvalidRescheduleNote");
+
+    /// <summary>The change asked for is only allowed on a draft.</summary>
+    public static readonly ErrorCode NotDraft = new("TrainingSession.NotDraft");
+
+    /// <summary>The change asked for is only allowed on a published session.</summary>
+    public static readonly ErrorCode NotPublished = new("TrainingSession.NotPublished");
+
+    /// <summary>The session is canceled, and a canceled session no longer changes.</summary>
+    public static readonly ErrorCode Canceled = new("TrainingSession.Canceled");
+
+    /// <summary>
+    /// Somebody has enrolled, so the schedule no longer changes by an ordinary edit: a reschedule
+    /// or a cancellation is what remains.
+    /// </summary>
+    public static readonly ErrorCode ScheduleFrozen = new("TrainingSession.ScheduleFrozen");
+
+    /// <summary>Somebody has enrolled, so the delivery mode and the place no longer change.</summary>
+    public static readonly ErrorCode DeliveryFrozen = new("TrainingSession.DeliveryFrozen");
+
+    /// <summary>Somebody has enrolled, so the enrollment period no longer changes.</summary>
+    public static readonly ErrorCode EnrollmentPeriodFrozen = new("TrainingSession.EnrollmentPeriodFrozen");
+
+    /// <summary>Somebody has enrolled, so the minimum number of participants no longer changes.</summary>
+    public static readonly ErrorCode MinimumParticipantsFrozen = new("TrainingSession.MinimumParticipantsFrozen");
+
+    /// <summary>A capacity would fall below the seats already taken in that compartment.</summary>
+    public static readonly ErrorCode CapacityBelowOccupancy = new("TrainingSession.CapacityBelowOccupancy");
+
+    /// <summary>A planned reschedule was asked for less than forty-eight hours before the occurrence.</summary>
+    public static readonly ErrorCode RescheduleNoticeTooShort = new("TrainingSession.RescheduleNoticeTooShort");
+
+    /// <summary>The occurrence is over, and an occurrence that is over is never rescheduled.</summary>
+    public static readonly ErrorCode OccurrenceAlreadyOver = new("TrainingSession.OccurrenceAlreadyOver");
+
+    /// <summary>A reschedule names the schedule the occurrence already has.</summary>
+    public static readonly ErrorCode RescheduleMovesNothing = new("TrainingSession.RescheduleMovesNothing");
+
+    /// <summary>A reschedule would change how long the occurrence lasts.</summary>
+    public static readonly ErrorCode RescheduleChangesDuration = new("TrainingSession.RescheduleChangesDuration");
+
+    /// <summary>Enrollment has not opened yet.</summary>
+    public static readonly ErrorCode EnrollmentNotOpen = new("TrainingSession.EnrollmentNotOpen");
+
+    /// <summary>Enrollment has closed.</summary>
+    public static readonly ErrorCode EnrollmentClosed = new("TrainingSession.EnrollmentClosed");
+
+    /// <summary>The session offers no seat of the kind asked for.</summary>
+    public static readonly ErrorCode SeatNotOffered = new("TrainingSession.SeatNotOffered");
+
+    /// <summary>Every seat of the kind asked for is taken.</summary>
+    public static readonly ErrorCode SeatsExhausted = new("TrainingSession.SeatsExhausted");
+
+    /// <summary>No seat of that kind is taken, so none can be given back.</summary>
+    public static readonly ErrorCode NoSeatToRelease = new("TrainingSession.NoSeatToRelease");
+}

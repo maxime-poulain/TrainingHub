@@ -1,0 +1,649 @@
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+/// <summary>
+/// One planned delivery of a training: its occurrences, how and where it is delivered, when it can
+/// be enrolled in and how many seats are taken.
+/// <para>
+/// The aggregate root of its own boundary: its constructor is private, its occurrences are exposed
+/// read-only, and every transition goes through a behavior method that either succeeds entirely or
+/// changes nothing. It accepts value objects and typed identifiers, never a raw
+/// <see langword="string"/>, a number or a <see cref="Guid"/>.
+/// </para>
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>What freezes, and when.</b> A draft changes freely. A published session still changes freely
+/// for as long as nobody has enrolled. The first seat reserved freezes the schedule, the delivery
+/// mode, the place, the enrollment period and the minimum number of participants, and it stays
+/// frozen even if that seat is later given back: somebody was promised these dates. From then on
+/// an occurrence moves only through <see cref="RescheduleOccurrence"/>, which keeps a trace, and
+/// the session ends only through <see cref="Cancel"/>.
+/// </para>
+/// <para>
+/// <b>Time is a parameter.</b> A rule that depends on the present instant receives it: the
+/// application layer reads the clock once and hands the same instant to everything it calls, so
+/// the domain holds no clock and a test needs none.
+/// </para>
+/// <para>
+/// <b>What this aggregate does not know.</b> Whether its trainer is free: one session cannot see
+/// the others, so that question belongs to the trainer's calendar, a separate aggregate the
+/// application layer changes in the same transaction. Who enrolled: it counts seats, and the
+/// enrollments are their own aggregate.
+/// </para>
+/// <para>
+/// <b>It announces nothing yet.</b> A domain event nobody handles is a decision that was never
+/// finished (ADR 0002), and nothing in this context reacts to a session today. Each event
+/// arrives with its first handler.
+/// </para>
+/// </remarks>
+public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
+{
+    /// <summary>
+    /// How long before an occurrence starts a planned reschedule must be recorded.
+    /// </summary>
+    /// <remarks>
+    /// A business rule: the participants are owed two days to rearrange theirs. It does not apply
+    /// to a reschedule that is <see cref="RescheduleReason.Unforeseen"/>, where no notice can be
+    /// given by definition.
+    /// </remarks>
+    public static readonly TimeSpan PlannedRescheduleNotice = TimeSpan.FromHours(48);
+
+    private readonly List<TrainingOccurrence> _occurrences = [];
+
+    /// <summary>
+    /// The training this session delivers, named by Scheduling's own identifier for it.
+    /// </summary>
+    public TrainingId TrainingId { get; private set; }
+
+    /// <summary>
+    /// The account of the trainer responsible for this session: the owner of the training at the
+    /// moment the session was created. A session never changes trainer.
+    /// </summary>
+    public UserId TrainerId { get; private set; }
+
+    /// <summary>
+    /// Where the session stands. It is born a draft and only moves through <see cref="Publish"/>
+    /// and <see cref="Cancel"/>.
+    /// </summary>
+    public TrainingSessionStatus Status { get; private set; } = TrainingSessionStatus.Draft;
+
+    /// <summary>
+    /// The occurrences of this session. Read-only: a caller changes them through a behavior method
+    /// or not at all.
+    /// </summary>
+    public IReadOnlyCollection<TrainingOccurrence> Occurrences => _occurrences.AsReadOnly();
+
+    /// <summary>
+    /// How the session is delivered, or <see langword="null"/> while a draft has not said.
+    /// </summary>
+    public DeliveryConfiguration? Delivery { get; private set; }
+
+    /// <summary>
+    /// When the session can be enrolled in, or <see langword="null"/> while a draft has not said.
+    /// </summary>
+    public EnrollmentPeriod? EnrollmentPeriod { get; private set; }
+
+    /// <summary>
+    /// The number of participants below which the session is not worth delivering, or
+    /// <see langword="null"/> when the trainer set no threshold.
+    /// </summary>
+    public MinimumParticipants? MinimumParticipants { get; private set; }
+
+    /// <summary>
+    /// The seats currently taken, per compartment.
+    /// </summary>
+    public SeatOccupancy Occupancy { get; private set; } = SeatOccupancy.Empty;
+
+    /// <summary>
+    /// Whether anybody ever enrolled in this session. Once <see langword="true"/> it stays so, and
+    /// it is what freezes the schedule.
+    /// </summary>
+    public bool EnrollmentHasBegun { get; private set; }
+
+    private TrainingSession(TrainingSessionId id, TrainingId trainingId, UserId trainerId) : base(id)
+    {
+        TrainingId = trainingId;
+        TrainerId = trainerId;
+    }
+
+    /// <summary>
+    /// Starts a session as a draft: a training, a trainer, and nothing else yet.
+    /// </summary>
+    /// <remarks>
+    /// It cannot refuse, because a draft promises nothing: everything a session must have is asked
+    /// for at <see cref="Publish"/>, all at once. Whether the training exists and belongs to that
+    /// trainer is a fact of another context, settled by the application layer before it calls.
+    /// </remarks>
+    /// <param name="id">The identifier of the new session.</param>
+    /// <param name="trainingId">The training the session delivers.</param>
+    /// <param name="trainerId">The account of the trainer responsible for it.</param>
+    /// <returns>The draft.</returns>
+    public static TrainingSession CreateDraft(TrainingSessionId id, TrainingId trainingId, UserId trainerId)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(trainingId);
+        ArgumentNullException.ThrowIfNull(trainerId);
+
+        return new TrainingSession(id, trainingId, trainerId);
+    }
+
+    /// <summary>
+    /// Adds an occurrence to the session.
+    /// </summary>
+    /// <param name="occurrenceId">The identifier of the new occurrence.</param>
+    /// <param name="schedule">When it takes place.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal: the schedule is frozen, the identifier is taken, the occurrence
+    /// would start in the past or overlap another, or enrollment would still be open when it
+    /// starts.
+    /// </returns>
+    public Result ScheduleOccurrence(TrainingOccurrenceId occurrenceId, OccurrenceSchedule schedule, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+        ArgumentNullException.ThrowIfNull(schedule);
+
+        if (_occurrences.Exists(occurrence => occurrence.Id == occurrenceId))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.DuplicateOccurrence,
+                "This session already has an occurrence with that identifier.");
+        }
+
+        return EnsureTheScheduleCanBeEdited()
+            .Bind(() => EnsureFits(schedule, now, moved: null))
+            .Tap(() => _occurrences.Add(new TrainingOccurrence(occurrenceId, schedule)));
+    }
+
+    /// <summary>
+    /// Changes when an occurrence takes place, by an ordinary edit that leaves no trace.
+    /// </summary>
+    /// <remarks>
+    /// Allowed only while nobody has enrolled. After that the same change is a
+    /// <see cref="RescheduleOccurrence"/>, with its notice and its history.
+    /// </remarks>
+    /// <param name="occurrenceId">The occurrence to change.</param>
+    /// <param name="schedule">Its new schedule.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule that refused the change.</returns>
+    public Result ChangeOccurrenceSchedule(TrainingOccurrenceId occurrenceId, OccurrenceSchedule schedule, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+        ArgumentNullException.ThrowIfNull(schedule);
+
+        var occurrence = _occurrences.Find(candidate => candidate.Id == occurrenceId);
+        if (occurrence is null)
+        {
+            return UnknownOccurrence();
+        }
+
+        return EnsureTheScheduleCanBeEdited()
+            .Bind(() => EnsureFits(schedule, now, moved: occurrence))
+            .Tap(() => occurrence.ChangeSchedule(schedule));
+    }
+
+    /// <summary>
+    /// Takes an occurrence out of the session.
+    /// </summary>
+    /// <param name="occurrenceId">The occurrence to remove.</param>
+    /// <returns>
+    /// Success, or a refusal: the schedule is frozen, the occurrence is unknown, or it is the last
+    /// one of a published session.
+    /// </returns>
+    public Result RemoveOccurrence(TrainingOccurrenceId occurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+
+        return EnsureTheScheduleCanBeEdited()
+            .Bind(() => Remove(occurrenceId));
+    }
+
+    /// <summary>
+    /// Says how the session is delivered, or changes it.
+    /// </summary>
+    /// <remarks>
+    /// Once somebody has enrolled, the mode and the place are frozen and a capacity can no longer
+    /// fall below the seats already taken in its compartment. What may still change is what nobody
+    /// chose a seat for: a capacity going up, or the address of the remote room.
+    /// </remarks>
+    /// <param name="delivery">The delivery configuration.</param>
+    /// <returns>Success, or every rule that refused the change.</returns>
+    public Result ChangeDelivery(DeliveryConfiguration delivery)
+    {
+        ArgumentNullException.ThrowIfNull(delivery);
+
+        if (Status == TrainingSessionStatus.Canceled)
+        {
+            return CanceledSession();
+        }
+
+        if (EnrollmentHasBegun && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.DeliveryFrozen,
+                "Somebody has enrolled: the delivery mode and the place can no longer change.");
+        }
+
+        var errors = new ErrorCollection();
+
+        if (IsBelowOccupancy(delivery, DeliveryChoice.Onsite) || IsBelowOccupancy(delivery, DeliveryChoice.Remote))
+        {
+            errors.Add(TrainingSessionErrorCodes.CapacityBelowOccupancy,
+                "A capacity cannot fall below the seats already taken.");
+        }
+
+        if (MinimumParticipants is not null && MinimumParticipants.Count > delivery.TotalSeats)
+        {
+            errors.Add(TrainingSessionErrorCodes.MinimumAboveCapacity,
+                "The session would seat fewer participants than its minimum.");
+        }
+
+        return errors.ToResult()
+            .Tap(() => Delivery = delivery);
+    }
+
+    /// <summary>
+    /// Says when the session can be enrolled in, or changes it.
+    /// </summary>
+    /// <param name="enrollmentPeriod">The enrollment period.</param>
+    /// <returns>
+    /// Success, or a refusal: somebody has already enrolled, or a published session would still
+    /// be open for enrollment when its first occurrence starts.
+    /// </returns>
+    public Result ChangeEnrollmentPeriod(EnrollmentPeriod enrollmentPeriod)
+    {
+        ArgumentNullException.ThrowIfNull(enrollmentPeriod);
+
+        if (Status == TrainingSessionStatus.Canceled)
+        {
+            return CanceledSession();
+        }
+
+        if (EnrollmentHasBegun)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.EnrollmentPeriodFrozen,
+                "Somebody has enrolled: the enrollment period can no longer change.");
+        }
+
+        if (Status == TrainingSessionStatus.Published
+            && ClosesAfter(enrollmentPeriod, _occurrences.Select(occurrence => occurrence.Schedule)))
+        {
+            return EnrollmentClosesAfterTheFirstOccurrence();
+        }
+
+        EnrollmentPeriod = enrollmentPeriod;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Sets the number of participants below which the session is not worth delivering.
+    /// </summary>
+    /// <param name="minimumParticipants">The threshold.</param>
+    /// <returns>
+    /// Success, or a refusal: somebody has already enrolled, or the session cannot seat that many.
+    /// </returns>
+    public Result ChangeMinimumParticipants(MinimumParticipants minimumParticipants)
+    {
+        ArgumentNullException.ThrowIfNull(minimumParticipants);
+
+        if (Status == TrainingSessionStatus.Canceled)
+        {
+            return CanceledSession();
+        }
+
+        if (EnrollmentHasBegun)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.MinimumParticipantsFrozen,
+                "Somebody has enrolled: the minimum number of participants can no longer change.");
+        }
+
+        if (Delivery is not null && minimumParticipants.Count > Delivery.TotalSeats)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.MinimumAboveCapacity,
+                "The minimum number of participants cannot exceed the seats the session offers.");
+        }
+
+        MinimumParticipants = minimumParticipants;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Offers the session for enrollment.
+    /// </summary>
+    /// <remarks>
+    /// This is where a draft is asked for everything at once: at least one occurrence, none of
+    /// them already started, a delivery configuration, and an enrollment period that closes no
+    /// later than the first occurrence starts. Every missing piece is reported together, so the
+    /// trainer learns about all of them in one attempt.
+    /// </remarks>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or every rule the draft does not satisfy yet.</returns>
+    public Result Publish(DateTimeOffset now)
+    {
+        if (Status == TrainingSessionStatus.Canceled)
+        {
+            return CanceledSession();
+        }
+
+        if (Status != TrainingSessionStatus.Draft)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.NotDraft, "This session is already published.");
+        }
+
+        var errors = new ErrorCollection();
+        var schedules = _occurrences.ConvertAll(occurrence => occurrence.Schedule);
+
+        if (schedules.Count == 0)
+        {
+            errors.Add(TrainingSessionErrorCodes.NoOccurrence, "A session needs at least one occurrence to be published.");
+        }
+        else if (schedules.Exists(schedule => schedule.StartsAt <= now))
+        {
+            errors.Add(TrainingSessionErrorCodes.OccurrenceInThePast,
+                "A session cannot be published once one of its occurrences has started.");
+        }
+
+        if (Delivery is null)
+        {
+            errors.Add(TrainingSessionErrorCodes.NoDelivery, "A session needs to say how it is delivered to be published.");
+        }
+
+        if (EnrollmentPeriod is null)
+        {
+            errors.Add(TrainingSessionErrorCodes.NoEnrollmentPeriod,
+                "A session needs an enrollment period to be published.");
+        }
+        else if (ClosesAfter(EnrollmentPeriod, schedules))
+        {
+            errors.Add(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence,
+                "Enrollment closes no later than the first occurrence starts.");
+        }
+
+        return errors.ToResult()
+            .Tap(() => Status = TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
+    /// Moves an occurrence of a published session, and keeps the trace of it.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A <see cref="RescheduleReason.Planned"/> move must be recorded at least
+    /// <see cref="PlannedRescheduleNotice"/> before the occurrence starts. An
+    /// <see cref="RescheduleReason.Unforeseen"/> one owes no notice and may be recorded until the
+    /// occurrence was due to end — a trainer taken ill an hour into the morning still has an
+    /// occurrence to move — but never afterwards: an occurrence that is over was delivered or was
+    /// not, and neither is a reschedule.
+    /// </para>
+    /// <para>
+    /// Either way the occurrence actually moves, keeps its duration, starts in the future, overlaps no other
+    /// occurrence of the session and stays after the close of enrollment. The session keeps its
+    /// trainer and its enrollments: rescheduling an occurrence is not canceling a training.
+    /// </para>
+    /// </remarks>
+    /// <param name="occurrenceId">The occurrence to move.</param>
+    /// <param name="newSchedule">When it will take place instead.</param>
+    /// <param name="reason">Whether the move is planned or unforeseen.</param>
+    /// <param name="rescheduledBy">The account recording the move.</param>
+    /// <param name="now">The present instant.</param>
+    /// <param name="note">What that person chose to write about it, if anything. Confidential.</param>
+    /// <returns>Success, or the rule that refused the move.</returns>
+    public Result RescheduleOccurrence(
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule newSchedule,
+        RescheduleReason reason,
+        UserId rescheduledBy,
+        DateTimeOffset now,
+        RescheduleNote? note = null)
+    {
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+        ArgumentNullException.ThrowIfNull(newSchedule);
+        ArgumentNullException.ThrowIfNull(reason);
+        ArgumentNullException.ThrowIfNull(rescheduledBy);
+
+        var occurrence = _occurrences.Find(candidate => candidate.Id == occurrenceId);
+        if (occurrence is null)
+        {
+            return UnknownOccurrence();
+        }
+
+        var previousSchedule = occurrence.Schedule;
+
+        return EnsurePublished()
+            .Bind(() => EnsureTheNoticeIsGiven(previousSchedule, reason, now))
+            .Bind(() => EnsureTheDurationIsKept(previousSchedule, newSchedule))
+            .Bind(() => EnsureFits(newSchedule, now, moved: occurrence))
+            .Bind(() => occurrence.Reschedule(newSchedule, reason, rescheduledBy, now, note));
+    }
+
+    /// <summary>
+    /// Calls off a published session.
+    /// </summary>
+    /// <remarks>
+    /// Only a published session is canceled: a draft was promised to nobody, so it is discarded
+    /// rather than canceled, and that is the repository's business. What becomes of the
+    /// enrollments is not decided here: the session only says that it will not take place.
+    /// </remarks>
+    /// <returns>Success, or a refusal when the session is a draft or already canceled.</returns>
+    public Result Cancel()
+        => EnsurePublished()
+            .Tap(() => Status = TrainingSessionStatus.Canceled);
+
+    /// <summary>
+    /// Takes one seat of a kind for an enrollment being made.
+    /// </summary>
+    /// <remarks>
+    /// The capacity is enforced here, inside the aggregate that owns the count, so two enrollments
+    /// racing for the last seat meet on this aggregate's version and one of them loses. The first
+    /// seat ever taken is also what freezes the schedule.
+    /// </remarks>
+    /// <param name="choice">The kind of seat asked for.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal: the session is not published, enrollment is not open, the session
+    /// offers no such seat, or every one of them is taken.
+    /// </returns>
+    public Result ReserveSeat(DeliveryChoice choice, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+
+        return EnsurePublished()
+            .Bind(() => EnsureEnrollmentIsOpen(now))
+            .Bind(() => EnsureASeatIsLeft(choice))
+            .Tap(() =>
+            {
+                Occupancy = Occupancy.WithOneMore(choice);
+                EnrollmentHasBegun = true;
+            });
+    }
+
+    /// <summary>
+    /// Gives back one seat of a kind, for an enrollment being withdrawn.
+    /// </summary>
+    /// <remarks>
+    /// The seat becomes available again and the schedule stays frozen. Until when an enrollment
+    /// may be withdrawn is the enrollment's rule, not the session's.
+    /// </remarks>
+    /// <param name="choice">The kind of seat given back.</param>
+    /// <returns>
+    /// Success, or a refusal: the session is not published, or no seat of that kind is taken.
+    /// </returns>
+    public Result ReleaseSeat(DeliveryChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(choice);
+
+        if (Occupancy.TakenFor(choice) == 0)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease,
+                "No seat of that kind is taken in this session.");
+        }
+
+        return EnsurePublished()
+            .Tap(() => Occupancy = Occupancy.WithOneFewer(choice));
+    }
+
+    private Result Remove(TrainingOccurrenceId occurrenceId)
+    {
+        var occurrence = _occurrences.Find(candidate => candidate.Id == occurrenceId);
+        if (occurrence is null)
+        {
+            return UnknownOccurrence();
+        }
+
+        if (Status == TrainingSessionStatus.Published && _occurrences.Count == 1)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.NoOccurrence,
+                "A published session keeps at least one occurrence.");
+        }
+
+        _occurrences.Remove(occurrence);
+
+        return Result.Success();
+    }
+
+    private Result EnsurePublished()
+    {
+        if (Status == TrainingSessionStatus.Canceled)
+        {
+            return CanceledSession();
+        }
+
+        if (Status != TrainingSessionStatus.Published)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.NotPublished, "This session is not published.");
+        }
+
+        return Result.Success();
+    }
+
+    private Result EnsureTheScheduleCanBeEdited()
+    {
+        if (Status == TrainingSessionStatus.Canceled)
+        {
+            return CanceledSession();
+        }
+
+        if (EnrollmentHasBegun)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.ScheduleFrozen,
+                "Somebody has enrolled: an occurrence now changes through a reschedule, and the session ends through a cancellation.");
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Whether a schedule can take its place among the occurrences of this session.
+    /// </summary>
+    /// <param name="schedule">The schedule to fit in.</param>
+    /// <param name="now">The present instant.</param>
+    /// <param name="moved">The occurrence the schedule is for when it already exists, so that it is not compared with itself.</param>
+    private Result EnsureFits(OccurrenceSchedule schedule, DateTimeOffset now, TrainingOccurrence? moved)
+    {
+        if (schedule.StartsAt <= now)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.OccurrenceInThePast, "An occurrence starts in the future.");
+        }
+
+        var others = _occurrences
+            .Where(occurrence => !ReferenceEquals(occurrence, moved))
+            .Select(occurrence => occurrence.Schedule)
+            .ToList();
+
+        if (others.Exists(schedule.Overlaps))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.OccurrencesOverlap,
+                "Two occurrences of the same session cannot overlap.");
+        }
+
+        if (Status == TrainingSessionStatus.Published && EnrollmentPeriod is not null
+            && ClosesAfter(EnrollmentPeriod, others.Append(schedule)))
+        {
+            return EnrollmentClosesAfterTheFirstOccurrence();
+        }
+
+        return Result.Success();
+    }
+
+    private static Result EnsureTheNoticeIsGiven(OccurrenceSchedule current, RescheduleReason reason, DateTimeOffset now)
+    {
+        if (reason == RescheduleReason.Planned && now > current.StartsAt - PlannedRescheduleNotice)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.RescheduleNoticeTooShort,
+                "A planned reschedule is recorded at least 48 hours before the occurrence starts.");
+        }
+
+        if (now >= current.EndsAt)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.OccurrenceAlreadyOver,
+                "An occurrence that is over can no longer be rescheduled.");
+        }
+
+        return Result.Success();
+    }
+
+    private static Result EnsureTheDurationIsKept(OccurrenceSchedule current, OccurrenceSchedule replacement)
+    {
+        if (replacement.Duration != current.Duration)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.RescheduleChangesDuration,
+                "A rescheduled occurrence lasts as long as it did.");
+        }
+
+        return Result.Success();
+    }
+
+    private Result EnsureEnrollmentIsOpen(DateTimeOffset now)
+    {
+        if (EnrollmentPeriod is null || !EnrollmentPeriod.HasOpenedAt(now))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.EnrollmentNotOpen, "Enrollment has not opened yet.");
+        }
+
+        if (EnrollmentPeriod.HasClosedAt(now))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.EnrollmentClosed, "Enrollment has closed.");
+        }
+
+        return Result.Success();
+    }
+
+    private Result EnsureASeatIsLeft(DeliveryChoice choice)
+    {
+        var capacity = Delivery?.CapacityFor(choice);
+
+        if (capacity is null)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.SeatNotOffered,
+                "This session offers no seat of that kind.");
+        }
+
+        if (Occupancy.TakenFor(choice) >= capacity.Seats)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat of that kind is taken.");
+        }
+
+        return Result.Success();
+    }
+
+    private bool IsBelowOccupancy(DeliveryConfiguration delivery, DeliveryChoice choice)
+        => (delivery.CapacityFor(choice)?.Seats ?? 0) < Occupancy.TakenFor(choice);
+
+    private static bool ClosesAfter(EnrollmentPeriod enrollmentPeriod, IEnumerable<OccurrenceSchedule> schedules)
+        => schedules.Any(schedule => enrollmentPeriod.ClosesAt > schedule.StartsAt);
+
+    private static Result CanceledSession()
+        => Result.Failure(TrainingSessionErrorCodes.Canceled, "This session is canceled and no longer changes.");
+
+    private static Result UnknownOccurrence()
+        => Result.Failure(TrainingSessionErrorCodes.UnknownOccurrence, "This session has no such occurrence.");
+
+    private static Result EnrollmentClosesAfterTheFirstOccurrence()
+        => Result.Failure(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence,
+            "Enrollment closes no later than the first occurrence starts.");
+}

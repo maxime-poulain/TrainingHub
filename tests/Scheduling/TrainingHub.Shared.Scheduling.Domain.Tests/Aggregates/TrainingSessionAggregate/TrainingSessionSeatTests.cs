@@ -1,0 +1,207 @@
+using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainingSessionAggregate;
+
+/// <summary>
+/// Behavior covered for the seats of a <c>TrainingSession</c>, and for what the first one taken
+/// freezes.
+/// </summary>
+public sealed class TrainingSessionSeatTests
+{
+    /// <summary>
+    /// Reserve seat, a free seat during enrollment, takes it and marks that enrollment has begun.
+    /// </summary>
+    [Fact]
+    public void ReserveSeat_AFreeSeatDuringEnrollment_TakesItAndMarksThatEnrollmentHasBegun()
+    {
+        var session = Sessions.Published(Deliveries.Hybrid());
+
+        session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+
+        session.Occupancy.TakenFor(DeliveryChoice.Remote).Should().Be(1);
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(0);
+        session.EnrollmentHasBegun.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Reserve seat, a draft, is refused.
+    /// </summary>
+    [Fact]
+    public void ReserveSeat_ADraft_IsRefused()
+    {
+        Sessions.ReadyDraft().ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.NotPublished);
+    }
+
+    /// <summary>
+    /// Reserve seat, outside the enrollment period, is refused on either side of it.
+    /// </summary>
+    [Fact]
+    public void ReserveSeat_OutsideTheEnrollmentPeriod_IsRefusedOnEitherSideOfIt()
+    {
+        var session = Sessions.Published();
+
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now.AddDays(-8))
+            .ShouldContainError(TrainingSessionErrorCodes.EnrollmentNotOpen);
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now.AddDays(20))
+            .ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosed);
+
+        session.EnrollmentHasBegun.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Reserve seat, a kind of seat the session does not offer, is refused.
+    /// </summary>
+    [Fact]
+    public void ReserveSeat_AKindOfSeatTheSessionDoesNotOffer_IsRefused()
+    {
+        Sessions.Published(Deliveries.Onsite()).ReserveSeat(DeliveryChoice.Remote, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.SeatNotOffered);
+    }
+
+    /// <summary>
+    /// Reserve seat, a full compartment, is refused while the other one still seats.
+    /// </summary>
+    /// <remarks>
+    /// The two capacities of a hybrid session are never pooled: the room being full does not make
+    /// the remote room full, and a free remote seat does not seat anybody in the room.
+    /// </remarks>
+    [Fact]
+    public void ReserveSeat_AFullCompartment_IsRefusedWhileTheOtherOneStillSeats()
+    {
+        var session = Sessions.Published(Deliveries.Hybrid(onsiteSeats: 1, remoteSeats: 2));
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+        session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1);
+        session.Occupancy.TakenFor(DeliveryChoice.Remote).Should().Be(1);
+    }
+
+    /// <summary>
+    /// Release seat, a taken seat, frees it and leaves the schedule frozen.
+    /// </summary>
+    [Fact]
+    public void ReleaseSeat_ATakenSeat_FreesItAndLeavesTheScheduleFrozen()
+    {
+        var session = Sessions.WithAnEnrollment();
+
+        session.ReleaseSeat(DeliveryChoice.Onsite).ShouldBeSuccess();
+
+        session.Occupancy.Should().Be(SeatOccupancy.Empty);
+        session.EnrollmentHasBegun.Should().BeTrue();
+        session.ChangeOccurrenceSchedule(session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
+    }
+
+    /// <summary>
+    /// Release seat, no seat of that kind taken, is refused.
+    /// </summary>
+    [Fact]
+    public void ReleaseSeat_NoSeatOfThatKindTaken_IsRefused()
+    {
+        var session = Sessions.WithAnEnrollment(Deliveries.Hybrid());
+
+        session.ReleaseSeat(DeliveryChoice.Remote)
+            .ShouldContainError(TrainingSessionErrorCodes.NoSeatToRelease);
+    }
+
+    /// <summary>
+    /// The first enrollment, freezes the schedule.
+    /// </summary>
+    [Fact]
+    public void TheFirstEnrollment_FreezesTheSchedule()
+    {
+        var session = Sessions.WithAnEnrollment();
+        var occurrenceId = session.OnlyOccurrenceId();
+        var before = session.Occurrences.Single().Schedule;
+
+        session.ChangeOccurrenceSchedule(occurrenceId, Moments.ScheduleIn(days: 35), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
+        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 36), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
+        session.RemoveOccurrence(occurrenceId)
+            .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
+
+        session.Occurrences.Should().ContainSingle().Which.Schedule.Should().Be(before);
+    }
+
+    /// <summary>
+    /// The first enrollment, freezes the enrollment period and the minimum.
+    /// </summary>
+    [Fact]
+    public void TheFirstEnrollment_FreezesTheEnrollmentPeriodAndTheMinimum()
+    {
+        var session = Sessions.WithAnEnrollment();
+
+        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(5)).ShouldBeSuccess())
+            .ShouldContainError(TrainingSessionErrorCodes.EnrollmentPeriodFrozen);
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess())
+            .ShouldContainError(TrainingSessionErrorCodes.MinimumParticipantsFrozen);
+
+        session.EnrollmentPeriod.Should().Be(Moments.OpenEnrollment());
+        session.MinimumParticipants.Should().BeNull();
+    }
+
+    /// <summary>
+    /// The first enrollment, freezes the delivery mode and the place.
+    /// </summary>
+    [Fact]
+    public void TheFirstEnrollment_FreezesTheDeliveryModeAndThePlace()
+    {
+        var session = Sessions.WithAnEnrollment(Deliveries.Onsite());
+        var elsewhere = DeliveryConfiguration
+            .Create(DeliveryMode.Onsite, Deliveries.Location("Avenue Louise 54"), Deliveries.Seats(10))
+            .ShouldBeSuccess();
+
+        session.ChangeDelivery(Deliveries.Hybrid())
+            .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
+        session.ChangeDelivery(elsewhere)
+            .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
+
+        session.Delivery.Should().Be(Deliveries.Onsite());
+    }
+
+    /// <summary>
+    /// After the first enrollment, a capacity may grow but not fall below the seats taken.
+    /// </summary>
+    [Fact]
+    public void AfterTheFirstEnrollment_ACapacityMayGrowButNotFallBelowTheSeatsTaken()
+    {
+        var session = Sessions.Published(Deliveries.Onsite(seats: 10));
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+
+        session.ChangeDelivery(Deliveries.Onsite(seats: 1))
+            .ShouldContainError(TrainingSessionErrorCodes.CapacityBelowOccupancy);
+        session.ChangeDelivery(Deliveries.Onsite(seats: 2)).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Onsite(seats: 25)).ShouldBeSuccess();
+
+        session.Delivery!.OnsiteCapacity!.Seats.Should().Be(25);
+    }
+
+    /// <summary>
+    /// After the first enrollment, the address of the remote room may still change.
+    /// </summary>
+    [Fact]
+    public void AfterTheFirstEnrollment_TheAddressOfTheRemoteRoomMayStillChange()
+    {
+        var session = Sessions.WithAnEnrollment(Deliveries.Remote());
+        var moved = DeliveryConfiguration
+            .Create(
+                DeliveryMode.Remote,
+                remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"),
+                remoteCapacity: Deliveries.Seats(10))
+            .ShouldBeSuccess();
+
+        session.ChangeDelivery(moved).ShouldBeSuccess();
+
+        session.Delivery!.RemoteAccess!.Url.Should().Be(new Uri("https://meet.example.com/room-2"));
+    }
+}

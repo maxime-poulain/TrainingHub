@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 112 architecture decision records.
+2. `docs/adr/README.md` — the index of 113 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 267 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 268 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -118,6 +118,11 @@ repository a named question and maps the aggregates.
   A decision with **no** home at all is a *recorded* domain service — named `*DomainService` in
   full, never a bare `*Service`, static, stateless, ports as parameters, pinned by rule
   (`TrainingTransferDomainService`, ADR 0036).
+- **The domain is handed the present instant; it never reads a clock.** A behavior whose rule
+  depends on what time it is takes a `DateTimeOffset now` — `TrainingSession.Publish(now)` — and the
+  application layer reads the clock once per use case, so every aggregate it touches is judged at
+  the same instant. Never write `DateTimeOffset.UtcNow` or take a `TimeProvider` in a domain project
+  (ADR 0113, `NoDomainType_ReadsAClock`).
 - Each aggregate owns the error codes it raises, prefixed with its own name — `Trainer.PhotoTooLarge`
   (ADR 0015). `ErrorCodes.Validation` belongs to the FluentValidation pipeline alone (ADR 0016).
 
