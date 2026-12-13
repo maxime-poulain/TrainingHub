@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Catalog.Domain;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;

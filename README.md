@@ -103,7 +103,9 @@ The two API hosts are thin, and each belongs to no bounded context: `TrainingHub
 project of a bounded context is a class library holding the controllers, and it publishes one call
 — `AddCatalogModule`, `AddSchedulingModule` — through which the host takes the module in without
 naming what it is made of
-([ADR 0110](docs/adr/0110-start-each-stack-from-a-host-that-assembles-its-modules.md)). What the hosts have in common — controller bases, the `TrainingOwner`
+([ADR 0110](docs/adr/0110-start-each-stack-from-a-host-that-assembles-its-modules.md)). That call registers nothing of another layer: each layer
+publishes the registration of what it declares, and the module calls them
+([ADR 0111](docs/adr/0111-let-each-layer-register-what-it-declares.md)). What the hosts have in common — controller bases, the `TrainingOwner`
 policy, CORS, Identity and JWT wiring, the logging pipeline, the HTTP side of optimistic
 concurrency — lives in the shared API libraries, so a rule can only be written once. Duplicating it across two
 `Program.cs` is how the CQRS host ended up with no CORS policy at all while the layered one had

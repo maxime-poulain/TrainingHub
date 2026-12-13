@@ -17,12 +17,16 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed class KernelPurityRules
 {
     /// <summary>The namespaces the inner layers are defined by not knowing.</summary>
-    private static readonly string[] TheOutsideWorld =
-    [
-        "Microsoft.EntityFrameworkCore",
-        "Microsoft.AspNetCore",
-        "Microsoft.Extensions.DependencyInjection"
-    ];
+    private static readonly string[] TheOutsideWorld = [Persistence, Http, Container];
+
+    /// <summary>The namespace of the object-relational mapper.</summary>
+    private const string Persistence = "Microsoft.EntityFrameworkCore";
+
+    /// <summary>The namespace of the web framework.</summary>
+    private const string Http = "Microsoft.AspNetCore";
+
+    /// <summary>The namespace of the container.</summary>
+    private const string Container = "Microsoft.Extensions.DependencyInjection";
 
     /// <summary>
     /// The domain, knows neither persistence nor http.
@@ -127,11 +131,23 @@ public sealed class KernelPurityRules
         // One assembly at a time rather than InAssemblies: each result is asserted on its own, so a
         // failure names the layer that broke the rule instead of a merged set the reader then has to
         // sort out.
+        //
+        // The container is the one name with a door, and the door is a namespace: a layer registers
+        // what it declares from its own Extensions (ADR 0111), and nowhere else. Persistence and
+        // HTTP have no door at all, registration class included.
         foreach (var layer in (Assembly[])[.. Solution.Applications, Solution.LayeredApplication, Solution.CqrsApplication])
         {
             Types.InAssembly(layer)
                 .Should()
-                .NotHaveDependencyOnAny(TheOutsideWorld)
+                .NotHaveDependencyOnAny(Persistence, Http)
+                .GetResult()
+                .ShouldHold();
+
+            Types.InAssembly(layer)
+                .That()
+                .DoNotResideInNamespaceEndingWith(".Extensions")
+                .Should()
+                .NotHaveDependencyOnAny(Container)
                 .GetResult()
                 .ShouldHold();
         }
@@ -140,22 +156,33 @@ public sealed class KernelPurityRules
     /// <summary>
     /// No inner layer, registers a service.
     /// </summary>
+    /// <remarks>
+    /// The kernel and the domain without exception. An application layer has one place where it
+    /// may: the registration class in its own <c>Extensions</c> namespace, where it registers the
+    /// services it declares and which the module of its stack calls (ADR 0111). An application
+    /// service, a handler or a validator reaching for the container is still a finding.
+    /// </remarks>
     [Fact]
     [ArchitectureRule("README#the-dependency-rule",
         "wiring is the composition root's job, and the inner layers have no composition root")]
     public void NoInnerLayer_RegistersAService()
     {
-        Assembly[] inner =
-        [
-            Solution.Kernel, Solution.Domain, .. Solution.Applications,
-            Solution.LayeredApplication, Solution.CqrsApplication
-        ];
-
-        foreach (var layer in inner)
+        foreach (var layer in (Assembly[])[Solution.Kernel, Solution.Domain])
         {
             Types.InAssembly(layer)
                 .Should()
-                .NotHaveDependencyOnAny("Microsoft.Extensions.DependencyInjection")
+                .NotHaveDependencyOnAny(Container)
+                .GetResult()
+                .ShouldHold();
+        }
+
+        foreach (var layer in (Assembly[])[.. Solution.Applications, Solution.LayeredApplication, Solution.CqrsApplication])
+        {
+            Types.InAssembly(layer)
+                .That()
+                .DoNotResideInNamespaceEndingWith(".Extensions")
+                .Should()
+                .NotHaveDependencyOnAny(Container)
                 .GetResult()
                 .ShouldHold();
         }

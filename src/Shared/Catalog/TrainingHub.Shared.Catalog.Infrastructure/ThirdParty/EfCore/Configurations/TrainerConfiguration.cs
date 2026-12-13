@@ -1,4 +1,3 @@
-using TrainingHub.Shared.Catalog.Domain;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using Microsoft.EntityFrameworkCore;

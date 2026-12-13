@@ -1,9 +1,7 @@
-using FluentValidation;
-using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create;
-using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Extensions;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.Extensions;
 using TrainingHub.Shared.Catalog.Api.Extensions;
 using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
-using TrainingHub.Shared.CQS;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,9 +13,10 @@ namespace TrainingHub.DDDWithCqrs.Catalog.Api.Extensions;
 /// </summary>
 /// <remarks>
 /// The host starts the process and assembles the modules; what a module is made of is the module's
-/// to say (ADR 0110). So the dispatchers, the validators, the persistence, the two policies that
-/// read the catalog's rows and the document of its contracts are registered here, and the host
-/// names none of them. The controllers need no call of their own: the host's
+/// to say (ADR 0110). Each layer registers its own services (ADR 0111): this method calls the
+/// application layer's and the infrastructure's, registers what belongs to the API layer itself —
+/// the document of its contracts, the two policies that read the catalog's rows, the contact rate
+/// limit — and the host names none of it. The controllers need no call of their own: the host's
 /// <c>AddControllers</c> finds them because it references this assembly.
 /// <para>
 /// One registration stays in the host, and not by choice: <c>AddMediator</c>. The mediator is
@@ -48,12 +47,9 @@ public static class CatalogModuleExtensions
 
         services.AddCatalogOpenApi();
 
-        services.AddTransient<ICommandDispatcher, MediatorCommandDispatcher>();
-        services.AddTransient<IQueryDispatcher, MediatorQueryDispatcher>();
-
+        services.AddCatalogApplication();
         services.AddCatalogInfrastructure(configuration);
-
-        services.AddValidatorsFromAssembly(typeof(CreateTrainerCommandValidator).Assembly);
+        services.AddCatalogDispatchers();
 
         // The two policies only the catalog can decide, beside the account's (ADR 0109).
         services.AddCatalogAuthorization();

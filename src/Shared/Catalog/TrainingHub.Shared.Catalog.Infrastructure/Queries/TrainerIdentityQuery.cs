@@ -1,4 +1,3 @@
-using TrainingHub.Shared.Catalog.Domain;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Application.Queries;

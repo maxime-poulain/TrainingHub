@@ -571,8 +571,8 @@ public sealed partial class MessagingRules
             .Select(file => SourceTree.Relative(file)["src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Application/".Length..])
             .Where(relative => !IsAUseCase(relative))
             .Select(relative =>
-                $"'{relative}' sits outside Features/<Aggregate>/<UseCase>/. The layer used to " +
-                "carry one deliberate exception, Pagination/, until paging became kernel vocabulary")
+                $"'{relative}' sits outside Features/<Aggregate>/<UseCase>/. The layer carries one " +
+                "deliberate exception, the registration of its own services (ADR 0111)")
             .ShouldHold();
     }
 
@@ -721,7 +721,8 @@ public sealed partial class MessagingRules
     {
         var segments = relative.Split('/');
 
-        return segments.Length == 4
-               && segments[0] == "Features";
+        // The one file that is not a use case: the layer's own registration (ADR 0111).
+        return (segments.Length == 4 && segments[0] == "Features")
+               || relative == "Extensions/CatalogApplicationServiceCollectionExtensions.cs";
     }
 }

@@ -1,11 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
 using TrainingHub.Shared.Common;
 
-namespace TrainingHub.Shared.Catalog.Domain;
+namespace TrainingHub.Shared;
 
 /// <summary>
 /// Identifies an identity account.
 /// </summary>
+/// <remarks>
+/// Declared in the kernel because an account belongs to no bounded context: the Catalog names the
+/// account behind a trainer, Scheduling the one behind an enrollment, and neither may reference
+/// the other to do so (ADR 0109, ADR 0112). It stays an opaque identifier — nothing about the
+/// account travels with it.
+/// </remarks>
 public sealed class UserId : EntityId<UserId>
 {
     [SuppressMessage("Style", "IDE0051:Remove unused private members",

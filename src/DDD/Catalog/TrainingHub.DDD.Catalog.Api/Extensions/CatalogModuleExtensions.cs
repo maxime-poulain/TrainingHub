@@ -1,7 +1,4 @@
-using TrainingHub.DDD.Catalog.Application.Services.CatalogServices;
-using TrainingHub.DDD.Catalog.Application.Services.OutboxServices;
-using TrainingHub.DDD.Catalog.Application.Services.TrainerServices;
-using TrainingHub.DDD.Catalog.Application.Services.TrainingServices;
+using TrainingHub.DDD.Catalog.Application.Extensions;
 using TrainingHub.Shared.Catalog.Api.Extensions;
 using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 using Microsoft.AspNetCore.Builder;
@@ -15,9 +12,10 @@ namespace TrainingHub.DDD.Catalog.Api.Extensions;
 /// </summary>
 /// <remarks>
 /// The host starts the process and assembles the modules; what a module is made of is the module's
-/// to say (ADR 0110). So the application services, the persistence, the two policies that read the
-/// catalog's rows and the document of its contracts are registered here, and the host names none
-/// of them. The controllers need no call of their own: the host's <c>AddControllers</c> finds them
+/// to say (ADR 0110). Each layer registers its own services (ADR 0111): this method calls the
+/// application layer's and the infrastructure's, registers what belongs to the API layer itself —
+/// the document of its contracts, the two policies that read the catalog's rows, the contact rate
+/// limit — and the host names none of it. The controllers need no call of their own: the host's <c>AddControllers</c> finds them
 /// because it references this assembly.
 /// </remarks>
 public static class CatalogModuleExtensions
@@ -43,15 +41,7 @@ public static class CatalogModuleExtensions
 
         services.AddCatalogOpenApi();
 
-        services.AddTransient<ITrainingApplicationService, TrainingApplicationService>();
-        services.AddTransient<ITrainerApplicationService, TrainerApplicationService>();
-
-        // The two application services that drive no aggregate: one reads the search index through
-        // the query half of that context's published language (ADR 0059), the other reads and
-        // requeues the platform's own delivery table (ADR 0061).
-        services.AddTransient<ICatalogApplicationService, CatalogApplicationService>();
-        services.AddTransient<IOutboxApplicationService, OutboxApplicationService>();
-
+        services.AddCatalogApplication();
         services.AddCatalogInfrastructure(configuration);
 
         // The two policies only the catalog can decide, beside the account's (ADR 0109).

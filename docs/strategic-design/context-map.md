@@ -59,7 +59,7 @@ is what lets one caller edit another's work."*
 
 | File | What it does |
 |---|---|
-| `Shared.Catalog.Domain/UserId.cs` | The only account-shaped thing the domain owns — an opaque typed identifier |
+| `Shared/UserId.cs` | The only account-shaped thing the model names — an opaque typed identifier, in the kernel because an account belongs to no bounded context (ADR 0112) |
 | `Shared/ICurrentUserService.cs` | Translates a request into **both** `UserId` and `TrainerId`, as separate properties |
 | `Shared.Infrastructure/ThirdParty/Identity/TrainingIdentityDbContext.cs` | A `DbContext` of its own, with its own migration history |
 
