@@ -116,9 +116,9 @@ public sealed class TelemetryRules
         foreach (var assembly in (Assembly[])
         [
             Solution.Kernel, .. Solution.Domains, .. Solution.Applications,
-            Solution.LayeredApplication, Solution.CqrsApplication,
-            .. Solution.Infrastructures, Solution.CqrsInfrastructure,
-            Solution.LayeredApi, Solution.CqrsApi
+            .. Solution.LayeredApplications, .. Solution.CqrsApplications,
+            .. Solution.Infrastructures, .. Solution.CqrsInfrastructures,
+            .. Solution.LayeredApis, .. Solution.CqrsApis
         ])
         {
             Types.InAssembly(assembly)

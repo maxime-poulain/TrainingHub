@@ -12,13 +12,15 @@ because it decides where effort goes.
 | Subdomain | Kind | Why | Where it lives |
 |---|---|---|---|
 | Training Catalog | **Core** | The reason the system exists: a trainer describes what they teach. Every rule that is specific to this business is here. | `src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/` |
+| Scheduling | **Core** | The other half of the business: a described training becomes something delivered on given days, in a given place, by a trainer who cannot be in two rooms at once. | `src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Domain/` |
 | Identity & Access | Supporting | Necessary, not distinctive. Bought rather than modeled — ASP.NET Core Identity, unmodified. | `Shared.Infrastructure/ThirdParty/Identity/` |
 | Notification | Generic | Sending an email is the same problem for everybody. | `IEmailSender` in `Shared.Application/Notifications/`, a MailKit adapter behind it — see [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md) |
 | Search Indexing | Generic | Keeping a read model in step with writes. | `ITrainingSearchIndexer` and `ITrainingSearchQuery`, over an inverted index |
 | Media Storage | Generic | Bytes under a key. Solved by an industry protocol. | `IObjectStore`, S3 adapter — see [ADR 0021](../adr/0021-store-a-photo-beside-the-row-that-names-it.md) |
 
-The core subdomain is the only one this repository models. The other four are consumed through
-ports, which is what makes them replaceable and what keeps their vocabulary out of the domain.
+The two core subdomains are the only ones this repository models. The other four are consumed
+through ports, which is what makes them replaceable and what keeps their vocabulary out of the
+domain.
 
 ## Why two contexts, and not four
 
@@ -404,25 +406,134 @@ words from the write side, because a search result is not a `Training`.
 
 ---
 
+## Context — Scheduling
+
+**Core.** A trainer plans when, where and for how many a training is delivered.
+
+### Responsibility
+
+Own everything that is true about one planned delivery of a training: the occurrences it is made
+of, how and where it is delivered, when it can be enrolled in, how many seats are taken, and what
+its trainer is already committed to. What the training *is* stays the Training Catalog's.
+
+### Ubiquitous language
+
+Every term below is a type in `src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Domain/`. The
+name in the document *is* the name in the code, as it is for the catalog.
+
+| Term | What it means in this business | Rule it carries |
+|---|---|---|
+| **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
+| **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer's account; refuses an overlap |
+| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published` or `Canceled`; a draft is discarded, only a published session is canceled |
+| **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
+| **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, at what instant, in which category, with what note |
+| **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
+| **RescheduleNote** | What the person who moved an occurrence wrote about it | Optional; at most 500 characters |
+| **DeliveryMode** | How a session is delivered | `Onsite`, `Remote` or `Hybrid` |
+| **DeliveryChoice** | The kind of seat a participant takes | `Onsite` or `Remote`; only a choice the session's mode offers |
+| **DeliveryConfiguration** | A mode with everything it needs and nothing it does not | A place and its capacity, a remote room and its capacity, or both; a missing or superfluous part is refused |
+| **TrainingLocation** | The place where the on-site part is delivered | A venue, an address and how to get in; a value the session carries, not a reference to a catalog of places |
+| **VenueName** | What a place is called by the people who go there | Required, at most 100 characters |
+| **PostalAddress** | The postal address of a place | Street, postal code and city, each required and bounded |
+| **AccessInstructions** | What a participant needs to know to get in | At most 500 characters |
+| **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
+| **Capacity** | How many seats a room, or a remote room, offers | At least one |
+| **MinimumParticipants** | The number below which a session is not worth delivering | Optional; at least one, and never above the capacity |
+| **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts |
+| **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone; never above the capacity of its compartment |
+| **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
+
+Three of those words are worth pausing on.
+
+**A session is not a training.** The catalog describes what is taught and changes rarely; a session
+says on which days, in which room, for how many, and changes until somebody has enrolled. The
+session names its training by an identifier of its own, `TrainingId`, and copies nothing of it.
+
+**An occurrence is one sitting.** A two-day session has two, `TrainingOccurrence`s the session
+holds and nobody reaches except through it. Its schedule is asked for the way people write one —
+a day and two times of day in Brussels — and kept as two instants, which mean the same thing
+wherever they are read.
+
+**A calendar is the trainer's, not the session's.** A session cannot see the other sessions of its
+trainer, so *a trainer is never in two occurrences at once* has no home in it. The calendar is that
+home: planning an occurrence changes the session and the calendar in one transaction, and two
+requests taking the same slot both change the same calendar, whose version lets exactly one
+through. A slot is taken from the draft onward.
+
+### Aggregates
+
+- `TrainingSession` — the occurrences, the delivery, the enrollment period and the seats taken.
+- `TrainerCalendar` — the commitments still ahead of one trainer.
+
+Each is its own consistency boundary, and they name each other by identifier only. They commit
+together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `scheduling` schema
+([ADR 0114](../adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
+
+### Invariants
+
+- A session belongs to one training and to the trainer who owned that training when the session
+  was created.
+- An occurrence ends after it starts, is not planned in the past, and overlaps no other occurrence
+  of its session.
+- A trainer is never committed to two occurrences at once, across all their sessions.
+- The schedule freezes at the first enrollment, not at publication, and stays frozen even if that
+  seat is released. From then on an occurrence moves only by a reschedule, which keeps its
+  duration and records itself.
+- A planned reschedule gives 48 hours of notice; an unforeseen one does not.
+- The domain is handed the present instant and never reads a clock
+  ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
+
+### The boundary with the Training Catalog, and where to see it
+
+Scheduling references no project of the catalog, and no foreign key leaves its schema. The two
+things it needs from it arrive through the layers no context owns
+([ADR 0116](../adr/0116-ask-another-context-through-a-port-no-context-owns.md)):
+
+| File | What it does |
+|---|---|
+| `Shared.Application/Queries/ITrainingOwnerAccountQuery.cs` | Answers whose a training is, as a `UserId`, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
+| `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
+| `Shared.Scheduling.Domain/TrainingId.cs` | Scheduling's own identifier for a training of the catalog, so the reference crosses the boundary as a value and never as a type |
+
+### Actors
+
+| Actor | What they may do | Status |
+|---|---|---|
+| **Trainer** | Create a session for one of their own trainings, plan its occurrences, read it back | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
+
+### Use cases
+
+Every one of them exists twice, once per application style.
+
+| Use case | Actor | Aggregate |
+|---|---|---|
+| Create a training session | Trainer | `TrainingSession` |
+| Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, in one transaction |
+| Read one own session | Trainer | `TrainingSession` |
+
+### What this context does not do yet
+
+The model decides more than the boundary lets anyone ask. Describing the delivery, opening the
+enrollment, publishing, rescheduling, canceling and taking a seat are behaviors of `TrainingSession`
+with no use case above them. Publishing comes next, and it will ask the catalog a second question:
+whether the training is on offer.
+
+---
+
 ## Not decided
 
-The two contexts below are named because the model's silences point at them, and they are kept
-out of the map so nobody mistakes them for something a user can reach. The first has begun; the
-second is still a **hypothesis**, not a plan.
-
-**Scheduling.** `Training` has no date, no session, no capacity. Offering a training on the 14th of
-March, twelve seats, in Lyon, is a different lifecycle from describing what the training *is* — one
-changes constantly, the other rarely. That is a boundary, and it is being built: its domain model
-has started in `TrainingHub.Shared.Scheduling.Domain`, with a `TrainingSession` and the
-`TrainerCalendar` of its trainer. It has no persistence, no use case and no endpoint yet, which is
-why it is still described here and not above.
+The context below is named because the model's silences point at it, and it is kept out of the
+map so nobody mistakes it for something a user can reach. It is a **hypothesis**, not a plan.
 
 **Enrollment.** There is no participant in this system. No `Participant`, no `Registration`, no
 `Attendance` — and adding a learner would introduce a second kind of actor, with its own view of the
-catalog and its own rules about seats and cancellation.
+catalog and its own rules about seats and cancellation. Scheduling already counts the seats a
+session has given away, because the freeze of its schedule depends on it; who holds them is what
+this context would own.
 
-Enrollment is not being built. When Scheduling serves its first use case, its paragraph should be
-deleted and replaced by a context above, with the same evidence the others carry.
+Scheduling used to be described here beside it. It serves its first use cases, so it is a context
+above, with the same evidence the others carry.
 
 A third hypothesis is worth naming for what it is *not*. **Moderation** — a sanction with a reason, a
 duration, an author, an appeal — would be a context, because those concepts describe a judgment

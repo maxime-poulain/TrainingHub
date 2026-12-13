@@ -3,7 +3,7 @@ using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.GetPhoto;
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.RemovePhoto;
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.SetPhoto;
 using TrainingHub.Shared;
-using TrainingHub.Shared.Catalog.Api.Authorization;
+using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Catalog.Api.Contracts.Mappings;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;

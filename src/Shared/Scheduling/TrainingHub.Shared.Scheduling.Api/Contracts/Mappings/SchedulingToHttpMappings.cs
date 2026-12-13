@@ -1,0 +1,40 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+
+namespace TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
+
+/// <summary>
+/// Translates what Scheduling's application layer answers into what the API publishes.
+/// </summary>
+/// <remarks>
+/// One translation for both hosts: two hosts advertised as serving the same REST API cannot be
+/// allowed to describe the same session differently.
+/// </remarks>
+public static class SchedulingToHttpMappings
+{
+    /// <summary>
+    /// Publishes a training session read model.
+    /// </summary>
+    /// <param name="trainingSession">The read model.</param>
+    /// <returns>The contract.</returns>
+    public static TrainingSessionHttpResponse ToHttp(this TrainingSessionDto trainingSession)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSession);
+
+        return new TrainingSessionHttpResponse
+        {
+            Id = trainingSession.Id,
+            TrainingId = trainingSession.TrainingId,
+            Status = trainingSession.Status,
+            Occurrences =
+            [
+                .. trainingSession.Occurrences.Select(occurrence => new TrainingOccurrenceHttpResponse
+                {
+                    Id = occurrence.Id,
+                    StartsAt = occurrence.StartsAt,
+                    EndsAt = occurrence.EndsAt
+                })
+            ]
+        };
+    }
+}

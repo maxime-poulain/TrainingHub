@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="AwesomeAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\DDDWithCqrs\Scheduling\TrainingHub.DDDWithCqrs.Scheduling.Application\TrainingHub.DDDWithCqrs.Scheduling.Application.csproj" />
+    <!-- SchedulingStore, and through it the real repositories and unit of work: a use case that
+         changes two aggregates in one transaction is proven by what a second session reads back,
+         not by what a mock was told. -->
+    <ProjectReference Include="..\TrainingHub.Shared.Scheduling.Infrastructure.Tests\TrainingHub.Shared.Scheduling.Infrastructure.Tests.csproj" />
+  </ItemGroup>
+
+</Project>

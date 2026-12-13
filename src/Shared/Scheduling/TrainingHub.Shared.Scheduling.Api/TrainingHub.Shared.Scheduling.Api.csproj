@@ -5,13 +5,23 @@
     </PropertyGroup>
 
     <!--
-      The Scheduling context's side of the HTTP boundary, written once for both hosts. It holds no
-      source file yet: the project marks the slot before the model arrives. What no context owns —
+      The Scheduling context's side of the HTTP boundary, written once for both hosts: the
+      contracts it publishes and their mapping from the application layer. What no context owns —
       the controller bases, the problem funnel, the probes — comes from TrainingHub.Shared.Api
-      (ADR 0109).
+      (ADR 0109). The controllers stay in the stacks: they are where an application style shows.
     -->
     <ItemGroup>
       <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <!--
+        For one call, as in the Catalog's API library: the project that declares contracts
+        registers the OpenAPI document itself, so that its contracts carry their descriptions,
+        and AddSchedulingOpenApi is that registration. The generator and its build targets do not
+        flow through a project reference, which is why the package is named here.
+      -->
+      <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     </ItemGroup>
 
     <ItemGroup>

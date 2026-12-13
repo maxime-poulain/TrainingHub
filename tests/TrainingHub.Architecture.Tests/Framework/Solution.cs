@@ -5,6 +5,8 @@ using TrainingHub.Shared.Catalog.Application.Projections;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Infrastructure;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure;
 
@@ -34,6 +36,13 @@ using CqrsTrainerController = TrainingHub.DDDWithCqrs.Catalog.Api.Controller.Tra
 using LayeredApiFactory = TrainingHub.DDD.Catalog.Api.IntegrationTests.Fixtures.ApiFactory;
 using LayeredTrainerController = TrainingHub.DDD.Catalog.Api.Controller.TrainerController;
 using LayeredTrainerService = TrainingHub.DDD.Catalog.Application.Services.TrainerServices.TrainerApplicationService;
+using LayeredSessionController = TrainingHub.DDD.Scheduling.Api.Controller.TrainingSessionController;
+using LayeredSessionService = TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices.TrainingSessionApplicationService;
+using CqrsSessionController = TrainingHub.DDDWithCqrs.Scheduling.Api.Controller.TrainingSessionController;
+using CqrsCreateSessionCommand = TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create.CreateTrainingSessionCommand;
+using CqrsSessionQueryHandler = TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetById.GetTrainingSessionByIdQueryHandler;
+using LayeredSchedulingSuite = TrainingHub.DDD.Scheduling.Application.Tests.Services.TrainingSessionServices.TrainingSessionApplicationServiceTests;
+using CqrsSchedulingSuite = TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers.PlanTrainingOccurrenceCommandHandlerTests;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Infrastructure.Outbox;
@@ -73,13 +82,14 @@ internal static class Solution
     /// </summary>
     public static readonly IReadOnlyList<Assembly> Domains = [Domain, SchedulingDomain];
 
-    // Each of the three shared layers is two assemblies since ADR 0109: what no bounded context
-    // owns, and what the Catalog owns. A rule about a layer reads both, through the sets below;
-    // a rule about one of the two names it. The infrastructure is a third since the Scheduling
-    // context has a persistence of its own (ADR 0114).
+    // Each of the three shared layers is one assembly for what no bounded context owns
+    // (ADR 0109) and one per bounded context. A rule about a layer reads them all, through the
+    // sets below; a rule about one of them names it.
     public static readonly Assembly SharedApplication = typeof(IntegrationEvent).Assembly;
 
     public static readonly Assembly CatalogApplication = typeof(TrainerProjections).Assembly;
+
+    public static readonly Assembly SchedulingApplication = typeof(TrainingSessionProjections).Assembly;
 
     public static readonly Assembly SharedInfrastructure = typeof(OutboxSession).Assembly;
 
@@ -91,25 +101,42 @@ internal static class Solution
 
     public static readonly Assembly CatalogApi = typeof(CatalogControllerBase).Assembly;
 
-    /// <summary>The application layer both stacks share: the generic half and the Catalog's.</summary>
-    public static readonly IReadOnlyList<Assembly> Applications = [SharedApplication, CatalogApplication];
+    public static readonly Assembly SchedulingApi = typeof(SchedulingToHttpMappings).Assembly;
 
-    /// <summary>The infrastructure both stacks share: the generic half and the Catalog's.</summary>
+    /// <summary>The application layer both stacks share: the generic part and each context's.</summary>
+    public static readonly IReadOnlyList<Assembly> Applications =
+        [SharedApplication, CatalogApplication, SchedulingApplication];
+
+    /// <summary>The infrastructure both stacks share: the generic part and each context's.</summary>
     public static readonly IReadOnlyList<Assembly> Infrastructures =
         [SharedInfrastructure, CatalogInfrastructure, SchedulingInfrastructure];
 
-    /// <summary>The API libraries both hosts build on: the generic one and the Catalog's.</summary>
-    public static readonly IReadOnlyList<Assembly> ApiLibraries = [SharedApi, CatalogApi];
+    /// <summary>The API libraries both hosts build on: the generic one and each context's.</summary>
+    public static readonly IReadOnlyList<Assembly> ApiLibraries = [SharedApi, CatalogApi, SchedulingApi];
 
-    public static readonly Assembly LayeredApplication = typeof(LayeredTrainerService).Assembly;
+    // What each stack writes of its own is one assembly per layer and per bounded context, so a
+    // rule about a stack's layer reads a set: a second context joined it by being added below,
+    // and no rule had to hear of it.
 
-    public static readonly Assembly LayeredApi = typeof(LayeredTrainerController).Assembly;
+    /// <summary>The layered stack's application services, one assembly per bounded context.</summary>
+    public static readonly IReadOnlyList<Assembly> LayeredApplications =
+        [typeof(LayeredTrainerService).Assembly, typeof(LayeredSessionService).Assembly];
 
-    public static readonly Assembly CqrsApplication = typeof(CqrsCreateTrainerCommand).Assembly;
+    /// <summary>The layered stack's controllers, one assembly per bounded context.</summary>
+    public static readonly IReadOnlyList<Assembly> LayeredApis =
+        [typeof(LayeredTrainerController).Assembly, typeof(LayeredSessionController).Assembly];
 
-    public static readonly Assembly CqrsInfrastructure = typeof(CqrsCommandDispatcher).Assembly;
+    /// <summary>The CQRS stack's commands, queries and command handlers, one assembly per bounded context.</summary>
+    public static readonly IReadOnlyList<Assembly> CqrsApplications =
+        [typeof(CqrsCreateTrainerCommand).Assembly, typeof(CqrsCreateSessionCommand).Assembly];
 
-    public static readonly Assembly CqrsApi = typeof(CqrsTrainerController).Assembly;
+    /// <summary>The CQRS stack's query handlers, one assembly per bounded context.</summary>
+    public static readonly IReadOnlyList<Assembly> CqrsInfrastructures =
+        [typeof(CqrsCommandDispatcher).Assembly, typeof(CqrsSessionQueryHandler).Assembly];
+
+    /// <summary>The CQRS stack's controllers, one assembly per bounded context.</summary>
+    public static readonly IReadOnlyList<Assembly> CqrsApis =
+        [typeof(CqrsTrainerController).Assembly, typeof(CqrsSessionController).Assembly];
 
     public static readonly Assembly TestKit = typeof(AuthHelper).Assembly;
 
@@ -118,11 +145,13 @@ internal static class Solution
     public static readonly Assembly CqrsSuite = typeof(CqrsApiFactory).Assembly;
 
     /// <summary>
-    /// The two API libraries the hosts serve the catalog from, for every rule asserting they
-    /// publish the same thing. They were the hosts themselves until ADR 0110 gave each stack a
-    /// host of its own; the controllers, and so everything these rules read, stayed here.
+    /// The API libraries the two hosts serve their bounded contexts from, for every rule about
+    /// what a host publishes. They were the hosts themselves until ADR 0110 gave each stack a
+    /// host of its own; the controllers, and so everything these rules read, stayed here. A rule
+    /// that compares one stack with the other reads <see cref="LayeredApis"/> and
+    /// <see cref="CqrsApis"/> instead.
     /// </summary>
-    public static readonly IReadOnlyList<Assembly> Hosts = [LayeredApi, CqrsApi];
+    public static readonly IReadOnlyList<Assembly> Hosts = [.. LayeredApis, .. CqrsApis];
 
     /// <summary>The two integration suites, for the rule that the shared kit is run by both.</summary>
     public static readonly IReadOnlyList<Assembly> Suites = [LayeredSuite, CqrsSuite];
@@ -131,8 +160,8 @@ internal static class Solution
     public static readonly IReadOnlyList<Assembly> Backend =
     [
         Kernel, .. Domains, .. Applications, .. Infrastructures, .. ApiLibraries,
-        LayeredApplication, LayeredApi,
-        CqrsApplication, CqrsInfrastructure, CqrsApi
+        .. LayeredApplications, .. LayeredApis,
+        .. CqrsApplications, .. CqrsInfrastructures, .. CqrsApis
     ];
 
     /// <summary>
@@ -163,6 +192,8 @@ internal static class Solution
         typeof(SharedApiSuite).Assembly,
         typeof(CatalogInfrastructureSuite).Assembly,
         typeof(SchedulingInfrastructureSuite).Assembly,
+        typeof(LayeredSchedulingSuite).Assembly,
+        typeof(CqrsSchedulingSuite).Assembly,
         typeof(SchedulingIntegrationSuite).Assembly,
         typeof(CatalogApiSuite).Assembly,
         typeof(BffSuite).Assembly,

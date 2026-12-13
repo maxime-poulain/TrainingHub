@@ -24,9 +24,10 @@ public abstract class SuspendedTrainerTest<TFactory>(TFactory factory) : Integra
     /// A suspended trainer, is refused every write of their own surface.
     /// </summary>
     /// <remarks>
-    /// All nine, because the sanction is about the surface rather than about a chosen endpoint. The
-    /// body is asserted empty on each: a policy refusal carries no document, and a caller who met a
-    /// problem document here would be meeting the aggregate instead of the boundary.
+    /// All eleven, the two of the scheduling surface included, because the sanction is about the
+    /// surface rather than about a chosen endpoint. The body is asserted empty on each: a policy
+    /// refusal carries no document, and a caller who met a problem document here would be meeting
+    /// the aggregate instead of the boundary.
     /// </remarks>
     [Fact]
     public async Task ASuspendedTrainer_IsRefusedEveryWriteOfTheirOwnSurface()
@@ -43,7 +44,9 @@ public abstract class SuspendedTrainerTest<TFactory>(TFactory factory) : Integra
             ("DELETE", $"/Training/{trainingId}"),
             ("POST", $"/Training/{trainingId}/transfer"),
             ("POST", $"/Training/{trainingId}/publish"),
-            ("POST", $"/Training/{trainingId}/unpublish")
+            ("POST", $"/Training/{trainingId}/unpublish"),
+            ("POST", "/TrainingSession"),
+            ("POST", $"/TrainingSession/{Guid.NewGuid()}/occurrences")
         };
 
         foreach (var (verb, route) in writes)

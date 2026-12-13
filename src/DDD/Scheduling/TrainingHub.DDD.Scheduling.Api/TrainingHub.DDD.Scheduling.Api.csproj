@@ -5,8 +5,8 @@
   </PropertyGroup>
 
   <!--
-    The layered stack's HTTP surface for Scheduling: its controllers will live here. It holds no
-    source file yet. A class library, not a second host: it carries no Program.cs, no settings and
+    The layered stack's HTTP surface for Scheduling: its controllers, the mapping from the
+    contracts to what its application services accept, and the module's one call. A class library, not a second host: it carries no Program.cs, no settings and
     no image, and the web framework is asked for by name because the library SDK does not bring it.
   -->
   <ItemGroup>
@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <!--
-    Application, for the services the controllers will inject. The shared Scheduling API layer, for
+    Application, for the services the controllers inject. The shared Scheduling API layer, for
     the contracts both stacks publish, and through it the controller bases and the problem funnel
     no context owns. Infrastructure, because the module registers its own persistence:
     AddSchedulingModule is the composition of this bounded context, so the host that calls it

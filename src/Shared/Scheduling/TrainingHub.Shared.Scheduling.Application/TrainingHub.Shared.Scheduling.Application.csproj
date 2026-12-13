@@ -5,9 +5,9 @@
     </PropertyGroup>
 
     <!--
-      The Scheduling context's application layer, written once for both stacks. It holds no source
-      file yet: the project marks the slot before the model arrives. Domain, for the model its use
-      cases will drive. The shared application layer, for what no context owns — the integration
+      The Scheduling context's application layer, written once for both stacks: the read models
+      both answer, the requests the layered services accept and the projection that fills them.
+      Domain, for the model its use cases drive. The shared application layer, for what no context owns — the integration
       facts and their ports. No project of the Catalog is referenced, and none may be: one bounded
       context never references another (ADR 0109).
     -->

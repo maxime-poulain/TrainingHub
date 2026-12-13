@@ -5,8 +5,8 @@
   </PropertyGroup>
 
   <!--
-    The CQRS stack's HTTP surface for Scheduling: its controllers will live here. It holds no
-    source file yet. A class library, not a second host: it carries no Program.cs, no settings and
+    The CQRS stack's HTTP surface for Scheduling: its controllers, the mapping from the contracts
+    to commands and queries, and the module's one call. A class library, not a second host: it carries no Program.cs, no settings and
     no image, and the web framework is asked for by name because the library SDK does not bring it.
   -->
   <ItemGroup>
@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <!--
-    Application, for the commands and queries the HTTP mappings will build. The shared Scheduling
+    Application, for the commands and queries the HTTP mappings build. The shared Scheduling
     API layer, for the contracts both stacks publish, and through it the controller bases and the
     problem funnel no context owns. Infrastructure, because the module registers its own persistence:
     AddSchedulingModule is the composition of this bounded context, so the host that calls it

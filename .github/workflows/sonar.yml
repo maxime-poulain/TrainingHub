@@ -145,9 +145,11 @@ jobs:
           # that as repetition and is not wrong about the text — only about what the text is. Left
           # measured, the gate fails on any change touching both hosts, for a decision this
           # repository made on purpose. See ADR 0049, and the rule that keeps this list from
-          # quietly growing past what a record admits.
+          # quietly growing past what a record admits. Each bounded context's API library is listed
+          # per stack, beside the stack's host: Scheduling's controllers are written twice for the
+          # same reason the Catalog's are.
           #
-          # The third entry is a written corpus rather than a host, and ADR 0079 is what admits it.
+          # The last entry is a written corpus rather than a host, and ADR 0079 is what admits it.
           # DevelopmentCatalog.cs is ninety-six training blueprints across twelve areas of
           # expertise: each is a record of the same shape carrying different prose, so a detector
           # that anonymizes literals sees one block repeated a hundred times and reads it as
@@ -164,7 +166,7 @@ jobs:
             /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" \
             /d:sonar.cs.vstest.reportsPaths="TestResults/*.trx" \
             /d:sonar.exclusions="src/TrainingHub.GeneratedClients/**,**/Migrations/**" \
-            /d:sonar.cpd.exclusions="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/**,src/DDD/TrainingHub.DDD.Host/**,src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/**,src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/**,src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Development/DevelopmentCatalog.cs" \
+            /d:sonar.cpd.exclusions="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/**,src/DDD/Scheduling/TrainingHub.DDD.Scheduling.Api/**,src/DDD/TrainingHub.DDD.Host/**,src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/**,src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Api/**,src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/**,src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Development/DevelopmentCatalog.cs" \
             /d:sonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
 
           # --no-incremental, because the scanner works by hooking the compilation: a project MSBuild

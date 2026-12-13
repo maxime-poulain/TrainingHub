@@ -1,6 +1,6 @@
 # 0109 — Keep what no context owns in projects that name none
 
-- **Status:** Accepted — amended by [0110](0110-start-each-stack-from-a-host-that-assembles-its-modules.md): the Catalog's registrations are made by its module, which a host of its own takes in; the integration suites now start that host; and by [0112](0112-keep-the-identifier-of-an-account-in-the-kernel.md): the identifier of an account is the kernel's
+- **Status:** Accepted — amended by [0110](0110-start-each-stack-from-a-host-that-assembles-its-modules.md): the Catalog's registrations are made by its module, which a host of its own takes in; the integration suites now start that host; and by [0112](0112-keep-the-identifier-of-an-account-in-the-kernel.md): the identifier of an account is the kernel's; and by [0116](0116-ask-another-context-through-a-port-no-context-owns.md): what one context needs to know of another is asked through a port the context-free application layer declares
 - **Date:** 2026-12-12
 - **Amends:** [0108](0108-name-every-project-after-the-bounded-context-it-belongs-to.md)
 

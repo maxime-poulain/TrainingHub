@@ -69,7 +69,7 @@ public sealed partial class SpecificationRules
     [ArchitectureRule("0028",
         "the CQRS readers read directly; no specification ever filters a query-side read")]
     public void NoQueryHandler_TouchesASpecification() =>
-        Types.InAssembly(Solution.CqrsInfrastructure)
+        Types.InAssemblies(Solution.CqrsInfrastructures)
             .Should()
             .NotHaveDependencyOnAny("TrainingHub.Shared.Common.Specifications")
             .GetResult()

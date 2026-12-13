@@ -182,9 +182,12 @@ public sealed class EmailVerificationRules
         "unverified trainer cannot reach, or may keep")]
     public void TheVerificationPolicy_GuardsExactlyTheCreateActionOnEachHost()
     {
-        foreach (var host in Solution.Hosts)
+        // One stack at a time, over every bounded context it serves: the door is one per host,
+        // not one per API library.
+        foreach (var (host, stack) in ((string, IReadOnlyList<Assembly>)[])
+                 [("the layered host", Solution.LayeredApis), ("the CQRS host", Solution.CqrsApis)])
         {
-            host.DeclaredTypes()
+            stack.DeclaredTypes()
                 .Where(type => typeof(ControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
                 .SelectMany(controller => controller
                     .GetMethods(BindingFlags.Public | BindingFlags.Instance)
@@ -194,7 +197,7 @@ public sealed class EmailVerificationRules
                     .Select(action => $"{controller.Name}.{action.Name}"))
                 .Should().BeEquivalentTo(
                     ["TrainingController.CreateTrainingAsync"],
-                    $"in {host.GetName().Name} the verification policy guards the one create " +
+                    $"in {host} the verification policy guards the one create " +
                     "door, exactly (ADR 0090)");
         }
     }

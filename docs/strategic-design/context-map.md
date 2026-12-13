@@ -10,6 +10,7 @@ keeping.
 flowchart TB
     subgraph built ["Built"]
         TC["<b>Training Catalog</b><br/>core domain<br/>Trainer · Training"]
+        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar"]
         IA["<b>Identity &amp; Access</b><br/>supporting · off the shelf"]
         MS["<b>Media Storage</b><br/>generic · S3 protocol"]
         NT["<b>Notification</b><br/>generic · SMTP"]
@@ -21,6 +22,8 @@ flowchart TB
     end
 
     IA -- "upstream · ACL: UserId + ICurrentUserService" --> TC
+    TC -- "upstream · port: ITrainingOwnerAccountQuery · policy: ActiveTrainer" --> SC
+    IA -- "upstream · UserId + ICurrentUserService" --> SC
     TC -- "outbox facts · delivery worker · EmailMessage" --> NT
     TC -- "outbox facts · delivery worker · Guid, Guid" --> SI
     TC -- "port: IObjectStore, no Replace" --> MS
@@ -33,6 +36,7 @@ flowchart TB
 | Context | Kind | State |
 |---|---|---|
 | Training Catalog | Core domain | Built |
+| Scheduling | Core domain | Built |
 | Identity & Access | Supporting | Built — off the shelf |
 | Media Storage | Generic | Built |
 | Notification | Generic | Built |
@@ -86,6 +90,36 @@ transaction is completed only when the whole registration succeeded.
 
 **The rule this protects:** there is no such thing as an account without a trainer. `POST /Trainer`
 does not exist; a trainer comes into being through registration or not at all.
+
+---
+
+## Training Catalog → Scheduling
+
+**Pattern:** customer/supplier. The catalog is upstream: it decides what a training is and whose it
+is, and Scheduling asks.
+
+**Why a port and not a reference.** One bounded context never references another (ADR 0109), and
+reading the catalog's tables from Scheduling's own `DbContext` would take the same reference
+through the database. So the question is declared where no context owns it and answered by the
+context that knows
+([ADR 0116](../adr/0116-ask-another-context-through-a-port-no-context-owns.md)).
+
+**The seam, in three files:**
+
+| File | What it does |
+|---|---|
+| `Shared.Application/Queries/ITrainingOwnerAccountQuery.cs` | The question: whose is this training? A `Guid` in, a `UserId?` out, no type of either context |
+| `Shared.Catalog.Infrastructure/Queries/TrainingOwnerAccountQuery.cs` | The one adapter that answers it, over the catalog's own rows |
+| `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
+
+**What the port answers, and what it does not.** A fact: the owner's account, or nothing. That the
+caller must be that owner is Scheduling's rule, and an unknown training and somebody else's are
+refused alike, so the refusal says nothing about what exists.
+
+**What it costs.** The two contexts commit apart. A session keeps the trainer it was created for,
+and a training transferred or deleted afterwards does not reach it. The catalog already publishes
+both facts to the outbox; Scheduling does not listen to them yet, and that is the next thing this
+seam will need.
 
 ---
 
@@ -256,6 +290,8 @@ Upstream is whoever can change without asking. In this map:
 
 - **Identity is upstream of the catalog** — the framework's model changes on its own schedule, and
   the ACL absorbs it.
+- **The catalog is upstream of Scheduling** — a session is planned for a training the catalog
+  describes, and never the other way round.
 - **The catalog is upstream of everything else** — it publishes facts, and the consumers adapt.
   That is why every port it owns speaks the smallest possible vocabulary: a published language is
   only cheap to keep if there is little of it.

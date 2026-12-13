@@ -357,9 +357,13 @@ public abstract class ApiFactory<TEntryPoint>
                 new RespawnerOptions
                 {
                     DbAdapter = DbAdapter.SqlServer,
-                    SchemasToInclude = ["dbo"],
-                    // Both DbContexts write their applied migrations here. Wiping it
-                    // would leave the database's data inconsistent with its schema.
+                    // The host serves two bounded contexts in the one database, each in a
+                    // schema of its own (ADR 0114): a reset that left the second one out would
+                    // let one test's sessions and calendars leak into the next.
+                    SchemasToInclude = ["dbo", "scheduling"],
+                    // Every DbContext writes its applied migrations in a table of this name,
+                    // whichever schema it keeps it in. Wiping one would leave the database's
+                    // data inconsistent with its schema.
                     TablesToIgnore = [new Table("__EFMigrationsHistory")]
                 });
         }

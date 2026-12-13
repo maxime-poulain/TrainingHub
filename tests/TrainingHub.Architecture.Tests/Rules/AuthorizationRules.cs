@@ -32,6 +32,9 @@ public sealed class AuthorizationRules
         "src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/",
         "src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/",
         "src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/",
+        "src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Api/",
+        "src/DDD/Scheduling/TrainingHub.DDD.Scheduling.Api/",
+        "src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Api/",
         "src/DDD/TrainingHub.DDD.Host/",
         "src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/",
         "src/Web/"

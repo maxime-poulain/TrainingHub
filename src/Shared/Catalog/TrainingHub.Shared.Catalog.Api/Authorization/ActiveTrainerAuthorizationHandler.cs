@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Identity;
 using TrainingHub.Shared.Catalog.Application.Queries;
 
