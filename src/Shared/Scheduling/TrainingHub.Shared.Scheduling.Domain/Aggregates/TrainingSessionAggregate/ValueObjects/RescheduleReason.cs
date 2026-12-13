@@ -36,6 +36,23 @@ public sealed class RescheduleReason : ValueObject
         Name = name;
     }
 
+    private static readonly RescheduleReason[] All = [Planned, Unforeseen];
+
+    /// <summary>
+    /// Resolves a reason from the exact name stored for it.
+    /// </summary>
+    /// <remarks>
+    /// Throws rather than answering a result: the name comes from the column this type was written
+    /// to, so one the domain does not know means the row was changed outside the application, and
+    /// no caller can be asked to handle that.
+    /// </remarks>
+    /// <param name="name">The stored name.</param>
+    /// <returns>The reschedule reason that name spells.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">No reschedule reason answers to the name.</exception>
+    public static RescheduleReason FromName(string name)
+        => Array.Find(All, reason => reason.Name.Equals(name, StringComparison.Ordinal))
+           ?? throw new ArgumentOutOfRangeException(nameof(name), name, "No reschedule reason answers to that name.");
+
     /// <summary>
     /// Yields the parts this value is compared by.
     /// </summary>

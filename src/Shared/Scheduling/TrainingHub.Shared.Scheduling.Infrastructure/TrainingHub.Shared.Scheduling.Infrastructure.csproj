@@ -5,12 +5,24 @@
     </PropertyGroup>
 
     <!--
-      The Scheduling context's persistence, written once for both stacks. It holds no source file
-      yet: the project marks the slot before the model arrives. Domain, for the aggregates it will
-      map and the repository interfaces it will implement. Application, for the ports this
-      project will answer — Infrastructure depending on Application is the direction Clean
-      Architecture expects. The shared infrastructure, for what any context's persistence is built
-      with: the outbox, the interceptors and the mapping base (ADR 0109).
+      The Scheduling context's persistence, written once for both stacks: SchedulingDbContext with
+      its mappings and migrations, the unit of work and the repositories. What no context owns —
+      the interceptors, the mapping base, the registry of migrated contexts — lives in
+      TrainingHub.Shared.Infrastructure (ADR 0109).
+    -->
+    <ItemGroup>
+      <!--
+        Stated here rather than left to arrive through the shared infrastructure: this project
+        registers the context with UseSqlServer and holds the migrations written for that provider.
+      -->
+      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    </ItemGroup>
+
+    <!--
+      Domain, for the aggregates this project maps and the repository interfaces it implements.
+      Application, for the ports this project will answer — Infrastructure depending on
+      Application is the direction Clean Architecture expects. The shared infrastructure, for the
+      interceptors its saves run through and the mapping base its configurations are built on.
     -->
     <ItemGroup>
       <ProjectReference Include="..\TrainingHub.Shared.Scheduling.Application\TrainingHub.Shared.Scheduling.Application.csproj" />

@@ -1,0 +1,42 @@
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+
+/// <summary>
+/// The EF Core session over the Scheduling context's tables.
+/// </summary>
+/// <remarks>
+/// One context per bounded context, in the database every context shares: this one maps the
+/// Scheduling aggregates and nothing else, into the <c>scheduling</c> schema, and keeps the
+/// history of its migrations in that schema too. What belongs to Scheduling can then be read off
+/// the database itself, and its schema evolves without a migration of another context ever naming
+/// one of its tables (ADR 0114).
+/// </remarks>
+public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> options) : DbContext(options)
+{
+    /// <summary>
+    /// The SQL schema every table of this context lives in, its migrations history included.
+    /// </summary>
+    public const string Schema = "scheduling";
+
+    /// <summary>
+    /// The training sessions table.
+    /// </summary>
+    public DbSet<TrainingSession> TrainingSessions { get; set; } = null!;
+
+    /// <summary>
+    /// The trainer calendars table.
+    /// </summary>
+    public DbSet<TrainerCalendar> TrainerCalendars { get; set; } = null!;
+
+    /// <summary>
+    /// Places the model in its schema and applies every configuration this assembly declares.
+    /// </summary>
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(SchedulingDbContext).Assembly);
+    }
+}

@@ -1,0 +1,68 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using TrainingHub.Shared.Infrastructure.Extensions;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Extensions;
+
+/// <summary>
+/// Registers the Scheduling module's infrastructure.
+/// </summary>
+/// <remarks>
+/// Everything that persists a session or a calendar: the context, its unit of work and the two
+/// repositories. Written once for both stacks, like the model it stores (ADR 0111).
+/// </remarks>
+public static class SchedulingServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the Scheduling database session, its unit of work and its repositories.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The configuration the connection string is read from.</param>
+    /// <returns>The same collection, so the call chains.</returns>
+    public static IServiceCollection AddSchedulingInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        return services
+            .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
+            .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
+            .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
+            // Registered through the registry of migrated contexts, so the start-up step and the
+            // readiness probes hear of this context without naming it (ADR 0109).
+            .AddMigratedDbContext<SchedulingDbContext>((serviceProvider, options) =>
+            {
+                // The database every context shares, under the one key they all read: a second
+                // database would turn a transaction spanning two contexts into a distributed one,
+                // which this platform cannot coordinate (ADR 0040). What is this context's own is
+                // the schema, and the history of its migrations is kept there with its tables, so
+                // it never shares a ledger with another context's (ADR 0114).
+                options.UseSqlServer(
+                        configuration.GetConnectionString("TrainingContext"),
+                        sqlServer => sqlServer.MigrationsHistoryTable(
+                            HistoryRepository.DefaultTableName,
+                            SchedulingDbContext.Schema))
+                    .AddInterceptors(
+                        serviceProvider.GetRequiredService<DomainEventInterceptor>(),
+                        serviceProvider.GetRequiredService<AuditableEntitiesInterceptor>());
+
+                // Parameter values only ever reach the logs in Development; production logs stay
+                // free of what a trainer wrote.
+                if (serviceProvider.GetRequiredService<IHostEnvironment>().IsDevelopment())
+                {
+                    options.EnableSensitiveDataLogging();
+                }
+            });
+    }
+}

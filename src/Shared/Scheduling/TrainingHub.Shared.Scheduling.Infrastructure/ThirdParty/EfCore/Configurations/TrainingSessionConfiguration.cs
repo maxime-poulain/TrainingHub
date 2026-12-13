@@ -1,0 +1,106 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Documents;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
+
+/// <summary>
+/// Maps the training session aggregate onto its table.
+/// </summary>
+public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguration<TrainingSession, TrainingSessionId>
+{
+    /// <summary>
+    /// The column of <see cref="TrainingOccurrence"/> that names the session it belongs to.
+    /// </summary>
+    /// <remarks>
+    /// A shadow property: an occurrence is reached through its session and never the other way,
+    /// so the domain declares no such member and only the store knows the column.
+    /// </remarks>
+    internal const string OccurrenceForeignKey = "TrainingSessionId";
+
+    /// <summary>
+    /// Maps the session's identifiers, its value objects and the occurrences it owns.
+    /// </summary>
+    protected override void ConfigureAggregate(EntityTypeBuilder<TrainingSession> builder)
+    {
+        builder.ToTable("TrainingSession");
+
+        // Two identifiers of things this context does not own, stored as plain values: no foreign
+        // key leaves the schema, because the training and the account live in other contexts and
+        // one context never reaches into another's tables (ADR 0109, ADR 0114).
+        builder.Property(session => session.TrainingId)
+            .HasConversion(id => id.Value, value => TrainingId.Create(value))
+            .IsRequired();
+
+        builder.Property(session => session.TrainerId)
+            .HasConversion(id => id.Value, value => UserId.Create(value))
+            .IsRequired();
+
+        // Stored as the word the domain uses rather than an ordinal: a column a reader can
+        // interpret without a lookup table.
+        builder.Property(session => session.Status)
+            .HasConversion(status => status.Name, value => TrainingSessionStatus.FromName(value))
+            .HasMaxLength(20)
+            .IsRequired();
+
+        // A value object made of value objects, so one JSON document rebuilt through the domain's
+        // factories, and a null column while a draft has not said how it is delivered (ADR 0115).
+        // EF Core never hands a converter a null — a null property is a null column without
+        // asking — which is what the two `!` below state.
+        builder.Property(session => session.Delivery)
+            .HasConversion(delivery => DeliveryDocument.Write(delivery!), json => DeliveryDocument.Read(json));
+
+        // Two moments, so two columns (ADR 0032), and optional as a pair: a draft that has not
+        // said when it can be enrolled in has a null in both.
+        builder.ComplexProperty(session => session.EnrollmentPeriod, periodBuilder =>
+        {
+            periodBuilder.IsRequired(false);
+
+            periodBuilder.Property(period => period.OpensAt)
+                .HasColumnName("EnrollmentOpensAt")
+                .HasPrecision(7);
+
+            periodBuilder.Property(period => period.ClosesAt)
+                .HasColumnName("EnrollmentClosesAt")
+                .HasPrecision(7);
+        });
+
+        // One number, so one converted column (ADR 0032): a null where the trainer set no
+        // threshold.
+        builder.Property(session => session.MinimumParticipants)
+            .HasConversion(
+                minimum => minimum!.Count,
+                value => StoredValue.Read(MinimumParticipants.Create(value), "MinimumParticipants"));
+
+        builder.ComplexProperty(session => session.Occupancy, occupancyBuilder =>
+        {
+            occupancyBuilder.Property(occupancy => occupancy.Onsite)
+                .HasColumnName("OnsiteSeatsTaken")
+                .IsRequired();
+
+            occupancyBuilder.Property(occupancy => occupancy.Remote)
+                .HasColumnName("RemoteSeatsTaken")
+                .IsRequired();
+        });
+
+        builder.Property(session => session.EnrollmentHasBegun)
+            .IsRequired();
+
+        // The occurrences are entities of this aggregate, so rows of their own that live and die
+        // with the session: removed from it, an occurrence is deleted, and deleting the session
+        // deletes them all. Always loaded with it, because every rule about one occurrence needs
+        // the others — a session read without them would be an aggregate that cannot decide.
+        builder.HasMany(session => session.Occurrences)
+            .WithOne()
+            .HasForeignKey(OccurrenceForeignKey)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(session => session.Occurrences)
+            .AutoInclude();
+    }
+}

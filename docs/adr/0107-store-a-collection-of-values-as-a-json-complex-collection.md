@@ -1,6 +1,6 @@
 # 0107 — Store a collection of values as a JSON complex collection
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0115](0115-store-a-value-object-made-of-value-objects-as-a-document.md): a collection of values made of value objects is one JSON document rebuilt through their factories, where a collection of values made of scalars stays a complex collection
 - **Amends:** [0032](0032-flatten-a-value-object-as-a-complex-property-not-an-owned-entity.md)
 - **Date:** 2026-12-08
 

@@ -21,11 +21,12 @@ public sealed partial class TransactionRules
     private static readonly string Registration =
         Path.Combine("src", "Shared", "TrainingHub.Shared.Api", "Controllers", "AuthControllerBase.cs");
 
-    /// <summary>The two places a context is told where its database is.</summary>
+    /// <summary>The three places a context is told where its database is.</summary>
     private static readonly string[] ContextRegistrations =
     [
         Path.Combine("src", "Shared", "TrainingHub.Shared.Api", "Extensions", "IdentityExtensions.cs"),
         Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Infrastructure", "Extensions", "CatalogServiceCollectionExtensions.cs"),
+        Path.Combine("src", "Shared", "Scheduling", "TrainingHub.Shared.Scheduling.Infrastructure", "Extensions", "SchedulingServiceCollectionExtensions.cs"),
     ];
 
     private const string ConnectionStringKey = "GetConnectionString(\"TrainingContext\")";
@@ -65,9 +66,9 @@ public sealed partial class TransactionRules
                     Code(registration),
                     line => line.Contains(ConnectionStringKey, StringComparison.Ordinal)))
                 .Select(registration =>
-                    $"{registration} no longer binds its context to {ConnectionStringKey}. The two " +
-                    "contexts share one database, which is what keeps registration's transaction " +
-                    "local; a second database would ask for a coordinator this platform does not have"))
+                    $"{registration} no longer binds its context to {ConnectionStringKey}. Every " +
+                    "context shares one database, which is what keeps a transaction over two of " +
+                    "them local; a second database would ask for a coordinator this platform does not have"))
             .ShouldHold();
     }
 

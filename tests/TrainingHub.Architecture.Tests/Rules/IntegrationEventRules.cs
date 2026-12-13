@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Outbox;
 using Xunit;
@@ -233,7 +235,10 @@ public sealed partial class IntegrationEventRules
             .Selected("integration event handler")
             .SelectMany(consumer => consumer.GetConstructors()
                 .SelectMany(constructor => constructor.GetParameters())
-                .Where(parameter => parameter.ParameterType.Name is "IUnitOfWork" or "TrainingContext")
+                // Any unit of work and any context, not the two names there were when this rule
+                // was written: each bounded context has its own of both (ADR 0114).
+                .Where(parameter => typeof(IUnitOfWork).IsAssignableFrom(parameter.ParameterType)
+                                    || typeof(DbContext).IsAssignableFrom(parameter.ParameterType))
                 .Select(parameter =>
                     $"{consumer.Name} takes {parameter.ParameterType.Name}. It runs after the commit; " +
                     "what it needs to change belongs to a command, not a consumer"))

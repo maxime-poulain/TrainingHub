@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="AwesomeAssertions" />
+    <!-- What this suite is for is what SQLite cannot answer: a schema, a rowversion the server
+         writes, a datetimeoffset column and the migrations as they are applied. So the database
+         is a real SQL Server, started for the run. -->
+    <PackageReference Include="Testcontainers.MsSql" />
+    <!-- The host builder: the module's own registration is what the suite resolves its services
+         from, and that registration reads a configuration and a host environment. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Shared\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure\TrainingHub.Shared.Scheduling.Infrastructure.csproj" />
+    <!-- Sessions, Deliveries, Moments: the aggregates are assembled the way the domain suite assembles them. -->
+    <ProjectReference Include="..\TrainingHub.Shared.Scheduling.Domain.Tests\TrainingHub.Shared.Scheduling.Domain.Tests.csproj" />
+  </ItemGroup>
+
+</Project>

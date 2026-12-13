@@ -22,6 +22,12 @@ stacks are compared at equal business scope.
 - **`TrainingId`**, Scheduling's own identifier for a training of the Catalog. The value is the
   same; the type is not shared, because one bounded context never references another.
 
+- **The ports its persistence answers**: `ITrainingSessionRepository` and
+  `ITrainerCalendarRepository`, each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
+  work a Scheduling use case commits through
+  ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
+  Their adapters live in `TrainingHub.Shared.Scheduling.Infrastructure`.
+
 Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 Nothing here raises a domain event yet: each one arrives with its first handler.

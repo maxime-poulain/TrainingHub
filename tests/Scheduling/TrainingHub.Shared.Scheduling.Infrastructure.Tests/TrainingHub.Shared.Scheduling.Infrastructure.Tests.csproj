@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="AwesomeAssertions" />
+    <!-- The mapping is proven by what comes back from a database, and a relational one: the
+         in-memory provider cannot query a complex property (ADR 0032) and applies no foreign key,
+         so it could say nothing about an occurrence leaving with its session. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Shared\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure\TrainingHub.Shared.Scheduling.Infrastructure.csproj" />
+    <!-- Sessions, Deliveries, Moments: the aggregates are assembled the way the domain suite assembles them. -->
+    <ProjectReference Include="..\TrainingHub.Shared.Scheduling.Domain.Tests\TrainingHub.Shared.Scheduling.Domain.Tests.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,6 +1,6 @@
 # 0032 — Flatten a value object as a complex property, not an owned entity
 
-- **Status:** Accepted — amended by [0060](0060-look-inside-the-column-a-search-has-to-read.md): one scalar converts, unless the column has to be looked inside — a converted `TrainingTitle` is one no substring match can translate against; amended by [0107](0107-store-a-collection-of-values-as-a-json-complex-collection.md): a collection of value objects is a JSON complex collection, because the owned side table lost topics shared between two trainings
+- **Status:** Accepted — amended by [0060](0060-look-inside-the-column-a-search-has-to-read.md): one scalar converts, unless the column has to be looked inside — a converted `TrainingTitle` is one no substring match can translate against; amended by [0107](0107-store-a-collection-of-values-as-a-json-complex-collection.md): a collection of value objects is a JSON complex collection, because the owned side table lost topics shared between two trainings; amended by [0115](0115-store-a-value-object-made-of-value-objects-as-a-document.md): a value object made of value objects is one JSON document rebuilt through its factories, because EF Core cannot build a complex type from parts that are value objects
 - **Date:** 2026-08-05
 
 ## Context

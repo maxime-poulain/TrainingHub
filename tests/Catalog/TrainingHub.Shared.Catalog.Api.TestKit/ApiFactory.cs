@@ -291,6 +291,13 @@ public abstract class ApiFactory<TEntryPoint>
         // string and not a Uri. See ADR 0095.
         builder.UseSetting("Telemetry:OtlpEndpoint", "");
 
+        // The one connection string every context reads, pointed at the container. The two
+        // contexts replaced above never read it here; a context of another bounded context keeps
+        // the registration its own module made — which is where the schema of its migrations
+        // history is said, so replacing it would test a database production never has — and
+        // would otherwise be migrated at start-up against the address in appsettings (ADR 0114).
+        builder.UseSetting("ConnectionStrings:TrainingContext", SuiteConnectionString);
+
         builder.UseEnvironment("Development");
     }
 
