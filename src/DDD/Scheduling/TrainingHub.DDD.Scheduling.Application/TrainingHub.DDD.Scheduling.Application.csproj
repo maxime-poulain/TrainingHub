@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!--
+    The layered stack's application layer for Scheduling: its application services will live here.
+    It holds no source file yet. Domain, for the shared model the routing project hands over. The
+    shared Scheduling application layer, for what both stacks have in common, and through it what
+    no context owns.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Scheduling\TrainingHub.Shared.Scheduling.Application\TrainingHub.Shared.Scheduling.Application.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDD.Scheduling.Domain\TrainingHub.DDD.Scheduling.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -201,7 +201,7 @@ public sealed class DevelopmentDataRules
     [
         .. SourceTree.AllFiles
             .Select(SourceTree.Relative)
-            .Where(file => file.EndsWith(".Api/appsettings.Development.json", StringComparison.Ordinal))
+            .Where(file => file.EndsWith(".Host/appsettings.Development.json", StringComparison.Ordinal))
             .OrderBy(file => file, StringComparer.Ordinal)
     ];
 

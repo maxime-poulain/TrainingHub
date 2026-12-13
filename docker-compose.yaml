@@ -121,7 +121,7 @@ services:
     profiles: ["full"]
     build:
       context: .
-      dockerfile: src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/Dockerfile
+      dockerfile: src/DDD/TrainingHub.DDD.Host/Dockerfile
     container_name: ddd-api
     ports:
       - "5085:8080"
@@ -181,7 +181,7 @@ services:
     profiles: ["full"]
     build:
       context: .
-      dockerfile: src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/Dockerfile
+      dockerfile: src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/Dockerfile
     container_name: cqrs-api
     ports:
       - "5086:8080"

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDDWithCqrs.Catalog.Api.Mappings;
 using TrainingHub.Shared.Api.Contracts;

@@ -1,8 +1,8 @@
-using TrainingHub.DDD.Catalog.Application.Services.CatalogServices;
-using TrainingHub.DDD.Catalog.Application.Services.OutboxServices;
-using TrainingHub.DDD.Catalog.Application.Services.TrainerServices;
-using TrainingHub.DDD.Catalog.Application.Services.TrainingServices;
-using TrainingHub.Shared.Catalog.Api.Extensions;
+using TrainingHub.DDDWithCqrs.Catalog.Api.Extensions;
+using TrainingHub.DDDWithCqrs.Scheduling.Api.Extensions;
+using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator;
+using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.Behaviors;
 using TrainingHub.Shared.Catalog.Application.EventHandlers;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
 using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 // The developer's own overrides, appended after every committed source, the user secrets and the
 // environment, so they always win. Optional, git-ignored and excluded from the Docker build
 // context: in a public repository this file is where a local connection string or a real SMTP
-// key is allowed to exist — and the only local channel that reaches dotnet ef. See ADR 0035.
+// key is allowed to exist. See ADR 0035.
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 // Add services to the container.
@@ -24,7 +24,7 @@ builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, relo
 // never moves (ADR 0089).
 builder.Services.AddControllers().AddApiValidationLocalization();
 
-// Shared with the CQRS host so the two cannot drift: a policy defined in one Program.cs only
+// Shared with the layered host so the two cannot drift: a policy defined in one Program.cs only
 // protects that host. See CorsExtensions for why the origins come from configuration.
 builder.Services.AddApiCors(builder.Configuration);
 
@@ -32,32 +32,20 @@ builder.Services.AddApiCors(builder.Configuration);
 builder.Services.AddApiProblemDetails();
 
 // One logging pipeline for both hosts: Serilog, console and rolling files, tuned by the
-// ApiLogging section. Declared in Shared.Catalog.Api so neither host can quietly log less than the other.
+// ApiLogging section. Declared in Shared.Api so neither host can quietly log less than the other.
 builder.Services.AddApiLogging(builder.Configuration);
 
 // One telemetry pipeline for both hosts: traces, metrics and logs over OTLP, tuned by the
-// Telemetry section and off entirely while it names no endpoint. Declared in Shared.Catalog.Api so
-// neither host can quietly observe less than the other. See ADR 0095.
-builder.Services.AddApiTelemetry(builder.Configuration, builder.Environment);
+// Telemetry section and off entirely while it names no endpoint. This host adds the source its
+// pipeline behavior speaks from, so command and query spans are recorded too. See ADR 0095.
+builder.Services.AddApiTelemetry(builder.Configuration, builder.Environment, ApplicationTelemetry.ActivitySourceName);
 
 // One language policy for both hosts: Accept-Language against the supported set, English
 // otherwise. The BFF says the visitor's cookie choice through that same header. See ADR 0088.
 builder.Services.AddApiLocalization();
 
-// The framework's OpenAPI generator, shared with the CQRS host — which described the same API with
-// a different library, and without a security scheme at all. See ADR 0006.
-//
-// Registered once per API library, and the catalog's first. The generator describes a contract
-// from the XML documentation visible from where it is called: the catalog's contracts are
-// declared above the shared layer, so without its own call they would be published from their
-// types alone, without a word. The shared library is registered last so it has the final word on
-// what it declares itself — in the other order the account's operations are described a second
-// time from the outside, in another rendering (ADR 0109).
-builder.Services.AddCatalogOpenApi();
-builder.Services.AddApiOpenApi();
-
 // The five readiness probes — database, object store, mail relay, outbox poison, pending
-// migrations — shared with the CQRS host so neither can answer less than the other. See ADR 0037
+// migrations — shared with the layered host so neither can answer less than the other. See ADR 0037
 // for the pair of endpoints, ADR 0045 for the schema.
 builder.Services.AddApiHealth();
 
@@ -65,51 +53,58 @@ builder.Services.AddApiHealth();
 // stays unconditional here and production never grows a control room.
 builder.Services.AddApiHealthDashboard(builder.Environment);
 
-builder.Services.AddTransient<ITrainingApplicationService, TrainingApplicationService>();
-builder.Services.AddTransient<ITrainerApplicationService, TrainerApplicationService>();
-
-// The two application services that drive no aggregate: one reads the search index through the
-// query half of that context's published language (ADR 0059), the other reads and requeues the
-// platform's own delivery table (ADR 0061).
-builder.Services.AddTransient<ICatalogApplicationService, CatalogApplicationService>();
-builder.Services.AddTransient<IOutboxApplicationService, OutboxApplicationService>();
-
-// The catalog first, then what every context shares. The order is not cosmetic: the catalog
-// hosts the outbox, and registering it first keeps the delivery worker ahead of the object
-// storage bootstrapper among the hosted services, as it has always been (ADR 0109).
-builder.Services.AddCatalogInfrastructure(builder.Configuration);
-builder.Services.AddSharedInfrastructure(builder.Configuration);
-
-builder.Services.AddMediator(options =>
+builder.Services.AddMediator(configuration =>
 {
-    options.ServiceLifetime = ServiceLifetime.Transient;
-    options.Assemblies = [typeof(TrainerDeletedDomainEvent).Assembly, typeof(DeleteTrainingWhenTrainerDeletedDomainEventHandler).Assembly];
+    configuration.Assemblies =
+    [
+        typeof(CreateTrainerCommand).Assembly,      // DDDWithCqrs.Catalog.Application: commands + command handlers
+        typeof(TrainerCreatedDomainEvent).Assembly, // Shared.Catalog.Domain: domain events
+        typeof(MediatorCommandDispatcher).Assembly, // DDDWithCqrs.Catalog.Infrastructure: query handlers
+        typeof(PublishIntegrationEventWhenTrainerCreatedDomainEventHandler).Assembly // Shared.Catalog.Application: domain event handlers
+    ];
+    // Telemetry first, so its span wraps validation and a rejected command counts as a failed
+    // command — the same statement ADR 0016 makes about the HTTP answer (ADR 0096).
+    configuration.PipelineBehaviors = [typeof(TelemetryPipelineBehavior<,>), typeof(ValidationPipelineBehavior<,>), typeof(NoTrackingDuringQueryExecutionBehavior<,>)];
+    configuration.ServiceLifetime = ServiceLifetime.Transient;
 });
 
+// The modules, each through the one call its API library publishes: this host says which bounded
+// contexts it serves and nothing of what they are made of (ADR 0110). Before AddApiOpenApi and
+// AddSharedInfrastructure, and the order is not cosmetic. The generator describes a contract
+// from the XML documentation visible from where it is called, so each library that declares
+// contracts registers the document itself, and the shared library is registered last so it has
+// the final word on what it declares itself — in the other order the account's operations are
+// described a second time from the outside, in another rendering. And the catalog hosts the
+// outbox: registering it first keeps the delivery worker ahead of the object storage bootstrapper
+// among the hosted services, as it has always been (ADR 0109).
+builder.Services.AddCatalogModule(builder.Configuration);
+builder.Services.AddSchedulingModule();
+
+// The framework's OpenAPI generator, the same on both hosts. See ADR 0006.
+builder.Services.AddApiOpenApi();
+
+// What every context shares, after the modules.
+builder.Services.AddSharedInfrastructure(builder.Configuration);
+
 // Identity, JWT validation and the authorization policies are the same on both hosts, and are
-// declared once rather than per host so neither can quietly lose a rule the other keeps: the
-// policies about the account in the shared layer, the two only the catalog can decide beside it.
+// declared once rather than per host so neither can quietly lose a rule the other keeps. These
+// are the policies about the account; the two only the catalog can decide come with its module.
 builder.Services.AddApiIdentity(builder.Configuration);
 builder.Services.AddJwtBearerAuthentication(builder.Configuration);
 builder.Services.AddApiAuthorization();
-builder.Services.AddCatalogAuthorization();
 
-// The two windows this host enforces: how much mail one trainer can be made to receive,
-// partitioned by the recipient because behind the proxy every caller wears the same address
-// (ADR 0082), and how often one account can ask for its verification email, partitioned by the
-// authenticated caller because on that route the identity is real (ADR 0090).
-builder.Services.AddRateLimiter(options =>
-{
-    ContactRateLimiting.Configure(options);
-    VerificationRateLimiting.Configure(options);
-});
+// How often one account can ask for its verification email, partitioned by the authenticated
+// caller because on that route the identity is real (ADR 0090). The catalog's own window, on the
+// mail a trainer can be made to receive, is registered by its module.
+builder.Services.AddRateLimiter(VerificationRateLimiting.Configure);
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 
 // First, so everything downstream is covered: authentication, authorization, routing and the
-// actions alike. Declared once in Shared.Catalog.Api and shared with the CQRS host.
+// actions alike. The handlers themselves, and the order they are tried in, are declared once in
+// Shared.Api and shared with the layered host — which had no exception handling at all.
 app.UseApiExceptionHandling();
 
 // One line per request — the ApiLogging defaults silence the framework's own narration.
@@ -122,6 +117,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Before authentication on purpose: an unauthenticated cross-origin call must still be answered
+// with the CORS headers, or the browser reports a CORS failure instead of the 401 it received.
 app.UseApiCors();
 
 // Before authentication, because the culture is a fact about the request rather than about the
@@ -159,7 +156,7 @@ await app.EnsureDevelopmentCatalogAsync();
 app.Run();
 
 /// <summary>
-/// The entry point of the layered host.
+/// The entry point of the CQRS host.
 /// </summary>
 /// <remarks>
 /// Declared explicitly, rather than left to the compiler, so the integration tests can

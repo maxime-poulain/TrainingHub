@@ -1,19 +1,30 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
 
+  <!--
+    The CQRS stack's HTTP surface for the Catalog: its controllers, the mappings from the published
+    contracts to commands and queries, and the one call through which a host takes the module in.
+    A class library since ADR 0110: the process is started by TrainingHub.DDDWithCqrs.Host, and the
+    web framework is asked for by name because the library SDK does not bring it.
+  -->
   <ItemGroup>
-    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
-    <PackageReference Include="Mediator.Abstractions" />
-    <PackageReference Include="Mediator.SourceGenerator">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- For AddValidatorsFromAssembly, called by AddCatalogModule: the module registers the
+         validators of its own commands. -->
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+
+  <!--
+    The shared Catalog API layer, for the contracts both stacks publish. Infrastructure, because
+    the module registers its own persistence and its query handlers: AddCatalogModule is the
+    composition of this bounded context, so the host that calls it names no layer beneath this one.
+  -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\Catalog\TrainingHub.Shared.Catalog.Api\TrainingHub.Shared.Catalog.Api.csproj" />
     <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Catalog.Infrastructure\TrainingHub.DDDWithCqrs.Catalog.Infrastructure.csproj" />

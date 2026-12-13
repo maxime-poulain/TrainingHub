@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDD.Catalog.Application.Services.OutboxServices;
 using TrainingHub.Shared.Api.Contracts;

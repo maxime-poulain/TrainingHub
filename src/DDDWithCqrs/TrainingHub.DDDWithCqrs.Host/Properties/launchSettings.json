@@ -9,7 +9,7 @@
     }
   },
   "profiles": {
-    "TrainingHub.DDDWithCqrs.Catalog.Api": {
+    "TrainingHub.DDDWithCqrs.Host": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,

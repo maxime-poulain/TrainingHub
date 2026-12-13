@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      The Scheduling context's side of the HTTP boundary, written once for both hosts. It holds no
+      source file yet: the project marks the slot before the model arrives. What no context owns —
+      the controller bases, the problem funnel, the probes — comes from TrainingHub.Shared.Api
+      (ADR 0109).
+    -->
+    <ItemGroup>
+      <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingHub.Shared.Scheduling.Application\TrainingHub.Shared.Scheduling.Application.csproj" />
+      <ProjectReference Include="..\..\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
+    </ItemGroup>
+
+</Project>

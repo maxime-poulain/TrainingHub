@@ -23,7 +23,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 public sealed class AuthorizationRules
 {
     /// <summary>
-    /// The boundaries: the two hosts, the shared API layer, the front end. These decide who may
+    /// The boundaries: the two hosts, the API libraries, the front end. These decide who may
     /// call what, and they are the only ones allowed to say so.
     /// </summary>
     private static readonly string[] BoundaryPrefixes =
@@ -32,6 +32,8 @@ public sealed class AuthorizationRules
         "src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/",
         "src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/",
         "src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/",
+        "src/DDD/TrainingHub.DDD.Host/",
+        "src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/",
         "src/Web/"
     ];
 

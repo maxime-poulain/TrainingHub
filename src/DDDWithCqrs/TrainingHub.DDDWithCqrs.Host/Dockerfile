@@ -25,17 +25,26 @@ COPY src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/TrainingHub.Shared.Cat
 COPY src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/TrainingHub.Shared.Catalog.Application.csproj src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/
 COPY src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/TrainingHub.Shared.Catalog.Infrastructure.csproj src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/
 COPY src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/TrainingHub.Shared.Catalog.Api.csproj src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/
+COPY src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Domain/TrainingHub.Shared.Scheduling.Domain.csproj src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Domain/
+COPY src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Application/TrainingHub.Shared.Scheduling.Application.csproj src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Application/
+COPY src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure/TrainingHub.Shared.Scheduling.Infrastructure.csproj src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure/
+COPY src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Api/TrainingHub.Shared.Scheduling.Api.csproj src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Api/
 COPY src/TrainingHub.Translations/TrainingHub.Translations.csproj src/TrainingHub.Translations/
 COPY src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Domain/TrainingHub.DDDWithCqrs.Catalog.Domain.csproj src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Domain/
 COPY src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Application/TrainingHub.DDDWithCqrs.Catalog.Application.csproj src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Application/
 COPY src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Infrastructure/TrainingHub.DDDWithCqrs.Catalog.Infrastructure.csproj src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Infrastructure/
 COPY src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/TrainingHub.DDDWithCqrs.Catalog.Api.csproj src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/
+COPY src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Domain/TrainingHub.DDDWithCqrs.Scheduling.Domain.csproj src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Domain/
+COPY src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Application/TrainingHub.DDDWithCqrs.Scheduling.Application.csproj src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Application/
+COPY src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.csproj src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure/
+COPY src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Api/TrainingHub.DDDWithCqrs.Scheduling.Api.csproj src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Api/
+COPY src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/TrainingHub.DDDWithCqrs.Host.csproj src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/
 
-RUN dotnet restore src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/TrainingHub.DDDWithCqrs.Catalog.Api.csproj
+RUN dotnet restore src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/TrainingHub.DDDWithCqrs.Host.csproj
 
 # Copy source code and publish
 COPY src/ src/
-RUN dotnet publish src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/TrainingHub.DDDWithCqrs.Catalog.Api.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/TrainingHub.DDDWithCqrs.Host.csproj -c Release -o /app/publish --no-restore
 
 FROM base AS final
 WORKDIR /app
@@ -60,4 +69,4 @@ RUN mkdir logs && chown $APP_UID logs
 # because changing it would break images that write where they should not.
 USER $APP_UID
 
-ENTRYPOINT ["dotnet", "TrainingHub.DDDWithCqrs.Catalog.Api.dll"]
+ENTRYPOINT ["dotnet", "TrainingHub.DDDWithCqrs.Host.dll"]

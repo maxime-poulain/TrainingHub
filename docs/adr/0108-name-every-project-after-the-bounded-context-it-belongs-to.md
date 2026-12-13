@@ -1,6 +1,6 @@
 # 0108 — Name every project after the bounded context it belongs to
 
-- **Status:** Accepted — amended by [0109](0109-keep-what-no-context-owns-in-projects-that-name-none.md): a layer of the Shared stack that belongs to no context names none and lives beside the kernel
+- **Status:** Accepted — amended by [0109](0109-keep-what-no-context-owns-in-projects-that-name-none.md): a layer of the Shared stack that belongs to no context names none and lives beside the kernel; and by [0110](0110-start-each-stack-from-a-host-that-assembles-its-modules.md): the host of a stack names no context and lives at the root of its stack
 - **Date:** 2026-12-12
 
 ## Context

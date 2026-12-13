@@ -98,7 +98,12 @@ flowchart TB
 `TrainingHub.Shared.Catalog.Domain` references exactly one project — the shared kernel — and nothing
 else.
 
-The two API hosts are thin. What they have in common — controller bases, the `TrainingOwner`
+The two API hosts are thin, and each belongs to no bounded context: `TrainingHub.DDD.Host` and
+`TrainingHub.DDDWithCqrs.Host` start the process of their stack and assemble its modules. The API
+project of a bounded context is a class library holding the controllers, and it publishes one call
+— `AddCatalogModule`, `AddSchedulingModule` — through which the host takes the module in without
+naming what it is made of
+([ADR 0110](docs/adr/0110-start-each-stack-from-a-host-that-assembles-its-modules.md)). What the hosts have in common — controller bases, the `TrainingOwner`
 policy, CORS, Identity and JWT wiring, the logging pipeline, the HTTP side of optimistic
 concurrency — lives in the shared API libraries, so a rule can only be written once. Duplicating it across two
 `Program.cs` is how the CQRS host ended up with no CORS policy at all while the layered one had
@@ -161,7 +166,7 @@ them — the layered one had none at all. See
 
 ### Solution layout
 
-Thirty-four projects: twenty under `src/`, fourteen under `tests/`. Every one of them targets
+Forty-eight projects: thirty-four under `src/`, fourteen under `tests/`. Every one of them targets
 **net11.0** ([ADR 0076](docs/adr/0076-target-one-framework-across-the-solution.md), moved there by
 [ADR 0098](docs/adr/0098-move-the-solution-to-dotnet-11.md)).
 
@@ -175,11 +180,16 @@ Thirty-four projects: twenty under `src/`, fourteen under `tests/`. Every one of
 | `TrainingHub.Shared.Catalog.Application` | Value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, and sixteen of the twenty post-commit consumers — all shared by both stacks |
 | `TrainingHub.Shared.Catalog.Infrastructure` | The Catalog's persistence: EF Core `TrainingContext`, mappings, migrations, `UnitOfWork`, repositories, the read ports' adapters, the search index, the portrait store and the development dataset |
 | `TrainingHub.Shared.Catalog.Api` | The Catalog's side of the HTTP boundary: the `*HttpRequest` and `*HttpResponse` contracts both hosts publish for it, their mappings to the application layer, `CatalogControllerBase`, the `TrainingOwner` and `ActiveTrainer` policies |
+| `TrainingHub.Shared.Scheduling.Domain`, `.Application`, `.Infrastructure`, `.Api` | The Scheduling context's shared projects, with no source files yet: the domain references the kernel alone, each layer references the shared layer of its own name, and none references the Catalog |
+| `DDD.Scheduling.Domain`, `DDDWithCqrs.Scheduling.Domain` | Routing projects with no source files: each references `TrainingHub.Shared.Scheduling.Domain`, so its stack's Scheduling layers reach the shared model through it |
+| `DDD.Scheduling.Application`, `.Infrastructure`, `.Api` | The layered stack's Scheduling layers, with no source files yet. Its API library publishes `AddSchedulingModule`, which registers nothing yet |
+| `DDDWithCqrs.Scheduling.Application`, `.Infrastructure`, `.Api` | The CQRS stack's Scheduling layers, with no source files yet, in the same shape as the layered stack's |
 | `DDD.Catalog.Application` | Application services: `TrainerApplicationService`, `TrainingApplicationService`, `CatalogApplicationService`, `OutboxApplicationService` |
-| `DDD.Catalog.Api` | REST host for the layered stack — controllers, composition root |
+| `DDD.Catalog.Api` | The layered stack's HTTP surface for the Catalog, a class library: controllers, their mappings to the application services, and `AddCatalogModule` |
 | `DDDWithCqrs.Catalog.Application` | Commands, command handlers, FluentValidation validators |
 | `DDDWithCqrs.Catalog.Infrastructure` | **Query handlers**, Mediator dispatchers, pipeline behaviors |
-| `DDDWithCqrs.Catalog.Api` | REST host for the CQRS stack — controllers, composition root |
+| `DDDWithCqrs.Catalog.Api` | The CQRS stack's HTTP surface for the Catalog, a class library: controllers, their mappings to commands and queries, and `AddCatalogModule` |
+| `DDD.Host`, `DDDWithCqrs.Host` | The process of each stack and its composition root: `Program.cs`, the settings, the image. Each references the API library of every bounded context of its own stack and takes it in through one call ([ADR 0110](docs/adr/0110-start-each-stack-from-a-host-that-assembles-its-modules.md)) |
 | `DDD.Catalog.Domain`, `DDD.Catalog.Infrastructure`, `DDDWithCqrs.Catalog.Domain` | Routing projects with no source files; the domain and infrastructure they stand for live in the `TrainingHub.Shared.*` projects |
 | `TrainingHub.GeneratedClients` | NSwag-generated typed HTTP clients, checked in as source |
 | `TrainingHub.Translations` | The words: marker types and the `.resx` families beside them — neutral English plus `fr` and `ru`, one satellite assembly per language — and the supported-language list every surface shares. References nothing, so every surface may load it ([ADR 0088](docs/adr/0088-answer-in-the-visitors-language-and-resolve-it-at-the-door.md)) |
@@ -199,10 +209,28 @@ flowchart LR
     CatalogInfra["Shared.Catalog.Infrastructure"]
     CatalogApi["Shared.Catalog.Api"]
 
+    SchedulingDomain["Shared.Scheduling.Domain"]
+    SchedulingApp["Shared.Scheduling.Application"]
+    SchedulingInfra["Shared.Scheduling.Infrastructure"]
+    SchedulingApi["Shared.Scheduling.Api"]
+
+    DddSchedulingDomain["DDD.Scheduling.Domain"]
+    DddSchedulingApp["DDD.Scheduling.Application"]
+    DddSchedulingInfra["DDD.Scheduling.Infrastructure"]
+    DddSchedulingApi["DDD.Scheduling.Api"]
+
+    DddHost["DDD.Host"]
+    CqrsHost["DDDWithCqrs.Host"]
+
     DddDomain["DDD.Catalog.Domain"]
     DddApp["DDD.Catalog.Application"]
     DddInfra["DDD.Catalog.Infrastructure"]
     DddApi["DDD.Catalog.Api"]
+
+    CqrsSchedulingDomain["DDDWithCqrs.Scheduling.Domain"]
+    CqrsSchedulingApp["DDDWithCqrs.Scheduling.Application"]
+    CqrsSchedulingInfra["DDDWithCqrs.Scheduling.Infrastructure"]
+    CqrsSchedulingApi["DDDWithCqrs.Scheduling.Api"]
 
     CqrsDomain["DDDWithCqrs.Catalog.Domain"]
     CqrsApp["DDDWithCqrs.Catalog.Application"]
@@ -230,6 +258,24 @@ flowchart LR
     CatalogApi --> CatalogApp
     CatalogApi --> SharedApi
 
+    SchedulingDomain --> Kernel
+    SchedulingApp --> SchedulingDomain
+    SchedulingApp --> SharedApp
+    SchedulingInfra --> SchedulingDomain
+    SchedulingInfra --> SchedulingApp
+    SchedulingInfra --> SharedInfra
+    SchedulingApi --> SchedulingApp
+    SchedulingApi --> SharedApi
+
+    DddSchedulingDomain --> SchedulingDomain
+    DddSchedulingApp --> SchedulingApp
+    DddSchedulingApp --> DddSchedulingDomain
+    DddSchedulingInfra --> SchedulingInfra
+    DddSchedulingInfra --> DddSchedulingApp
+    DddSchedulingInfra --> DddSchedulingDomain
+    DddSchedulingApi --> SchedulingApi
+    DddSchedulingApi --> DddSchedulingApp
+
     DddDomain --> Kernel
     DddApp --> CatalogApp
     DddApp --> DddDomain
@@ -237,6 +283,15 @@ flowchart LR
     DddInfra --> DddApp
     DddApi --> DddInfra
     DddApi --> CatalogApi
+
+    CqrsSchedulingDomain --> SchedulingDomain
+    CqrsSchedulingApp --> SchedulingApp
+    CqrsSchedulingApp --> CqrsSchedulingDomain
+    CqrsSchedulingInfra --> SchedulingInfra
+    CqrsSchedulingInfra --> CqrsSchedulingApp
+    CqrsSchedulingInfra --> CqrsSchedulingDomain
+    CqrsSchedulingApi --> SchedulingApi
+    CqrsSchedulingApi --> CqrsSchedulingApp
 
     CqrsDomain --> Kernel
     CqrsApp --> CatalogApp
@@ -246,6 +301,11 @@ flowchart LR
     CqrsInfra --> CqrsApp
     CqrsApi --> CqrsInfra
     CqrsApi --> CatalogApi
+
+    DddHost --> DddApi
+    DddHost --> DddSchedulingApi
+    CqrsHost --> CqrsApi
+    CqrsHost --> CqrsSchedulingApi
 
     BlazorClient --> Clients
     BlazorClient --> Translations
@@ -1268,8 +1328,8 @@ registry is chosen, and neither is a deployment target.
 ### Run an API
 
 ```bash
-dotnet run --project src/DDD/Catalog/TrainingHub.DDD.Catalog.Api            # https://localhost:7249
-dotnet run --project src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api    # https://localhost:7048
+dotnet run --project src/DDD/TrainingHub.DDD.Host                    # https://localhost:7249
+dotnet run --project src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host    # https://localhost:7048
 ```
 
 **In `Development`**, both hosts apply their EF Core migrations at startup, for the business and the
@@ -1418,7 +1478,7 @@ free tier as the worked example (sign up, verify a sender address, generate an S
 domain, no DNS):
 
 ```jsonc
-// src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/appsettings.Local.json — git-ignored, so the key never leaves the machine
+// src/DDD/TrainingHub.DDD.Host/appsettings.Local.json — git-ignored, so the key never leaves the machine
 {
   "Smtp": {
     "Host": "smtp-relay.brevo.com",
@@ -1434,7 +1494,7 @@ domain, no DNS):
 Or, for secrets kept outside the working tree, the user-secrets alternative:
 
 ```bash
-cd src/DDD/Catalog/TrainingHub.DDD.Catalog.Api
+cd src/DDD/TrainingHub.DDD.Host
 dotnet user-secrets init
 dotnet user-secrets set "Smtp:Host" "smtp-relay.brevo.com"
 dotnet user-secrets set "Smtp:Password" "<the SMTP key>"
@@ -1610,8 +1670,9 @@ covers them, so they would decide the coverage figure; and an issue raised in ei
 regenerating, never by editing. Test projects need no exclusion — the .NET scanner recognizes them
 and keeps them out of the coverage denominator on its own, architecture tests included.
 
-**One measure is narrowed rather than one family excluded.** The two host projects — `src/DDD/Catalog/TrainingHub.DDD.Catalog.Api`
-and `src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api` — are named in `sonar.cpd.exclusions`, which removes them from the
+**One measure is narrowed rather than one family excluded.** The projects the API is written twice in — the two API libraries of
+the Catalog, `src/DDD/Catalog/TrainingHub.DDD.Catalog.Api` and `src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api`, and
+the two hosts, `src/DDD/TrainingHub.DDD.Host` and `src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host` — are named in `sonar.cpd.exclusions`, which removes them from the
 *duplication* detector and from nothing else: their bugs, hotspots and coverage are read like any
 other code, and they are the files every request passes through. What is exempt is the repetition,
 because this repository publishes one API from two implementations and two rules require the two
@@ -1703,7 +1764,9 @@ one the analysis of `master` produces.
 - **A project names its bounded context.** Every project of a stack is
   `TrainingHub.<Stack>.<Context>.<Layer>` — `TrainingHub.DDD.Catalog.Api`,
   `TrainingHub.Shared.Catalog.Domain` — and lives in a folder of the same name under
-  `src/<Stack>/<Context>/`, its suites under `tests/<Context>/`. The namespaces follow from the
+  `src/<Stack>/<Context>/`, its suites under `tests/<Context>/`. The host of a stack assembles
+  every context of it and names none: `TrainingHub.<Stack>.Host`, at the root of its stack. The
+  namespaces follow from the
   file name, never from `RootNamespace` or `AssemblyName`, and what belongs to no context — the
   kernel, the translations, the generated client, the Blazor pair — stays outside the context
   folders. See [ADR 0108](docs/adr/0108-name-every-project-after-the-bounded-context-it-belongs-to.md).

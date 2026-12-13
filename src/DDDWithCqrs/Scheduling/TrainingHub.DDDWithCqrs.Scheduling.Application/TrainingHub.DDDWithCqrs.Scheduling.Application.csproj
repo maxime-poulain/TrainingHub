@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!--
+    The CQRS stack's application layer for Scheduling: its commands, their handlers and their
+    validators will live here, one folder per use case. It holds no source file yet. Domain, for
+    the shared model the routing project hands over. The shared Scheduling application layer, for
+    what both stacks have in common, and through it what no context owns.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Scheduling\TrainingHub.Shared.Scheduling.Application\TrainingHub.Shared.Scheduling.Application.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Scheduling.Domain\TrainingHub.DDDWithCqrs.Scheduling.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

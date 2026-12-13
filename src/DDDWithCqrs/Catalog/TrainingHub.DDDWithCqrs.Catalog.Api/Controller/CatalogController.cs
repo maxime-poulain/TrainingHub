@@ -9,6 +9,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects
 using TrainingHub.DDDWithCqrs.Catalog.Api.Mappings;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.CQS;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using TrainingHub.Shared.Api.Contracts.Mappings;

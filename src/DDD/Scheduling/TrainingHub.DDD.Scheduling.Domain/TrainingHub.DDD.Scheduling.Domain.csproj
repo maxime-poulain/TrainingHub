@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!--
+    This project holds no source file, on purpose, and the reference below is deliberate all the
+    same: it routes the layered stack to the shared Scheduling domain. The stack's application and
+    infrastructure layers reference this project and reach the domain types through it, without
+    naming TrainingHub.Shared.Scheduling.Domain themselves. Do not remove it because nothing here
+    uses it.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Scheduling\TrainingHub.Shared.Scheduling.Domain\TrainingHub.Shared.Scheduling.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -43,8 +43,8 @@ namespace TrainingHub.Architecture.Tests.Framework;
 /// renaming a project is a compile error here instead of a rule that quietly stops selecting
 /// anything and goes on passing.
 /// <para>
-/// Both API hosts declare <c>public partial class Program</c> in the global namespace, and this
-/// project references both, so the bare name <c>Program</c> is ambiguous here and using it is
+/// Both hosts declare <c>public partial class Program</c> in the global namespace, and this
+/// project reaches both through the integration suites, so the bare name <c>Program</c> is ambiguous here and using it is
 /// CS0433. Nothing in this suite needs it. The alternative, <c>extern alias</c>, is a
 /// whole-assembly instrument for a one-identifier problem: it would take every other type of that
 /// host out of the global scope too.
@@ -100,7 +100,11 @@ internal static class Solution
 
     public static readonly Assembly CqrsSuite = typeof(CqrsApiFactory).Assembly;
 
-    /// <summary>The two API hosts, for every rule asserting they publish the same thing.</summary>
+    /// <summary>
+    /// The two API libraries the hosts serve the catalog from, for every rule asserting they
+    /// publish the same thing. They were the hosts themselves until ADR 0110 gave each stack a
+    /// host of its own; the controllers, and so everything these rules read, stayed here.
+    /// </summary>
     public static readonly IReadOnlyList<Assembly> Hosts = [LayeredApi, CqrsApi];
 
     /// <summary>The two integration suites, for the rule that the shared kit is run by both.</summary>

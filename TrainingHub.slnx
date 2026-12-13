@@ -1,17 +1,33 @@
 <Solution>
-  <Folder Name="/DDD/" />
+  <Folder Name="/DDD/">
+    <Project Path="src/DDD/TrainingHub.DDD.Host/TrainingHub.DDD.Host.csproj" />
+  </Folder>
   <Folder Name="/DDD/Catalog/">
     <Project Path="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/TrainingHub.DDD.Catalog.Api.csproj" />
     <Project Path="src/DDD/Catalog/TrainingHub.DDD.Catalog.Application/TrainingHub.DDD.Catalog.Application.csproj" />
     <Project Path="src/DDD/Catalog/TrainingHub.DDD.Catalog.Domain/TrainingHub.DDD.Catalog.Domain.csproj" />
     <Project Path="src/DDD/Catalog/TrainingHub.DDD.Catalog.Infrastructure/TrainingHub.DDD.Catalog.Infrastructure.csproj" />
   </Folder>
-  <Folder Name="/DDDWithCqrs/" />
+  <Folder Name="/DDD/Scheduling/">
+    <Project Path="src/DDD/Scheduling/TrainingHub.DDD.Scheduling.Api/TrainingHub.DDD.Scheduling.Api.csproj" />
+    <Project Path="src/DDD/Scheduling/TrainingHub.DDD.Scheduling.Application/TrainingHub.DDD.Scheduling.Application.csproj" />
+    <Project Path="src/DDD/Scheduling/TrainingHub.DDD.Scheduling.Domain/TrainingHub.DDD.Scheduling.Domain.csproj" />
+    <Project Path="src/DDD/Scheduling/TrainingHub.DDD.Scheduling.Infrastructure/TrainingHub.DDD.Scheduling.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/DDDWithCqrs/">
+    <Project Path="src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/TrainingHub.DDDWithCqrs.Host.csproj" />
+  </Folder>
   <Folder Name="/DDDWithCqrs/Catalog/">
     <Project Path="src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/TrainingHub.DDDWithCqrs.Catalog.Api.csproj" />
     <Project Path="src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Application/TrainingHub.DDDWithCqrs.Catalog.Application.csproj" />
     <Project Path="src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Domain/TrainingHub.DDDWithCqrs.Catalog.Domain.csproj" />
     <Project Path="src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Infrastructure/TrainingHub.DDDWithCqrs.Catalog.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/DDDWithCqrs/Scheduling/">
+    <Project Path="src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Api/TrainingHub.DDDWithCqrs.Scheduling.Api.csproj" />
+    <Project Path="src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Application/TrainingHub.DDDWithCqrs.Scheduling.Application.csproj" />
+    <Project Path="src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Domain/TrainingHub.DDDWithCqrs.Scheduling.Domain.csproj" />
+    <Project Path="src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure/TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Shared/">
     <Project Path="src/Shared/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj" />
@@ -24,6 +40,12 @@
     <Project Path="src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/TrainingHub.Shared.Catalog.Application.csproj" />
     <Project Path="src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/TrainingHub.Shared.Catalog.Domain.csproj" />
     <Project Path="src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/TrainingHub.Shared.Catalog.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Shared/Scheduling/">
+    <Project Path="src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Api/TrainingHub.Shared.Scheduling.Api.csproj" />
+    <Project Path="src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Application/TrainingHub.Shared.Scheduling.Application.csproj" />
+    <Project Path="src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Domain/TrainingHub.Shared.Scheduling.Domain.csproj" />
+    <Project Path="src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure/TrainingHub.Shared.Scheduling.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Web/">
     <Project Path="src/Web/TrainingHub.Blazor.Client/TrainingHub.Blazor.Client.csproj" />

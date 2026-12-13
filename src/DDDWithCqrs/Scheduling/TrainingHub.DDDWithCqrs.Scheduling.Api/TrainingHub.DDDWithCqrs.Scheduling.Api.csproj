@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!--
+    The CQRS stack's HTTP surface for Scheduling: its controllers will live here. It holds no
+    source file yet. A class library, not a second host: it carries no Program.cs, no settings and
+    no image, and the web framework is asked for by name because the library SDK does not bring it.
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!--
+    Application, for the commands and queries the HTTP mappings will build. The shared Scheduling
+    API layer, for the contracts both stacks publish, and through it the controller bases and the
+    problem funnel no context owns.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Scheduling\TrainingHub.Shared.Scheduling.Api\TrainingHub.Shared.Scheduling.Api.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Scheduling.Application\TrainingHub.DDDWithCqrs.Scheduling.Application.csproj" />
+  </ItemGroup>
+
+</Project>
