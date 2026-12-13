@@ -5,11 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Shared.Catalog.Api.Extensions;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Infrastructure.Development;
 using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 using Xunit;
+using TrainingHub.Shared.Api.Extensions;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 

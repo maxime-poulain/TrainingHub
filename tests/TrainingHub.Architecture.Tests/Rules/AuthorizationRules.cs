@@ -1,11 +1,12 @@
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Catalog.Api.Authorization;
-using TrainingHub.Shared.Catalog.Api.Identity;
+using TrainingHub.Shared.Api.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Xunit;
+using TrainingHub.Shared.Api.Authorization;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -27,6 +28,7 @@ public sealed class AuthorizationRules
     /// </summary>
     private static readonly string[] BoundaryPrefixes =
     [
+        "src/Shared/TrainingHub.Shared.Api/",
         "src/Shared/Catalog/TrainingHub.Shared.Catalog.Api/",
         "src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/",
         "src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/",

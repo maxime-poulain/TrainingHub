@@ -55,6 +55,9 @@
     -->
     <ItemGroup>
         <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared\TrainingHub.Shared.csproj" />
+        <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
+        <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
+        <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
         <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Domain\TrainingHub.Shared.Catalog.Domain.csproj" />
         <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Application\TrainingHub.Shared.Catalog.Application.csproj" />
         <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Infrastructure\TrainingHub.Shared.Catalog.Infrastructure.csproj" />
@@ -85,6 +88,9 @@
         <ProjectReference Include="..\Catalog\TrainingHub.Shared.Catalog.Infrastructure.Tests\TrainingHub.Shared.Catalog.Infrastructure.Tests.csproj" />
         <ProjectReference Include="..\Catalog\TrainingHub.DDD.Catalog.Application.Tests\TrainingHub.DDD.Catalog.Application.Tests.csproj" />
         <ProjectReference Include="..\Catalog\TrainingHub.DDDWithCqrs.Catalog.Tests\TrainingHub.DDDWithCqrs.Catalog.Tests.csproj" />
+        <ProjectReference Include="..\TrainingHub.Shared.Application.Tests\TrainingHub.Shared.Application.Tests.csproj" />
+        <ProjectReference Include="..\TrainingHub.Shared.Infrastructure.Tests\TrainingHub.Shared.Infrastructure.Tests.csproj" />
+        <ProjectReference Include="..\TrainingHub.Shared.Api.Tests\TrainingHub.Shared.Api.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Blazor.Bff.Tests\TrainingHub.Blazor.Bff.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Blazor.Client.Tests\TrainingHub.Blazor.Client.Tests.csproj" />
     </ItemGroup>

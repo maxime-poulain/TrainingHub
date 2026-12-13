@@ -5,7 +5,7 @@ using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

@@ -1,9 +1,9 @@
 using System.Net.Http.Headers;
 using AwesomeAssertions;
-using TrainingHub.Shared.Catalog.Api.Authorization;
-using TrainingHub.Shared.Catalog.Api.Contracts.Auth;
+using TrainingHub.Shared.Api.Contracts.Auth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.Shared.Api.Authorization;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
 

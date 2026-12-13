@@ -39,7 +39,7 @@ public sealed class ObjectStorageRules
         // subject. A rule that forbids testing the one type it is about would be answered by
         // deleting the test, which is the opposite of what it is for.
         var everywhereElse = Solution.Backend
-            .Where(assembly => assembly != Solution.Infrastructure)
+            .Where(assembly => assembly != Solution.SharedInfrastructure)
             .ToArray();
 
         foreach (var assembly in everywhereElse)

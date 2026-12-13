@@ -7,7 +7,7 @@ using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
-using TrainingHub.Shared.Catalog.Infrastructure.Pagination;
+using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Configurations;
 

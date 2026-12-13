@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      The infrastructure no bounded context owns: the transactional outbox, the interceptors, the
+      mapping base an aggregate's configuration is built on, the paged-read extensions, the mail
+      relay, the object store and the Identity store (ADR 0109).
+
+      No FrameworkReference to Microsoft.AspNetCore.App: this project is about persistence and
+      adapters, and everything that needed MVC, authentication or authorization lives in
+      TrainingHub.Shared.Api. Microsoft.AspNetCore.Identity.EntityFrameworkCore stays — it is
+      the store behind TrainingIdentityDbContext, and unlike the JwtBearer package it does not
+      drag the ASP.NET Core shared framework in with it.
+    -->
+    <ItemGroup>
+      <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+      <!--
+        The S3 client, for S3ObjectStore. This is the only project that references it, and an
+        architecture rule holds that line: the point of IObjectStore is that nothing above the
+        infrastructure knows which storage protocol is in use, and a reference reaching one project
+        further up would quietly make that untrue. See ADR 0021.
+      -->
+      <PackageReference Include="AWSSDK.S3" />
+      <!--
+        The SMTP client, for SmtpEmailSender. Same containment as AWSSDK.S3 above: this is the only
+        project that references it, and an architecture rule holds that line — nothing above the
+        infrastructure knows which mail protocol is in use. See ADR 0031.
+      -->
+      <PackageReference Include="MailKit" />
+      <!--
+        IStringLocalizer, for VerificationEmailComposer. The hosts register the localization
+        services; this project only needs the abstraction the composer injects, and the resource
+        lookup machinery rides along with it. See ADR 0090.
+      -->
+      <PackageReference Include="Microsoft.Extensions.Localization" />
+    </ItemGroup>
+
+    <!--
+      Application, for the ports this project answers — the outbox, the mail relay, the Identity
+      stores — and for the kernel that arrives through it. Infrastructure depending on Application
+      is the direction Clean Architecture expects. No bounded context is referenced, neither a
+      domain nor one of its layers: what any context's persistence is built with has to be loadable
+      by each of them (ADR 0109).
+    -->
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
+      <!--
+        Translations, for the one presenter this ring holds: VerificationEmailComposer reads
+        NotificationResources to put finished words into an email. A rule fences the reference to
+        the Email namespace — the domain and the application stay clean of it, and no repository,
+        interceptor or outbox plumbing composes prose. See ADR 0090.
+      -->
+      <ProjectReference Include="..\..\TrainingHub.Translations\TrainingHub.Translations.csproj" />
+    </ItemGroup>
+
+</Project>

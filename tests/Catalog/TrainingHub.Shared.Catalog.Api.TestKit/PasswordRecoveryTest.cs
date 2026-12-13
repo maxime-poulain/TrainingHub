@@ -5,8 +5,8 @@ using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using TrainingHub.Shared.Catalog.Api.Contracts.Auth;
-using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.Api.Contracts.Auth;
+using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Xunit;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;

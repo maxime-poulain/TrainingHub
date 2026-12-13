@@ -3,10 +3,12 @@
 This project contains no code, and that is deliberate.
 
 Persistence is shared. The `DbContext`, the entity configurations, the migrations, the repository
-implementations, the unit of work and the interceptors that dispatch domain events and stamp audit
-columns all live in
+implementations and the unit of work all live in
 [`src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure`](../../../Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure), because
-both stacks store the same aggregates in the same schema. Two sets of mappings would be two things
+both stacks store the same aggregates in the same schema. The interceptors that dispatch domain
+events and stamp audit columns sit one project further down, in
+[`src/Shared/TrainingHub.Shared.Infrastructure`](../../../Shared/TrainingHub.Shared.Infrastructure),
+with everything else no bounded context owns. Two sets of mappings would be two things
 to keep in step, and the first divergence would be a silent one.
 
 ## Why keep an empty project at all

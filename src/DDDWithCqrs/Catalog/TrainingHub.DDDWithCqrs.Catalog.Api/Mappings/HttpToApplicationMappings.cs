@@ -26,11 +26,12 @@ using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Unpublish;
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Withhold;
 using TrainingHub.Shared.Catalog.Api.Contracts.Administration;
 using TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
-using TrainingHub.Shared.Catalog.Api.Contracts.Auth;
+using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Catalog.Api.Contracts.Mappings;
-using TrainingHub.Shared.Catalog.Api.Contracts.Pagination;
+using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
+using TrainingHub.Shared.Api.Contracts.Mappings;
 
 namespace TrainingHub.DDDWithCqrs.Catalog.Api.Mappings;
 

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.Shared.Catalog.Application.Search;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
+using TrainingHub.Shared.Api.Contracts;
 
 namespace TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
 

@@ -49,7 +49,7 @@ public sealed class PhotoSanitizationRules
     public void OnlyTheInfrastructure_DecodesAnImage()
     {
         var everywhereElse = Solution.Backend
-            .Where(assembly => assembly != Solution.Infrastructure)
+            .Where(assembly => assembly != Solution.CatalogInfrastructure)
             .ToArray();
 
         foreach (var assembly in everywhereElse)

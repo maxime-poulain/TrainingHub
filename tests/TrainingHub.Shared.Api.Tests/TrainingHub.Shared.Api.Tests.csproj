@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="AwesomeAssertions" />
+    <!--
+      A relational provider for the facts that need one and no container: SQLite in memory keeps
+      them in the suite that runs without Docker.
+    -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared.Api\TrainingHub.Shared.Api.csproj" />
+    <!--
+      Stated rather than inherited through Shared.Api: this suite names the Identity store itself,
+      and a reference that resolves through somebody else's graph is one nobody chose.
+    -->
+    <ProjectReference Include="..\..\src\Shared\TrainingHub.Shared.Infrastructure\TrainingHub.Shared.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

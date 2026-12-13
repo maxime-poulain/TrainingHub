@@ -3,6 +3,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 
 namespace TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Configurations;
 

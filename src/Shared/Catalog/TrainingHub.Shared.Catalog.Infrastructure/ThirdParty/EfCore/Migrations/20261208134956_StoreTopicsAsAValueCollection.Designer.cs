@@ -211,7 +211,7 @@ partial class StoreTopicsAsAValueCollection
                 b.ToTable("Training");
             });
 
-        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", b =>
+        modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
@@ -275,7 +275,7 @@ partial class StoreTopicsAsAValueCollection
                 b.ToTable("OutboxMessage");
             });
 
-        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
+        modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
             {
                 b.Property<Guid>("MessageId")
                     .HasColumnType("uniqueidentifier");
@@ -364,9 +364,9 @@ partial class StoreTopicsAsAValueCollection
                 b.ToTable("TrainingSearchTopic");
             });
 
-        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
+        modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
             {
-                b.HasOne("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", null)
+                b.HasOne("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", null)
                     .WithMany()
                     .HasForeignKey("MessageId")
                     .OnDelete(DeleteBehavior.Cascade)

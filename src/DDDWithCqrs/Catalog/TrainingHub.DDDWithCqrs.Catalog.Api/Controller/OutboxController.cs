@@ -1,14 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDDWithCqrs.Catalog.Api.Mappings;
-using TrainingHub.Shared.Catalog.Api.Contracts;
+using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Catalog.Api.Contracts.Mappings;
-using TrainingHub.Shared.Catalog.Api.Contracts.Outbox;
-using TrainingHub.Shared.Catalog.Api.Contracts.Pagination;
-using TrainingHub.Shared.Catalog.Api.Controllers;
-using TrainingHub.Shared.Catalog.Api.Http;
-using TrainingHub.Shared.Catalog.Application.Outbox;
+using TrainingHub.Shared.Api.Contracts.Outbox;
+using TrainingHub.Shared.Api.Contracts.Pagination;
+using TrainingHub.Shared.Application.Outbox;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Http;
 
 namespace TrainingHub.DDDWithCqrs.Catalog.Api.Controller;
 

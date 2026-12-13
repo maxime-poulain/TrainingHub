@@ -5,7 +5,6 @@ using TrainingHub.Shared.Catalog.Application.Dtos.Training;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
-using TrainingHub.Shared.Catalog.Infrastructure.Pagination;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Configurations;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search;

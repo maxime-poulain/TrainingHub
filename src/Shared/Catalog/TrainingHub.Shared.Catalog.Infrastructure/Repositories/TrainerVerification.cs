@@ -1,7 +1,7 @@
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace TrainingHub.Shared.Catalog.Infrastructure.Repositories;

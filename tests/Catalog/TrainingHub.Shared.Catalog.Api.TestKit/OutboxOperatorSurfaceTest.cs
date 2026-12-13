@@ -2,10 +2,10 @@ using System.Net;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using TrainingHub.Shared.Catalog.Api.Contracts.Outbox;
-using TrainingHub.Shared.Catalog.Api.Contracts.Pagination;
+using TrainingHub.Shared.Api.Contracts.Outbox;
+using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Outbox;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using Xunit;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;

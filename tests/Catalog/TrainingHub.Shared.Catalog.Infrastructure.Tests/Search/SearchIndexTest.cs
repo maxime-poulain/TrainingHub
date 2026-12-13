@@ -8,7 +8,7 @@ using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
 using TrainingHub.Shared.Catalog.Infrastructure.Search;
 using TrainingHub.Shared.Catalog.Infrastructure.Tests.Queries;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
-using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search;
 using Xunit;
 

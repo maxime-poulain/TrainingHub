@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TrainingHub.Shared.Api.Controllers;
 
 namespace TrainingHub.Shared.Catalog.Api.Controllers;
 

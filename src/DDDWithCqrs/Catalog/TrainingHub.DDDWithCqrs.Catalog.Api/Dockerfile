@@ -18,6 +18,9 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY TrainingHub.slnx .
 COPY src/Shared/TrainingHub.Shared/TrainingHub.Shared.csproj src/Shared/TrainingHub.Shared/
+COPY src/Shared/TrainingHub.Shared.Application/TrainingHub.Shared.Application.csproj src/Shared/TrainingHub.Shared.Application/
+COPY src/Shared/TrainingHub.Shared.Infrastructure/TrainingHub.Shared.Infrastructure.csproj src/Shared/TrainingHub.Shared.Infrastructure/
+COPY src/Shared/TrainingHub.Shared.Api/TrainingHub.Shared.Api.csproj src/Shared/TrainingHub.Shared.Api/
 COPY src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/TrainingHub.Shared.Catalog.Domain.csproj src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain/
 COPY src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/TrainingHub.Shared.Catalog.Application.csproj src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/
 COPY src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/TrainingHub.Shared.Catalog.Infrastructure.csproj src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/

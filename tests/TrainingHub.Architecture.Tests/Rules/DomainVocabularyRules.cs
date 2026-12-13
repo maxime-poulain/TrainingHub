@@ -113,7 +113,7 @@ public sealed class DomainVocabularyRules
     [ArchitectureRule("0044",
         "an application read model is built once: what a query answered is what the database said")]
     public void EveryApplicationReadModel_IsBuiltOnce() =>
-        Solution.Application
+        Solution.Applications
             .DeclaredTypes()
             .Where(type => type.Name.EndsWith("Dto", StringComparison.Ordinal) && !type.IsAbstract)
             .Selected("application read model")

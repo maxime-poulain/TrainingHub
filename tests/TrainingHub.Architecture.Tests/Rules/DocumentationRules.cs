@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Architecture.Tests.Traceability;
-using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
@@ -171,7 +171,7 @@ public sealed partial class DocumentationRules
             @"the facts that maintain it — (?<list>.+?) — already land durably",
             "the facts that feed Search Indexing", () => FactsFeeding(IndexerPort)),
         (StrategicDesign + "context-map.md",
-            @"`Shared\.Catalog\.Application/Notifications/IEmailSender\.cs`.+?the facts that feed it: (?<list>.+?), committed",
+            @"`Shared\.Application/Notifications/IEmailSender\.cs`.+?the facts that feed it: (?<list>.+?), committed",
             "the facts that feed Notification", () => FactsFeeding(EmailPort)),
         (StrategicDesign + "context-map.md",
             @"`Shared\.Catalog\.Application/Search/ITrainingSearchIndexer\.cs`.+?the facts that feed it: (?<list>.+?), committed",
@@ -518,7 +518,7 @@ public sealed partial class DocumentationRules
 
     private static IReadOnlyList<Type> DomainEventHandlers() =>
     [
-        .. Solution.Application.DeclaredTypes()
+        .. Solution.Applications.DeclaredTypes()
             .Where(type => !type.IsAbstract && !type.IsInterface)
             .Where(type => type.GetInterfaces().Any(contract =>
                 contract.IsGenericType
@@ -527,7 +527,7 @@ public sealed partial class DocumentationRules
 
     private static IReadOnlyList<Type> IntegrationEventHandlers() =>
     [
-        .. Solution.Application.DeclaredTypes()
+        .. Solution.Applications.DeclaredTypes()
             .Where(type => !type.IsAbstract && !type.IsInterface)
             .Where(type => type.GetInterfaces().Any(contract =>
                 contract.IsGenericType
@@ -611,7 +611,7 @@ public sealed partial class DocumentationRules
 
     /// <summary>The readiness probes the shared API layer declares.</summary>
     private static int Probes() =>
-        Solution.SharedApi.DeclaredTypes()
+        Solution.ApiLibraries.DeclaredTypes()
             .Count(type => !type.IsAbstract
                 && type.GetInterfaces().Any(contract => contract.Name == "IHealthCheck"));
 
@@ -655,7 +655,7 @@ public sealed partial class DocumentationRules
     /// <summary>What one integration event carries, by the members of the record that is it.</summary>
     private static IReadOnlySet<string> MembersOf(string fact)
     {
-        var carrier = Solution.Application.DeclaredTypes().SingleOrDefault(type => type.Name == fact)
+        var carrier = Solution.Applications.DeclaredTypes().SingleOrDefault(type => type.Name == fact)
             ?? throw new InvalidOperationException(
                 $"The application layer declares no '{fact}'. The named-list ledger reads its " +
                 "members to compute what the documents should enumerate; with none found, the row " +

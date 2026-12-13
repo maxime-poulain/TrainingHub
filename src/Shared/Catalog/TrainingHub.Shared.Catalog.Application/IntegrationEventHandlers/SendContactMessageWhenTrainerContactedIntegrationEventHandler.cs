@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using TrainingHub.Shared.Catalog.Application.Catalog;
-using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
-using TrainingHub.Shared.Catalog.Application.Notifications;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Catalog.Application.Queries;
 
 namespace TrainingHub.Shared.Catalog.Application.IntegrationEventHandlers;

@@ -3,7 +3,7 @@ using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Catalog.Contact;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Catalog.Application.Catalog;
 using TrainingHub.Shared.Catalog.Application.Dtos.Trainer;
-using TrainingHub.Shared.Catalog.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
 using Xunit;

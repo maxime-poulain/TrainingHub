@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      The application contracts no bounded context owns: the integration facts with their registry
+      and both ports, the account ports, the notification ports and the outbox's operator surface.
+      One reference, to the kernel — and none to a bounded context, neither its domain nor its
+      layers: what is here is reusable by any of them because it references none (ADR 0109).
+    -->
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingHub.Shared\TrainingHub.Shared.csproj" />
+    </ItemGroup>
+
+</Project>

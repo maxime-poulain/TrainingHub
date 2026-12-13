@@ -61,7 +61,7 @@ is what lets one caller edit another's work."*
 |---|---|
 | `Shared.Catalog.Domain/UserId.cs` | The only account-shaped thing the domain owns — an opaque typed identifier |
 | `Shared/ICurrentUserService.cs` | Translates a request into **both** `UserId` and `TrainerId`, as separate properties |
-| `Shared.Catalog.Infrastructure/ThirdParty/Identity/TrainingIdentityDbContext.cs` | A `DbContext` of its own, with its own migration history |
+| `Shared.Infrastructure/ThirdParty/Identity/TrainingIdentityDbContext.cs` | A `DbContext` of its own, with its own migration history |
 
 **What it costs.** Two identifiers for one person, and a mapping to maintain. Bought in exchange for
 being able to replace the authentication scheme without touching an aggregate.
@@ -97,7 +97,7 @@ The catalog publishes facts; the notifier consumes them. The contract is `EmailM
 Subject, Body)` — three strings, no domain type. The notifier cannot develop an opinion about
 trainers because it is never shown one.
 
-**The seam:** `Shared.Catalog.Application/Notifications/IEmailSender.cs` — and, since the outbox landed, the facts that feed it:
+**The seam:** `Shared.Application/Notifications/IEmailSender.cs` — and, since the outbox landed, the facts that feed it:
 `TrainerCreatedIntegrationEvent`, `TrainerContactEmailChangedIntegrationEvent`,
 `TrainerSuspendedIntegrationEvent`, `TrainerReinstatedIntegrationEvent`,
 `TrainingWithheldIntegrationEvent`, `TrainerContactedIntegrationEvent`,

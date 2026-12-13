@@ -2,10 +2,10 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
 using AwesomeAssertions;
-using TrainingHub.Shared.Catalog.Api.Authorization;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
-using TrainingHub.Shared.Catalog.Api.Identity;
+using TrainingHub.Shared.Api.Identity;
 using Xunit;
+using TrainingHub.Shared.Api.Authorization;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
 

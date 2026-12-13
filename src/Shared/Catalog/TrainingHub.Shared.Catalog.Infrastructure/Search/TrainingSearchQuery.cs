@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Catalog.Application.Dtos.Training;
 using TrainingHub.Shared.Catalog.Application.Search;
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Catalog.Infrastructure.Pagination;
+using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search;
 

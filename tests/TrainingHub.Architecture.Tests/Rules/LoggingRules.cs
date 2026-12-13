@@ -1,6 +1,7 @@
 using TrainingHub.Architecture.Tests.Framework;
 using NetArchTest.Rules;
 using Xunit;
+using System.Reflection;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -54,7 +55,7 @@ public sealed class LoggingRules
                 return new[] { "AddApiLogging", "UseApiLogging" }
                     .Where(call => !Array.Exists(code, line => line.Contains(call + "(", StringComparison.Ordinal)))
                     .Select(call =>
-                        $"{program} never calls {call}. ADR 0026 wires logging once in Shared.Catalog.Api " +
+                        $"{program} never calls {call}. ADR 0026 wires logging once in Shared.Api " +
                         "precisely so neither host can log less than the other — add the call, or " +
                         "record the new decision");
             })
@@ -78,7 +79,7 @@ public sealed class LoggingRules
         "every line names its caller: the enricher writes the property and the one output template renders it")]
     public void EveryLogLine_NamesItsCaller()
     {
-        var extension = Path.Combine("src", "Shared", "Catalog", "TrainingHub.Shared.Catalog.Api", "Extensions", "LoggingExtensions.cs");
+        var extension = Path.Combine("src", "Shared", "TrainingHub.Shared.Api", "Extensions", "LoggingExtensions.cs");
 
         var code = SourceTree.ReadText(Path.Combine(SourceTree.RepositoryRoot, extension))
             .Split('\n')
@@ -122,13 +123,13 @@ public sealed class LoggingRules
     {
         // One assembly at a time, like the kernel-purity rules: a failure names the layer that
         // broke the line instead of a merged set the reader has to sort out.
-        foreach (var assembly in new[]
-        {
-            Solution.Kernel, Solution.Domain, Solution.Application,
+        foreach (var assembly in (Assembly[])
+        [
+            Solution.Kernel, Solution.Domain, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
-            Solution.Infrastructure, Solution.CqrsInfrastructure,
+            .. Solution.Infrastructures, Solution.CqrsInfrastructure,
             Solution.LayeredApi, Solution.CqrsApi
-        })
+        ])
         {
             Types.InAssembly(assembly)
                 .Should()
@@ -137,9 +138,9 @@ public sealed class LoggingRules
                 .ShouldHold();
         }
 
-        Types.InAssembly(Solution.SharedApi)
+        Types.InAssemblies(Solution.ApiLibraries)
             .That()
-            .DoNotResideInNamespace("TrainingHub.Shared.Catalog.Api.Logging")
+            .DoNotResideInNamespace("TrainingHub.Shared.Api.Logging")
             .And()
             .DoNotHaveName("LoggingExtensions")
             .Should()

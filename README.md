@@ -100,13 +100,22 @@ else.
 
 The two API hosts are thin. What they have in common — controller bases, the `TrainingOwner`
 policy, CORS, Identity and JWT wiring, the logging pipeline, the HTTP side of optimistic
-concurrency — lives in `TrainingHub.Shared.Catalog.Api`, so a rule can only be written once. Duplicating it across two
+concurrency — lives in the shared API libraries, so a rule can only be written once. Duplicating it across two
 `Program.cs` is how the CQRS host ended up with no CORS policy at all while the layered one had
 one, and how it kept relying on an `IHttpContextAccessor` it never registered. Persistence stayed
-in `TrainingHub.Shared.Catalog.Infrastructure`, which carries no ASP.NET Core framework reference.
+in the shared infrastructure, which carries no ASP.NET Core framework reference.
+
+**Each shared layer is two projects, and the line between them is one the compiler draws.** What
+no bounded context owns — the outbox, the interceptors, the mail relay, the object store, the
+Identity store, the controller bases, the problem funnel, the probes — lives in
+`TrainingHub.Shared.Application`, `TrainingHub.Shared.Infrastructure` and `TrainingHub.Shared.Api`,
+beside the kernel. What the Catalog owns stays in `TrainingHub.Shared.Catalog.*`. A file belongs to
+the first group when it compiles without a type of any context, so a second context can load the
+outbox without loading the Catalog — and one context never references another
+([ADR 0109](docs/adr/0109-keep-what-no-context-owns-in-projects-that-name-none.md)).
 
 **HTTP is a boundary, not a window.** The contracts the API publishes — `*HttpRequest` and
-`*HttpResponse`, under `Shared.Catalog.Api/Contracts/` — belong to the API and to nothing else. Commands,
+`*HttpResponse`, under the `Contracts/` folder of the API library that owns them — belong to the API and to nothing else. Commands,
 queries and application DTOs stop at that line: no controller names one, and each host maps the
 shared contracts onto its own vocabulary — the layered one to its application services, the CQRS
 one to its commands and queries. Before that, the CQRS controllers bound an `EditTrainingCommand`
@@ -146,13 +155,13 @@ disagree, and an API refusing what the domain accepts would be worse than one as
 data annotation, a FluentValidation rule, a business rule or an unhandled exception — with the
 domain error codes carried in the `domainErrors` extension, so a client can still branch on
 `Training.DuplicateTitle`. The API used to answer four different bodies depending on how far a request got,
-one of them a bare JSON string. The handlers live in `Shared.Catalog.Api`, so the two hosts cannot differ on
+one of them a bare JSON string. The handlers live in `Shared.Api`, so the two hosts cannot differ on
 them — the layered one had none at all. See
 [ADR 0004](docs/adr/0004-publish-every-error-as-rfc-7807-problem-details.md).
 
 ### Solution layout
 
-Twenty-eight projects: seventeen under `src/`, eleven under `tests/`. Every one of them targets
+Thirty-four projects: twenty under `src/`, fourteen under `tests/`. Every one of them targets
 **net11.0** ([ADR 0076](docs/adr/0076-target-one-framework-across-the-solution.md), moved there by
 [ADR 0098](docs/adr/0098-move-the-solution-to-dotnet-11.md)).
 
@@ -160,9 +169,12 @@ Twenty-eight projects: seventeen under `src/`, eleven under `tests/`. Every one 
 |---|---|
 | `TrainingHub.Shared` | Shared kernel: `Entity`, `AggregateRoot`, `ValueObject`, `EntityId`, `Result`/`ErrorCollection`, `Specification`, `PageRequest`/`PagedResult`, and the cross-cutting ports `IUnitOfWork` and `ICurrentUserService`, plus the CQS marker interfaces |
 | `TrainingHub.Shared.Catalog.Domain` | The domain model: `Trainer` and `Training` aggregates, value objects, domain events, specifications, repository interfaces, and the fact ports `IUniquenessTitleChecker`, `ITrainingCounter`, `ITrainerStanding`, `ITrainerVerification` and `ITrainerPhotoStore` |
-| `TrainingHub.Shared.Catalog.Application` | Value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, the integration events with their stable-name registry and both ports (publisher and consumer), and the twenty post-commit consumers — all shared by both stacks |
-| `TrainingHub.Shared.Catalog.Infrastructure` | Persistence only: EF Core `TrainingContext`, mappings, migrations, interceptors, `UnitOfWork`, repositories, the paged-read extensions (`NewestFirst`, `ToPagedResultAsync`), the identity store, and the transactional outbox — publisher, delivery worker, dispatcher |
-| `TrainingHub.Shared.Catalog.Api` | The HTTP boundary: the `*HttpRequest` and `*HttpResponse` contracts both hosts publish, their mappings to the application layer, the controller bases, the `TrainingOwner` policy, CORS, Identity, JWT wiring, token issuance, concurrency helpers |
+| `TrainingHub.Shared.Application` | What no bounded context owns of the application layer: the integration events with their stable-name registry and both ports (publisher and consumer), the account ports, the notification ports, the outbox's operator surface, and the four consumers of the account's facts |
+| `TrainingHub.Shared.Infrastructure` | What no bounded context owns of the infrastructure: the transactional outbox — publisher, delivery worker, dispatcher —, the interceptors, the mapping base and the paged-read extensions (`NewestFirst`, `ToPagedResultAsync`), the mail relay, the object store and the identity store |
+| `TrainingHub.Shared.Api` | The HTTP boundary no bounded context owns: the controller bases, the contracts for accounts, errors, pagination and the outbox, the problem funnel, CORS, Identity, JWT wiring, token issuance, concurrency helpers, the probes, logging and telemetry |
+| `TrainingHub.Shared.Catalog.Application` | Value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, and sixteen of the twenty post-commit consumers — all shared by both stacks |
+| `TrainingHub.Shared.Catalog.Infrastructure` | The Catalog's persistence: EF Core `TrainingContext`, mappings, migrations, `UnitOfWork`, repositories, the read ports' adapters, the search index, the portrait store and the development dataset |
+| `TrainingHub.Shared.Catalog.Api` | The Catalog's side of the HTTP boundary: the `*HttpRequest` and `*HttpResponse` contracts both hosts publish for it, their mappings to the application layer, `CatalogControllerBase`, the `TrainingOwner` and `ActiveTrainer` policies |
 | `DDD.Catalog.Application` | Application services: `TrainerApplicationService`, `TrainingApplicationService`, `CatalogApplicationService`, `OutboxApplicationService` |
 | `DDD.Catalog.Api` | REST host for the layered stack — controllers, composition root |
 | `DDDWithCqrs.Catalog.Application` | Commands, command handlers, FluentValidation validators |
@@ -172,7 +184,7 @@ Twenty-eight projects: seventeen under `src/`, eleven under `tests/`. Every one 
 | `TrainingHub.GeneratedClients` | NSwag-generated typed HTTP clients, checked in as source |
 | `TrainingHub.Translations` | The words: marker types and the `.resx` families beside them — neutral English plus `fr` and `ru`, one satellite assembly per language — and the supported-language list every surface shares. References nothing, so every surface may load it ([ADR 0088](docs/adr/0088-answer-in-the-visitors-language-and-resolve-it-at-the-door.md)) |
 | `TrainingHub.Blazor` / `.Client` | Blazor WebAssembly front end built with MudBlazor, and the **backend for frontend** that serves it: cookie authentication, and a YARP proxy that attaches the API's access token server-side |
-| `tests/*` | Eleven projects — ten test suites and the shared kit they draw from — see [Testing](#testing) |
+| `tests/*` | Fourteen projects — thirteen test suites and the shared kit they draw from — see [Testing](#testing) |
 
 ### Project dependency graph
 
@@ -180,9 +192,12 @@ Twenty-eight projects: seventeen under `src/`, eleven under `tests/`. Every one 
 flowchart LR
     Kernel["TrainingHub.Shared"]
     Domain["Shared.Catalog.Domain"]
-    SharedApp["Shared.Catalog.Application"]
-    SharedInfra["Shared.Catalog.Infrastructure"]
-    SharedApi["Shared.Catalog.Api"]
+    SharedApp["Shared.Application"]
+    SharedInfra["Shared.Infrastructure"]
+    SharedApi["Shared.Api"]
+    CatalogApp["Shared.Catalog.Application"]
+    CatalogInfra["Shared.Catalog.Infrastructure"]
+    CatalogApi["Shared.Catalog.Api"]
 
     DddDomain["DDD.Catalog.Domain"]
     DddApp["DDD.Catalog.Application"]
@@ -199,31 +214,38 @@ flowchart LR
     BlazorClient["Blazor.Client"]
     BlazorHost["Blazor"]
 
-    Domain --> Kernel
-    SharedApp --> Domain
-    SharedInfra --> Domain
+    SharedApp --> Kernel
     SharedInfra --> SharedApp
     SharedInfra --> Translations
     SharedApi --> SharedApp
     SharedApi --> SharedInfra
     SharedApi --> Translations
 
+    Domain --> Kernel
+    CatalogApp --> Domain
+    CatalogApp --> SharedApp
+    CatalogInfra --> Domain
+    CatalogInfra --> CatalogApp
+    CatalogInfra --> SharedInfra
+    CatalogApi --> CatalogApp
+    CatalogApi --> SharedApi
+
     DddDomain --> Kernel
-    DddApp --> SharedApp
+    DddApp --> CatalogApp
     DddApp --> DddDomain
-    DddInfra --> SharedInfra
+    DddInfra --> CatalogInfra
     DddInfra --> DddApp
     DddApi --> DddInfra
-    DddApi --> SharedApi
+    DddApi --> CatalogApi
 
     CqrsDomain --> Kernel
-    CqrsApp --> SharedApp
+    CqrsApp --> CatalogApp
     CqrsApp --> CqrsDomain
-    CqrsInfra --> SharedInfra
+    CqrsInfra --> CatalogInfra
     CqrsInfra --> Kernel
     CqrsInfra --> CqrsApp
     CqrsApi --> CqrsInfra
-    CqrsApi --> SharedApi
+    CqrsApi --> CatalogApi
 
     BlazorClient --> Clients
     BlazorClient --> Translations
@@ -421,7 +443,7 @@ worker hands each fact to its consumers — `IIntegrationEventHandler<TEvent>` i
 the same application layer — which is where the welcome email, the address warning, the three
 sanction notices and the index updates now happen (ADR 0025, ADR 0056). The messages leave over
 real SMTP: `IEmailSender` is declared beside its consumers in
-`Shared.Catalog.Application/Notifications/` and implemented by a MailKit adapter
+`Shared.Application/Notifications/` and implemented by a MailKit adapter
 pointed at whatever relay the `Smtp` section names — a Mailpit container locally (see
 [ADR 0031](docs/adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). Beside it
 sits `INotificationComposer`, the presenter half: a consumer hands over facts and receives finished
@@ -861,9 +883,10 @@ claim that lets the API resolve the caller's trainer without a lookup. `ICurrent
 it.
 
 **An administrator is an account, not a trainer** (ADR 0051), so those three claims are absent from
-their token rather than empty. Four authorization policies follow, declared once in
-`TrainingHub.Shared.Catalog.Api` and registered by both hosts through a single `AddApiAuthorization`, so
-neither can end up holding two of the three:
+their token rather than empty. Four authorization policies follow, declared once in the shared API
+libraries and registered by both hosts through `AddApiAuthorization` and `AddCatalogAuthorization` —
+the policies about the account in `TrainingHub.Shared.Api`, the two only the catalog can decide
+beside its contracts — so neither can end up holding two of the three:
 
 | Policy | Demands | Carried by |
 |---|---|---|
@@ -1062,7 +1085,7 @@ body carries nothing worth one:
   nothing, so readiness goes green on its own once the schema is applied out of band — no restart.
   See [ADR 0045](docs/adr/0045-fail-readiness-while-a-migration-is-pending.md).
 
-The pair is wired once in `Shared.Catalog.Api` (`AddApiHealth`/`MapApiHealth`), so neither API host can
+The pair is wired once in `Shared.Api` (`AddApiHealth`/`MapApiHealth`), so neither API host can
 answer less than the other; the BFF, whose world is the layered API, answers `/health/live` only.
 The serving surface ships entirely in the ASP.NET Core shared framework and costs no package.
 
@@ -1078,7 +1101,7 @@ restart, deliberately. See
 
 ## Observability
 
-Every host exports traces, metrics and logs over OTLP, wired once in `Shared.Catalog.Api`
+Every host exports traces, metrics and logs over OTLP, wired once in `Shared.Api`
 (`AddApiTelemetry`) and switched by one setting: a blank `Telemetry:OtlpEndpoint` registers no
 pipeline at all, which is what CI and the test suites run under. The BFF carries its own small
 counterpart, because the proxy propagates the W3C trace context to the API whether or not anything
@@ -1457,10 +1480,13 @@ The two filters are exact inverses, so between them every test runs exactly once
 | Project | Scope |
 |---|---|
 | `TrainingHub.Shared.Catalog.Domain.Tests` | Aggregates, value objects, typed identifiers, `Result`, specifications, the page vocabulary's bounds and arithmetic |
-| `TrainingHub.DDD.Catalog.Application.Tests` | Application services, factories, mappers, domain event handlers — including the twelve that translate a domain event into an integration event — and the twenty post-commit consumers |
+| `TrainingHub.DDD.Catalog.Application.Tests` | Application services, factories, mappers, domain event handlers — including the twelve that translate a domain event into an integration event — and sixteen of the twenty post-commit consumers |
 | `TrainingHub.DDDWithCqrs.Catalog.Tests` | Command handlers, validators, pipeline behaviors |
-| `TrainingHub.Shared.Catalog.Api.Tests` | Entity-tag encoding and parsing, the guard that keeps client generation away from a database, what the unhandled-exception handler is allowed to tell a caller, and the transformer that describes an uploaded file inline so a client generator recognizes it as one |
-| `TrainingHub.Shared.Catalog.Infrastructure.Tests` | The auditable-entities interceptor — that it stamps, and reads the clock once per entity —, the outbox publisher observed through the change tracker, the serializer's round trip for every registered event, the dispatcher held to its routing table, the envelope's state transitions, the bucket bootstrapper, mostly for when it does nothing, and — over SQLite rather than a substitute — the names a page of trainings asks for by identifier, and the reset credential's store: only a digest at rest, one row per account, a delete that consumes exactly once and refuses past the lifetime (ADR 0084) |
+| `TrainingHub.Shared.Application.Tests` | The four consumers of the account's facts: the farewell an erasure leaves, the alarm a changed password rings, and the two links — reset and verification — each mailed in the language the account reads |
+| `TrainingHub.Shared.Api.Tests` | Entity-tag encoding and parsing, the guard that keeps client generation away from a database, what the unhandled-exception handler is allowed to tell a caller, and the transformer that describes an uploaded file inline so a client generator recognizes it as one |
+| `TrainingHub.Shared.Catalog.Api.Tests` | The catalog's side of the boundary: the standing policy's handler, the two policies registered beside the account's, the search request's mapping, the closed sets its contracts refuse to leave, and the readiness probe read against the real migrations |
+| `TrainingHub.Shared.Infrastructure.Tests` | The auditable-entities interceptor — that it stamps, and reads the clock once per entity —, the outbox publisher observed through the change tracker, the serializer's round trip for every registered event, the dispatcher held to its routing table, the envelope's state transitions, the bucket bootstrapper, mostly for when it does nothing, and the reset credential's store: only a digest at rest, one row per account, a delete that consumes exactly once and refuses past the lifetime (ADR 0084) |
+| `TrainingHub.Shared.Catalog.Infrastructure.Tests` | The catalog's persistence — over SQLite rather than a substitute — the names a page of trainings asks for by identifier, the read ports' adapters, the uniqueness of a title, the search index and its terms, the portrait sanitizer and the development dataset |
 | `TrainingHub.Blazor.Bff.Tests` | The backend for frontend over HTTP: the cookie's flags and the expiry inside its ticket — unprotected and compared to the JWT's own —, the forgery guard on every method and origin attestation it distinguishes, the token attached to a forwarded call, the refusal to start without the API's address, a denial rewritten as a status code, what signing out revokes and deletes, and the recovery door: both endpoints forwarding to the API, the forgery header demanded though they are anonymous, the per-visitor window's refusal that never reaches the API, and the problem document passed through on a refused reset (ADR 0084). And the erasure door: the session's own token attached by hand to the one call this host makes as somebody, the cookie deleted with the account on the 204, the refusal passed through with the session kept, and the anonymous or forged erasure that never reaches the API (ADR 0085) |
 | `TrainingHub.Blazor.Client.Tests` | The front end, rendered in-process with bUnit: the sign-in page's refusal to redirect anywhere but a path of its own origin, the deep link a redirect to sign-in preserves, the header that makes a cookie-authenticated call unusable as a forgery, an unreachable BFF read as anonymous rather than as an exception, the per-field messages read out of a problem document, the training form's bounds tied to the ones the generated contract publishes, and — on the profile page — the size ceiling that refuses a file before it is uploaded, the image address that defeats a year-long cache, and the server's refusal shown in its own words. The administrative pages are here too: the coordinates each listing owns and the criteria it forwards unchanged, the reason a dialog collected reaching the call that carries it, the lifting that asks for no reason at all, and the training row that names its owner rather than showing an identifier. And the suspended trainer's space: the banner carrying the administrator's words, and every write control kept on screen and disabled — asserted together, because a control that is gone teaches nothing (ADR 0057), plus the withheld training its owner reads the reason for and is offered no lifecycle button on. The user menu opens onto the doors its caller owns — the trainer's by claim, the administrator's by role — names the person the token's claims name, and falls back to initials when there is no photo to show (ADR 0074); the unpublish dialog is rendered for its own copy — the one ADR 0050 rewrote — rather than only substituted. And the administrator's own path: signing in lands them on the administration rather than on a trainer's dashboard they have no standing on, a trainer's route reached from inside the application sends them there too, the administration's home reads its three counts off lists the API already publishes and shows a dash for the one it could not read, and the standing source asks the API nothing at all for an account that is nobody's trainer — which is one refused call per session that no longer happens (ADR 0078). And the recovery pages: the forgot-password page held to one generic confirmation whatever the address, the reset page that renders an explanation rather than a form when its token is missing, the token bound from the address bar and the address typed into the form, and the refusal that keeps the visitor where the retry is (ADR 0084). And the account's own exit: the danger zone a suspension does not disable, the dialog that collects the password and closes with it or with nothing, the password reaching the BFF as typed, the signed-out interface leaving for the catalog, and the wrong password said in the API's own words (ADR 0085) |
 | `TrainingHub.DDD.Catalog.Api.IntegrationTests` | The layered host, HTTP end to end against a real SQL Server and a real object store |

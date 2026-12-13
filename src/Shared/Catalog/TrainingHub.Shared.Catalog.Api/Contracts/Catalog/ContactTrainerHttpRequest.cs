@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using TrainingHub.Shared.Api.Contracts;
 
 namespace TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
 

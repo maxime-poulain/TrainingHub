@@ -4,8 +4,14 @@
         <TargetFramework>net11.0</TargetFramework>
     </PropertyGroup>
 
+    <!--
+      The Catalog's application layer, written once for both stacks. The shared application layer
+      is referenced for what no context owns: the integration facts and their ports, the account
+      ports, the notification ports (ADR 0109).
+    -->
     <ItemGroup>
       <ProjectReference Include="..\TrainingHub.Shared.Catalog.Domain\TrainingHub.Shared.Catalog.Domain.csproj" />
+      <ProjectReference Include="..\..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
     </ItemGroup>
 
 </Project>
