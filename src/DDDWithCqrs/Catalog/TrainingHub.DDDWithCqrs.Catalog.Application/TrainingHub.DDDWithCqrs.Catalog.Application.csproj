@@ -7,6 +7,9 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" />
+    <!-- For AddValidatorsFromAssembly, called by AddCatalogApplication: this layer registers the
+         validators of its own commands (ADR 0111). -->
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -7,7 +7,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using TrainingHub.Shared.Catalog.Application.Photos;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Catalog.Domain;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;

@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 110 architecture decision records.
+2. `docs/adr/README.md` — the index of 112 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 264 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 267 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -79,6 +79,19 @@ of is registered. A host registers no service itself; the one exception is `AddM
 source generator obliges to stay where the process starts (ADR 0110,
 `OnlyTheHostOfAStack_StartsAProcess`, `EveryModule_IsTakenInThroughItsOneCall`,
 `NoHost_RegistersAServiceItself`).
+
+**A service is registered by the project that declares it.** A layer with something to register
+publishes one method in its own `Extensions/` folder — `Add<Context>Application`,
+`Add<Context>Infrastructure` — and the module's call registers nothing of another layer: it calls
+each of them, then registers what the API layer itself declares. Never write `AddTransient` for an
+application service in a `*ModuleExtensions.cs`, and never write an empty registration class for a
+layer that has nothing to register. The registration class is the one place an application layer
+names the container (ADR 0111, `NoModule_RegistersAServiceOfAnotherLayer`,
+`EveryRegistrationALayerPublishes_IsCalledByItsModule`).
+
+**`UserId` is the kernel's.** An account belongs to no bounded context, so every context names one
+with `TrainingHub.Shared.UserId` and none declares a `UserId`, an `AccountId` or a `MemberId` of its
+own (ADR 0112, `TheAccountIdentifier_IsDeclaredInTheKernel_AndNowhereElse`).
 
 Both hosts page their lists with the kernel's `PageRequest`/`PagedResult` over the same total
 order (ADR 0001, ADR 0029): the CQRS handler projects columns, the layered service asks the

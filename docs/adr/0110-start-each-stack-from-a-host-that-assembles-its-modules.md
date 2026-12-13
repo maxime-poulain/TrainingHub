@@ -1,6 +1,6 @@
 # 0110 — Start each stack from a host that assembles its modules
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0111](0111-let-each-layer-register-what-it-declares.md): the module's one call registers nothing of another layer and calls the registration of each
 - **Date:** 2026-12-13
 - **Amends:** [0108](0108-name-every-project-after-the-bounded-context-it-belongs-to.md), [0109](0109-keep-what-no-context-owns-in-projects-that-name-none.md)
 

@@ -4,7 +4,6 @@ using AwesomeAssertions;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
-using TrainingHub.Shared.Catalog.Domain;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Infrastructure.Outbox;

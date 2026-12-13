@@ -1,5 +1,4 @@
 using TrainingHub.Shared.Common.Pagination;
-using TrainingHub.Shared.Catalog.Domain;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;

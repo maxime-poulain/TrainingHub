@@ -14,12 +14,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- For AddValidatorsFromAssembly, called by AddCatalogModule: the module registers the
-         validators of its own commands. -->
-    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
-  </ItemGroup>
-
   <!--
     The shared Catalog API layer, for the contracts both stacks publish. Infrastructure, because
     the module registers its own persistence and its query handlers: AddCatalogModule is the

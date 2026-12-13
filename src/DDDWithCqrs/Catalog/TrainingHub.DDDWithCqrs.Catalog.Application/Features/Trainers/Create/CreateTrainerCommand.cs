@@ -1,5 +1,4 @@
 using TrainingHub.Shared;
-using TrainingHub.Shared.Catalog.Domain;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
