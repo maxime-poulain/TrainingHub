@@ -73,5 +73,7 @@
   </Folder>
   <Folder Name="/Tests/Scheduling/">
     <Project Path="tests/Scheduling/TrainingHub.Shared.Scheduling.Domain.Tests/TrainingHub.Shared.Scheduling.Domain.Tests.csproj" />
+    <Project Path="tests/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests/TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.csproj" />
+    <Project Path="tests/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure.Tests/TrainingHub.Shared.Scheduling.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

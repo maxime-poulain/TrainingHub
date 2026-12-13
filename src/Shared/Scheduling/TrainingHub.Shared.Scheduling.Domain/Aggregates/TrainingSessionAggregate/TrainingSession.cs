@@ -156,7 +156,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return EnsureTheScheduleCanBeEdited()
             .Bind(() => EnsureFits(schedule, now, moved: null))
-            .Tap(() => _occurrences.Add(new TrainingOccurrence(occurrenceId, schedule)));
+            .Tap(() => _occurrences.Add(TrainingOccurrence.Plan(occurrenceId, schedule)));
     }
 
     /// <summary>

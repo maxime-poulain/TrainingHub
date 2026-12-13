@@ -168,7 +168,7 @@ them — the layered one had none at all. See
 
 ### Solution layout
 
-Forty-nine projects: thirty-four under `src/`, fifteen under `tests/`. Every one of them targets
+Fifty-one projects: thirty-four under `src/`, seventeen under `tests/`. Every one of them targets
 **net11.0** ([ADR 0076](docs/adr/0076-target-one-framework-across-the-solution.md), moved there by
 [ADR 0098](docs/adr/0098-move-the-solution-to-dotnet-11.md)).
 
@@ -182,10 +182,11 @@ Forty-nine projects: thirty-four under `src/`, fifteen under `tests/`. Every one
 | `TrainingHub.Shared.Catalog.Application` | Value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, and sixteen of the twenty post-commit consumers — all shared by both stacks |
 | `TrainingHub.Shared.Catalog.Infrastructure` | The Catalog's persistence: EF Core `TrainingContext`, mappings, migrations, `UnitOfWork`, repositories, the read ports' adapters, the search index, the portrait store and the development dataset |
 | `TrainingHub.Shared.Catalog.Api` | The Catalog's side of the HTTP boundary: the `*HttpRequest` and `*HttpResponse` contracts both hosts publish for it, their mappings to the application layer, `CatalogControllerBase`, the `TrainingOwner` and `ActiveTrainer` policies |
-| `TrainingHub.Shared.Scheduling.Domain` | The Scheduling context's domain model, written once for both stacks: the `TrainingSession` aggregate with its occurrences, and the `TrainerCalendar` aggregate that keeps a trainer out of two occurrences at once. It references the kernel alone |
-| `TrainingHub.Shared.Scheduling.Application`, `.Infrastructure`, `.Api` | The Scheduling context's other shared projects, with no source files yet: each layer references the shared layer of its own name, and none references the Catalog |
+| `TrainingHub.Shared.Scheduling.Domain` | The Scheduling context's domain model, written once for both stacks: the `TrainingSession` aggregate with its occurrences, and the `TrainerCalendar` aggregate that keeps a trainer out of two occurrences at once. It declares the ports its persistence answers — the two repositories and `ISchedulingUnitOfWork` — and references the kernel alone |
+| `TrainingHub.Shared.Scheduling.Infrastructure` | The Scheduling context's persistence, written once for both stacks: EF Core `SchedulingDbContext` in the `scheduling` schema, mappings, migrations, `SchedulingUnitOfWork` and the two repositories ([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md), [ADR 0115](docs/adr/0115-store-a-value-object-made-of-value-objects-as-a-document.md)) |
+| `TrainingHub.Shared.Scheduling.Application`, `.Api` | The Scheduling context's other shared projects, with no source files yet: each layer references the shared layer of its own name, and none references the Catalog |
 | `DDD.Scheduling.Domain`, `DDDWithCqrs.Scheduling.Domain` | Routing projects with no source files: each references `TrainingHub.Shared.Scheduling.Domain`, so its stack's Scheduling layers reach the shared model through it |
-| `DDD.Scheduling.Application`, `.Infrastructure`, `.Api` | The layered stack's Scheduling layers, with no source files yet. Its API library publishes `AddSchedulingModule`, which registers nothing yet |
+| `DDD.Scheduling.Application`, `.Infrastructure`, `.Api` | The layered stack's Scheduling layers, with no source files yet. Its API library publishes `AddSchedulingModule`, which registers the persistence both stacks share and nothing else yet |
 | `DDDWithCqrs.Scheduling.Application`, `.Infrastructure`, `.Api` | The CQRS stack's Scheduling layers, with no source files yet, in the same shape as the layered stack's |
 | `DDD.Catalog.Application` | Application services: `TrainerApplicationService`, `TrainingApplicationService`, `CatalogApplicationService`, `OutboxApplicationService` |
 | `DDD.Catalog.Api` | The layered stack's HTTP surface for the Catalog, a class library: controllers, their mappings to the application services, and `AddCatalogModule` |
@@ -197,7 +198,7 @@ Forty-nine projects: thirty-four under `src/`, fifteen under `tests/`. Every one
 | `TrainingHub.GeneratedClients` | NSwag-generated typed HTTP clients, checked in as source |
 | `TrainingHub.Translations` | The words: marker types and the `.resx` families beside them — neutral English plus `fr` and `ru`, one satellite assembly per language — and the supported-language list every surface shares. References nothing, so every surface may load it ([ADR 0088](docs/adr/0088-answer-in-the-visitors-language-and-resolve-it-at-the-door.md)) |
 | `TrainingHub.Blazor` / `.Client` | Blazor WebAssembly front end built with MudBlazor, and the **backend for frontend** that serves it: cookie authentication, and a YARP proxy that attaches the API's access token server-side |
-| `tests/*` | Fifteen projects — fourteen test suites and the shared kit they draw from — see [Testing](#testing) |
+| `tests/*` | Seventeen projects — sixteen test suites and the shared kit they draw from — see [Testing](#testing) |
 
 ### Project dependency graph
 
@@ -278,6 +279,7 @@ flowchart LR
     DddSchedulingInfra --> DddSchedulingDomain
     DddSchedulingApi --> SchedulingApi
     DddSchedulingApi --> DddSchedulingApp
+    DddSchedulingApi --> DddSchedulingInfra
 
     DddDomain --> Kernel
     DddApp --> CatalogApp
@@ -295,6 +297,7 @@ flowchart LR
     CqrsSchedulingInfra --> CqrsSchedulingDomain
     CqrsSchedulingApi --> SchedulingApi
     CqrsSchedulingApi --> CqrsSchedulingApp
+    CqrsSchedulingApi --> CqrsSchedulingInfra
 
     CqrsDomain --> Kernel
     CqrsApp --> CatalogApp
@@ -840,6 +843,15 @@ translates SQL Server's duplicate-key errors into `UniqueConstraintViolationExce
 the application turn a lost uniqueness race into an ordinary business failure without depending
 on the provider.
 
+**Each bounded context commits through a unit of work of its own**
+([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)). A host serves
+every context, so one scope holds a session per context, and the kernel's `IUnitOfWork` is the
+Catalog's. A Scheduling use case asks for `ISchedulingUnitOfWork` — the same contract, under the
+name that says which session is saved — and for `ITrainingSessionRepository` and
+`ITrainerCalendarRepository`, declared beside their aggregates. Both units of work make the same
+save, `SaveChangesAsUnitOfWorkAsync`, so a lost race and a duplicate key leave every context as the
+same two exceptions.
+
 **A specification names a business rule, or it does not exist** (ADR 0028). Each one lives in the
 domain, beside the aggregate it speaks about, and answers two ways from a single statement:
 `IsSatisfiedBy` in memory for a decision, `Criteria` as an expression for the repository
@@ -863,6 +875,12 @@ the line at *named criteria* from being the line at *anything*.
 
 EF Core maps the model without letting persistence concerns leak into it:
 
+- **Each bounded context has a context, a schema and a ledger of migrations of its own, in one
+  database** ([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
+  `SchedulingDbContext` maps the Scheduling aggregates into the `scheduling` schema and keeps
+  `scheduling.__EFMigrationsHistory` there; `TrainingContext` is the Catalog's. Every context binds
+  the same connection string, which is what keeps a transaction over two of them local, and no
+  foreign key leaves a schema: a session names its training and its trainer by value.
 - **A value object is persisted by its shape** (ADR 0032). One scalar converts on its column
   (`TrainingDescription`, `TrainingPrerequisites`, `AcquiredSkills`), unless a query has to look
   inside it — `TrainingTitle` is a complex property of one member, so a substring search translates
@@ -871,6 +889,18 @@ EF Core maps the model without letting persistence concerns leak into it:
   collection in a JSON column (`Topics` on `Training`), never an owned entity — an owned row has an
   identity, and the shared `Topic` instances collided on it until topics silently went missing
   (ADR 0107).
+- **A value object made of value objects is one JSON document, rebuilt through its factories**
+  ([ADR 0115](docs/adr/0115-store-a-value-object-made-of-value-objects-as-a-document.md)). EF Core
+  builds a complex type from scalars, and a `DeliveryConfiguration` is built from a place, a remote
+  room and two capacities. So its column holds a document written from a storage shape the mapping
+  declares — never the domain type itself — and reading it goes back through every factory: a
+  stored delivery the domain refuses fails the read and names its column. The history of an
+  occurrence's reschedules and the commitments of a trainer's calendar are stored the same way;
+  what is flat stays columns — an occurrence's start and end, an enrollment period, the seats taken.
+- **An aggregate is saved as one unit of concurrency.** A `TrainingSession` is read with its
+  occurrences, always, and `Update` marks the session's own row modified whatever part changed, so
+  its row version is checked even when only an occurrence moved. The tracker does the rest: an
+  occurrence it has never seen is inserted, one that left the session is deleted.
 - **Typed identifiers convert to `Guid`** through a converter declared once in
   `AggregateRootTypeConfiguration`, alongside the key, the audit columns and the concurrency
   token — so a new aggregate inherits all of it.
@@ -1337,8 +1367,8 @@ dotnet run --project src/DDD/TrainingHub.DDD.Host                    # https://l
 dotnet run --project src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host    # https://localhost:7048
 ```
 
-**In `Development`**, both hosts apply their EF Core migrations at startup, for the business and the
-Identity databases alike, so no manual `dotnet ef database update` is needed — and each host serves
+**In `Development`**, both hosts apply their EF Core migrations at startup, for every context they
+register — the Catalog's, Scheduling's and Identity's alike — so no manual `dotnet ef database update` is needed — and each host serves
 its OpenAPI document at `/openapi/v1.json`, a Scalar reference UI alongside it, and the health
 dashboard at `/healthchecks-ui`.
 
@@ -1365,7 +1395,7 @@ Each API expects:
 
 | Key | Purpose |
 |---|---|
-| `ConnectionStrings:TrainingContext` | SQL Server connection, used by both the business and Identity contexts |
+| `ConnectionStrings:TrainingContext` | SQL Server connection, used by every context — the Catalog's, Scheduling's and Identity's — because they share one database ([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)) |
 | `Jwt:Key` | Signing key. The host **fails fast at startup** with an explicit message when it is missing |
 | `Jwt:Issuer`, `Jwt:Audience` | Token validation parameters |
 | `Jwt:ExpireMinutes` | Token lifetime |
@@ -1552,13 +1582,15 @@ The two filters are exact inverses, so between them every test runs exactly once
 | `TrainingHub.Shared.Api.Tests` | Entity-tag encoding and parsing, the guard that keeps client generation away from a database, what the unhandled-exception handler is allowed to tell a caller, and the transformer that describes an uploaded file inline so a client generator recognizes it as one |
 | `TrainingHub.Shared.Catalog.Api.Tests` | The catalog's side of the boundary: the standing policy's handler, the two policies registered beside the account's, the search request's mapping, the closed sets its contracts refuse to leave, and the readiness probe read against the real migrations |
 | `TrainingHub.Shared.Infrastructure.Tests` | The auditable-entities interceptor — that it stamps, and reads the clock once per entity —, the outbox publisher observed through the change tracker, the serializer's round trip for every registered event, the dispatcher held to its routing table, the envelope's state transitions, the bucket bootstrapper, mostly for when it does nothing, and the reset credential's store: only a digest at rest, one row per account, a delete that consumes exactly once and refuses past the lifetime (ADR 0084) |
+| `TrainingHub.Shared.Scheduling.Infrastructure.Tests` | Scheduling's persistence, over SQLite, always written through one session and read through another: a session with every optional part and a draft with none, an occurrence added, moved, rescheduled and removed, a calendar's commitments, the session's own row written whenever one of its occurrences changes, and a stored delivery the domain refuses failing the read by naming its column |
 | `TrainingHub.Shared.Catalog.Infrastructure.Tests` | The catalog's persistence — over SQLite rather than a substitute — the names a page of trainings asks for by identifier, the read ports' adapters, the uniqueness of a title, the search index and its terms, the portrait sanitizer and the development dataset |
 | `TrainingHub.Blazor.Bff.Tests` | The backend for frontend over HTTP: the cookie's flags and the expiry inside its ticket — unprotected and compared to the JWT's own —, the forgery guard on every method and origin attestation it distinguishes, the token attached to a forwarded call, the refusal to start without the API's address, a denial rewritten as a status code, what signing out revokes and deletes, and the recovery door: both endpoints forwarding to the API, the forgery header demanded though they are anonymous, the per-visitor window's refusal that never reaches the API, and the problem document passed through on a refused reset (ADR 0084). And the erasure door: the session's own token attached by hand to the one call this host makes as somebody, the cookie deleted with the account on the 204, the refusal passed through with the session kept, and the anonymous or forged erasure that never reaches the API (ADR 0085) |
 | `TrainingHub.Blazor.Client.Tests` | The front end, rendered in-process with bUnit: the sign-in page's refusal to redirect anywhere but a path of its own origin, the deep link a redirect to sign-in preserves, the header that makes a cookie-authenticated call unusable as a forgery, an unreachable BFF read as anonymous rather than as an exception, the per-field messages read out of a problem document, the training form's bounds tied to the ones the generated contract publishes, and — on the profile page — the size ceiling that refuses a file before it is uploaded, the image address that defeats a year-long cache, and the server's refusal shown in its own words. The administrative pages are here too: the coordinates each listing owns and the criteria it forwards unchanged, the reason a dialog collected reaching the call that carries it, the lifting that asks for no reason at all, and the training row that names its owner rather than showing an identifier. And the suspended trainer's space: the banner carrying the administrator's words, and every write control kept on screen and disabled — asserted together, because a control that is gone teaches nothing (ADR 0057), plus the withheld training its owner reads the reason for and is offered no lifecycle button on. The user menu opens onto the doors its caller owns — the trainer's by claim, the administrator's by role — names the person the token's claims name, and falls back to initials when there is no photo to show (ADR 0074); the unpublish dialog is rendered for its own copy — the one ADR 0050 rewrote — rather than only substituted. And the administrator's own path: signing in lands them on the administration rather than on a trainer's dashboard they have no standing on, a trainer's route reached from inside the application sends them there too, the administration's home reads its three counts off lists the API already publishes and shows a dash for the one it could not read, and the standing source asks the API nothing at all for an account that is nobody's trainer — which is one refused call per session that no longer happens (ADR 0078). And the recovery pages: the forgot-password page held to one generic confirmation whatever the address, the reset page that renders an explanation rather than a form when its token is missing, the token bound from the address bar and the address typed into the form, and the refusal that keeps the visitor where the retry is (ADR 0084). And the account's own exit: the danger zone a suspension does not disable, the dialog that collects the password and closes with it or with nothing, the password reaching the BFF as typed, the signed-out interface leaving for the catalog, and the wrong password said in the API's own words (ADR 0085) |
 | `TrainingHub.DDD.Catalog.Api.IntegrationTests` | The layered host, HTTP end to end against a real SQL Server and a real object store |
 | `TrainingHub.DDDWithCqrs.Catalog.Api.IntegrationTests` | The CQRS host, same treatment |
+| `TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests` | Scheduling's persistence against a real SQL Server, composed by the module's own registration and its own migrations: the `scheduling` schema holding its tables and its own migrations history, a session read back with the row version the server wrote, and the two races a row version settles — two writers of one session, two reservations of one calendar |
 | `TrainingHub.Architecture.Tests` | The decisions themselves: the dependency rule, the CQRS shape, the modeling conventions, and a rule that fails when a record is defended by nothing — see [ADR 0013](docs/adr/0013-make-every-record-answer-to-a-test.md) |
-| `TrainingHub.Shared.Catalog.Api.TestKit` | Not a test project: the fixtures both integration suites share |
+| `TrainingHub.Shared.Catalog.Api.TestKit` | Not a test project: the fixtures the two hosts' integration suites share |
 
 No test count is quoted here on purpose: a `[Theory]` expands to as many cases as it has rows, so
 the only honest figure is the one the two commands above print, and a figure written down goes

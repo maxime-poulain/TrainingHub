@@ -38,6 +38,23 @@ public sealed class TrainingSessionStatus : ValueObject
         Name = name;
     }
 
+    private static readonly TrainingSessionStatus[] All = [Draft, Published, Canceled];
+
+    /// <summary>
+    /// Resolves a status from the exact name stored for it.
+    /// </summary>
+    /// <remarks>
+    /// Throws rather than answering a result: the name comes from the column this type was written
+    /// to, so one the domain does not know means the row was changed outside the application, and
+    /// no caller can be asked to handle that.
+    /// </remarks>
+    /// <param name="name">The stored name.</param>
+    /// <returns>The session status that name spells.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">No session status answers to the name.</exception>
+    public static TrainingSessionStatus FromName(string name)
+        => Array.Find(All, status => status.Name.Equals(name, StringComparison.Ordinal))
+           ?? throw new ArgumentOutOfRangeException(nameof(name), name, "No session status answers to that name.");
+
     /// <summary>
     /// Yields the parts this value is compared by.
     /// </summary>

@@ -78,7 +78,7 @@ builder.Services.AddMediator(configuration =>
 // outbox: registering it first keeps the delivery worker ahead of the object storage bootstrapper
 // among the hosted services, as it has always been (ADR 0109).
 builder.Services.AddCatalogModule(builder.Configuration);
-builder.Services.AddSchedulingModule();
+builder.Services.AddSchedulingModule(builder.Configuration);
 
 // The framework's OpenAPI generator, the same on both hosts. See ADR 0006.
 builder.Services.AddApiOpenApi();

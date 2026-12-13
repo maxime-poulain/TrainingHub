@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 113 architecture decision records.
+2. `docs/adr/README.md` — the index of 115 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 268 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 272 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -92,6 +92,24 @@ names the container (ADR 0111, `NoModule_RegistersAServiceOfAnotherLayer`,
 **`UserId` is the kernel's.** An account belongs to no bounded context, so every context names one
 with `TrainingHub.Shared.UserId` and none declares a `UserId`, an `AccountId` or a `MemberId` of its
 own (ADR 0112, `TheAccountIdentifier_IsDeclaredInTheKernel_AndNowhereElse`).
+
+**Each bounded context persists through a context, a schema and a unit of work of its own, in the
+one database.** `SchedulingDbContext` maps into the `scheduling` schema and keeps its migrations
+history there; it binds the same connection string as every other context, and no foreign key
+leaves a schema. A Scheduling use case commits through `ISchedulingUnitOfWork` — never the bare
+`IUnitOfWork`, which in a host that serves both contexts is the Catalog's. A new migration is
+generated per context: `dotnet ef migrations add <Name> --context SchedulingDbContext --project
+src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure --startup-project
+src/DDD/TrainingHub.DDD.Host` (ADR 0114, `TheSchedulingModel_LivesInItsOwnSchema`,
+`NoSchedulingType_AsksForTheBareUnitOfWork`).
+
+**A value object is mapped by its shape.** One scalar converts; several scalars flatten as a complex
+property; a collection of flat values is a JSON complex collection; a value object made of value
+objects is one JSON document, written from a private `Stored*` record declared beside the mapping
+and rebuilt through the domain's factories with `StoredValue.Read`. Never add a parameterless
+constructor to a value object for EF Core, never serialize a domain type, and never map with
+`OwnsOne` or `OwnsMany` (ADR 0032, ADR 0107, ADR 0115, `NoStoredDocument_HoldsADomainType`,
+`EveryStoredDocument_IsRebuiltThroughTheDomainsFactories`).
 
 Both hosts page their lists with the kernel's `PageRequest`/`PagedResult` over the same total
 order (ADR 0001, ADR 0029): the CQRS handler projects columns, the layered service asks the

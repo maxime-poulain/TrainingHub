@@ -1,0 +1,39 @@
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+
+/// <summary>
+/// Reads and writes trainer calendars through EF Core.
+/// </summary>
+public sealed class TrainerCalendarRepository(SchedulingDbContext schedulingDbContext) : ITrainerCalendarRepository
+{
+    /// <summary>
+    /// Finds the calendar of a trainer, or <see langword="null"/> when there is none.
+    /// </summary>
+    public async Task<TrainerCalendar?> GetByTrainerIdAsync(
+        UserId trainerId,
+        CancellationToken cancellationToken = default)
+    {
+        return await schedulingDbContext.TrainerCalendars
+            .FirstOrDefaultAsync(calendar => calendar.Id == trainerId, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Registers a new calendar to be written when the unit of work commits.
+    /// </summary>
+    public void Add(TrainerCalendar trainerCalendar)
+    {
+        schedulingDbContext.TrainerCalendars.Add(trainerCalendar);
+    }
+
+    /// <summary>
+    /// Marks a calendar as changed.
+    /// </summary>
+    public void Update(TrainerCalendar trainerCalendar)
+    {
+        schedulingDbContext.MarkRootAsChanged(trainerCalendar);
+    }
+}

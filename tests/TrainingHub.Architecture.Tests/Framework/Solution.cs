@@ -6,6 +6,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Infrastructure;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure;
 
 // Aliased rather than imported: the two hosts each declare a TrainerController, and the two
 // integration suites each declare an ApiFactory. Naming them through an alias keeps both in scope
@@ -20,6 +21,8 @@ using DomainSuite = TrainingHub.Shared.Catalog.Domain.Tests.Aggregates.TrainingA
 using SchedulingDomainSuite = TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainingSessionAggregate.TrainingSessionDraftTests;
 using CatalogApiSuite = TrainingHub.Shared.Catalog.Api.Tests.Contracts.CatalogSearchMappingsTests;
 using CatalogInfrastructureSuite = TrainingHub.Shared.Catalog.Infrastructure.Tests.Search.SearchTermsTests;
+using SchedulingInfrastructureSuite = TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories.TrainingSessionRepositoryTests;
+using SchedulingIntegrationSuite = TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Persistence.SchedulingPersistenceTests;
 using SharedApplicationSuite = TrainingHub.Shared.Application.Tests.IntegrationEventHandlers.SendErasureNoticeWhenAccountErasedIntegrationEventHandlerTests;
 using SharedInfrastructureSuite = TrainingHub.Shared.Infrastructure.Tests.Interceptors.AuditableEntitiesInterceptorTests;
 using LayeredApplicationSuite = TrainingHub.DDD.Catalog.Application.Tests.Dtos.ProjectionsTests;
@@ -72,7 +75,8 @@ internal static class Solution
 
     // Each of the three shared layers is two assemblies since ADR 0109: what no bounded context
     // owns, and what the Catalog owns. A rule about a layer reads both, through the sets below;
-    // a rule about one of the two names it.
+    // a rule about one of the two names it. The infrastructure is a third since the Scheduling
+    // context has a persistence of its own (ADR 0114).
     public static readonly Assembly SharedApplication = typeof(IntegrationEvent).Assembly;
 
     public static readonly Assembly CatalogApplication = typeof(TrainerProjections).Assembly;
@@ -80,6 +84,8 @@ internal static class Solution
     public static readonly Assembly SharedInfrastructure = typeof(OutboxSession).Assembly;
 
     public static readonly Assembly CatalogInfrastructure = typeof(UnitOfWork).Assembly;
+
+    public static readonly Assembly SchedulingInfrastructure = typeof(SchedulingUnitOfWork).Assembly;
 
     public static readonly Assembly SharedApi = typeof(ApiControllerBase).Assembly;
 
@@ -89,7 +95,8 @@ internal static class Solution
     public static readonly IReadOnlyList<Assembly> Applications = [SharedApplication, CatalogApplication];
 
     /// <summary>The infrastructure both stacks share: the generic half and the Catalog's.</summary>
-    public static readonly IReadOnlyList<Assembly> Infrastructures = [SharedInfrastructure, CatalogInfrastructure];
+    public static readonly IReadOnlyList<Assembly> Infrastructures =
+        [SharedInfrastructure, CatalogInfrastructure, SchedulingInfrastructure];
 
     /// <summary>The API libraries both hosts build on: the generic one and the Catalog's.</summary>
     public static readonly IReadOnlyList<Assembly> ApiLibraries = [SharedApi, CatalogApi];
@@ -155,6 +162,8 @@ internal static class Solution
         typeof(SharedInfrastructureSuite).Assembly,
         typeof(SharedApiSuite).Assembly,
         typeof(CatalogInfrastructureSuite).Assembly,
+        typeof(SchedulingInfrastructureSuite).Assembly,
+        typeof(SchedulingIntegrationSuite).Assembly,
         typeof(CatalogApiSuite).Assembly,
         typeof(BffSuite).Assembly,
         typeof(ClientSuite).Assembly,

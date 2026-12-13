@@ -1,7 +1,5 @@
-using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Catalog.Infrastructure;
 
@@ -11,32 +9,7 @@ namespace TrainingHub.Shared.Catalog.Infrastructure;
 /// </summary>
 public sealed class UnitOfWork(TrainingContext trainingContext) : IUnitOfWork
 {
-    // SQL Server error numbers for a duplicate key: 2601 is a unique index
-    // violation, 2627 a unique constraint (primary key included) violation.
-    private const int UniqueIndexViolation = 2601;
-    private const int UniqueConstraintViolation = 2627;
-
     /// <inheritdoc />
-    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await trainingContext.SaveChangesAsync(cancellationToken);
-        }
-        // Checked before the DbUpdateException branch below: a concurrency failure
-        // is a DbUpdateException too, and this is the more specific case.
-        catch (DbUpdateConcurrencyException ex)
-        {
-            throw new ConcurrencyConflictException(
-                "The aggregate was modified by someone else since it was read.",
-                ex);
-        }
-        catch (DbUpdateException ex) when (ex.GetBaseException()
-            is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation })
-        {
-            throw new UniqueConstraintViolationException(
-                "The database rejected the changes because a unique constraint was violated.",
-                ex);
-        }
-    }
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        => trainingContext.SaveChangesAsUnitOfWorkAsync(cancellationToken);
 }

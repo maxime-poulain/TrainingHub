@@ -63,6 +63,7 @@
         <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Infrastructure\TrainingHub.Shared.Catalog.Infrastructure.csproj" />
         <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Api\TrainingHub.Shared.Catalog.Api.csproj" />
         <ProjectReference Include="..\..\src\Shared\Scheduling\TrainingHub.Shared.Scheduling.Domain\TrainingHub.Shared.Scheduling.Domain.csproj" />
+        <ProjectReference Include="..\..\src\Shared\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure\TrainingHub.Shared.Scheduling.Infrastructure.csproj" />
         <ProjectReference Include="..\..\src\DDD\Catalog\TrainingHub.DDD.Catalog.Application\TrainingHub.DDD.Catalog.Application.csproj" />
         <ProjectReference Include="..\..\src\DDD\Catalog\TrainingHub.DDD.Catalog.Api\TrainingHub.DDD.Catalog.Api.csproj" />
         <ProjectReference Include="..\..\src\DDDWithCqrs\Catalog\TrainingHub.DDDWithCqrs.Catalog.Application\TrainingHub.DDDWithCqrs.Catalog.Application.csproj" />
@@ -90,6 +91,8 @@
         <ProjectReference Include="..\Catalog\TrainingHub.DDD.Catalog.Application.Tests\TrainingHub.DDD.Catalog.Application.Tests.csproj" />
         <ProjectReference Include="..\Catalog\TrainingHub.DDDWithCqrs.Catalog.Tests\TrainingHub.DDDWithCqrs.Catalog.Tests.csproj" />
         <ProjectReference Include="..\Scheduling\TrainingHub.Shared.Scheduling.Domain.Tests\TrainingHub.Shared.Scheduling.Domain.Tests.csproj" />
+        <ProjectReference Include="..\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure.Tests\TrainingHub.Shared.Scheduling.Infrastructure.Tests.csproj" />
+        <ProjectReference Include="..\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests\TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.csproj" />
         <ProjectReference Include="..\TrainingHub.Shared.Application.Tests\TrainingHub.Shared.Application.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Shared.Infrastructure.Tests\TrainingHub.Shared.Infrastructure.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Shared.Api.Tests\TrainingHub.Shared.Api.Tests.csproj" />

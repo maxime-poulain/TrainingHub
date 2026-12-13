@@ -21,17 +21,27 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// <summary>
     /// When the occurrence takes place, as currently planned.
     /// </summary>
-    public OccurrenceSchedule Schedule { get; private set; }
+    public OccurrenceSchedule Schedule { get; private set; } = null!;
 
     /// <summary>
     /// Every reschedule this occurrence went through, oldest first. Read-only, and it only grows.
     /// </summary>
     public IReadOnlyCollection<OccurrenceReschedule> Reschedules => _reschedules.AsReadOnly();
 
-    internal TrainingOccurrence(TrainingOccurrenceId id, OccurrenceSchedule schedule) : base(id)
+    private TrainingOccurrence(TrainingOccurrenceId id) : base(id)
     {
-        Schedule = schedule;
     }
+
+    /// <summary>
+    /// Plans a new occurrence, with no history yet.
+    /// </summary>
+    /// <remarks>
+    /// The one constructor names the identifier alone, like every aggregate root's: the schedule
+    /// is set here, by the only caller there is, and the same constructor serves a read from the
+    /// store, which sets the schedule in its turn.
+    /// </remarks>
+    internal static TrainingOccurrence Plan(TrainingOccurrenceId id, OccurrenceSchedule schedule)
+        => new(id) { Schedule = schedule };
 
     /// <summary>
     /// Replaces the schedule by an ordinary edit, which leaves no trace: nobody had enrolled yet.

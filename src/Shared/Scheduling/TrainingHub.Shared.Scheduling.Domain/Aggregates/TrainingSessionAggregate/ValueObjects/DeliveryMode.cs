@@ -37,6 +37,23 @@ public sealed class DeliveryMode : ValueObject
         Name = name;
     }
 
+    private static readonly DeliveryMode[] All = [Onsite, Remote, Hybrid];
+
+    /// <summary>
+    /// Resolves a mode from the exact name stored for it.
+    /// </summary>
+    /// <remarks>
+    /// Throws rather than answering a result: the name comes from the column this type was written
+    /// to, so one the domain does not know means the row was changed outside the application, and
+    /// no caller can be asked to handle that.
+    /// </remarks>
+    /// <param name="name">The stored name.</param>
+    /// <returns>The delivery mode that name spells.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">No delivery mode answers to the name.</exception>
+    public static DeliveryMode FromName(string name)
+        => Array.Find(All, mode => mode.Name.Equals(name, StringComparison.Ordinal))
+           ?? throw new ArgumentOutOfRangeException(nameof(name), name, "No delivery mode answers to that name.");
+
     /// <summary>
     /// Yields the parts this value is compared by.
     /// </summary>

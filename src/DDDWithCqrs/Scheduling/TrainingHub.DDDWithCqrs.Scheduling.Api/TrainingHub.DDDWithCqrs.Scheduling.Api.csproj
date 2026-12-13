@@ -16,11 +16,14 @@
   <!--
     Application, for the commands and queries the HTTP mappings will build. The shared Scheduling
     API layer, for the contracts both stacks publish, and through it the controller bases and the
-    problem funnel no context owns.
+    problem funnel no context owns. Infrastructure, because the module registers its own persistence:
+    AddSchedulingModule is the composition of this bounded context, so the host that calls it
+    names no layer beneath this one.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\Scheduling\TrainingHub.Shared.Scheduling.Api\TrainingHub.Shared.Scheduling.Api.csproj" />
     <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Scheduling.Application\TrainingHub.DDDWithCqrs.Scheduling.Application.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Scheduling.Infrastructure\TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

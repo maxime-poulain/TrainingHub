@@ -1,5 +1,6 @@
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 using Xunit;
@@ -432,8 +433,10 @@ public sealed class DomainModelingRules
             .Selected("domain event handler")
             .SelectMany(handler => handler.GetConstructors()
                 .SelectMany(constructor => constructor.GetParameters())
-                .Where(parameter => parameter.ParameterType.Name is "IUnitOfWork")
-                .Select(_ => $"{handler.Name} takes IUnitOfWork. The dispatcher already runs inside " +
+                // Assignable rather than named: each bounded context has a unit of work of its own,
+                // and every one of them is the kernel's contract (ADR 0114).
+                .Where(parameter => typeof(IUnitOfWork).IsAssignableFrom(parameter.ParameterType))
+                .Select(parameter => $"{handler.Name} takes {parameter.ParameterType.Name}. The dispatcher already runs inside " +
                              "the unit of work; committing here commits half of it"))
             .ShouldHold();
 

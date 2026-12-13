@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -5,6 +6,7 @@ using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -15,13 +17,18 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// <remarks>
 /// ADR 0032 decides the mapping by shape: one scalar converts, several scalars flatten as a
 /// complex property; ADR 0107 sends a collection to a JSON complex collection where 0032 had it
-/// own a side table. These rules hold the two halves a scan can check — nothing flattened is
-/// owned, nothing collected is owned either. The scan reads the hand-written
+/// own a side table; ADR 0115 adds the value object made of value objects, one JSON document its
+/// factories rebuild. These rules hold the halves a scan can check — nothing flattened is
+/// owned, nothing collected is owned either, and no document holds or skips the domain. The scan
+/// reads the hand-written
 /// configurations only: a migration designer file records what the model was, not what it is, and
 /// all of them live in <c>Migrations/</c>, beside the folder scanned here rather than inside it.
 /// </remarks>
 public sealed partial class PersistenceRules
 {
+    private const string SchedulingMappings =
+        "src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure/ThirdParty/EfCore/";
+
     /// <summary>A property being configured, and the member it names.</summary>
     [GeneratedRegex(@"\.Property\(\s*(?<parameter>\w+)\s*=>\s*\k<parameter>\.(?<member>\w+)\s*\)")]
     private static partial Regex ConfiguredProperty { get; }
@@ -117,6 +124,71 @@ public sealed partial class PersistenceRules
             .ShouldHold();
 
     /// <summary>
+    /// No stored document, holds a domain type.
+    /// </summary>
+    /// <remarks>
+    /// A document is written from a storage shape the mapping declares, and the shape is the
+    /// contract with the rows already written. A shape that held a value object or a typed
+    /// identifier would hand that contract to the domain: renaming a property there would change
+    /// what is stored, with no migration and no snapshot to say so (ADR 0115).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0115",
+        "what is serialized is a storage shape of plain parts, never the domain type")]
+    public void NoStoredDocument_HoldsADomainType() =>
+        Solution.Infrastructures.SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.Name.StartsWith("Stored", StringComparison.Ordinal)
+                           && type.GetMethod("<Clone>$") is not null)
+            .Selected("storage shape")
+            .SelectMany(shape => shape.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+                .Where(part => PartsOf(part.PropertyType).Any(DeclaredByTheDomain))
+                .Select(part =>
+                    $"{shape.Name}.{part.Name} is a {part.PropertyType.Name}, a type the domain declares. " +
+                    "A storage shape holds text, numbers, moments and other storage shapes, so the " +
+                    "stored format changes only where somebody edits the shape on purpose"))
+            .ShouldHold();
+
+    /// <summary>
+    /// Every stored document, is rebuilt through the domain's factories.
+    /// </summary>
+    /// <remarks>
+    /// The other half of the same decision, and the reason the columns are documents at all:
+    /// reading one runs the factories, so a row the domain refuses fails the read and names its
+    /// column instead of loading as a value nothing could have built. Each document's file is
+    /// asked for the two calls that make it so (ADR 0107, ADR 0115).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0115",
+        "a value object made of value objects is stored as one JSON document, rebuilt through the domain's factories")]
+    public void EveryStoredDocument_IsRebuiltThroughTheDomainsFactories() =>
+        SourceTree.SourceFiles
+            .Select(SourceTree.Relative)
+            .Where(path => path.StartsWith(SchedulingMappings + "Documents/", StringComparison.Ordinal))
+            .Where(path => path.EndsWith("Document.cs", StringComparison.Ordinal))
+            .Selected("stored document")
+            .SelectMany(path => new[]
+                {
+                    ("StoredDocument.Read<", "does not read its column through StoredDocument.Read, so a " +
+                        "column that holds something else would not fail naming it"),
+                    ("StoredValue.Read(", "does not rebuild what it read through StoredValue.Read, so a " +
+                        "value the domain refuses would not fail the read"),
+                }
+                .Where(call => !SourceTree
+                    .ReadText(Path.Combine(SourceTree.RepositoryRoot, path.Replace('/', Path.DirectorySeparatorChar)))
+                    .Contains(call.Item1, StringComparison.Ordinal))
+                .Select(call => $"'{path}' {call.Item2}"))
+            .ShouldHold();
+
+    /// <summary>A type and every type it is built from: the element of a list, the value of a nullable.</summary>
+    private static IEnumerable<Type> PartsOf(Type type) =>
+        type.IsGenericType
+            ? type.GetGenericArguments().SelectMany(PartsOf)
+            : [type];
+
+    private static bool DeclaredByTheDomain(Type type) =>
+        type.Assembly == Solution.Kernel || Solution.Domains.Contains(type.Assembly);
+
+    /// <summary>
     /// Every timestamp a configuration declares, with the text that configures it — up to the next
     /// property, which is where its own fluent chain ends.
     /// </summary>
@@ -205,23 +277,24 @@ public sealed partial class PersistenceRules
     /// and what that migration really carries is the snapshot. A snapshot that drifted from the
     /// model would hand the next <c>dotnet ef migrations add</c> somebody else's change to emit, and
     /// ADR 0005's acceptance check, an empty probe migration, is the same question asked by hand.
-    /// <c>HasPendingModelChanges</c> asks it on every build, with no server.
+    /// <c>HasPendingModelChanges</c> asks it on every build, with no server — of every context
+    /// that has migrations, the Scheduling one included since it has a model (ADR 0114).
     /// </remarks>
     [Fact]
     [ArchitectureRule("0099",
         "the migrations describe the model exactly: a probe migration generated against it would be empty")]
     public void TheModel_IsTheOneItsMigrationsDescribe()
     {
-        using var context = ModelOnlyContext();
+        using var catalog = ModelOnlyContext();
+        using var scheduling = SchedulingModelOnlyContext();
 
-        (context.Database.HasPendingModelChanges()
-                ? new[]
-                {
-                    "TrainingContext's model differs from its migrations' snapshot. Generate the " +
-                    "migration the change needs, or — where the database already holds what the " +
-                    "model now declares — an empty one that carries the snapshot, and say why in it"
-                }
-                : [])
+        new DbContext[] { catalog, scheduling }
+            .Selected("context with migrations")
+            .Where(context => context.Database.HasPendingModelChanges())
+            .Select(context =>
+                $"{context.GetType().Name}'s model differs from its migrations' snapshot. Generate the " +
+                "migration the change needs, or — where the database already holds what the " +
+                "model now declares — an empty one that carries the snapshot, and say why in it")
             .ShouldHold();
     }
 
@@ -249,13 +322,23 @@ public sealed partial class PersistenceRules
             .Options);
 
     /// <summary>
+    /// The Scheduling context built only to read its model, like <see cref="ModelOnlyContext"/>.
+    /// </summary>
+    private static SchedulingDbContext SchedulingModelOnlyContext() =>
+        new(new DbContextOptionsBuilder<SchedulingDbContext>()
+            .UseSqlServer("Server=model-only;Database=model-only")
+            .Options);
+
+    /// <summary>
     /// Whether a member name is one of the moments this model stores: the audit pair every
-    /// aggregate carries, and the outbox's own instants.
+    /// aggregate carries, the outbox's own instants, and the instants the Scheduling domain names
+    /// for what they bound — <c>StartsAt</c>, <c>EndsAt</c>, <c>OpensAt</c>, <c>ClosesAt</c>.
     /// </summary>
     private static bool IsAMoment(string member) =>
         member is "CreatedOn" or "ModifiedOn"
         || member.EndsWith("OnUtc", StringComparison.Ordinal)
-        || member.EndsWith("Until", StringComparison.Ordinal);
+        || member.EndsWith("Until", StringComparison.Ordinal)
+        || member.EndsWith("At", StringComparison.Ordinal);
 
     private static IEnumerable<string> Configurations() =>
         SourceTree.SourceFiles
@@ -264,7 +347,8 @@ public sealed partial class PersistenceRules
                 path.StartsWith("src/Shared/TrainingHub.Shared.Infrastructure/ThirdParty/EfCore/", StringComparison.Ordinal)
                 || path.StartsWith(
                     "src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/EfCore/",
-                    StringComparison.Ordinal))
+                    StringComparison.Ordinal)
+                || path.StartsWith(SchedulingMappings, StringComparison.Ordinal))
             .Where(path => path.EndsWith("Configuration.cs", StringComparison.Ordinal))
             .Select(path => Path.Combine(SourceTree.RepositoryRoot, path.Replace('/', Path.DirectorySeparatorChar)));
 }
