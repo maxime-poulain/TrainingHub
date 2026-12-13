@@ -26,8 +26,8 @@ public sealed class DomainVocabularyRules
     /// that a typed identifier be built out of a typed identifier.
     /// </remarks>
     private static IEnumerable<Type> ValueObjects =>
-        Solution.Domain
-            .DeclaredTypes()
+        Solution.Domains
+            .SelectMany(domain => domain.DeclaredTypes())
             .Where(type => typeof(ValueObject).IsAssignableFrom(type) && !type.IsAbstract)
             .Where(type => !IsAnIdentifier(type));
 

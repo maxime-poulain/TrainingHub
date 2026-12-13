@@ -135,7 +135,7 @@ public sealed partial class ErrorVocabularyRules
         "a code declared by an aggregate carries that aggregate's name, so no two owners collide")]
     public void EveryDomainCode_NamesItsOwner() =>
         Declared
-            .Where(entry => entry.Holder.Assembly == Solution.Domain)
+            .Where(entry => Solution.Domains.Contains(entry.Holder.Assembly))
             .Selected("code declared by an aggregate")
             .Where(entry => !entry.Code.Value.StartsWith(
                 $"{entry.Holder.Name[..^"ErrorCodes".Length]}.", StringComparison.Ordinal))

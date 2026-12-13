@@ -268,7 +268,7 @@ public sealed partial class HttpBoundaryRules
     {
         Assembly[] inner =
         [
-            Solution.Kernel, Solution.Domain, .. Solution.Applications,
+            Solution.Kernel, .. Solution.Domains, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
             .. Solution.Infrastructures, Solution.CqrsInfrastructure
         ];
@@ -320,6 +320,7 @@ public sealed partial class HttpBoundaryRules
         {
             (Layer: "the kernel", Assembly: Solution.Kernel),
             (Layer: "the domain", Assembly: Solution.Domain),
+            (Layer: "the scheduling domain", Assembly: Solution.SchedulingDomain),
             (Layer: "the shared application layer", Assembly: Solution.SharedApplication),
             (Layer: "the catalog's application layer", Assembly: Solution.CatalogApplication),
             (Layer: "the layered application", Assembly: Solution.LayeredApplication),

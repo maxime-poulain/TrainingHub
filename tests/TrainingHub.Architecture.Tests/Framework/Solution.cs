@@ -5,6 +5,7 @@ using TrainingHub.Shared.Catalog.Application.Projections;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Infrastructure;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 // Aliased rather than imported: the two hosts each declare a TrainerController, and the two
 // integration suites each declare an ApiFactory. Naming them through an alias keeps both in scope
@@ -16,6 +17,7 @@ using BffSuite = TrainingHub.Blazor.Bff.Tests.RecordingHandler;
 using ClientSuite = TrainingHub.Blazor.Client.Tests.Pages.Catalog.CatalogTopicsTests;
 using CqrsUnitSuite = TrainingHub.DDDWithCqrs.Catalog.Tests.Pagination.PaginationTests;
 using DomainSuite = TrainingHub.Shared.Catalog.Domain.Tests.Aggregates.TrainingAggregate.ValueObjects.AcquiredSkillsTests;
+using SchedulingDomainSuite = TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainingSessionAggregate.TrainingSessionDraftTests;
 using CatalogApiSuite = TrainingHub.Shared.Catalog.Api.Tests.Contracts.CatalogSearchMappingsTests;
 using CatalogInfrastructureSuite = TrainingHub.Shared.Catalog.Infrastructure.Tests.Search.SearchTermsTests;
 using SharedApplicationSuite = TrainingHub.Shared.Application.Tests.IntegrationEventHandlers.SendErasureNoticeWhenAccountErasedIntegrationEventHandlerTests;
@@ -59,6 +61,14 @@ internal static class Solution
     public static readonly Assembly Kernel = typeof(Result).Assembly;
 
     public static readonly Assembly Domain = typeof(Trainer).Assembly;
+
+    public static readonly Assembly SchedulingDomain = typeof(TrainingSession).Assembly;
+
+    /// <summary>
+    /// The domain of every bounded context. A rule about how a domain is modeled reads all of
+    /// them; a rule about the catalog's own vocabulary names <see cref="Domain"/>.
+    /// </summary>
+    public static readonly IReadOnlyList<Assembly> Domains = [Domain, SchedulingDomain];
 
     // Each of the three shared layers is two assemblies since ADR 0109: what no bounded context
     // owns, and what the Catalog owns. A rule about a layer reads both, through the sets below;
@@ -113,7 +123,7 @@ internal static class Solution
     /// <summary>Every backend assembly under inspection.</summary>
     public static readonly IReadOnlyList<Assembly> Backend =
     [
-        Kernel, Domain, .. Applications, .. Infrastructures, .. ApiLibraries,
+        Kernel, .. Domains, .. Applications, .. Infrastructures, .. ApiLibraries,
         LayeredApplication, LayeredApi,
         CqrsApplication, CqrsInfrastructure, CqrsApi
     ];
@@ -138,6 +148,7 @@ internal static class Solution
         .. Backend,
         TestKit, LayeredSuite, CqrsSuite,
         typeof(DomainSuite).Assembly,
+        typeof(SchedulingDomainSuite).Assembly,
         typeof(LayeredApplicationSuite).Assembly,
         typeof(CqrsUnitSuite).Assembly,
         typeof(SharedApplicationSuite).Assembly,

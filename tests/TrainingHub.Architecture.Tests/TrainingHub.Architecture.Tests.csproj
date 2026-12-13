@@ -62,6 +62,7 @@
         <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Application\TrainingHub.Shared.Catalog.Application.csproj" />
         <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Infrastructure\TrainingHub.Shared.Catalog.Infrastructure.csproj" />
         <ProjectReference Include="..\..\src\Shared\Catalog\TrainingHub.Shared.Catalog.Api\TrainingHub.Shared.Catalog.Api.csproj" />
+        <ProjectReference Include="..\..\src\Shared\Scheduling\TrainingHub.Shared.Scheduling.Domain\TrainingHub.Shared.Scheduling.Domain.csproj" />
         <ProjectReference Include="..\..\src\DDD\Catalog\TrainingHub.DDD.Catalog.Application\TrainingHub.DDD.Catalog.Application.csproj" />
         <ProjectReference Include="..\..\src\DDD\Catalog\TrainingHub.DDD.Catalog.Api\TrainingHub.DDD.Catalog.Api.csproj" />
         <ProjectReference Include="..\..\src\DDDWithCqrs\Catalog\TrainingHub.DDDWithCqrs.Catalog.Application\TrainingHub.DDDWithCqrs.Catalog.Application.csproj" />
@@ -73,7 +74,7 @@
     </ItemGroup>
 
     <!--
-      The remaining seven test projects, for one rule and one rule only: "no type inherits this
+      The remaining test projects, for one rule and one rule only: "no type inherits this
       class". That statement cannot be made from a partial view of the solution. A production class
       whose only subclass is a test double is inherited, and demanding a `sealed` it cannot carry
       would be a rule that is confidently wrong. So the project that says it has to see everything —
@@ -88,6 +89,7 @@
         <ProjectReference Include="..\Catalog\TrainingHub.Shared.Catalog.Infrastructure.Tests\TrainingHub.Shared.Catalog.Infrastructure.Tests.csproj" />
         <ProjectReference Include="..\Catalog\TrainingHub.DDD.Catalog.Application.Tests\TrainingHub.DDD.Catalog.Application.Tests.csproj" />
         <ProjectReference Include="..\Catalog\TrainingHub.DDDWithCqrs.Catalog.Tests\TrainingHub.DDDWithCqrs.Catalog.Tests.csproj" />
+        <ProjectReference Include="..\Scheduling\TrainingHub.Shared.Scheduling.Domain.Tests\TrainingHub.Shared.Scheduling.Domain.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Shared.Application.Tests\TrainingHub.Shared.Application.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Shared.Infrastructure.Tests\TrainingHub.Shared.Infrastructure.Tests.csproj" />
         <ProjectReference Include="..\TrainingHub.Shared.Api.Tests\TrainingHub.Shared.Api.Tests.csproj" />

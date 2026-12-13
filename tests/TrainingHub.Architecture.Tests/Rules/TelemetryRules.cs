@@ -115,7 +115,7 @@ public sealed class TelemetryRules
         // broke the line instead of a merged set the reader has to sort out.
         foreach (var assembly in (Assembly[])
         [
-            Solution.Kernel, Solution.Domain, .. Solution.Applications,
+            Solution.Kernel, .. Solution.Domains, .. Solution.Applications,
             Solution.LayeredApplication, Solution.CqrsApplication,
             .. Solution.Infrastructures, Solution.CqrsInfrastructure,
             Solution.LayeredApi, Solution.CqrsApi

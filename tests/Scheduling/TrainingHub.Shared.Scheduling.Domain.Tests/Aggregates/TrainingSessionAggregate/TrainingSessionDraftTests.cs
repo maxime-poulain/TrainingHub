@@ -1,0 +1,213 @@
+using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainingSessionAggregate;
+
+/// <summary>
+/// Behavior covered for a <c>TrainingSession</c> while it is being prepared.
+/// </summary>
+public sealed class TrainingSessionDraftTests
+{
+    /// <summary>
+    /// Create draft, a training and a trainer, starts empty.
+    /// </summary>
+    [Fact]
+    public void CreateDraft_ATrainingAndATrainer_StartsEmpty()
+    {
+        var trainingId = TrainingId.Generate();
+        var trainerId = UserId.Generate();
+
+        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), trainingId, trainerId);
+
+        session.Status.Should().Be(TrainingSessionStatus.Draft);
+        session.TrainingId.Should().Be(trainingId);
+        session.TrainerId.Should().Be(trainerId);
+        session.Occurrences.Should().BeEmpty();
+        session.Delivery.Should().BeNull();
+        session.EnrollmentPeriod.Should().BeNull();
+        session.MinimumParticipants.Should().BeNull();
+        session.Occupancy.Should().Be(SeatOccupancy.Empty);
+        session.EnrollmentHasBegun.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Schedule occurrence, a free future slot, adds the occurrence.
+    /// </summary>
+    [Fact]
+    public void ScheduleOccurrence_AFreeFutureSlot_AddsTheOccurrence()
+    {
+        var session = Sessions.Draft();
+        var occurrenceId = TrainingOccurrenceId.Generate();
+        var schedule = Moments.ScheduleIn(days: 30);
+
+        session.ScheduleOccurrence(occurrenceId, schedule, Moments.Now).ShouldBeSuccess();
+
+        var occurrence = session.Occurrences.Should().ContainSingle().Subject;
+        occurrence.Id.Should().Be(occurrenceId);
+        occurrence.Schedule.Should().Be(schedule);
+        occurrence.Reschedules.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Schedule occurrence, a start that is not in the future, is refused.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-2)]
+    public void ScheduleOccurrence_AStartThatIsNotInTheFuture_IsRefused(int days)
+    {
+        var session = Sessions.Draft();
+
+        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrenceInThePast);
+
+        session.Occurrences.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Schedule occurrence, a slot overlapping another occurrence, is refused.
+    /// </summary>
+    [Fact]
+    public void ScheduleOccurrence_ASlotOverlappingAnotherOccurrence_IsRefused()
+    {
+        var session = Sessions.ReadyDraft();
+
+        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30, hours: 2), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrencesOverlap);
+
+        session.Occurrences.Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// Schedule occurrence, a slot starting as another ends, is accepted.
+    /// </summary>
+    [Fact]
+    public void ScheduleOccurrence_ASlotStartingAsAnotherEnds_IsAccepted()
+    {
+        var session = Sessions.ReadyDraft();
+
+        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30, hours: 3), Moments.Now)
+            .ShouldBeSuccess();
+
+        session.Occurrences.Should().HaveCount(2);
+    }
+
+    /// <summary>
+    /// Schedule occurrence, an identifier already used, is refused.
+    /// </summary>
+    [Fact]
+    public void ScheduleOccurrence_AnIdentifierAlreadyUsed_IsRefused()
+    {
+        var session = Sessions.ReadyDraft();
+
+        session.ScheduleOccurrence(session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 40), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.DuplicateOccurrence);
+    }
+
+    /// <summary>
+    /// Change occurrence schedule, on a draft, replaces the schedule and keeps no trace.
+    /// </summary>
+    [Fact]
+    public void ChangeOccurrenceSchedule_OnADraft_ReplacesTheScheduleAndKeepsNoTrace()
+    {
+        var session = Sessions.ReadyDraft();
+        var schedule = Moments.ScheduleIn(days: 35);
+
+        session.ChangeOccurrenceSchedule(session.OnlyOccurrenceId(), schedule, Moments.Now).ShouldBeSuccess();
+
+        var occurrence = session.Occurrences.Single();
+        occurrence.Schedule.Should().Be(schedule);
+        occurrence.Reschedules.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Change occurrence schedule, a slot overlapping its own previous one, is accepted.
+    /// </summary>
+    /// <remarks>
+    /// An occurrence is never compared with itself: pushing a sitting back by an hour would
+    /// otherwise be refused for overlapping the sitting being moved.
+    /// </remarks>
+    [Fact]
+    public void ChangeOccurrenceSchedule_ASlotOverlappingItsOwnPreviousOne_IsAccepted()
+    {
+        var session = Sessions.ReadyDraft();
+
+        session.ChangeOccurrenceSchedule(session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 30, hours: 1), Moments.Now)
+            .ShouldBeSuccess();
+    }
+
+    /// <summary>
+    /// Change occurrence schedule and remove occurrence, an unknown occurrence, is refused.
+    /// </summary>
+    [Fact]
+    public void ChangeOccurrenceScheduleAndRemoveOccurrence_AnUnknownOccurrence_IsRefused()
+    {
+        var session = Sessions.ReadyDraft();
+        var unknown = TrainingOccurrenceId.Generate();
+
+        session.ChangeOccurrenceSchedule(unknown, Moments.ScheduleIn(days: 35), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.UnknownOccurrence);
+        session.RemoveOccurrence(unknown)
+            .ShouldContainError(TrainingSessionErrorCodes.UnknownOccurrence);
+    }
+
+    /// <summary>
+    /// Remove occurrence, the last one of a draft, is accepted.
+    /// </summary>
+    [Fact]
+    public void RemoveOccurrence_TheLastOneOfADraft_IsAccepted()
+    {
+        var session = Sessions.ReadyDraft();
+
+        session.RemoveOccurrence(session.OnlyOccurrenceId()).ShouldBeSuccess();
+
+        session.Occurrences.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Change minimum participants, more than the session seats, is refused.
+    /// </summary>
+    [Fact]
+    public void ChangeMinimumParticipants_MoreThanTheSessionSeats_IsRefused()
+    {
+        var session = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats: 4, remoteSeats: 6));
+
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(11).ShouldBeSuccess())
+            .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(10).ShouldBeSuccess())
+            .ShouldBeSuccess();
+
+        session.MinimumParticipants!.Count.Should().Be(10);
+    }
+
+    /// <summary>
+    /// Change delivery, fewer seats than the minimum, is refused.
+    /// </summary>
+    [Fact]
+    public void ChangeDelivery_FewerSeatsThanTheMinimum_IsRefused()
+    {
+        var session = Sessions.ReadyDraft(Deliveries.Onsite(seats: 10));
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(8).ShouldBeSuccess()).ShouldBeSuccess();
+
+        session.ChangeDelivery(Deliveries.Onsite(seats: 6))
+            .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
+
+        session.Delivery.Should().Be(Deliveries.Onsite(seats: 10));
+    }
+
+    /// <summary>
+    /// Change delivery, on a draft, may change the mode and the place.
+    /// </summary>
+    [Fact]
+    public void ChangeDelivery_OnADraft_MayChangeTheModeAndThePlace()
+    {
+        var session = Sessions.ReadyDraft(Deliveries.Onsite());
+
+        session.ChangeDelivery(Deliveries.Remote()).ShouldBeSuccess();
+
+        session.Delivery!.Mode.Should().Be(DeliveryMode.Remote);
+    }
+}

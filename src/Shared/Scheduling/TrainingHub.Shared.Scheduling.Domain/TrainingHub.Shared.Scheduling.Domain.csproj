@@ -5,9 +5,8 @@
     </PropertyGroup>
 
     <!--
-      The Scheduling context's domain model, written once for both stacks. It holds no source file
-      yet: the project marks the slot before the model arrives. One reference, to the shared
-      kernel, and nothing about persistence, HTTP or messaging. No project of the Catalog is
+      The Scheduling context's domain model, written once for both stacks. One reference, to the
+      shared kernel, and nothing about persistence, HTTP or messaging. No project of the Catalog is
       referenced, and none may be: one bounded context never references another (ADR 0109).
     -->
     <ItemGroup>

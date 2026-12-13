@@ -406,19 +406,23 @@ words from the write side, because a search result is not a `Training`.
 
 ## Not decided
 
-The two contexts below are **hypotheses**, not plans. They are named because the model's silences
-point at them, and they are kept out of the map so nobody mistakes them for a decision.
+The two contexts below are named because the model's silences point at them, and they are kept
+out of the map so nobody mistakes them for something a user can reach. The first has begun; the
+second is still a **hypothesis**, not a plan.
 
 **Scheduling.** `Training` has no date, no session, no capacity. Offering a training on the 14th of
 March, twelve seats, in Lyon, is a different lifecycle from describing what the training *is* — one
-changes constantly, the other rarely. That is a boundary, whenever somebody needs it.
+changes constantly, the other rarely. That is a boundary, and it is being built: its domain model
+has started in `TrainingHub.Shared.Scheduling.Domain`, with a `TrainingSession` and the
+`TrainerCalendar` of its trainer. It has no persistence, no use case and no endpoint yet, which is
+why it is still described here and not above.
 
 **Enrollment.** There is no participant in this system. No `Participant`, no `Registration`, no
 `Attendance` — and adding a learner would introduce a second kind of actor, with its own view of the
 catalog and its own rules about seats and cancellation.
 
-Neither is being built. If either ever is, this section should be deleted and replaced by a context
-above it, with the same evidence the others carry.
+Enrollment is not being built. When Scheduling serves its first use case, its paragraph should be
+deleted and replaced by a context above, with the same evidence the others carry.
 
 A third hypothesis is worth naming for what it is *not*. **Moderation** — a sanction with a reason, a
 duration, an author, an appeal — would be a context, because those concepts describe a judgment

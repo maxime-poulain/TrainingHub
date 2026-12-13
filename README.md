@@ -168,7 +168,7 @@ them — the layered one had none at all. See
 
 ### Solution layout
 
-Forty-eight projects: thirty-four under `src/`, fourteen under `tests/`. Every one of them targets
+Forty-nine projects: thirty-four under `src/`, fifteen under `tests/`. Every one of them targets
 **net11.0** ([ADR 0076](docs/adr/0076-target-one-framework-across-the-solution.md), moved there by
 [ADR 0098](docs/adr/0098-move-the-solution-to-dotnet-11.md)).
 
@@ -182,7 +182,8 @@ Forty-eight projects: thirty-four under `src/`, fourteen under `tests/`. Every o
 | `TrainingHub.Shared.Catalog.Application` | Value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, and sixteen of the twenty post-commit consumers — all shared by both stacks |
 | `TrainingHub.Shared.Catalog.Infrastructure` | The Catalog's persistence: EF Core `TrainingContext`, mappings, migrations, `UnitOfWork`, repositories, the read ports' adapters, the search index, the portrait store and the development dataset |
 | `TrainingHub.Shared.Catalog.Api` | The Catalog's side of the HTTP boundary: the `*HttpRequest` and `*HttpResponse` contracts both hosts publish for it, their mappings to the application layer, `CatalogControllerBase`, the `TrainingOwner` and `ActiveTrainer` policies |
-| `TrainingHub.Shared.Scheduling.Domain`, `.Application`, `.Infrastructure`, `.Api` | The Scheduling context's shared projects, with no source files yet: the domain references the kernel alone, each layer references the shared layer of its own name, and none references the Catalog |
+| `TrainingHub.Shared.Scheduling.Domain` | The Scheduling context's domain model, written once for both stacks: the `TrainingSession` aggregate with its occurrences, and the `TrainerCalendar` aggregate that keeps a trainer out of two occurrences at once. It references the kernel alone |
+| `TrainingHub.Shared.Scheduling.Application`, `.Infrastructure`, `.Api` | The Scheduling context's other shared projects, with no source files yet: each layer references the shared layer of its own name, and none references the Catalog |
 | `DDD.Scheduling.Domain`, `DDDWithCqrs.Scheduling.Domain` | Routing projects with no source files: each references `TrainingHub.Shared.Scheduling.Domain`, so its stack's Scheduling layers reach the shared model through it |
 | `DDD.Scheduling.Application`, `.Infrastructure`, `.Api` | The layered stack's Scheduling layers, with no source files yet. Its API library publishes `AddSchedulingModule`, which registers nothing yet |
 | `DDDWithCqrs.Scheduling.Application`, `.Infrastructure`, `.Api` | The CQRS stack's Scheduling layers, with no source files yet, in the same shape as the layered stack's |
@@ -196,7 +197,7 @@ Forty-eight projects: thirty-four under `src/`, fourteen under `tests/`. Every o
 | `TrainingHub.GeneratedClients` | NSwag-generated typed HTTP clients, checked in as source |
 | `TrainingHub.Translations` | The words: marker types and the `.resx` families beside them — neutral English plus `fr` and `ru`, one satellite assembly per language — and the supported-language list every surface shares. References nothing, so every surface may load it ([ADR 0088](docs/adr/0088-answer-in-the-visitors-language-and-resolve-it-at-the-door.md)) |
 | `TrainingHub.Blazor` / `.Client` | Blazor WebAssembly front end built with MudBlazor, and the **backend for frontend** that serves it: cookie authentication, and a YARP proxy that attaches the API's access token server-side |
-| `tests/*` | Fourteen projects — thirteen test suites and the shared kit they draw from — see [Testing](#testing) |
+| `tests/*` | Fifteen projects — fourteen test suites and the shared kit they draw from — see [Testing](#testing) |
 
 ### Project dependency graph
 
@@ -622,6 +623,8 @@ broken, and carries that aggregate's name.
 | `ErrorCodes` (kernel) | `Unspecified`, `NotFound`, `ConcurrencyConflict`, `Validation` |
 | `TrainingErrorCodes` | `Training.InvalidTitle`, `Training.DuplicateTitle`, `Training.InvalidDescription`, `Training.InvalidPrerequisites`, `Training.InvalidAcquiredSkills`, `Training.InvalidTopic`, `Training.CatalogFull`, `Training.TransferToSelf`, `Training.RecipientCatalogFull`, `Training.UnknownRecipient`, `Training.AlreadyPublished`, `Training.AlreadyUnpublished`, `Training.TrainerSuspended`, `Training.RecipientSuspended`, `Training.TrainerUnverified`, `Training.RecipientUnverified`, `Training.AlreadyWithheld`, `Training.NotWithheld`, `Training.Withheld`, `Training.WithholdingReasonEmpty`, `Training.WithholdingReasonTooLong` |
 | `TrainerErrorCodes` | `Trainer.InvalidEmail`, `Trainer.InvalidFirstname`, `Trainer.InvalidLastname`, `Trainer.BioEmpty`, `Trainer.BioExceeds500Characters`, `Trainer.PhotoEmpty`, `Trainer.PhotoTooLarge`, `Trainer.PhotoFormatNotSupported`, `Trainer.PhotoContentMismatch`, `Trainer.PhotoUnreadable`, `Trainer.AlreadySuspended`, `Trainer.NotSuspended`, `Trainer.SuspensionReasonEmpty`, `Trainer.SuspensionReasonTooLong` |
+| `TrainingSessionErrorCodes` | `TrainingSession.OccurrenceEndsBeforeItStarts`, `TrainingSession.LocalTimeDoesNotExist`, `TrainingSession.LocalTimeIsAmbiguous`, `TrainingSession.OccurrenceInThePast`, `TrainingSession.OccurrencesOverlap`, `TrainingSession.DuplicateOccurrence`, `TrainingSession.UnknownOccurrence`, `TrainingSession.NoOccurrence`, `TrainingSession.NoDelivery`, `TrainingSession.NoEnrollmentPeriod`, `TrainingSession.EnrollmentClosesBeforeItOpens`, `TrainingSession.EnrollmentClosesAfterFirstOccurrence`, `TrainingSession.InvalidCapacity`, `TrainingSession.InvalidMinimumParticipants`, `TrainingSession.MinimumAboveCapacity`, `TrainingSession.InvalidAddress`, `TrainingSession.InvalidVenueName`, `TrainingSession.InvalidInstructions`, `TrainingSession.InvalidRemoteAccessUrl`, `TrainingSession.InvalidDelivery`, `TrainingSession.InvalidRescheduleNote`, `TrainingSession.NotDraft`, `TrainingSession.NotPublished`, `TrainingSession.Canceled`, `TrainingSession.ScheduleFrozen`, `TrainingSession.DeliveryFrozen`, `TrainingSession.EnrollmentPeriodFrozen`, `TrainingSession.MinimumParticipantsFrozen`, `TrainingSession.CapacityBelowOccupancy`, `TrainingSession.RescheduleNoticeTooShort`, `TrainingSession.OccurrenceAlreadyOver`, `TrainingSession.RescheduleMovesNothing`, `TrainingSession.RescheduleChangesDuration`, `TrainingSession.EnrollmentNotOpen`, `TrainingSession.EnrollmentClosed`, `TrainingSession.SeatNotOffered`, `TrainingSession.SeatsExhausted`, `TrainingSession.NoSeatToRelease` |
+| `TrainerCalendarErrorCodes` | `TrainerCalendar.Overlap`, `TrainerCalendar.AlreadyReserved`, `TrainerCalendar.UnknownCommitment` |
 | `OutboxErrorCodes` | `Outbox.NotPoison` |
 
 `Validation` is the one the kernel declares for somebody else: the FluentValidation pipeline of the
@@ -1542,6 +1545,7 @@ The two filters are exact inverses, so between them every test runs exactly once
 | Project | Scope |
 |---|---|
 | `TrainingHub.Shared.Catalog.Domain.Tests` | Aggregates, value objects, typed identifiers, `Result`, specifications, the page vocabulary's bounds and arithmetic |
+| `TrainingHub.Shared.Scheduling.Domain.Tests` | The Scheduling domain: a session from draft to cancellation, what the first enrollment freezes, the two kinds of reschedule on the exact edge of their notice, the seats of each compartment, the trainer's calendar, and every value object's refusals — the two nights a year the time in Brussels cannot be converted among them |
 | `TrainingHub.DDD.Catalog.Application.Tests` | Application services, factories, mappers, domain event handlers — including the twelve that translate a domain event into an integration event — and sixteen of the twenty post-commit consumers |
 | `TrainingHub.DDDWithCqrs.Catalog.Tests` | Command handlers, validators, pipeline behaviors |
 | `TrainingHub.Shared.Application.Tests` | The four consumers of the account's facts: the farewell an erasure leaves, the alarm a changed password rings, and the two links — reset and verification — each mailed in the language the account reads |
