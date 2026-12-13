@@ -59,6 +59,8 @@ public sealed class BoundedContextNamingRules
             .Where(project => Stacks.Any(stack => project.Name.StartsWith($"TrainingHub.{stack}.", StringComparison.Ordinal)))
             // A shared layer no context owns names none, and has a rule of its own below (ADR 0109).
             .Where(project => !project.IsContextLessSharedLayer)
+            // Neither does the host of a stack, which assembles every context of it (ADR 0110).
+            .Where(project => !project.IsStackHost)
             .Selected("project named for a stack")
             .Where(project => PlacementOf(project.RelativePath) is not { } placement
                               || !NamesItsPlacement(project.Name, placement))
@@ -94,6 +96,34 @@ public sealed class BoundedContextNamingRules
                 $"It belongs at {ExpectedPathOf(project)}: a shared layer no context owns lives under " +
                 "src/Shared/ in a folder of its own name, and its suite under tests/ (ADR 0109)")
             .ShouldHold();
+
+    /// <summary>
+    /// Every host of a stack, lives at the root of its stack.
+    /// </summary>
+    /// <remarks>
+    /// A host starts the process and assembles the bounded contexts of its stack, so it belongs to
+    /// none of them: <c>TrainingHub.DDD.Host</c>, <c>TrainingHub.DDDWithCqrs.Host</c>. It sits
+    /// beside the context folders, in a folder carrying its own name and with no folder in
+    /// between — <c>src/DDD/Host/</c> would read as a third bounded context, the same false
+    /// statement ADR 0109 refused for <c>src/Shared/Platform/</c>.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0110",
+        "the host of a stack is named TrainingHub.<Stack>.Host and lives at the root of its stack, under src/<Stack>/, beside the bounded contexts it assembles")]
+    public void EveryHostOfAStack_LivesAtTheRootOfItsStack() =>
+        ProjectGraph.Projects
+            .Where(project => project.IsStackHost)
+            .Selected("host of a stack")
+            .Where(project => project.RelativePath != ExpectedPathOfHost(project))
+            .Select(project =>
+                $"{project.RelativePath} is the host of a stack and is not filed at the root of it. " +
+                $"It belongs at {ExpectedPathOfHost(project)}: a host assembles the bounded contexts of " +
+                "its stack and belongs to none, so it lives beside their folders (ADR 0110)")
+            .ShouldHold();
+
+    /// <summary>Where the host of a stack is filed: at the root of the stack, in a folder of its own name.</summary>
+    private static string ExpectedPathOfHost(ProjectFile project) =>
+        $"src/{project.Name.Split('.')[1]}/{project.Name}/{project.Name}.csproj";
 
     /// <summary>Where a project that names no context is filed: beside the kernel, or under tests/.</summary>
     private static string ExpectedPathOf(ProjectFile project) =>

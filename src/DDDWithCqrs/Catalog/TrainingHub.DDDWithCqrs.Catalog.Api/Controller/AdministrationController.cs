@@ -9,6 +9,7 @@ using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Controllers;

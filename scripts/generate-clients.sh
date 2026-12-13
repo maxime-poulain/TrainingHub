@@ -9,7 +9,7 @@
 #
 # Two steps, in order:
 #   1. Build the layered API host with document emission turned on. The document lands next to the
-#      project as TrainingHub.DDD.Catalog.Api.json. OPENAPI_GENERATION stops that build from applying
+#      project as TrainingHub.DDD.Host.json. OPENAPI_GENERATION stops that build from applying
 #      migrations — producing the document loads the host, so everything before app.Run() runs.
 #   2. Run the pinned NSwag CLI over generator.nswag, which reads that document.
 #
@@ -25,8 +25,8 @@ set -euo pipefail
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 
-api_project="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/TrainingHub.DDD.Catalog.Api.csproj"
-document="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/TrainingHub.DDD.Catalog.Api.json"
+api_project="src/DDD/TrainingHub.DDD.Host/TrainingHub.DDD.Host.csproj"
+document="src/DDD/TrainingHub.DDD.Host/TrainingHub.DDD.Host.json"
 client="src/TrainingHub.GeneratedClients/Clients.Generated.cs"
 
 echo "==> Restoring the pinned NSwag CLI"

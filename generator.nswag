@@ -3,7 +3,7 @@
   "defaultVariables": null,
   "documentGenerator": {
     "fromDocument": {
-      "url": "src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/TrainingHub.DDD.Catalog.Api.json",
+      "url": "src/DDD/TrainingHub.DDD.Host/TrainingHub.DDD.Host.json",
       "output": null,
       "newLineBehavior": "LF"
     }

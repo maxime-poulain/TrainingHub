@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+    </PropertyGroup>
+
+    <!--
+      The Scheduling context's application layer, written once for both stacks. It holds no source
+      file yet: the project marks the slot before the model arrives. Domain, for the model its use
+      cases will drive. The shared application layer, for what no context owns — the integration
+      facts and their ports. No project of the Catalog is referenced, and none may be: one bounded
+      context never references another (ADR 0109).
+    -->
+    <ItemGroup>
+      <ProjectReference Include="..\TrainingHub.Shared.Scheduling.Domain\TrainingHub.Shared.Scheduling.Domain.csproj" />
+      <ProjectReference Include="..\..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
+    </ItemGroup>
+
+</Project>

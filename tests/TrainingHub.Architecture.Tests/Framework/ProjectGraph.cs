@@ -35,6 +35,16 @@ internal sealed record ProjectFile(
     public bool IsContextLessSharedLayer =>
         Name.Split('.') is ["TrainingHub", "Shared", var layer, ..] && ContextLessLayers.Contains(layer);
 
+    /// <summary>The two stacks that start a process of their own, each through its host (ADR 0110).</summary>
+    public static readonly IReadOnlyList<string> HostedStacks = ["DDD", "DDDWithCqrs"];
+
+    /// <summary>
+    /// Whether this project is the host of a stack: <c>TrainingHub.&lt;Stack&gt;.Host</c>. A host
+    /// assembles the bounded contexts of its stack and belongs to none of them (ADR 0110).
+    /// </summary>
+    public bool IsStackHost =>
+        Name.Split('.') is ["TrainingHub", var stack, "Host"] && HostedStacks.Contains(stack);
+
     /// <summary>
     /// The bounded context this project names, or <see langword="null"/> when it names none:
     /// the third segment of <c>TrainingHub.&lt;Stack&gt;.&lt;Context&gt;.&lt;Layer&gt;</c>.

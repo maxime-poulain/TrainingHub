@@ -21,8 +21,8 @@ public sealed class DatabaseMigrationRules
 
     private static readonly string[] ApiHostPrograms =
     [
-        Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
-        Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
+        Path.Combine("src", "DDD", "TrainingHub.DDD.Host", "Program.cs"),
+        Path.Combine("src", "DDDWithCqrs", "TrainingHub.DDDWithCqrs.Host", "Program.cs"),
     ];
 
     /// <summary>

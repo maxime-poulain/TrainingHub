@@ -8,6 +8,7 @@ using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts.Mappings;

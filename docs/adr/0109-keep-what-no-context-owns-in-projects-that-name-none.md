@@ -1,6 +1,6 @@
 # 0109 — Keep what no context owns in projects that name none
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0110](0110-start-each-stack-from-a-host-that-assembles-its-modules.md): the Catalog's registrations are made by its module, which a host of its own takes in; the integration suites now start that host
 - **Date:** 2026-12-12
 - **Amends:** [0108](0108-name-every-project-after-the-bounded-context-it-belongs-to.md)
 

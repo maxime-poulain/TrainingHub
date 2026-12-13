@@ -292,12 +292,19 @@ public sealed partial class PipelineRules
     private static string Everything(string project) => $"{project}/**";
 
     /// <summary>
-    /// The directory of each host's project, relative to the root and derived from the solution.
+    /// The directory of each project the API is written twice in, relative to the root and derived
+    /// from the solution.
     /// </summary>
     /// <remarks>
-    /// From <see cref="Solution.Hosts"/> rather than written down, for the reason ADR 0041 gives: a
-    /// list restated in a rule is a second copy that drifts from the first, and a rule reading its
-    /// own copy holds nothing.
+    /// From <see cref="Solution.Hosts"/> and the project graph rather than written down, for the
+    /// reason ADR 0041 gives: a list restated in a rule is a second copy that drifts from the
+    /// first, and a rule reading its own copy holds nothing.
+    /// <para>
+    /// Two halves since ADR 0110 split what one project held. The API libraries carry the
+    /// controllers, whose declarations two rules require to be identical. The hosts carry the two
+    /// <c>Program.cs</c>, which the <c>BothApiHosts_*</c> rules require to make the same calls.
+    /// Both were under one exempt path before the split, and both still are.
+    /// </para>
     /// </remarks>
     private static IReadOnlyList<string> HostProjects { get; } =
     [
@@ -305,6 +312,9 @@ public sealed partial class PipelineRules
             .Select(host => host.GetName().Name)
             .Select(name => SourceTree.ProjectFiles.Single(project =>
                 string.Equals(Path.GetFileNameWithoutExtension(project), name, StringComparison.Ordinal)))
+            .Concat(ProjectGraph.Projects
+                .Where(project => project.IsStackHost)
+                .Select(project => Path.Combine(SourceTree.RepositoryRoot, project.RelativePath)))
             .Select(project => SourceTree.Relative(Path.GetDirectoryName(project)!))
             .OrderBy(path => path, StringComparer.Ordinal)
     ];

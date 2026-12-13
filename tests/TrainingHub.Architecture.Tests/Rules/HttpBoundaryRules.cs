@@ -383,41 +383,56 @@ public sealed partial class HttpBoundaryRules
     /// of what is published. Registered first, the shared library has its own contracts described
     /// again by the catalog's registration, from the outside and in another rendering; dropped,
     /// the catalog's registration leaves its contracts published without a word. Neither fails a
-    /// build or a request, which is why a rule reads the two lines.
+    /// build or a request, which is why a rule reads the lines.
+    /// <para>
+    /// Since ADR 0110 the catalog's registration is made by the catalog's module, which the host
+    /// takes in through one call. So the rule reads both files: the module registers the catalog's
+    /// document, and the host calls the module before it registers the shared library's.
+    /// </para>
     /// </remarks>
     [Fact]
     [ArchitectureRule("0109",
         "the OpenAPI document is registered once per API library, the shared one last, so every contract is described by the library that declares it")]
     public void BothApiHosts_RegisterTheDocumentOncePerLibrary_TheSharedOneLast()
     {
-        string[] programs =
+        (string Program, string Module)[] stacks =
         [
-            Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Program.cs"),
-            Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Program.cs"),
+            (Path.Combine("src", "DDD", "TrainingHub.DDD.Host", "Program.cs"),
+                Path.Combine("src", "DDD", "Catalog", "TrainingHub.DDD.Catalog.Api", "Extensions", "CatalogModuleExtensions.cs")),
+            (Path.Combine("src", "DDDWithCqrs", "TrainingHub.DDDWithCqrs.Host", "Program.cs"),
+                Path.Combine("src", "DDDWithCqrs", "Catalog", "TrainingHub.DDDWithCqrs.Catalog.Api", "Extensions", "CatalogModuleExtensions.cs")),
         ];
 
-        programs
-            .Selected("API host Program.cs")
-            .SelectMany(program =>
+        stacks
+            .Selected("API host Program.cs and the catalog module it takes in")
+            .SelectMany(stack =>
             {
-                var code = File.ReadAllLines(Path.Combine(SourceTree.RepositoryRoot, program))
-                    .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
-                    .ToArray();
+                var program = CodeOf(stack.Program);
+                var module = CodeOf(stack.Module);
 
-                var catalog = Array.FindIndex(code, line => line.Contains("AddCatalogOpenApi()", StringComparison.Ordinal));
-                var shared = Array.FindIndex(code, line => line.Contains("AddApiOpenApi()", StringComparison.Ordinal));
+                var catalog = Array.FindIndex(program, line => line.Contains("AddCatalogModule(", StringComparison.Ordinal));
+                var shared = Array.FindIndex(program, line => line.Contains("AddApiOpenApi()", StringComparison.Ordinal));
+                var registered = module.Any(line => line.Contains("AddCatalogOpenApi()", StringComparison.Ordinal));
 
-                return catalog < 0 || shared < 0
-                    ? [$"{program} does not register the document from both API libraries. The contracts " +
-                       "of the one it leaves out are published from their types alone, without a description"]
+                return catalog < 0 || shared < 0 || !registered
+                    ? [$"{stack.Program} does not register the document from both API libraries: the shared " +
+                       $"one itself, and the catalog's through {stack.Module}. The contracts of the one it " +
+                       "leaves out are published from their types alone, without a description"]
                     : catalog > shared
-                        ? [$"{program} registers the shared library's document before the catalog's. The " +
+                        ? [$"{stack.Program} registers the shared library's document before the catalog's. The " +
                            "catalog's registration then describes the shared contracts a second time, from " +
                            "the outside, and the published descriptions change (ADR 0109)"]
                         : Array.Empty<string>();
             })
             .ShouldHold();
     }
+
+    /// <summary>The lines of a source file that are code, read from the tree.</summary>
+    private static string[] CodeOf(string relativePath) =>
+    [
+        .. File.ReadAllLines(Path.Combine(SourceTree.RepositoryRoot, relativePath))
+            .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+    ];
 
     /// <summary>
     /// Both hosts, answer each operation with the same shape.

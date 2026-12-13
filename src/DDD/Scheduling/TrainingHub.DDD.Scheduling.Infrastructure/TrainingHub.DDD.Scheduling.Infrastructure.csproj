@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!--
+    The layered stack's infrastructure for Scheduling. It holds no source file yet. Application
+    and Domain, for the ports it will answer and the model it will persist — Infrastructure
+    depending on Application is the direction Clean Architecture expects. The shared Scheduling
+    infrastructure, for the persistence both stacks have in common, and through it the outbox, the
+    interceptors and the mapping base no context owns.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure\TrainingHub.Shared.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDD.Scheduling.Application\TrainingHub.DDD.Scheduling.Application.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDD.Scheduling.Domain\TrainingHub.DDD.Scheduling.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

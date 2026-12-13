@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!--
+    The CQRS stack's infrastructure for Scheduling: its query handlers will live here, where the
+    read side is. It holds no source file yet. Application and Domain, for the queries it will
+    answer and the model it will persist — Infrastructure depending on Application is the
+    direction Clean Architecture expects. The shared Scheduling infrastructure, for the
+    persistence both stacks have in common, and through it the outbox, the interceptors and the
+    mapping base no context owns.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Scheduling\TrainingHub.Shared.Scheduling.Infrastructure\TrainingHub.Shared.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Scheduling.Application\TrainingHub.DDDWithCqrs.Scheduling.Application.csproj" />
+    <ProjectReference Include="..\TrainingHub.DDDWithCqrs.Scheduling.Domain\TrainingHub.DDDWithCqrs.Scheduling.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

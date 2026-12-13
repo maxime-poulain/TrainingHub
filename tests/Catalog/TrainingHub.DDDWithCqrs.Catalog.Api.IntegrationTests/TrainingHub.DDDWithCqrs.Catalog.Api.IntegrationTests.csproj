@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\src\DDDWithCqrs\Catalog\TrainingHub.DDDWithCqrs.Catalog.Api\TrainingHub.DDDWithCqrs.Catalog.Api.csproj" />
+    <ProjectReference Include="..\..\..\src\DDDWithCqrs\TrainingHub.DDDWithCqrs.Host\TrainingHub.DDDWithCqrs.Host.csproj" />
     <ProjectReference Include="..\TrainingHub.Shared.Catalog.Api.TestKit\TrainingHub.Shared.Catalog.Api.TestKit.csproj" />
   </ItemGroup>
 

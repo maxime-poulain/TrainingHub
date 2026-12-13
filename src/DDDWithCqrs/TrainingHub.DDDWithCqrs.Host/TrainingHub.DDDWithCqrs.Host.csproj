@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mediator.Abstractions" />
+    <PackageReference Include="Mediator.SourceGenerator">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+  </ItemGroup>
+
+  <!--
+    The composition root of the stack: this project starts the process and assembles the modules.
+    It references the API library of each bounded context of its own stack and nothing of the other
+    stack. Everything below them — the application and infrastructure layers, the shared layers,
+    the kernel — arrives through those two references (ADR 0110).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Catalog\TrainingHub.DDDWithCqrs.Catalog.Api\TrainingHub.DDDWithCqrs.Catalog.Api.csproj" />
+    <ProjectReference Include="..\Scheduling\TrainingHub.DDDWithCqrs.Scheduling.Api\TrainingHub.DDDWithCqrs.Scheduling.Api.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -86,7 +86,8 @@ public sealed partial class ProjectGraphRules
             .Selected("application project")
             .SelectMany(project => project.ProjectReferences
                 .Where(reference => reference.EndsWith(".Infrastructure", StringComparison.Ordinal)
-                                    || reference.EndsWith(".Api", StringComparison.Ordinal))
+                                    || reference.EndsWith(".Api", StringComparison.Ordinal)
+                                    || reference.EndsWith(".Host", StringComparison.Ordinal))
                 .Select(reference => $"{project.Name} references '{reference}'"))
             .ShouldHold();
 
@@ -186,8 +187,10 @@ public sealed partial class ProjectGraphRules
             .Where(project => project.Name != "TrainingHub.Shared.Api")
             .Selected("project outside the shared API layer")
             .Where(project => project.FrameworkReferences.Contains("Microsoft.AspNetCore.App"))
-            // The two hosts and the Blazor pair get it from their SDK, which is a different thing:
-            // this rule is about a class library asking for the whole web framework by name.
+            // The API library of a bounded context asks for it by name too, since ADR 0110 made it
+            // a class library: it holds controllers, and the library SDK does not bring the
+            // framework. The Blazor pair gets it from its SDK, which is a different thing: this
+            // rule is about a library beneath the HTTP boundary asking for the whole web framework.
             .Where(project => !project.Name.EndsWith(".Api", StringComparison.Ordinal)
                               && !project.Name.StartsWith("TrainingHub.Blazor", StringComparison.Ordinal)
                               && !project.Name.StartsWith("TrainingHub.Architecture", StringComparison.Ordinal))

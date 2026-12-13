@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 109 architecture decision records.
+2. `docs/adr/README.md` — the index of 110 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 259 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 264 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -69,6 +69,16 @@ stacks consume it and every use case exists in both:
 - `src/DDD` — application services. Controllers inject `ITrainerApplicationService` and friends.
 - `src/DDDWithCqrs` — commands and queries, dispatched through `ICommandDispatcher` /
   `IQueryDispatcher`. Controllers name no command or query; `HttpToApplicationMappings` builds them.
+
+**Each stack is one process, started by a host that belongs to no bounded context**:
+`src/DDD/TrainingHub.DDD.Host` and `src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host` hold `Program.cs`,
+the settings and the image, and reference the API library of each context of their own stack and
+nothing else. A `*.<Context>.Api` project is a class library — never give one the web SDK or a
+`Program.cs` — and it publishes one call, `Add<Context>Module`, where everything the module is made
+of is registered. A host registers no service itself; the one exception is `AddMediator`, which a
+source generator obliges to stay where the process starts (ADR 0110,
+`OnlyTheHostOfAStack_StartsAProcess`, `EveryModule_IsTakenInThroughItsOneCall`,
+`NoHost_RegistersAServiceItself`).
 
 Both hosts page their lists with the kernel's `PageRequest`/`PagedResult` over the same total
 order (ADR 0001, ADR 0029): the CQRS handler projects columns, the layered service asks the
