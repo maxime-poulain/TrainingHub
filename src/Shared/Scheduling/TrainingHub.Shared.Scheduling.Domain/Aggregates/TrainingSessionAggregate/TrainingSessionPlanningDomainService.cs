@@ -193,21 +193,29 @@ public static class TrainingSessionPlanningDomainService
     }
 
     /// <summary>
-    /// Answers a session's trainer leaving the catalog, and frees the calendar they leave behind.
+    /// Answers a session's trainer being taken away from it, and frees the calendar of what will no
+    /// longer take place.
     /// </summary>
     /// <remarks>
-    /// It cannot refuse. Nobody is left to deliver the session, so a draft is discarded and a
-    /// published session is canceled whoever enrolled, unless it is already over (ADR 0118).
+    /// It cannot refuse. Nobody is left to deliver the session, so a published session is canceled
+    /// whoever enrolled, unless it is already over; a draft is discarded when the trainer left for
+    /// good, and kept, with its hours, when they are only suspended (ADR 0118).
     /// </remarks>
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="withdrawal">Whether the trainer may ever deliver again.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>Success.</returns>
-    public static Result WithdrawTrainer(TrainingSession trainingSession, TrainerCalendar trainerCalendar, DateTimeOffset now)
+    public static Result WithdrawTrainer(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        TrainerWithdrawal withdrawal,
+        DateTimeOffset now)
     {
         EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(withdrawal);
 
-        return trainingSession.LoseItsTrainer(now, () => trainerCalendar.ReleaseSession(trainingSession.Id));
+        return trainingSession.LoseItsTrainer(withdrawal, now, () => trainerCalendar.ReleaseSession(trainingSession.Id));
     }
 
     private static void EnsureTheCalendarIsTheTrainers(TrainingSession trainingSession, TrainerCalendar trainerCalendar)

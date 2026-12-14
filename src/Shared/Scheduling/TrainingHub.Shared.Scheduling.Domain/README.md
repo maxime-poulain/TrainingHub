@@ -25,7 +25,7 @@ stacks are compared at equal business scope.
 - **`TrainingSessionPlanningDomainService`**, the one path to every change that concerns a session
   and its trainer's calendar: planning, moving, removing or rescheduling an occurrence, canceling or
   discarding a session, and withdrawing its training (`TrainingWithdrawal`, final or reversible) or
-  its trainer. A session somebody joined is kept for its participants through any withdrawal of
+  its trainer (`TrainerWithdrawal`, deleted or suspended). A session somebody joined is kept for its participants through any withdrawal of
   its training, and takes nobody new
   ([ADR 0118](../../../../docs/adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
   The aggregates' halves of those changes are internal; the service runs the

@@ -22,7 +22,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Extensions;
 /// <remarks>
 /// Everything that persists a session or a calendar — the context, its unit of work and the two
 /// repositories — the adapter through which a session asks whether its training is on offer, and
-/// the five consumers through which Scheduling answers the facts of another
+/// the six consumers through which Scheduling answers the facts of another
 /// context. Written once for both stacks, like the model it stores (ADR 0111, ADR 0118).
 /// </remarks>
 public static class SchedulingServiceCollectionExtensions
@@ -48,7 +48,7 @@ public static class SchedulingServiceCollectionExtensions
             // Whether a session's training is on offer, asked by the session and passed on to the
             // Catalog through the port no context owns (ADR 0119).
             .AddScoped<ITrainingOffer, TrainingOffer>()
-            // The five consumers that answer, in Scheduling's own sessions and calendars, what the
+            // The six consumers that answer, in Scheduling's own sessions and calendars, what the
             // catalog did to a training and to a trainer. Registered here, beside
             // the repositories they commit through, as the catalog's are beside its own (ADR 0118).
             .AddScoped<IIntegrationEventHandler<TrainingDeletedIntegrationEvent>,
@@ -61,6 +61,8 @@ public static class SchedulingServiceCollectionExtensions
                 WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainerDeletedIntegrationEvent>,
                 WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainerSuspendedIntegrationEvent>,
+                WithdrawSessionsWhenTrainerSuspendedIntegrationEventHandler>()
             // Registered through the registry of migrated contexts, so the start-up step and the
             // readiness probes hear of this context without naming it (ADR 0109).
             .AddMigratedDbContext<SchedulingDbContext>((serviceProvider, options) =>

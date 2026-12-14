@@ -178,6 +178,32 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         (await ReadAsync(colleagues.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
+    /// <summary>
+    /// A suspended trainer has every published session canceled, even one with participants, and
+    /// keeps their drafts and the hours those hold; a colleague's sessions are untouched.
+    /// </summary>
+    [Fact]
+    public async Task ASuspendedTrainer_HasEveryPublishedSessionCanceled_AndKeepsTheirDrafts()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var draft = Planned(calendar, TrainingId.Generate(), days: 30, publish: false);
+        var attended = Planned(calendar, TrainingId.Generate(), days: 31, enroll: true);
+        var colleagues = Planned(colleague, TrainingId.Generate(), days: 31);
+        await StoreAsync(calendar, draft, attended);
+        await StoreAsync(colleague, colleagues);
+
+        await DeliverAsync(new TrainerSuspendedIntegrationEvent(calendar.Id.Value, "Repeated breaches."));
+
+        (await ReadAsync(draft.Id))!.Status.Should().Be(TrainingSessionStatus.Draft,
+            "a suspension can be undone, and the draft waits for it");
+        (await ReadAsync(attended.Id))!.Status.Should().Be(TrainingSessionStatus.Canceled,
+            "a suspended trainer delivers nothing");
+        (await ReadCalendarAsync(calendar.Id)).Commitments.Should().ContainSingle()
+            .Which.TrainingSessionId.Should().Be(draft.Id);
+        (await ReadAsync(colleagues.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
     private static TrainingSession Planned(
         TrainerCalendar calendar,
         TrainingId training,
@@ -246,6 +272,9 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
             TrainerDeletedIntegrationEvent trainerDeleted =>
                 new WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler(sessions, calendars, unitOfWork, clock)
                     .HandleAsync(trainerDeleted, CancellationToken.None),
+            TrainerSuspendedIntegrationEvent suspended =>
+                new WithdrawSessionsWhenTrainerSuspendedIntegrationEventHandler(sessions, calendars, unitOfWork, clock)
+                    .HandleAsync(suspended, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(fact), fact, "Scheduling consumes no such fact."),
         };
 
