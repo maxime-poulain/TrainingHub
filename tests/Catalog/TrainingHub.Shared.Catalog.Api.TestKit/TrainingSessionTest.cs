@@ -6,7 +6,8 @@ using Xunit;
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
 
 /// <summary>
-/// Creating a training session, planning its occurrences and describing it over HTTP, on both hosts.
+/// Creating a training session, planning its occurrences, describing it and publishing it over HTTP,
+/// on both hosts.
 /// </summary>
 /// <remarks>
 /// The rules themselves are the domain's, proven in its own suite, and each stack's orchestration
@@ -386,6 +387,86 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    /// <summary>
+    /// A ready session is published and unpublished, each once: doing either twice answers a
+    /// conflict, as for a training, and the read says where the session stands.
+    /// </summary>
+    [Fact]
+    public async Task AReadySession_IsPublished_ThenTakenBackToADraft()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await AReadySessionOfAsync(trainer);
+        var url = $"/TrainingSession/{sessionId}";
+
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString().Should().Be("Published");
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        (await trainer.PostAsync($"{url}/unpublish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var draft = await trainer.GetFromJsonAsync<JsonElement>(url);
+        draft.GetProperty("status").GetString().Should().Be("Draft");
+        draft.GetProperty("occurrences").EnumerateArray().Should().ContainSingle("a draft keeps what it said");
+        (await trainer.PostAsync($"{url}/unpublish", content: null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    /// <summary>
+    /// A session whose training its trainer withdrew from the catalog is refused, with the
+    /// session's own code: the Catalog answers the fact, across the boundary of two contexts, and
+    /// the session decides.
+    /// </summary>
+    [Fact]
+    public async Task ASession_WhoseTrainingIsNotOnOffer_IsRefused()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await ATrainingOfAsync(trainer);
+        var sessionId = await AReadySessionOfAsync(trainer, trainingId);
+        (await trainer.PostAsync($"/Training/{trainingId}/unpublish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var response = await trainer.PostAsync($"/TrainingSession/{sessionId}/publish", content: null);
+
+        await ShouldBeRefusedWithAsync(response, HttpStatusCode.BadRequest, "TrainingSession.TrainingNotOnOffer");
+    }
+
+    /// <summary>
+    /// An empty session hears of everything it lacks in one answer, the minimum of participants
+    /// included.
+    /// </summary>
+    [Fact]
+    public async Task AnEmptySession_IsRefused_WithEverythingItLacks()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer);
+
+        var response = await trainer.PostAsync($"/TrainingSession/{sessionId}/publish", content: null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("domainErrors").EnumerateArray()
+            .Select(error => error.GetProperty("errorCode").GetString())
+            .Should().Contain(
+            [
+                "TrainingSession.NoOccurrence",
+                "TrainingSession.NoDelivery",
+                "TrainingSession.NoEnrollmentPeriod",
+                "TrainingSession.NoMinimumParticipants"
+            ]);
+    }
+
+    /// <summary>Somebody else's session is not found to publish or to unpublish.</summary>
+    [Fact]
+    public async Task SomebodyElsesSession_IsNotFoundToPublishOrUnpublish()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await AReadySessionOfAsync(owner);
+        var intruder = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        (await intruder.PostAsync($"/TrainingSession/{sessionId}/publish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await intruder.PostAsync($"/TrainingSession/{sessionId}/unpublish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     private static async Task<Guid> ATrainingOfAsync(HttpClient trainer, string title = "A training to plan")
     {
         var created = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Valid(title));
@@ -401,6 +482,35 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         created.StatusCode.Should().Be(HttpStatusCode.Created);
 
         return await created.Content.ReadFromJsonAsync<Guid>();
+    }
+
+    // A session that says everything publication asks of it: one occurrence, a delivery, an
+    // enrollment period closing three weeks before it, and a minimum, each edit on the version the
+    // previous one answered.
+    private static async Task<Guid> AReadySessionOfAsync(HttpClient trainer, Guid? trainingId = null)
+    {
+        var created = await trainer.PostAsJsonAsync(
+            "/TrainingSession", new { trainingId = trainingId ?? await ATrainingOfAsync(trainer) });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var sessionId = await created.Content.ReadFromJsonAsync<Guid>();
+        var url = $"/TrainingSession/{sessionId}";
+
+        (await PlanAsync(trainer, sessionId, "09:00:00", "12:00:00")).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var version = await trainer.GetETagAsync(url);
+        foreach (var (part, body) in new (string, object)[]
+                 {
+                     ("delivery", AHybridDelivery),
+                     ("enrollment-period", AnEnrollmentPeriod),
+                     ("minimum-participants", new { minimumParticipants = 4 })
+                 })
+        {
+            var described = await trainer.PutWithIfMatchAsync($"{url}/{part}", body, version);
+            described.StatusCode.Should().Be(HttpStatusCode.OK);
+            version = described.Headers.ETag!.ToString();
+        }
+
+        return sessionId;
     }
 
     private static Task<HttpResponseMessage> PlanAsync(HttpClient trainer, Guid sessionId, string startsAt, string endsAt)

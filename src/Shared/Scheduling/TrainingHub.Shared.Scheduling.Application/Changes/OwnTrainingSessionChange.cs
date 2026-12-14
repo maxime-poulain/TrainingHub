@@ -1,0 +1,162 @@
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+namespace TrainingHub.Shared.Scheduling.Application.Changes;
+
+/// <summary>
+/// One change a trainer makes to their own session, once for both stacks.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Every such change is guarded the same way whatever it does: the session must be the caller's,
+/// and a request that changed it in the meantime wins. Only the change itself differs, so it is the
+/// one thing a caller hands in.
+/// </para>
+/// <para>
+/// Two kinds, as ADR 0010 draws them. Describing a session — its delivery, its enrollment period,
+/// its minimum of participants — is an edit of a copy the caller read, so
+/// <see cref="EditAsync"/> also holds it to the version they sent in <c>If-Match</c>. Publishing
+/// or unpublishing it is an action on the session rather than an edit of what it says, as it is for
+/// a training, so <see cref="ActAsync"/> asks for no version: the session refuses by name an action
+/// it has already undergone.
+/// </para>
+/// <para>
+/// Each stack still owns its use cases — a method of the layered service, a command and its
+/// handler — and builds the change from what it was sent. What is shared is the guard, so the two
+/// stacks cannot drift in how they answer a session that is somebody else's or a version that is
+/// gone. The session alone changes, so the trainer's calendar is not loaded.
+/// </para>
+/// </remarks>
+public static class OwnTrainingSessionChange
+{
+    private const string SessionChanged =
+        "The training session was changed by another request since it was read. Read it again before changing it.";
+
+    /// <summary>
+    /// Applies an edit to the caller's session and saves it, if it is still at the version they
+    /// read.
+    /// </summary>
+    /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
+    /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
+    /// <param name="trainerId">The caller, who must be the session's trainer.</param>
+    /// <param name="trainingSessionId">The session to change.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="edit">The edit, asked of the session itself.</param>
+    /// <param name="cancellationToken">A token to cancel the change.</param>
+    /// <returns>
+    /// The session as saved; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> when it is no longer at the version they read;
+    /// or what the session refused, in which case nothing is written.
+    /// </returns>
+    public static Task<Result<TrainingSession>> EditAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        UserId trainerId,
+        Guid trainingSessionId,
+        byte[] expectedVersion,
+        Func<TrainingSession, Result> edit,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expectedVersion);
+        ArgumentNullException.ThrowIfNull(edit);
+
+        return ChangeAsync(
+            trainingSessionRepository,
+            unitOfWork,
+            trainerId,
+            trainingSessionId,
+            expectedVersion,
+            trainingSession => Task.FromResult(edit(trainingSession)),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Applies an action to the caller's session and saves it, whatever version it is at.
+    /// </summary>
+    /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
+    /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
+    /// <param name="trainerId">The caller, who must be the session's trainer.</param>
+    /// <param name="trainingSessionId">The session to act on.</param>
+    /// <param name="action">The action, asked of the session itself.</param>
+    /// <param name="cancellationToken">A token to cancel the change.</param>
+    /// <returns>
+    /// The session as saved; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> when another request changed it first; or what
+    /// the session refused, in which case nothing is written.
+    /// </returns>
+    public static Task<Result<TrainingSession>> ActAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        UserId trainerId,
+        Guid trainingSessionId,
+        Func<TrainingSession, Task<Result>> action,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        return ChangeAsync(
+            trainingSessionRepository,
+            unitOfWork,
+            trainerId,
+            trainingSessionId,
+            expectedVersion: null,
+            action,
+            cancellationToken);
+    }
+
+    private static async Task<Result<TrainingSession>> ChangeAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        UserId trainerId,
+        Guid trainingSessionId,
+        byte[]? expectedVersion,
+        Func<TrainingSession, Task<Result>> change,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+
+        var trainingSession = await trainingSessionRepository.GetByIdAsync(
+            TrainingSessionId.Create(trainingSessionId), cancellationToken);
+
+        // A session that is somebody else's is not found rather than refused: a refusal would
+        // confirm that the identifier names something real.
+        if (trainingSession is null || trainingSession.TrainerId != trainerId)
+        {
+            return Result<TrainingSession>.Failure(
+                ErrorCodes.NotFound,
+                $"Training session with id `{trainingSessionId}` not found.");
+        }
+
+        if (expectedVersion is not null && !trainingSession.IsAtVersion(expectedVersion))
+        {
+            return Result<TrainingSession>.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
+        }
+
+        var changed = await change(trainingSession);
+
+        return await changed.MatchAsync(
+            async () =>
+            {
+                trainingSessionRepository.Update(trainingSession);
+
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (ConcurrencyConflictException)
+                {
+                    // The version check above, when there is one, is the courtesy; the row version
+                    // is the guard. A request that changed the session between the read and this
+                    // save wins.
+                    return Result<TrainingSession>.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
+                }
+
+                return Result<TrainingSession>.Success(trainingSession);
+            },
+            Result<TrainingSession>.FailureAsync);
+    }
+}

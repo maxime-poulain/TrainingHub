@@ -190,10 +190,11 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment()).ShouldBeSuccess();
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
 
         if (publish)
         {
-            session.Publish(Moments.Now).ShouldBeSuccess();
+            session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
         }
 
         if (enroll)

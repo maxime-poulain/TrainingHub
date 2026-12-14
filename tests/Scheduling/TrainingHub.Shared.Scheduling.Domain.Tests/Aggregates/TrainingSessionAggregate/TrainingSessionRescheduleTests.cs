@@ -191,7 +191,7 @@ public sealed class TrainingSessionRescheduleTests
         TrainingSessionPlanningDomainService.ScheduleOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 37), Moments.Now)
             .ShouldBeSuccess();
-        session.Publish(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, calendar,

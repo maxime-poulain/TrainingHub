@@ -10,8 +10,11 @@ stacks are compared at equal business scope.
 - **`TrainingSession`**, the aggregate of one planned delivery of a training: its occurrences
   (`TrainingOccurrence`, each with the history of its reschedules), how it is delivered
   (`DeliveryConfiguration` — a place, a remote room, or both, each with its own capacity), when it
-  can be enrolled in (`EnrollmentPeriod`) and how many seats are taken (`SeatOccupancy`). A draft
-  changes freely; so does a published session until somebody enrolls. The first enrollment freezes
+  can be enrolled in (`EnrollmentPeriod`), the fewest participants it needs
+  (`MinimumParticipants`) and how many seats are taken (`SeatOccupancy`). A draft is published
+  with all of them at once, and only for a training on offer; a published session goes back to a
+  draft while nobody is enrolled. A draft changes freely; so does a published session until
+  somebody enrolls. The first enrollment freezes
   the schedule, the delivery mode, the place, the enrollment period and the minimum number of
   participants. From then on an occurrence moves through a reschedule: planned, at least
   forty-eight hours ahead, or unforeseen, with no notice owed.
@@ -39,6 +42,10 @@ stacks are compared at equal business scope.
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
   Their adapters live in `TrainingHub.Shared.Scheduling.Infrastructure`.
+- **`ITrainingOffer`**, the port a session asks at publication whether its training is on offer:
+  a fact only the Training Catalog holds, so its adapter, in the same infrastructure, passes the
+  question to the port no context owns
+  ([ADR 0119](../../../../docs/adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)).
 
 Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).

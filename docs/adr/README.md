@@ -143,6 +143,7 @@ simpler from the outside.
 | [0113](0113-hand-the-domain-the-present-instant-never-a-clock.md) | Hand the domain the present instant, never a clock | Accepted |
 | [0114](0114-give-each-bounded-context-a-persistence-of-its-own.md) | Give each bounded context a persistence of its own, in the one database | Accepted |
 | [0115](0115-store-a-value-object-made-of-value-objects-as-a-document.md) | Store a value object made of value objects as a document its factories rebuild | Accepted |
-| [0116](0116-ask-another-context-through-a-port-no-context-owns.md) | Ask another context through a port no context owns | Accepted |
+| [0116](0116-ask-another-context-through-a-port-no-context-owns.md) | Ask another context through a port no context owns | Accepted — amended by [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md): the seam is two questions now, and the second reaches the aggregate through a port of its own |
 | [0117](0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md) | Change a session and its trainer's calendar through one domain service | Accepted |
 | [0118](0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md) | Let Scheduling answer what happens to a training, in a consumer of its own | Accepted |
+| [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md) | Bring a fact of another context to the aggregate through a port of its own | Accepted |

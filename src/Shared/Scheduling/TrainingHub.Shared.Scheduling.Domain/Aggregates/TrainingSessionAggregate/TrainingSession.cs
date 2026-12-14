@@ -73,8 +73,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     public UserId TrainerId { get; private set; }
 
     /// <summary>
-    /// Where the session stands. It is born a draft and only moves through <see cref="Publish"/>,
-    /// <see cref="Cancel"/> and <see cref="Discard"/>.
+    /// Where the session stands. It is born a draft and only moves through <see cref="PublishAsync"/>,
+    /// <see cref="Unpublish"/>, <see cref="Cancel"/> and <see cref="Discard"/>.
     /// </summary>
     public TrainingSessionStatus Status { get; private set; } = TrainingSessionStatus.Draft;
 
@@ -129,7 +129,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     /// <remarks>
     /// It cannot refuse, because a draft promises nothing: everything a session must have is asked
-    /// for at <see cref="Publish"/>, all at once. Whether the training exists and belongs to that
+    /// for at <see cref="PublishAsync"/>, all at once. Whether the training exists and belongs to that
     /// trainer is a fact of another context, settled by the application layer before it calls.
     /// </remarks>
     /// <param name="id">The identifier of the new session.</param>
@@ -342,15 +342,30 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// Offers the session for enrollment.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// This is where a draft is asked for everything at once: at least one occurrence, none of
-    /// them already started, a delivery configuration, and an enrollment period that closes no
-    /// later than the first occurrence starts. Every missing piece is reported together, so the
-    /// trainer learns about all of them in one attempt.
+    /// them already started, a delivery configuration, an enrollment period that closes no later
+    /// than the first occurrence starts, a minimum number of participants, and a training that is
+    /// on offer. Every missing piece is reported together, so the trainer learns about all of them
+    /// in one attempt.
+    /// </para>
+    /// <para>
+    /// Whether the training is on offer is held by another context, so the session asks
+    /// <paramref name="trainingOffer"/> about its own training rather than being told: publishing
+    /// without answering that question does not compile (ADR 0030, ADR 0119).
+    /// </para>
     /// </remarks>
+    /// <param name="trainingOffer">Answers whether the session's training is on offer.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="cancellationToken">A token to cancel the question.</param>
     /// <returns>Success, or every rule the draft does not satisfy yet.</returns>
-    public Result Publish(DateTimeOffset now)
+    public async Task<Result> PublishAsync(
+        ITrainingOffer trainingOffer,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(trainingOffer);
+
         if (Status == TrainingSessionStatus.Canceled)
         {
             return CanceledSession();
@@ -390,9 +405,47 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
                 "Enrollment closes no later than the first occurrence starts.");
         }
 
+        if (MinimumParticipants is null)
+        {
+            errors.Add(TrainingSessionErrorCodes.NoMinimumParticipants,
+                "A session needs a minimum number of participants to be published.");
+        }
+
+        if (!await trainingOffer.IsOnOfferAsync(TrainingId, cancellationToken).ConfigureAwait(false))
+        {
+            errors.Add(TrainingSessionErrorCodes.TrainingNotOnOffer,
+                "The training this session delivers is not on offer, so the session cannot be published.");
+        }
+
         return errors.ToResult()
             .Tap(() => Status = TrainingSessionStatus.Published);
     }
+
+    /// <summary>
+    /// Takes a published session back to a draft, while nobody is enrolled in it.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The session stops taking enrollments and keeps everything it says: its occurrences, and the
+    /// hours they hold in its trainer's calendar, its delivery, its enrollment period and its
+    /// minimum. A schedule frozen by an enrollment since released stays frozen: the session was
+    /// promised to somebody once, and unpublishing does not undo that.
+    /// </para>
+    /// <para>
+    /// Refused while anybody is enrolled, because somebody was told it would take place; once it is
+    /// over, because there is nothing left to take back; and for a session kept for its
+    /// participants, because such a session is never published again (ADR 0118), so it has no
+    /// draft to return to.
+    /// </para>
+    /// </remarks>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule that refused it.</returns>
+    public Result Unpublish(DateTimeOffset now)
+        => EnsurePublished()
+            .Bind(EnsureItTakesNewParticipants)
+            .Bind(EnsureNobodyIsEnrolled)
+            .Bind(() => EnsureNotOver(now))
+            .Tap(() => Status = TrainingSessionStatus.Draft);
 
     /// <summary>
     /// Moves an occurrence of a published session, and keeps the trace of it.
@@ -668,7 +721,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         if (IsOver(now))
         {
             return Result.Failure(TrainingSessionErrorCodes.AlreadyOver,
-                "Every occurrence of this session is over: it can no longer be canceled.");
+                "Every occurrence of this session is over: it can no longer be canceled or taken back to a draft.");
         }
 
         return Result.Success();
@@ -683,6 +736,17 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         {
             return Result.Failure(TrainingSessionErrorCodes.TrainingWithdrawn,
                 "The training this session delivers was withdrawn from its trainer: the session is kept for its participants and takes no new one.");
+        }
+
+        return Result.Success();
+    }
+
+    private Result EnsureNobodyIsEnrolled()
+    {
+        if (!Occupancy.Equals(SeatOccupancy.Empty))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.HasParticipants,
+                "Somebody is enrolled in this session: it can no longer be taken back to a draft.");
         }
 
         return Result.Success();

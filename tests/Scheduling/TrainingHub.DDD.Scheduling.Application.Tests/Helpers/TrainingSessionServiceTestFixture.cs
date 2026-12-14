@@ -16,8 +16,8 @@ namespace TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
 /// </summary>
 /// <remarks>
 /// The repositories and the unit of work are the production ones over a database that lives for
-/// one test. What stands in is only what belongs to somebody else: the Catalog's answer to whose
-/// a training is, the caller, and the clock.
+/// one test. What stands in is only what belongs to somebody else: the Catalog's answers to whose
+/// a training is and whether it is on offer, the caller, and the clock.
 /// </remarks>
 public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 {
@@ -25,6 +25,9 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     private readonly Dictionary<Guid, UserId> _trainingOwners = [];
 
     private TrainingSessionServiceTestFixture(SchedulingStore store) => _store = store;
+
+    /// <summary>Whether the Catalog answers that a training is on offer; every training is, until a test says otherwise.</summary>
+    public bool TrainingsAreOnOffer { get; set; } = true;
 
     /// <summary>The trainer the use cases run as, until a test says otherwise.</summary>
     public UserId Caller { get; private set; } = UserId.Generate();
@@ -71,6 +74,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainingSessionRepository(context),
             new TrainerCalendarRepository(context),
             new TrainingOwners(_trainingOwners),
+            new CatalogOffer(TrainingsAreOnOffer),
             new SignedInUser(Caller),
             new FixedClock(Moments.Now),
             unitOfWork);
@@ -105,6 +109,12 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     {
         public Task<UserId?> GetOwnerAccountIdAsync(Guid trainingId, CancellationToken cancellationToken = default)
             => Task.FromResult(owners.GetValueOrDefault(trainingId));
+    }
+
+    private sealed class CatalogOffer(bool isOnOffer) : ITrainingOffer
+    {
+        public Task<bool> IsOnOfferAsync(TrainingId trainingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(isOnOffer);
     }
 
     private sealed class SignedInUser(UserId userId) : ICurrentUserService

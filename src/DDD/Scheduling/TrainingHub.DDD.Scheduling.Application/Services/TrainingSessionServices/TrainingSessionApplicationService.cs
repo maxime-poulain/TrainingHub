@@ -3,8 +3,8 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
-using TrainingHub.Shared.Scheduling.Application.Edits;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
@@ -101,6 +101,26 @@ public interface ITrainingSessionApplicationService
         int minimumParticipants,
         byte[] expectedVersion,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Offers one of the caller's draft sessions for enrollment.
+    /// </summary>
+    /// <param name="trainingSessionId">The session to publish.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// Success; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> when another request changed it first; or every
+    /// rule the session does not satisfy yet, its training's offer included.
+    /// </returns>
+    Task<Result> PublishAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes one of the caller's published sessions back to a draft, while nobody is enrolled.
+    /// </summary>
+    /// <param name="trainingSessionId">The session to unpublish.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>The outcomes <see cref="PublishAsync"/> describes, or the rule that refused it.</returns>
+    Task<Result> UnpublishAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -131,13 +151,19 @@ public interface ITrainingSessionApplicationService
 /// <b>Describing a session is an edit of what the caller read.</b> Its delivery, its enrollment
 /// period and its minimum are changed on the version the caller sends in <c>If-Match</c>, and a
 /// session that moved since is refused rather than overwritten (ADR 0010). That guard is
-/// <see cref="OwnTrainingSessionEdit"/>, which the CQRS stack's handlers go through too; this service
+/// <see cref="OwnTrainingSessionChange"/>, which the CQRS stack's handlers go through too; this service
 /// builds the change and maps the session it answers.
+/// </para>
+/// <para>
+/// <b>Publishing and unpublishing are actions on the session</b>, not edits of what it says, so
+/// they ask for no version, as for a training. Whether the training is on offer is the Catalog's
+/// fact, which the session asks for itself through <see cref="ITrainingOffer"/> (ADR 0119).
 /// </para>
 /// </remarks>
 /// <param name="trainingSessionRepository">Where sessions are loaded and staged.</param>
 /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
 /// <param name="trainingOwnerAccountQuery">The Catalog's answer to whose a training is.</param>
+/// <param name="trainingOffer">The Catalog's answer to whether a training is on offer.</param>
 /// <param name="currentUserService">The caller's account.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
@@ -145,6 +171,7 @@ public sealed class TrainingSessionApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     ITrainerCalendarRepository trainerCalendarRepository,
     ITrainingOwnerAccountQuery trainingOwnerAccountQuery,
+    ITrainingOffer trainingOffer,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
@@ -263,6 +290,28 @@ public sealed class TrainingSessionApplicationService(
                 .Match(trainingSession.ChangeMinimumParticipants, Result.Failure),
             cancellationToken);
 
+    /// <inheritdoc />
+    public async Task<Result> PublishAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
+    {
+        var now = timeProvider.GetUtcNow();
+
+        return await ActAsync(
+            trainingSessionId,
+            trainingSession => trainingSession.PublishAsync(trainingOffer, now, cancellationToken),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result> UnpublishAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
+    {
+        var now = timeProvider.GetUtcNow();
+
+        return await ActAsync(
+            trainingSessionId,
+            trainingSession => Task.FromResult(trainingSession.Unpublish(now)),
+            cancellationToken);
+    }
+
     /// <summary>
     /// Applies one change of a session's own description, on the version the caller read, and
     /// answers the session as saved.
@@ -273,7 +322,7 @@ public sealed class TrainingSessionApplicationService(
         Func<TrainingSession, Result> change,
         CancellationToken cancellationToken)
     {
-        var changed = await OwnTrainingSessionEdit.ApplyAsync(
+        var changed = await OwnTrainingSessionChange.EditAsync(
             trainingSessionRepository,
             unitOfWork,
             UserId.Create(currentUserService.UserId),
@@ -283,6 +332,22 @@ public sealed class TrainingSessionApplicationService(
             cancellationToken);
 
         return changed.Bind(trainingSession => Result<TrainingSessionDto>.Success(trainingSession.ToDto()));
+    }
+
+    private async Task<Result> ActAsync(
+        Guid trainingSessionId,
+        Func<TrainingSession, Task<Result>> action,
+        CancellationToken cancellationToken)
+    {
+        var acted = await OwnTrainingSessionChange.ActAsync(
+            trainingSessionRepository,
+            unitOfWork,
+            UserId.Create(currentUserService.UserId),
+            trainingSessionId,
+            action,
+            cancellationToken);
+
+        return acted.Match(_ => Result.Success(), Result.Failure);
     }
 
     private async Task<Result<TrainingOccurrenceDto>> PlanAsync(

@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 118 architecture decision records.
+2. `docs/adr/README.md` — the index of 119 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 277 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 278 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -118,7 +118,11 @@ port speaks `Guid` and the kernel's `UserId`, answers a fact, and leaves the dec
 asked. Never read another context's tables, and never reference its projects. A policy a second
 context borrows is named in `Shared.Api` (`ActiveTrainerPolicy`) and still decided by the context
 that owns the state (ADR 0116, `EveryQuestionAskedAcrossContexts_IsAnsweredByExactlyOneAdapter`,
-`TheOwnerOfATraining_IsAnsweredByTheCatalog_AndAskedByScheduling`).
+`TheOwnerOfATraining_IsAnsweredByTheCatalog_AndAskedByScheduling`). When the fact feeds a rule of an
+aggregate, the aggregate asks for it through a port beside it — `TrainingSession.PublishAsync`
+asks `ITrainingOffer` about its own training — and that port's adapter, in the asking context's
+infrastructure, passes the question to the context-free one, `ITrainingOfferQuery` (ADR 0119,
+`TheOfferOfATraining_ReachesTheSessionThroughAPortOfItsOwn`).
 
 Both hosts page their lists with the kernel's `PageRequest`/`PagedResult` over the same total
 order (ADR 0001, ADR 0029): the CQRS handler projects columns, the layered service asks the

@@ -41,6 +41,9 @@ public static class TrainingSessionErrorCodes
     /// <summary>The session does not say when enrollment opens and closes.</summary>
     public static readonly ErrorCode NoEnrollmentPeriod = new("TrainingSession.NoEnrollmentPeriod");
 
+    /// <summary>The session does not say how many participants it needs to be held.</summary>
+    public static readonly ErrorCode NoMinimumParticipants = new("TrainingSession.NoMinimumParticipants");
+
     /// <summary>Enrollment would close before it opens, or at the instant it opens.</summary>
     public static readonly ErrorCode EnrollmentClosesBeforeItOpens = new("TrainingSession.EnrollmentClosesBeforeItOpens");
 
@@ -88,7 +91,10 @@ public static class TrainingSessionErrorCodes
     /// <summary>The session is canceled, and a canceled session no longer changes.</summary>
     public static readonly ErrorCode Canceled = new("TrainingSession.Canceled");
 
-    /// <summary>Every occurrence of the session is over, and a session that is over is not canceled.</summary>
+    /// <summary>
+    /// Every occurrence of the session is over, and a session that is over is neither canceled nor
+    /// taken back to a draft.
+    /// </summary>
     public static readonly ErrorCode AlreadyOver = new("TrainingSession.AlreadyOver");
 
     /// <summary>
@@ -96,6 +102,15 @@ public static class TrainingSessionErrorCodes
     /// the participants it has and takes no new one.
     /// </summary>
     public static readonly ErrorCode TrainingWithdrawn = new("TrainingSession.TrainingWithdrawn");
+
+    /// <summary>
+    /// The training this session delivers is not on offer — unpublished, withheld, gone, or given
+    /// by a suspended trainer — so the session cannot be offered for it.
+    /// </summary>
+    public static readonly ErrorCode TrainingNotOnOffer = new("TrainingSession.TrainingNotOnOffer");
+
+    /// <summary>Somebody is enrolled in the session, so it can no longer be taken back to a draft.</summary>
+    public static readonly ErrorCode HasParticipants = new("TrainingSession.HasParticipants");
 
     /// <summary>
     /// Somebody has enrolled, so the schedule no longer changes by an ordinary edit: a reschedule

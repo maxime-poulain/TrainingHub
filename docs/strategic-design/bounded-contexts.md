@@ -439,7 +439,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AccessInstructions** | What a participant needs to know to get in | At most 500 characters |
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
 | **Capacity** | How many seats a room, or a remote room, offers | At least one |
-| **MinimumParticipants** | The number below which a session is not worth delivering | Optional; at least one, and never above the capacity |
+| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the capacity |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts |
 | **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone; never above the capacity of its compartment |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
@@ -490,6 +490,13 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - Only a draft is discarded. A published session is canceled instead, unless every one of its
   occurrences is already over; a session still under way may be canceled.
 - A session and its trainer's calendar change together or not at all.
+- A session is published with everything at once: an occurrence, none started, a delivery, an
+  enrollment period closing no later than the first occurrence, a minimum of participants, and a
+  training on offer, which the session asks the Catalog for itself
+  ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)).
+- A published session goes back to a draft only while nobody is enrolled and it is not over, and
+  keeps its hours; a session kept for its participants never does, since it is never published
+  again.
 - A session somebody joined is delivered whatever becomes of its training, and from then on takes
   no new participant. One nobody joined is canceled; a draft is discarded when its training is
   deleted or transferred, and kept when it is only unpublished or withheld. A trainer whose
@@ -500,13 +507,15 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 
 ### The boundary with the Training Catalog, and where to see it
 
-Scheduling references no project of the catalog, and no foreign key leaves its schema. The two
-things it needs from it arrive through the layers no context owns
+Scheduling references no project of the catalog, and no foreign key leaves its schema. What it
+needs from it arrives through the layers no context owns
 ([ADR 0116](../adr/0116-ask-another-context-through-a-port-no-context-owns.md)):
 
 | File | What it does |
 |---|---|
 | `Shared.Application/Queries/ITrainingOwnerAccountQuery.cs` | Answers whose a training is, as a `UserId`, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
+| `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model |
+| `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` | Scheduling's own identifier for a training of the catalog, so the reference crosses the boundary as a value and never as a type |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | The five consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the erasure of an account. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
@@ -515,7 +524,7 @@ things it needs from it arrive through the layers no context owns
 
 | Actor | What they may do | Status |
 |---|---|---|
-| **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, read it back | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
+| **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
 
 ### Use cases
 
@@ -528,6 +537,8 @@ Every one of them exists twice, once per application style.
 | Say how a session is delivered | Trainer | `TrainingSession`, on the version the caller read |
 | Say when a session can be enrolled in | Trainer | `TrainingSession`, on the version the caller read |
 | Set a session's minimum of participants | Trainer | `TrainingSession`, on the version the caller read |
+| Publish a session | Trainer | `TrainingSession`, which asks the Catalog through `ITrainingOffer` whether its training is on offer |
+| Unpublish a session | Trainer | `TrainingSession`; the calendar keeps its hours |
 | Read one own session | Trainer | `TrainingSession` |
 
 And five reactions, written once for both stacks, each run by the outbox after the fact it
@@ -544,12 +555,12 @@ back, through `TrainingSessionPlanningDomainService`.
 
 ### What this context does not do yet
 
-The model decides more than the boundary lets anyone ask. Publishing and taking a seat are
-behaviors of `TrainingSession`, and rescheduling, canceling and discarding are changes
+The model decides more than the boundary lets anyone ask. Taking a seat is a behavior of
+`TrainingSession`, and rescheduling, canceling and discarding are changes
 `TrainingSessionPlanningDomainService` makes to a session and its trainer's calendar, with no use
-case above any of them but the reactions above. Publishing
-comes next, and it will ask the catalog a second question: whether the training is on offer. A
-draft whose training was unpublished or withheld waits for that answer.
+case above any of them but the reactions above. A session whose minimum is not reached when its
+enrollment closes is not yet canceled by anything, and the suspension of a trainer does not yet
+reach their sessions.
 
 ---
 
