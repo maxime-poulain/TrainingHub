@@ -18,7 +18,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggrega
 /// calendar, its version moves, and the second one loses.
 /// </para>
 /// <para>
-/// <b>One per trainer, identified by the trainer's account.</b> There is nothing else to find it
+/// <b>One per trainer, identified by the trainer.</b> There is nothing else to find it
 /// by, and a second calendar for the same trainer would defeat its purpose.
 /// </para>
 /// <para>
@@ -37,7 +37,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggrega
 /// calendar as one (ADR 0117). Only opening an empty calendar is public.
 /// </para>
 /// </remarks>
-public sealed class TrainerCalendar : AggregateRoot<UserId>
+public sealed class TrainerCalendar : AggregateRoot<TrainerId>
 {
     private readonly List<CalendarCommitment> _commitments = [];
 
@@ -47,16 +47,16 @@ public sealed class TrainerCalendar : AggregateRoot<UserId>
     /// </summary>
     public IReadOnlyCollection<CalendarCommitment> Commitments => _commitments.AsReadOnly();
 
-    private TrainerCalendar(UserId id) : base(id)
+    private TrainerCalendar(TrainerId id) : base(id)
     {
     }
 
     /// <summary>
     /// Opens the calendar of a trainer, empty.
     /// </summary>
-    /// <param name="trainerId">The account of the trainer.</param>
+    /// <param name="trainerId">The trainer.</param>
     /// <returns>The calendar.</returns>
-    public static TrainerCalendar OpenFor(UserId trainerId)
+    public static TrainerCalendar OpenFor(TrainerId trainerId)
     {
         ArgumentNullException.ThrowIfNull(trainerId);
 

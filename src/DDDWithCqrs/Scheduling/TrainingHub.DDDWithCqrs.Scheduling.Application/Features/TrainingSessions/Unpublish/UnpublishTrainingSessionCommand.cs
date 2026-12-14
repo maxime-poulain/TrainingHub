@@ -31,7 +31,7 @@ public sealed class UnpublishTrainingSessionCommand : ICommand<Result>
 /// occurrences hold in the trainer's calendar stay held, so the calendar is not loaded.
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
-/// <param name="currentUserService">The caller's account, which must be the session's trainer.</param>
+/// <param name="currentUserService">The caller, as a trainer, who must be the session's.</param>
 /// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class UnpublishTrainingSessionCommandHandler(
@@ -51,7 +51,7 @@ public sealed class UnpublishTrainingSessionCommandHandler(
         var unpublished = await OwnTrainingSessionChange.ActAsync(
             trainingSessionRepository,
             unitOfWork,
-            UserId.Create(currentUserService.UserId),
+            TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,
             trainingSession => Task.FromResult(trainingSession.Unpublish(now)),
             cancellationToken);

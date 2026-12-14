@@ -71,7 +71,7 @@ public sealed class PlanTrainingOccurrenceCommand : ICommand<Result>
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
 /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
-/// <param name="currentUserService">The caller's account.</param>
+/// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class PlanTrainingOccurrenceCommandHandler(
@@ -93,7 +93,7 @@ public sealed class PlanTrainingOccurrenceCommandHandler(
         ArgumentNullException.ThrowIfNull(request);
 
         var now = timeProvider.GetUtcNow();
-        var trainerId = UserId.Create(currentUserService.UserId);
+        var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
         var trainingSession = await trainingSessionRepository.GetByIdAsync(
             TrainingSessionId.Create(request.TrainingSessionId), cancellationToken);

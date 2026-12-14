@@ -41,7 +41,7 @@ public sealed class ChangeTrainingSessionMinimumParticipantsCommand : ICommand<R
 /// caller read, and refuses a session that moved since rather than overwriting it (ADR 0010).
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
-/// <param name="currentUserService">The caller's account, which must be the session's trainer.</param>
+/// <param name="currentUserService">The caller, as a trainer, who must be the session's.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class ChangeTrainingSessionMinimumParticipantsCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
@@ -57,7 +57,7 @@ public sealed class ChangeTrainingSessionMinimumParticipantsCommandHandler(
         var changed = await OwnTrainingSessionChange.EditAsync(
             trainingSessionRepository,
             unitOfWork,
-            UserId.Create(currentUserService.UserId),
+            TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,
             request.ExpectedVersion,
             trainingSession => MinimumParticipants

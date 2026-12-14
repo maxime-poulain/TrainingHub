@@ -424,7 +424,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | Term | What it means in this business | Rule it carries |
 |---|---|---|
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
-| **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer's account; refuses an overlap |
+| **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled` or `Discarded`; a draft is discarded, only a published session is canceled, and a discarded session is removed in the commit that discarded it |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, at what instant, in which category, with what note |
@@ -499,8 +499,8 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   again.
 - A session somebody joined is delivered whatever becomes of its training, and from then on takes
   no new participant. One nobody joined is canceled; a draft is discarded when its training is
-  deleted or transferred, and kept when it is only unpublished or withheld. A trainer whose
-  account is erased delivers nothing: every session they gave is canceled
+  deleted or transferred, and kept when it is only unpublished or withheld. A trainer deleted with
+  their account delivers nothing: every session they gave is canceled
   ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
@@ -513,12 +513,12 @@ needs from it arrives through the layers no context owns
 
 | File | What it does |
 |---|---|
-| `Shared.Application/Queries/ITrainingOwnerAccountQuery.cs` | Answers whose a training is, as a `UserId`, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
+| `Shared.Application/Queries/ITrainingOwnerQuery.cs` | Answers which trainer owns a training, as the catalog's trainer, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
 | `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
-| `Shared.Scheduling.Domain/TrainingId.cs` | Scheduling's own identifier for a training of the catalog, so the reference crosses the boundary as a value and never as a type |
-| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The five consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the erasure of an account. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
+| `Shared.Scheduling.Domain/TrainingId.cs` and `TrainerId.cs` | Scheduling's own identifiers for a training and a trainer of the catalog, so the references cross the boundary as values and never as types. A trainer is never named by the account behind them ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The five consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the deletion of a trainer. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
 
 ### Actors
 
@@ -551,7 +551,7 @@ back, through `TrainingSessionPlanningDomainService`.
 | `TrainingTransferred` | The same, for every session not given by the training's current owner, who plans their own |
 | `TrainingUnpublished` | Kept if somebody joined, canceled otherwise; drafts left as they are |
 | `TrainingWithheld` | The same as an unpublication |
-| `AccountErased` | Every session the account gave canceled, participants or not; drafts discarded |
+| `TrainerDeleted` | Every session the trainer gave canceled, participants or not; drafts discarded. Only an erased account deletes a trainer |
 
 ### What this context does not do yet
 

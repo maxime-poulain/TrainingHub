@@ -14,10 +14,10 @@ public interface ITrainerCalendarRepository
     /// Finds the calendar of a trainer, or <see langword="null"/> when that trainer was never
     /// committed to anything.
     /// </summary>
-    /// <param name="trainerId">The account of the trainer.</param>
+    /// <param name="trainerId">The trainer.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The calendar, or <see langword="null"/>.</returns>
-    Task<TrainerCalendar?> GetByTrainerIdAsync(UserId trainerId, CancellationToken cancellationToken = default);
+    Task<TrainerCalendar?> GetByTrainerIdAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stages a new calendar to be written when the unit of work commits.

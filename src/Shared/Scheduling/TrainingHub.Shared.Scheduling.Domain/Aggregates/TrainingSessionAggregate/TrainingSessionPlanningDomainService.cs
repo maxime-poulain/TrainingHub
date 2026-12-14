@@ -193,7 +193,7 @@ public static class TrainingSessionPlanningDomainService
     }
 
     /// <summary>
-    /// Answers the erasure of a session's trainer, and frees the calendar they leave behind.
+    /// Answers a session's trainer leaving the catalog, and frees the calendar they leave behind.
     /// </summary>
     /// <remarks>
     /// It cannot refuse. Nobody is left to deliver the session, so a draft is discarded and a

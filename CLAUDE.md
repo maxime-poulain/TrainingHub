@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 119 architecture decision records.
+2. `docs/adr/README.md` — the index of 120 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 278 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 279 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -91,7 +91,10 @@ names the container (ADR 0111, `NoModule_RegistersAServiceOfAnotherLayer`,
 
 **`UserId` is the kernel's.** An account belongs to no bounded context, so every context names one
 with `TrainingHub.Shared.UserId` and none declares a `UserId`, an `AccountId` or a `MemberId` of its
-own (ADR 0112, `TheAccountIdentifier_IsDeclaredInTheKernel_AndNowhereElse`).
+own (ADR 0112, `TheAccountIdentifier_IsDeclaredInTheKernel_AndNowhereElse`). **A trainer is not an
+account**: it is the Catalog's `Trainer`, and Scheduling names one with a `TrainerId` of its own
+whose value is the Catalog's, as it does a training; `UserId` is for an account that acts, such as
+the one recording a reschedule (ADR 0120, `NoSchedulingType_NamesATrainerByAnAccount`).
 
 **Each bounded context persists through a context, a schema and a unit of work of its own, in the
 one database.** `SchedulingDbContext` maps into the `scheduling` schema and keeps its migrations
@@ -112,10 +115,9 @@ constructor to a value object for EF Core, never serialize a domain type, and ne
 `EveryStoredDocument_IsRebuiltThroughTheDomainsFactories`).
 
 **What one context needs to know of another, it asks through a port no context owns.** Scheduling
-learns whose a training is from `ITrainingOwnerAccountQuery`, declared in
+learns which trainer owns a training from `ITrainingOwnerQuery`, declared in
 `TrainingHub.Shared.Application/Queries/` and answered by the Catalog's infrastructure alone; the
-port speaks `Guid` and the kernel's `UserId`, answers a fact, and leaves the decision to whoever
-asked. Never read another context's tables, and never reference its projects. A policy a second
+port speaks `Guid`, answers a fact, and leaves the decision to whoever asked. Never read another context's tables, and never reference its projects. A policy a second
 context borrows is named in `Shared.Api` (`ActiveTrainerPolicy`) and still decided by the context
 that owns the state (ADR 0116, `EveryQuestionAskedAcrossContexts_IsAnsweredByExactlyOneAdapter`,
 `TheOwnerOfATraining_IsAnsweredByTheCatalog_AndAskedByScheduling`). When the fact feeds a rule of an

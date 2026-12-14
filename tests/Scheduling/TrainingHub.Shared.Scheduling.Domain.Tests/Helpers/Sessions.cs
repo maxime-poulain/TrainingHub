@@ -13,7 +13,7 @@ public static class Sessions
     /// An empty draft, and the empty calendar of its trainer.
     /// </summary>
     public static PlannedSession Draft()
-        => DraftFor(TrainerCalendar.OpenFor(UserId.Generate()));
+        => DraftFor(TrainerCalendar.OpenFor(TrainerId.Generate()));
 
     /// <summary>
     /// An empty draft of the trainer whose calendar is given, so that several sessions can share it.

@@ -24,7 +24,7 @@ public sealed class TrainerCalendarTests
     [Fact]
     public void OpenFor_ATrainer_IsIdentifiedByTheTrainersAccountAndStartsEmpty()
     {
-        var trainerId = UserId.Generate();
+        var trainerId = TrainerId.Generate();
 
         var calendar = TrainerCalendar.OpenFor(trainerId);
 

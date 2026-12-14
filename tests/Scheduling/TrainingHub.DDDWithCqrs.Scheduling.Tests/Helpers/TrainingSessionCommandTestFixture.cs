@@ -24,13 +24,13 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 /// </summary>
 /// <remarks>
 /// The repositories and the unit of work are the production ones over a database that lives for
-/// one test. What stands in is only what belongs to somebody else: the Catalog's answers to whose
-/// a training is and whether it is on offer, the caller, and the clock.
+/// one test. What stands in is only what belongs to somebody else: the Catalog's answers to which
+/// trainer owns a training and whether it is on offer, the caller, and the clock.
 /// </remarks>
 public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 {
     private readonly SchedulingStore _store;
-    private readonly Dictionary<Guid, UserId> _trainingOwners = [];
+    private readonly Dictionary<Guid, TrainerId> _trainingOwners = [];
 
     private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
 
@@ -38,7 +38,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     public bool TrainingsAreOnOffer { get; set; } = true;
 
     /// <summary>The trainer the use cases run as, until a test says otherwise.</summary>
-    public UserId Caller { get; private set; } = UserId.Generate();
+    public TrainerId Caller { get; private set; } = TrainerId.Generate();
 
     /// <summary>Builds the database the fixture runs against.</summary>
     /// <returns>The fixture.</returns>
@@ -46,9 +46,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         => new(await SchedulingStore.CreateAsync());
 
     /// <summary>Declares a training of the Catalog, owned by an account.</summary>
-    /// <param name="owner">The account that owns it.</param>
+    /// <param name="owner">The trainer who owns it.</param>
     /// <returns>The identifier of the training.</returns>
-    public Guid ATrainingOwnedBy(UserId owner)
+    public Guid ATrainingOwnedBy(TrainerId owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -60,7 +60,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     /// <summary>Makes the following use cases run as another trainer.</summary>
     /// <returns>That trainer.</returns>
-    public UserId SignInAsAnotherTrainer() => Caller = UserId.Generate();
+    public TrainerId SignInAsAnotherTrainer() => Caller = TrainerId.Generate();
 
     /// <summary>Handles one command in a scope of its own, as a request would.</summary>
     /// <param name="command">The command.</param>
@@ -117,7 +117,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <summary>Reads a calendar back through a session of its own.</summary>
     /// <param name="trainerId">The trainer whose calendar to read.</param>
     /// <returns>The calendar as stored, or <see langword="null"/>.</returns>
-    public async Task<TrainerCalendar?> ReadCalendarAsync(UserId trainerId)
+    public async Task<TrainerCalendar?> ReadCalendarAsync(TrainerId trainerId)
     {
         await using var context = _store.OpenSession();
 
@@ -127,10 +127,10 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <inheritdoc />
     public ValueTask DisposeAsync() => _store.DisposeAsync();
 
-    private sealed class TrainingOwners(Dictionary<Guid, UserId> owners) : ITrainingOwnerAccountQuery
+    private sealed class TrainingOwners(Dictionary<Guid, TrainerId> owners) : ITrainingOwnerQuery
     {
-        public Task<UserId?> GetOwnerAccountIdAsync(Guid trainingId, CancellationToken cancellationToken = default)
-            => Task.FromResult(owners.GetValueOrDefault(trainingId));
+        public Task<Guid?> GetOwnerIdAsync(Guid trainingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(owners.GetValueOrDefault(trainingId)?.Value);
     }
 
     private sealed class CatalogOffer(bool isOnOffer) : ITrainingOffer
@@ -139,12 +139,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             => Task.FromResult(isOnOffer);
     }
 
-    private sealed class SignedInUser(UserId userId) : ICurrentUserService
+    private sealed class SignedInUser(TrainerId trainerId) : ICurrentUserService
     {
-        public Guid UserId => userId.Value;
+        public Guid UserId => throw new InvalidOperationException(
+            "Scheduling names a trainer by the Catalog's trainer, never by the account behind them.");
 
-        public Guid TrainerId => throw new InvalidOperationException(
-            "Scheduling names a trainer by their account, never by the Catalog's trainer identifier.");
+        public Guid TrainerId => trainerId.Value;
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

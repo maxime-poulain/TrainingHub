@@ -54,7 +54,7 @@ public static class OwnTrainingSessionChange
     public static Task<Result<TrainingSession>> EditAsync(
         ITrainingSessionRepository trainingSessionRepository,
         ISchedulingUnitOfWork unitOfWork,
-        UserId trainerId,
+        TrainerId trainerId,
         Guid trainingSessionId,
         byte[] expectedVersion,
         Func<TrainingSession, Result> edit,
@@ -90,7 +90,7 @@ public static class OwnTrainingSessionChange
     public static Task<Result<TrainingSession>> ActAsync(
         ITrainingSessionRepository trainingSessionRepository,
         ISchedulingUnitOfWork unitOfWork,
-        UserId trainerId,
+        TrainerId trainerId,
         Guid trainingSessionId,
         Func<TrainingSession, Task<Result>> action,
         CancellationToken cancellationToken = default)
@@ -110,7 +110,7 @@ public static class OwnTrainingSessionChange
     private static async Task<Result<TrainingSession>> ChangeAsync(
         ITrainingSessionRepository trainingSessionRepository,
         ISchedulingUnitOfWork unitOfWork,
-        UserId trainerId,
+        TrainerId trainerId,
         Guid trainingSessionId,
         byte[]? expectedVersion,
         Func<TrainingSession, Task<Result>> change,

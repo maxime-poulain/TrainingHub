@@ -43,7 +43,7 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     /// Finds every session of a trainer, whatever its training.
     /// </summary>
     public async Task<IReadOnlyList<TrainingSession>> GetByTrainerIdAsync(
-        UserId trainerId,
+        TrainerId trainerId,
         CancellationToken cancellationToken = default)
     {
         return await schedulingDbContext.TrainingSessions

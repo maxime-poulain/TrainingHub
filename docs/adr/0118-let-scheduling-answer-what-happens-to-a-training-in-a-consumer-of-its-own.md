@@ -1,6 +1,6 @@
 # 0118 — Let Scheduling answer what happens to a training, in a consumer of its own
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0120](0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md): the erasure is heard from `TrainerDeleted`, which names the trainer, rather than from `AccountErased`
 - **Date:** 2026-12-14
 - **Amends:** [0025](0025-deliver-the-outbox-with-a-hosted-service-in-each-host.md), [0056](0056-announce-the-sanction-and-let-the-index-compose-visibility.md), [0050](0050-retire-a-training-rather-than-delete-it.md)
 

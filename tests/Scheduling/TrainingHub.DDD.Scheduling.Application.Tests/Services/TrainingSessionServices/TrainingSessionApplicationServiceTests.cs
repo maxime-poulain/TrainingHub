@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
-using TrainingHub.Shared;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
@@ -10,6 +9,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Domain;
 using Xunit;
 
 namespace TrainingHub.DDD.Scheduling.Application.Tests.Services.TrainingSessionServices;
@@ -62,7 +62,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     [Fact]
     public async Task Create_ForSomebodyElsesTraining_IsNotFound()
     {
-        var trainingId = _fixture.ATrainingOwnedBy(UserId.Generate());
+        var trainingId = _fixture.ATrainingOwnedBy(TrainerId.Generate());
 
         var result = await CreateAsync(trainingId);
 

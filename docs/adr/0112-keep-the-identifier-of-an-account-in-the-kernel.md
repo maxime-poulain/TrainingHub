@@ -1,6 +1,6 @@
 # 0112 — Keep the identifier of an account in the kernel
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0120](0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md): a trainer is not an account; Scheduling names one by the catalog's trainer, and the kernel's identifier only an account that acts
 - **Date:** 2026-12-13
 - **Amends:** [0109](0109-keep-what-no-context-owns-in-projects-that-name-none.md)
 

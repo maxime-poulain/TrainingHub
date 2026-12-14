@@ -31,7 +31,7 @@ public sealed class PublishTrainingSessionCommand : ICommand<Result>
 /// guards and saves it.
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
-/// <param name="currentUserService">The caller's account, which must be the session's trainer.</param>
+/// <param name="currentUserService">The caller, as a trainer, who must be the session's.</param>
 /// <param name="trainingOffer">The Catalog's answer to whether a training is on offer.</param>
 /// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
@@ -53,7 +53,7 @@ public sealed class PublishTrainingSessionCommandHandler(
         var published = await OwnTrainingSessionChange.ActAsync(
             trainingSessionRepository,
             unitOfWork,
-            UserId.Create(currentUserService.UserId),
+            TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,
             trainingSession => trainingSession.PublishAsync(trainingOffer, now, cancellationToken),
             cancellationToken);

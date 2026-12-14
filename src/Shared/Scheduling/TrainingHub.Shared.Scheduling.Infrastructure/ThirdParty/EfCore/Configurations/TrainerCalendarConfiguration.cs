@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Documents;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
@@ -10,7 +11,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configu
 /// <summary>
 /// Maps the trainer calendar aggregate onto its table.
 /// </summary>
-public sealed class TrainerCalendarConfiguration : AggregateRootTypeConfiguration<TrainerCalendar, UserId>
+public sealed class TrainerCalendarConfiguration : AggregateRootTypeConfiguration<TrainerCalendar, TrainerId>
 {
     /// <summary>
     /// The aggregate's private field its commitments are stored through.
@@ -24,7 +25,7 @@ public sealed class TrainerCalendarConfiguration : AggregateRootTypeConfiguratio
     {
         builder.ToTable("TrainerCalendar");
 
-        // The calendar is identified by its trainer's account, so the key says so: there is one
+        // The calendar is identified by its trainer, so the key says so: there is one
         // row per trainer because the primary key is the trainer.
         builder.Property(calendar => calendar.Id)
             .HasColumnName("TrainerId");

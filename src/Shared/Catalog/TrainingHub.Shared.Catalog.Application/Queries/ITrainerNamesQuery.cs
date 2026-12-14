@@ -14,13 +14,13 @@ namespace TrainingHub.Shared.Catalog.Application.Queries;
 /// A set in and a map out, on purpose: a page of twenty rows costs one query rather than twenty,
 /// and the caller cannot turn this into a loop without noticing. It answers no entry at all for a
 /// trainer nobody answers to, which is the shape that lets a caller tell "no such trainer" from
-/// "a trainer with a blank name" — the same reason <see cref="ITrainingOwnerQuery"/> guards its
+/// "a trainer with a blank name" — the same reason <see cref="TrainingHub.Shared.Application.Queries.ITrainingOwnerQuery"/> guards its
 /// <see langword="null"/>.
 /// </para>
 /// <para>
-/// The third of this project's read ports, beside <see cref="ITrainingOwnerQuery"/> and
-/// <see cref="ITrainerAccountQuery"/>, and it is here for the reason they are: nothing on this path
-/// changes a trainer, so nothing on it needs an aggregate.
+/// One of this project's read ports, beside <see cref="ITrainerAccountQuery"/>, and it is here for
+/// the reason the owner question is a projection too: nothing on this path changes a trainer, so
+/// nothing on it needs an aggregate.
 /// </para>
 /// </remarks>
 public interface ITrainerNamesQuery

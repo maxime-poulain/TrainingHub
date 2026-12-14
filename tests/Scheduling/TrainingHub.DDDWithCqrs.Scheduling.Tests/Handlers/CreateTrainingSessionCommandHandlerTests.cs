@@ -1,10 +1,10 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
-using TrainingHub.Shared;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Domain;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers;
@@ -55,7 +55,7 @@ public sealed class CreateTrainingSessionCommandHandlerTests : IAsyncLifetime
     [Fact]
     public async Task ForSomebodyElsesTraining_IsNotFound_AndStoresNothing()
     {
-        var command = new CreateTrainingSessionCommand { TrainingId = _fixture.ATrainingOwnedBy(UserId.Generate()) };
+        var command = new CreateTrainingSessionCommand { TrainingId = _fixture.ATrainingOwnedBy(TrainerId.Generate()) };
 
         (await _fixture.SendAsync(command)).ShouldContainError(ErrorCodes.NotFound);
 

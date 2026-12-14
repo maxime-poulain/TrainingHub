@@ -7,7 +7,7 @@ namespace TrainingHub.Shared.Catalog.Application.Queries;
 /// The authorization policy that guards every write of the trainer surface needs one bit: whether
 /// the caller's standing is <c>Suspended</c> (ADR 0053). It reads one column and materializes
 /// nothing, on the authorization path, which every guarded write goes through — the same reasoning
-/// that made <see cref="ITrainingOwnerQuery"/> a query rather than a repository call.
+/// that made <see cref="TrainingHub.Shared.Application.Queries.ITrainingOwnerQuery"/> a query rather than a repository call.
 /// <para>
 /// The domain declares a port of its own with the same question,
 /// <c>ITrainerStanding.IsSuspendedAsync</c>, and the duplication is deliberate rather than

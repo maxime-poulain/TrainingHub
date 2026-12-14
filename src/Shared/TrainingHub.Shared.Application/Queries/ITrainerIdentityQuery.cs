@@ -17,7 +17,7 @@ public sealed record TrainerIdentityDto(Guid TrainerId, string Firstname, string
 /// Reads the trainer behind an Identity user, for the claims a token is built from.
 /// </summary>
 /// <remarks>
-/// Same reasoning as the catalog's <c>ITrainingOwnerQuery</c>: signing in used to load the whole
+/// Same reasoning as <see cref="ITrainingOwnerQuery"/>: signing in used to load the whole
 /// <c>Trainer</c> aggregate through a domain repository to copy three strings out of it. Nothing
 /// on the token path mutates a trainer, so nothing on it needs an aggregate — and the API layer
 /// needs no domain port at all once this one exists.
