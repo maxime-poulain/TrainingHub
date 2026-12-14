@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -46,7 +47,7 @@ public sealed class WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler(
         var sessions = await sessionRepository.GetByTrainerIdAsync(
             TrainerId.Create(integrationEvent.TrainerId), cancellationToken);
 
-        await SessionWithdrawals.ApplyAsync(
+        await SessionDecisions.ApplyAsync(
             sessions,
             (session, calendar) => TrainingSessionPlanningDomainService.WithdrawTrainer(
                 session, calendar, TrainerWithdrawal.Final, now),

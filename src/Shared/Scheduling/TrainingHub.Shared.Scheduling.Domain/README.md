@@ -13,8 +13,10 @@ stacks are compared at equal business scope.
   can be enrolled in (`EnrollmentPeriod`), the fewest participants it needs
   (`MinimumParticipants`) and how many seats are taken (`SeatOccupancy`). A draft is published
   with all of them at once, and only for a training on offer; a published session goes back to a
-  draft while nobody is enrolled. A draft changes freely; so does a published session until
-  somebody enrolls. The first enrollment freezes
+  draft while nobody is enrolled, and is held to its minimum once its enrollment closes: canceled
+  below it, confirmed at or above it, once
+  ([ADR 0121](../../../../docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
+  A draft changes freely; so does a published session until somebody enrolls. The first enrollment freezes
   the schedule, the delivery mode, the place, the enrollment period and the minimum number of
   participants. From then on an occurrence moves through a reschedule: planned, at least
   forty-eight hours ahead, or unforeseen, with no notice owed.

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
@@ -48,6 +49,26 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     {
         return await schedulingDbContext.TrainingSessions
             .Where(session => session.TrainerId == trainerId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetDueForEnrollmentSettlementAsync(
+        DateTimeOffset now,
+        int count,
+        CancellationToken cancellationToken = default)
+    {
+        // The status, the flag and the close are columns, so the due set is found by the database;
+        // whether a session is below its minimum is left to the domain, which settles every session
+        // it is handed either way, so none comes back.
+        return await schedulingDbContext.TrainingSessions
+            .Where(session => session.Status == TrainingSessionStatus.Published
+                              && !session.EnrollmentSettled
+                              && session.EnrollmentPeriod != null
+                              && session.EnrollmentPeriod.ClosesAt <= now)
+            .OrderBy(session => session.EnrollmentPeriod!.ClosesAt)
+            .Take(count)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
