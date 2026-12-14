@@ -1,0 +1,22 @@
+namespace TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+
+/// <summary>
+/// Where a training session is delivered on site, as its trainer reads it back.
+/// </summary>
+public sealed class TrainingSessionPlaceHttpResponse
+{
+    /// <summary>What the place is called, when it has a name.</summary>
+    public string? VenueName { get; init; }
+
+    /// <summary>The street of the place, number included.</summary>
+    public required string Street { get; init; }
+
+    /// <summary>The postal code of the place.</summary>
+    public required string PostalCode { get; init; }
+
+    /// <summary>The city of the place.</summary>
+    public required string City { get; init; }
+
+    /// <summary>How to get into the place, when anything needs saying.</summary>
+    public string? AccessInstructions { get; init; }
+}

@@ -1,5 +1,8 @@
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.Shared;
@@ -77,6 +80,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             PlanTrainingOccurrenceCommand plan => await new PlanTrainingOccurrenceCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(plan, CancellationToken.None),
+            ChangeTrainingSessionDeliveryCommand delivery => await new ChangeTrainingSessionDeliveryCommandHandler(
+                sessions, caller, unitOfWork)
+                .Handle(delivery, CancellationToken.None),
+            ChangeTrainingSessionEnrollmentPeriodCommand enrollment => await new ChangeTrainingSessionEnrollmentPeriodCommandHandler(
+                sessions, caller, unitOfWork)
+                .Handle(enrollment, CancellationToken.None),
+            ChangeTrainingSessionMinimumParticipantsCommand minimum => await new ChangeTrainingSessionMinimumParticipantsCommandHandler(
+                sessions, caller, unitOfWork)
+                .Handle(minimum, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(command), command.GetType().Name, "No handler is wired for that command.")
         };
     }

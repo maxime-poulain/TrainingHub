@@ -1,6 +1,10 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Api.Mappings;
@@ -57,4 +61,79 @@ public static class HttpToApplicationMappings
     /// <returns>The query.</returns>
     public static GetTrainingSessionByIdQuery ToGetTrainingSessionByIdQuery(Guid trainingSessionId) =>
         new(trainingSessionId);
+
+    /// <summary>
+    /// Builds the command that says how a session is delivered.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="expectedVersion">The version the caller sent in <c>If-Match</c>.</param>
+    /// <returns>The command.</returns>
+    public static ChangeTrainingSessionDeliveryCommand ToCommand(
+        this ChangeTrainingSessionDeliveryHttpRequest request,
+        Guid trainingSessionId,
+        byte[] expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new ChangeTrainingSessionDeliveryCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            Mode = request.Mode,
+            Place = request.Place?.ToParts(),
+            OnsiteCapacity = request.OnsiteCapacity,
+            RemoteRoom = request.RemoteRoom?.ToParts(),
+            RemoteCapacity = request.RemoteCapacity,
+            ExpectedVersion = expectedVersion
+        };
+    }
+
+    /// <summary>
+    /// Builds the command that says when a session can be enrolled in.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="expectedVersion">The version the caller sent in <c>If-Match</c>.</param>
+    /// <returns>The command.</returns>
+    public static ChangeTrainingSessionEnrollmentPeriodCommand ToCommand(
+        this ChangeTrainingSessionEnrollmentPeriodHttpRequest request,
+        Guid trainingSessionId,
+        byte[] expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Required by the contract, so model validation has already refused a missing one.
+        return new ChangeTrainingSessionEnrollmentPeriodCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            OpensOn = request.OpensOn.GetValueOrDefault(),
+            OpensAt = request.OpensAt.GetValueOrDefault(),
+            ClosesOn = request.ClosesOn.GetValueOrDefault(),
+            ClosesAt = request.ClosesAt.GetValueOrDefault(),
+            ExpectedVersion = expectedVersion
+        };
+    }
+
+    /// <summary>
+    /// Builds the command that sets a session's minimum number of participants.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="expectedVersion">The version the caller sent in <c>If-Match</c>.</param>
+    /// <returns>The command.</returns>
+    public static ChangeTrainingSessionMinimumParticipantsCommand ToCommand(
+        this ChangeTrainingSessionMinimumParticipantsHttpRequest request,
+        Guid trainingSessionId,
+        byte[] expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Required by the contract, so model validation has already refused a missing one.
+        return new ChangeTrainingSessionMinimumParticipantsCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            MinimumParticipants = request.MinimumParticipants.GetValueOrDefault(),
+            ExpectedVersion = expectedVersion
+        };
+    }
 }

@@ -15,15 +15,14 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </para>
 /// <para>
 /// People, however, write a schedule in the time of the place, and every place of this product is
-/// in Belgium. <see cref="CreateInBrusselsTime"/> is where that wall-clock time becomes an instant,
-/// and where the two days a year on which it cannot — the hour that does not exist in spring, the
-/// hour that happens twice in autumn — are refused rather than guessed.
+/// in Belgium. <see cref="CreateInBrusselsTime"/> takes that wall-clock time, and
+/// <see cref="BrusselsTime"/> turns it into an instant, refusing rather than guessing on the two
+/// days a year on which it cannot — the hour that does not exist in spring, the hour that happens
+/// twice in autumn.
 /// </para>
 /// </remarks>
 public sealed class OccurrenceSchedule : ValueObject
 {
-    private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
-
     /// <summary>
     /// The instant the occurrence starts, in UTC.
     /// </summary>
@@ -79,8 +78,8 @@ public sealed class OccurrenceSchedule : ValueObject
     {
         var errors = new ErrorCollection();
 
-        var start = ResolveInBrussels(day, startsAt, errors);
-        var end = ResolveInBrussels(day, endsAt, errors);
+        var start = BrusselsTime.Resolve(day, startsAt, errors);
+        var end = BrusselsTime.Resolve(day, endsAt, errors);
 
         return errors.Match(() => Create(start, end), Result<OccurrenceSchedule>.Failure);
     }
@@ -99,27 +98,6 @@ public sealed class OccurrenceSchedule : ValueObject
         ArgumentNullException.ThrowIfNull(other);
 
         return StartsAt < other.EndsAt && other.StartsAt < EndsAt;
-    }
-
-    private static DateTimeOffset ResolveInBrussels(DateOnly day, TimeOnly time, ErrorCollection errors)
-    {
-        var local = day.ToDateTime(time);
-
-        if (Brussels.IsInvalidTime(local))
-        {
-            errors.Add(TrainingSessionErrorCodes.LocalTimeDoesNotExist,
-                $"{time:HH\\:mm} does not exist in Brussels on {day:yyyy-MM-dd}: the clocks move forward that night.");
-            return default;
-        }
-
-        if (Brussels.IsAmbiguousTime(local))
-        {
-            errors.Add(TrainingSessionErrorCodes.LocalTimeIsAmbiguous,
-                $"{time:HH\\:mm} happens twice in Brussels on {day:yyyy-MM-dd}: the clocks move back that night.");
-            return default;
-        }
-
-        return new DateTimeOffset(local, Brussels.GetUtcOffset(local));
     }
 
     /// <summary>

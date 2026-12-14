@@ -31,4 +31,31 @@ public sealed class TrainingSessionDto
     /// The occurrences of the session, the earliest first.
     /// </summary>
     public List<TrainingOccurrenceDto> Occurrences { get; init; } = [];
+
+    /// <summary>
+    /// How the session is delivered, or <see langword="null"/> while a draft has not said.
+    /// </summary>
+    public TrainingSessionDeliveryDto? Delivery { get; init; }
+
+    /// <summary>
+    /// The instant enrollment opens, or <see langword="null"/> while a draft has not said.
+    /// </summary>
+    public DateTimeOffset? EnrollmentOpensAt { get; init; }
+
+    /// <summary>
+    /// The instant enrollment closes, or <see langword="null"/> while a draft has not said.
+    /// </summary>
+    public DateTimeOffset? EnrollmentClosesAt { get; init; }
+
+    /// <summary>
+    /// The number of participants below which the session is not worth delivering, or
+    /// <see langword="null"/> while the trainer has set none.
+    /// </summary>
+    public int? MinimumParticipants { get; init; }
+
+    /// <summary>
+    /// The session's concurrency token. The boundary publishes it as an <c>ETag</c> and never in
+    /// a body (ADR 0010), and an edit sends it back in <c>If-Match</c>.
+    /// </summary>
+    public byte[] RowVersion { get; init; } = [];
 }
