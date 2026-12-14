@@ -114,7 +114,7 @@ context that knows
 | `Shared.Application/Queries/ITrainingOfferQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingOfferQuery.cs` | The second question: is this training on offer? Answered from the catalog's write model rather than its search index, because a publication commits at once |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
-| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Scheduling's five consumers: the catalog's `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, and `TrainerDeleted` |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Scheduling's six consumers: the catalog's `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, `TrainerDeleted` and `TrainerSuspended` |
 
 **What the ports answer, and what they do not.** Facts: the owning trainer, or nothing; whether
 the training is on offer. That the caller must be that owner is Scheduling's rule, and an unknown

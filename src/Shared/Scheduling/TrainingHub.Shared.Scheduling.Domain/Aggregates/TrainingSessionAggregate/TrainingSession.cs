@@ -604,23 +604,28 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
-    /// Answers its trainer leaving the catalog, which they do only with their account.
+    /// Answers its trainer being taken away from it: deleted with their account, or suspended.
     /// </summary>
     /// <remarks>
     /// Nobody is left to deliver it, so the one exception to a session with participants being
-    /// delivered: a draft is thrown away and a published session is called off, whoever enrolled,
-    /// unless it is already over. It cannot refuse, for the reason
+    /// delivered: a published session is called off, whoever enrolled, unless it is already over.
+    /// A draft is thrown away when the withdrawal is <see cref="TrainerWithdrawal.Final"/>, and
+    /// left as it is when the trainer may come back; a canceled session no longer changes, and a
+    /// reinstatement brings none back. It cannot refuse, for the reason
     /// <see cref="LoseItsTraining"/> cannot. Reached through
     /// <see cref="TrainingSessionPlanningDomainService.WithdrawTrainer"/> (ADR 0118).
     /// </remarks>
+    /// <param name="withdrawal">Whether the trainer may ever deliver again.</param>
     /// <param name="now">The present instant.</param>
     /// <param name="freeTheTrainer">Frees the trainer of the session, once it will not take place.</param>
     /// <returns>Success.</returns>
-    internal Result LoseItsTrainer(DateTimeOffset now, Action freeTheTrainer)
+    internal Result LoseItsTrainer(TrainerWithdrawal withdrawal, DateTimeOffset now, Action freeTheTrainer)
     {
         if (Status == TrainingSessionStatus.Draft)
         {
-            return Discard().Tap(freeTheTrainer);
+            return withdrawal.Equals(TrainerWithdrawal.Final)
+                ? Discard().Tap(freeTheTrainer)
+                : Result.Success();
         }
 
         return Status == TrainingSessionStatus.Published && !IsOver(now)

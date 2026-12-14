@@ -467,6 +467,33 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    /// <summary>
+    /// A trainer's suspension reaches their sessions through the outbox: a published session is
+    /// canceled, and a draft is kept. The administrator acts in the Catalog; Scheduling answers
+    /// the committed fact in a consumer of its own, so the read is polled rather than expected at
+    /// once.
+    /// </summary>
+    [Fact]
+    public async Task ASuspension_CancelsThePublishedSessions_AndKeepsTheDrafts()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var published = await AReadySessionOfAsync(trainer);
+        (await trainer.PostAsync($"/TrainingSession/{published}/publish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var draft = await ASessionOfAsync(trainer, "A training still in preparation");
+        var trainerId = (await trainer.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        (await administrator.PostAsJsonAsync(
+                $"/Administration/trainers/{trainerId}/suspend", new { reason = "Repeated breaches." }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await StatusOnceSettledAsync(trainer, published, "Canceled")).Should().Be("Canceled",
+            "a suspended trainer delivers nothing");
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{draft}"))
+            .GetProperty("status").GetString().Should().Be("Draft", "a suspension can be undone, and the draft waits");
+    }
+
     private static async Task<Guid> ATrainingOfAsync(HttpClient trainer, string title = "A training to plan")
     {
         var created = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Valid(title));
@@ -511,6 +538,27 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         }
 
         return sessionId;
+    }
+
+    // Polls a session's status until it reads what is awaited or the delivery worker has had ample
+    // time: the worker is a real background loop on a real timer, so a fixed wait would either be
+    // flaky or slow. Answers the last status read, for the assertion to name.
+    private static async Task<string?> StatusOnceSettledAsync(HttpClient trainer, Guid sessionId, string awaited)
+    {
+        string? status = null;
+
+        for (var attempt = 0; attempt < 60 && status != awaited; attempt++)
+        {
+            if (attempt > 0)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(500));
+            }
+
+            status = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+                .GetProperty("status").GetString();
+        }
+
+        return status;
     }
 
     private static Task<HttpResponseMessage> PlanAsync(HttpClient trainer, Guid sessionId, string startsAt, string endsAt)

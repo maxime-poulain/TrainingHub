@@ -445,6 +445,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding; a session somebody joined is kept for them either way and takes nobody new |
+| **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension; a published session is canceled either way, whoever enrolled, and a draft is kept only through a suspension |
 
 Three of those words are worth pausing on.
 
@@ -500,7 +501,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A session somebody joined is delivered whatever becomes of its training, and from then on takes
   no new participant. One nobody joined is canceled; a draft is discarded when its training is
   deleted or transferred, and kept when it is only unpublished or withheld. A trainer deleted with
-  their account delivers nothing: every session they gave is canceled
+  their account or suspended delivers nothing: every published session they gave is canceled,
+  participants or not; their drafts are discarded with the account and kept through a suspension,
+  and a reinstatement brings no canceled session back
   ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
@@ -518,7 +521,7 @@ needs from it arrives through the layers no context owns
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` and `TrainerId.cs` | Scheduling's own identifiers for a training and a trainer of the catalog, so the references cross the boundary as values and never as types. A trainer is never named by the account behind them ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
-| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The five consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the deletion of a trainer. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the deletion and the suspension of a trainer. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
 
 ### Actors
 
@@ -541,7 +544,7 @@ Every one of them exists twice, once per application style.
 | Unpublish a session | Trainer | `TrainingSession`; the calendar keeps its hours |
 | Read one own session | Trainer | `TrainingSession` |
 
-And five reactions, written once for both stacks, each run by the outbox after the fact it
+And six reactions, written once for both stacks, each run by the outbox after the fact it
 answers was committed. A session canceled or discarded by any of them gives its trainer's hours
 back, through `TrainingSessionPlanningDomainService`.
 
@@ -552,6 +555,7 @@ back, through `TrainingSessionPlanningDomainService`.
 | `TrainingUnpublished` | Kept if somebody joined, canceled otherwise; drafts left as they are |
 | `TrainingWithheld` | The same as an unpublication |
 | `TrainerDeleted` | Every session the trainer gave canceled, participants or not; drafts discarded. Only an erased account deletes a trainer |
+| `TrainerSuspended` | Every published session the trainer gave canceled, participants or not; drafts kept, with their hours. A reinstatement brings none back |
 
 ### What this context does not do yet
 
@@ -559,8 +563,9 @@ The model decides more than the boundary lets anyone ask. Taking a seat is a beh
 `TrainingSession`, and rescheduling, canceling and discarding are changes
 `TrainingSessionPlanningDomainService` makes to a session and its trainer's calendar, with no use
 case above any of them but the reactions above. A session whose minimum is not reached when its
-enrollment closes is not yet canceled by anything, and the suspension of a trainer does not yet
-reach their sessions.
+enrollment closes is not yet canceled by anything. And a session canceled with participants owes
+them a notice and a refund, which belong to an enrollment and a payment this platform does not
+model yet: the seats it took stay on record for that day.
 
 ---
 

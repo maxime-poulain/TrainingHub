@@ -164,45 +164,124 @@ public sealed class TrainingSessionWithdrawalTests
     }
 
     /// <summary>
-    /// Withdraw trainer, discards a draft and frees the calendar.
+    /// Withdraw trainer for good, discards a draft and frees the calendar.
     /// </summary>
     [Fact]
-    public void WithdrawTrainer_DiscardsADraftAndFreesTheCalendar()
+    public void WithdrawTrainerForGood_DiscardsADraftAndFreesTheCalendar()
     {
         var (session, calendar) = Sessions.ReadyDraft();
 
-        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Final, Moments.Now).ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Discarded);
         calendar.Commitments.Should().BeEmpty();
     }
 
     /// <summary>
-    /// Withdraw trainer, cancels a session even with a participant, since nobody is left to
+    /// Withdraw trainer for good, cancels a session even with a participant, since nobody is left to
     /// deliver it.
     /// </summary>
     [Fact]
-    public void WithdrawTrainer_CancelsASessionEvenWithAParticipant()
+    public void WithdrawTrainerForGood_CancelsASessionEvenWithAParticipant()
     {
         var (session, calendar) = Sessions.WithAnEnrollment();
 
-        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Final, Moments.Now).ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Canceled);
         calendar.Commitments.Should().BeEmpty();
     }
 
     /// <summary>
-    /// Withdraw trainer, a published session that is over, leaves it as it was.
+    /// Withdraw trainer for good, a published session that is over, leaves it as it was.
     /// </summary>
     [Fact]
-    public void WithdrawTrainer_APublishedSessionThatIsOver_LeavesItAsItWas()
+    public void WithdrawTrainerForGood_APublishedSessionThatIsOver_LeavesItAsItWas()
     {
         var (session, calendar) = Sessions.WithAnEnrollment();
 
-        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, AfterEverything).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Final, AfterEverything).ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
+    /// A suspension, keeps a draft and the hours it holds, for the trainer to publish once
+    /// reinstated.
+    /// </summary>
+    [Fact]
+    public void ASuspension_KeepsADraftAndItsHours()
+    {
+        var (session, calendar) = Sessions.ReadyDraft();
+
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Draft);
+        calendar.Commitments.Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// A suspension, cancels a published session even with a participant, and frees the calendar.
+    /// </summary>
+    [Fact]
+    public void ASuspension_CancelsAPublishedSessionEvenWithAParticipant()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment();
+
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Canceled);
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1, "the participant is owed a refund, so the seat stays on record");
+        calendar.Commitments.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A suspension, cancels a session kept for its participants too: whoever keeps it, nobody is
+    /// left to deliver it.
+    /// </summary>
+    [Fact]
+    public void ASuspension_CancelsASessionKeptForItsParticipants()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment();
+        TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Canceled);
+    }
+
+    /// <summary>
+    /// A suspension, leaves a session that is over as it was.
+    /// </summary>
+    [Fact]
+    public void ASuspension_LeavesASessionThatIsOverAsItWas()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment();
+
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Reversible, AfterEverything)
+            .ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
+    /// A second suspension, of a session the first already canceled, changes nothing.
+    /// </summary>
+    [Fact]
+    public void ASecondSuspension_LeavesACanceledSessionCanceled()
+    {
+        var (session, calendar) = Sessions.Published();
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+
+        TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Canceled);
     }
 
     /// <summary>
@@ -216,7 +295,8 @@ public sealed class TrainingSessionWithdrawalTests
 
         var training = () => TrainingSessionPlanningDomainService.WithdrawTraining(
             session, stranger, TrainingWithdrawal.Final, Moments.Now);
-        var trainer = () => TrainingSessionPlanningDomainService.WithdrawTrainer(session, stranger, Moments.Now);
+        var trainer = () => TrainingSessionPlanningDomainService.WithdrawTrainer(
+            session, stranger, TrainerWithdrawal.Final, Moments.Now);
 
         training.Should().Throw<ArgumentException>().WithParameterName("trainerCalendar");
         trainer.Should().Throw<ArgumentException>().WithParameterName("trainerCalendar");
