@@ -118,6 +118,14 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     public bool KeptForItsParticipants { get; private set; }
 
+    /// <summary>
+    /// Whether the session was held to its minimum of participants once its enrollment closed:
+    /// canceled below it, confirmed at or above it. Once <see langword="true"/> it stays so — a
+    /// session is judged once, and a participant leaving after the close does not reopen the
+    /// question (ADR 0121).
+    /// </summary>
+    public bool EnrollmentSettled { get; private set; }
+
     private TrainingSession(TrainingSessionId id, TrainingId trainingId, TrainerId trainerId) : base(id)
     {
         TrainingId = trainingId;
@@ -601,6 +609,46 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         return IsOver(now)
             ? Result.Success()
             : Cancel(now).Tap(freeTheTrainer);
+    }
+
+    /// <summary>
+    /// Holds the session to its minimum of participants once its enrollment has closed.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A published session whose enrollment closed below its minimum is not worth delivering, so
+    /// it is canceled, whoever enrolled — unless it is already over, which only a long outage can
+    /// make it. One that reached its minimum is confirmed. Either way it is settled, once: a
+    /// participant leaving after the close does not reopen the question. A session kept for its
+    /// participants is held to the same minimum (ADR 0121).
+    /// </para>
+    /// <para>
+    /// It cannot refuse, and it judges only what is due: a session that is not published, whose
+    /// enrollment is still open, or that was already settled is left as it is, so the same instant
+    /// can be asked of any session at any time. Reached through
+    /// <see cref="TrainingSessionPlanningDomainService.SettleEnrollment"/>.
+    /// </para>
+    /// </remarks>
+    /// <param name="now">The present instant.</param>
+    /// <param name="freeTheTrainer">Frees the trainer of the session, once it will not take place.</param>
+    /// <returns>Success.</returns>
+    internal Result SettleEnrollment(DateTimeOffset now, Action freeTheTrainer)
+    {
+        if (Status != TrainingSessionStatus.Published
+            || EnrollmentSettled
+            || EnrollmentPeriod is null
+            || EnrollmentPeriod.ClosesAt > now)
+        {
+            return Result.Success();
+        }
+
+        EnrollmentSettled = true;
+
+        var belowItsMinimum = MinimumParticipants is not null && Occupancy.Total < MinimumParticipants.Count;
+
+        return belowItsMinimum && !IsOver(now)
+            ? Cancel(now).Tap(freeTheTrainer)
+            : Result.Success();
     }
 
     /// <summary>

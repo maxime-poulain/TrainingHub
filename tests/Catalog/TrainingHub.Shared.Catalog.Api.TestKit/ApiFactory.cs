@@ -266,6 +266,10 @@ public abstract class ApiFactory<TEntryPoint>
         builder.UseSetting("Outbox:PollInterval", "00:00:00.250");
         builder.UseSetting("Outbox:MaxAttempts", "2");
 
+        // The enrollment settlement's cadence, shrunk for the same reason: the proof that a closed
+        // enrollment below its minimum is canceled waits on the real worker (ADR 0121).
+        builder.UseSetting("EnrollmentSettlement:PollInterval", "00:00:00.250");
+
         // The retry schedule and the retention shrink with the cadence: a hundred milliseconds of
         // backoff keeps the poison proof inside a test's patience, and a thirty-second retention
         // sweeps a planted stale row at once while every freshly delivered row comfortably

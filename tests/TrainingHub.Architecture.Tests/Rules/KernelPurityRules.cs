@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Hosting;
 using TrainingHub.Architecture.Tests.Framework;
 using NetArchTest.Rules;
 using Xunit;
@@ -192,11 +193,14 @@ public sealed class KernelPurityRules
     /// Only the composition root, registers services.
     /// </summary>
     /// <remarks>
-    /// One name is excused, and it is a pinned decision like the kernel's eight: a hosted service
-    /// is a singleton by the framework's own fiat, so the outbox worker cannot inject the scoped
-    /// processor it drives — opening a scope per batch is the documented pattern for exactly this
-    /// shape, and it is resolution inside a boundary the host already composed, not registration
-    /// (ADR 0025). Anything else in these layers reaching for the container is still a finding.
+    /// One kind of type is excused, and it is a pinned decision like the kernel's eight: a periodic
+    /// worker. A hosted service is a singleton by the framework's own fiat, so a worker cannot
+    /// inject the scoped work it drives — opening a scope per run is the documented pattern for
+    /// exactly this shape, and it is resolution inside a boundary the host already composed, not
+    /// registration (ADR 0025). The outbox's worker was the first; the settlement of closed
+    /// enrollments is the second (ADR 0121), and <c>EveryPeriodicWorker_SchedulesAndDecidesNothing</c>
+    /// holds what such a worker may hold. Anything else in these layers reaching for the container
+    /// is still a finding.
     /// </remarks>
     [Fact]
     [ArchitectureRule("README#the-dependency-rule",
@@ -209,7 +213,7 @@ public sealed class KernelPurityRules
                 .That()
                 .DoNotResideInNamespaceEndingWith(".Extensions")
                 .And()
-                .DoNotHaveName("OutboxDeliveryWorker")
+                .DoNotInherit(typeof(BackgroundService))
                 .Should()
                 .NotHaveDependencyOnAny("Microsoft.Extensions.DependencyInjection")
                 .GetResult()

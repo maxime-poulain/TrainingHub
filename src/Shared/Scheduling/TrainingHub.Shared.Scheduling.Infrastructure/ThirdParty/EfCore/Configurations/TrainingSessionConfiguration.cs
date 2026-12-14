@@ -98,6 +98,13 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
         builder.Property(session => session.KeptForItsParticipants)
             .IsRequired();
 
+        // Read with the status and the close by the worker that settles enrollments, every poll of
+        // every host: one index answers the due set without touching a settled row (ADR 0121).
+        builder.Property(session => session.EnrollmentSettled)
+            .IsRequired();
+
+        builder.HasIndex(session => new { session.Status, session.EnrollmentSettled });
+
         // The occurrences are entities of this aggregate, so rows of their own that live and die
         // with the session: removed from it, an occurrence is deleted, and deleting the session
         // deletes them all. Always loaded with it, because every rule about one occurrence needs

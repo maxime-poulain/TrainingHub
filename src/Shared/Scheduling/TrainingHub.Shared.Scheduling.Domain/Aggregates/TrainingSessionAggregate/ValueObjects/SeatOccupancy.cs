@@ -28,6 +28,11 @@ public sealed class SeatOccupancy : ValueObject
     /// </summary>
     public int Remote { get; private init; }
 
+    /// <summary>
+    /// The seats taken in both compartments: how many participants the session has.
+    /// </summary>
+    public int Total => Onsite + Remote;
+
     private SeatOccupancy(int onsite, int remote)
     {
         Onsite = onsite;

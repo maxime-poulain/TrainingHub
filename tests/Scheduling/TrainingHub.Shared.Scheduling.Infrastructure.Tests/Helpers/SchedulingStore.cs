@@ -24,7 +24,7 @@ public sealed class SchedulingStore : IAsyncDisposable
     {
         _options = new DbContextOptionsBuilder<SchedulingDbContext>()
             .UseSqlite(_connection)
-            .ReplaceService<IModelCustomizer, RowVersionWrittenByTheTest>()
+            .ReplaceService<IModelCustomizer, SchedulingModelOnSqlite>()
             .AddInterceptors(new AuditableEntitiesInterceptor(TimeProvider.System))
             .Options;
     }

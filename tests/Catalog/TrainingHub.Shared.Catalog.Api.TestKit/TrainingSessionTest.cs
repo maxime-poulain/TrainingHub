@@ -494,6 +494,43 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
             .GetProperty("status").GetString().Should().Be("Draft", "a suspension can be undone, and the draft waits");
     }
 
+    /// <summary>
+    /// A session published after its enrollment closed, below its minimum, is canceled by the
+    /// worker each host runs: nobody asks for the settlement, the close makes it due (ADR 0121).
+    /// </summary>
+    [Fact]
+    public async Task ASessionBelowItsMinimum_OnceItsEnrollmentClosed_IsCanceled()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer, "A training nobody enrolled in");
+        var url = $"/TrainingSession/{sessionId}";
+        (await PlanAsync(trainer, sessionId, "09:00:00", "12:00:00")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var version = await trainer.GetETagAsync(url);
+        foreach (var (part, body) in new (string, object)[]
+                 {
+                     ("delivery", AHybridDelivery),
+                     ("enrollment-period", new
+                     {
+                         opensOn = yesterday.AddDays(-10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                         opensAt = "09:00:00",
+                         closesOn = yesterday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                         closesAt = "18:00:00"
+                     }),
+                     ("minimum-participants", new { minimumParticipants = 4 })
+                 })
+        {
+            var described = await trainer.PutWithIfMatchAsync($"{url}/{part}", body, version);
+            described.StatusCode.Should().Be(HttpStatusCode.OK);
+            version = described.Headers.ETag!.ToString();
+        }
+
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await StatusOnceSettledAsync(trainer, sessionId, "Canceled")).Should().Be("Canceled",
+            "nobody enrolled, and four were needed");
+    }
+
     private static async Task<Guid> ATrainingOfAsync(HttpClient trainer, string title = "A training to plan")
     {
         var created = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Valid(title));

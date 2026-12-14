@@ -439,7 +439,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AccessInstructions** | What a participant needs to know to get in | At most 500 characters |
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
 | **Capacity** | How many seats a room, or a remote room, offers | At least one |
-| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the capacity |
+| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the capacity; held to once, when the enrollment closes |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts |
 | **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone; never above the capacity of its compartment |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
@@ -505,6 +505,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   participants or not; their drafts are discarded with the account and kept through a suspension,
   and a reinstatement brings no canceled session back
   ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
+- A session is held to its minimum once, when its enrollment closes: canceled below it, whoever
+  enrolled, and confirmed at or above it; a participant leaving after the close does not reopen
+  the question
+  ([ADR 0121](../adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 
@@ -557,14 +561,18 @@ back, through `TrainingSessionPlanningDomainService`.
 | `TrainerDeleted` | Every session the trainer gave canceled, participants or not; drafts discarded. Only an erased account deletes a trainer |
 | `TrainerSuspended` | Every published session the trainer gave canceled, participants or not; drafts kept, with their hours. A reinstatement brings none back |
 
+And one settlement nobody asks for, due when an enrollment closes: a worker each host runs on a
+timer holds every published session whose enrollment has closed to its minimum of participants,
+once — canceled below it, its hours given back, confirmed at or above it
+([ADR 0121](../adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
+
 ### What this context does not do yet
 
 The model decides more than the boundary lets anyone ask. Taking a seat is a behavior of
 `TrainingSession`, and rescheduling, canceling and discarding are changes
 `TrainingSessionPlanningDomainService` makes to a session and its trainer's calendar, with no use
-case above any of them but the reactions above. A session whose minimum is not reached when its
-enrollment closes is not yet canceled by anything. And a session canceled with participants owes
-them a notice and a refund, which belong to an enrollment and a payment this platform does not
+case above any of them but the reactions above and the settlement below. And a session canceled
+with participants owes them a notice and a refund, which belong to an enrollment and a payment this platform does not
 model yet: the seats it took stay on record for that day.
 
 ---

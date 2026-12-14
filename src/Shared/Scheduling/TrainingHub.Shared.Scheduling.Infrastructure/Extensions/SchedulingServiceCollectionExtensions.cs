@@ -7,11 +7,13 @@ using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Extensions;
@@ -21,9 +23,10 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Extensions;
 /// </summary>
 /// <remarks>
 /// Everything that persists a session or a calendar — the context, its unit of work and the two
-/// repositories — the adapter through which a session asks whether its training is on offer, and
-/// the six consumers through which Scheduling answers the facts of another
-/// context. Written once for both stacks, like the model it stores (ADR 0111, ADR 0118).
+/// repositories — the adapter through which a session asks whether its training is on offer, the
+/// six consumers through which Scheduling answers the facts of another context, and the worker
+/// that settles the enrollments that have closed. Written once for both stacks, like the model it
+/// stores (ADR 0111, ADR 0118, ADR 0121).
 /// </remarks>
 public static class SchedulingServiceCollectionExtensions
 {
@@ -41,6 +44,19 @@ public static class SchedulingServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        // The settlement's cadence, checked positive before the host serves anything, as the
+        // outbox's is: a wrong value refuses the host rather than surfacing as the worker's first
+        // failure (ADR 0033, ADR 0121).
+        services.AddOptions<EnrollmentSettlementOptions>()
+            .Bind(configuration.GetSection(EnrollmentSettlementOptions.SectionName))
+            .Validate(
+                settlement => settlement.PollInterval > TimeSpan.Zero,
+                $"'{EnrollmentSettlementOptions.SectionName}:{nameof(EnrollmentSettlementOptions.PollInterval)}' must be positive.")
+            .Validate(
+                settlement => settlement.BatchSize > 0,
+                $"'{EnrollmentSettlementOptions.SectionName}:{nameof(EnrollmentSettlementOptions.BatchSize)}' must be positive.")
+            .ValidateOnStart();
+
         return services
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
@@ -48,6 +64,10 @@ public static class SchedulingServiceCollectionExtensions
             // Whether a session's training is on offer, asked by the session and passed on to the
             // Catalog through the port no context owns (ADR 0119).
             .AddScoped<ITrainingOffer, TrainingOffer>()
+            // The settlement of closed enrollments: the batch a scope runs, and the worker each
+            // host runs on a timer to call it (ADR 0121).
+            .AddScoped<EnrollmentSettlement>()
+            .AddHostedService<EnrollmentSettlementWorker>()
             // The six consumers that answer, in Scheduling's own sessions and calendars, what the
             // catalog did to a training and to a trainer. Registered here, beside
             // the repositories they commit through, as the catalog's are beside its own (ADR 0118).

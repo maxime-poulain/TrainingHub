@@ -8,8 +8,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// The three writing methods only stage a change; nothing reaches the store until the use case
 /// commits through <see cref="ISchedulingUnitOfWork"/>. Every read is a named question a use case
 /// asks, never a criteria handed in from outside (ADR 0028): one by identifier for the use cases,
-/// and the two the facts of another context ask — a training's sessions, and a trainer's
-/// (ADR 0118).
+/// the two the facts of another context ask — a training's sessions, and a trainer's (ADR 0118) —
+/// and the sessions whose enrollment is due to be held to its minimum (ADR 0121).
 /// </remarks>
 public interface ITrainingSessionRepository
 {
@@ -37,6 +37,19 @@ public interface ITrainingSessionRepository
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The sessions, in no particular order; none when the trainer has none.</returns>
     Task<IReadOnlyList<TrainingSession>> GetByTrainerIdAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds published sessions whose enrollment has closed and that were not yet held to their
+    /// minimum, the earliest closed first, with their occurrences (ADR 0121).
+    /// </summary>
+    /// <param name="now">The present instant: an enrollment closed at or before it is due.</param>
+    /// <param name="count">How many sessions to answer at most.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>Up to <paramref name="count"/> sessions; none when nothing is due.</returns>
+    Task<IReadOnlyList<TrainingSession>> GetDueForEnrollmentSettlementAsync(
+        DateTimeOffset now,
+        int count,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stages a new session to be written when the unit of work commits.

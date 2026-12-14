@@ -218,6 +218,25 @@ public static class TrainingSessionPlanningDomainService
         return trainingSession.LoseItsTrainer(withdrawal, now, () => trainerCalendar.ReleaseSession(trainingSession.Id));
     }
 
+    /// <summary>
+    /// Holds a session to its minimum of participants once its enrollment has closed, and frees
+    /// the calendar of a session that will not take place.
+    /// </summary>
+    /// <remarks>
+    /// It cannot refuse: a session below its minimum when its enrollment closes is canceled, one
+    /// that reached it is confirmed, and one that is not due is left as it is (ADR 0121).
+    /// </remarks>
+    /// <param name="trainingSession">The session.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success.</returns>
+    public static Result SettleEnrollment(TrainingSession trainingSession, TrainerCalendar trainerCalendar, DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+
+        return trainingSession.SettleEnrollment(now, () => trainerCalendar.ReleaseSession(trainingSession.Id));
+    }
+
     private static void EnsureTheCalendarIsTheTrainers(TrainingSession trainingSession, TrainerCalendar trainerCalendar)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
