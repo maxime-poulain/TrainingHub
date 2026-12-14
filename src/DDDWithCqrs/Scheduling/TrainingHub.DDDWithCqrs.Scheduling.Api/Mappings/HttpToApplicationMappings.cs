@@ -4,6 +4,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
 
@@ -61,6 +63,22 @@ public static class HttpToApplicationMappings
     /// <returns>The query.</returns>
     public static GetTrainingSessionByIdQuery ToGetTrainingSessionByIdQuery(Guid trainingSessionId) =>
         new(trainingSessionId);
+
+    /// <summary>
+    /// Builds the command that offers one of the caller's sessions for enrollment.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <returns>The command.</returns>
+    public static PublishTrainingSessionCommand ToPublishTrainingSessionCommand(Guid trainingSessionId) =>
+        new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>
+    /// Builds the command that takes one of the caller's sessions back to a draft.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <returns>The command.</returns>
+    public static UnpublishTrainingSessionCommand ToUnpublishTrainingSessionCommand(Guid trainingSessionId) =>
+        new() { TrainingSessionId = trainingSessionId };
 
     /// <summary>
     /// Builds the command that says how a session is delivered.

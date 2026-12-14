@@ -10,6 +10,7 @@ using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -20,14 +21,15 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Extensions;
 /// </summary>
 /// <remarks>
 /// Everything that persists a session or a calendar — the context, its unit of work and the two
-/// repositories — and the five consumers through which Scheduling answers the facts of another
+/// repositories — the adapter through which a session asks whether its training is on offer, and
+/// the five consumers through which Scheduling answers the facts of another
 /// context. Written once for both stacks, like the model it stores (ADR 0111, ADR 0118).
 /// </remarks>
 public static class SchedulingServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the Scheduling database session, its unit of work, its repositories and its
-    /// consumers.
+    /// Registers the Scheduling database session, its unit of work, its repositories, the adapter of
+    /// its question to the Catalog and its consumers.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The configuration the connection string is read from.</param>
@@ -43,6 +45,9 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
+            // Whether a session's training is on offer, asked by the session and passed on to the
+            // Catalog through the port no context owns (ADR 0119).
+            .AddScoped<ITrainingOffer, TrainingOffer>()
             // The five consumers that answer, in Scheduling's own sessions and calendars, what the
             // catalog did to a training and what an account did to itself. Registered here, beside
             // the repositories they commit through, as the catalog's are beside its own (ADR 0118).

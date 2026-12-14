@@ -81,10 +81,11 @@ public static class CatalogServiceCollectionExtensions
             .AddScoped<ITrainerContactQuery, TrainerContactQuery>()
             .AddScoped<ITrainerNamesQuery, TrainerNamesQuery>()
             .AddScoped<ITrainerStandingQuery, TrainerStandingQuery>()
-            // The one question another bounded context asks this one: whose a training is, as
-            // an account. Declared where no context is named and answered here, because the
-            // context that asks may not reference this one (ADR 0116).
+            // The two questions another bounded context asks this one: whose a training is, as an
+            // account, and whether it is on offer. Declared where no context is named and answered
+            // here, because the context that asks may not reference this one (ADR 0116, ADR 0119).
             .AddScoped<ITrainingOwnerAccountQuery, TrainingOwnerAccountQuery>()
+            .AddScoped<ITrainingOfferQuery, TrainingOfferQuery>()
             // The language an account reads in (ADR 0091), asked where a notice's recipient is
             // resolved by nothing else — the four facts that carry their own address. The six
             // other notices read it beside that address, so they ask no port of their own. Its

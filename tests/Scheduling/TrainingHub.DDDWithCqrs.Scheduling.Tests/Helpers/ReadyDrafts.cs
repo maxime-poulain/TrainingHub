@@ -1,0 +1,72 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Factories;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+
+namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
+
+/// <summary>
+/// Drafts built through the commands, in the states the publication tests start from.
+/// </summary>
+public static class ReadyDrafts
+{
+    /// <summary>
+    /// A draft of the caller's that says everything publication asks of the session itself: one
+    /// occurrence on 15 March 2027, an onsite delivery, an enrollment period closing before it,
+    /// and a minimum.
+    /// </summary>
+    /// <remarks>
+    /// The database these tests run against generates no row version, so every edit names the
+    /// empty one the session was born with.
+    /// </remarks>
+    /// <param name="fixture">The fixture the commands run in.</param>
+    /// <returns>The identifier of the draft.</returns>
+    public static async Task<Guid> AReadyDraftAsync(this TrainingSessionCommandTestFixture fixture)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+
+        var create = new CreateTrainingSessionCommand { TrainingId = fixture.ATrainingOwnedBy(fixture.Caller) };
+        Result[] steps =
+        [
+            await fixture.SendAsync(create),
+            await fixture.SendAsync(new PlanTrainingOccurrenceCommand
+            {
+                TrainingSessionId = create.TrainingSessionId,
+                Day = new DateOnly(2027, 3, 15),
+                StartsAt = new TimeOnly(9, 0),
+                EndsAt = new TimeOnly(12, 0)
+            }),
+            await fixture.SendAsync(new ChangeTrainingSessionDeliveryCommand
+            {
+                TrainingSessionId = create.TrainingSessionId,
+                Mode = "Onsite",
+                Place = new TrainingLocationParts { Street = "Rue de la Loi 16", PostalCode = "1000", City = "Brussels" },
+                OnsiteCapacity = 12
+            }),
+            await fixture.SendAsync(new ChangeTrainingSessionEnrollmentPeriodCommand
+            {
+                TrainingSessionId = create.TrainingSessionId,
+                OpensOn = new DateOnly(2027, 2, 1),
+                OpensAt = new TimeOnly(9, 0),
+                ClosesOn = new DateOnly(2027, 3, 10),
+                ClosesAt = new TimeOnly(18, 0)
+            }),
+            await fixture.SendAsync(new ChangeTrainingSessionMinimumParticipantsCommand
+            {
+                TrainingSessionId = create.TrainingSessionId,
+                MinimumParticipants = 4
+            }),
+        ];
+
+        foreach (var step in steps)
+        {
+            step.ShouldBeSuccess();
+        }
+
+        return create.TrainingSessionId;
+    }
+}

@@ -13,6 +13,7 @@ using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDD.Scheduling.Api.Controller;
 
@@ -264,6 +265,67 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
     }
 
     /// <summary>
+    /// Offers one of the caller's draft sessions for enrollment.
+    /// </summary>
+    /// <remarks>
+    /// No <c>If-Match</c>, as for a training: this is an action on the session, not an edit of what
+    /// it says, and the race it could lose the session refuses by name — publishing a session that
+    /// is published answers 409 rather than quietly succeeding.
+    /// </remarks>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the session is now offered for enrollment.
+    /// 400 Bad Request carrying every rule the session does not satisfy yet, its training's offer
+    /// included.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session.
+    /// 409 Conflict when the session was already published, or another request changed it first.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/publish")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> PublishTrainingSessionAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        CancellationToken cancellationToken = default)
+        => Acted(
+            await trainingSessionApplicationService.PublishAsync(trainingSessionId, cancellationToken),
+            TrainingSessionErrorCodes.NotDraft);
+
+    /// <summary>
+    /// Takes one of the caller's published sessions back to a draft, while nobody is enrolled in it.
+    /// </summary>
+    /// <remarks>
+    /// The session keeps everything it says and the hours it holds in its trainer's calendar. No
+    /// <c>If-Match</c>, for the reason publishing asks for none.
+    /// </remarks>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the session is a draft again.
+    /// 400 Bad Request when somebody is enrolled, the session is over, or it is kept for its
+    /// participants.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session.
+    /// 409 Conflict when the session was not published, or another request changed it first.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/unpublish")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> UnpublishTrainingSessionAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        CancellationToken cancellationToken = default)
+        => Acted(
+            await trainingSessionApplicationService.UnpublishAsync(trainingSessionId, cancellationToken),
+            TrainingSessionErrorCodes.NotPublished);
+
+    /// <summary>
     /// Answers an edit of a session's description: the session and its new version, or the status
     /// the refusal deserves.
     /// </summary>
@@ -278,5 +340,17 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status412PreconditionFailed, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+
+    /// <summary>
+    /// Answers an action on a session: no content, or the status the refusal deserves. A session
+    /// already where the action would take it, or changed by another request first, is a conflict.
+    /// </summary>
+    private ActionResult Acted(Result result, ErrorCode alreadyThere)
+        => result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == alreadyThere || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
 }

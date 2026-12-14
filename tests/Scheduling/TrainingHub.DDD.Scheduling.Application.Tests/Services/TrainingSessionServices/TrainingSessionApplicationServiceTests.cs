@@ -436,6 +436,130 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         read.EnrollmentOpensAt.Should().BeNull("no enrollment period was set");
     }
 
+    /// <summary>
+    /// A draft that says everything publication asks for, of a training on offer, is published.
+    /// </summary>
+    [Fact]
+    public async Task Publish_AReadyDraft_PublishesIt()
+    {
+        var session = await AReadyDraftAsync();
+
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
+    /// A draft whose training the Catalog no longer offers is refused by the session, and stays a
+    /// draft.
+    /// </summary>
+    [Fact]
+    public async Task Publish_WhenTheTrainingIsNotOnOffer_IsRefusedAndWritesNothing()
+    {
+        var session = await AReadyDraftAsync();
+        _fixture.TrainingsAreOnOffer = false;
+
+        var result = await _fixture.RunAsync(service => service.PublishAsync(session.Id));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.TrainingNotOnOffer);
+        (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
+
+    /// <summary>An empty draft hears of everything it lacks at once, the minimum included.</summary>
+    [Fact]
+    public async Task Publish_AnEmptyDraft_ReportsEverythingItLacks()
+    {
+        var session = await ADraftAsync();
+
+        var result = await _fixture.RunAsync(service => service.PublishAsync(session.Id));
+
+        result.ShouldBeFailure().Select(error => error.ErrorCode).Should().BeEquivalentTo(
+        [
+            TrainingSessionErrorCodes.NoOccurrence,
+            TrainingSessionErrorCodes.NoDelivery,
+            TrainingSessionErrorCodes.NoEnrollmentPeriod,
+            TrainingSessionErrorCodes.NoMinimumParticipants,
+        ]);
+    }
+
+    /// <summary>A session already published is refused by name.</summary>
+    [Fact]
+    public async Task Publish_ASessionAlreadyPublished_IsRefused()
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        var result = await _fixture.RunAsync(service => service.PublishAsync(session.Id));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.NotDraft);
+    }
+
+    /// <summary>A session that is somebody else's is not found, and stays a draft.</summary>
+    [Fact]
+    public async Task Publish_SomebodyElsesSession_IsNotFound()
+    {
+        var session = await AReadyDraftAsync();
+        _fixture.SignInAsAnotherTrainer();
+
+        var result = await _fixture.RunAsync(service => service.PublishAsync(session.Id));
+
+        result.ShouldContainError(ErrorCodes.NotFound);
+        (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
+
+    /// <summary>A publication whose save lost a race is a conflict, not an exception.</summary>
+    [Fact]
+    public async Task Publish_WhenTheSaveLosesARace_IsAConcurrencyConflict()
+    {
+        var session = await AReadyDraftAsync();
+
+        var result = await _fixture.RunAsync(
+            service => service.PublishAsync(session.Id),
+            saveFails: new ConcurrencyConflictException("Lost.", new InvalidOperationException()));
+
+        result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+    }
+
+    /// <summary>
+    /// A published session nobody enrolled in goes back to a draft, and its trainer's calendar
+    /// still holds its hours.
+    /// </summary>
+    [Fact]
+    public async Task Unpublish_APublishedSession_TakesItBackToADraftThatKeepsItsSlot()
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        (await _fixture.RunAsync(service => service.UnpublishAsync(session.Id))).ShouldBeSuccess();
+
+        (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Draft);
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().ContainSingle();
+    }
+
+    /// <summary>A draft is not unpublished: it is refused by name.</summary>
+    [Fact]
+    public async Task Unpublish_ADraft_IsRefused()
+    {
+        var session = await AReadyDraftAsync();
+
+        var result = await _fixture.RunAsync(service => service.UnpublishAsync(session.Id));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.NotPublished);
+    }
+
+    /// <summary>A session that is somebody else's is not found to unpublish.</summary>
+    [Fact]
+    public async Task Unpublish_SomebodyElsesSession_IsNotFound()
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+        _fixture.SignInAsAnotherTrainer();
+
+        var result = await _fixture.RunAsync(service => service.UnpublishAsync(session.Id));
+
+        result.ShouldContainError(ErrorCodes.NotFound);
+    }
+
     private async Task<TrainingSessionDto> ADraftAsync()
         => (await CreateAsync(_fixture.ATrainingOwnedBy(_fixture.Caller))).ShouldBeSuccess();
 
@@ -447,6 +571,31 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
 
     private static TrainingOccurrencePlanningRequest Request(TimeOnly startsAt, TimeOnly endsAt)
         => new() { Day = Day, StartsAt = startsAt, EndsAt = endsAt };
+
+    // A draft that says everything publication asks of the session itself: one occurrence, a
+    // delivery, an enrollment period that closes before it, and a minimum. The database these
+    // tests run against generates no row version, so the one read at creation stays current.
+    private async Task<TrainingSessionDto> AReadyDraftAsync()
+    {
+        var session = await ADraftAsync();
+        (await PlanAsync(session.Id, new TimeOnly(9, 0), new TimeOnly(12, 0))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.ChangeEnrollmentPeriodAsync(
+            session.Id,
+            new TrainingSessionEnrollmentPeriodRequest
+            {
+                OpensOn = new DateOnly(2027, 2, 1),
+                OpensAt = new TimeOnly(9, 0),
+                ClosesOn = new DateOnly(2027, 3, 10),
+                ClosesAt = new TimeOnly(18, 0)
+            },
+            session.RowVersion))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
+            session.Id, 4, session.RowVersion))).ShouldBeSuccess();
+
+        return session;
+    }
 
     private static TrainingSessionDeliveryRequest AHybridDelivery()
         => new()

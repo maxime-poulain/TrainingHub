@@ -1,0 +1,33 @@
+namespace TrainingHub.Shared.Application.Queries;
+
+/// <summary>
+/// Answers whether a training is on offer, for a bounded context that is not the one describing it.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The second question asked across contexts, of the same shape as
+/// <see cref="ITrainingOwnerAccountQuery"/>: one fact, declared here because no context is named
+/// here, and answered by the Training Catalog, the only context that holds it (ADR 0116). A session
+/// is offered for enrollment only while its training is, and it is Scheduling that refuses; this
+/// port says nothing about sessions.
+/// </para>
+/// <para>
+/// It answers the fact the Catalog's own write model holds now — the training is published and its
+/// trainer is not suspended — rather than what its search index has learned so far, because a
+/// decision taken on it is committed at once (ADR 0119).
+/// </para>
+/// </remarks>
+public interface ITrainingOfferQuery
+{
+    /// <summary>
+    /// Whether the training is on offer: it exists, it is published — neither withdrawn by its
+    /// trainer nor withheld by an administrator — and its trainer is not suspended.
+    /// </summary>
+    /// <param name="trainingId">
+    /// The identifier of the training. A bare <see cref="Guid"/>, because each context names a
+    /// training with an identifier type of its own and this layer may name neither.
+    /// </param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns><see langword="true"/> when the training is on offer.</returns>
+    Task<bool> IsOnOfferAsync(Guid trainingId, CancellationToken cancellationToken = default);
+}

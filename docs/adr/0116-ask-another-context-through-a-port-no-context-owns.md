@@ -1,6 +1,6 @@
 # 0116 — Ask another context through a port no context owns
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md): the seam is two questions now, and the second reaches the aggregate through a port of its own
 - **Date:** 2026-12-13
 - **Amends:** [0109](0109-keep-what-no-context-owns-in-projects-that-name-none.md)
 

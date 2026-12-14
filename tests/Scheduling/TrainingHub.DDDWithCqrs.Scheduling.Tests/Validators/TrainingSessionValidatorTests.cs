@@ -5,6 +5,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Validators;
@@ -109,6 +111,28 @@ public sealed class TrainingSessionValidatorTests
 
         result.Errors.Should().ContainSingle()
             .Which.PropertyName.Should().Be(nameof(ChangeTrainingSessionMinimumParticipantsCommand.TrainingSessionId));
+    }
+
+    /// <summary>A publication refuses an empty session identifier.</summary>
+    [Fact]
+    public async Task Publish_WithAnEmptyIdentifier_HasError()
+    {
+        var result = await new PublishTrainingSessionCommandValidator().ValidateAsync(
+            new PublishTrainingSessionCommand { TrainingSessionId = Guid.Empty });
+
+        result.Errors.Should().ContainSingle()
+            .Which.PropertyName.Should().Be(nameof(PublishTrainingSessionCommand.TrainingSessionId));
+    }
+
+    /// <summary>An unpublication refuses an empty session identifier.</summary>
+    [Fact]
+    public async Task Unpublish_WithAnEmptyIdentifier_HasError()
+    {
+        var result = await new UnpublishTrainingSessionCommandValidator().ValidateAsync(
+            new UnpublishTrainingSessionCommand { TrainingSessionId = Guid.Empty });
+
+        result.Errors.Should().ContainSingle()
+            .Which.PropertyName.Should().Be(nameof(UnpublishTrainingSessionCommand.TrainingSessionId));
     }
 
     /// <summary>A read refuses an empty identifier.</summary>

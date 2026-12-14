@@ -22,8 +22,8 @@ public static class Sessions
         => new(TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id), calendar);
 
     /// <summary>
-    /// A draft holding everything publication asks for: one occurrence in thirty days, a delivery
-    /// configuration and an open enrollment period.
+    /// A draft holding everything publication asks of the session itself: one occurrence in thirty
+    /// days, a delivery configuration, an open enrollment period and a minimum of two participants.
     /// </summary>
     public static PlannedSession ReadyDraft(DeliveryConfiguration? delivery = null)
     {
@@ -34,6 +34,7 @@ public static class Sessions
             .ShouldBeSuccess();
         session.ChangeDelivery(delivery ?? Deliveries.Onsite()).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment()).ShouldBeSuccess();
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
 
         return new PlannedSession(session, calendar);
     }
@@ -45,7 +46,7 @@ public static class Sessions
     {
         var planned = ReadyDraft(delivery);
 
-        planned.Session.Publish(Moments.Now).ShouldBeSuccess();
+        planned.Session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
 
         return planned;
     }

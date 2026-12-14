@@ -5,6 +5,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
@@ -22,8 +24,8 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 /// </summary>
 /// <remarks>
 /// The repositories and the unit of work are the production ones over a database that lives for
-/// one test. What stands in is only what belongs to somebody else: the Catalog's answer to whose
-/// a training is, the caller, and the clock.
+/// one test. What stands in is only what belongs to somebody else: the Catalog's answers to whose
+/// a training is and whether it is on offer, the caller, and the clock.
 /// </remarks>
 public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 {
@@ -31,6 +33,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     private readonly Dictionary<Guid, UserId> _trainingOwners = [];
 
     private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
+
+    /// <summary>Whether the Catalog answers that a training is on offer; every training is, until a test says otherwise.</summary>
+    public bool TrainingsAreOnOffer { get; set; } = true;
 
     /// <summary>The trainer the use cases run as, until a test says otherwise.</summary>
     public UserId Caller { get; private set; } = UserId.Generate();
@@ -89,6 +94,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             ChangeTrainingSessionMinimumParticipantsCommand minimum => await new ChangeTrainingSessionMinimumParticipantsCommandHandler(
                 sessions, caller, unitOfWork)
                 .Handle(minimum, CancellationToken.None),
+            PublishTrainingSessionCommand publish => await new PublishTrainingSessionCommandHandler(
+                sessions, caller, new CatalogOffer(TrainingsAreOnOffer), new FixedClock(Moments.Now), unitOfWork)
+                .Handle(publish, CancellationToken.None),
+            UnpublishTrainingSessionCommand unpublish => await new UnpublishTrainingSessionCommandHandler(
+                sessions, caller, new FixedClock(Moments.Now), unitOfWork)
+                .Handle(unpublish, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(command), command.GetType().Name, "No handler is wired for that command.")
         };
     }
@@ -120,6 +131,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         public Task<UserId?> GetOwnerAccountIdAsync(Guid trainingId, CancellationToken cancellationToken = default)
             => Task.FromResult(owners.GetValueOrDefault(trainingId));
+    }
+
+    private sealed class CatalogOffer(bool isOnOffer) : ITrainingOffer
+    {
+        public Task<bool> IsOnOfferAsync(TrainingId trainingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(isOnOffer);
     }
 
     private sealed class SignedInUser(UserId userId) : ICurrentUserService

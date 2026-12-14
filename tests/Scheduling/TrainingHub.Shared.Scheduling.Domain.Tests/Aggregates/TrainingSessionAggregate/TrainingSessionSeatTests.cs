@@ -145,11 +145,11 @@ public sealed class TrainingSessionSeatTests
 
         session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(5)).ShouldBeSuccess())
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentPeriodFrozen);
-        session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess())
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(3).ShouldBeSuccess())
             .ShouldContainError(TrainingSessionErrorCodes.MinimumParticipantsFrozen);
 
         session.EnrollmentPeriod.Should().Be(Moments.OpenEnrollment());
-        session.MinimumParticipants.Should().BeNull();
+        session.MinimumParticipants!.Count.Should().Be(2, "the minimum the session was published with stays");
     }
 
     /// <summary>

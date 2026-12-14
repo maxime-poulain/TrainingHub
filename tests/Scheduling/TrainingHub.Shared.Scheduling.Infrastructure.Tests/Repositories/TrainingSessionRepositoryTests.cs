@@ -65,7 +65,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
 
         var (session, _) = Sessions.ReadyDraft(delivery);
         session.ChangeMinimumParticipants(MinimumParticipants.Create(4).ShouldBeSuccess()).ShouldBeSuccess();
-        session.Publish(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
         await AddAsync(session);
 

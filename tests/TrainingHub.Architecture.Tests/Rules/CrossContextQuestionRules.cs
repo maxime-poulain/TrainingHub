@@ -1,5 +1,6 @@
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -91,5 +92,72 @@ public sealed class CrossContextQuestionRules
                 "is. The trainer of a session is the owner of its training, and only the port says who");
 
         answeredElsewhere.Concat(asked).ShouldHold();
+    }
+
+    /// <summary>
+    /// The offer of a training, reaches the session through a port of its own.
+    /// </summary>
+    /// <remarks>
+    /// Three ends, each of which could drift alone: the session's publication asks the domain port,
+    /// so the rule stays in the aggregate and cannot be called without its fact (ADR 0030); that
+    /// port is answered in Scheduling's infrastructure alone, by an adapter that asks the question
+    /// no context owns rather than reading the Catalog's tables; and that question is answered by
+    /// the Catalog alone (ADR 0116).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0119",
+        "the session asks through a port of its own, and its adapter passes the question to the port no context owns")]
+    public void TheOfferOfATraining_ReachesTheSessionThroughAPortOfItsOwn()
+    {
+        var domainPort = typeof(ITrainingOffer);
+        var question = typeof(ITrainingOfferQuery);
+        var adapters = Solution.Infrastructures
+            .Concat(Solution.CqrsInfrastructures)
+            .Distinct()
+            .DeclaredTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false })
+            .ToArray();
+
+        string[] unasked = typeof(TrainingSession)
+            .GetMethod(nameof(TrainingSession.PublishAsync))!
+            .GetParameters()
+            .Any(parameter => parameter.ParameterType == domainPort)
+            ? []
+            : [$"TrainingSession.PublishAsync does not ask {domainPort.Name}. The session decides whether its " +
+               "training is on offer, and a publication that cannot be called without the fact is what keeps it so"];
+
+        var domainAnswers = adapters.Where(domainPort.IsAssignableFrom).ToArray();
+
+        string[] unanswered = domainAnswers.Length == 0
+            ? [$"{domainPort.Name} is answered by no infrastructure"]
+            : [];
+
+        var answeredOutOfPlace = domainAnswers
+            .Where(type => type.Assembly != Solution.SchedulingInfrastructure)
+            .Select(type =>
+                $"{type.FullName} answers {domainPort.Name} outside Scheduling's infrastructure. The port is the " +
+                "session's, and its adapter belongs to the context that asks");
+
+        var notPassedOn = domainAnswers
+            .Where(type => !type
+                .GetConstructors()
+                .SelectMany(constructor => constructor.GetParameters())
+                .Any(parameter => parameter.ParameterType == question))
+            .Select(type =>
+                $"{type.FullName} answers {domainPort.Name} without asking {question.Name}. Only the Catalog " +
+                "knows whether a training is on offer, and it is asked through the port no context owns");
+
+        var questionAnsweredElsewhere = adapters
+            .Where(type => question.IsAssignableFrom(type) && type.Assembly != Solution.CatalogInfrastructure)
+            .Select(type =>
+                $"{type.FullName} answers {question.Name} outside the Catalog's infrastructure. Only the Catalog " +
+                "knows it (ADR 0116)");
+
+        unasked
+            .Concat(unanswered)
+            .Concat(answeredOutOfPlace)
+            .Concat(notPassedOn)
+            .Concat(questionAnsweredElsewhere)
+            .ShouldHold();
     }
 }

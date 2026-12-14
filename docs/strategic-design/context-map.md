@@ -22,7 +22,7 @@ flowchart TB
     end
 
     IA -- "upstream · ACL: UserId + ICurrentUserService" --> TC
-    TC -- "upstream · port: ITrainingOwnerAccountQuery · policy: ActiveTrainer" --> SC
+    TC -- "upstream · ports: ITrainingOwnerAccountQuery, ITrainingOfferQuery · policy: ActiveTrainer" --> SC
     IA -- "upstream · UserId + ICurrentUserService" --> SC
     TC -- "outbox facts · delivery worker · withdrawn trainings" --> SC
     TC -- "outbox facts · delivery worker · EmailMessage" --> NT
@@ -96,8 +96,8 @@ does not exist; a trainer comes into being through registration or not at all.
 
 ## Training Catalog → Scheduling
 
-**Pattern:** customer/supplier. The catalog is upstream: it decides what a training is and whose it
-is, and Scheduling asks.
+**Pattern:** customer/supplier. The catalog is upstream: it decides what a training is, whose it is
+and whether it is on offer, and Scheduling asks.
 
 **Why a port and not a reference.** One bounded context never references another (ADR 0109), and
 reading the catalog's tables from Scheduling's own `DbContext` would take the same reference
@@ -105,18 +105,22 @@ through the database. So the question is declared where no context owns it and a
 context that knows
 ([ADR 0116](../adr/0116-ask-another-context-through-a-port-no-context-owns.md)).
 
-**The seam, in four places:**
+**The seam, in six places:**
 
 | File | What it does |
 |---|---|
 | `Shared.Application/Queries/ITrainingOwnerAccountQuery.cs` | The question: whose is this training? A `Guid` in, a `UserId?` out, no type of either context |
 | `Shared.Catalog.Infrastructure/Queries/TrainingOwnerAccountQuery.cs` | The one adapter that answers it, over the catalog's own rows |
+| `Shared.Application/Queries/ITrainingOfferQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingOfferQuery.cs` | The second question: is this training on offer? Answered from the catalog's write model rather than its search index, because a publication commits at once |
+| `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | Scheduling's five consumers: the catalog's `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, and `AccountErased` |
 
-**What the port answers, and what it does not.** A fact: the owner's account, or nothing. That the
-caller must be that owner is Scheduling's rule, and an unknown training and somebody else's are
-refused alike, so the refusal says nothing about what exists.
+**What the ports answer, and what they do not.** Facts: the owner's account, or nothing; whether
+the training is on offer. That the caller must be that owner is Scheduling's rule, and an unknown
+training and somebody else's are refused alike, so the refusal says nothing about what exists. That
+a session is published only for a training on offer is the session's rule, and the session asks the
+second question itself, so no caller can answer it for the wrong training.
 
 **What it costs.** The two contexts commit apart, so what the catalog does to a training reaches
 its sessions after the fact, through the outbox. Scheduling answers each fact in a consumer of its

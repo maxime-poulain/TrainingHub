@@ -8,7 +8,7 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainingSessionAggregate;
 
 /// <summary>
-/// Behavior covered for publishing and canceling a <c>TrainingSession</c>.
+/// Behavior covered for publishing, unpublishing and canceling a <c>TrainingSession</c>.
 /// </summary>
 public sealed class TrainingSessionPublicationTests
 {
@@ -20,28 +20,77 @@ public sealed class TrainingSessionPublicationTests
     {
         var (session, _) = Sessions.ReadyDraft();
 
-        session.Publish(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
     /// <summary>
-    /// Publish, an empty draft, reports everything that is missing at once.
+    /// Publish, an empty draft of a training no longer on offer, reports everything that is
+    /// missing at once, the training included.
     /// </summary>
     [Fact]
-    public void Publish_AnEmptyDraft_ReportsEverythingThatIsMissingAtOnce()
+    public async Task Publish_AnEmptyDraftOfATrainingNotOnOffer_ReportsEverythingThatIsMissingAtOnce()
     {
         var (session, _) = Sessions.Draft();
 
-        var errors = session.Publish(Moments.Now).ShouldBeFailure();
+        var errors = (await session.PublishAsync(Offers.NotOnOffer, Moments.Now)).ShouldBeFailure();
 
         errors.Select(error => error.ErrorCode).Should().BeEquivalentTo(
         [
             TrainingSessionErrorCodes.NoOccurrence,
             TrainingSessionErrorCodes.NoDelivery,
             TrainingSessionErrorCodes.NoEnrollmentPeriod,
+            TrainingSessionErrorCodes.NoMinimumParticipants,
+            TrainingSessionErrorCodes.TrainingNotOnOffer,
         ]);
         session.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
+
+    /// <summary>
+    /// Publish, a complete draft of a training that is not on offer, is refused and stays a draft.
+    /// </summary>
+    [Fact]
+    public async Task Publish_ACompleteDraftOfATrainingNotOnOffer_IsRefused()
+    {
+        var (session, _) = Sessions.ReadyDraft();
+
+        (await session.PublishAsync(Offers.NotOnOffer, Moments.Now))
+            .ShouldContainError(TrainingSessionErrorCodes.TrainingNotOnOffer);
+
+        session.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
+
+    /// <summary>
+    /// Publish asks about the session's own training, and about nothing else.
+    /// </summary>
+    [Fact]
+    public async Task Publish_AsksAboutTheSessionsOwnTraining()
+    {
+        var (session, _) = Sessions.ReadyDraft();
+        var asked = new List<TrainingId>();
+
+        (await session.PublishAsync(new RecordingOffer(asked), Moments.Now)).ShouldBeSuccess();
+
+        asked.Should().Equal(session.TrainingId);
+    }
+
+    /// <summary>
+    /// Publish, a draft that says nothing of its minimum of participants, is refused.
+    /// </summary>
+    [Fact]
+    public void Publish_ADraftWithoutAMinimumOfParticipants_IsRefused()
+    {
+        var (session, calendar) = Sessions.Draft();
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
+            .ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment()).ShouldBeSuccess();
+
+        var errors = session.PublishOnOffer(Moments.Now).ShouldBeFailure();
+
+        errors.Select(error => error.ErrorCode).Should().Equal(TrainingSessionErrorCodes.NoMinimumParticipants);
     }
 
     /// <summary>
@@ -52,7 +101,7 @@ public sealed class TrainingSessionPublicationTests
     {
         var (session, _) = Sessions.ReadyDraft();
 
-        session.Publish(Moments.Now.AddDays(30))
+        session.PublishOnOffer(Moments.Now.AddDays(30))
             .ShouldContainError(TrainingSessionErrorCodes.OccurrenceInThePast);
     }
 
@@ -66,7 +115,7 @@ public sealed class TrainingSessionPublicationTests
         session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(31)).ShouldBeSuccess())
             .ShouldBeSuccess();
 
-        session.Publish(Moments.Now)
+        session.PublishOnOffer(Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence);
     }
 
@@ -80,7 +129,7 @@ public sealed class TrainingSessionPublicationTests
         session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(30)).ShouldBeSuccess())
             .ShouldBeSuccess();
 
-        session.Publish(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
     }
 
     /// <summary>
@@ -91,7 +140,7 @@ public sealed class TrainingSessionPublicationTests
     {
         var (session, _) = Sessions.Published();
 
-        session.Publish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.NotDraft);
+        session.PublishOnOffer(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.NotDraft);
     }
 
     /// <summary>
@@ -145,6 +194,113 @@ public sealed class TrainingSessionPublicationTests
     }
 
     /// <summary>
+    /// Unpublish, a published session nobody enrolled in, takes it back to a draft that keeps
+    /// everything it said, and the hours it holds in its trainer's calendar.
+    /// </summary>
+    [Fact]
+    public void Unpublish_APublishedSessionNobodyEnrolledIn_TakesItBackToADraftThatKeepsItsSlot()
+    {
+        var (session, calendar) = Sessions.Published();
+        var occurrence = session.Occurrences.Single();
+
+        session.Unpublish(Moments.Now).ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Draft);
+        session.Occurrences.Should().ContainSingle().Which.Should().Be(occurrence);
+        session.Delivery.Should().NotBeNull();
+        session.EnrollmentPeriod.Should().NotBeNull();
+        session.MinimumParticipants.Should().NotBeNull();
+        calendar.Commitments.Should().ContainSingle()
+            .Which.TrainingOccurrenceId.Should().Be(occurrence.Id);
+    }
+
+    /// <summary>
+    /// An unpublished session, is published again.
+    /// </summary>
+    [Fact]
+    public void AnUnpublishedSession_IsPublishedAgain()
+    {
+        var (session, _) = Sessions.Published();
+        session.Unpublish(Moments.Now).ShouldBeSuccess();
+
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
+    /// Unpublish, a session somebody is enrolled in, is refused.
+    /// </summary>
+    [Fact]
+    public void Unpublish_ASessionSomebodyIsEnrolledIn_IsRefused()
+    {
+        var (session, _) = Sessions.WithAnEnrollment();
+
+        session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.HasParticipants);
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
+    /// Unpublish, once the last participant left, is accepted, and the schedule their enrollment
+    /// froze stays frozen.
+    /// </summary>
+    [Fact]
+    public void Unpublish_OnceTheLastParticipantLeft_KeepsTheScheduleFrozen()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment();
+        session.ReleaseSeat(DeliveryChoice.Onsite).ShouldBeSuccess();
+
+        session.Unpublish(Moments.Now).ShouldBeSuccess();
+
+        session.EnrollmentHasBegun.Should().BeTrue();
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
+    }
+
+    /// <summary>
+    /// Unpublish, a draft, is refused.
+    /// </summary>
+    [Fact]
+    public void Unpublish_ADraft_IsRefused()
+    {
+        var (session, _) = Sessions.ReadyDraft();
+
+        session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.NotPublished);
+    }
+
+    /// <summary>
+    /// Unpublish, a session that is over, is refused.
+    /// </summary>
+    [Fact]
+    public void Unpublish_ASessionThatIsOver_IsRefused()
+    {
+        var (session, _) = Sessions.Published();
+
+        session.Unpublish(Moments.Now.AddDays(31)).ShouldContainError(TrainingSessionErrorCodes.AlreadyOver);
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
+    /// Unpublish, a session kept for its participants, is refused even once they all left: such a
+    /// session is never published again, so it has no draft to return to.
+    /// </summary>
+    [Fact]
+    public void Unpublish_ASessionKeptForItsParticipants_IsRefused()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment();
+        TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite).ShouldBeSuccess();
+
+        session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.TrainingWithdrawn);
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
     /// Cancel, a published session, cancels it and keeps its seats.
     /// </summary>
     [Fact]
@@ -177,7 +333,7 @@ public sealed class TrainingSessionPublicationTests
     /// A canceled session, refuses every change.
     /// </summary>
     [Fact]
-    public void ACanceledSession_RefusesEveryChange()
+    public async Task ACanceledSession_RefusesEveryChange()
     {
         var (session, calendar) = Sessions.Published();
         var occurrenceId = session.OnlyOccurrenceId();
@@ -186,7 +342,8 @@ public sealed class TrainingSessionPublicationTests
         Result[] refusals =
         [
             TrainingSessionPlanningDomainService.Cancel(session, calendar, Moments.Now),
-            session.Publish(Moments.Now),
+            await session.PublishAsync(Offers.OnOffer, Moments.Now),
+            session.Unpublish(Moments.Now),
             TrainingSessionPlanningDomainService.ScheduleOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now),
             TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
@@ -207,5 +364,15 @@ public sealed class TrainingSessionPublicationTests
         }
 
         session.Status.Should().Be(TrainingSessionStatus.Canceled);
+    }
+
+    private sealed class RecordingOffer(List<TrainingId> asked) : ITrainingOffer
+    {
+        public Task<bool> IsOnOfferAsync(TrainingId trainingId, CancellationToken cancellationToken = default)
+        {
+            asked.Add(trainingId);
+
+            return Task.FromResult(true);
+        }
     }
 }

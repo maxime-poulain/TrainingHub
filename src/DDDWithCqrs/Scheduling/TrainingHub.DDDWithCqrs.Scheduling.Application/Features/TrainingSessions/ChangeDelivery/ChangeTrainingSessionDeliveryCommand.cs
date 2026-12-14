@@ -1,7 +1,7 @@
 using TrainingHub.Shared;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Scheduling.Application.Edits;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -60,7 +60,7 @@ public sealed class ChangeTrainingSessionDeliveryCommand : ICommand<Result>
 /// Handles <see cref="ChangeTrainingSessionDeliveryCommand"/>.
 /// </summary>
 /// <remarks>
-/// The handler builds the change; <see cref="OwnTrainingSessionEdit"/> makes it on the version the
+/// The handler builds the change; <see cref="OwnTrainingSessionChange"/> makes it on the version the
 /// caller read, and refuses a session that moved since rather than overwriting it (ADR 0010).
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
@@ -77,7 +77,7 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var changed = await OwnTrainingSessionEdit.ApplyAsync(
+        var changed = await OwnTrainingSessionChange.EditAsync(
             trainingSessionRepository,
             unitOfWork,
             UserId.Create(currentUserService.UserId),
