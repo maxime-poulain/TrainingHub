@@ -55,7 +55,7 @@ public sealed partial class StrategicDesignRules
     [GeneratedRegex(@"^\|\s*\*\*(?<term>[^*]+)\*\*\s*\|")]
     private static partial Regex Term { get; }
 
-    private static IReadOnlyList<Type> DomainTypes { get; } = [.. Solution.Domain.DeclaredTypes()];
+    private static IReadOnlyList<Type> DomainTypes { get; } = [.. Solution.Domains.DeclaredTypes()];
 
     private static IEnumerable<Type> Aggregates =>
         DomainTypes.Where(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract);

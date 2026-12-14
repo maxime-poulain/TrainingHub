@@ -5,8 +5,8 @@
   </PropertyGroup>
 
   <!--
-    The layered stack's application layer for Scheduling: its application services will live here.
-    It holds no source file yet. Domain, for the shared model the routing project hands over. The
+    The layered stack's application layer for Scheduling: its application services, and the one
+    method that registers them. Domain, for the shared model the routing project hands over. The
     shared Scheduling application layer, for what both stacks have in common, and through it what
     no context owns.
   -->

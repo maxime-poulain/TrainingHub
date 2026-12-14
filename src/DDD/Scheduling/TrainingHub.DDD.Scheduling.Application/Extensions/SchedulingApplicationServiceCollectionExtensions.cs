@@ -1,0 +1,29 @@
+using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
+
+namespace TrainingHub.DDD.Scheduling.Application.Extensions;
+
+/// <summary>
+/// Registers what the application layer of the layered Scheduling is made of.
+/// </summary>
+/// <remarks>
+/// A layer registers its own services and no other layer's (ADR 0111): the application service is
+/// declared in this project, so this is where it is registered. The module's one call,
+/// <c>AddSchedulingModule</c>, calls this method and names nothing it registers.
+/// </remarks>
+public static class SchedulingApplicationServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the application services of Scheduling.
+    /// </summary>
+    /// <param name="services">The host's service collection.</param>
+    /// <returns>The same collection, so the calls chain.</returns>
+    public static IServiceCollection AddSchedulingApplication(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddTransient<ITrainingSessionApplicationService, TrainingSessionApplicationService>();
+
+        return services;
+    }
+}

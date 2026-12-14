@@ -135,7 +135,7 @@ public sealed class KernelPurityRules
         // The container is the one name with a door, and the door is a namespace: a layer registers
         // what it declares from its own Extensions (ADR 0111), and nowhere else. Persistence and
         // HTTP have no door at all, registration class included.
-        foreach (var layer in (Assembly[])[.. Solution.Applications, Solution.LayeredApplication, Solution.CqrsApplication])
+        foreach (var layer in (Assembly[])[.. Solution.Applications, .. Solution.LayeredApplications, .. Solution.CqrsApplications])
         {
             Types.InAssembly(layer)
                 .Should()
@@ -176,7 +176,7 @@ public sealed class KernelPurityRules
                 .ShouldHold();
         }
 
-        foreach (var layer in (Assembly[])[.. Solution.Applications, Solution.LayeredApplication, Solution.CqrsApplication])
+        foreach (var layer in (Assembly[])[.. Solution.Applications, .. Solution.LayeredApplications, .. Solution.CqrsApplications])
         {
             Types.InAssembly(layer)
                 .That()

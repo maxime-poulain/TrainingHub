@@ -14,11 +14,15 @@ A **trainer** signs up, keeps a professional profile — a name, a contact addre
 participant needs beforehand, what they leave with, and one or more **topics** drawn from a closed
 set of sixteen.
 
-That is the whole business today. Two facts about it are worth stating immediately, because they
-explain most of the design:
+A trainer then plans a **training session** for one of those trainings — the occurrences it is
+made of, each on its day — and a **calendar** per trainer refuses to commit them to two at once.
+That is a second context, Scheduling, and it has just begun to be reachable.
+
+Two facts about the catalog are worth stating immediately, because they explain most of the
+design:
 
 **A training is a catalog entry, not a scheduled event.** It has no date, no session, no capacity
-and no price. Nobody enrolls in anything. The system describes what is on offer; it does not run it.
+and no price: those belong to a session, in a context of its own. Nobody enrolls in anything yet.
 
 **Every write is scoped to its owner, and the reading is not.** A trainer edits their own profile
 and their own trainings, and nothing else. What a visitor may *read* is a different question, and
@@ -75,8 +79,9 @@ Three choices keep it from doing that:
   candidates for a split, and [bounded-contexts.md](bounded-contexts.md) argues in three points why
   they are one context. Getting that wrong is the standard way these documents become fiction.
 - **What is intended is separated from what is built.** *Catalog Discovery* is on the map because
-  three existing decisions were made for it. *Scheduling* and *Enrollment* are named in a section
-  called **Not decided**, and kept off the map on purpose. There was briefly a third category,
+  three existing decisions were made for it. *Enrollment* is named in a section called
+  **Not decided**, and kept off the map on purpose; *Scheduling* sat beside it until it served its
+  first use case. There was briefly a third category,
   **Decided, not yet built**, holding the training lifecycle of
   [ADR 0050](../adr/0050-retire-a-training-rather-than-delete-it.md) while the record was
   `Proposed`: its terms were promised to be types and were not yet, so they were kept outside the

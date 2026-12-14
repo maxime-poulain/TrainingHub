@@ -48,8 +48,8 @@ public sealed partial class MessagingRules
 
     private static IReadOnlyList<Type> CqrsTypes { get; } =
     [
-        .. Solution.CqrsApplication.DeclaredTypes()
-            .Concat(Solution.CqrsInfrastructure.DeclaredTypes())
+        .. Solution.CqrsApplications.DeclaredTypes()
+            .Concat(Solution.CqrsInfrastructures.DeclaredTypes())
             .Where(type => type is { IsInterface: false, IsAbstract: false })
     ];
 
@@ -63,7 +63,7 @@ public sealed partial class MessagingRules
         CqrsTypes
             .Where(type => typeof(ICommandBase).IsAssignableFrom(type) || typeof(IQuery).IsAssignableFrom(type))
             .Selected("command or query")
-            .Where(type => type.Assembly != Solution.CqrsApplication)
+            .Where(type => !Solution.CqrsApplications.Contains(type.Assembly))
             .Select(type => $"{type.FullName} is a message declared outside the application layer")
             .ShouldHold();
 
@@ -77,7 +77,7 @@ public sealed partial class MessagingRules
         CqrsTypes
             .Where(type => Implements(type, typeof(IQueryHandler<,>)))
             .Selected("query handler")
-            .Where(type => type.Assembly != Solution.CqrsInfrastructure)
+            .Where(type => !Solution.CqrsInfrastructures.Contains(type.Assembly))
             .Select(type =>
                 $"{type.FullName} answers a query from outside the infrastructure layer, where the " +
                 "DbContext it needs does not belong")
@@ -93,7 +93,7 @@ public sealed partial class MessagingRules
         CqrsTypes
             .Where(type => Implements(type, typeof(ICommandHandler<,>)))
             .Selected("command handler")
-            .Where(type => type.Assembly != Solution.CqrsApplication)
+            .Where(type => !Solution.CqrsApplications.Contains(type.Assembly))
             .Select(type => $"{type.FullName} answers a command from outside the application layer")
             .ShouldHold();
 
@@ -402,7 +402,7 @@ public sealed partial class MessagingRules
     public void EveryValidator_LivesWhereTheScanLooks() =>
         Validators
             .Selected("validator")
-            .Where(validator => validator.Type.Assembly != Solution.CqrsApplication)
+            .Where(validator => !Solution.CqrsApplications.Contains(validator.Type.Assembly))
             .Select(validator =>
                 $"{validator.Type.FullName} is registered by nothing: AddValidatorsFromAssembly scans " +
                 "the assembly holding the commands, and this is not it. It would pass every test and " +
@@ -693,8 +693,8 @@ public sealed partial class MessagingRules
 
     private static IReadOnlyList<(Type Type, Type Validated)> Validators { get; } =
     [
-        .. Solution.CqrsApplication.DeclaredTypes()
-            .Concat(Solution.CqrsInfrastructure.DeclaredTypes())
+        .. Solution.CqrsApplications.DeclaredTypes()
+            .Concat(Solution.CqrsInfrastructures.DeclaredTypes())
             .Where(type => type.BaseType is { IsGenericType: true })
             .Where(type => type.BaseType!.GetGenericTypeDefinition().Name
                 .StartsWith("AbstractValidator", StringComparison.Ordinal))

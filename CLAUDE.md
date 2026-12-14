@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 115 architecture decision records.
+2. `docs/adr/README.md` — the index of 116 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 272 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 274 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -46,7 +46,7 @@ the dependencies-only workflow needs no certificate at all.
 - The integration suites need Docker. Without it, run the filtered command above and say plainly
   which suites did not run — never report a suite green that never started.
 - Both API hosts must publish the same operations. Every endpoint is written twice, in
-  `src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/` and `src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/` (`BothHosts_PublishTheSameOperations`).
+  `src/DDD/<Context>/TrainingHub.DDD.<Context>.Api/` and `src/DDDWithCqrs/<Context>/TrainingHub.DDDWithCqrs.<Context>.Api/` (`BothHosts_PublishTheSameOperations`).
 - The README's mermaid graph is compared edge by edge with the project references. Changing a
   `ProjectReference` means updating the diagram in the same commit.
 - Every NuGet version lives in `Directory.Packages.props`; a `PackageReference` never carries
@@ -110,6 +110,15 @@ and rebuilt through the domain's factories with `StoredValue.Read`. Never add a 
 constructor to a value object for EF Core, never serialize a domain type, and never map with
 `OwnsOne` or `OwnsMany` (ADR 0032, ADR 0107, ADR 0115, `NoStoredDocument_HoldsADomainType`,
 `EveryStoredDocument_IsRebuiltThroughTheDomainsFactories`).
+
+**What one context needs to know of another, it asks through a port no context owns.** Scheduling
+learns whose a training is from `ITrainingOwnerAccountQuery`, declared in
+`TrainingHub.Shared.Application/Queries/` and answered by the Catalog's infrastructure alone; the
+port speaks `Guid` and the kernel's `UserId`, answers a fact, and leaves the decision to whoever
+asked. Never read another context's tables, and never reference its projects. A policy a second
+context borrows is named in `Shared.Api` (`ActiveTrainerPolicy`) and still decided by the context
+that owns the state (ADR 0116, `EveryQuestionAskedAcrossContexts_IsAnsweredByExactlyOneAdapter`,
+`TheOwnerOfATraining_IsAnsweredByTheCatalog_AndAskedByScheduling`).
 
 Both hosts page their lists with the kernel's `PageRequest`/`PagedResult` over the same total
 order (ADR 0001, ADR 0029): the CQRS handler projects columns, the layered service asks the
@@ -314,7 +323,8 @@ The build enforces the style, so match what is there rather than normalizing it:
 
 - Behavior changed → unit tests.
 - API behavior changed → an integration test in `tests/Catalog/TrainingHub.Shared.Catalog.Api.TestKit/`, so both suites run
-  it rather than one.
+  it rather than one. Scheduling's HTTP facts live there too and speak JSON rather than its
+  contract types, because the kit is the Catalog's and one context never references another.
 - An architectural rule changed → the rule, carrying
   `[ArchitectureRule("<adr>", "the decision in the record's own words")]`.
 - Assertions are AwesomeAssertions; `Assert.*` is refused by a rule (ADR 0007).

@@ -25,7 +25,7 @@ public sealed class ApplicationServiceRules
         "a layered service carries the ApplicationService suffix in full, so the name says the layer " +
         "— the mirror of the domain's *DomainService (ADR 0036)")]
     public void TheLayeredApplication_NamesItsServicesInFull() =>
-        Solution.LayeredApplication.DeclaredTypes()
+        Solution.LayeredApplications.DeclaredTypes()
             .Where(type => type.Name.EndsWith("Service", StringComparison.Ordinal))
             .Selected("layered application service")
             .Where(service => !service.Name.EndsWith("ApplicationService", StringComparison.Ordinal))
@@ -65,7 +65,7 @@ public sealed class ApplicationServiceRules
         "the layered application takes a *Request and answers a *Dto, so a name says which boundary " +
         "it belongs to — never confusable with the API's *HttpRequest and *HttpResponse")]
     public void EveryLayeredServiceSignature_SaysWhichBoundaryItIsOn() =>
-        Solution.LayeredApplication.DeclaredTypes()
+        Solution.LayeredApplications.DeclaredTypes()
             .Where(type => type.Name.EndsWith("ApplicationService", StringComparison.Ordinal))
             .SelectMany(service => service
                 .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)

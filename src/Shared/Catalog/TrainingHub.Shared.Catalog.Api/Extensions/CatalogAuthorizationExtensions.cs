@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Catalog.Api.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,5 +1,7 @@
 using TrainingHub.DDDWithCqrs.Catalog.Api.Extensions;
 using TrainingHub.DDDWithCqrs.Scheduling.Api.Extensions;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Create;
 using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator;
 using TrainingHub.DDDWithCqrs.Catalog.Infrastructure.ThirdParty.Mediator.Behaviors;
@@ -60,7 +62,9 @@ builder.Services.AddMediator(configuration =>
         typeof(CreateTrainerCommand).Assembly,      // DDDWithCqrs.Catalog.Application: commands + command handlers
         typeof(TrainerCreatedDomainEvent).Assembly, // Shared.Catalog.Domain: domain events
         typeof(MediatorCommandDispatcher).Assembly, // DDDWithCqrs.Catalog.Infrastructure: query handlers
-        typeof(PublishIntegrationEventWhenTrainerCreatedDomainEventHandler).Assembly // Shared.Catalog.Application: domain event handlers
+        typeof(PublishIntegrationEventWhenTrainerCreatedDomainEventHandler).Assembly, // Shared.Catalog.Application: domain event handlers
+        typeof(CreateTrainingSessionCommand).Assembly,      // DDDWithCqrs.Scheduling.Application: commands + command handlers
+        typeof(GetTrainingSessionByIdQueryHandler).Assembly // DDDWithCqrs.Scheduling.Infrastructure: query handlers
     ];
     // Telemetry first, so its span wraps validation and a rejected command counts as a failed
     // command — the same statement ADR 0016 makes about the HTTP answer (ADR 0096).

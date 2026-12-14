@@ -269,8 +269,8 @@ public sealed partial class HttpBoundaryRules
         Assembly[] inner =
         [
             Solution.Kernel, .. Solution.Domains, .. Solution.Applications,
-            Solution.LayeredApplication, Solution.CqrsApplication,
-            .. Solution.Infrastructures, Solution.CqrsInfrastructure
+            .. Solution.LayeredApplications, .. Solution.CqrsApplications,
+            .. Solution.Infrastructures, .. Solution.CqrsInfrastructures
         ];
 
         inner
@@ -287,6 +287,23 @@ public sealed partial class HttpBoundaryRules
                 "below the layer that is supposed to own it")
             .ShouldHold();
     }
+
+    /// <summary>Every layer below the HTTP boundary, with the name a failure calls it by.</summary>
+    private static readonly (string Layer, Assembly Assembly)[] LayersInsideTheBoundary =
+    [
+        (Layer: "the kernel", Assembly: Solution.Kernel),
+        (Layer: "the domain", Assembly: Solution.Domain),
+        (Layer: "the scheduling domain", Assembly: Solution.SchedulingDomain),
+        (Layer: "the shared application layer", Assembly: Solution.SharedApplication),
+        (Layer: "the catalog's application layer", Assembly: Solution.CatalogApplication),
+        (Layer: "the scheduling application layer", Assembly: Solution.SchedulingApplication),
+        .. Solution.LayeredApplications.Select(assembly => (Layer: "the layered application", Assembly: assembly)),
+        .. Solution.CqrsApplications.Select(assembly => (Layer: "the CQRS application layer", Assembly: assembly)),
+        (Layer: "the shared infrastructure", Assembly: Solution.SharedInfrastructure),
+        (Layer: "the catalog's infrastructure", Assembly: Solution.CatalogInfrastructure),
+        (Layer: "the scheduling infrastructure", Assembly: Solution.SchedulingInfrastructure),
+        .. Solution.CqrsInfrastructures.Select(assembly => (Layer: "the CQRS infrastructure layer", Assembly: assembly))
+    ];
 
     /// <summary>
     /// No inner layer, declares a type named for the transport.
@@ -316,19 +333,7 @@ public sealed partial class HttpBoundaryRules
         "the HTTP qualifier belongs to the API assemblies: an inner layer names no *HttpRequest and no " +
         "*HttpResponse, whatever its own suffixes look like")]
     public void NoInnerLayer_DeclaresATypeNamedForTheTransport() =>
-        new[]
-        {
-            (Layer: "the kernel", Assembly: Solution.Kernel),
-            (Layer: "the domain", Assembly: Solution.Domain),
-            (Layer: "the scheduling domain", Assembly: Solution.SchedulingDomain),
-            (Layer: "the shared application layer", Assembly: Solution.SharedApplication),
-            (Layer: "the catalog's application layer", Assembly: Solution.CatalogApplication),
-            (Layer: "the layered application", Assembly: Solution.LayeredApplication),
-            (Layer: "the CQRS application layer", Assembly: Solution.CqrsApplication),
-            (Layer: "the shared infrastructure", Assembly: Solution.SharedInfrastructure),
-            (Layer: "the catalog's infrastructure", Assembly: Solution.CatalogInfrastructure),
-            (Layer: "the CQRS infrastructure layer", Assembly: Solution.CqrsInfrastructure)
-        }
+        LayersInsideTheBoundary
             .SelectMany(layer => layer.Assembly.DeclaredTypes().Select(type => (layer.Layer, Type: type)))
             .Selected("type declared inside the boundary")
             .Where(entry => IsNamedForTheBoundary(Bare(entry.Type)))
@@ -364,8 +369,8 @@ public sealed partial class HttpBoundaryRules
         "a client generated from either host fits both, which is only true if both publish the same operations")]
     public void BothHosts_PublishTheSameOperations()
     {
-        var layered = Published(Solution.LayeredApi).Selected("operation published by the layered host");
-        var cqrs = Published(Solution.CqrsApi).Selected("operation published by the CQRS host");
+        var layered = Published(Solution.LayeredApis).Selected("operation published by the layered host");
+        var cqrs = Published(Solution.CqrsApis).Selected("operation published by the CQRS host");
 
         layered.Except(cqrs, StringComparer.Ordinal)
             .Select(operation => $"'{operation}' is published by the layered host and not by the CQRS one")
@@ -451,8 +456,8 @@ public sealed partial class HttpBoundaryRules
         "both hosts answer the same list the same way — one operation, one shape, whichever host serves it")]
     public void BothHosts_AnswerEachOperationWithTheSameShape()
     {
-        var layered = Answers(Solution.LayeredApi);
-        var cqrs = Answers(Solution.CqrsApi);
+        var layered = Answers(Solution.LayeredApis);
+        var cqrs = Answers(Solution.CqrsApis);
 
         layered.Keys.Intersect(cqrs.Keys, StringComparer.Ordinal)
             .Selected("operation published by both hosts")
@@ -567,9 +572,9 @@ public sealed partial class HttpBoundaryRules
     /// generator reads, and <c>EveryAction_DeclaresWhatItCanAnswer</c> guarantees no action
     /// answers something they do not say.
     /// </remarks>
-    private static Dictionary<string, string[]> Answers(Assembly host) =>
+    private static Dictionary<string, string[]> Answers(IReadOnlyList<Assembly> stack) =>
         Controllers
-            .Where(controller => controller.Assembly == host)
+            .Where(controller => stack.Contains(controller.Assembly))
             .SelectMany(controller => controller
                 .GetMethods(BindingFlags.Public | BindingFlags.Instance)
                 .Where(action => action.GetCustomAttributes<HttpMethodAttribute>(inherit: true).Any())
@@ -600,9 +605,9 @@ public sealed partial class HttpBoundaryRules
                 || definition == typeof(IReadOnlyList<>)));
 
     /// <summary>The operation identifiers one host publishes.</summary>
-    private static IEnumerable<string> Published(Assembly host) =>
+    private static IEnumerable<string> Published(IReadOnlyList<Assembly> stack) =>
         Controllers
-            .Where(controller => controller.Assembly == host)
+            .Where(controller => stack.Contains(controller.Assembly))
             .SelectMany(controller => controller
                 .GetMethods(BindingFlags.Public | BindingFlags.Instance)
                 .Where(action => action.GetCustomAttributes<HttpMethodAttribute>(inherit: true).Any())
@@ -722,9 +727,23 @@ public sealed partial class HttpBoundaryRules
         Solution.ApiLibraries
             .DeclaredTypes()
             .Where(type => type.Name.EndsWith("HttpResponse", StringComparison.Ordinal))
+            .Where(type => !StatesTheirReaderChose.Contains(type.Name, StringComparer.Ordinal))
             .Selected("published response")
             .SelectMany(ReasonedStateViolations)
             .ShouldHold();
+
+    /// <summary>
+    /// The responses whose every state is an act of the person reading them, exempt by name.
+    /// </summary>
+    /// <remarks>
+    /// The record is about a state somebody else decided: a suspension, a withholding. A session
+    /// is a draft because its trainer started it, published because they published it and
+    /// canceled because they called it off, and it is read by nobody but that trainer — there is
+    /// no decision to account for, so a reason would be a field with nothing to say. The day a
+    /// session can be canceled by anybody else, or for a cause worth recording, its response
+    /// leaves this list and carries the reason.
+    /// </remarks>
+    private static readonly string[] StatesTheirReaderChose = ["TrainingSessionHttpResponse"];
 
     /// <summary>The two ways the pairing breaks, stated apart because they read differently.</summary>
     private static IEnumerable<string> ReasonedStateViolations(Type response)

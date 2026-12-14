@@ -132,6 +132,7 @@ public sealed class ModuleCompositionRules
     [
         ".AddTransient<", ".AddScoped<", ".AddSingleton<", ".AddTransient(", ".AddScoped(", ".AddSingleton(",
         ".AddValidatorsFromAssembly(", ".AddCatalogInfrastructure(", ".AddCatalogAuthorization(", ".AddCatalogOpenApi(",
+        ".AddSchedulingApplication(", ".AddSchedulingInfrastructure(", ".AddSchedulingOpenApi(",
     ];
 
     /// <summary>The hosts of the stacks, read from the project graph.</summary>

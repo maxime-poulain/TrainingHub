@@ -1,0 +1,131 @@
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
+using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+
+namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
+
+/// <summary>
+/// Everything a command of the Scheduling context runs against.
+/// </summary>
+/// <remarks>
+/// The repositories and the unit of work are the production ones over a database that lives for
+/// one test. What stands in is only what belongs to somebody else: the Catalog's answer to whose
+/// a training is, the caller, and the clock.
+/// </remarks>
+public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
+{
+    private readonly SchedulingStore _store;
+    private readonly Dictionary<Guid, UserId> _trainingOwners = [];
+
+    private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
+
+    /// <summary>The trainer the use cases run as, until a test says otherwise.</summary>
+    public UserId Caller { get; private set; } = UserId.Generate();
+
+    /// <summary>Builds the database the fixture runs against.</summary>
+    /// <returns>The fixture.</returns>
+    public static async Task<TrainingSessionCommandTestFixture> CreateAsync()
+        => new(await SchedulingStore.CreateAsync());
+
+    /// <summary>Declares a training of the Catalog, owned by an account.</summary>
+    /// <param name="owner">The account that owns it.</param>
+    /// <returns>The identifier of the training.</returns>
+    public Guid ATrainingOwnedBy(UserId owner)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+
+        var trainingId = Guid.NewGuid();
+        _trainingOwners.Add(trainingId, owner);
+
+        return trainingId;
+    }
+
+    /// <summary>Makes the following use cases run as another trainer.</summary>
+    /// <returns>That trainer.</returns>
+    public UserId SignInAsAnotherTrainer() => Caller = UserId.Generate();
+
+    /// <summary>Handles one command in a scope of its own, as a request would.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="saveFails">The exception the save throws, to play a lost race.</param>
+    /// <returns>What the handler answered.</returns>
+    public async Task<Result> SendAsync(ICommand<Result> command, Exception? saveFails = null)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+        var sessions = new TrainingSessionRepository(context);
+        var caller = new SignedInUser(Caller);
+
+        return command switch
+        {
+            CreateTrainingSessionCommand create => await new CreateTrainingSessionCommandHandler(
+                sessions, new TrainingOwners(_trainingOwners), caller, unitOfWork)
+                .Handle(create, CancellationToken.None),
+            PlanTrainingOccurrenceCommand plan => await new PlanTrainingOccurrenceCommandHandler(
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
+                .Handle(plan, CancellationToken.None),
+            _ => throw new ArgumentOutOfRangeException(nameof(command), command.GetType().Name, "No handler is wired for that command.")
+        };
+    }
+
+    /// <summary>Reads a session back through a session of its own.</summary>
+    /// <param name="trainingSessionId">The session to read.</param>
+    /// <returns>The session as stored, or <see langword="null"/>.</returns>
+    public async Task<TrainingSession?> ReadSessionAsync(Guid trainingSessionId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(trainingSessionId));
+    }
+
+    /// <summary>Reads a calendar back through a session of its own.</summary>
+    /// <param name="trainerId">The trainer whose calendar to read.</param>
+    /// <returns>The calendar as stored, or <see langword="null"/>.</returns>
+    public async Task<TrainerCalendar?> ReadCalendarAsync(UserId trainerId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new TrainerCalendarRepository(context).GetByTrainerIdAsync(trainerId);
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync() => _store.DisposeAsync();
+
+    private sealed class TrainingOwners(Dictionary<Guid, UserId> owners) : ITrainingOwnerAccountQuery
+    {
+        public Task<UserId?> GetOwnerAccountIdAsync(Guid trainingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(owners.GetValueOrDefault(trainingId));
+    }
+
+    private sealed class SignedInUser(UserId userId) : ICurrentUserService
+    {
+        public Guid UserId => userId.Value;
+
+        public Guid TrainerId => throw new InvalidOperationException(
+            "Scheduling names a trainer by their account, never by the Catalog's trainer identifier.");
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class FailingUnitOfWork(Exception exception) : ISchedulingUnitOfWork
+    {
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+            => Task.FromException<int>(exception);
+    }
+}

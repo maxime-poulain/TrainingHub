@@ -598,7 +598,7 @@ public sealed partial class DocumentationRules
 
     /// <summary>The operations one host publishes — the two hosts publish the same set (ADR 0006).</summary>
     private static int Endpoints() =>
-        Solution.LayeredApi.DeclaredTypes()
+        Solution.LayeredApis.DeclaredTypes()
             .Where(type => type.Name.EndsWith("Controller", StringComparison.Ordinal) && !type.IsAbstract)
             .SelectMany(controller => controller
                 .GetMethods(BindingFlags.Public | BindingFlags.Instance)
@@ -632,7 +632,7 @@ public sealed partial class DocumentationRules
     /// </remarks>
     private static int EndpointsOn(string controllerBase)
     {
-        var controllers = Solution.LayeredApi.DeclaredTypes()
+        var controllers = Solution.LayeredApis.DeclaredTypes()
             .Where(type => !type.IsAbstract && type.BaseType?.Name == controllerBase)
             .ToArray();
 
@@ -693,7 +693,7 @@ public sealed partial class DocumentationRules
 
     /// <summary>Whether a trainer still comes into being through registration or not at all.</summary>
     private static bool NoEndpointCreatesATrainer() =>
-        !Solution.LayeredApi.DeclaredTypes()
+        !Solution.LayeredApis.DeclaredTypes()
             .Where(type => type.Name == "TrainerController")
             .SelectMany(controller => controller
                 .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
