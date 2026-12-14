@@ -515,7 +515,7 @@ things it needs from it arrive through the layers no context owns
 
 | Actor | What they may do | Status |
 |---|---|---|
-| **Trainer** | Create a session for one of their own trainings, plan its occurrences, read it back | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
+| **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, read it back | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
 
 ### Use cases
 
@@ -525,6 +525,9 @@ Every one of them exists twice, once per application style.
 |---|---|---|
 | Create a training session | Trainer | `TrainingSession` |
 | Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, in one transaction |
+| Say how a session is delivered | Trainer | `TrainingSession`, on the version the caller read |
+| Say when a session can be enrolled in | Trainer | `TrainingSession`, on the version the caller read |
+| Set a session's minimum of participants | Trainer | `TrainingSession`, on the version the caller read |
 | Read one own session | Trainer | `TrainingSession` |
 
 And five reactions, written once for both stacks, each run by the outbox after the fact it
@@ -541,10 +544,10 @@ back, through `TrainingSessionPlanningDomainService`.
 
 ### What this context does not do yet
 
-The model decides more than the boundary lets anyone ask. Describing the delivery, opening the
-enrollment, publishing and taking a seat are behaviors of `TrainingSession`, and rescheduling,
-canceling and discarding are changes `TrainingSessionPlanningDomainService` makes to a session and
-its trainer's calendar, with no use case above any of them but the reactions above. Publishing
+The model decides more than the boundary lets anyone ask. Publishing and taking a seat are
+behaviors of `TrainingSession`, and rescheduling, canceling and discarding are changes
+`TrainingSessionPlanningDomainService` makes to a session and its trainer's calendar, with no use
+case above any of them but the reactions above. Publishing
 comes next, and it will ask the catalog a second question: whether the training is on offer. A
 draft whose training was unpublished or withheld waits for that answer.
 

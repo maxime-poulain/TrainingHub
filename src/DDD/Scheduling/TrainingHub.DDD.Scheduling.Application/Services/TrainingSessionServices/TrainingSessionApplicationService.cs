@@ -4,6 +4,8 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Application.Edits;
+using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -48,6 +50,57 @@ public interface ITrainingSessionApplicationService
         Guid trainingSessionId,
         TrainingOccurrencePlanningRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says how a session is delivered, or changes it, on the version the caller read.
+    /// </summary>
+    /// <param name="trainingSessionId">The session to describe.</param>
+    /// <param name="request">The mode, and the parts of the place and the remote room it needs.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// The session as it now stands, <see cref="ErrorCodes.NotFound"/> when the caller has no such
+    /// session, <see cref="ErrorCodes.ConcurrencyConflict"/> when it changed since it was read, or
+    /// every rule that refused the delivery.
+    /// </returns>
+    Task<Result<TrainingSessionDto>> ChangeDeliveryAsync(
+        Guid trainingSessionId,
+        TrainingSessionDeliveryRequest request,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Says when a session can be enrolled in, or changes it, on the version the caller read.
+    /// </summary>
+    /// <param name="trainingSessionId">The session to describe.</param>
+    /// <param name="request">When enrollment opens and closes, in Brussels local time.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// The session as it now stands, or the outcome <see cref="ChangeDeliveryAsync"/> describes.
+    /// </returns>
+    Task<Result<TrainingSessionDto>> ChangeEnrollmentPeriodAsync(
+        Guid trainingSessionId,
+        TrainingSessionEnrollmentPeriodRequest request,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the number of participants below which a session is not worth delivering, on the
+    /// version the caller read.
+    /// </summary>
+    /// <param name="trainingSessionId">The session to describe.</param>
+    /// <param name="minimumParticipants">The threshold.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// The session as it now stands, or the outcome <see cref="ChangeDeliveryAsync"/> describes.
+    /// </returns>
+    Task<Result<TrainingSessionDto>> ChangeMinimumParticipantsAsync(
+        Guid trainingSessionId,
+        int minimumParticipants,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -73,6 +126,13 @@ public interface ITrainingSessionApplicationService
 /// <para>
 /// <b>The clock is read once.</b> The same instant is handed to the session and to the calendar,
 /// so the two are judged at the same moment (ADR 0113).
+/// </para>
+/// <para>
+/// <b>Describing a session is an edit of what the caller read.</b> Its delivery, its enrollment
+/// period and its minimum are changed on the version the caller sends in <c>If-Match</c>, and a
+/// session that moved since is refused rather than overwritten (ADR 0010). That guard is
+/// <see cref="OwnTrainingSessionEdit"/>, which the CQRS stack's handlers go through too; this service
+/// builds the change and maps the session it answers.
 /// </para>
 /// </remarks>
 /// <param name="trainingSessionRepository">Where sessions are loaded and staged.</param>
@@ -151,6 +211,78 @@ public sealed class TrainingSessionApplicationService(
         return await scheduleResult.MatchAsync(
             async schedule => await PlanAsync(trainingSession, schedule, now, cancellationToken),
             Result<TrainingOccurrenceDto>.FailureAsync);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<TrainingSessionDto>> ChangeDeliveryAsync(
+        Guid trainingSessionId,
+        TrainingSessionDeliveryRequest request,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return await ChangeAsync(
+            trainingSessionId,
+            expectedVersion,
+            trainingSession => DeliveryConfigurationFactory
+                .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom, request.RemoteCapacity)
+                .Match(trainingSession.ChangeDelivery, Result.Failure),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<TrainingSessionDto>> ChangeEnrollmentPeriodAsync(
+        Guid trainingSessionId,
+        TrainingSessionEnrollmentPeriodRequest request,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return await ChangeAsync(
+            trainingSessionId,
+            expectedVersion,
+            trainingSession => EnrollmentPeriod
+                .CreateInBrusselsTime(request.OpensOn, request.OpensAt, request.ClosesOn, request.ClosesAt)
+                .Match(trainingSession.ChangeEnrollmentPeriod, Result.Failure),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<TrainingSessionDto>> ChangeMinimumParticipantsAsync(
+        Guid trainingSessionId,
+        int minimumParticipants,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default)
+        => await ChangeAsync(
+            trainingSessionId,
+            expectedVersion,
+            trainingSession => MinimumParticipants
+                .Create(minimumParticipants)
+                .Match(trainingSession.ChangeMinimumParticipants, Result.Failure),
+            cancellationToken);
+
+    /// <summary>
+    /// Applies one change of a session's own description, on the version the caller read, and
+    /// answers the session as saved.
+    /// </summary>
+    private async Task<Result<TrainingSessionDto>> ChangeAsync(
+        Guid trainingSessionId,
+        byte[] expectedVersion,
+        Func<TrainingSession, Result> change,
+        CancellationToken cancellationToken)
+    {
+        var changed = await OwnTrainingSessionEdit.ApplyAsync(
+            trainingSessionRepository,
+            unitOfWork,
+            UserId.Create(currentUserService.UserId),
+            trainingSessionId,
+            expectedVersion,
+            change,
+            cancellationToken);
+
+        return changed.Bind(trainingSession => Result<TrainingSessionDto>.Success(trainingSession.ToDto()));
     }
 
     private async Task<Result<TrainingOccurrenceDto>> PlanAsync(

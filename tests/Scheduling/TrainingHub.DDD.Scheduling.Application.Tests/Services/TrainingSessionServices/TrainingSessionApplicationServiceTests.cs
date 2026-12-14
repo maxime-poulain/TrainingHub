@@ -5,6 +5,7 @@ using TrainingHub.Shared;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -237,6 +238,204 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         result.ShouldContainError(ErrorCodes.NotFound);
     }
 
+    /// <summary>
+    /// A hybrid delivery is stored with both of its sides, and the session read back from the
+    /// use case says so.
+    /// </summary>
+    [Fact]
+    public async Task ChangeDelivery_ToAHybridOne_StoresBothSides()
+    {
+        var session = await ADraftAsync();
+
+        var described = (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
+
+        described.Delivery!.Mode.Should().Be(DeliveryMode.Hybrid.Name);
+        described.Delivery.Place!.City.Should().Be("Brussels");
+        described.Delivery.RemoteRoom!.Url.Should().Be("https://meet.example.com/session");
+        described.Delivery.OnsiteCapacity.Should().Be(12);
+        described.Delivery.RemoteCapacity.Should().Be(20);
+
+        var stored = (await _fixture.ReadSessionAsync(session.Id))!.Delivery!;
+        stored.Mode.Should().Be(DeliveryMode.Hybrid);
+        stored.Location!.Address.Street.Should().Be("Rue de la Loi 16");
+        stored.RemoteAccess!.Url.Should().Be(new Uri("https://meet.example.com/session"));
+    }
+
+    /// <summary>A mode the domain does not spell is refused by name, and nothing is written.</summary>
+    [Fact]
+    public async Task ChangeDelivery_InAModeNobodyKnows_IsRefusedAndWritesNothing()
+    {
+        var session = await ADraftAsync();
+
+        var result = await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, new TrainingSessionDeliveryRequest
+            {
+                Mode = "Online",
+                RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" }
+            },
+            session.RowVersion));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.UnknownDeliveryMode);
+        (await _fixture.ReadSessionAsync(session.Id))!.Delivery.Should().BeNull();
+    }
+
+    /// <summary>An onsite delivery sent without its place is the domain's refusal, passed through.</summary>
+    [Fact]
+    public async Task ChangeDelivery_OnsiteWithoutAPlace_IsRefused()
+    {
+        var session = await ADraftAsync();
+
+        var result = await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, new TrainingSessionDeliveryRequest { Mode = DeliveryMode.Onsite.Name, OnsiteCapacity = 12 },
+            session.RowVersion));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.InvalidDelivery);
+    }
+
+    /// <summary>A version the caller did not read is a conflict, and nothing is written.</summary>
+    [Fact]
+    public async Task ChangeDelivery_OnAVersionThatIsNotTheStoredOne_IsAConcurrencyConflict()
+    {
+        var session = await ADraftAsync();
+
+        var result = await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, AHybridDelivery(), [1, 2, 3, 4, 5, 6, 7, 8]));
+
+        result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadSessionAsync(session.Id))!.Delivery.Should().BeNull();
+    }
+
+    /// <summary>A session that is somebody else's is not found, whatever version is sent.</summary>
+    [Fact]
+    public async Task ChangeDelivery_OfSomebodyElsesSession_IsNotFound()
+    {
+        var session = await ADraftAsync();
+        _fixture.SignInAsAnotherTrainer();
+
+        var result = await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, AHybridDelivery(), session.RowVersion));
+
+        result.ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>A save that lost a race is a conflict, not an exception.</summary>
+    [Fact]
+    public async Task ChangeDelivery_WhenTheSaveLosesARace_IsAConcurrencyConflict()
+    {
+        var session = await ADraftAsync();
+
+        var result = await _fixture.RunAsync(
+            service => service.ChangeDeliveryAsync(session.Id, AHybridDelivery(), session.RowVersion),
+            saveFails: new ConcurrencyConflictException("Lost.", new InvalidOperationException()));
+
+        result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+    }
+
+    /// <summary>The enrollment period is entered in Brussels time and stored as two instants.</summary>
+    [Fact]
+    public async Task ChangeEnrollmentPeriod_ReadsBothEndsInBrusselsTime()
+    {
+        var session = await ADraftAsync();
+
+        var described = (await _fixture.RunAsync(service => service.ChangeEnrollmentPeriodAsync(
+            session.Id,
+            new TrainingSessionEnrollmentPeriodRequest
+            {
+                OpensOn = new DateOnly(2027, 2, 1),
+                OpensAt = new TimeOnly(9, 0),
+                ClosesOn = new DateOnly(2027, 3, 10),
+                ClosesAt = new TimeOnly(18, 0)
+            },
+            session.RowVersion))).ShouldBeSuccess();
+
+        described.EnrollmentOpensAt.Should().Be(new DateTimeOffset(2027, 2, 1, 8, 0, 0, TimeSpan.Zero),
+            "nine in the morning in Brussels is eight UTC in winter");
+        described.EnrollmentClosesAt.Should().Be(new DateTimeOffset(2027, 3, 10, 17, 0, 0, TimeSpan.Zero));
+
+        var stored = (await _fixture.ReadSessionAsync(session.Id))!.EnrollmentPeriod!;
+        stored.OpensAt.Should().Be(described.EnrollmentOpensAt);
+        stored.ClosesAt.Should().Be(described.EnrollmentClosesAt);
+    }
+
+    /// <summary>An enrollment that closes before it opens is refused, and nothing is written.</summary>
+    [Fact]
+    public async Task ChangeEnrollmentPeriod_ClosingBeforeItOpens_IsRefusedAndWritesNothing()
+    {
+        var session = await ADraftAsync();
+
+        var result = await _fixture.RunAsync(service => service.ChangeEnrollmentPeriodAsync(
+            session.Id,
+            new TrainingSessionEnrollmentPeriodRequest
+            {
+                OpensOn = new DateOnly(2027, 3, 10),
+                OpensAt = new TimeOnly(9, 0),
+                ClosesOn = new DateOnly(2027, 2, 1),
+                ClosesAt = new TimeOnly(18, 0)
+            },
+            session.RowVersion));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosesBeforeItOpens);
+        (await _fixture.ReadSessionAsync(session.Id))!.EnrollmentPeriod.Should().BeNull();
+    }
+
+    /// <summary>The minimum is stored and read back.</summary>
+    [Fact]
+    public async Task ChangeMinimumParticipants_StoresTheThreshold()
+    {
+        var session = await ADraftAsync();
+
+        var described = (await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
+            session.Id, 6, session.RowVersion))).ShouldBeSuccess();
+
+        described.MinimumParticipants.Should().Be(6);
+        (await _fixture.ReadSessionAsync(session.Id))!.MinimumParticipants!.Count.Should().Be(6);
+    }
+
+    /// <summary>A minimum above the seats the delivery offers is the domain's refusal, passed through.</summary>
+    [Fact]
+    public async Task ChangeMinimumParticipants_AboveTheSeatsOffered_IsRefused()
+    {
+        var session = await ADraftAsync();
+        var delivered = (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
+
+        var result = await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
+            session.Id, 33, delivered.RowVersion));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
+    }
+
+    /// <summary>A version the caller did not read is a conflict for the minimum too.</summary>
+    [Fact]
+    public async Task ChangeMinimumParticipants_OnAVersionThatIsNotTheStoredOne_IsAConcurrencyConflict()
+    {
+        var session = await ADraftAsync();
+
+        var result = await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
+            session.Id, 6, [1, 2, 3, 4, 5, 6, 7, 8]));
+
+        result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadSessionAsync(session.Id))!.MinimumParticipants.Should().BeNull();
+    }
+
+    /// <summary>A session read back carries its whole description.</summary>
+    [Fact]
+    public async Task GetById_AnswersTheDescription()
+    {
+        var session = await ADraftAsync();
+        (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
+            session.Id, 6, session.RowVersion))).ShouldBeSuccess();
+
+        var read = (await _fixture.RunAsync(service => service.GetByIdAsync(session.Id))).ShouldBeSuccess();
+
+        read.Delivery!.Mode.Should().Be(DeliveryMode.Hybrid.Name);
+        read.MinimumParticipants.Should().Be(6);
+        read.EnrollmentOpensAt.Should().BeNull("no enrollment period was set");
+    }
+
     private async Task<TrainingSessionDto> ADraftAsync()
         => (await CreateAsync(_fixture.ATrainingOwnedBy(_fixture.Caller))).ShouldBeSuccess();
 
@@ -248,4 +447,20 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
 
     private static TrainingOccurrencePlanningRequest Request(TimeOnly startsAt, TimeOnly endsAt)
         => new() { Day = Day, StartsAt = startsAt, EndsAt = endsAt };
+
+    private static TrainingSessionDeliveryRequest AHybridDelivery()
+        => new()
+        {
+            Mode = DeliveryMode.Hybrid.Name,
+            Place = new TrainingLocationParts
+            {
+                VenueName = "Residence Palace",
+                Street = "Rue de la Loi 16",
+                PostalCode = "1000",
+                City = "Brussels"
+            },
+            OnsiteCapacity = 12,
+            RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" },
+            RemoteCapacity = 20
+        };
 }

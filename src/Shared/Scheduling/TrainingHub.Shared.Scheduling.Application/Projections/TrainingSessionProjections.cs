@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
 
@@ -31,7 +32,12 @@ public static class TrainingSessionProjections
                     StartsAt = occurrence.Schedule.StartsAt,
                     EndsAt = occurrence.Schedule.EndsAt
                 })
-                .ToList()
+                .ToList(),
+            Delivery = DeliveryOf(session.Delivery),
+            EnrollmentOpensAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.OpensAt,
+            EnrollmentClosesAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.ClosesAt,
+            MinimumParticipants = CountOf(session.MinimumParticipants),
+            RowVersion = session.RowVersion
         };
 
     // Compiled once for the lifetime of the process: compilation is expensive enough that doing
@@ -44,6 +50,36 @@ public static class TrainingSessionProjections
     /// <param name="trainingSession">The session to map.</param>
     /// <returns>The read model.</returns>
     public static TrainingSessionDto ToDto(this TrainingSession trainingSession) => Compiled(trainingSession);
+
+    // How a delivery configuration reads back, shaped like the request that set it. A method
+    // rather than an initializer inside the expression: the configuration is one stored document,
+    // so the database hands it back whole and its parts are read here, in the top-level
+    // projection, where EF Core evaluates on the client what it cannot translate. The minimum is
+    // one converted column, read the same way.
+    private static TrainingSessionDeliveryDto? DeliveryOf(DeliveryConfiguration? delivery)
+        => delivery is null
+            ? null
+            : new TrainingSessionDeliveryDto
+            {
+                Mode = delivery.Mode.Name,
+                Place = delivery.Location is null ? null : new TrainingSessionPlaceDto
+                {
+                    VenueName = delivery.Location.VenueName?.Value,
+                    Street = delivery.Location.Address.Street,
+                    PostalCode = delivery.Location.Address.PostalCode,
+                    City = delivery.Location.Address.City,
+                    AccessInstructions = delivery.Location.Instructions?.Value
+                },
+                OnsiteCapacity = delivery.OnsiteCapacity?.Seats,
+                RemoteRoom = delivery.RemoteAccess is null ? null : new TrainingSessionRemoteRoomDto
+                {
+                    Url = delivery.RemoteAccess.Url.AbsoluteUri,
+                    Instructions = delivery.RemoteAccess.Instructions?.Value
+                },
+                RemoteCapacity = delivery.RemoteCapacity?.Seats
+            };
+
+    private static int? CountOf(MinimumParticipants? minimumParticipants) => minimumParticipants?.Count;
 
     /// <summary>
     /// Maps a loaded occurrence to its read model.

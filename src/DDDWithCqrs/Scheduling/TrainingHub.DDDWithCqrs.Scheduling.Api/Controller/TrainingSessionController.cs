@@ -7,6 +7,7 @@ using TrainingHub.Shared.Api.Contracts;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
@@ -73,11 +74,13 @@ public sealed class TrainingSessionController(
     /// <param name="trainingSessionId">The session the route names.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
-    /// 200 OK with the session and its occurrences, the earliest first.
+    /// 200 OK with the session and its occurrences, the earliest first, and its version as an
+    /// <c>ETag</c> for the edits that follow.
     /// 404 Not Found when the caller has no such session.
     /// 400 Bad Request on validation errors.
     /// </returns>
     [HttpGet("{trainingSessionId:guid}")]
+    [ProducesEntityTag]
     [ProducesResponseType(typeof(TrainingSessionHttpResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -88,9 +91,13 @@ public sealed class TrainingSessionController(
         var trainingSession = await queryDispatcher.DispatchAsync(
             HttpToApplicationMappings.ToGetTrainingSessionByIdQuery(trainingSessionId), cancellationToken);
 
-        return trainingSession is null
-            ? NotFound()
-            : Ok(trainingSession.ToHttp());
+        if (trainingSession is null)
+        {
+            return NotFound();
+        }
+
+        this.SetETag(trainingSession.RowVersion);
+        return Ok(trainingSession.ToHttp());
     }
 
     /// <summary>
@@ -147,4 +154,146 @@ public sealed class TrainingSessionController(
                     : this.Problem(StatusCodes.Status400BadRequest, errors);
             });
     }
+
+    /// <summary>
+    /// Says how one of the caller's sessions is delivered, or changes it.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="request">The mode, and the parts of the place and the remote room it needs.</param>
+    /// <param name="ifMatch">The <c>ETag</c> the caller read, which this edit requires.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the session as it now stands, and its new version as an <c>ETag</c>.
+    /// 400 Bad Request when the session refuses the delivery.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session.
+    /// 412 Precondition Failed when the session changed since the caller read it.
+    /// 428 Precondition Required when <c>If-Match</c> is missing.
+    /// </returns>
+    /// <remarks>
+    /// An edit of what the caller read, so it carries <c>If-Match</c> like every edit of content
+    /// (ADR 0010). The command answers a bare result, so the session is read back with the query
+    /// to answer it and its new version.
+    /// </remarks>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/delivery")]
+    [ProducesEntityTag]
+    [ProducesResponseType(typeof(TrainingSessionHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult> ChangeTrainingSessionDeliveryAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromBody] ChangeTrainingSessionDeliveryHttpRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        CancellationToken cancellationToken = default)
+    {
+        if (!EntityTag.TryParse(ifMatch, out var expectedVersion))
+        {
+            return this.PreconditionRequired();
+        }
+
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(trainingSessionId, expectedVersion), cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Says when one of the caller's sessions can be enrolled in, or changes it.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="request">When enrollment opens and closes, in Brussels local time.</param>
+    /// <param name="ifMatch">The <c>ETag</c> the caller read, which this edit requires.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// The outcomes <c>ChangeTrainingSessionDelivery</c> answers, for the enrollment period.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/enrollment-period")]
+    [ProducesEntityTag]
+    [ProducesResponseType(typeof(TrainingSessionHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult> ChangeTrainingSessionEnrollmentPeriodAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromBody] ChangeTrainingSessionEnrollmentPeriodHttpRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        CancellationToken cancellationToken = default)
+    {
+        if (!EntityTag.TryParse(ifMatch, out var expectedVersion))
+        {
+            return this.PreconditionRequired();
+        }
+
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(trainingSessionId, expectedVersion), cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sets the number of participants below which one of the caller's sessions is not worth
+    /// delivering.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="request">The threshold.</param>
+    /// <param name="ifMatch">The <c>ETag</c> the caller read, which this edit requires.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// The outcomes <c>ChangeTrainingSessionDelivery</c> answers, for the minimum.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/minimum-participants")]
+    [ProducesEntityTag]
+    [ProducesResponseType(typeof(TrainingSessionHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult> ChangeTrainingSessionMinimumParticipantsAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromBody] ChangeTrainingSessionMinimumParticipantsHttpRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        CancellationToken cancellationToken = default)
+    {
+        if (!EntityTag.TryParse(ifMatch, out var expectedVersion))
+        {
+            return this.PreconditionRequired();
+        }
+
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(trainingSessionId, expectedVersion), cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Answers an edit of a session's description: the session read back with its new version, or
+    /// the status the refusal deserves.
+    /// </summary>
+    private async Task<ActionResult> DescribedAsync(Result result, Guid trainingSessionId, CancellationToken cancellationToken)
+        => await result.MatchAsync<ActionResult>(
+            onSuccess: async () =>
+            {
+                var trainingSession = await queryDispatcher.DispatchAsync(
+                    HttpToApplicationMappings.ToGetTrainingSessionByIdQuery(trainingSessionId), cancellationToken);
+
+                if (trainingSession is null)
+                {
+                    return NotFound();
+                }
+
+                // The ETag answered here is what the caller sends back to edit again.
+                this.SetETag(trainingSession.RowVersion);
+                return Ok(trainingSession.ToHttp());
+            },
+            onFailure: errors => ValueTask.FromResult<ActionResult>(
+                errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status412PreconditionFailed, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors)));
 }

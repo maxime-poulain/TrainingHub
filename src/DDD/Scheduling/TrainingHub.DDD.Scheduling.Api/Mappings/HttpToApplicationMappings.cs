@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 
@@ -42,6 +43,46 @@ public static class HttpToApplicationMappings
             Day = request.Day.GetValueOrDefault(),
             StartsAt = request.StartsAt.GetValueOrDefault(),
             EndsAt = request.EndsAt.GetValueOrDefault()
+        };
+    }
+
+    /// <summary>
+    /// Builds the delivery request for <c>ITrainingSessionApplicationService.ChangeDeliveryAsync</c>.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static TrainingSessionDeliveryRequest ToApplicationRequest(this ChangeTrainingSessionDeliveryHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new TrainingSessionDeliveryRequest
+        {
+            Mode = request.Mode,
+            Place = request.Place?.ToParts(),
+            OnsiteCapacity = request.OnsiteCapacity,
+            RemoteRoom = request.RemoteRoom?.ToParts(),
+            RemoteCapacity = request.RemoteCapacity
+        };
+    }
+
+    /// <summary>
+    /// Builds the enrollment-period request for
+    /// <c>ITrainingSessionApplicationService.ChangeEnrollmentPeriodAsync</c>.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static TrainingSessionEnrollmentPeriodRequest ToApplicationRequest(
+        this ChangeTrainingSessionEnrollmentPeriodHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Required by the contract, so model validation has already refused a missing one.
+        return new TrainingSessionEnrollmentPeriodRequest
+        {
+            OpensOn = request.OpensOn.GetValueOrDefault(),
+            OpensAt = request.OpensAt.GetValueOrDefault(),
+            ClosesOn = request.ClosesOn.GetValueOrDefault(),
+            ClosesAt = request.ClosesAt.GetValueOrDefault()
         };
     }
 }

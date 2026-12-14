@@ -34,7 +34,32 @@ public static class SchedulingToHttpMappings
                     StartsAt = occurrence.StartsAt,
                     EndsAt = occurrence.EndsAt
                 })
-            ]
+            ],
+            Delivery = trainingSession.Delivery?.ToHttp(),
+            EnrollmentOpensAt = trainingSession.EnrollmentOpensAt,
+            EnrollmentClosesAt = trainingSession.EnrollmentClosesAt,
+            MinimumParticipants = trainingSession.MinimumParticipants
         };
     }
+
+    private static TrainingSessionDeliveryHttpResponse ToHttp(this TrainingSessionDeliveryDto delivery)
+        => new()
+        {
+            Mode = delivery.Mode,
+            Place = delivery.Place is null ? null : new TrainingSessionPlaceHttpResponse
+            {
+                VenueName = delivery.Place.VenueName,
+                Street = delivery.Place.Street,
+                PostalCode = delivery.Place.PostalCode,
+                City = delivery.Place.City,
+                AccessInstructions = delivery.Place.AccessInstructions
+            },
+            OnsiteCapacity = delivery.OnsiteCapacity,
+            RemoteRoom = delivery.RemoteRoom is null ? null : new TrainingSessionRemoteRoomHttpResponse
+            {
+                Url = delivery.RemoteRoom.Url,
+                Instructions = delivery.RemoteRoom.Instructions
+            },
+            RemoteCapacity = delivery.RemoteCapacity
+        };
 }

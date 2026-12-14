@@ -1,5 +1,7 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -57,5 +59,28 @@ public sealed class ClosedSetNameTests
         status.Should().Throw<ArgumentOutOfRangeException>();
         mode.Should().Throw<ArgumentOutOfRangeException>();
         reason.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    /// <summary>Every delivery mode a caller asks for by its exact name is found.</summary>
+    [Fact]
+    public void EveryDeliveryMode_IsCreatedFromItsName()
+    {
+        DeliveryMode[] all = [DeliveryMode.Onsite, DeliveryMode.Remote, DeliveryMode.Hybrid];
+
+        all.Select(mode => DeliveryMode.Create(mode.Name).ShouldBeSuccess()).Should().Equal(all);
+    }
+
+    /// <summary>
+    /// A delivery mode a caller asks for by a name no mode carries is refused, not thrown: the
+    /// name came from a request, and the caller is told.
+    /// </summary>
+    /// <param name="name">A name no delivery mode carries.</param>
+    [Theory]
+    [InlineData("")]
+    [InlineData("onsite")]
+    [InlineData("Online")]
+    public void ADeliveryMode_AskedForByANameNoModeCarries_IsRefused(string name)
+    {
+        DeliveryMode.Create(name).ShouldContainError(TrainingSessionErrorCodes.UnknownDeliveryMode);
     }
 }

@@ -6,7 +6,7 @@ using Xunit;
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
 
 /// <summary>
-/// Creating a training session and planning its occurrences over HTTP, on both hosts.
+/// Creating a training session, planning its occurrences and describing it over HTTP, on both hosts.
 /// </summary>
 /// <remarks>
 /// The rules themselves are the domain's, proven in its own suite, and each stack's orchestration
@@ -27,6 +27,26 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
     // A month ahead of whenever the suite runs, so the occurrence is never in the past, and at
     // hours of the day the clocks never skip or repeat in Brussels.
     private static readonly DateOnly Day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+
+    // Enrollment opens tomorrow and closes three weeks later, at hours that always exist.
+    private static readonly DateOnly EnrollmentOpensOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+
+    private static readonly object AHybridDelivery = new
+    {
+        mode = "Hybrid",
+        place = new { venueName = "Residence Palace", street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
+        onsiteCapacity = 12,
+        remoteRoom = new { url = "https://meet.example.com/session" },
+        remoteCapacity = 20
+    };
+
+    private static readonly object AnEnrollmentPeriod = new
+    {
+        opensOn = EnrollmentOpensOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        opensAt = "09:00:00",
+        closesOn = EnrollmentOpensOn.AddDays(21).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+        closesAt = "18:00:00"
+    };
 
     /// <summary>
     /// A session is created as a draft, answers its address, and is read back with the
@@ -215,6 +235,155 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         body.GetProperty("errors").EnumerateObject().Select(error => error.Name)
             .Should().Contain(["Day", "EndsAt"]);
+    }
+
+    /// <summary>
+    /// A session is described one part at a time, each part an edit of the version the caller
+    /// read: every answer carries the next <c>ETag</c>, and the read answers the whole description.
+    /// </summary>
+    [Fact]
+    public async Task ASession_IsDescribedOnTheVersionItWasReadAt_AndReadBackDescribed()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer);
+        var url = $"/TrainingSession/{sessionId}";
+        var read = await trainer.GetETagAsync(url);
+
+        var delivered = await trainer.PutWithIfMatchAsync($"{url}/delivery", AHybridDelivery, read);
+        delivered.StatusCode.Should().Be(HttpStatusCode.OK);
+        var afterDelivery = delivered.Headers.ETag!.ToString();
+        afterDelivery.Should().NotBe(read, "a change makes a new version");
+
+        var minimum = await trainer.PutWithIfMatchAsync(
+            $"{url}/minimum-participants", new { minimumParticipants = 4 }, afterDelivery);
+        minimum.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var enrollment = await trainer.PutWithIfMatchAsync(
+            $"{url}/enrollment-period", AnEnrollmentPeriod, minimum.Headers.ETag!.ToString());
+        enrollment.StatusCode.Should().Be(HttpStatusCode.OK);
+        var answered = await enrollment.Content.ReadFromJsonAsync<JsonElement>();
+        answered.TryGetProperty("rowVersion", out _).Should().BeFalse("the version travels as an ETag, never in a body");
+
+        var session = await trainer.GetFromJsonAsync<JsonElement>(url);
+        var delivery = session.GetProperty("delivery");
+        delivery.GetProperty("mode").GetString().Should().Be("Hybrid");
+        delivery.GetProperty("place").GetProperty("city").GetString().Should().Be("Brussels");
+        delivery.GetProperty("onsiteCapacity").GetInt32().Should().Be(12);
+        delivery.GetProperty("remoteRoom").GetProperty("url").GetString().Should().Be("https://meet.example.com/session");
+        delivery.GetProperty("remoteCapacity").GetInt32().Should().Be(20);
+        session.GetProperty("minimumParticipants").GetInt32().Should().Be(4);
+
+        // Asked for in Brussels local time, answered as instants: nine in the morning there is
+        // eight or seven UTC, depending on the season.
+        var opensAt = session.GetProperty("enrollmentOpensAt").GetDateTimeOffset();
+        opensAt.UtcDateTime.Should().BeOneOf(
+            EnrollmentOpensOn.ToDateTime(new TimeOnly(8, 0), DateTimeKind.Utc),
+            EnrollmentOpensOn.ToDateTime(new TimeOnly(7, 0), DateTimeKind.Utc));
+        session.GetProperty("enrollmentClosesAt").GetDateTimeOffset().Should().BeAfter(opensAt);
+    }
+
+    /// <summary>
+    /// An edit made on a version somebody else has since changed is refused rather than applied
+    /// over their change, and an edit that names no version at all is refused before it is read.
+    /// </summary>
+    [Fact]
+    public async Task ADescription_OnAStaleVersion_FailsItsPrecondition_AndWithoutOne_IsRequiredToSendIt()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer);
+        var url = $"/TrainingSession/{sessionId}";
+        var stale = await trainer.GetETagAsync(url);
+        (await trainer.PutWithIfMatchAsync($"{url}/minimum-participants", new { minimumParticipants = 4 }, stale))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var overTheirChange = await trainer.PutWithIfMatchAsync(
+            $"{url}/minimum-participants", new { minimumParticipants = 6 }, stale);
+        var unconditional = await trainer.PutAsJsonAsync($"{url}/delivery", AHybridDelivery);
+
+        overTheirChange.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
+        unconditional.StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
+        (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("minimumParticipants").GetInt32()
+            .Should().Be(4, "the stale edit wrote nothing");
+    }
+
+    /// <summary>
+    /// A delivery mode the domain does not spell leaves as a 400 carrying its own code; a mode sent
+    /// without the parts it needs, as the delivery's.
+    /// </summary>
+    [Fact]
+    public async Task ADelivery_TheSessionRefuses_IsABadRequestCarryingItsCode()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer);
+        var url = $"/TrainingSession/{sessionId}";
+
+        var unknownMode = await trainer.PutWithIfMatchAsync(
+            $"{url}/delivery", new { mode = "Online", remoteRoom = new { url = "https://meet.example.com/session" } },
+            await trainer.GetETagAsync(url));
+        var onsiteWithoutAPlace = await trainer.PutWithIfMatchAsync(
+            $"{url}/delivery", new { mode = "Onsite", onsiteCapacity = 12 }, await trainer.GetETagAsync(url));
+
+        await ShouldBeRefusedWithAsync(unknownMode, HttpStatusCode.BadRequest, "TrainingSession.UnknownDeliveryMode");
+        await ShouldBeRefusedWithAsync(onsiteWithoutAPlace, HttpStatusCode.BadRequest, "TrainingSession.InvalidDelivery");
+    }
+
+    /// <summary>
+    /// A place is sent whole or not at all: the contract refuses one without its city, rather than
+    /// letting the domain guess whether a place was meant.
+    /// </summary>
+    [Fact]
+    public async Task APlace_MissingPartOfItsAddress_IsRefusedByTheContract()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer);
+        var url = $"/TrainingSession/{sessionId}";
+
+        var response = await trainer.PutWithIfMatchAsync(
+            $"{url}/delivery",
+            new { mode = "Onsite", place = new { street = "Rue de la Loi 16", postalCode = "1000" }, onsiteCapacity = 12 },
+            await trainer.GetETagAsync(url));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("errors").EnumerateObject().Select(error => error.Name)
+            .Should().Contain("Place.City");
+    }
+
+    /// <summary>
+    /// The contract refuses an enrollment period missing one of its ends, rather than reading a
+    /// default day or time.
+    /// </summary>
+    [Fact]
+    public async Task AnEnrollmentPeriod_MissingAnEnd_IsRefusedByTheContract()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer);
+        var url = $"/TrainingSession/{sessionId}";
+
+        var response = await trainer.PutWithIfMatchAsync(
+            $"{url}/enrollment-period", new { opensOn = "2030-01-15", opensAt = "09:00:00" },
+            await trainer.GetETagAsync(url));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("errors").EnumerateObject().Select(error => error.Name)
+            .Should().Contain(["ClosesOn", "ClosesAt"]);
+    }
+
+    /// <summary>Somebody else's session is not found to describe, whatever version is sent.</summary>
+    [Fact]
+    public async Task SomebodyElsesSession_IsNotFoundToDescribe()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(owner);
+        var url = $"/TrainingSession/{sessionId}";
+        var read = await owner.GetETagAsync(url);
+        var intruder = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        var response = await intruder.PutWithIfMatchAsync(
+            $"{url}/minimum-participants", new { minimumParticipants = 4 }, read);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     private static async Task<Guid> ATrainingOfAsync(HttpClient trainer, string title = "A training to plan")

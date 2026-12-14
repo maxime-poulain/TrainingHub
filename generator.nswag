@@ -54,7 +54,8 @@
       "wrapResponses": true,
       "wrapResponseMethods": [
         "TrainingClient.GetTrainingById",
-        "TrainerClient.GetCurrent"
+        "TrainerClient.GetCurrent",
+        "TrainingSessionClient.GetTrainingSessionById"
       ],
       "generateResponseClasses": true,
       "responseClass": "SwaggerResponse",

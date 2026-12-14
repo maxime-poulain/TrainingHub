@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Results;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -38,6 +39,26 @@ public sealed class DeliveryMode : ValueObject
     }
 
     private static readonly DeliveryMode[] All = [Onsite, Remote, Hybrid];
+
+    /// <summary>
+    /// Resolves a mode from the name a caller asked for.
+    /// </summary>
+    /// <remarks>
+    /// The counterpart of <see cref="FromName"/> for a name that comes from a request rather than
+    /// from a column: a caller can ask for a mode that does not exist, and that is a refusal the
+    /// caller is told about, not a corrupted row. The name is matched exactly, as it is stored.
+    /// </remarks>
+    /// <param name="name">The name asked for.</param>
+    /// <returns>The delivery mode, or the refusal of a name the domain does not know.</returns>
+    public static Result<DeliveryMode> Create(string name)
+    {
+        var mode = Array.Find(All, candidate => candidate.Name.Equals(name, StringComparison.Ordinal));
+
+        return mode is null
+            ? Result<DeliveryMode>.Failure(TrainingSessionErrorCodes.UnknownDeliveryMode,
+                $"'{name}' is not a delivery mode: a session is delivered Onsite, Remote or Hybrid.")
+            : Result<DeliveryMode>.Success(mode);
+    }
 
     /// <summary>
     /// Resolves a mode from the exact name stored for it.

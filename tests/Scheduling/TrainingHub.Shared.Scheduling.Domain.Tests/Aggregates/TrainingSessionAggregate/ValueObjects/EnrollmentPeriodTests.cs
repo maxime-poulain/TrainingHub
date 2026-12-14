@@ -38,4 +38,40 @@ public sealed class EnrollmentPeriodTests
         period.HasClosedAt(Opening.AddDays(10).AddSeconds(-1)).Should().BeFalse();
         period.HasClosedAt(Opening.AddDays(10)).Should().BeTrue();
     }
+
+    /// <summary>
+    /// Create in Brussels time, in winter and in summer, applies the offset of each day.
+    /// </summary>
+    [Fact]
+    public void CreateInBrusselsTime_InWinterAndInSummer_AppliesTheOffsetOfEachDay()
+    {
+        var period = EnrollmentPeriod
+            .CreateInBrusselsTime(new DateOnly(2027, 1, 15), new TimeOnly(9, 0), new DateOnly(2027, 6, 15), new TimeOnly(18, 0))
+            .ShouldBeSuccess();
+
+        period.OpensAt.Should().Be(new DateTimeOffset(2027, 1, 15, 8, 0, 0, TimeSpan.Zero));
+        period.ClosesAt.Should().Be(new DateTimeOffset(2027, 6, 15, 16, 0, 0, TimeSpan.Zero));
+    }
+
+    /// <summary>
+    /// Create in Brussels time, the hour the clocks skip in spring, is refused.
+    /// </summary>
+    [Fact]
+    public void CreateInBrusselsTime_TheHourTheClocksSkipInSpring_IsRefused()
+    {
+        EnrollmentPeriod
+            .CreateInBrusselsTime(new DateOnly(2027, 3, 28), new TimeOnly(2, 30), new DateOnly(2027, 4, 2), new TimeOnly(18, 0))
+            .ShouldContainError(TrainingSessionErrorCodes.LocalTimeDoesNotExist);
+    }
+
+    /// <summary>
+    /// Create in Brussels time, a close before the opening, is refused like any other period.
+    /// </summary>
+    [Fact]
+    public void CreateInBrusselsTime_ACloseBeforeTheOpening_IsRefused()
+    {
+        EnrollmentPeriod
+            .CreateInBrusselsTime(new DateOnly(2027, 4, 2), new TimeOnly(9, 0), new DateOnly(2027, 4, 1), new TimeOnly(18, 0))
+            .ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosesBeforeItOpens);
+    }
 }

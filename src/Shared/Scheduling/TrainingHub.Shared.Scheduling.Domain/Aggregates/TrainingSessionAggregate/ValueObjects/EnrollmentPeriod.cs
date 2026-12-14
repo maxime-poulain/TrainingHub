@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -45,6 +46,33 @@ public sealed class EnrollmentPeriod : ValueObject
 
         return Result<EnrollmentPeriod>.Success(
             new EnrollmentPeriod(opensAt.ToUniversalTime(), closesAt.ToUniversalTime()));
+    }
+
+    /// <summary>
+    /// Builds an <see cref="EnrollmentPeriod"/> from two days and two times of day, read as the
+    /// time in Brussels.
+    /// </summary>
+    /// <remarks>
+    /// Written the way a trainer says it — enrollment opens on the first of March at nine and
+    /// closes on the twentieth at six — and kept as two instants, like an occurrence's schedule.
+    /// </remarks>
+    /// <param name="opensOn">The day enrollment opens, in Brussels.</param>
+    /// <param name="opensAt">The time of day it opens, in Brussels.</param>
+    /// <param name="closesOn">The day enrollment closes, in Brussels.</param>
+    /// <param name="closesAt">The time of day it closes, in Brussels.</param>
+    /// <returns>The value, or every rule it broke.</returns>
+    public static Result<EnrollmentPeriod> CreateInBrusselsTime(
+        DateOnly opensOn,
+        TimeOnly opensAt,
+        DateOnly closesOn,
+        TimeOnly closesAt)
+    {
+        var errors = new ErrorCollection();
+
+        var opening = BrusselsTime.Resolve(opensOn, opensAt, errors);
+        var closing = BrusselsTime.Resolve(closesOn, closesAt, errors);
+
+        return errors.Match(() => Create(opening, closing), Result<EnrollmentPeriod>.Failure);
     }
 
     /// <summary>

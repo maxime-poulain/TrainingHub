@@ -14,10 +14,10 @@ public static class TrainingSessionErrorCodes
     /// <summary>An occurrence ends before it starts, or at the instant it starts.</summary>
     public static readonly ErrorCode OccurrenceEndsBeforeItStarts = new("TrainingSession.OccurrenceEndsBeforeItStarts");
 
-    /// <summary>The local time given for an occurrence does not exist on that day in Brussels.</summary>
+    /// <summary>A local time given for an occurrence or an enrollment period does not exist on that day in Brussels.</summary>
     public static readonly ErrorCode LocalTimeDoesNotExist = new("TrainingSession.LocalTimeDoesNotExist");
 
-    /// <summary>The local time given for an occurrence happens twice on that day in Brussels.</summary>
+    /// <summary>A local time given for an occurrence or an enrollment period happens twice on that day in Brussels.</summary>
     public static readonly ErrorCode LocalTimeIsAmbiguous = new("TrainingSession.LocalTimeIsAmbiguous");
 
     /// <summary>An occurrence would start in the past.</summary>
@@ -72,6 +72,9 @@ public static class TrainingSessionErrorCodes
     /// A delivery configuration lacks a part its mode needs, or carries one its mode has no use for.
     /// </summary>
     public static readonly ErrorCode InvalidDelivery = new("TrainingSession.InvalidDelivery");
+
+    /// <summary>A delivery mode was asked for by a name the domain does not know.</summary>
+    public static readonly ErrorCode UnknownDeliveryMode = new("TrainingSession.UnknownDeliveryMode");
 
     /// <summary>The note written with a reschedule is blank or too long.</summary>
     public static readonly ErrorCode InvalidRescheduleNote = new("TrainingSession.InvalidRescheduleNote");
