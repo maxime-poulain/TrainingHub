@@ -31,9 +31,15 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </para>
 /// <para>
 /// <b>What this aggregate does not know.</b> Whether its trainer is free: one session cannot see
-/// the others, so that question belongs to the trainer's calendar, a separate aggregate the
-/// application layer changes in the same transaction. Who enrolled: it counts seats, and the
-/// enrollments are their own aggregate.
+/// the others, so that question belongs to the trainer's calendar, a separate aggregate. Who
+/// enrolled: it counts seats, and the enrollments are their own aggregate.
+/// </para>
+/// <para>
+/// <b>What it does not change alone.</b> Every behavior that changes what its trainer is committed
+/// to — planning, moving, removing or rescheduling an occurrence, canceling or discarding the
+/// session — is internal, and is reached through <see cref="TrainingSessionPlanningDomainService"/>,
+/// which changes the session and its trainer's calendar as one (ADR 0117). A caller cannot plan an
+/// occurrence and forget the calendar: there is no public way to do the first alone.
 /// </para>
 /// <para>
 /// <b>It announces nothing yet.</b> A domain event nobody handles is a decision that was never
@@ -133,21 +139,28 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
-    /// Adds an occurrence to the session.
+    /// Adds an occurrence to the session, once the trainer's calendar has taken it too.
     /// </summary>
+    /// <remarks>
+    /// Reached through <see cref="TrainingSessionPlanningDomainService.ScheduleOccurrence"/>. Every
+    /// rule of the session is asked first, so a refusal names the session's rule whenever there is
+    /// one; the calendar is asked next, and the session changes only once it has agreed.
+    /// </remarks>
     /// <param name="occurrenceId">The identifier of the new occurrence.</param>
     /// <param name="schedule">When it takes place.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="commitTheTrainer">The same change asked of the trainer's calendar.</param>
     /// <returns>
     /// Success, or a refusal: the schedule is frozen, the identifier is taken, the occurrence
-    /// would start in the past or overlap another, or enrollment would still be open when it
-    /// starts.
+    /// would start in the past or overlap another, enrollment would still be open when it
+    /// starts, or the calendar refused.
     /// </returns>
-    public Result ScheduleOccurrence(TrainingOccurrenceId occurrenceId, OccurrenceSchedule schedule, DateTimeOffset now)
+    internal Result ScheduleOccurrence(
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule schedule,
+        DateTimeOffset now,
+        Func<Result> commitTheTrainer)
     {
-        ArgumentNullException.ThrowIfNull(occurrenceId);
-        ArgumentNullException.ThrowIfNull(schedule);
-
         if (_occurrences.Exists(occurrence => occurrence.Id == occurrenceId))
         {
             return Result.Failure(TrainingSessionErrorCodes.DuplicateOccurrence,
@@ -156,25 +169,30 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return EnsureTheScheduleCanBeEdited()
             .Bind(() => EnsureFits(schedule, now, moved: null))
+            .Bind(commitTheTrainer)
             .Tap(() => _occurrences.Add(TrainingOccurrence.Plan(occurrenceId, schedule)));
     }
 
     /// <summary>
-    /// Changes when an occurrence takes place, by an ordinary edit that leaves no trace.
+    /// Changes when an occurrence takes place, by an ordinary edit that leaves no trace, once the
+    /// trainer's calendar has moved it too.
     /// </summary>
     /// <remarks>
     /// Allowed only while nobody has enrolled. After that the same change is a
-    /// <see cref="RescheduleOccurrence"/>, with its notice and its history.
+    /// <see cref="RescheduleOccurrence"/>, with its notice and its history. Reached through
+    /// <see cref="TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule"/>.
     /// </remarks>
     /// <param name="occurrenceId">The occurrence to change.</param>
     /// <param name="schedule">Its new schedule.</param>
     /// <param name="now">The present instant.</param>
+    /// <param name="commitTheTrainer">The same change asked of the trainer's calendar.</param>
     /// <returns>Success, or the rule that refused the change.</returns>
-    public Result ChangeOccurrenceSchedule(TrainingOccurrenceId occurrenceId, OccurrenceSchedule schedule, DateTimeOffset now)
+    internal Result ChangeOccurrenceSchedule(
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule schedule,
+        DateTimeOffset now,
+        Func<Result> commitTheTrainer)
     {
-        ArgumentNullException.ThrowIfNull(occurrenceId);
-        ArgumentNullException.ThrowIfNull(schedule);
-
         var occurrence = _occurrences.Find(candidate => candidate.Id == occurrenceId);
         if (occurrence is null)
         {
@@ -183,24 +201,25 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return EnsureTheScheduleCanBeEdited()
             .Bind(() => EnsureFits(schedule, now, moved: occurrence))
+            .Bind(commitTheTrainer)
             .Tap(() => occurrence.ChangeSchedule(schedule));
     }
 
     /// <summary>
     /// Takes an occurrence out of the session.
     /// </summary>
+    /// <remarks>
+    /// Reached through <see cref="TrainingSessionPlanningDomainService.RemoveOccurrence"/>, which
+    /// frees the trainer once the occurrence is gone: giving a slot back cannot be refused.
+    /// </remarks>
     /// <param name="occurrenceId">The occurrence to remove.</param>
     /// <returns>
     /// Success, or a refusal: the schedule is frozen, the occurrence is unknown, or it is the last
     /// one of a published session.
     /// </returns>
-    public Result RemoveOccurrence(TrainingOccurrenceId occurrenceId)
-    {
-        ArgumentNullException.ThrowIfNull(occurrenceId);
-
-        return EnsureTheScheduleCanBeEdited()
+    internal Result RemoveOccurrence(TrainingOccurrenceId occurrenceId)
+        => EnsureTheScheduleCanBeEdited()
             .Bind(() => Remove(occurrenceId));
-    }
 
     /// <summary>
     /// Says how the session is delivered, or changes it.
@@ -385,6 +404,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// occurrence of the session and stays after the close of enrollment. The session keeps its
     /// trainer and its enrollments: rescheduling an occurrence is not canceling a training.
     /// </para>
+    /// <para>
+    /// Reached through <see cref="TrainingSessionPlanningDomainService.RescheduleOccurrence"/>. The
+    /// trace is written before the calendar is asked, so the calendar is never moved for a
+    /// reschedule the session would still refuse.
+    /// </para>
     /// </remarks>
     /// <param name="occurrenceId">The occurrence to move.</param>
     /// <param name="newSchedule">When it will take place instead.</param>
@@ -392,20 +416,17 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <param name="rescheduledBy">The account recording the move.</param>
     /// <param name="now">The present instant.</param>
     /// <param name="note">What that person chose to write about it, if anything. Confidential.</param>
+    /// <param name="commitTheTrainer">The same move asked of the trainer's calendar.</param>
     /// <returns>Success, or the rule that refused the move.</returns>
-    public Result RescheduleOccurrence(
+    internal Result RescheduleOccurrence(
         TrainingOccurrenceId occurrenceId,
         OccurrenceSchedule newSchedule,
         RescheduleReason reason,
         UserId rescheduledBy,
         DateTimeOffset now,
-        RescheduleNote? note = null)
+        RescheduleNote? note,
+        Func<Result> commitTheTrainer)
     {
-        ArgumentNullException.ThrowIfNull(occurrenceId);
-        ArgumentNullException.ThrowIfNull(newSchedule);
-        ArgumentNullException.ThrowIfNull(reason);
-        ArgumentNullException.ThrowIfNull(rescheduledBy);
-
         var occurrence = _occurrences.Find(candidate => candidate.Id == occurrenceId);
         if (occurrence is null)
         {
@@ -418,21 +439,59 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(() => EnsureTheNoticeIsGiven(previousSchedule, reason, now))
             .Bind(() => EnsureTheDurationIsKept(previousSchedule, newSchedule))
             .Bind(() => EnsureFits(newSchedule, now, moved: occurrence))
-            .Bind(() => occurrence.Reschedule(newSchedule, reason, rescheduledBy, now, note));
+            .Bind(() => OccurrenceReschedule.Create(previousSchedule, newSchedule, reason, rescheduledBy, now, note)
+                .Match(
+                    reschedule => commitTheTrainer().Tap(() => occurrence.Reschedule(reschedule)),
+                    Result.Failure));
     }
 
     /// <summary>
-    /// Calls off a published session.
+    /// Calls off a published session that has not taken place.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Only a published session is canceled: a draft was promised to nobody, so it is discarded
-    /// rather than canceled, and that is the repository's business. What becomes of the
-    /// enrollments is not decided here: the session only says that it will not take place.
+    /// instead (<see cref="Discard"/>). What becomes of the enrollments is not decided here: the
+    /// session only says that it will not take place.
+    /// </para>
+    /// <para>
+    /// A session whose every occurrence is over is not canceled either. It was delivered or it was
+    /// not, and neither is a cancellation — the same reason an occurrence that is over is never
+    /// rescheduled. A session still under way may be canceled: what remains of it will not take
+    /// place. Reached through <see cref="TrainingSessionPlanningDomainService.Cancel"/>, which frees
+    /// the trainer of every occurrence the session held.
+    /// </para>
     /// </remarks>
-    /// <returns>Success, or a refusal when the session is a draft or already canceled.</returns>
-    public Result Cancel()
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal when the session is a draft, already canceled, or already over.
+    /// </returns>
+    internal Result Cancel(DateTimeOffset now)
         => EnsurePublished()
+            .Bind(() => EnsureNotOver(now))
             .Tap(() => Status = TrainingSessionStatus.Canceled);
+
+    /// <summary>
+    /// Agrees to the session being discarded, which only a draft can be.
+    /// </summary>
+    /// <remarks>
+    /// A draft was promised to nobody, so it leaves no trace: the repository removes it, and this
+    /// is the rule it removes it under. A published session is canceled instead, and a canceled one
+    /// is kept, because somebody was told it would take place. Reached through
+    /// <see cref="TrainingSessionPlanningDomainService.Discard"/>, which frees the trainer of every
+    /// occurrence the draft held.
+    /// </remarks>
+    /// <returns>Success, or a refusal when the session is not a draft.</returns>
+    internal Result Discard()
+    {
+        if (Status != TrainingSessionStatus.Draft)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.NotDraft,
+                "Only a draft is discarded: a published session is canceled, and a canceled one is kept.");
+        }
+
+        return Result.Success();
+    }
 
     /// <summary>
     /// Takes one seat of a kind for an enrollment being made.
@@ -516,6 +575,17 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         if (Status != TrainingSessionStatus.Published)
         {
             return Result.Failure(TrainingSessionErrorCodes.NotPublished, "This session is not published.");
+        }
+
+        return Result.Success();
+    }
+
+    private Result EnsureNotOver(DateTimeOffset now)
+    {
+        if (_occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.AlreadyOver,
+                "Every occurrence of this session is over: it can no longer be canceled.");
         }
 
         return Result.Success();

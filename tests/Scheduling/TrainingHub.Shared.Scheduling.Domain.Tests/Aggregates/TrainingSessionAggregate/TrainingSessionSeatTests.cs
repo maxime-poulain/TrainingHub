@@ -18,7 +18,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void ReserveSeat_AFreeSeatDuringEnrollment_TakesItAndMarksThatEnrollmentHasBegun()
     {
-        var session = Sessions.Published(Deliveries.Hybrid());
+        var (session, _) = Sessions.Published(Deliveries.Hybrid());
 
         session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
 
@@ -33,7 +33,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void ReserveSeat_ADraft_IsRefused()
     {
-        Sessions.ReadyDraft().ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
+        Sessions.ReadyDraft().Session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.NotPublished);
     }
 
@@ -43,7 +43,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void ReserveSeat_OutsideTheEnrollmentPeriod_IsRefusedOnEitherSideOfIt()
     {
-        var session = Sessions.Published();
+        var (session, _) = Sessions.Published();
 
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now.AddDays(-8))
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentNotOpen);
@@ -59,7 +59,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void ReserveSeat_AKindOfSeatTheSessionDoesNotOffer_IsRefused()
     {
-        Sessions.Published(Deliveries.Onsite()).ReserveSeat(DeliveryChoice.Remote, Moments.Now)
+        Sessions.Published(Deliveries.Onsite()).Session.ReserveSeat(DeliveryChoice.Remote, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.SeatNotOffered);
     }
 
@@ -73,7 +73,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void ReserveSeat_AFullCompartment_IsRefusedWhileTheOtherOneStillSeats()
     {
-        var session = Sessions.Published(Deliveries.Hybrid(onsiteSeats: 1, remoteSeats: 2));
+        var (session, _) = Sessions.Published(Deliveries.Hybrid(onsiteSeats: 1, remoteSeats: 2));
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
 
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
@@ -90,13 +90,14 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void ReleaseSeat_ATakenSeat_FreesItAndLeavesTheScheduleFrozen()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
 
         session.ReleaseSeat(DeliveryChoice.Onsite).ShouldBeSuccess();
 
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
         session.EnrollmentHasBegun.Should().BeTrue();
-        session.ChangeOccurrenceSchedule(session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
     }
 
@@ -106,7 +107,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void ReleaseSeat_NoSeatOfThatKindTaken_IsRefused()
     {
-        var session = Sessions.WithAnEnrollment(Deliveries.Hybrid());
+        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Hybrid());
 
         session.ReleaseSeat(DeliveryChoice.Remote)
             .ShouldContainError(TrainingSessionErrorCodes.NoSeatToRelease);
@@ -118,15 +119,17 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void TheFirstEnrollment_FreezesTheSchedule()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
         var occurrenceId = session.OnlyOccurrenceId();
         var before = session.Occurrences.Single().Schedule;
 
-        session.ChangeOccurrenceSchedule(occurrenceId, Moments.ScheduleIn(days: 35), Moments.Now)
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, occurrenceId, Moments.ScheduleIn(days: 35), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
-        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 36), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 36), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
-        session.RemoveOccurrence(occurrenceId)
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
 
         session.Occurrences.Should().ContainSingle().Which.Schedule.Should().Be(before);
@@ -138,7 +141,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void TheFirstEnrollment_FreezesTheEnrollmentPeriodAndTheMinimum()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, _) = Sessions.WithAnEnrollment();
 
         session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(5)).ShouldBeSuccess())
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentPeriodFrozen);
@@ -155,7 +158,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void TheFirstEnrollment_FreezesTheDeliveryModeAndThePlace()
     {
-        var session = Sessions.WithAnEnrollment(Deliveries.Onsite());
+        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Onsite());
         var elsewhere = DeliveryConfiguration
             .Create(DeliveryMode.Onsite, Deliveries.Location("Avenue Louise 54"), Deliveries.Seats(10))
             .ShouldBeSuccess();
@@ -174,7 +177,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void AfterTheFirstEnrollment_ACapacityMayGrowButNotFallBelowTheSeatsTaken()
     {
-        var session = Sessions.Published(Deliveries.Onsite(seats: 10));
+        var (session, _) = Sessions.Published(Deliveries.Onsite(seats: 10));
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
 
@@ -192,7 +195,7 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void AfterTheFirstEnrollment_TheAddressOfTheRemoteRoomMayStillChange()
     {
-        var session = Sessions.WithAnEnrollment(Deliveries.Remote());
+        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
         var moved = DeliveryConfiguration
             .Create(
                 DeliveryMode.Remote,

@@ -13,7 +13,4 @@ public static class TrainerCalendarErrorCodes
 
     /// <summary>The calendar already holds a commitment for that occurrence.</summary>
     public static readonly ErrorCode AlreadyReserved = new("TrainerCalendar.AlreadyReserved");
-
-    /// <summary>The calendar holds no commitment for that occurrence.</summary>
-    public static readonly ErrorCode UnknownCommitment = new("TrainerCalendar.UnknownCommitment");
 }

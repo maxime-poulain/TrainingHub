@@ -1,58 +1,66 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 
 /// <summary>
-/// Training sessions in the states the tests start from.
+/// Training sessions in the states the tests start from, each with the calendar of its trainer.
 /// </summary>
 public static class Sessions
 {
     /// <summary>
-    /// An empty draft.
+    /// An empty draft, and the empty calendar of its trainer.
     /// </summary>
-    public static TrainingSession Draft()
-        => TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), UserId.Generate());
+    public static PlannedSession Draft()
+        => DraftFor(TrainerCalendar.OpenFor(UserId.Generate()));
+
+    /// <summary>
+    /// An empty draft of the trainer whose calendar is given, so that several sessions can share it.
+    /// </summary>
+    public static PlannedSession DraftFor(TrainerCalendar calendar)
+        => new(TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id), calendar);
 
     /// <summary>
     /// A draft holding everything publication asks for: one occurrence in thirty days, a delivery
     /// configuration and an open enrollment period.
     /// </summary>
-    public static TrainingSession ReadyDraft(DeliveryConfiguration? delivery = null)
+    public static PlannedSession ReadyDraft(DeliveryConfiguration? delivery = null)
     {
-        var session = Draft();
+        var (session, calendar) = Draft();
 
-        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(delivery ?? Deliveries.Onsite()).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment()).ShouldBeSuccess();
 
-        return session;
+        return new PlannedSession(session, calendar);
     }
 
     /// <summary>
     /// A published session nobody has enrolled in yet.
     /// </summary>
-    public static TrainingSession Published(DeliveryConfiguration? delivery = null)
+    public static PlannedSession Published(DeliveryConfiguration? delivery = null)
     {
-        var session = ReadyDraft(delivery);
+        var planned = ReadyDraft(delivery);
 
-        session.Publish(Moments.Now).ShouldBeSuccess();
+        planned.Session.Publish(Moments.Now).ShouldBeSuccess();
 
-        return session;
+        return planned;
     }
 
     /// <summary>
     /// A published session with one seat taken, so its schedule is frozen.
     /// </summary>
-    public static TrainingSession WithAnEnrollment(DeliveryConfiguration? delivery = null)
+    public static PlannedSession WithAnEnrollment(DeliveryConfiguration? delivery = null)
     {
-        var session = Published(delivery);
-        var choice = session.Delivery!.Mode == DeliveryMode.Remote ? DeliveryChoice.Remote : DeliveryChoice.Onsite;
+        var planned = Published(delivery);
+        var choice = planned.Session.Delivery!.Mode == DeliveryMode.Remote ? DeliveryChoice.Remote : DeliveryChoice.Onsite;
 
-        session.ReserveSeat(choice, Moments.Now).ShouldBeSuccess();
+        planned.Session.ReserveSeat(choice, Moments.Now).ShouldBeSuccess();
 
-        return session;
+        return planned;
     }
 
     /// <summary>

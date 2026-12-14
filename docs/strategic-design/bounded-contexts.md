@@ -443,6 +443,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts |
 | **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone; never above the capacity of its compartment |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
+| **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session; asks the session first, the calendar second, and changes both or neither |
 
 Three of those words are worth pausing on.
 
@@ -457,9 +458,13 @@ wherever they are read.
 
 **A calendar is the trainer's, not the session's.** A session cannot see the other sessions of its
 trainer, so *a trainer is never in two occurrences at once* has no home in it. The calendar is that
-home: planning an occurrence changes the session and the calendar in one transaction, and two
-requests taking the same slot both change the same calendar, whose version lets exactly one
-through. A slot is taken from the draft onward.
+home. Every change that concerns both — planning, moving, removing or rescheduling an occurrence,
+canceling or discarding a session — is made through `TrainingSessionPlanningDomainService`, and
+the aggregates' halves of it are reachable through nothing else
+([ADR 0117](../adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
+The application commits the two in one transaction, and two requests taking the same slot both
+change the same calendar, whose version lets exactly one through. A slot is taken from the draft
+onward.
 
 ### Aggregates
 
@@ -481,6 +486,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   seat is released. From then on an occurrence moves only by a reschedule, which keeps its
   duration and records itself.
 - A planned reschedule gives 48 hours of notice; an unforeseen one does not.
+- Only a draft is discarded. A published session is canceled instead, unless every one of its
+  occurrences is already over; a session still under way may be canceled.
+- A session and its trainer's calendar change together or not at all.
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 
@@ -509,14 +517,15 @@ Every one of them exists twice, once per application style.
 | Use case | Actor | Aggregate |
 |---|---|---|
 | Create a training session | Trainer | `TrainingSession` |
-| Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, in one transaction |
+| Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, in one transaction |
 | Read one own session | Trainer | `TrainingSession` |
 
 ### What this context does not do yet
 
 The model decides more than the boundary lets anyone ask. Describing the delivery, opening the
-enrollment, publishing, rescheduling, canceling and taking a seat are behaviors of `TrainingSession`
-with no use case above them. Publishing comes next, and it will ask the catalog a second question:
+enrollment, publishing and taking a seat are behaviors of `TrainingSession`, and rescheduling,
+canceling and discarding are changes `TrainingSessionPlanningDomainService` makes to a session and
+its trainer's calendar, with no use case above any of them. Publishing comes next, and it will ask the catalog a second question:
 whether the training is on offer.
 
 ---

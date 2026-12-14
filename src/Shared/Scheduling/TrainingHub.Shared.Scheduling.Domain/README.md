@@ -17,8 +17,15 @@ stacks are compared at equal business scope.
   forty-eight hours ahead, or unforeseen, with no notice owed.
 - **`TrainerCalendar`**, one per trainer and identified by the trainer's account: the commitments
   of that trainer, and the rule that no two of them overlap. A session cannot see the other
-  sessions of its trainer, so the rule lives here, and the application layer changes both
-  aggregates in one transaction.
+  sessions of its trainer, so the rule lives here. The calendar is opened alone and changes only
+  beside the occurrence a commitment answers to.
+- **`TrainingSessionPlanningDomainService`**, the one path to every change that concerns a session
+  and its trainer's calendar: planning, moving, removing or rescheduling an occurrence, canceling or
+  discarding a session. The aggregates' halves of those changes are internal; the service runs the
+  session's checks first, then the calendar's, and either both change or neither does
+  ([ADR 0117](../../../../docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
+  The application layer loads both aggregates, hands them the present instant and commits them in
+  one transaction.
 - **`TrainingId`**, Scheduling's own identifier for a training of the Catalog. The value is the
   same; the type is not shared, because one bounded context never references another.
 

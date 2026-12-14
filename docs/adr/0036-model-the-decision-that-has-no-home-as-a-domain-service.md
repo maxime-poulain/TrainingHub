@@ -1,6 +1,6 @@
 # 0036 — Model the decision that has no home as a domain service
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0117](0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md): a domain service may take the two aggregates whose change it keeps together, rather than ports
 - **Date:** 2026-08-05
 
 ## Context

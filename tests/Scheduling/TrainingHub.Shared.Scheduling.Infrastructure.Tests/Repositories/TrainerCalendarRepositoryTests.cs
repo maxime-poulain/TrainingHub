@@ -1,8 +1,10 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
@@ -13,6 +15,11 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories;
 /// <summary>
 /// A trainer calendar written through its repository and read back through another session.
 /// </summary>
+/// <remarks>
+/// A calendar changes only alongside a session, through <c>TrainingSessionPlanningDomainService</c>
+/// (ADR 0117), so its commitments are made by planning occurrences of sessions of its trainer.
+/// Those sessions stay in memory: what is written and read here is the calendar.
+/// </remarks>
 public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
 {
     private SchedulingStore _store = null!;
@@ -27,20 +34,19 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task ACalendar_ComesBackWithItsCommitments()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
-        var session = TrainingSessionId.Generate();
+        var (session, calendar) = Sessions.Draft();
         var first = TrainingOccurrenceId.Generate();
         var second = TrainingOccurrenceId.Generate();
-        calendar.Reserve(session, first, Moments.ScheduleIn(days: 10), Moments.Now).ShouldBeSuccess();
-        calendar.Reserve(session, second, Moments.ScheduleIn(days: 11), Moments.Now).ShouldBeSuccess();
+        Plan(session, calendar, first, Moments.ScheduleIn(days: 10)).ShouldBeSuccess();
+        Plan(session, calendar, second, Moments.ScheduleIn(days: 11)).ShouldBeSuccess();
         await AddAsync(calendar);
 
         var stored = await ReadAsync(calendar.Id);
 
         stored!.Id.Should().Be(calendar.Id);
         stored.Commitments.Should().Equal(
-            CalendarCommitment.Create(session, first, Moments.ScheduleIn(days: 10)).ShouldBeSuccess(),
-            CalendarCommitment.Create(session, second, Moments.ScheduleIn(days: 11)).ShouldBeSuccess());
+            CalendarCommitment.Create(session.Id, first, Moments.ScheduleIn(days: 10)).ShouldBeSuccess(),
+            CalendarCommitment.Create(session.Id, second, Moments.ScheduleIn(days: 11)).ShouldBeSuccess());
     }
 
     /// <summary>
@@ -49,18 +55,14 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task AStoredCalendar_StillRefusesAnOverlap()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
-        calendar.Reserve(TrainingSessionId.Generate(), TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10), Moments.Now)
-            .ShouldBeSuccess();
+        var (session, calendar) = Sessions.Draft();
+        Plan(session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10)).ShouldBeSuccess();
         await AddAsync(calendar);
 
         var stored = await ReadAsync(calendar.Id);
+        var (other, _) = Sessions.DraftFor(stored!);
 
-        stored!.Reserve(
-                TrainingSessionId.Generate(),
-                TrainingOccurrenceId.Generate(),
-                Moments.ScheduleIn(days: 10, hours: 1),
-                Moments.Now)
+        Plan(other, stored!, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10, hours: 1))
             .ShouldContainError(TrainerCalendarErrorCodes.Overlap);
     }
 
@@ -68,23 +70,24 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task ChangesToAStoredCalendar_AreWritten()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
-        var session = TrainingSessionId.Generate();
+        var (session, calendar) = Sessions.Draft();
         var released = TrainingOccurrenceId.Generate();
         var moved = TrainingOccurrenceId.Generate();
         var added = TrainingOccurrenceId.Generate();
-        calendar.Reserve(session, released, Moments.ScheduleIn(days: 10), Moments.Now).ShouldBeSuccess();
-        calendar.Reserve(session, moved, Moments.ScheduleIn(days: 11), Moments.Now).ShouldBeSuccess();
+        Plan(session, calendar, released, Moments.ScheduleIn(days: 10)).ShouldBeSuccess();
+        Plan(session, calendar, moved, Moments.ScheduleIn(days: 11)).ShouldBeSuccess();
         await AddAsync(calendar);
 
         await using (var context = _store.OpenSession())
         {
             var repository = new TrainerCalendarRepository(context);
-            var stored = await repository.GetByTrainerIdAsync(calendar.Id);
+            var stored = (await repository.GetByTrainerIdAsync(calendar.Id))!;
 
-            stored!.Release(released).ShouldBeSuccess();
-            stored.Move(moved, Moments.ScheduleIn(days: 12), Moments.Now).ShouldBeSuccess();
-            stored.Reserve(session, added, Moments.ScheduleIn(days: 13), Moments.Now).ShouldBeSuccess();
+            TrainingSessionPlanningDomainService.RemoveOccurrence(session, stored, released).ShouldBeSuccess();
+            TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                    session, stored, moved, Moments.ScheduleIn(days: 12), Moments.Now)
+                .ShouldBeSuccess();
+            Plan(session, stored, added, Moments.ScheduleIn(days: 13)).ShouldBeSuccess();
 
             repository.Update(stored);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
@@ -93,8 +96,8 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
         var reread = await ReadAsync(calendar.Id);
         reread!.Commitments.Should().BeEquivalentTo(
         [
-            CalendarCommitment.Create(session, moved, Moments.ScheduleIn(days: 12)).ShouldBeSuccess(),
-            CalendarCommitment.Create(session, added, Moments.ScheduleIn(days: 13)).ShouldBeSuccess(),
+            CalendarCommitment.Create(session.Id, moved, Moments.ScheduleIn(days: 12)).ShouldBeSuccess(),
+            CalendarCommitment.Create(session.Id, added, Moments.ScheduleIn(days: 13)).ShouldBeSuccess(),
         ]);
     }
 
@@ -118,13 +121,17 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
         var stored = await repository.GetByTrainerIdAsync(calendar.Id);
         await _store.ExecuteAsync($"""DELETE FROM "TrainerCalendar" """);
 
-        stored!.Reserve(TrainingSessionId.Generate(), TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10), Moments.Now)
-            .ShouldBeSuccess();
-        repository.Update(stored);
+        var (session, _) = Sessions.DraftFor(stored!);
+        Plan(session, stored!, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10)).ShouldBeSuccess();
+        repository.Update(stored!);
         var save = () => new SchedulingUnitOfWork(context).SaveChangesAsync();
 
         await save.Should().ThrowAsync<ConcurrencyConflictException>();
     }
+
+    private static Result Plan(
+        TrainingSession session, TrainerCalendar calendar, TrainingOccurrenceId occurrenceId, OccurrenceSchedule schedule)
+        => TrainingSessionPlanningDomainService.ScheduleOccurrence(session, calendar, occurrenceId, schedule, Moments.Now);
 
     private async Task AddAsync(TrainerCalendar calendar)
     {

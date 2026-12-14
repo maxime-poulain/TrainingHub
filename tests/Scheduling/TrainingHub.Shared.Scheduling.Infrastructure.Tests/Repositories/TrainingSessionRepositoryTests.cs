@@ -30,7 +30,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task ABareDraft_ComesBackWithNothingSaid()
     {
-        var draft = Sessions.Draft();
+        var (draft, _) = Sessions.Draft();
         await AddAsync(draft);
 
         var stored = await ReadAsync(draft.Id);
@@ -62,7 +62,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
                 AccessInstructions.Create("The room opens ten minutes early.").ShouldBeSuccess()).ShouldBeSuccess(),
             Deliveries.Seats(30)).ShouldBeSuccess();
 
-        var session = Sessions.ReadyDraft(delivery);
+        var (session, _) = Sessions.ReadyDraft(delivery);
         session.ChangeMinimumParticipants(MinimumParticipants.Create(4).ShouldBeSuccess()).ShouldBeSuccess();
         session.Publish(Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
@@ -86,12 +86,13 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task AnOccurrenceAddedToAStoredSession_IsWrittenAsANewRow()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         await AddAsync(session);
         var added = TrainingOccurrenceId.Generate();
 
-        await ChangeAsync(session.Id, stored =>
-            stored.ScheduleOccurrence(added, Moments.ScheduleIn(days: 31), Moments.Now).ShouldBeSuccess());
+        await ChangeAsync(session.Id, stored => TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                stored, calendar, added, Moments.ScheduleIn(days: 31), Moments.Now)
+            .ShouldBeSuccess());
 
         var reread = await ReadAsync(session.Id);
         reread.Occurrences.Select(occurrence => occurrence.Id)
@@ -102,13 +103,15 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task AnOccurrenceRemovedFromItsSession_LeavesTheStore()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         var kept = TrainingOccurrenceId.Generate();
-        session.ScheduleOccurrence(kept, Moments.ScheduleIn(days: 31), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(session, calendar, kept, Moments.ScheduleIn(days: 31), Moments.Now)
+            .ShouldBeSuccess();
         var removed = session.Occurrences.First(occurrence => occurrence.Id != kept).Id;
         await AddAsync(session);
 
-        await ChangeAsync(session.Id, stored => stored.RemoveOccurrence(removed).ShouldBeSuccess());
+        await ChangeAsync(session.Id, stored =>
+            TrainingSessionPlanningDomainService.RemoveOccurrence(stored, calendar, removed).ShouldBeSuccess());
 
         var reread = await ReadAsync(session.Id);
         reread.Occurrences.Should().ContainSingle().Which.Id.Should().Be(kept);
@@ -122,15 +125,15 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task ARescheduledOccurrence_ComesBackWithItsHistory()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
         await AddAsync(session);
         var occurrenceId = session.OnlyOccurrenceId();
         var movedTo = Moments.ScheduleIn(days: 40);
         var trainer = session.TrainerId;
         var note = RescheduleNote.Create("The room is being repainted.").ShouldBeSuccess();
 
-        await ChangeAsync(session.Id, stored => stored
-            .RescheduleOccurrence(occurrenceId, movedTo, RescheduleReason.Planned, trainer, Moments.Now, note)
+        await ChangeAsync(session.Id, stored => TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                stored, calendar, occurrenceId, movedTo, RescheduleReason.Planned, trainer, Moments.Now, note)
             .ShouldBeSuccess());
 
         var occurrence = (await ReadAsync(session.Id)).Occurrences.Single();
@@ -148,12 +151,12 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task AChangeToAnOccurrenceAlone_StillWritesTheSessionsRow()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         await AddAsync(session);
         (await ReadAsync(session.Id)).ModifiedOn.Should().BeNull("nothing has changed it yet");
 
-        await ChangeAsync(session.Id, stored => stored
-            .ChangeOccurrenceSchedule(stored.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
+        await ChangeAsync(session.Id, stored => TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                stored, calendar, stored.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
             .ShouldBeSuccess());
 
         (await ReadAsync(session.Id)).ModifiedOn.Should().NotBeNull(
@@ -165,7 +168,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task ADeletedSession_TakesItsOccurrencesWithIt()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, _) = Sessions.ReadyDraft();
         await AddAsync(session);
 
         await using (var context = _store.OpenSession())
@@ -198,7 +201,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         await using var context = _store.OpenSession();
         var repository = new TrainingSessionRepository(context);
 
-        var update = () => repository.Update(Sessions.Draft());
+        var update = () => repository.Update(Sessions.Draft().Session);
 
         update.Should().Throw<InvalidOperationException>().WithMessage("*not tracked by the unit of work*");
     }
@@ -207,7 +210,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task AStoredDeliveryTheDomainRefuses_FailsTheRead_NamingTheColumn()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, _) = Sessions.ReadyDraft();
         await AddAsync(session);
         // A complete document, and one no factory would build: a remote session with a capacity
         // for a room it does not have, and no remote room.
@@ -225,7 +228,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task AStoredDeliveryThatIsNoDocument_FailsTheRead_NamingTheColumn()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, _) = Sessions.ReadyDraft();
         await AddAsync(session);
         const string prose = "onsite, ten seats";
         await _store.ExecuteAsync($"""UPDATE "TrainingSession" SET "Delivery" = {prose}""");

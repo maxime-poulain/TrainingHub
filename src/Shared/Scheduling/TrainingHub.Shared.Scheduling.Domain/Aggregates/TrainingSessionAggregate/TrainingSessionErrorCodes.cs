@@ -85,6 +85,9 @@ public static class TrainingSessionErrorCodes
     /// <summary>The session is canceled, and a canceled session no longer changes.</summary>
     public static readonly ErrorCode Canceled = new("TrainingSession.Canceled");
 
+    /// <summary>Every occurrence of the session is over, and a session that is over is not canceled.</summary>
+    public static readonly ErrorCode AlreadyOver = new("TrainingSession.AlreadyOver");
+
     /// <summary>
     /// Somebody has enrolled, so the schedule no longer changes by an ordinary edit: a reschedule
     /// or a cancellation is what remains.
