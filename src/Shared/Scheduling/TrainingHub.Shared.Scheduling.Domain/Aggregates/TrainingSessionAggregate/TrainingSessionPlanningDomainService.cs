@@ -1,0 +1,180 @@
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+/// <summary>
+/// Changes a session's occurrences and its trainer's commitments as one — the decision neither
+/// aggregate can own.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Whether an occurrence may be planned, moved or rescheduled is answered by two aggregates at
+/// once: the session knows its own rules — frozen schedule, notice, enrollment — and cannot see
+/// the trainer's other sessions; the calendar knows where the trainer is committed and nothing
+/// about the session. Each operation here asks the session first, then the calendar, and changes
+/// the session last, so a refusal from either leaves both as they were and names the session's
+/// rule whenever one applies (ADR 0117).
+/// </para>
+/// <para>
+/// Static and stateless like <c>TrainingTransferDomainService</c> (ADR 0036): the two aggregates
+/// and the present instant arrive as parameters, and the domain names no lifetime. Every behavior
+/// it reaches is internal to the domain, so this is the only public path to changing what a
+/// trainer is committed to, and a caller cannot plan an occurrence and forget the calendar. Both
+/// application styles call it, which is what keeps the rule written once.
+/// </para>
+/// <para>
+/// The calendar passed in must be the trainer's own: handing in another is a defect of the
+/// caller, not a business refusal, and it throws.
+/// </para>
+/// </remarks>
+public static class TrainingSessionPlanningDomainService
+{
+    /// <summary>
+    /// Plans a new occurrence of a session, and commits its trainer to it.
+    /// </summary>
+    /// <param name="trainingSession">The session the occurrence is added to.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="occurrenceId">The identifier of the new occurrence.</param>
+    /// <param name="schedule">When it takes place.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule of the session or of the calendar that refused it.</returns>
+    public static Result ScheduleOccurrence(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule schedule,
+        DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+        ArgumentNullException.ThrowIfNull(schedule);
+
+        return trainingSession.ScheduleOccurrence(occurrenceId, schedule, now,
+            () => trainerCalendar.Reserve(trainingSession.Id, occurrenceId, schedule, now));
+    }
+
+    /// <summary>
+    /// Changes when an occurrence takes place, by an ordinary edit, and moves its trainer's
+    /// commitment with it.
+    /// </summary>
+    /// <param name="trainingSession">The session the occurrence belongs to.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="occurrenceId">The occurrence to change.</param>
+    /// <param name="schedule">Its new schedule.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule of the session or of the calendar that refused it.</returns>
+    public static Result ChangeOccurrenceSchedule(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule schedule,
+        DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+        ArgumentNullException.ThrowIfNull(schedule);
+
+        return trainingSession.ChangeOccurrenceSchedule(occurrenceId, schedule, now,
+            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, schedule, now));
+    }
+
+    /// <summary>
+    /// Takes an occurrence out of a session, and frees its trainer from it.
+    /// </summary>
+    /// <param name="trainingSession">The session the occurrence belongs to.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="occurrenceId">The occurrence to remove.</param>
+    /// <returns>Success, or the rule of the session that refused it.</returns>
+    public static Result RemoveOccurrence(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        TrainingOccurrenceId occurrenceId)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+
+        return trainingSession.RemoveOccurrence(occurrenceId)
+            .Tap(() => trainerCalendar.Release(occurrenceId));
+    }
+
+    /// <summary>
+    /// Moves an occurrence of a published session and keeps the trace of it, and moves its
+    /// trainer's commitment with it.
+    /// </summary>
+    /// <param name="trainingSession">The session the occurrence belongs to.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="occurrenceId">The occurrence to move.</param>
+    /// <param name="newSchedule">When it will take place instead.</param>
+    /// <param name="reason">Whether the move is planned or unforeseen.</param>
+    /// <param name="rescheduledBy">The account recording the move.</param>
+    /// <param name="now">The present instant.</param>
+    /// <param name="note">What that person chose to write about it, if anything. Confidential.</param>
+    /// <returns>Success, or the rule of the session or of the calendar that refused it.</returns>
+    public static Result RescheduleOccurrence(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule newSchedule,
+        RescheduleReason reason,
+        UserId rescheduledBy,
+        DateTimeOffset now,
+        RescheduleNote? note = null)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+        ArgumentNullException.ThrowIfNull(newSchedule);
+        ArgumentNullException.ThrowIfNull(reason);
+        ArgumentNullException.ThrowIfNull(rescheduledBy);
+
+        return trainingSession.RescheduleOccurrence(occurrenceId, newSchedule, reason, rescheduledBy, now, note,
+            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, newSchedule, now));
+    }
+
+    /// <summary>
+    /// Calls off a published session that has not taken place, and frees its trainer from every
+    /// occurrence it held.
+    /// </summary>
+    /// <param name="trainingSession">The session.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or the rule of the session that refused it.</returns>
+    public static Result Cancel(TrainingSession trainingSession, TrainerCalendar trainerCalendar, DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+
+        return trainingSession.Cancel(now)
+            .Tap(() => trainerCalendar.ReleaseSession(trainingSession.Id));
+    }
+
+    /// <summary>
+    /// Agrees to a draft being discarded, and frees its trainer from every occurrence it held.
+    /// </summary>
+    /// <remarks>
+    /// The removal of the draft itself is its repository's, once this has answered success.
+    /// </remarks>
+    /// <param name="trainingSession">The session.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <returns>Success, or a refusal when the session is not a draft.</returns>
+    public static Result Discard(TrainingSession trainingSession, TrainerCalendar trainerCalendar)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+
+        return trainingSession.Discard()
+            .Tap(() => trainerCalendar.ReleaseSession(trainingSession.Id));
+    }
+
+    private static void EnsureTheCalendarIsTheTrainers(TrainingSession trainingSession, TrainerCalendar trainerCalendar)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSession);
+        ArgumentNullException.ThrowIfNull(trainerCalendar);
+
+        if (trainerCalendar.Id != trainingSession.TrainerId)
+        {
+            throw new ArgumentException(
+                "The calendar is not the one of the session's trainer: a session commits its own trainer and nobody else.",
+                nameof(trainerCalendar));
+        }
+    }
+}

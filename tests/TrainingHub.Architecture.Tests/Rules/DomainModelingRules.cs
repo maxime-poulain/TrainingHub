@@ -157,6 +157,7 @@ public sealed class DomainModelingRules
     private static readonly (string Type, string Record)[] RecordedDomainServices =
     [
         ("TrainingTransferDomainService", "0036"),
+        ("TrainingSessionPlanningDomainService", "0117"),
     ];
 
     /// <summary>

@@ -52,11 +52,11 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
     [Fact]
     public async Task ASession_ComesBackFromSqlServerAsItWasWritten()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
         var occurrenceId = session.OnlyOccurrenceId();
         var movedTo = Moments.ScheduleIn(days: 40);
-        session.RescheduleOccurrence(
-                occurrenceId, movedTo, RescheduleReason.Unforeseen, session.TrainerId, Moments.Now)
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar, occurrenceId, movedTo, RescheduleReason.Unforeseen, session.TrainerId, Moments.Now)
             .ShouldBeSuccess();
         await AddAsync(session);
 
@@ -86,7 +86,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
     [Fact]
     public async Task TwoWritersOfOneSession_TheSecondLosesTheRace()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         await AddAsync(session);
 
         await using var first = database.OpenScope();
@@ -98,7 +98,8 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
 
         // The first moves the occurrence, the second changes the session itself: no row is
         // written by both, and only the session's version can tell they collided.
-        readByFirst.ChangeOccurrenceSchedule(readByFirst.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                readByFirst, calendar, readByFirst.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
             .ShouldBeSuccess();
         firstRepository.Update(readByFirst);
         await first.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
@@ -127,16 +128,18 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         var readByFirst = (await firstRepository.GetByTrainerIdAsync(trainer))!;
         var readBySecond = (await secondRepository.GetByTrainerIdAsync(trainer))!;
 
-        // The same hours, reserved twice: each calendar in memory accepts, having seen nothing of
+        // The same hours, planned twice: each calendar in memory accepts, having seen nothing of
         // the other.
-        readByFirst.Reserve(
-                TrainingSessionId.Generate(), TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                Sessions.DraftFor(readByFirst).Session, readByFirst, TrainingOccurrenceId.Generate(),
+                Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
         firstRepository.Update(readByFirst);
         await first.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
 
-        readBySecond.Reserve(
-                TrainingSessionId.Generate(), TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                Sessions.DraftFor(readBySecond).Session, readBySecond, TrainingOccurrenceId.Generate(),
+                Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
         secondRepository.Update(readBySecond);
         var commit = () => second.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();

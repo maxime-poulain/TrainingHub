@@ -24,14 +24,15 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void APlannedReschedule_FortyEightHoursAheadToTheMinute_MovesTheOccurrenceAndKeepsTheTrace()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
         var occurrenceId = session.OnlyOccurrenceId();
         var previous = session.Occurrences.Single().Schedule;
         var next = Moments.ScheduleIn(days: 37);
         var recordedAt = Start.AddHours(-48);
         var note = RescheduleNote.Create("The room is being renovated that week.").ShouldBeSuccess();
 
-        session.RescheduleOccurrence(occurrenceId, next, RescheduleReason.Planned, Trainer, recordedAt, note)
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar, occurrenceId, next, RescheduleReason.Planned, Trainer, recordedAt, note)
             .ShouldBeSuccess();
 
         var occurrence = session.Occurrences.Single();
@@ -51,9 +52,10 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void APlannedReschedule_LessThanFortyEightHoursAhead_IsRefused()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 37), RescheduleReason.Planned, Trainer,
                 Start.AddHours(-48).AddMinutes(1))
             .ShouldContainError(TrainingSessionErrorCodes.RescheduleNoticeTooShort);
@@ -67,9 +69,10 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AnUnforeseenReschedule_TheMorningOfTheOccurrence_OwesNoNotice()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 37), RescheduleReason.Unforeseen, Trainer,
                 Start.AddHours(-1))
             .ShouldBeSuccess();
@@ -83,9 +86,10 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AnUnforeseenReschedule_WhileTheOccurrenceIsUnderWay_IsStillAccepted()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 37), RescheduleReason.Unforeseen, Trainer,
                 Start.AddHours(1))
             .ShouldBeSuccess();
@@ -97,9 +101,10 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AReschedule_OnceTheOccurrenceWasDueToEnd_IsRefusedWhateverItsReason()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 37), RescheduleReason.Unforeseen, Trainer,
                 Start.AddHours(3))
             .ShouldContainError(TrainingSessionErrorCodes.OccurrenceAlreadyOver);
@@ -115,10 +120,11 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AReschedule_KeepsTheEnrollmentsTheTrainerAndTheStatus()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
         var trainerId = session.TrainerId;
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 37), RescheduleReason.Unforeseen, Trainer,
                 Start.AddHours(-1))
             .ShouldBeSuccess();
@@ -134,9 +140,10 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AReschedule_ToTheScheduleTheOccurrenceAlreadyHas_IsRefusedAndLeavesNoTrace()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 30), RescheduleReason.Planned, Trainer, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.RescheduleMovesNothing);
 
@@ -149,11 +156,12 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AReschedule_ANewScheduleOfAnotherDuration_IsRefused()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
         var start = Moments.Now.AddDays(37);
         var shorter = OccurrenceSchedule.Create(start, start.AddHours(2)).ShouldBeSuccess();
 
-        session.RescheduleOccurrence(session.OnlyOccurrenceId(), shorter, RescheduleReason.Planned, Trainer, Moments.Now)
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar, session.OnlyOccurrenceId(), shorter, RescheduleReason.Planned, Trainer, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.RescheduleChangesDuration);
     }
 
@@ -163,9 +171,10 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AReschedule_ANewScheduleThatIsNotInTheFuture_IsRefused()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 25), RescheduleReason.Unforeseen, Trainer,
                 Start.AddHours(-1))
             .ShouldContainError(TrainingSessionErrorCodes.OccurrenceInThePast);
@@ -177,13 +186,15 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AReschedule_ANewScheduleOverlappingAnotherOccurrence_IsRefused()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         var first = session.OnlyOccurrenceId();
-        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 37), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 37), Moments.Now)
             .ShouldBeSuccess();
         session.Publish(Moments.Now).ShouldBeSuccess();
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 first, Moments.ScheduleIn(days: 37, hours: 1), RescheduleReason.Planned, Trainer, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.OccurrencesOverlap);
     }
@@ -194,9 +205,10 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AReschedule_ANewScheduleBeforeEnrollmentCloses_IsRefused()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 15), RescheduleReason.Planned, Trainer, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence);
     }
@@ -207,13 +219,15 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void AReschedule_ADraftOrAnUnknownOccurrence_IsRefused()
     {
-        var draft = Sessions.ReadyDraft();
-        var published = Sessions.Published();
+        var (draft, draftCalendar) = Sessions.ReadyDraft();
+        var (published, publishedCalendar) = Sessions.Published();
 
-        draft.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                draft, draftCalendar,
                 draft.OnlyOccurrenceId(), Moments.ScheduleIn(days: 37), RescheduleReason.Planned, Trainer, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.NotPublished);
-        published.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                published, publishedCalendar,
                 TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 37), RescheduleReason.Planned, Trainer, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.UnknownOccurrence);
     }
@@ -224,12 +238,14 @@ public sealed class TrainingSessionRescheduleTests
     [Fact]
     public void TwoReschedules_AreKeptOldestFirst()
     {
-        var session = Sessions.WithAnEnrollment();
+        var (session, calendar) = Sessions.WithAnEnrollment();
         var occurrenceId = session.OnlyOccurrenceId();
 
-        session.RescheduleOccurrence(occurrenceId, Moments.ScheduleIn(days: 37), RescheduleReason.Planned, Trainer, Moments.Now)
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar, occurrenceId, Moments.ScheduleIn(days: 37), RescheduleReason.Planned, Trainer, Moments.Now)
             .ShouldBeSuccess();
-        session.RescheduleOccurrence(
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
                 occurrenceId, Moments.ScheduleIn(days: 44), RescheduleReason.Unforeseen, Trainer, Moments.Now.AddDays(36))
             .ShouldBeSuccess();
 

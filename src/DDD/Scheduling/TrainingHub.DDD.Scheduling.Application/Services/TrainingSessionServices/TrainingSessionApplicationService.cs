@@ -64,7 +64,9 @@ public interface ITrainingSessionApplicationService
 /// <para>
 /// <b>Planning an occurrence changes two aggregates in one transaction.</b> The session decides
 /// whether the occurrence fits among its own; the calendar decides whether the trainer is free,
-/// which one session cannot see. Both are staged and committed by one save through
+/// which one session cannot see. <see cref="TrainingSessionPlanningDomainService"/> asks both and
+/// changes them together, so the rule is written once for both stacks (ADR 0117); this service
+/// loads them and saves them. Both are staged and committed by one save through
 /// <see cref="ISchedulingUnitOfWork"/>, so neither is ever written without the other, and two
 /// requests racing for the same slot meet on the calendar's version, where one of them loses.
 /// </para>
@@ -163,8 +165,8 @@ public sealed class TrainingSessionApplicationService(
             trainingSession.TrainerId, cancellationToken);
         var trainerCalendar = existingCalendar ?? TrainerCalendar.OpenFor(trainingSession.TrainerId);
 
-        var planned = trainingSession.ScheduleOccurrence(occurrenceId, schedule, now)
-            .Bind(() => trainerCalendar.Reserve(trainingSession.Id, occurrenceId, schedule, now));
+        var planned = TrainingSessionPlanningDomainService.ScheduleOccurrence(
+            trainingSession, trainerCalendar, occurrenceId, schedule, now);
 
         return await planned.MatchAsync(
             async () =>

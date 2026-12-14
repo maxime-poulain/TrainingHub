@@ -292,6 +292,19 @@ and only it can reach the aggregate's internal reassignment (ADR 0036).
 
 ---
 
+## Scheduling — a decision before any event
+
+Scheduling raises no domain event yet, so it has no board: every event above is the catalog's, and
+so are the counts this document gives. One thing on its side is nonetheless the kind a board exists
+to show. Planning an occurrence changes two aggregates — the `TrainingSession` that holds it and the
+`TrainerCalendar` that keeps its trainer out of two rooms at once — and neither can see the other's
+rule. `TrainingSessionPlanningDomainService` is where they meet: it asks the session, then the
+calendar, and changes both or neither. Planning, moving, removing and rescheduling an occurrence,
+canceling and discarding a session all go through it, and through nothing else (ADR 0117). When
+Scheduling raises its first event, its board starts from there.
+
+---
+
 ## Design level — every event, in one table
 
 | Command | Aggregate | Rule it must satisfy | Event raised | Policy | Handler |

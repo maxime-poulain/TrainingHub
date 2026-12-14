@@ -1,5 +1,4 @@
 using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -51,20 +50,13 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// <summary>
     /// Moves the occurrence and keeps the trace of it.
     /// </summary>
-    internal Result Reschedule(
-        OccurrenceSchedule newSchedule,
-        RescheduleReason reason,
-        UserId rescheduledBy,
-        DateTimeOffset rescheduledAt,
-        RescheduleNote? note)
-        => OccurrenceReschedule.Create(Schedule, newSchedule, reason, rescheduledBy, rescheduledAt, note)
-            .Match(
-                reschedule =>
-                {
-                    _reschedules.Add(reschedule);
-                    Schedule = newSchedule;
-
-                    return Result.Success();
-                },
-                Result.Failure);
+    /// <remarks>
+    /// It takes the trace already built, so it cannot refuse: the session builds it, asks the
+    /// trainer's calendar, and only then moves the occurrence (ADR 0117).
+    /// </remarks>
+    internal void Reschedule(OccurrenceReschedule reschedule)
+    {
+        _reschedules.Add(reschedule);
+        Schedule = reschedule.NewSchedule;
+    }
 }

@@ -39,11 +39,13 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ScheduleOccurrence_AFreeFutureSlot_AddsTheOccurrence()
     {
-        var session = Sessions.Draft();
+        var (session, calendar) = Sessions.Draft();
         var occurrenceId = TrainingOccurrenceId.Generate();
         var schedule = Moments.ScheduleIn(days: 30);
 
-        session.ScheduleOccurrence(occurrenceId, schedule, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, occurrenceId, schedule, Moments.Now)
+            .ShouldBeSuccess();
 
         var occurrence = session.Occurrences.Should().ContainSingle().Subject;
         occurrence.Id.Should().Be(occurrenceId);
@@ -59,9 +61,10 @@ public sealed class TrainingSessionDraftTests
     [InlineData(-2)]
     public void ScheduleOccurrence_AStartThatIsNotInTheFuture_IsRefused(int days)
     {
-        var session = Sessions.Draft();
+        var (session, calendar) = Sessions.Draft();
 
-        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.OccurrenceInThePast);
 
         session.Occurrences.Should().BeEmpty();
@@ -73,9 +76,10 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ScheduleOccurrence_ASlotOverlappingAnotherOccurrence_IsRefused()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
 
-        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30, hours: 2), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30, hours: 2), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.OccurrencesOverlap);
 
         session.Occurrences.Should().ContainSingle();
@@ -87,9 +91,10 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ScheduleOccurrence_ASlotStartingAsAnotherEnds_IsAccepted()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
 
-        session.ScheduleOccurrence(TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30, hours: 3), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30, hours: 3), Moments.Now)
             .ShouldBeSuccess();
 
         session.Occurrences.Should().HaveCount(2);
@@ -101,9 +106,10 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ScheduleOccurrence_AnIdentifierAlreadyUsed_IsRefused()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
 
-        session.ScheduleOccurrence(session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 40), Moments.Now)
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 40), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.DuplicateOccurrence);
     }
 
@@ -113,10 +119,12 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeOccurrenceSchedule_OnADraft_ReplacesTheScheduleAndKeepsNoTrace()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         var schedule = Moments.ScheduleIn(days: 35);
 
-        session.ChangeOccurrenceSchedule(session.OnlyOccurrenceId(), schedule, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, session.OnlyOccurrenceId(), schedule, Moments.Now)
+            .ShouldBeSuccess();
 
         var occurrence = session.Occurrences.Single();
         occurrence.Schedule.Should().Be(schedule);
@@ -133,9 +141,10 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeOccurrenceSchedule_ASlotOverlappingItsOwnPreviousOne_IsAccepted()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
 
-        session.ChangeOccurrenceSchedule(session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 30, hours: 1), Moments.Now)
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 30, hours: 1), Moments.Now)
             .ShouldBeSuccess();
     }
 
@@ -145,12 +154,13 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeOccurrenceScheduleAndRemoveOccurrence_AnUnknownOccurrence_IsRefused()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         var unknown = TrainingOccurrenceId.Generate();
 
-        session.ChangeOccurrenceSchedule(unknown, Moments.ScheduleIn(days: 35), Moments.Now)
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, unknown, Moments.ScheduleIn(days: 35), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.UnknownOccurrence);
-        session.RemoveOccurrence(unknown)
+        TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, unknown)
             .ShouldContainError(TrainingSessionErrorCodes.UnknownOccurrence);
     }
 
@@ -160,9 +170,11 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void RemoveOccurrence_TheLastOneOfADraft_IsAccepted()
     {
-        var session = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
 
-        session.RemoveOccurrence(session.OnlyOccurrenceId()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RemoveOccurrence(
+                session, calendar, session.OnlyOccurrenceId())
+            .ShouldBeSuccess();
 
         session.Occurrences.Should().BeEmpty();
     }
@@ -173,7 +185,7 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeMinimumParticipants_MoreThanTheSessionSeats_IsRefused()
     {
-        var session = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats: 4, remoteSeats: 6));
+        var (session, _) = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats: 4, remoteSeats: 6));
 
         session.ChangeMinimumParticipants(MinimumParticipants.Create(11).ShouldBeSuccess())
             .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
@@ -189,7 +201,7 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeDelivery_FewerSeatsThanTheMinimum_IsRefused()
     {
-        var session = Sessions.ReadyDraft(Deliveries.Onsite(seats: 10));
+        var (session, _) = Sessions.ReadyDraft(Deliveries.Onsite(seats: 10));
         session.ChangeMinimumParticipants(MinimumParticipants.Create(8).ShouldBeSuccess()).ShouldBeSuccess();
 
         session.ChangeDelivery(Deliveries.Onsite(seats: 6))
@@ -204,7 +216,7 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeDelivery_OnADraft_MayChangeTheModeAndThePlace()
     {
-        var session = Sessions.ReadyDraft(Deliveries.Onsite());
+        var (session, _) = Sessions.ReadyDraft(Deliveries.Onsite());
 
         session.ChangeDelivery(Deliveries.Remote()).ShouldBeSuccess();
 
