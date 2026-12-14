@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Common;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -43,6 +44,20 @@ public sealed partial class LifecycleRules
         SourceTree.SourceFiles
             .Select(SourceTree.Relative)
             .Where(file => file.StartsWith("src/", StringComparison.Ordinal));
+
+    /// <summary>
+    /// The bounded contexts whose domain announces nothing: no domain event declared, so no reader
+    /// was ever told anything a deletion would have to take back.
+    /// </summary>
+    /// <remarks>
+    /// Derived rather than listed: the day a context declares its first domain event, its
+    /// deletions are watched like the catalog's without anyone remembering to say so (ADR 0118).
+    /// </remarks>
+    private static IEnumerable<string> SilentContexts =>
+        Solution.Domains
+            .Where(domain => !domain.DeclaredTypes().Any(type =>
+                typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract))
+            .Select(domain => domain.GetName().Name!.Split('.')[^2]);
 
     private static IEnumerable<string> MembersOf(string file) =>
         MemberBoundary.Split(SourceTree.ReadText(
@@ -95,13 +110,20 @@ public sealed partial class LifecycleRules
     /// deletion returns it will stage it through a repository like every other, and this rule will
     /// already be waiting for it.
     /// </para>
+    /// <para>
+    /// Restricted, though, to the contexts that announce something. A deletion owes a fact because
+    /// a reader was told the thing existed; Scheduling announces nothing yet, so a draft it
+    /// discards was never in anyone's index, and the sibling above already reads the catalog's
+    /// domain alone for the same reason (ADR 0118).
+    /// </para>
     /// </remarks>
     [Fact]
     [ArchitectureRule("0050",
         "deleting a training announces it, which is what the deletion never used to do")]
     public void EveryDeletion_AnnouncesItself() =>
         ProductionSourceFiles
-            .Selected("production source file")
+            .Where(file => !SilentContexts.Any(context => file.Contains($"/{context}/", StringComparison.Ordinal)))
+            .Selected("production source file of a context that announces its lifecycle")
             .SelectMany(file => MembersOf(file)
                 .Where(member => RepositoryDeletion.IsMatch(member))
                 .Where(member => !member.Contains("MarkForDeletion", StringComparison.Ordinal))

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -22,6 +23,32 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     {
         return await schedulingDbContext.TrainingSessions
             .FirstOrDefaultAsync(session => session.Id == id, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Finds every session of a training, whoever its trainer.
+    /// </summary>
+    public async Task<IReadOnlyList<TrainingSession>> GetByTrainingIdAsync(
+        TrainingId trainingId,
+        CancellationToken cancellationToken = default)
+    {
+        return await schedulingDbContext.TrainingSessions
+            .Where(session => session.TrainingId == trainingId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Finds every session of a trainer, whatever its training.
+    /// </summary>
+    public async Task<IReadOnlyList<TrainingSession>> GetByTrainerIdAsync(
+        UserId trainerId,
+        CancellationToken cancellationToken = default)
+    {
+        return await schedulingDbContext.TrainingSessions
+            .Where(session => session.TrainerId == trainerId)
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
 

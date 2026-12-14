@@ -300,8 +300,14 @@ to show. Planning an occurrence changes two aggregates — the `TrainingSession`
 `TrainerCalendar` that keeps its trainer out of two rooms at once — and neither can see the other's
 rule. `TrainingSessionPlanningDomainService` is where they meet: it asks the session, then the
 calendar, and changes both or neither. Planning, moving, removing and rescheduling an occurrence,
-canceling and discarding a session all go through it, and through nothing else (ADR 0117). When
-Scheduling raises its first event, its board starts from there.
+canceling and discarding a session all go through it, and through nothing else (ADR 0117).
+
+Scheduling does sit at the end of the catalog's board, as a policy that reacts to its facts.
+`TrainingDeleted` and `TrainingTransferred` withdraw a training for good, `TrainingUnpublished` and
+`TrainingWithheld` for now, and `AccountErased` withdraws a trainer; each reaches the sessions of
+that training or that trainer through the same service, which keeps a session somebody joined,
+cancels or discards the rest, and frees the calendar (ADR 0118). When Scheduling raises its first
+event, its board starts from there.
 
 ---
 

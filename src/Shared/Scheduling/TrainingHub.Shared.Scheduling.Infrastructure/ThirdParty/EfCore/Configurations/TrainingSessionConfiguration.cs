@@ -40,6 +40,11 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
             .HasConversion(id => id.Value, value => UserId.Create(value))
             .IsRequired();
 
+        // The two questions a fact of another context asks: every session of a training, and every
+        // session of a trainer (ADR 0118).
+        builder.HasIndex(session => session.TrainingId);
+        builder.HasIndex(session => session.TrainerId);
+
         // Stored as the word the domain uses rather than an ordinal: a column a reader can
         // interpret without a lookup table.
         builder.Property(session => session.Status)
@@ -88,6 +93,9 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
         });
 
         builder.Property(session => session.EnrollmentHasBegun)
+            .IsRequired();
+
+        builder.Property(session => session.KeptForItsParticipants)
             .IsRequired();
 
         // The occurrences are entities of this aggregate, so rows of their own that live and die

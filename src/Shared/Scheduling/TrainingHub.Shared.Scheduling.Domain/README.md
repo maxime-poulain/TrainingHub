@@ -21,7 +21,11 @@ stacks are compared at equal business scope.
   beside the occurrence a commitment answers to.
 - **`TrainingSessionPlanningDomainService`**, the one path to every change that concerns a session
   and its trainer's calendar: planning, moving, removing or rescheduling an occurrence, canceling or
-  discarding a session. The aggregates' halves of those changes are internal; the service runs the
+  discarding a session, and withdrawing its training (`TrainingWithdrawal`, final or reversible) or
+  its trainer. A session somebody joined is kept for its participants through any withdrawal of
+  its training, and takes nobody new
+  ([ADR 0118](../../../../docs/adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
+  The aggregates' halves of those changes are internal; the service runs the
   session's checks first, then the calendar's, and either both change or neither does
   ([ADR 0117](../../../../docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
   The application layer loads both aggregates, hands them the present instant and commits them in
@@ -29,7 +33,8 @@ stacks are compared at equal business scope.
 - **`TrainingId`**, Scheduling's own identifier for a training of the Catalog. The value is the
   same; the type is not shared, because one bounded context never references another.
 
-- **The ports its persistence answers**: `ITrainingSessionRepository` and
+- **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
+  session of a training or of a trainer, and
   `ITrainerCalendarRepository`, each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
@@ -37,7 +42,9 @@ stacks are compared at equal business scope.
 
 Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
-Nothing here raises a domain event yet: each one arrives with its first handler.
+Nothing here raises a domain event yet: each one arrives with its first handler. A discarded draft
+is left in `TrainingSessionStatus.Discarded`, never stored: whoever discarded it removes it through
+its repository in the same commit.
 
 ## What it may reference
 

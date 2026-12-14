@@ -1,6 +1,6 @@
 # 0056 — Announce the sanction, and let the index compose visibility
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0118](0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md): a recorded reaction of one context to another's fact reads and writes through its own repositories
 - **Amends:** [0050](0050-retire-a-training-rather-than-delete-it.md)
 - **Date:** 2026-08-08
 
