@@ -304,7 +304,7 @@ canceling and discarding a session all go through it, and through nothing else (
 
 Scheduling does sit at the end of the catalog's board, as a policy that reacts to its facts.
 `TrainingDeleted` and `TrainingTransferred` withdraw a training for good, `TrainingUnpublished` and
-`TrainingWithheld` for now, and `AccountErased` withdraws a trainer; each reaches the sessions of
+`TrainingWithheld` for now, and `TrainerDeleted` withdraws a trainer; each reaches the sessions of
 that training or that trainer through the same service, which keeps a session somebody joined,
 cancels or discards the rest, and frees the calendar (ADR 0118). When Scheduling raises its first
 event, its board starts from there.

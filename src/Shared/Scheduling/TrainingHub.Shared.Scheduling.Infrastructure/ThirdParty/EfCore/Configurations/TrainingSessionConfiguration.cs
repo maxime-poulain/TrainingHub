@@ -30,14 +30,14 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
         builder.ToTable("TrainingSession");
 
         // Two identifiers of things this context does not own, stored as plain values: no foreign
-        // key leaves the schema, because the training and the account live in other contexts and
-        // one context never reaches into another's tables (ADR 0109, ADR 0114).
+        // key leaves the schema, because the training and its trainer live in the Catalog and one
+        // context never reaches into another's tables (ADR 0109, ADR 0114, ADR 0120).
         builder.Property(session => session.TrainingId)
             .HasConversion(id => id.Value, value => TrainingId.Create(value))
             .IsRequired();
 
         builder.Property(session => session.TrainerId)
-            .HasConversion(id => id.Value, value => UserId.Create(value))
+            .HasConversion(id => id.Value, value => TrainerId.Create(value))
             .IsRequired();
 
         // The two questions a fact of another context asks: every session of a training, and every

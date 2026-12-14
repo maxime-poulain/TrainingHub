@@ -67,10 +67,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     public TrainingId TrainingId { get; private set; }
 
     /// <summary>
-    /// The account of the trainer responsible for this session: the owner of the training at the
-    /// moment the session was created. A session never changes trainer.
+    /// The trainer responsible for this session: the owner of the training at the moment the
+    /// session was created. A session never changes trainer.
     /// </summary>
-    public UserId TrainerId { get; private set; }
+    public TrainerId TrainerId { get; private set; }
 
     /// <summary>
     /// Where the session stands. It is born a draft and only moves through <see cref="PublishAsync"/>,
@@ -118,7 +118,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     public bool KeptForItsParticipants { get; private set; }
 
-    private TrainingSession(TrainingSessionId id, TrainingId trainingId, UserId trainerId) : base(id)
+    private TrainingSession(TrainingSessionId id, TrainingId trainingId, TrainerId trainerId) : base(id)
     {
         TrainingId = trainingId;
         TrainerId = trainerId;
@@ -134,9 +134,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </remarks>
     /// <param name="id">The identifier of the new session.</param>
     /// <param name="trainingId">The training the session delivers.</param>
-    /// <param name="trainerId">The account of the trainer responsible for it.</param>
+    /// <param name="trainerId">The trainer responsible for it.</param>
     /// <returns>The draft.</returns>
-    public static TrainingSession CreateDraft(TrainingSessionId id, TrainingId trainingId, UserId trainerId)
+    public static TrainingSession CreateDraft(TrainingSessionId id, TrainingId trainingId, TrainerId trainerId)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(trainingId);
@@ -604,7 +604,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
-    /// Answers the erasure of its trainer's account.
+    /// Answers its trainer leaving the catalog, which they do only with their account.
     /// </summary>
     /// <remarks>
     /// Nobody is left to deliver it, so the one exception to a session with participants being

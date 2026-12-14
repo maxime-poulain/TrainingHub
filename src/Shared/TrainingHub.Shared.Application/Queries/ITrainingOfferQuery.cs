@@ -6,7 +6,7 @@ namespace TrainingHub.Shared.Application.Queries;
 /// <remarks>
 /// <para>
 /// The second question asked across contexts, of the same shape as
-/// <see cref="ITrainingOwnerAccountQuery"/>: one fact, declared here because no context is named
+/// <see cref="ITrainingOwnerQuery"/>: one fact, declared here because no context is named
 /// here, and answered by the Training Catalog, the only context that holds it (ADR 0116). A session
 /// is offered for enrollment only while its training is, and it is Scheduling that refuses; this
 /// port says nothing about sessions.

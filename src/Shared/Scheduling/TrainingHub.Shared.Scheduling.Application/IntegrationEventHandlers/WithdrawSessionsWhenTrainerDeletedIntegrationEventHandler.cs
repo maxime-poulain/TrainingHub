@@ -6,36 +6,44 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// Answers the erasure of a trainer's account in every session of theirs, from the committed fact.
+/// Answers a trainer leaving the catalog in every session of theirs, from the committed fact.
 /// </summary>
 /// <remarks>
-/// Nobody is left to deliver them, so this is the one case where a session with participants is
-/// canceled: every draft is discarded and every published session called off, unless it is already
-/// over. The erasure also deletes the trainer's trainings, and the deletion's own reaction may come
-/// first or second; either way a canceled session stays canceled (ADR 0118).
+/// <para>
+/// A trainer leaves only with their account, which erasing is the one way to delete one
+/// (ADR 0085). Nobody is left to deliver their sessions, so this is the one case where a session
+/// with participants is canceled: every draft is discarded and every published session called
+/// off, unless it is already over. The deletion also deletes the trainer's trainings, and their
+/// deletion's own reaction may come first or second; either way a canceled session stays canceled
+/// (ADR 0118).
+/// </para>
+/// <para>
+/// It hears the trainer's deletion rather than the account's erasure because a session names its
+/// trainer by the catalog's trainer, which is what this fact carries (ADR 0120).
+/// </para>
 /// </remarks>
-public sealed class WithdrawSessionsWhenAccountErasedIntegrationEventHandler(
+public sealed class WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler(
     ITrainingSessionRepository sessionRepository,
     ITrainerCalendarRepository calendarRepository,
     ISchedulingUnitOfWork unitOfWork,
     TimeProvider timeProvider)
-    : IIntegrationEventHandler<AccountErasedIntegrationEvent>
+    : IIntegrationEventHandler<TrainerDeletedIntegrationEvent>
 {
     /// <inheritdoc />
-    public string ConsumerName => "WithdrawSessionsOfErasedAccount";
+    public string ConsumerName => "WithdrawSessionsOfDeletedTrainer";
 
     /// <summary>
     /// Runs the reaction to a delivered fact.
     /// </summary>
     /// <param name="integrationEvent">The fact, deserialized from its envelope.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
-    public async Task HandleAsync(AccountErasedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+    public async Task HandleAsync(TrainerDeletedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
         var now = timeProvider.GetUtcNow();
         var sessions = await sessionRepository.GetByTrainerIdAsync(
-            UserId.Create(integrationEvent.UserId), cancellationToken);
+            TrainerId.Create(integrationEvent.TrainerId), cancellationToken);
 
         await SessionWithdrawals.ApplyAsync(
             sessions,

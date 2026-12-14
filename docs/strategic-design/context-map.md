@@ -22,8 +22,8 @@ flowchart TB
     end
 
     IA -- "upstream · ACL: UserId + ICurrentUserService" --> TC
-    TC -- "upstream · ports: ITrainingOwnerAccountQuery, ITrainingOfferQuery · policy: ActiveTrainer" --> SC
-    IA -- "upstream · UserId + ICurrentUserService" --> SC
+    TC -- "upstream · ports: ITrainingOwnerQuery, ITrainingOfferQuery · policy: ActiveTrainer" --> SC
+    IA -- "upstream · trainer claim + ICurrentUserService" --> SC
     TC -- "outbox facts · delivery worker · withdrawn trainings" --> SC
     TC -- "outbox facts · delivery worker · EmailMessage" --> NT
     TC -- "outbox facts · delivery worker · Guid, Guid" --> SI
@@ -109,14 +109,14 @@ context that knows
 
 | File | What it does |
 |---|---|
-| `Shared.Application/Queries/ITrainingOwnerAccountQuery.cs` | The question: whose is this training? A `Guid` in, a `UserId?` out, no type of either context |
-| `Shared.Catalog.Infrastructure/Queries/TrainingOwnerAccountQuery.cs` | The one adapter that answers it, over the catalog's own rows |
+| `Shared.Application/Queries/ITrainingOwnerQuery.cs` | The question: which trainer owns this training? A `Guid` in, the catalog's trainer as a `Guid?` out, no type of either context. The catalog's own ownership policy asks it too ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
+| `Shared.Catalog.Infrastructure/Queries/TrainingOwnerQuery.cs` | The one adapter that answers it, over the catalog's own rows |
 | `Shared.Application/Queries/ITrainingOfferQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingOfferQuery.cs` | The second question: is this training on offer? Answered from the catalog's write model rather than its search index, because a publication commits at once |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
-| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Scheduling's five consumers: the catalog's `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, and `AccountErased` |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Scheduling's five consumers: the catalog's `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, and `TrainerDeleted` |
 
-**What the ports answer, and what they do not.** Facts: the owner's account, or nothing; whether
+**What the ports answer, and what they do not.** Facts: the owning trainer, or nothing; whether
 the training is on offer. That the caller must be that owner is Scheduling's rule, and an unknown
 training and somebody else's are refused alike, so the refusal says nothing about what exists. That
 a session is published only for a training on offer is the session's rule, and the session asks the

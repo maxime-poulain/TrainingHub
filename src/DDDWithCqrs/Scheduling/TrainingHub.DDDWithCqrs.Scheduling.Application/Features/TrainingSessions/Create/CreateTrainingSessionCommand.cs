@@ -14,7 +14,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessio
 /// <remarks>
 /// One fact besides the identifier it mints, because a draft promises nothing: everything else a
 /// session must have is asked for when it is published. No trainer either: the session's trainer
-/// is the account that owns the training, which the handler reads from the Training Catalog.
+/// is the trainer who owns the training, which the handler reads from the Training Catalog.
 /// </remarks>
 public sealed class CreateTrainingSessionCommand : ICommand<Result>
 {
@@ -34,19 +34,19 @@ public sealed class CreateTrainingSessionCommand : ICommand<Result>
 /// Handles <see cref="CreateTrainingSessionCommand"/>.
 /// </summary>
 /// <remarks>
-/// The session's trainer is the account that owns the training. That fact belongs to the Training
+/// The session's trainer is the trainer who owns the training. That fact belongs to the Training
 /// Catalog, which this context may not reference, so it is asked through
-/// <see cref="ITrainingOwnerAccountQuery"/> (ADR 0116). A training that does not exist and a
+/// <see cref="ITrainingOwnerQuery"/> (ADR 0116, ADR 0120). A training that does not exist and a
 /// training that is somebody else's answer the same thing, because to this caller they are the
 /// same thing: not a training a session can be started for.
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the draft is staged.</param>
-/// <param name="trainingOwnerAccountQuery">The Catalog's answer to whose a training is.</param>
-/// <param name="currentUserService">The caller's account.</param>
+/// <param name="trainingOwnerQuery">The Catalog's answer to which trainer owns a training.</param>
+/// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class CreateTrainingSessionCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
-    ITrainingOwnerAccountQuery trainingOwnerAccountQuery,
+    ITrainingOwnerQuery trainingOwnerQuery,
     ICurrentUserService currentUserService,
     ISchedulingUnitOfWork unitOfWork)
     : ICommandHandler<CreateTrainingSessionCommand, Result>
@@ -61,10 +61,11 @@ public sealed class CreateTrainingSessionCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var trainerId = UserId.Create(currentUserService.UserId);
-        var ownerId = await trainingOwnerAccountQuery.GetOwnerAccountIdAsync(request.TrainingId, cancellationToken);
+        var trainerId = TrainerId.Create(currentUserService.TrainerId);
+        var ownerId = await trainingOwnerQuery.GetOwnerIdAsync(request.TrainingId, cancellationToken);
 
-        if (ownerId is null || ownerId != trainerId)
+        // No owner at all and another owner are the same refusal: no answer tells them apart.
+        if (ownerId != trainerId.Value)
         {
             return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` not found.");
         }
@@ -72,7 +73,7 @@ public sealed class CreateTrainingSessionCommandHandler(
         var trainingSession = TrainingSession.CreateDraft(
             TrainingSessionId.Create(request.TrainingSessionId),
             TrainingId.Create(request.TrainingId),
-            ownerId);
+            trainerId);
 
         trainingSessionRepository.Add(trainingSession);
         await unitOfWork.SaveChangesAsync(cancellationToken);

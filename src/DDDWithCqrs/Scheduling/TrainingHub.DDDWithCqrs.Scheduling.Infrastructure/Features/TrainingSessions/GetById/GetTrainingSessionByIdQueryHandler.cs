@@ -4,6 +4,7 @@ using TrainingHub.Shared;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -23,7 +24,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSes
 /// </para>
 /// </remarks>
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
-/// <param name="currentUserService">The caller's account.</param>
+/// <param name="currentUserService">The caller, as a trainer.</param>
 public sealed class GetTrainingSessionByIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService)
@@ -42,7 +43,7 @@ public sealed class GetTrainingSessionByIdQueryHandler(
         ArgumentNullException.ThrowIfNull(request);
 
         var trainingSessionId = TrainingSessionId.Create(request.Id);
-        var trainerId = UserId.Create(currentUserService.UserId);
+        var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
         return await schedulingDbContext.TrainingSessions
             .AsNoTracking()

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
@@ -13,7 +14,7 @@ public sealed class TrainerCalendarRepository(SchedulingDbContext schedulingDbCo
     /// Finds the calendar of a trainer, or <see langword="null"/> when there is none.
     /// </summary>
     public async Task<TrainerCalendar?> GetByTrainerIdAsync(
-        UserId trainerId,
+        TrainerId trainerId,
         CancellationToken cancellationToken = default)
     {
         return await schedulingDbContext.TrainerCalendars

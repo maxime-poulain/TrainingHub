@@ -1,4 +1,4 @@
-using TrainingHub.Shared.Catalog.Application.Queries;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;

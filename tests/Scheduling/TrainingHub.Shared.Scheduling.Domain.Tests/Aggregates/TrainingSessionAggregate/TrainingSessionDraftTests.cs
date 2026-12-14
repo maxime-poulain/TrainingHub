@@ -18,7 +18,7 @@ public sealed class TrainingSessionDraftTests
     public void CreateDraft_ATrainingAndATrainer_StartsEmpty()
     {
         var trainingId = TrainingId.Generate();
-        var trainerId = UserId.Generate();
+        var trainerId = TrainerId.Generate();
 
         var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), trainingId, trainerId);
 

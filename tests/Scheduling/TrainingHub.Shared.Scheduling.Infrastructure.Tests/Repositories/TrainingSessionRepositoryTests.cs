@@ -130,18 +130,18 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         await AddAsync(session);
         var occurrenceId = session.OnlyOccurrenceId();
         var movedTo = Moments.ScheduleIn(days: 40);
-        var trainer = session.TrainerId;
+        var recordedBy = UserId.Generate();
         var note = RescheduleNote.Create("The room is being repainted.").ShouldBeSuccess();
 
         await ChangeAsync(session.Id, stored => TrainingSessionPlanningDomainService.RescheduleOccurrence(
-                stored, calendar, occurrenceId, movedTo, RescheduleReason.Planned, trainer, Moments.Now, note)
+                stored, calendar, occurrenceId, movedTo, RescheduleReason.Planned, recordedBy, Moments.Now, note)
             .ShouldBeSuccess());
 
         var occurrence = (await ReadAsync(session.Id)).Occurrences.Single();
         occurrence.Schedule.Should().Be(movedTo);
         occurrence.Reschedules.Should().ContainSingle().Which.Should().Be(
             OccurrenceReschedule.Create(
-                Moments.ScheduleIn(days: 30), movedTo, RescheduleReason.Planned, trainer, Moments.Now, note)
+                Moments.ScheduleIn(days: 30), movedTo, RescheduleReason.Planned, recordedBy, Moments.Now, note)
                 .ShouldBeSuccess());
     }
 
@@ -206,8 +206,8 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     public async Task TheSessionsOfATraining_AreEveryTrainersAndNoOtherTrainings()
     {
         var training = TrainingId.Generate();
-        var first = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, UserId.Generate());
-        var second = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, UserId.Generate());
+        var first = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, TrainerId.Generate());
+        var second = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, TrainerId.Generate());
         var (elsewhere, _) = Sessions.Draft();
         await AddAsync(first);
         await AddAsync(second);

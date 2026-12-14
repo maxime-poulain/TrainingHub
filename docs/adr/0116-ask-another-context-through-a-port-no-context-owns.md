@@ -1,6 +1,6 @@
 # 0116 — Ask another context through a port no context owns
 
-- **Status:** Accepted — amended by [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md): the seam is two questions now, and the second reaches the aggregate through a port of its own
+- **Status:** Accepted — amended by [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md): the seam is two questions now, and the second reaches the aggregate through a port of its own; amended by [0120](0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md): the question answers the owning trainer rather than its account, through the Catalog's own `ITrainingOwnerQuery`
 - **Date:** 2026-12-13
 - **Amends:** [0109](0109-keep-what-no-context-owns-in-projects-that-name-none.md)
 

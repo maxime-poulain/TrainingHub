@@ -39,7 +39,7 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
     [Fact]
     public async Task ADeletedTraining_DiscardsDraftsCancelsEmptySessionsAndKeepsTheOthers()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         var training = TrainingId.Generate();
         var draft = Planned(calendar, training, days: 30, publish: false);
         var empty = Planned(calendar, training, days: 31);
@@ -65,7 +65,7 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
     [Fact]
     public async Task ADeletedTraining_DeliveredTwice_LeavesWhatTheFirstDeliveryLeft()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         var training = TrainingId.Generate();
         var attended = Planned(calendar, training, days: 30, enroll: true);
         await StoreAsync(calendar, attended);
@@ -95,8 +95,8 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
     [Fact]
     public async Task ATransferredTraining_WithdrawsItFromTheFormerOwnerAndSparesTheNewOne()
     {
-        var former = TrainerCalendar.OpenFor(UserId.Generate());
-        var current = TrainerCalendar.OpenFor(UserId.Generate());
+        var former = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var current = TrainerCalendar.OpenFor(TrainerId.Generate());
         var training = TrainingId.Generate();
         var formerDraft = Planned(former, training, days: 30, publish: false);
         var formerAttended = Planned(former, training, days: 31, enroll: true);
@@ -122,7 +122,7 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
     [Fact]
     public async Task AnUnpublishedTraining_KeepsDraftsAndCancelsEmptySessions()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         var training = TrainingId.Generate();
         var draft = Planned(calendar, training, days: 30, publish: false);
         var empty = Planned(calendar, training, days: 31);
@@ -142,7 +142,7 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
     [Fact]
     public async Task AWithheldTraining_IsAnsweredAsAnUnpublishedOne()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         var training = TrainingId.Generate();
         var draft = Planned(calendar, training, days: 30, publish: false);
         var attended = Planned(calendar, training, days: 31, enroll: true);
@@ -155,20 +155,21 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// An erased account, cancels every session of its trainer, even one with participants.
+    /// A deleted trainer, whose account was erased, has every session canceled, even one with
+    /// participants.
     /// </summary>
     [Fact]
-    public async Task AnErasedAccount_CancelsEverySessionOfItsTrainer()
+    public async Task ADeletedTrainer_HasEverySessionCanceled()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
-        var colleague = TrainerCalendar.OpenFor(UserId.Generate());
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
         var draft = Planned(calendar, TrainingId.Generate(), days: 30, publish: false);
         var attended = Planned(calendar, TrainingId.Generate(), days: 31, enroll: true);
         var colleagues = Planned(colleague, TrainingId.Generate(), days: 31);
         await StoreAsync(calendar, draft, attended);
         await StoreAsync(colleague, colleagues);
 
-        await DeliverAsync(new AccountErasedIntegrationEvent(calendar.Id.Value, "gone@example.com", "gone", null));
+        await DeliverAsync(new TrainerDeletedIntegrationEvent(calendar.Id.Value, PhotoId: null));
 
         (await ReadAsync(draft.Id)).Should().BeNull();
         (await ReadAsync(attended.Id))!.Status.Should().Be(TrainingSessionStatus.Canceled,
@@ -219,7 +220,7 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }
 
-    private async Task DeliverAsync(IntegrationEvent fact, UserId? owner = null)
+    private async Task DeliverAsync(IntegrationEvent fact, TrainerId? owner = null)
     {
         await using var context = _store.OpenSession();
         var sessions = new TrainingSessionRepository(context);
@@ -242,9 +243,9 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
             TrainingWithheldIntegrationEvent withheld =>
                 new WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler(sessions, calendars, unitOfWork, clock)
                     .HandleAsync(withheld, CancellationToken.None),
-            AccountErasedIntegrationEvent erased =>
-                new WithdrawSessionsWhenAccountErasedIntegrationEventHandler(sessions, calendars, unitOfWork, clock)
-                    .HandleAsync(erased, CancellationToken.None),
+            TrainerDeletedIntegrationEvent trainerDeleted =>
+                new WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler(sessions, calendars, unitOfWork, clock)
+                    .HandleAsync(trainerDeleted, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(fact), fact, "Scheduling consumes no such fact."),
         };
 
@@ -258,7 +259,7 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         return await new TrainingSessionRepository(context).GetByIdAsync(id);
     }
 
-    private async Task<TrainerCalendar> ReadCalendarAsync(UserId trainerId)
+    private async Task<TrainerCalendar> ReadCalendarAsync(TrainerId trainerId)
     {
         await using var context = _store.OpenSession();
 
@@ -270,9 +271,9 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         public override DateTimeOffset GetUtcNow() => now;
     }
 
-    private sealed class OwnerIs(UserId? owner) : ITrainingOwnerAccountQuery
+    private sealed class OwnerIs(TrainerId? owner) : ITrainingOwnerQuery
     {
-        public Task<UserId?> GetOwnerAccountIdAsync(Guid trainingId, CancellationToken cancellationToken = default)
-            => Task.FromResult(owner);
+        public Task<Guid?> GetOwnerIdAsync(Guid trainingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(owner?.Value);
     }
 }

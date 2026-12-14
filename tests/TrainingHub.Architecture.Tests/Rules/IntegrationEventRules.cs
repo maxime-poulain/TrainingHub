@@ -52,7 +52,7 @@ public sealed partial class IntegrationEventRules
         ("WithdrawSessionsWhenTrainingTransferredIntegrationEventHandler", "0118"),
         ("WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler", "0118"),
         ("WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler", "0118"),
-        ("WithdrawSessionsWhenAccountErasedIntegrationEventHandler", "0118"),
+        ("WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler", "0120"),
     ];
 
     private static bool IsARecordedReaction(Type consumer) =>

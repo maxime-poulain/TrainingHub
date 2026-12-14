@@ -6,6 +6,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.V
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
@@ -104,7 +105,7 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
     /// <summary>A trainer who was never committed to anything has no calendar.</summary>
     [Fact]
     public async Task ATrainerWithoutACalendar_AnswersNone()
-        => (await ReadAsync(UserId.Generate())).Should().BeNull();
+        => (await ReadAsync(TrainerId.Generate())).Should().BeNull();
 
     /// <summary>
     /// A calendar that was removed between its read and its write is a lost race, said in the
@@ -113,7 +114,7 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task ACalendarChangedUnderTheUnitOfWork_IsAConcurrencyConflict()
     {
-        var calendar = TrainerCalendar.OpenFor(UserId.Generate());
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         await AddAsync(calendar);
 
         await using var context = _store.OpenSession();
@@ -140,7 +141,7 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }
 
-    private async Task<TrainerCalendar?> ReadAsync(UserId trainerId)
+    private async Task<TrainerCalendar?> ReadAsync(TrainerId trainerId)
     {
         await using var context = _store.OpenSession();
 

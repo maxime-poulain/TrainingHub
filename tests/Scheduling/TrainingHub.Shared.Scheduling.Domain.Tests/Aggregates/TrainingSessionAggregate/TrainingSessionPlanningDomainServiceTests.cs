@@ -214,7 +214,7 @@ public sealed class TrainingSessionPlanningDomainServiceTests
     public void EveryOperation_GivenTheCalendarOfAnotherTrainer_Throws()
     {
         var (session, _) = Sessions.ReadyDraft();
-        var stranger = TrainerCalendar.OpenFor(UserId.Generate());
+        var stranger = TrainerCalendar.OpenFor(TrainerId.Generate());
         var occurrenceId = session.OnlyOccurrenceId();
 
         Action[] operations =

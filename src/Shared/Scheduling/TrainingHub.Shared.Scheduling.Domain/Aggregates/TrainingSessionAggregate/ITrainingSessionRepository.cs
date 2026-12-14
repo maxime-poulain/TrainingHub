@@ -33,10 +33,10 @@ public interface ITrainingSessionRepository
     /// <summary>
     /// Finds every session of a trainer, whatever its training, with their occurrences.
     /// </summary>
-    /// <param name="trainerId">The account of the trainer.</param>
+    /// <param name="trainerId">The trainer.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The sessions, in no particular order; none when the trainer has none.</returns>
-    Task<IReadOnlyList<TrainingSession>> GetByTrainerIdAsync(UserId trainerId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TrainingSession>> GetByTrainerIdAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stages a new session to be written when the unit of work commits.

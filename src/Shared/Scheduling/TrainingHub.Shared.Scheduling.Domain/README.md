@@ -18,7 +18,7 @@ stacks are compared at equal business scope.
   the schedule, the delivery mode, the place, the enrollment period and the minimum number of
   participants. From then on an occurrence moves through a reschedule: planned, at least
   forty-eight hours ahead, or unforeseen, with no notice owed.
-- **`TrainerCalendar`**, one per trainer and identified by the trainer's account: the commitments
+- **`TrainerCalendar`**, one per trainer and identified by the trainer: the commitments
   of that trainer, and the rule that no two of them overlap. A session cannot see the other
   sessions of its trainer, so the rule lives here. The calendar is opened alone and changes only
   beside the occurrence a commitment answers to.
@@ -33,8 +33,11 @@ stacks are compared at equal business scope.
   ([ADR 0117](../../../../docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
   The application layer loads both aggregates, hands them the present instant and commits them in
   one transaction.
-- **`TrainingId`**, Scheduling's own identifier for a training of the Catalog. The value is the
-  same; the type is not shared, because one bounded context never references another.
+- **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
+  of the Catalog. The values are the same; the types are not shared, because one bounded context
+  never references another. A trainer is named by the Catalog's trainer, never by the account
+  behind it: the kernel's `UserId` appears only where an account acts, on a reschedule
+  ([ADR 0120](../../../../docs/adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)).
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
   session of a training or of a trainer, and

@@ -19,13 +19,13 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </para>
 /// <para>
 /// Whose the training is now is asked of the catalog when the fact is delivered rather than read
-/// from the fact, whose identifiers are the catalog's trainers and not accounts. Asked at delivery,
-/// it also spares a session the new owner created in the meantime, and the sessions of a trainer
-/// the training came back to (ADR 0116).
+/// from the fact: a later transfer may have moved it again. Asked at delivery, it spares a session
+/// the new owner created in the meantime, and the sessions of a trainer the training came back to
+/// (ADR 0116, ADR 0120).
 /// </para>
 /// </remarks>
 public sealed class WithdrawSessionsWhenTrainingTransferredIntegrationEventHandler(
-    ITrainingOwnerAccountQuery trainingOwnerAccountQuery,
+    ITrainingOwnerQuery trainingOwnerQuery,
     ITrainingSessionRepository sessionRepository,
     ITrainerCalendarRepository calendarRepository,
     ISchedulingUnitOfWork unitOfWork,
@@ -45,7 +45,8 @@ public sealed class WithdrawSessionsWhenTrainingTransferredIntegrationEventHandl
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
         var now = timeProvider.GetUtcNow();
-        var owner = await trainingOwnerAccountQuery.GetOwnerAccountIdAsync(integrationEvent.TrainingId, cancellationToken);
+        var ownerId = await trainingOwnerQuery.GetOwnerIdAsync(integrationEvent.TrainingId, cancellationToken);
+        var owner = ownerId is null ? null : TrainerId.Create(ownerId.Value);
         var sessions = await sessionRepository.GetByTrainingIdAsync(
             TrainingId.Create(integrationEvent.TrainingId), cancellationToken);
 

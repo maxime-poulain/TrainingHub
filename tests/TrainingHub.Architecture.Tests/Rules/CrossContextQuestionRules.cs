@@ -36,9 +36,9 @@ public sealed class CrossContextQuestionRules
             .Where(type => type is { IsClass: true, IsAbstract: false })
             .ToArray();
 
-        typeof(ITrainingOwnerAccountQuery).Assembly
+        typeof(ITrainingOwnerQuery).Assembly
             .DeclaredTypes()
-            .Where(type => type.IsInterface && type.Namespace == typeof(ITrainingOwnerAccountQuery).Namespace)
+            .Where(type => type.IsInterface && type.Namespace == typeof(ITrainingOwnerQuery).Namespace)
             .Selected("question declared in the context-free application layer")
             .Select(port => (port, answers: adapters.Where(port.IsAssignableFrom).ToArray()))
             .Where(pair => pair.answers.Length != 1)
@@ -65,7 +65,7 @@ public sealed class CrossContextQuestionRules
         "the context that knows the fact answers it, in its own infrastructure, and the one that asks holds the port alone")]
     public void TheOwnerOfATraining_IsAnsweredByTheCatalog_AndAskedByScheduling()
     {
-        var port = typeof(ITrainingOwnerAccountQuery);
+        var port = typeof(ITrainingOwnerQuery);
 
         var answeredElsewhere = Solution.Infrastructures
             .Concat(Solution.CqrsInfrastructures)

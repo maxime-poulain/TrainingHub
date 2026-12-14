@@ -56,7 +56,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         var occurrenceId = session.OnlyOccurrenceId();
         var movedTo = Moments.ScheduleIn(days: 40);
         TrainingSessionPlanningDomainService.RescheduleOccurrence(
-                session, calendar, occurrenceId, movedTo, RescheduleReason.Unforeseen, session.TrainerId, Moments.Now)
+                session, calendar, occurrenceId, movedTo, RescheduleReason.Unforeseen, UserId.Generate(), Moments.Now)
             .ShouldBeSuccess();
         await AddAsync(session);
 
@@ -118,7 +118,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
     [Fact]
     public async Task TwoReservationsOfOneCalendar_TheSecondLosesTheRace()
     {
-        var trainer = UserId.Generate();
+        var trainer = TrainerId.Generate();
         await AddAsync(TrainerCalendar.OpenFor(trainer));
 
         await using var first = database.OpenScope();
@@ -154,7 +154,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
     [Fact]
     public async Task ASecondCalendarForOneTrainer_IsRefusedAsAUniquenessViolation()
     {
-        var trainer = UserId.Generate();
+        var trainer = TrainerId.Generate();
         await AddAsync(TrainerCalendar.OpenFor(trainer));
 
         var second = () => AddAsync(TrainerCalendar.OpenFor(trainer));

@@ -1,6 +1,6 @@
 # 0119 — Bring a fact of another context to the aggregate through a port of its own
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0120](0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md): the owner question it stood beside is `ITrainingOwnerQuery` now
 - **Date:** 2026-12-14
 - **Amends:** [0116](0116-ask-another-context-through-a-port-no-context-owns.md)
 

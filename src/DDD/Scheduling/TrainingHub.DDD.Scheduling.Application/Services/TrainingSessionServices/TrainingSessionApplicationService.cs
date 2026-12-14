@@ -128,9 +128,9 @@ public interface ITrainingSessionApplicationService
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>The session's trainer is the account that owns the training.</b> That fact belongs to the
+/// <b>The session's trainer is the trainer who owns the training.</b> That fact belongs to the
 /// Training Catalog, which this context may not reference, so it is asked through
-/// <see cref="ITrainingOwnerAccountQuery"/> (ADR 0116). A training that does not exist and a
+/// <see cref="ITrainingOwnerQuery"/> (ADR 0116, ADR 0120). A training that does not exist and a
 /// training that is somebody else's answer the same thing, because to this caller they are the
 /// same thing: not a training a session can be started for.
 /// </para>
@@ -162,15 +162,15 @@ public interface ITrainingSessionApplicationService
 /// </remarks>
 /// <param name="trainingSessionRepository">Where sessions are loaded and staged.</param>
 /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
-/// <param name="trainingOwnerAccountQuery">The Catalog's answer to whose a training is.</param>
+/// <param name="trainingOwnerQuery">The Catalog's answer to which trainer owns a training.</param>
 /// <param name="trainingOffer">The Catalog's answer to whether a training is on offer.</param>
-/// <param name="currentUserService">The caller's account.</param>
+/// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class TrainingSessionApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     ITrainerCalendarRepository trainerCalendarRepository,
-    ITrainingOwnerAccountQuery trainingOwnerAccountQuery,
+    ITrainingOwnerQuery trainingOwnerQuery,
     ITrainingOffer trainingOffer,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
@@ -184,10 +184,11 @@ public sealed class TrainingSessionApplicationService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var trainerId = UserId.Create(currentUserService.UserId);
-        var ownerId = await trainingOwnerAccountQuery.GetOwnerAccountIdAsync(request.TrainingId, cancellationToken);
+        var trainerId = TrainerId.Create(currentUserService.TrainerId);
+        var ownerId = await trainingOwnerQuery.GetOwnerIdAsync(request.TrainingId, cancellationToken);
 
-        if (ownerId is null || ownerId != trainerId)
+        // No owner at all and another owner are the same refusal: no answer tells them apart.
+        if (ownerId != trainerId.Value)
         {
             return Result<TrainingSessionDto>.Failure(
                 ErrorCodes.NotFound,
@@ -197,7 +198,7 @@ public sealed class TrainingSessionApplicationService(
         var trainingSession = TrainingSession.CreateDraft(
             TrainingSessionId.Generate(),
             TrainingId.Create(request.TrainingId),
-            ownerId);
+            trainerId);
 
         trainingSessionRepository.Add(trainingSession);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -325,7 +326,7 @@ public sealed class TrainingSessionApplicationService(
         var changed = await OwnTrainingSessionChange.EditAsync(
             trainingSessionRepository,
             unitOfWork,
-            UserId.Create(currentUserService.UserId),
+            TrainerId.Create(currentUserService.TrainerId),
             trainingSessionId,
             expectedVersion,
             change,
@@ -342,7 +343,7 @@ public sealed class TrainingSessionApplicationService(
         var acted = await OwnTrainingSessionChange.ActAsync(
             trainingSessionRepository,
             unitOfWork,
-            UserId.Create(currentUserService.UserId),
+            TrainerId.Create(currentUserService.TrainerId),
             trainingSessionId,
             action,
             cancellationToken);
@@ -406,7 +407,7 @@ public sealed class TrainingSessionApplicationService(
 
         // A session that is somebody else's is not found rather than refused: a refusal would
         // confirm that the identifier names something real.
-        return trainingSession is not null && trainingSession.TrainerId == UserId.Create(currentUserService.UserId)
+        return trainingSession is not null && trainingSession.TrainerId == TrainerId.Create(currentUserService.TrainerId)
             ? trainingSession
             : null;
     }

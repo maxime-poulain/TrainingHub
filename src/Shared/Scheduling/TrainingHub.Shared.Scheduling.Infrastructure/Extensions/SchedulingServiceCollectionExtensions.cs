@@ -49,7 +49,7 @@ public static class SchedulingServiceCollectionExtensions
             // Catalog through the port no context owns (ADR 0119).
             .AddScoped<ITrainingOffer, TrainingOffer>()
             // The five consumers that answer, in Scheduling's own sessions and calendars, what the
-            // catalog did to a training and what an account did to itself. Registered here, beside
+            // catalog did to a training and to a trainer. Registered here, beside
             // the repositories they commit through, as the catalog's are beside its own (ADR 0118).
             .AddScoped<IIntegrationEventHandler<TrainingDeletedIntegrationEvent>,
                 WithdrawSessionsWhenTrainingDeletedIntegrationEventHandler>()
@@ -59,8 +59,8 @@ public static class SchedulingServiceCollectionExtensions
                 WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingWithheldIntegrationEvent>,
                 WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler>()
-            .AddScoped<IIntegrationEventHandler<AccountErasedIntegrationEvent>,
-                WithdrawSessionsWhenAccountErasedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainerDeletedIntegrationEvent>,
+                WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler>()
             // Registered through the registry of migrated contexts, so the start-up step and the
             // readiness probes hear of this context without naming it (ADR 0109).
             .AddMigratedDbContext<SchedulingDbContext>((serviceProvider, options) =>
