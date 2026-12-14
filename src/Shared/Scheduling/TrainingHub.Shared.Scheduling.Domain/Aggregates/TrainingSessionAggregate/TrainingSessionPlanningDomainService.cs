@@ -165,6 +165,51 @@ public static class TrainingSessionPlanningDomainService
             .Tap(() => trainerCalendar.ReleaseSession(trainingSession.Id));
     }
 
+    /// <summary>
+    /// Answers the withdrawal of a session's training from its trainer, and frees the trainer of
+    /// whatever the session will no longer deliver.
+    /// </summary>
+    /// <remarks>
+    /// It cannot refuse. A session with participants is kept and takes nobody new; a published one
+    /// with nobody in it is canceled; a draft is discarded when the withdrawal is final, and its
+    /// repository removes it (ADR 0118).
+    /// </remarks>
+    /// <param name="trainingSession">The session.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="withdrawal">Whether the trainer may ever deliver the training again.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success.</returns>
+    public static Result WithdrawTraining(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        TrainingWithdrawal withdrawal,
+        DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(withdrawal);
+
+        return trainingSession.LoseItsTraining(withdrawal, now,
+            () => trainerCalendar.ReleaseSession(trainingSession.Id));
+    }
+
+    /// <summary>
+    /// Answers the erasure of a session's trainer, and frees the calendar they leave behind.
+    /// </summary>
+    /// <remarks>
+    /// It cannot refuse. Nobody is left to deliver the session, so a draft is discarded and a
+    /// published session is canceled whoever enrolled, unless it is already over (ADR 0118).
+    /// </remarks>
+    /// <param name="trainingSession">The session.</param>
+    /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success.</returns>
+    public static Result WithdrawTrainer(TrainingSession trainingSession, TrainerCalendar trainerCalendar, DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+
+        return trainingSession.LoseItsTrainer(now, () => trainerCalendar.ReleaseSession(trainingSession.Id));
+    }
+
     private static void EnsureTheCalendarIsTheTrainers(TrainingSession trainingSession, TrainerCalendar trainerCalendar)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);

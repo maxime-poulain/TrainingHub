@@ -7,8 +7,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// <remarks>
 /// The three writing methods only stage a change; nothing reaches the store until the use case
 /// commits through <see cref="ISchedulingUnitOfWork"/>. Every read is a named question a use case
-/// asks, never a criteria handed in from outside (ADR 0028), which is why there is one today: no
-/// use case asks another yet.
+/// asks, never a criteria handed in from outside (ADR 0028): one by identifier for the use cases,
+/// and the two the facts of another context ask — a training's sessions, and a trainer's
+/// (ADR 0118).
 /// </remarks>
 public interface ITrainingSessionRepository
 {
@@ -20,6 +21,22 @@ public interface ITrainingSessionRepository
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The session, or <see langword="null"/>.</returns>
     Task<TrainingSession?> GetByIdAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds every session of a training, whoever its trainer, with their occurrences.
+    /// </summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The sessions, in no particular order; none when the training has none.</returns>
+    Task<IReadOnlyList<TrainingSession>> GetByTrainingIdAsync(TrainingId trainingId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds every session of a trainer, whatever its training, with their occurrences.
+    /// </summary>
+    /// <param name="trainerId">The account of the trainer.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The sessions, in no particular order; none when the trainer has none.</returns>
+    Task<IReadOnlyList<TrainingSession>> GetByTrainerIdAsync(UserId trainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stages a new session to be written when the unit of work commits.

@@ -24,6 +24,7 @@ flowchart TB
     IA -- "upstream · ACL: UserId + ICurrentUserService" --> TC
     TC -- "upstream · port: ITrainingOwnerAccountQuery · policy: ActiveTrainer" --> SC
     IA -- "upstream · UserId + ICurrentUserService" --> SC
+    TC -- "outbox facts · delivery worker · withdrawn trainings" --> SC
     TC -- "outbox facts · delivery worker · EmailMessage" --> NT
     TC -- "outbox facts · delivery worker · Guid, Guid" --> SI
     TC -- "port: IObjectStore, no Replace" --> MS
@@ -104,22 +105,26 @@ through the database. So the question is declared where no context owns it and a
 context that knows
 ([ADR 0116](../adr/0116-ask-another-context-through-a-port-no-context-owns.md)).
 
-**The seam, in three files:**
+**The seam, in four places:**
 
 | File | What it does |
 |---|---|
 | `Shared.Application/Queries/ITrainingOwnerAccountQuery.cs` | The question: whose is this training? A `Guid` in, a `UserId?` out, no type of either context |
 | `Shared.Catalog.Infrastructure/Queries/TrainingOwnerAccountQuery.cs` | The one adapter that answers it, over the catalog's own rows |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Scheduling's five consumers: the catalog's `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, and `AccountErased` |
 
 **What the port answers, and what it does not.** A fact: the owner's account, or nothing. That the
 caller must be that owner is Scheduling's rule, and an unknown training and somebody else's are
 refused alike, so the refusal says nothing about what exists.
 
-**What it costs.** The two contexts commit apart. A session keeps the trainer it was created for,
-and a training transferred or deleted afterwards does not reach it. The catalog already publishes
-both facts to the outbox; Scheduling does not listen to them yet, and that is the next thing this
-seam will need.
+**What it costs.** The two contexts commit apart, so what the catalog does to a training reaches
+its sessions after the fact, through the outbox. Scheduling answers each fact in a consumer of its
+own that commits through `ISchedulingUnitOfWork`: a session somebody joined is kept for them and
+takes nobody new, the others follow their training, and a transfer is resolved by asking the port
+who owns the training now rather than trusting the fact's payload
+([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)). The delay is the outbox's: a training unpublished and published again within
+seconds may still lose the sessions nobody had joined.
 
 ---
 

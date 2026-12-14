@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -17,13 +19,15 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Extensions;
 /// Registers the Scheduling module's infrastructure.
 /// </summary>
 /// <remarks>
-/// Everything that persists a session or a calendar: the context, its unit of work and the two
-/// repositories. Written once for both stacks, like the model it stores (ADR 0111).
+/// Everything that persists a session or a calendar — the context, its unit of work and the two
+/// repositories — and the five consumers through which Scheduling answers the facts of another
+/// context. Written once for both stacks, like the model it stores (ADR 0111, ADR 0118).
 /// </remarks>
 public static class SchedulingServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the Scheduling database session, its unit of work and its repositories.
+    /// Registers the Scheduling database session, its unit of work, its repositories and its
+    /// consumers.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The configuration the connection string is read from.</param>
@@ -39,6 +43,19 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
+            // The five consumers that answer, in Scheduling's own sessions and calendars, what the
+            // catalog did to a training and what an account did to itself. Registered here, beside
+            // the repositories they commit through, as the catalog's are beside its own (ADR 0118).
+            .AddScoped<IIntegrationEventHandler<TrainingDeletedIntegrationEvent>,
+                WithdrawSessionsWhenTrainingDeletedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingTransferredIntegrationEvent>,
+                WithdrawSessionsWhenTrainingTransferredIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingUnpublishedIntegrationEvent>,
+                WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingWithheldIntegrationEvent>,
+                WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<AccountErasedIntegrationEvent>,
+                WithdrawSessionsWhenAccountErasedIntegrationEventHandler>()
             // Registered through the registry of migrated contexts, so the start-up step and the
             // readiness probes hear of this context without naming it (ADR 0109).
             .AddMigratedDbContext<SchedulingDbContext>((serviceProvider, options) =>

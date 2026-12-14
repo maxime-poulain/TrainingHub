@@ -89,6 +89,12 @@ public static class TrainingSessionErrorCodes
     public static readonly ErrorCode AlreadyOver = new("TrainingSession.AlreadyOver");
 
     /// <summary>
+    /// The training this session delivers was withdrawn from its trainer: the session is kept for
+    /// the participants it has and takes no new one.
+    /// </summary>
+    public static readonly ErrorCode TrainingWithdrawn = new("TrainingSession.TrainingWithdrawn");
+
+    /// <summary>
     /// Somebody has enrolled, so the schedule no longer changes by an ordinary edit: a reschedule
     /// or a cancellation is what remains.
     /// </summary>

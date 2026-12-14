@@ -28,6 +28,36 @@ public sealed partial class IntegrationEventRules
                            && !type.IsInterface
                            && !type.IsAbstract);
 
+    private static IEnumerable<Type> Consumers =>
+        Solution.Applications.DeclaredTypes()
+            .Where(consumer => consumer.GetInterfaces().Any(contract =>
+                contract.IsGenericType
+                && contract.GetGenericTypeDefinition().Name.StartsWith("IIntegrationEventHandler", StringComparison.Ordinal)));
+
+    /// <summary>
+    /// The consumers that commit their own context's reaction to another context's fact, each
+    /// admitted by its record (ADR 0118), never by habit.
+    /// </summary>
+    /// <remarks>
+    /// ADR 0025 and ADR 0056 forbid a consumer to commit or to hold a repository, and they still do
+    /// for every consumer not named here: a side effect of a context's own fact — an email, an
+    /// index entry — has no business writing that context's tables after the commit. Scheduling's
+    /// answer to the catalog's facts is different in kind: it can only run after the catalog has
+    /// committed, and it is a change to Scheduling's own aggregates, in Scheduling's own unit of
+    /// work.
+    /// </remarks>
+    private static readonly (string Consumer, string Record)[] RecordedReactions =
+    [
+        ("WithdrawSessionsWhenTrainingDeletedIntegrationEventHandler", "0118"),
+        ("WithdrawSessionsWhenTrainingTransferredIntegrationEventHandler", "0118"),
+        ("WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler", "0118"),
+        ("WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler", "0118"),
+        ("WithdrawSessionsWhenAccountErasedIntegrationEventHandler", "0118"),
+    ];
+
+    private static bool IsARecordedReaction(Type consumer) =>
+        RecordedReactions.Any(pin => pin.Consumer == consumer.Name);
+
     /// <summary>
     /// Every integration event, is a sealed record.
     /// </summary>
@@ -228,10 +258,8 @@ public sealed partial class IntegrationEventRules
         "a consumer runs after the commit it reacts to, so one that writes through the unit of work " +
         "opens a transaction nobody scoped")]
     public void NoIntegrationEventHandler_Commits() =>
-        Solution.Applications.DeclaredTypes()
-            .Where(consumer => consumer.GetInterfaces().Any(contract =>
-                contract.IsGenericType
-                && contract.GetGenericTypeDefinition().Name.StartsWith("IIntegrationEventHandler", StringComparison.Ordinal)))
+        Consumers
+            .Where(consumer => !IsARecordedReaction(consumer))
             .Selected("integration event handler")
             .SelectMany(consumer => consumer.GetConstructors()
                 .SelectMany(constructor => constructor.GetParameters())
@@ -263,10 +291,8 @@ public sealed partial class IntegrationEventRules
     [ArchitectureRule("0056",
         "a post-commit consumer reads through a port that cannot write, never through a repository")]
     public void NoIntegrationEventConsumer_ReadsThroughARepository() =>
-        Solution.Applications.DeclaredTypes()
-            .Where(consumer => consumer.GetInterfaces().Any(contract =>
-                contract.IsGenericType
-                && contract.GetGenericTypeDefinition().Name.StartsWith("IIntegrationEventHandler", StringComparison.Ordinal)))
+        Consumers
+            .Where(consumer => !IsARecordedReaction(consumer))
             .Selected("integration event handler")
             .SelectMany(consumer => consumer.GetConstructors()
                 .SelectMany(constructor => constructor.GetParameters())
@@ -276,6 +302,54 @@ public sealed partial class IntegrationEventRules
                     "consumer may not; what it needs to read belongs behind a port that answers the " +
                     "question and nothing else"))
             .ShouldHold();
+
+    /// <summary>
+    /// Every consumer that commits, commits its own context's reaction and nothing else.
+    /// </summary>
+    /// <remarks>
+    /// The other half of the admission the ledger above grants. A recorded reaction may take a unit
+    /// of work and repositories, but only its own context's: declared by the domain of the context
+    /// whose application layer declares the consumer, so a reaction can never write the tables of
+    /// the context whose fact it answers. Never a <c>DbContext</c>, and never the bare
+    /// <c>IUnitOfWork</c>, which in a host serving both contexts is the catalog's (ADR 0114). And a
+    /// pin that names no consumer is a record nothing defends anymore.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0118",
+        "a context answers another context's fact in a consumer of its own, which commits through its own unit of work and nothing else")]
+    public void EveryConsumerThatCommits_CommitsItsOwnContextsReaction()
+    {
+        var consumers = Consumers.ToList();
+
+        var unpinned = RecordedReactions
+            .Where(pin => consumers.TrueForAll(consumer => consumer.Name != pin.Consumer))
+            .Select(pin => $"ADR {pin.Record} admits {pin.Consumer}, and no consumer has that name. A " +
+                "pin with nothing behind it is an exception nobody needs; remove it");
+
+        var stray = consumers
+            .Where(IsARecordedReaction)
+            .Selected("recorded reaction")
+            .SelectMany(consumer =>
+            {
+                var context = consumer.Assembly.GetName().Name!.Replace(".Application", ".Domain", StringComparison.Ordinal);
+
+                return consumer.GetConstructors()
+                    .SelectMany(constructor => constructor.GetParameters())
+                    .Select(parameter => parameter.ParameterType)
+                    .Where(type => typeof(IUnitOfWork).IsAssignableFrom(type)
+                                   || typeof(DbContext).IsAssignableFrom(type)
+                                   || type.Name.EndsWith("Repository", StringComparison.Ordinal))
+                    .Where(type => type == typeof(IUnitOfWork)
+                                   || typeof(DbContext).IsAssignableFrom(type)
+                                   || type.Assembly.GetName().Name != context)
+                    .Select(type =>
+                        $"{consumer.Name} takes {type.Name}. A reaction commits through the unit of work " +
+                        $"and the repositories {context} declares, and through nothing that could write " +
+                        "another context's tables (ADR 0118)");
+            });
+
+        unpinned.Concat(stray).ShouldHold();
+    }
 
     /// <summary>
     /// Every integration event consumer, owns a stable name.

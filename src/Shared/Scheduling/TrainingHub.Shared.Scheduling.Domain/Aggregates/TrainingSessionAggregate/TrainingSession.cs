@@ -73,8 +73,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     public UserId TrainerId { get; private set; }
 
     /// <summary>
-    /// Where the session stands. It is born a draft and only moves through <see cref="Publish"/>
-    /// and <see cref="Cancel"/>.
+    /// Where the session stands. It is born a draft and only moves through <see cref="Publish"/>,
+    /// <see cref="Cancel"/> and <see cref="Discard"/>.
     /// </summary>
     public TrainingSessionStatus Status { get; private set; } = TrainingSessionStatus.Draft;
 
@@ -110,6 +110,13 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// it is what freezes the schedule.
     /// </summary>
     public bool EnrollmentHasBegun { get; private set; }
+
+    /// <summary>
+    /// Whether the session is kept for the participants it already has and takes no new one,
+    /// because its training was withdrawn from its trainer after somebody had enrolled. Once
+    /// <see langword="true"/> it stays so (ADR 0118).
+    /// </summary>
+    public bool KeptForItsParticipants { get; private set; }
 
     private TrainingSession(TrainingSessionId id, TrainingId trainingId, UserId trainerId) : base(id)
     {
@@ -472,11 +479,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             .Tap(() => Status = TrainingSessionStatus.Canceled);
 
     /// <summary>
-    /// Agrees to the session being discarded, which only a draft can be.
+    /// Discards the session, which only a draft can be.
     /// </summary>
     /// <remarks>
-    /// A draft was promised to nobody, so it leaves no trace: the repository removes it, and this
-    /// is the rule it removes it under. A published session is canceled instead, and a canceled one
+    /// A draft was promised to nobody, so it leaves no trace: it becomes
+    /// <see cref="TrainingSessionStatus.Discarded"/> and the repository removes it, under this
+    /// rule. A published session is canceled instead, and a canceled one
     /// is kept, because somebody was told it would take place. Reached through
     /// <see cref="TrainingSessionPlanningDomainService.Discard"/>, which frees the trainer of every
     /// occurrence the draft held.
@@ -490,7 +498,81 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
                 "Only a draft is discarded: a published session is canceled, and a canceled one is kept.");
         }
 
+        Status = TrainingSessionStatus.Discarded;
+
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Answers the withdrawal of its training from its trainer.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A session with at least one participant is delivered whatever became of its training,
+    /// because somebody paid for it: it is kept, and takes nobody new. A published session with
+    /// nobody in it is called off, unless it is already over. A draft is thrown away when the
+    /// withdrawal is <see cref="TrainingWithdrawal.Final"/>, and left as it is when the training
+    /// may come back. A canceled session no longer changes (ADR 0118).
+    /// </para>
+    /// <para>
+    /// It cannot refuse: the training is gone whether the session agrees or not, so the answer is
+    /// what the session does about it. Reached through
+    /// <see cref="TrainingSessionPlanningDomainService.WithdrawTraining"/>.
+    /// </para>
+    /// </remarks>
+    /// <param name="withdrawal">Whether the trainer may ever deliver the training again.</param>
+    /// <param name="now">The present instant.</param>
+    /// <param name="freeTheTrainer">Frees the trainer of the session, once it will not take place.</param>
+    /// <returns>Success.</returns>
+    internal Result LoseItsTraining(TrainingWithdrawal withdrawal, DateTimeOffset now, Action freeTheTrainer)
+    {
+        if (Status == TrainingSessionStatus.Draft)
+        {
+            return withdrawal.Equals(TrainingWithdrawal.Final)
+                ? Discard().Tap(freeTheTrainer)
+                : Result.Success();
+        }
+
+        if (Status != TrainingSessionStatus.Published)
+        {
+            return Result.Success();
+        }
+
+        if (!Occupancy.Equals(SeatOccupancy.Empty))
+        {
+            KeptForItsParticipants = true;
+
+            return Result.Success();
+        }
+
+        return IsOver(now)
+            ? Result.Success()
+            : Cancel(now).Tap(freeTheTrainer);
+    }
+
+    /// <summary>
+    /// Answers the erasure of its trainer's account.
+    /// </summary>
+    /// <remarks>
+    /// Nobody is left to deliver it, so the one exception to a session with participants being
+    /// delivered: a draft is thrown away and a published session is called off, whoever enrolled,
+    /// unless it is already over. It cannot refuse, for the reason
+    /// <see cref="LoseItsTraining"/> cannot. Reached through
+    /// <see cref="TrainingSessionPlanningDomainService.WithdrawTrainer"/> (ADR 0118).
+    /// </remarks>
+    /// <param name="now">The present instant.</param>
+    /// <param name="freeTheTrainer">Frees the trainer of the session, once it will not take place.</param>
+    /// <returns>Success.</returns>
+    internal Result LoseItsTrainer(DateTimeOffset now, Action freeTheTrainer)
+    {
+        if (Status == TrainingSessionStatus.Draft)
+        {
+            return Discard().Tap(freeTheTrainer);
+        }
+
+        return Status == TrainingSessionStatus.Published && !IsOver(now)
+            ? Cancel(now).Tap(freeTheTrainer)
+            : Result.Success();
     }
 
     /// <summary>
@@ -504,14 +586,15 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <param name="choice">The kind of seat asked for.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal: the session is not published, enrollment is not open, the session
-    /// offers no such seat, or every one of them is taken.
+    /// Success, or a refusal: the session is not published, it is kept for the participants it
+    /// has, enrollment is not open, the session offers no such seat, or every one of them is taken.
     /// </returns>
     public Result ReserveSeat(DeliveryChoice choice, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(choice);
 
         return EnsurePublished()
+            .Bind(EnsureItTakesNewParticipants)
             .Bind(() => EnsureEnrollmentIsOpen(now))
             .Bind(() => EnsureASeatIsLeft(choice))
             .Tap(() =>
@@ -582,10 +665,24 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private Result EnsureNotOver(DateTimeOffset now)
     {
-        if (_occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now))
+        if (IsOver(now))
         {
             return Result.Failure(TrainingSessionErrorCodes.AlreadyOver,
                 "Every occurrence of this session is over: it can no longer be canceled.");
+        }
+
+        return Result.Success();
+    }
+
+    private bool IsOver(DateTimeOffset now)
+        => _occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now);
+
+    private Result EnsureItTakesNewParticipants()
+    {
+        if (KeptForItsParticipants)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.TrainingWithdrawn,
+                "The training this session delivers was withdrawn from its trainer: the session is kept for its participants and takes no new one.");
         }
 
         return Result.Success();

@@ -425,7 +425,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 |---|---|---|
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer's account; refuses an overlap |
-| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published` or `Canceled`; a draft is discarded, only a published session is canceled |
+| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled` or `Discarded`; a draft is discarded, only a published session is canceled, and a discarded session is removed in the commit that discarded it |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, at what instant, in which category, with what note |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
@@ -443,7 +443,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts |
 | **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone; never above the capacity of its compartment |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
-| **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session; asks the session first, the calendar second, and changes both or neither |
+| **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer; asks the session first, the calendar second, and changes both or neither |
+| **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding; a session somebody joined is kept for them either way and takes nobody new |
 
 Three of those words are worth pausing on.
 
@@ -489,6 +490,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - Only a draft is discarded. A published session is canceled instead, unless every one of its
   occurrences is already over; a session still under way may be canceled.
 - A session and its trainer's calendar change together or not at all.
+- A session somebody joined is delivered whatever becomes of its training, and from then on takes
+  no new participant. One nobody joined is canceled; a draft is discarded when its training is
+  deleted or transferred, and kept when it is only unpublished or withheld. A trainer whose
+  account is erased delivers nothing: every session they gave is canceled
+  ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 
@@ -503,6 +509,7 @@ things it needs from it arrive through the layers no context owns
 | `Shared.Application/Queries/ITrainingOwnerAccountQuery.cs` | Answers whose a training is, as a `UserId`, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` | Scheduling's own identifier for a training of the catalog, so the reference crosses the boundary as a value and never as a type |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The five consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the erasure of an account. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
 
 ### Actors
 
@@ -520,13 +527,26 @@ Every one of them exists twice, once per application style.
 | Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, in one transaction |
 | Read one own session | Trainer | `TrainingSession` |
 
+And five reactions, written once for both stacks, each run by the outbox after the fact it
+answers was committed. A session canceled or discarded by any of them gives its trainer's hours
+back, through `TrainingSessionPlanningDomainService`.
+
+| Fact | What happens to the sessions |
+|---|---|
+| `TrainingDeleted` | Kept if somebody joined, canceled otherwise; drafts discarded |
+| `TrainingTransferred` | The same, for every session not given by the training's current owner, who plans their own |
+| `TrainingUnpublished` | Kept if somebody joined, canceled otherwise; drafts left as they are |
+| `TrainingWithheld` | The same as an unpublication |
+| `AccountErased` | Every session the account gave canceled, participants or not; drafts discarded |
+
 ### What this context does not do yet
 
 The model decides more than the boundary lets anyone ask. Describing the delivery, opening the
 enrollment, publishing and taking a seat are behaviors of `TrainingSession`, and rescheduling,
 canceling and discarding are changes `TrainingSessionPlanningDomainService` makes to a session and
-its trainer's calendar, with no use case above any of them. Publishing comes next, and it will ask the catalog a second question:
-whether the training is on offer.
+its trainer's calendar, with no use case above any of them but the reactions above. Publishing
+comes next, and it will ask the catalog a second question: whether the training is on offer. A
+draft whose training was unpublished or withheld waits for that answer.
 
 ---
 

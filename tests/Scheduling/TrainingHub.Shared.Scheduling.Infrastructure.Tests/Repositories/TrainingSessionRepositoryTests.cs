@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -182,6 +183,59 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         await using var reader = _store.OpenSession();
         (await new TrainingSessionRepository(reader).GetByIdAsync(session.Id)).Should().BeNull();
         (await reader.Set<TrainingOccurrence>().CountAsync()).Should().Be(0);
+    }
+
+    /// <summary>A session kept for its participants comes back kept, and refuses a newcomer.</summary>
+    [Fact]
+    public async Task ASessionKeptForItsParticipants_ComesBackKept()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment();
+        await AddAsync(session);
+
+        await ChangeAsync(session.Id, stored => TrainingSessionPlanningDomainService.WithdrawTraining(
+            stored, calendar, TrainingWithdrawal.Final, Moments.Now).ShouldBeSuccess());
+
+        var reread = await ReadAsync(session.Id);
+        reread.KeptForItsParticipants.Should().BeTrue();
+        reread.ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.TrainingWithdrawn);
+    }
+
+    /// <summary>The sessions of a training are every trainer's, and no other training's.</summary>
+    [Fact]
+    public async Task TheSessionsOfATraining_AreEveryTrainersAndNoOtherTrainings()
+    {
+        var training = TrainingId.Generate();
+        var first = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, UserId.Generate());
+        var second = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, UserId.Generate());
+        var (elsewhere, _) = Sessions.Draft();
+        await AddAsync(first);
+        await AddAsync(second);
+        await AddAsync(elsewhere);
+
+        await using var context = _store.OpenSession();
+        var found = await new TrainingSessionRepository(context).GetByTrainingIdAsync(training);
+
+        found.Select(session => session.Id).Should().BeEquivalentTo([first.Id, second.Id]);
+    }
+
+    /// <summary>The sessions of a trainer are every training's, and no other trainer's.</summary>
+    [Fact]
+    public async Task TheSessionsOfATrainer_AreEveryTrainingsAndNoOtherTrainers()
+    {
+        var (first, calendar) = Sessions.ReadyDraft();
+        var (second, _) = Sessions.DraftFor(calendar);
+        var (elsewhere, _) = Sessions.Draft();
+        await AddAsync(first);
+        await AddAsync(second);
+        await AddAsync(elsewhere);
+
+        await using var context = _store.OpenSession();
+        var found = await new TrainingSessionRepository(context).GetByTrainerIdAsync(calendar.Id);
+
+        found.Select(session => session.Id).Should().BeEquivalentTo([first.Id, second.Id]);
+        found.Single(session => session.Id == first.Id).Occurrences.Should().ContainSingle(
+            "a session is read whole, whichever question found it");
     }
 
     /// <summary>An identifier nothing answers to reads as no session.</summary>

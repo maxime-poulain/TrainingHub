@@ -3,7 +3,8 @@ using TrainingHub.Shared.Common;
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 /// <summary>
-/// Where a training session stands: being prepared, offered for enrollment, or called off.
+/// Where a training session stands: being prepared, offered for enrollment, called off, or thrown
+/// away.
 /// </summary>
 /// <remarks>
 /// A class rather than a C# <see langword="enum"/>: the ubiquitous language names a type, and a
@@ -29,6 +30,12 @@ public sealed class TrainingSessionStatus : ValueObject
     public static readonly TrainingSessionStatus Canceled = new("Canceled");
 
     /// <summary>
+    /// The session was a draft, and it was thrown away. It is never stored: whoever discarded it
+    /// removes it through its repository in the same commit, so no reader ever meets one.
+    /// </summary>
+    public static readonly TrainingSessionStatus Discarded = new("Discarded");
+
+    /// <summary>
     /// The status's name, as the domain spells it.
     /// </summary>
     public string Name { get; private init; }
@@ -38,7 +45,7 @@ public sealed class TrainingSessionStatus : ValueObject
         Name = name;
     }
 
-    private static readonly TrainingSessionStatus[] All = [Draft, Published, Canceled];
+    private static readonly TrainingSessionStatus[] All = [Draft, Published, Canceled, Discarded];
 
     /// <summary>
     /// Resolves a status from the exact name stored for it.
