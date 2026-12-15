@@ -224,8 +224,9 @@ public static class TrainingSessionPlanningDomainService
     /// the calendar of a session that will not take place.
     /// </summary>
     /// <remarks>
-    /// It cannot refuse: a session below its minimum when its enrollment closes is canceled, one
-    /// that reached it is confirmed, and one that is not due is left as it is (ADR 0121).
+    /// It cannot refuse: a session below its minimum when its enrollment closes is canceled unless
+    /// it has already started, one that reached it is confirmed, and one that is not due is left as
+    /// it is (ADR 0121, ADR 0123).
     /// </remarks>
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>

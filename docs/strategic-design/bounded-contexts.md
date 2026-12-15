@@ -517,7 +517,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A session is held to its minimum once, when its enrollment closes: canceled below it, whoever
   enrolled, and confirmed at or above it; a participant leaving after the close does not reopen
   the question
-  ([ADR 0121](../adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
+  ([ADR 0121](../adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)). A
+  session that has already begun when it is judged — only an outage of the settlement can make it
+  so — is never canceled for its minimum: it is finished rather than cut short
+  ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 

@@ -15,8 +15,9 @@ stacks are compared at equal business scope.
   with all of them at once, only for a training on offer, and only while its enrollment has not
   closed — nor can a published session's be moved into the past; a published session goes back to a
   draft while nobody is enrolled, and is held to its minimum once its enrollment closes: canceled
-  below it, confirmed at or above it, once
-  ([ADR 0121](../../../../docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
+  below it unless it has already begun, confirmed at or above it, once
+  ([ADR 0121](../../../../docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md),
+  [ADR 0123](../../../../docs/adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
   A draft changes freely; so does a published session until somebody enrolls. The first enrollment freezes
   the schedule, the delivery mode, the place, the enrollment period and the minimum number of
   participants. From then on an occurrence moves through a reschedule: planned, at least

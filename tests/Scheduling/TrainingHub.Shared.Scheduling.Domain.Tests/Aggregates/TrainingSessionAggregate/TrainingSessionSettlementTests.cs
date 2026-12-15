@@ -110,6 +110,28 @@ public sealed class TrainingSessionSettlementTests
     }
 
     /// <summary>
+    /// Settle enrollment, a session below its minimum whose first occurrence has started, settles it
+    /// without canceling: a session under way is finished rather than cut short (ADR 0123).
+    /// </summary>
+    [Fact]
+    public void SettleEnrollment_ASessionUnderWayBelowItsMinimum_SettlesItWithoutCanceling()
+    {
+        var (session, calendar) = Sessions.ReadyDraft();
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 31), Moments.Now)
+            .ShouldBeSuccess();
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        var duringTheFirstDay = Moments.Now.AddDays(30).AddHours(1);
+
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, duringTheFirstDay).ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Published, "its first day took place, and the rest follows");
+        session.EnrollmentSettled.Should().BeTrue();
+        session.Cancellation.Should().BeNull();
+        calendar.Commitments.Should().HaveCount(2, "the session still takes place, so its trainer keeps its hours");
+    }
+
+    /// <summary>
     /// Settle enrollment, a draft, leaves it as it is.
     /// </summary>
     [Fact]
