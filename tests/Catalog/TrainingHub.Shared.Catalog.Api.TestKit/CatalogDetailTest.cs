@@ -41,7 +41,7 @@ public abstract class CatalogDetailTest<TFactory>(TFactory factory) : Integratio
         var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         var me = (await trainer.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me"))!;
 
-        var trainingId = await PublishAsync(trainer, "Reading One Offered Training");
+        var trainingId = await PublishAsync(trainer, "Reading One Offered Training", TrainingRequests.AnIndicativePrice());
 
         await WaitUntilOfferedAsync(trainingId);
 
@@ -60,6 +60,9 @@ public abstract class CatalogDetailTest<TFactory>(TFactory factory) : Integratio
         offered.Prerequisites.Should().NotBeNullOrWhiteSpace();
         offered.AcquiredSkills.Should().NotBeNullOrWhiteSpace();
         offered.Topics.Should().NotBeEmpty();
+        offered.IndicativePrice!.AmountIncludingVat.Should().Be(
+            544.50m, "a visitor reads what the trainer suggests, VAT included (ADR 0125)");
+        offered.IndicativePrice.AmountExcludingVat.Should().Be(450m);
     }
 
     /// <summary>
@@ -244,9 +247,10 @@ public abstract class CatalogDetailTest<TFactory>(TFactory factory) : Integratio
     }
 
     /// <summary>Creates and publishes a training, and answers its identifier.</summary>
-    private static async Task<Guid> PublishAsync(HttpClient trainer, string title)
+    private static async Task<Guid> PublishAsync(
+        HttpClient trainer, string title, IndicativePriceHttpRequest? indicativePrice = null)
     {
-        var created = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Valid(title));
+        var created = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Valid(title, indicativePrice: indicativePrice));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
 
         return await created.Content.ReadFromJsonAsync<Guid>();

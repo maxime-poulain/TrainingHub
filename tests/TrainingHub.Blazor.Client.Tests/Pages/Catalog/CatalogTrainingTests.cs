@@ -75,6 +75,33 @@ public sealed class CatalogTrainingTests : ComponentTest
     }
 
     /// <summary>
+    /// Renders, a training that suggests a price, shows it with its VAT first, and one that suggests
+    /// none shows no price line at all rather than a free training (ADR 0125).
+    /// </summary>
+    [Fact]
+    public void Renders_TheSuggestedPrice_VatIncludedFirst_OrNoLineAtAll()
+    {
+        _catalog
+            .SetupSequence(client => client.GetOfferedTrainingAsync(It.IsAny<Guid>()))
+            .ReturnsAsync(Offered(indicativePrice: new IndicativePriceHttpResponse
+            {
+                AmountExcludingVat = 450,
+                VatRate = 21,
+                AmountIncludingVat = 544.5
+            }))
+            .ReturnsAsync(Offered());
+
+        var priced = Render<CatalogTraining>(parameters => parameters
+            .Add(detail => detail.TrainingId, Guid.CreateVersion7()));
+        var unpriced = Render<CatalogTraining>(parameters => parameters
+            .Add(detail => detail.TrainingId, Guid.CreateVersion7()));
+
+        priced.Find(".th-indicative-price").TextContent.Trim()
+            .Should().Be("Indicative price: €544.50 incl. VAT (€450.00 excl. VAT)");
+        unpriced.FindAll(".th-indicative-price").Should().BeEmpty();
+    }
+
+    /// <summary>
     /// Renders, an offered training, links its trainer to their page.
     /// </summary>
     /// <remarks>
@@ -319,7 +346,7 @@ public sealed class CatalogTrainingTests : ComponentTest
         page.FindAll("button").Single(button => button.TextContent.Contains("Contact", StringComparison.Ordinal));
 
     private static CatalogTrainingDetailHttpResponse Offered(
-        Guid? trainerPhotoId = null, List<string>? topics = null) => new()
+        Guid? trainerPhotoId = null, List<string>? topics = null, IndicativePriceHttpResponse? indicativePrice = null) => new()
         {
             Id = Guid.CreateVersion7(),
             Title = "Domain Driven Design",
@@ -329,7 +356,8 @@ public sealed class CatalogTrainingTests : ComponentTest
             Description = "What a bounded context is.",
             Prerequisites = "None.",
             AcquiredSkills = "Drawing a context map.",
-            TrainerPhotoId = trainerPhotoId
+            TrainerPhotoId = trainerPhotoId,
+            IndicativePrice = indicativePrice
         };
 
     /// <summary>

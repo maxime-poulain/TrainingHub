@@ -51,6 +51,12 @@ public sealed class TrainingDto
     public required string AcquiredSkills { get; init; }
 
     /// <summary>
+    /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> when
+    /// they suggest nothing.
+    /// </summary>
+    public TrainingIndicativePriceDto? IndicativePrice { get; init; }
+
+    /// <summary>
     /// Whether the training is offered to the public or withdrawn from it.
     /// </summary>
     /// <remarks>

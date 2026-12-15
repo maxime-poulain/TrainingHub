@@ -49,6 +49,32 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         stored.Status.Should().Be(TrainingSessionStatus.Draft);
     }
 
+    /// <summary>
+    /// A training that suggests a price starts its new session from it, and the read shows it
+    /// (ADR 0125).
+    /// </summary>
+    [Fact]
+    public async Task Create_ForATrainingThatSuggestsAPrice_StartsFromIt()
+    {
+        var trainingId = _fixture.ATrainingOwnedBy(_fixture.Caller);
+        _fixture.SuggestsAPrice(trainingId, 450m, 21);
+
+        var created = (await CreateAsync(trainingId)).ShouldBeSuccess();
+
+        created.Price!.AmountExcludingVat.Should().Be(450m);
+        created.Price.AmountIncludingVat.Should().Be(544.50m);
+        (await _fixture.ReadSessionAsync(created.Id))!.Price!.VatRate.Should().Be(21);
+    }
+
+    /// <summary>A training that suggests no price starts a session without one.</summary>
+    [Fact]
+    public async Task Create_ForATrainingThatSuggestsNoPrice_StartsWithout()
+    {
+        var created = (await CreateAsync(_fixture.ATrainingOwnedBy(_fixture.Caller))).ShouldBeSuccess();
+
+        created.Price.Should().BeNull();
+    }
+
     /// <summary>A training the Catalog does not know starts no session.</summary>
     [Fact]
     public async Task Create_ForAnUnknownTraining_IsNotFound()

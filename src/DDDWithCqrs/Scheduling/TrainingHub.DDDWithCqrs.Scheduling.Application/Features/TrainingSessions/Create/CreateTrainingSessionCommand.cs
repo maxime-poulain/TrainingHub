@@ -3,6 +3,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -42,11 +43,15 @@ public sealed class CreateTrainingSessionCommand : ICommand<Result>
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the draft is staged.</param>
 /// <param name="trainingOwnerQuery">The Catalog's answer to which trainer owns a training.</param>
+/// <param name="trainingIndicativePriceQuery">
+/// The Catalog's answer to what a training usually costs, which the draft starts from (ADR 0125).
+/// </param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class CreateTrainingSessionCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
     ITrainingOwnerQuery trainingOwnerQuery,
+    ITrainingIndicativePriceQuery trainingIndicativePriceQuery,
     ICurrentUserService currentUserService,
     ISchedulingUnitOfWork unitOfWork)
     : ICommandHandler<CreateTrainingSessionCommand, Result>
@@ -73,7 +78,8 @@ public sealed class CreateTrainingSessionCommandHandler(
         var trainingSession = TrainingSession.CreateDraft(
             TrainingSessionId.Create(request.TrainingSessionId),
             TrainingId.Create(request.TrainingId),
-            trainerId);
+            trainerId,
+            await StartingPriceFactory.FromTheTrainingAsync(trainingIndicativePriceQuery, request.TrainingId, cancellationToken));
 
         trainingSessionRepository.Add(trainingSession);
         await unitOfWork.SaveChangesAsync(cancellationToken);

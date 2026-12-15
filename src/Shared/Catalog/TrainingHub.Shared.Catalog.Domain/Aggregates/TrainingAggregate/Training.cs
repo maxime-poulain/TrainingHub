@@ -58,6 +58,17 @@ public sealed class Training : AggregateRoot<TrainingId>
     public TrainingPrerequisites Prerequisites { get; private set; } = null!;
 
     /// <summary>
+    /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> when
+    /// they suggest nothing.
+    /// </summary>
+    /// <remarks>
+    /// Never what a participant pays: a seat is priced by its session (ADR 0124). A new session of
+    /// this training starts from it and keeps its own afterwards, so changing it reprices nothing
+    /// already planned (ADR 0125).
+    /// </remarks>
+    public IndicativePrice? IndicativePrice { get; private set; }
+
+    /// <summary>
     /// The trainer that owns this training.
     /// </summary>
     public TrainerId TrainerId { get; private set; } = null!;
@@ -130,6 +141,7 @@ public sealed class Training : AggregateRoot<TrainingId>
         TrainingPrerequisites prerequisites,
         AcquiredSkills acquiredSkills,
         IReadOnlyCollection<Topic> topics,
+        IndicativePrice? indicativePrice,
         IUniquenessTitleChecker titleChecker,
         ITrainingCounter trainingCounter,
         ITrainerStanding trainerStanding,
@@ -172,7 +184,7 @@ public sealed class Training : AggregateRoot<TrainingId>
         var training = CreateDraft(trainingId, trainerId);
 
         var applyResult = await training.ApplyEditionAsync(
-            title, description, prerequisites, acquiredSkills, topics, titleChecker, cancellationToken);
+            title, description, prerequisites, acquiredSkills, topics, indicativePrice, titleChecker, cancellationToken);
 
         return applyResult.Match(
             () =>
@@ -418,11 +430,12 @@ public sealed class Training : AggregateRoot<TrainingId>
         TrainingPrerequisites prerequisites,
         AcquiredSkills acquiredSkills,
         IReadOnlyCollection<Topic> topics,
+        IndicativePrice? indicativePrice,
         IUniquenessTitleChecker titleChecker,
         CancellationToken cancellationToken = default)
     {
         var result = await ApplyEditionAsync(
-            title, description, prerequisites, acquiredSkills, topics, titleChecker, cancellationToken);
+            title, description, prerequisites, acquiredSkills, topics, indicativePrice, titleChecker, cancellationToken);
 
         return result.Tap(() => AddDomainEvent(new TrainingEditedDomainEvent(Id, TrainerId)));
     }
@@ -443,6 +456,7 @@ public sealed class Training : AggregateRoot<TrainingId>
         TrainingPrerequisites prerequisites,
         AcquiredSkills acquiredSkills,
         IReadOnlyCollection<Topic> topics,
+        IndicativePrice? indicativePrice,
         IUniquenessTitleChecker titleChecker,
         CancellationToken cancellationToken = default)
     {
@@ -467,6 +481,7 @@ public sealed class Training : AggregateRoot<TrainingId>
         Description = description;
         Prerequisites = prerequisites;
         AcquiredSkills = acquiredSkills;
+        IndicativePrice = indicativePrice;
 
         _topics.Clear();
         _topics.AddRange(topics.Distinct());

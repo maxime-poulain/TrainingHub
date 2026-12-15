@@ -150,7 +150,7 @@ public sealed class CreateTrainingTests : ComponentTest
     /// the read answered, which is the least brittle way to reach a submittable state — the same
     /// reason ProfileTests renders a page that loads its own data.
     /// </remarks>
-    private IRenderedComponent<CreateTraining> RenderPrefilled()
+    private IRenderedComponent<CreateTraining> RenderPrefilled(IndicativePriceHttpResponse? indicativePrice = null)
     {
         _trainingClient
             .Setup(client => client.GetTrainingByIdAsync(It.IsAny<Guid>()))
@@ -165,7 +165,8 @@ public sealed class CreateTrainingTests : ComponentTest
                     Topics = ["DDD"],
                     Description = "A sentence long enough to satisfy the field.",
                     Prerequisites = "A sentence long enough to satisfy the field.",
-                    AcquiredSkills = "A sentence long enough to satisfy the field."
+                    AcquiredSkills = "A sentence long enough to satisfy the field.",
+                    IndicativePrice = indicativePrice
                 }));
 
         return Render<CreateTraining>(parameters => parameters.Add(page => page.Id, Guid.NewGuid()));
@@ -239,6 +240,40 @@ public sealed class CreateTrainingTests : ComponentTest
             .Which.Should().Match<Snackbar>(snackbar =>
                 snackbar.Message == "Training updated successfully!"
                 && snackbar.Severity == Severity.Success));
+    }
+
+    /// <summary>
+    /// Submitting, a training that suggests a price, sends it back whole, and one that suggests
+    /// none sends no price rather than a free training (ADR 0125).
+    /// </summary>
+    /// <param name="suggests">Whether the training the page loaded suggests a price.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Submitting_SendsTheSuggestedPriceItLoaded_OrNone(bool suggests)
+    {
+        EditTrainingHttpRequest? sent = null;
+        _trainingClient
+            .Setup(client => client.UpdateTrainingAsync(
+                It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<EditTrainingHttpRequest>()))
+            .Callback<Guid, string?, EditTrainingHttpRequest>((_, _, request) => sent = request)
+            .ReturnsAsync((TrainingHttpResponse)null!);
+        var page = RenderPrefilled(suggests
+            ? new IndicativePriceHttpResponse { AmountExcludingVat = 450, VatRate = 6, AmountIncludingVat = 477 }
+            : null);
+
+        Submit(page);
+
+        page.WaitForAssertion(() => sent.Should().NotBeNull());
+        if (suggests)
+        {
+            sent!.IndicativePrice!.AmountExcludingVat.Should().Be(450);
+            sent.IndicativePrice.VatRate.Should().Be(6, "the rate the training suggested, not the standard one");
+        }
+        else
+        {
+            sent!.IndicativePrice.Should().BeNull();
+        }
     }
 
     /// <summary>

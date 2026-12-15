@@ -158,7 +158,7 @@ public sealed class TrainingApplicationService(
         }
 
         var detailsResult = TrainingDetailsFactory.Create(
-            request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics);
+            request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics, request.IndicativePrice);
 
         var result = await detailsResult.MatchAsync(
             async details => await Training.CreateAsync(
@@ -169,6 +169,7 @@ public sealed class TrainingApplicationService(
                 details.Prerequisites,
                 details.AcquiredSkills,
                 details.Topics,
+                details.IndicativePrice,
                 uniquenessTitleChecker,
                 trainingCounter,
                 trainerStanding,
@@ -231,7 +232,7 @@ public sealed class TrainingApplicationService(
         }
 
         var detailsResult = TrainingDetailsFactory.Create(
-            request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics);
+            request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics, request.IndicativePrice);
 
         var result = await detailsResult.MatchAsync(
             async details => await training.EditAsync(
@@ -240,6 +241,7 @@ public sealed class TrainingApplicationService(
                 details.Prerequisites,
                 details.AcquiredSkills,
                 details.Topics,
+                details.IndicativePrice,
                 uniquenessTitleChecker,
                 cancellationToken),
             Result.FailureAsync);

@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 namespace TrainingHub.Shared.Catalog.Api.Contracts.Catalog;
 
 /// <summary>
@@ -49,6 +50,12 @@ public sealed class CatalogTrainingDetailHttpResponse
 
     /// <summary>What a participant leaves with.</summary>
     public required string AcquiredSkills { get; init; }
+
+    /// <summary>
+    /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> when
+    /// they suggest nothing.
+    /// </summary>
+    public IndicativePriceHttpResponse? IndicativePrice { get; init; }
 
     /// <summary>
     /// The portrait to show beside the trainer's name, or <see langword="null"/> when there is none

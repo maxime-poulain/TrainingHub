@@ -107,7 +107,7 @@ public sealed class TrainingTests
         // Act
         var act = () => Training.CreateAsync(
             TrainingId.Generate(), TrainerId.Generate(),
-            null!, Description(), Prerequisites(), Skills(), Topics(), checker, EmptyCatalogCounter().Object,
+            null!, Description(), Prerequisites(), Skills(), Topics(), null, checker, EmptyCatalogCounter().Object,
             ActiveTrainerStanding().Object, VerifiedTrainer().Object);
 
         // Assert
@@ -123,7 +123,7 @@ public sealed class TrainingTests
         // Act
         var act = () => Training.CreateAsync(
             TrainingId.Generate(), TrainerId.Generate(),
-            Title(), Description(), Prerequisites(), Skills(), Topics(), null!, EmptyCatalogCounter().Object,
+            Title(), Description(), Prerequisites(), Skills(), Topics(), null, null!, EmptyCatalogCounter().Object,
             ActiveTrainerStanding().Object, VerifiedTrainer().Object);
 
         // Assert
@@ -142,7 +142,7 @@ public sealed class TrainingTests
         // Act
         var act = () => Training.CreateAsync(
             TrainingId.Generate(), TrainerId.Generate(),
-            Title(), Description(), Prerequisites(), Skills(), Topics(), checker, null!,
+            Title(), Description(), Prerequisites(), Skills(), Topics(), null, checker, null!,
             ActiveTrainerStanding().Object, VerifiedTrainer().Object);
 
         // Assert
@@ -161,7 +161,7 @@ public sealed class TrainingTests
         // Act
         var act = () => Training.CreateAsync(
             TrainingId.Generate(), TrainerId.Generate(),
-            Title(), Description(), Prerequisites(), Skills(), Topics(), checker, EmptyCatalogCounter().Object,
+            Title(), Description(), Prerequisites(), Skills(), Topics(), null, checker, EmptyCatalogCounter().Object,
             ActiveTrainerStanding().Object, null!);
 
         // Assert
@@ -272,7 +272,7 @@ public sealed class TrainingTests
             Description("Updated description for the training"),
             Prerequisites("Updated prerequisites content"),
             Skills("Updated acquired skills content"),
-            Topics(Topic.Marketing),
+            Topics(Topic.Marketing), null,
             checker.Object);
 
         // Assert
@@ -295,7 +295,7 @@ public sealed class TrainingTests
         // Act
         await training.EditAsync(
             Title("A Different Valid Title"), Description(), Prerequisites(), Skills(),
-            Topics(Topic.Marketing), checker.Object);
+            Topics(Topic.Marketing), null, checker.Object);
 
         // Assert
         training.DomainEvents.Should().ContainSingle(e => e is TrainingEditedDomainEvent);
@@ -320,7 +320,7 @@ public sealed class TrainingTests
         // Act
         await training.EditAsync(
             Title("Valid Training Title"), Description(), Prerequisites(), Skills(),
-            Topics(), checker.Object);
+            Topics(), null, checker.Object);
 
         // Assert
         checker.Verify(
@@ -346,7 +346,7 @@ public sealed class TrainingTests
         // Act
         await training.EditAsync(
             Title("A Completely Different Title"), Description(), Prerequisites(), Skills(),
-            Topics(), checker.Object);
+            Topics(), null, checker.Object);
 
         // Assert
         checker.Verify(
@@ -380,7 +380,7 @@ public sealed class TrainingTests
         var result = await training.EditAsync(
             Title("A Completely Different Title"),
             Description("A description that must not be applied"),
-            Prerequisites(), Skills(), Topics(), checker.Object);
+            Prerequisites(), Skills(), Topics(), null, checker.Object);
 
         // Assert — the rejected title takes the whole edition down with it.
         result.ShouldBeFailure();
@@ -401,10 +401,73 @@ public sealed class TrainingTests
         // Act
         await training.EditAsync(
             Title("A Different Valid Title"), Description(), Prerequisites(), Skills(),
-            Topics(Topic.Programming, Topic.Programming, Topic.Design), checker.Object);
+            Topics(Topic.Programming, Topic.Programming, Topic.Design), null, checker.Object);
 
         // Assert
         training.Topics.Should().HaveCount(2);
+    }
+
+    /// <summary>
+    /// A training created with a suggested price keeps it.
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_WithAnIndicativePrice_KeepsIt()
+    {
+        // Act
+        var training = await new TrainingBuilder().WithIndicativePrice(450m, 21).BuildValidAsync();
+
+        // Assert
+        training.IndicativePrice.Should().Be(IndicativePrice.Create(450m, 21).ShouldBeSuccess());
+    }
+
+    /// <summary>
+    /// An edit replaces the suggested price, and an edit sending none withdraws it.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_ReplacesOrWithdrawsTheIndicativePrice()
+    {
+        // Arrange
+        var training = await new TrainingBuilder().WithIndicativePrice(450m, 21).BuildValidAsync();
+        var cheaper = IndicativePrice.Create(390m, 6).ShouldBeSuccess();
+
+        // Act
+        var replaced = await training.EditAsync(
+            Title(), Description(), Prerequisites(), Skills(), Topics(Topic.Programming), cheaper,
+            AvailableTitleChecker().Object);
+        var afterReplacing = training.IndicativePrice;
+        var withdrawn = await training.EditAsync(
+            Title(), Description(), Prerequisites(), Skills(), Topics(Topic.Programming), null,
+            AvailableTitleChecker().Object);
+
+        // Assert
+        replaced.ShouldBeSuccess();
+        afterReplacing.Should().Be(cheaper);
+        withdrawn.ShouldBeSuccess();
+        training.IndicativePrice.Should().BeNull("an edit states the whole training, and this one suggests no price");
+    }
+
+    /// <summary>
+    /// An edit refused for its title leaves the suggested price as it was.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_RefusedForItsTitle_KeepsThePreviousIndicativePrice()
+    {
+        // Arrange
+        var training = await new TrainingBuilder().WithIndicativePrice(450m, 21).BuildValidAsync();
+        var takenTitle = new Mock<IUniquenessTitleChecker>();
+        takenTitle
+            .Setup(checker => checker.TitleForTrainerExistsAsync(
+                It.IsAny<TrainingTitle>(), It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var result = await training.EditAsync(
+            Title("Somebody Else's Title"), Description(), Prerequisites(), Skills(), Topics(Topic.Programming),
+            IndicativePrice.Create(1m, 21).ShouldBeSuccess(), takenTitle.Object);
+
+        // Assert
+        result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
+        training.IndicativePrice!.AmountExcludingVat.Should().Be(450m);
     }
 
     private static Mock<ITrainerStanding> ActiveTrainerStanding()

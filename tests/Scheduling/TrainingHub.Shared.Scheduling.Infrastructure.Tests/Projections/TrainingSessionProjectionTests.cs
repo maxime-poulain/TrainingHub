@@ -176,7 +176,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
 
     private static TrainingSession Planned(TrainerCalendar calendar, bool publish = false)
     {
-        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id);
+        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
         TrainingSessionPlanningDomainService.ScheduleOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();

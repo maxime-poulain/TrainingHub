@@ -21,16 +21,25 @@ public static class TrainingRequests
     /// what the uniqueness rule is about.</param>
     /// <param name="topics">The topics, for the facts about shelves; one default topic otherwise
     /// (ADR 0069).</param>
+    /// <param name="indicativePrice">The price the trainer suggests, or none (ADR 0125).</param>
     public static CreateTrainingHttpRequest Valid(
         string title = "Valid training title",
-        List<string>? topics = null) => new()
+        List<string>? topics = null,
+        IndicativePriceHttpRequest? indicativePrice = null) => new()
         {
             Title = title,
             Description = "A valid training description for integration testing",
             Prerequisites = "Basic programming knowledge required",
             AcquiredSkills = "Advanced design patterns mastery",
-            Topics = topics ?? ["Programming"]
+            Topics = topics ?? ["Programming"],
+            IndicativePrice = indicativePrice
         };
+
+    /// <summary>
+    /// Four hundred and fifty euros excluding VAT, at the standard Belgian rate: 544.50 with it.
+    /// </summary>
+    public static IndicativePriceHttpRequest AnIndicativePrice(int vatRate = 21)
+        => new() { AmountExcludingVat = 450m, VatRate = vatRate };
 
     /// <summary>
     /// An edition request that passes every data annotation and every domain rule.

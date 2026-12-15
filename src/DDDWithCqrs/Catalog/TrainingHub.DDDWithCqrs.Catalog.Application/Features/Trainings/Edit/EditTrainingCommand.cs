@@ -51,6 +51,12 @@ public sealed class EditTrainingCommand : ICommand<Result>
     /// What a participant leaves with, as the caller sent it.
     /// </summary>
     public string AcquiredSkills { get; init; } = null!;
+
+    /// <summary>
+    /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> to
+    /// suggest nothing.
+    /// </summary>
+    public IndicativePriceParts? IndicativePrice { get; init; }
 }
 
 /// <summary>
@@ -84,7 +90,7 @@ public sealed class EditTrainingCommandHandler(
         }
 
         var detailsResult = TrainingDetailsFactory.Create(
-            request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics);
+            request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics, request.IndicativePrice);
 
         var result = await detailsResult.MatchAsync(
             async details => await training.EditAsync(
@@ -93,6 +99,7 @@ public sealed class EditTrainingCommandHandler(
                 details.Prerequisites,
                 details.AcquiredSkills,
                 details.Topics,
+                details.IndicativePrice,
                 titleChecker,
                 cancellationToken),
             Result.FailureAsync);

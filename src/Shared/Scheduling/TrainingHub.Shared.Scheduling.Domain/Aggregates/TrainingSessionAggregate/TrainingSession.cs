@@ -144,24 +144,35 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
-    /// Starts a session as a draft: a training, a trainer, and nothing else yet.
+    /// Starts a session as a draft: a training, a trainer, the price its training suggests if any,
+    /// and nothing else yet.
     /// </summary>
     /// <remarks>
     /// It cannot refuse, because a draft promises nothing: everything a session must have is asked
     /// for at <see cref="PublishAsync"/>, all at once. Whether the training exists and belongs to that
-    /// trainer is a fact of another context, settled by the application layer before it calls.
+    /// trainer is a fact of another context, settled by the application layer before it calls, and
+    /// so is the price the training suggests. The draft starts from that price and owns it from then
+    /// on: the trainer changes it with <see cref="ChangePrice"/>, and the training suggesting another
+    /// later reprices nothing (ADR 0125).
     /// </remarks>
     /// <param name="id">The identifier of the new session.</param>
     /// <param name="trainingId">The training the session delivers.</param>
     /// <param name="trainerId">The trainer responsible for it.</param>
+    /// <param name="suggestedPrice">
+    /// The price the training suggests, or <see langword="null"/> when it suggests none.
+    /// </param>
     /// <returns>The draft.</returns>
-    public static TrainingSession CreateDraft(TrainingSessionId id, TrainingId trainingId, TrainerId trainerId)
+    public static TrainingSession CreateDraft(
+        TrainingSessionId id,
+        TrainingId trainingId,
+        TrainerId trainerId,
+        Price? suggestedPrice)
     {
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(trainingId);
         ArgumentNullException.ThrowIfNull(trainerId);
 
-        return new TrainingSession(id, trainingId, trainerId);
+        return new TrainingSession(id, trainingId, trainerId) { Price = suggestedPrice };
     }
 
     /// <summary>

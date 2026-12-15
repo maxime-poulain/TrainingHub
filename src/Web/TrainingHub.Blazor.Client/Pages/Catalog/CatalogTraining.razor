@@ -1,4 +1,5 @@
 @page "/catalog/{TrainingId:guid}"
+@using System.Globalization
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @using TrainingHub.Blazor.Client.Models
@@ -150,6 +151,16 @@
                 </MudStack>
             }
 
+            @* What the trainer suggests a session costs, VAT included first because that is what a
+               visitor pays, and only when they suggest something: no line is not a free training.
+               A session carries the price actually charged (ADR 0124, ADR 0125). *@
+            @if (_training.IndicativePrice is { } indicativePrice)
+            {
+                <MudText Typo="Typo.subtitle1" Class="mb-6 th-indicative-price">
+                    @L["IndicativePriceLine", Euros(indicativePrice.AmountIncludingVat), Euros(indicativePrice.AmountExcludingVat)]
+                </MudText>
+            }
+
             <MudText Typo="Typo.h6" Class="th-cue-label" GutterBottom="true">@L["About"]</MudText>
             <MudText Typo="Typo.body1" Class="mb-6">@_training.Description</MudText>
 
@@ -270,6 +281,10 @@
     /// identity, so it stops resolving when the picture is replaced rather than serving a stale one.
     /// That is what lets the endpoint answer <c>immutable</c> honestly (ADR 0063).
     /// </remarks>
+    // To the cent, in the page's culture: "544.50" in English, "544,50" in French and Russian. The
+    // amounts arrive computed; this only writes them.
+    private static string Euros(double amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+
     private static string PortraitUrl(CatalogTrainingDetailHttpResponse training) =>
         $"api/Catalog/trainings/{training.Id}/photo/{training.TrainerPhotoId}";
 

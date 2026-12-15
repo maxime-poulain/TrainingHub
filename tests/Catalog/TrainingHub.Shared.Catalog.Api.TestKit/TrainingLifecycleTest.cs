@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
@@ -203,6 +204,55 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
         response.Headers.ETag.Should().NotBeNull("the caller needs the new version to edit again");
         response.Headers.ETag!.ToString().Should().NotBe(
             entityTag, "the version it replaces is no longer current");
+    }
+
+    /// <summary>
+    /// A suggested price is read back with its amount including VAT, and an edit that sends none
+    /// withdraws it (ADR 0125).
+    /// </summary>
+    [Fact]
+    public async Task IndicativePrice_IsReadBackWithItsVat_AndAnEditSendingNoneWithdrawsIt()
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var created = await client.PostAsJsonAsync(
+            "/Training", TrainingRequests.Valid("A Priced Training", indicativePrice: TrainingRequests.AnIndicativePrice()));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var trainingId = await created.Content.ReadFromJsonAsync<Guid>();
+
+        var priced = await client.GetFromJsonAsync<TrainingHttpResponse>($"/Training/{trainingId}");
+        priced!.IndicativePrice!.AmountExcludingVat.Should().Be(450m);
+        priced.IndicativePrice.VatRate.Should().Be(21);
+        priced.IndicativePrice.AmountIncludingVat.Should().Be(544.50m);
+
+        var edited = await client.PutWithIfMatchAsync(
+            $"/Training/{trainingId}", ValidEdition("A Priced Training"), await client.GetETagAsync($"/Training/{trainingId}"));
+        edited.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await edited.Content.ReadFromJsonAsync<TrainingHttpResponse>())!.IndicativePrice.Should().BeNull(
+            "an edit states the whole training, and this one suggests no price");
+    }
+
+    /// <summary>
+    /// A suggested price at a rate Belgium does not apply is refused with its code, and one missing
+    /// its rate is refused by the contract (ADR 0125).
+    /// </summary>
+    [Fact]
+    public async Task IndicativePrice_AtAnUnknownRate_OrWithoutOne_IsRefused()
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        var unknownRate = await client.PostAsJsonAsync(
+            "/Training", TrainingRequests.Valid("An Oddly Taxed Training", indicativePrice: TrainingRequests.AnIndicativePrice(19)));
+        var noRate = await client.PostAsJsonAsync(
+            "/Training",
+            TrainingRequests.Valid("An Untaxed Training", indicativePrice: new IndicativePriceHttpRequest { AmountExcludingVat = 450m }));
+
+        unknownRate.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        JsonElement.Parse(await unknownRate.Content.ReadAsStringAsync())
+            .GetProperty("domainErrors")
+            .EnumerateArray()
+            .Select(error => error.GetProperty("errorCode").GetString())
+            .Should().Contain(TrainingErrorCodes.UnknownVatRate.Value);
+        noRate.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     /// <summary>

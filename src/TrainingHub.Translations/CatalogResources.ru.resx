@@ -63,6 +63,9 @@
   <data name="FirstNameRequired" xml:space="preserve">
     <value>Требуется имя</value>
   </data>
+  <data name="IndicativePriceLine" xml:space="preserve">
+    <value>Ориентировочная цена: {0} € с НДС ({1} € без НДС)</value>
+  </data>
   <data name="LastNameRequired" xml:space="preserve">
     <value>Требуется фамилия</value>
   </data>

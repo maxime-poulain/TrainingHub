@@ -163,6 +163,7 @@ public abstract class DomainEventPipelineTest<TFactory>(TFactory factory) : Inte
                 Required(TrainingPrerequisites.Create("Basic programming knowledge required")),
                 Required(AcquiredSkills.Create("Advanced design patterns mastery")),
                 [Topic.Programming],
+                null,
                 titleChecker,
                 trainingCounter,
                 trainerStanding,

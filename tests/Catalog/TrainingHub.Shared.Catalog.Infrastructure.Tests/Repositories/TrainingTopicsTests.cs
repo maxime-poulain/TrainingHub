@@ -102,6 +102,7 @@ public sealed class TrainingTopicsTests : IAsyncLifetime
                 stored.Prerequisites,
                 stored.AcquiredSkills,
                 [Topic.Security],
+                stored.IndicativePrice,
                 new Mock<IUniquenessTitleChecker>().Object);
 
             edited.ShouldBeSuccess();

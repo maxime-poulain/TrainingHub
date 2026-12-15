@@ -264,6 +264,9 @@ public interface ITrainingSessionApplicationService
 /// <param name="trainingSessionRepository">Where sessions are loaded and staged.</param>
 /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
 /// <param name="trainingOwnerQuery">The Catalog's answer to which trainer owns a training.</param>
+/// <param name="trainingIndicativePriceQuery">
+/// The Catalog's answer to what a training usually costs, which a new draft starts from (ADR 0125).
+/// </param>
 /// <param name="trainingOffer">The Catalog's answer to whether a training is on offer.</param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
@@ -272,6 +275,7 @@ public sealed class TrainingSessionApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     ITrainerCalendarRepository trainerCalendarRepository,
     ITrainingOwnerQuery trainingOwnerQuery,
+    ITrainingIndicativePriceQuery trainingIndicativePriceQuery,
     ITrainingOffer trainingOffer,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
@@ -299,7 +303,8 @@ public sealed class TrainingSessionApplicationService(
         var trainingSession = TrainingSession.CreateDraft(
             TrainingSessionId.Generate(),
             TrainingId.Create(request.TrainingId),
-            trainerId);
+            trainerId,
+            await StartingPriceFactory.FromTheTrainingAsync(trainingIndicativePriceQuery, request.TrainingId, cancellationToken));
 
         trainingSessionRepository.Add(trainingSession);
         await unitOfWork.SaveChangesAsync(cancellationToken);

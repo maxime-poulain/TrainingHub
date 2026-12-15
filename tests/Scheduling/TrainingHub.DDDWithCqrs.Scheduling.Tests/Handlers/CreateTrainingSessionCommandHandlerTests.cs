@@ -61,4 +61,49 @@ public sealed class CreateTrainingSessionCommandHandlerTests : IAsyncLifetime
 
         (await _fixture.ReadSessionAsync(command.TrainingSessionId)).Should().BeNull();
     }
+
+    /// <summary>
+    /// A training that suggests a price starts its new session from it (ADR 0125); one that
+    /// suggests none starts a session without a price.
+    /// </summary>
+    /// <param name="suggests">Whether the training suggests a price.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task StartsFromThePriceItsTrainingSuggests(bool suggests)
+    {
+        var command = new CreateTrainingSessionCommand { TrainingId = _fixture.ATrainingOwnedBy(_fixture.Caller) };
+        if (suggests)
+        {
+            _fixture.SuggestsAPrice(command.TrainingId, 450m, 21);
+        }
+
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+
+        var stored = await _fixture.ReadSessionAsync(command.TrainingSessionId);
+        if (suggests)
+        {
+            stored!.Price!.AmountExcludingVat.Should().Be(450m);
+            stored.Price.VatRate.Should().Be(21);
+        }
+        else
+        {
+            stored!.Price.Should().BeNull("a training that suggests nothing leaves the price to the trainer");
+        }
+    }
+
+    /// <summary>
+    /// A suggestion the session's own rules refuse is no suggestion: the draft is still created,
+    /// without a price.
+    /// </summary>
+    [Fact]
+    public async Task ASuggestionTheSessionRefuses_StartsNoPrice_AndStillCreatesTheDraft()
+    {
+        var command = new CreateTrainingSessionCommand { TrainingId = _fixture.ATrainingOwnedBy(_fixture.Caller) };
+        _fixture.SuggestsAPrice(command.TrainingId, 450m, 19);
+
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+
+        (await _fixture.ReadSessionAsync(command.TrainingSessionId))!.Price.Should().BeNull();
+    }
 }

@@ -91,7 +91,7 @@ public sealed class EnrollmentSettlementTests : IAsyncLifetime
 
     private static TrainingSession Planned(TrainerCalendar calendar, int days, int participants = 0, bool publish = true)
     {
-        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id);
+        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
         TrainingSessionPlanningDomainService.ScheduleOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();

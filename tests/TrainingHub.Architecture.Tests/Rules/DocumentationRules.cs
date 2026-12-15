@@ -211,7 +211,7 @@ public sealed partial class DocumentationRules
     /// </remarks>
     private static readonly (string Document, string Anchor, string Subject, Func<bool> HoldsStill)[] ClaimsOfAbsence =
     [
-        (StrategicDesign + "README.md", @"It has no date, no session, no capacity and no price",
+        (StrategicDesign + "README.md", @"It has no date, no session, no capacity\s+and no seat price",
             "a training that is described rather than scheduled", NothingIsScheduled),
         (StrategicDesign + "bounded-contexts.md", @"\*\*It does not schedule anything\.\*\*",
             "a training that is described rather than scheduled", NothingIsScheduled),
@@ -682,9 +682,12 @@ public sealed partial class DocumentationRules
     /// Declared members only: the audit stamps every aggregate inherits are not the training's own
     /// date, and reading them as one would make the claim unwritable rather than checked.
     /// </remarks>
+    // The one price a training may hold is the suggestion of ADR 0125, typed as such: any other
+    // property naming a price would be a seat's, which is the session's (ADR 0124).
     private static bool NothingIsScheduled() =>
         !DomainType("Training")
             .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(member => member.PropertyType != DomainType("IndicativePrice"))
             .Any(member =>
                 member.PropertyType == typeof(DateTime)
                 || member.PropertyType == typeof(DateTimeOffset)

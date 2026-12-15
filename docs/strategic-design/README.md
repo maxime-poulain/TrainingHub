@@ -25,7 +25,8 @@ Two facts about the catalog are worth stating immediately, because they explain 
 design:
 
 **A training is a catalog entry, not a scheduled event.** It has no date, no session, no capacity
-and no price: those belong to a session, in a context of its own. A session counts the seats it
+and no seat price: those belong to a session, in a context of its own. It may suggest a price, which
+a new session starts from and then owns. A session counts the seats it
 has given away, but no participant is a type yet, in either context: nobody can enroll.
 
 **Every write is scoped to its owner, and the reading is not.** A trainer edits their own profile

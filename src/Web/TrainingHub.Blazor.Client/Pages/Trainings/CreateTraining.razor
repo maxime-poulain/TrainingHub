@@ -96,6 +96,36 @@
                                   MaxLength="AcquiredSkillsMaxLength"
                                   Disabled="_isLoading"
                                   Class="mt-4" />
+
+                    @* Optional, and sent whole or not at all: an empty amount suggests no price
+                       rather than a free training. The amount including VAT is the server's to
+                       compute, so this form shows none (ADR 0125). *@
+                    <MudText Typo="Typo.subtitle1" Class="mt-6 mb-1">@L["IndicativePrice"]</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-2">@L["IndicativePriceHelp"]</MudText>
+                    <MudStack Row="true" Spacing="3">
+                        <MudNumericField T="double?"
+                                         @bind-Value="_indicativeAmount"
+                                         Label="@L["AmountExcludingVatLabel"]"
+                                         Variant="Variant.Outlined"
+                                         Validation="@(new Func<double?, string?>(ValidateIndicativeAmount))"
+                                         Min="0"
+                                         Max="IndicativePriceCeiling"
+                                         Format="F2"
+                                         HideSpinButtons="true"
+                                         Adornment="Adornment.End"
+                                         AdornmentIcon="@Icons.Material.Filled.Euro"
+                                         Disabled="_isLoading" />
+                        <MudSelect T="int"
+                                   @bind-Value="_vatRate"
+                                   Label="@L["VatRateLabel"]"
+                                   Variant="Variant.Outlined"
+                                   Disabled="@(_isLoading || _indicativeAmount is null)">
+                            @foreach (var rate in BelgianVatRates)
+                            {
+                                <MudSelectItem Value="@rate">@L["VatRatePercent", rate]</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudStack>
                 </MudForm>
 
                 <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
@@ -146,6 +176,12 @@
     private const int PrerequisitesMaxLength = 500;
     private const int AcquiredSkillsMaxLength = 500;
 
+    // The domain's bounds for a suggested price: up to a hundred thousand euros excluding VAT, at one
+    // of the four Belgian rates, the standard one first chosen (ADR 0125).
+    private const double IndicativePriceCeiling = 100_000;
+    private const int StandardVatRate = 21;
+    private static readonly int[] BelgianVatRates = [0, 6, 12, 21];
+
     [Parameter] public Guid Id { get; set; }
 
     private bool IsEditMode => Id != Guid.Empty;
@@ -161,6 +197,8 @@
     private string _acquiredSkills = string.Empty;
     private IReadOnlyCollection<string> _selectedTopics = [];
     private string? _topicsError;
+    private double? _indicativeAmount;
+    private int _vatRate = StandardVatRate;
 
     /// <summary>
     /// The version this page read, to be sent back when saving.
@@ -193,6 +231,8 @@
             _prerequisites = training.Prerequisites;
             _acquiredSkills = training.AcquiredSkills;
             _selectedTopics = training.Topics.ToList();
+            _indicativeAmount = training.IndicativePrice?.AmountExcludingVat;
+            _vatRate = training.IndicativePrice?.VatRate ?? StandardVatRate;
         }
         catch (ApiException<ProblemDetails> ex) when (ex.StatusCode == StatusNotFound)
         {
@@ -281,6 +321,15 @@
         return null;
     }
 
+    private string? ValidateIndicativeAmount(double? value)
+        => value is < 0 or > IndicativePriceCeiling ? L["IndicativePriceOutOfBounds", IndicativePriceCeiling].Value : null;
+
+    // Absent when the amount is empty: the trainer suggests nothing, whatever rate is selected.
+    private IndicativePriceHttpRequest? IndicativePriceRequest()
+        => _indicativeAmount is null
+            ? null
+            : new IndicativePriceHttpRequest { AmountExcludingVat = _indicativeAmount, VatRate = _vatRate };
+
     private void ValidateTopics()
     {
         _topicsError = _selectedTopics.Count == 0 ? L["SelectATopic"].Value : null;
@@ -306,7 +355,8 @@
                     Topics = _selectedTopics.ToList(),
                     Description = _description,
                     Prerequisites = _prerequisites,
-                    AcquiredSkills = _acquiredSkills
+                    AcquiredSkills = _acquiredSkills,
+                    IndicativePrice = IndicativePriceRequest()
                 };
 
                 // The version read when the page loaded. The API refuses an edit that does not
@@ -322,7 +372,8 @@
                     Topics = _selectedTopics.ToList(),
                     Description = _description,
                     Prerequisites = _prerequisites,
-                    AcquiredSkills = _acquiredSkills
+                    AcquiredSkills = _acquiredSkills,
+                    IndicativePrice = IndicativePriceRequest()
                 };
 
                 await TrainingClient.CreateTrainingAsync(request);

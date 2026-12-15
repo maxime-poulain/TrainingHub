@@ -206,8 +206,8 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     public async Task TheSessionsOfATraining_AreEveryTrainersAndNoOtherTrainings()
     {
         var training = TrainingId.Generate();
-        var first = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, TrainerId.Generate());
-        var second = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, TrainerId.Generate());
+        var first = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, TrainerId.Generate(), null);
+        var second = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, TrainerId.Generate(), null);
         var (elsewhere, _) = Sessions.Draft();
         await AddAsync(first);
         await AddAsync(second);

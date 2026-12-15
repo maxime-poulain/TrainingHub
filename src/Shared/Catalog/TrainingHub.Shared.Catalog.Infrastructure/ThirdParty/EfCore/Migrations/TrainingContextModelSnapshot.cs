@@ -17,13 +17,13 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208134956_StoreTopicsAsAValueCollection";
+    public override string LastMigrationId => "20261215134912_SuggestAnIndicativePrice";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -173,6 +173,18 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("TrainerId")
                     .HasColumnType("uniqueidentifier");
 
+                b.ComplexProperty(typeof(Dictionary<string, object>), "IndicativePrice", "TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.Training.IndicativePrice#IndicativePrice", b1 =>
+                    {
+                        b1.Property<decimal>("AmountExcludingVat")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("decimal(9,2)")
+                            .HasColumnName("IndicativePriceExcludingVat");
+
+                        b1.Property<int>("VatRate")
+                            .HasColumnType("int")
+                            .HasColumnName("IndicativeVatRate");
+                    });
+
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.Training.Title#TrainingTitle", b1 =>
                     {
                         b1.IsRequired();
@@ -211,6 +223,77 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Training");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchEntry", b =>
+            {
+                b.Property<Guid>("TrainingId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOnUtc")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<bool>("IsPublished")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsTrainerHidden")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<Guid>("TrainerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("TrainingId");
+
+                b.HasIndex("TrainerId");
+
+                b.HasIndex("IsPublished", "IsTrainerHidden", "CreatedOnUtc", "TrainingId")
+                    .IsDescending(false, false, true, false)
+                    .HasDatabaseName("IX_TrainingSearchEntry_OfferedNewest");
+
+                b.HasIndex("IsPublished", "IsTrainerHidden", "Title", "TrainingId")
+                    .HasDatabaseName("IX_TrainingSearchEntry_Offered");
+
+                b.ToTable("TrainingSearchEntry");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchTerm", b =>
+            {
+                b.Property<Guid>("TrainingId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Term")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.HasKey("TrainingId", "Term");
+
+                b.HasIndex("Term", "TrainingId")
+                    .HasDatabaseName("IX_TrainingSearchTerm_Term");
+
+                b.ToTable("TrainingSearchTerm");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchTopic", b =>
+            {
+                b.Property<Guid>("TrainingId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Topic")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("TrainingId", "Topic");
+
+                b.HasIndex("Topic", "TrainingId")
+                    .HasDatabaseName("IX_TrainingSearchTopic_Topic");
+
+                b.ToTable("TrainingSearchTopic");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", b =>
@@ -295,86 +378,6 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                 b.ToTable("OutboxMessageConsumer");
             });
 
-        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchEntry", b =>
-            {
-                b.Property<Guid>("TrainingId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTime>("CreatedOnUtc")
-                    .HasPrecision(7)
-                    .HasColumnType("datetime2(7)");
-
-                b.Property<bool>("IsPublished")
-                    .HasColumnType("bit");
-
-                b.Property<bool>("IsTrainerHidden")
-                    .HasColumnType("bit");
-
-                b.Property<string>("Title")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
-
-                b.Property<Guid>("TrainerId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.HasKey("TrainingId");
-
-                b.HasIndex("TrainerId");
-
-                b.HasIndex("IsPublished", "IsTrainerHidden", "CreatedOnUtc", "TrainingId")
-                    .IsDescending(false, false, true, false)
-                    .HasDatabaseName("IX_TrainingSearchEntry_OfferedNewest");
-
-                b.HasIndex("IsPublished", "IsTrainerHidden", "Title", "TrainingId")
-                    .HasDatabaseName("IX_TrainingSearchEntry_Offered");
-
-                b.ToTable("TrainingSearchEntry");
-            });
-
-        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchTerm", b =>
-            {
-                b.Property<Guid>("TrainingId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<string>("Term")
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
-
-                b.HasKey("TrainingId", "Term");
-
-                b.HasIndex("Term", "TrainingId")
-                    .HasDatabaseName("IX_TrainingSearchTerm_Term");
-
-                b.ToTable("TrainingSearchTerm");
-            });
-
-        modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchTopic", b =>
-            {
-                b.Property<Guid>("TrainingId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<string>("Topic")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
-
-                b.HasKey("TrainingId", "Topic");
-
-                b.HasIndex("Topic", "TrainingId")
-                    .HasDatabaseName("IX_TrainingSearchTopic_Topic");
-
-                b.ToTable("TrainingSearchTopic");
-            });
-
-        modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
-            {
-                b.HasOne("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", null)
-                    .WithMany()
-                    .HasForeignKey("MessageId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-            });
-
         modelBuilder.Entity("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchTerm", b =>
             {
                 b.HasOne("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchEntry", null)
@@ -389,6 +392,15 @@ partial class TrainingContextModelSnapshot : ModelSnapshot
                 b.HasOne("TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore.Search.TrainingSearchEntry", null)
                     .WithMany("Topics")
                     .HasForeignKey("TrainingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
+            {
+                b.HasOne("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", null)
+                    .WithMany()
+                    .HasForeignKey("MessageId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

@@ -152,3 +152,4 @@ simpler from the outside.
 | [0122](0122-decide-whose-session-it-is-in-the-use-case-and-answer-somebody-elses-as-not-found.md) | Decide whose session it is in the use case, and answer somebody else's as not found | Accepted |
 | [0123](0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md) | Never cancel a session for its minimum once it has started | Accepted |
 | [0124](0124-price-a-session-not-a-training.md) | Price a session, not a training | Accepted |
+| [0125](0125-start-a-session-from-the-price-its-training-suggests.md) | Start a session from the price its training suggests | Accepted |
