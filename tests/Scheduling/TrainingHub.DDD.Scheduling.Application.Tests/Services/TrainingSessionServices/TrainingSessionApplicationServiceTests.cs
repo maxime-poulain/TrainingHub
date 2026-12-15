@@ -379,6 +379,32 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadSessionAsync(session.Id))!.EnrollmentPeriod.Should().BeNull();
     }
 
+    /// <summary>
+    /// A published session's enrollment cannot be made to close before now: the use case judges it
+    /// at the instant it read, and nothing is written.
+    /// </summary>
+    [Fact]
+    public async Task ChangeEnrollmentPeriod_OfAPublishedSession_ClosingBeforeNow_IsRefusedAndWritesNothing()
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+        var before = (await _fixture.ReadSessionAsync(session.Id))!.EnrollmentPeriod;
+
+        var result = await _fixture.RunAsync(service => service.ChangeEnrollmentPeriodAsync(
+            session.Id,
+            new TrainingSessionEnrollmentPeriodRequest
+            {
+                OpensOn = new DateOnly(2027, 2, 1),
+                OpensAt = new TimeOnly(9, 0),
+                ClosesOn = new DateOnly(2027, 2, 20),
+                ClosesAt = new TimeOnly(18, 0)
+            },
+            session.RowVersion));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.EnrollmentAlreadyClosed);
+        (await _fixture.ReadSessionAsync(session.Id))!.EnrollmentPeriod.Should().Be(before);
+    }
+
     /// <summary>The minimum is stored and read back.</summary>
     [Fact]
     public async Task ChangeMinimumParticipants_StoresTheThreshold()

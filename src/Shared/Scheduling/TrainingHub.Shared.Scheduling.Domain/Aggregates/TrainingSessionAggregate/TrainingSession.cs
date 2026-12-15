@@ -282,12 +282,20 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <summary>
     /// Says when the session can be enrolled in, or changes it.
     /// </summary>
+    /// <remarks>
+    /// A draft takes any period: it is offered to nobody, and publishing it checks the period then.
+    /// A published session is offered to everybody, so its period may open in the past — enrollment
+    /// is simply open — but may not have closed already: a session nobody can join would only wait
+    /// for its enrollment to be settled, and be canceled below its minimum.
+    /// </remarks>
     /// <param name="enrollmentPeriod">The enrollment period.</param>
+    /// <param name="now">The present instant.</param>
     /// <returns>
     /// Success, or a refusal: somebody has already enrolled, or a published session would still
-    /// be open for enrollment when its first occurrence starts.
+    /// be open for enrollment when its first occurrence starts, or would offer an enrollment that
+    /// has already closed.
     /// </returns>
-    public Result ChangeEnrollmentPeriod(EnrollmentPeriod enrollmentPeriod)
+    public Result ChangeEnrollmentPeriod(EnrollmentPeriod enrollmentPeriod, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(enrollmentPeriod);
 
@@ -306,6 +314,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             && ClosesAfter(enrollmentPeriod, _occurrences.Select(occurrence => occurrence.Schedule)))
         {
             return EnrollmentClosesAfterTheFirstOccurrence();
+        }
+
+        if (Status == TrainingSessionStatus.Published && enrollmentPeriod.HasClosedAt(now))
+        {
+            return EnrollmentAlreadyClosed();
         }
 
         EnrollmentPeriod = enrollmentPeriod;
@@ -352,9 +365,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <remarks>
     /// <para>
     /// This is where a draft is asked for everything at once: at least one occurrence, none of
-    /// them already started, a delivery configuration, an enrollment period that closes no later
-    /// than the first occurrence starts, a minimum number of participants, and a training that is
-    /// on offer. Every missing piece is reported together, so the trainer learns about all of them
+    /// them already started, a delivery configuration, an enrollment period that has not closed yet
+    /// and closes no later than the first occurrence starts, a minimum number of participants, and
+    /// a training that is on offer. A period that opened in the past is accepted: enrollment is
+    /// open from the moment the session is published. Every missing piece is reported together, so the trainer learns about all of them
     /// in one attempt.
     /// </para>
     /// <para>
@@ -407,10 +421,19 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             errors.Add(TrainingSessionErrorCodes.NoEnrollmentPeriod,
                 "A session needs an enrollment period to be published.");
         }
-        else if (ClosesAfter(EnrollmentPeriod, schedules))
+        else
         {
-            errors.Add(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence,
-                "Enrollment closes no later than the first occurrence starts.");
+            if (ClosesAfter(EnrollmentPeriod, schedules))
+            {
+                errors.Add(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence,
+                    "Enrollment closes no later than the first occurrence starts.");
+            }
+
+            if (EnrollmentPeriod.HasClosedAt(now))
+            {
+                errors.Add(TrainingSessionErrorCodes.EnrollmentAlreadyClosed,
+                    "Enrollment for this session has already closed: nobody could join it.");
+            }
         }
 
         if (MinimumParticipants is null)
@@ -930,4 +953,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     private static Result EnrollmentClosesAfterTheFirstOccurrence()
         => Result.Failure(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence,
             "Enrollment closes no later than the first occurrence starts.");
+
+    private static Result EnrollmentAlreadyClosed()
+        => Result.Failure(TrainingSessionErrorCodes.EnrollmentAlreadyClosed,
+            "Enrollment for this session has already closed: nobody could join it.");
 }

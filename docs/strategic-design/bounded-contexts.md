@@ -440,7 +440,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
 | **Capacity** | How many seats a room, or a remote room, offers | At least one |
 | **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the capacity; held to once, when the enrollment closes |
-| **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts |
+| **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts; a published session's has not closed yet |
 | **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone; never above the capacity of its compartment |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer; asks the session first, the calendar second, and changes both or neither |
@@ -492,9 +492,12 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   occurrences is already over; a session still under way may be canceled.
 - A session and its trainer's calendar change together or not at all.
 - A session is published with everything at once: an occurrence, none started, a delivery, an
-  enrollment period closing no later than the first occurrence, a minimum of participants, and a
-  training on offer, which the session asks the Catalog for itself
+  enrollment period that has not closed yet and closes no later than the first occurrence, a
+  minimum of participants, and a training on offer, which the session asks the Catalog for itself
   ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)).
+  A period that opened already is accepted, and enrollment is open from publication; one that has
+  closed is refused, on publication and on any later change, since nobody could join the session
+  and it would only wait to be canceled below its minimum.
 - A published session goes back to a draft only while nobody is enrolled and it is not over, and
   keeps its hours; a session kept for its participants never does, since it is never published
   again.

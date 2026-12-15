@@ -12,7 +12,8 @@ stacks are compared at equal business scope.
   (`DeliveryConfiguration` — a place, a remote room, or both, each with its own capacity), when it
   can be enrolled in (`EnrollmentPeriod`), the fewest participants it needs
   (`MinimumParticipants`) and how many seats are taken (`SeatOccupancy`). A draft is published
-  with all of them at once, and only for a training on offer; a published session goes back to a
+  with all of them at once, only for a training on offer, and only while its enrollment has not
+  closed — nor can a published session's be moved into the past; a published session goes back to a
   draft while nobody is enrolled, and is held to its minimum once its enrollment closes: canceled
   below it, confirmed at or above it, once
   ([ADR 0121](../../../../docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).

@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
@@ -49,6 +50,23 @@ public sealed class ChangeTrainingSessionEnrollmentPeriodCommandHandlerTests : I
 
         result.ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosesBeforeItOpens);
         (await _fixture.ReadSessionAsync(sessionId))!.EnrollmentPeriod.Should().BeNull();
+    }
+
+    /// <summary>
+    /// A published session's enrollment cannot be made to close before now: the handler judges it
+    /// at the instant it read, and nothing is written.
+    /// </summary>
+    [Fact]
+    public async Task OfAPublishedSession_ClosingBeforeNow_IsRefusedAndWritesNothing()
+    {
+        var sessionId = await _fixture.AReadyDraftAsync();
+        (await _fixture.SendAsync(new PublishTrainingSessionCommand { TrainingSessionId = sessionId })).ShouldBeSuccess();
+        var before = (await _fixture.ReadSessionAsync(sessionId))!.EnrollmentPeriod;
+
+        var result = await _fixture.SendAsync(Period(sessionId, new DateOnly(2027, 2, 1), new DateOnly(2027, 2, 20)));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.EnrollmentAlreadyClosed);
+        (await _fixture.ReadSessionAsync(sessionId))!.EnrollmentPeriod.Should().Be(before);
     }
 
     /// <summary>A version the caller did not read is a conflict, and nothing is written.</summary>

@@ -89,7 +89,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, caller, unitOfWork)
                 .Handle(delivery, CancellationToken.None),
             ChangeTrainingSessionEnrollmentPeriodCommand enrollment => await new ChangeTrainingSessionEnrollmentPeriodCommandHandler(
-                sessions, caller, unitOfWork)
+                sessions, caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(enrollment, CancellationToken.None),
             ChangeTrainingSessionMinimumParticipantsCommand minimum => await new ChangeTrainingSessionMinimumParticipantsCommandHandler(
                 sessions, caller, unitOfWork)

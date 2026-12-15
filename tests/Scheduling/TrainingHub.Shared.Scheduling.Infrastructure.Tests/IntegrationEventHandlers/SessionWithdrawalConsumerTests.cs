@@ -216,7 +216,7 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
-        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment()).ShouldBeSuccess();
+        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
 
         if (publish)

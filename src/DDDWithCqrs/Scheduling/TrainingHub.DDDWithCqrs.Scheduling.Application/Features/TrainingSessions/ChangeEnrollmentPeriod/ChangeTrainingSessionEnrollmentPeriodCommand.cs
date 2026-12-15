@@ -57,10 +57,12 @@ public sealed class ChangeTrainingSessionEnrollmentPeriodCommand : ICommand<Resu
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
 /// <param name="currentUserService">The caller, as a trainer, who must be the session's.</param>
+/// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class ChangeTrainingSessionEnrollmentPeriodCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
     ICurrentUserService currentUserService,
+    TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
     : ICommandHandler<ChangeTrainingSessionEnrollmentPeriodCommand, Result>
 {
@@ -68,6 +70,8 @@ public sealed class ChangeTrainingSessionEnrollmentPeriodCommandHandler(
     public async ValueTask<Result> Handle(ChangeTrainingSessionEnrollmentPeriodCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        var now = timeProvider.GetUtcNow();
 
         var changed = await OwnTrainingSessionChange.EditAsync(
             trainingSessionRepository,
@@ -77,7 +81,7 @@ public sealed class ChangeTrainingSessionEnrollmentPeriodCommandHandler(
             request.ExpectedVersion,
             trainingSession => EnrollmentPeriod
                 .CreateInBrusselsTime(request.OpensOn, request.OpensAt, request.ClosesOn, request.ClosesAt)
-                .Match(trainingSession.ChangeEnrollmentPeriod, Result.Failure),
+                .Match(period => trainingSession.ChangeEnrollmentPeriod(period, now), Result.Failure),
             cancellationToken);
 
         return changed.Match(_ => Result.Success(), Result.Failure);
