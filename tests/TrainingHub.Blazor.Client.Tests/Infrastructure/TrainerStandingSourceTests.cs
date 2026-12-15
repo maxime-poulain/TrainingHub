@@ -24,6 +24,7 @@ public sealed class TrainerStandingSourceTests
     private const string Motive = "Repeated breaches of the content policy.";
 
     private readonly Mock<ITrainerClient> _trainerClient = new();
+    private readonly Mock<IAuthClient> _authClient = new();
 
     /// <summary>
     /// Get async, an active trainer, answers no sanction and no reason.
@@ -227,10 +228,11 @@ public sealed class TrainerStandingSourceTests
     [Fact]
     public async Task GetAsync_AnAccountThatIsNobodysTrainer_AsksTheApiNothing()
     {
-        var standing = await Source(isTrainer: false).GetAsync();
+        var standing = await Source(Caller.Administrator).GetAsync();
 
         standing.IsSuspended.Should().BeFalse();
         _trainerClient.Verify(client => client.GetCurrentAsync(), Times.Never);
+        _authClient.Verify(client => client.GetCurrentAccountAsync(), Times.Never);
     }
 
     /// <summary>
@@ -239,10 +241,47 @@ public sealed class TrainerStandingSourceTests
     [Fact]
     public async Task FindOwnPortraitAsync_AnAccountThatIsNobodysTrainer_AsksTheApiNothing()
     {
-        var portrait = await Source(isTrainer: false).FindOwnPortraitAsync();
+        var portrait = await Source(Caller.Administrator).FindOwnPortraitAsync();
 
         portrait.Should().BeNull();
         _trainerClient.Verify(client => client.GetCurrentAsync(), Times.Never);
+    }
+
+    /// <summary>
+    /// A member who is nobody's trainer, is told whether their address is proven, from their
+    /// account rather than from a trainer profile they do not have (ADR 0126).
+    /// </summary>
+    /// <param name="verified">Whether the account proved its address.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetAsync_AMember_ReadsTheirVerificationFromTheirAccount(bool verified)
+    {
+        _authClient.Setup(client => client.GetCurrentAccountAsync()).ReturnsAsync(new AccountHttpResponse
+        {
+            Id = Guid.NewGuid(),
+            Username = "grace",
+            Email = "grace@example.com",
+            EmailVerified = verified,
+            IsTrainer = false
+        });
+
+        var standing = await Source(Caller.Member).GetAsync();
+
+        standing.IsEmailVerified.Should().Be(verified);
+        standing.IsSuspended.Should().BeFalse("a member has no standing to lose");
+        _trainerClient.Verify(client => client.GetCurrentAsync(), Times.Never);
+    }
+
+    /// <summary>
+    /// A member's account that could not be read, nags nobody.
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_AMembersAccountThatCouldNotBeRead_NagsNobody()
+    {
+        _authClient.Setup(client => client.GetCurrentAccountAsync()).ThrowsAsync(new HttpRequestException("down"));
+
+        (await Source(Caller.Member).GetAsync()).Should().Be(TrainerStanding.Active);
     }
 
     /// <summary>
@@ -262,12 +301,12 @@ public sealed class TrainerStandingSourceTests
             .ReturnsAsync(Profile("Suspended", Motive))
             .ReturnsAsync(Profile("Active", reason: null));
 
-        var identity = new StubAuthenticationStateProvider(isTrainer: true);
-        using var source = new TrainerStandingSource(_trainerClient.Object, identity);
+        var identity = new StubAuthenticationStateProvider(Caller.Trainer);
+        using var source = new TrainerStandingSource(_trainerClient.Object, _authClient.Object, identity);
 
         (await source.GetAsync()).IsSuspended.Should().BeTrue();
 
-        identity.ChangeTo(isTrainer: true);
+        identity.ChangeTo(Caller.Trainer);
 
         var standing = await source.GetAsync();
 
@@ -290,14 +329,14 @@ public sealed class TrainerStandingSourceTests
     {
         Answering("Suspended", Motive);
 
-        var identity = new StubAuthenticationStateProvider(isTrainer: true);
-        using var source = new TrainerStandingSource(_trainerClient.Object, identity);
+        var identity = new StubAuthenticationStateProvider(Caller.Trainer);
+        using var source = new TrainerStandingSource(_trainerClient.Object, _authClient.Object, identity);
         var announced = 0;
         source.Changed += () => announced++;
 
         (await source.GetAsync()).IsSuspended.Should().BeTrue();
 
-        identity.ChangeTo(isTrainer: false);
+        identity.ChangeTo(Caller.Visitor);
 
         announced.Should().Be(1);
         (await source.GetAsync()).IsSuspended.Should().BeFalse();
@@ -316,44 +355,61 @@ public sealed class TrainerStandingSourceTests
     [Fact]
     public void Disposed_StopsListeningToTheIdentityItWasGiven()
     {
-        var identity = new StubAuthenticationStateProvider(isTrainer: true);
-        var source = new TrainerStandingSource(_trainerClient.Object, identity);
+        var identity = new StubAuthenticationStateProvider(Caller.Trainer);
+        var source = new TrainerStandingSource(_trainerClient.Object, _authClient.Object, identity);
         var announced = 0;
         source.Changed += () => announced++;
 
         source.Dispose();
-        identity.ChangeTo(isTrainer: false);
+        identity.ChangeTo(Caller.Visitor);
 
         announced.Should().Be(0);
     }
 
-    private TrainerStandingSource Source(bool isTrainer = true) =>
-        new(_trainerClient.Object, new StubAuthenticationStateProvider(isTrainer));
+    private TrainerStandingSource Source(Caller caller = Caller.Trainer) =>
+        new(_trainerClient.Object, _authClient.Object, new StubAuthenticationStateProvider(caller));
+
+    /// <summary>Who is signed in, as far as the source can tell from the identity.</summary>
+    private enum Caller
+    {
+        Visitor,
+        Member,
+        Trainer,
+        Administrator
+    }
 
     /// <summary>
-    /// The identity the source reads before deciding whether the call is worth making.
+    /// The identity the source reads before deciding which read is worth making.
     /// </summary>
     /// <remarks>
-    /// A trainer's identity carries the claim the API's own policy demands; an administrator's
-    /// carries the role and nothing else, which is exactly what <c>TokenService</c> mints.
+    /// A trainer's identity carries the claim the API's own policy demands; a member's carries
+    /// neither that claim nor a role; an administrator's carries the role and nothing else, which is
+    /// exactly what <c>TokenService</c> mints; a visitor's is not authenticated at all.
     /// </remarks>
-    private sealed class StubAuthenticationStateProvider(bool isTrainer) : AuthenticationStateProvider
+    private sealed class StubAuthenticationStateProvider(Caller caller) : AuthenticationStateProvider
     {
-        private bool _isTrainer = isTrainer;
+        private Caller _caller = caller;
 
         public override Task<AuthenticationState> GetAuthenticationStateAsync() => State();
 
         /// <summary>Signs somebody else in — or nobody — and announces it, as the BFF's provider does.</summary>
-        public void ChangeTo(bool isTrainer)
+        public void ChangeTo(Caller caller)
         {
-            _isTrainer = isTrainer;
+            _caller = caller;
             NotifyAuthenticationStateChanged(State());
         }
 
         private Task<AuthenticationState> State() =>
-            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity(
-                _isTrainer ? [new Claim(SessionClaims.TrainerId, Guid.NewGuid().ToString())] : [],
-                authenticationType: "test"))));
+            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(_caller switch
+            {
+                Caller.Visitor => new ClaimsIdentity(),
+                Caller.Trainer => new ClaimsIdentity(
+                    [new Claim(SessionClaims.TrainerId, Guid.NewGuid().ToString())], authenticationType: "test"),
+                Caller.Administrator => new ClaimsIdentity(
+                    [new Claim(ClaimTypes.Role, SessionRoles.Administrator)], authenticationType: "test"),
+                Caller.Member => new ClaimsIdentity([], authenticationType: "test"),
+                _ => throw new ArgumentOutOfRangeException(nameof(caller))
+            })));
     }
 
     private void Answering(string status, string? reason, Guid? trainerId = null, Guid? photoId = null) =>

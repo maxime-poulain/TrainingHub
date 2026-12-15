@@ -5,12 +5,14 @@ using TrainingHub.GeneratedClients;
 namespace TrainingHub.Blazor.Client.Infrastructure;
 
 /// <summary>
-/// One read of the caller's own profile, shared per scope, answering two questions: the standing
-/// the banner renders, and the portrait address the user menu shows.
+/// One read of the caller's own document, shared per scope, answering two questions: the standing
+/// the banners render, and the portrait address the user menu shows.
 /// </summary>
 /// <remarks>
-/// Both answers come from the same <c>GET /Trainer/me</c>, so a second interface on the same
-/// class is what keeps the layout from asking the API twice for one document.
+/// For a trainer both answers come from the same <c>GET /Trainer/me</c>, so a second interface on
+/// the same class is what keeps the layout from asking the API twice for one document. A member
+/// who is nobody's trainer has no standing and no portrait, but has an address to prove: their
+/// verification is read from <c>GET /Auth/me</c> instead, so the banner asks them too (ADR 0126).
 /// <para>
 /// It also decides, once, whether that read is worth making at all. An account that is nobody's
 /// trainer has no standing and no portrait on this surface, and the API says so with a <c>403</c>
@@ -33,20 +35,24 @@ public sealed class TrainerStandingSource
     private const string Suspended = "Suspended";
 
     private readonly ITrainerClient _trainerClient;
+    private readonly IAuthClient _authClient;
     private readonly AuthenticationStateProvider _authenticationStateProvider;
 
-    private Task<TrainerHttpResponse?>? _trainer;
+    private Task<Document>? _document;
 
     /// <summary>
     /// Builds the source, and has it told whenever the caller changes.
     /// </summary>
     /// <param name="trainerClient">The API's own account of the caller's profile.</param>
+    /// <param name="authClient">The API's own account of the caller's account, for a member.</param>
     /// <param name="authenticationStateProvider">Who the caller is, and when that changes.</param>
     public TrainerStandingSource(
         ITrainerClient trainerClient,
+        IAuthClient authClient,
         AuthenticationStateProvider authenticationStateProvider)
     {
         _trainerClient = trainerClient;
+        _authClient = authClient;
         _authenticationStateProvider = authenticationStateProvider;
 
         _authenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
@@ -56,14 +62,14 @@ public sealed class TrainerStandingSource
     public event Action? Changed;
 
     /// <inheritdoc />
-    public Task<TrainerStanding> GetAsync() => StandingAsync(_trainer ??= ReadAsync());
+    public Task<TrainerStanding> GetAsync() => StandingAsync(_document ??= ReadAsync());
 
     /// <inheritdoc />
     public async Task<TrainerStanding> RefreshAsync()
     {
-        _trainer = ReadAsync();
+        _document = ReadAsync();
 
-        var standing = await StandingAsync(_trainer);
+        var standing = await StandingAsync(_document);
         Changed?.Invoke();
 
         return standing;
@@ -72,7 +78,7 @@ public sealed class TrainerStandingSource
     /// <inheritdoc />
     public async Task<string?> FindOwnPortraitAsync()
     {
-        var trainer = await (_trainer ??= ReadAsync());
+        var trainer = (await (_document ??= ReadAsync())).Trainer;
 
         // The authenticated route, addressed by identifier with the photo's identity as a cache
         // buster — the same address the profile page builds (ADR 0063). No photo, or no trainer
@@ -82,36 +88,46 @@ public sealed class TrainerStandingSource
             : null;
     }
 
-    private static async Task<TrainerStanding> StandingAsync(Task<TrainerHttpResponse?> read)
+    private static async Task<TrainerStanding> StandingAsync(Task<Document> read)
     {
-        var trainer = await read;
+        var (trainer, account) = await read;
 
-        if (trainer is null)
+        if (trainer is not null)
         {
-            // Fail open on both flags: a failed read must neither accuse somebody of a sanction
-            // nor nag somebody who already clicked their link (ADR 0057, ADR 0090).
-            return TrainerStanding.Active;
+            return new TrainerStanding(
+                IsSuspended: string.Equals(trainer.Status, Suspended, StringComparison.Ordinal),
+                Reason: trainer.SuspensionReason,
+                IsEmailVerified: trainer.IsEmailVerified);
         }
 
-        return new TrainerStanding(
-            IsSuspended: string.Equals(trainer.Status, Suspended, StringComparison.Ordinal),
-            Reason: trainer.SuspensionReason,
-            IsEmailVerified: trainer.IsEmailVerified);
+        // A member has no standing to lose, only an address to prove. Nothing read at all fails
+        // open on both flags: a failed read must neither accuse somebody of a sanction nor nag
+        // somebody who already clicked their link (ADR 0057, ADR 0090).
+        return account is null
+            ? TrainerStanding.Active
+            : TrainerStanding.Active with { IsEmailVerified = account.EmailVerified };
     }
 
-    private async Task<TrainerHttpResponse?> ReadAsync()
+    private async Task<Document> ReadAsync()
     {
-        if (!await IsTrainerAsync())
-        {
-            // A visitor, or an account that is nobody's trainer. Either way this document is not
-            // theirs to have, and the API would say so: the same question, asked where it costs
-            // nothing instead of where it costs a round trip and a refusal.
-            return null;
-        }
+        var caller = (await _authenticationStateProvider.GetAuthenticationStateAsync()).User;
 
         try
         {
-            return (await _trainerClient.GetCurrentAsync()).Result;
+            if (caller.HasClaim(claim => claim.Type == SessionClaims.TrainerId))
+            {
+                return new Document((await _trainerClient.GetCurrentAsync()).Result, null);
+            }
+
+            if (caller.Identity?.IsAuthenticated == true && !caller.IsInRole(SessionRoles.Administrator))
+            {
+                return new Document(null, await _authClient.GetCurrentAccountAsync());
+            }
+
+            // A visitor, or an administrator. Neither document is theirs to have, and the API
+            // would say so: the same question, asked where it costs nothing instead of where it
+            // costs a round trip and a refusal.
+            return Document.None;
         }
         catch (Exception exception)
         {
@@ -124,15 +140,8 @@ public sealed class TrainerStandingSource
             // throw would kill outright.
             Console.Error.WriteLine(exception);
 
-            return null;
+            return Document.None;
         }
-    }
-
-    private async Task<bool> IsTrainerAsync()
-    {
-        var state = await _authenticationStateProvider.GetAuthenticationStateAsync();
-
-        return state.User.HasClaim(claim => claim.Type == SessionClaims.TrainerId);
     }
 
     /// <summary>
@@ -146,11 +155,17 @@ public sealed class TrainerStandingSource
     /// </remarks>
     private void OnAuthenticationStateChanged(Task<AuthenticationState> state)
     {
-        _trainer = null;
+        _document = null;
         Changed?.Invoke();
     }
 
     /// <inheritdoc />
     public void Dispose() =>
         _authenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+
+    // What was read for the caller: a trainer's profile, a member's account, or neither.
+    private sealed record Document(TrainerHttpResponse? Trainer, AccountHttpResponse? Account)
+    {
+        public static readonly Document None = new(null, null);
+    }
 }

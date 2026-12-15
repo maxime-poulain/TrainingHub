@@ -280,6 +280,8 @@ public abstract class AccountErasureTest<TFactory>(TFactory factory) : Integrati
         var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
+        await AuthHelper.BecomeTrainerAsync(client, request);
+
         return new Account(client, request.Username, request.Email, request.Password);
     }
 

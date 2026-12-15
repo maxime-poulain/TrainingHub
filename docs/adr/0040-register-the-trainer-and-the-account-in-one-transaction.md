@@ -1,6 +1,6 @@
 # 0040 — Register the trainer and the account in one transaction
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0126](0126-register-a-member-and-make-a-trainer-by-choice.md): a registration creates no trainer, and its transaction now spans the account and the outbox alone
 - **Date:** 2026-08-05
 - **Amends:** [0002](0002-keep-domain-reactions-in-the-transaction-and-deliver-integration-events-through-an-outbox.md)
 

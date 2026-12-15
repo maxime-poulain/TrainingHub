@@ -29,7 +29,7 @@ public abstract class EmailTest<TFactory>(TFactory factory) : IntegrationTest<TF
     {
         var request = AuthHelper.CreateUniqueRegisterRequest();
 
-        var response = await AuthHelper.RegisterAsync(Factory.CreateClient(), request);
+        var response = await AuthHelper.RegisterTrainerAsync(Factory.CreateClient(), request);
         response.EnsureSuccessStatusCode();
 
         var text = await Mailbox.WaitForEmailAsync(Factory, request.Email, "Welcome aboard!");
@@ -52,6 +52,7 @@ public abstract class EmailTest<TFactory>(TFactory factory) : IntegrationTest<TF
         (await AuthHelper.RegisterAsync(client, request)).EnsureSuccessStatusCode();
         var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        await AuthHelper.BecomeTrainerAsync(client, request);
 
         var newAddress = $"changed-{request.Username}@example.com";
         var entityTag = await client.GetETagAsync("/Trainer/me");

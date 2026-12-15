@@ -41,6 +41,7 @@ public sealed class BffTests : IDisposable
     private const string ResetPasswordPath = "bff/reset-password";
     private const string VerifyEmailPath = "bff/verify-email";
     private const string EraseAccountPath = "bff/erase-account";
+    private const string BecomeTrainerPath = "bff/become-trainer";
     private const string UserPath = "bff/user";
     private const string LogoutPath = "bff/logout";
     private const string ForwardedPath = "api/Trainer/me";
@@ -1249,6 +1250,74 @@ public sealed class BffTests : IDisposable
             "ticket — the browser never held it to send");
         forwarded.Body.Should().Contain("Password1!",
             "the password is the proof of intent, and it must reach the endpoint that checks it");
+    }
+
+    /// <summary>
+    /// Becoming a trainer calls the api as the session's owner, and moves the session onto the
+    /// token the api answers (ADR 0126).
+    /// </summary>
+    /// <remarks>
+    /// The member's token names no trainer, and the trainer surface reads nothing else, so the
+    /// session must leave this exchange carrying the new one — read back here through the user
+    /// endpoint, whose name claim is the new token's.
+    /// </remarks>
+    [Fact]
+    public async Task Becoming_a_trainer_moves_the_session_onto_the_token_the_api_answers()
+    {
+        await SignInAsync();
+        var trainersToken = BffFactory.IssueToken("alice-the-trainer");
+        _factory.LoginApi.Respond = _ => new HttpResponseMessage(HttpStatusCode.Created)
+        {
+            Content = JsonContent.Create(new { trainerId = Guid.NewGuid(), token = trainersToken })
+        };
+
+        var becoming = await SendAsync(HttpMethod.Post, BecomeTrainerPath, JsonContent.Create(new
+        {
+            firstname = "Alice",
+            lastname = "Liddell",
+            contactEmail = "alice@example.org"
+        }));
+
+        becoming.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        becoming.Content.Headers.ContentLength.Should().Be(0, "the token stays here, never in the browser");
+
+        var forwarded = _factory.LoginApi.Requests
+            .Single(request => request.Uri!.AbsolutePath == "/Auth/become-trainer");
+        forwarded.Authorization.Should().Be($"Bearer {_token}", "the API decides who becomes a trainer from the token");
+        forwarded.Body.Should().Contain("alice@example.org");
+
+        var user = await (await SendAsync(HttpMethod.Get, UserPath)).Content.ReadFromJsonAsync<BffUser>();
+        user!.Claims.Should().Contain(
+            claim => claim.Type == ClaimTypes.Name && claim.Value == "alice-the-trainer",
+            "the session now carries the token the API answered, not the member's");
+    }
+
+    /// <summary>
+    /// Becoming a trainer, refused, passes the api's problem through and keeps the session as it was.
+    /// </summary>
+    [Fact]
+    public async Task Becoming_a_trainer_refused_passes_the_apis_problem_through()
+    {
+        await SignInAsync();
+        _factory.LoginApi.Respond = _ => new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
+            Content = new StringContent(
+                """{"title":"Conflict","status":409,"errors":{"":["This account already offers trainings."]}}""",
+                Encoding.UTF8,
+                "application/problem+json")
+        };
+
+        var becoming = await SendAsync(HttpMethod.Post, BecomeTrainerPath, JsonContent.Create(new
+        {
+            firstname = "Alice",
+            lastname = "Liddell",
+            contactEmail = "alice@example.org"
+        }));
+
+        becoming.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await becoming.Content.ReadAsStringAsync()).Should().Contain("already offers trainings");
+        var user = await (await SendAsync(HttpMethod.Get, UserPath)).Content.ReadFromJsonAsync<BffUser>();
+        user!.Claims.Should().Contain(claim => claim.Type == ClaimTypes.Name && claim.Value == "alice");
     }
 
     /// <summary>

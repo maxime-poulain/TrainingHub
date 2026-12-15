@@ -184,7 +184,7 @@ public abstract class OpenApiDocumentTest<TFactory>(TFactory factory) : Integrat
             "responses");
 
         responses.TryGetProperty("201", out _).Should().BeTrue(
-            "registration creates a trainer and publishes its address");
+            "registration creates a member's account and publishes its address");
         responses.TryGetProperty("409", out _).Should().BeTrue(
             "a username or email already taken is a conflict, not a malformed request");
         responses.TryGetProperty("204", out _).Should().BeFalse(

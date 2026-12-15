@@ -35,7 +35,9 @@ public sealed partial class TransactionRules
     /// Registration, runs in one ambient transaction.
     /// </summary>
     /// <remarks>
-    /// Three literals, and each one is load-bearing. The scope is what makes the two writes one.
+    /// Three literals, and each one is load-bearing. The scope is what makes the two writes one —
+    /// the trainer's, until ADR 0126 made a registration a member's; the account and the invitation
+    /// to prove its address, since.
     /// <c>TransactionScopeAsyncFlowOption.Enabled</c> is what carries it across the awaits — without
     /// it the ambient transaction does not flow and the scope silently guards nothing, which is the
     /// failure that looks like working code. And the single connection-string key is the condition
@@ -52,8 +54,8 @@ public sealed partial class TransactionRules
 
         new[]
         {
-            ("new TransactionScope(", "opens no transaction scope, so a refused trainer leaves the " +
-                "account it was created beside"),
+            ("new TransactionScope(", "opens no transaction scope, so an account can be created " +
+                "without the invitation that proves its address, or the other way around (ADR 0126)"),
             ("TransactionScopeAsyncFlowOption.Enabled", "does not enable async flow, so the ambient " +
                 "transaction does not survive the awaits and the scope guards nothing"),
             (".Complete()", "never completes the scope, so a successful registration rolls itself back"),

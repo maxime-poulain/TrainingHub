@@ -4,7 +4,9 @@ using System.Transactions;
 using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Api.Identity;
 using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -18,10 +20,10 @@ using TrainingHub.Shared.Api.Http;
 namespace TrainingHub.Shared.Api.Controllers;
 
 /// <summary>
-/// Shared implementation of the account endpoints (registration, login, password recovery and
-/// erasure). The whole flow is identical in both stacks except for how the trainer itself is
-/// created or erased, which each host supplies through <see cref="CreateTrainerAsync"/> and
-/// <see cref="EraseTrainerAsync"/>.
+/// Shared implementation of the account endpoints (registration, login, password recovery, the
+/// member's own account, becoming a trainer and erasure). The whole flow is identical in both stacks
+/// except for how a trainer is created or erased, which each host supplies through
+/// <see cref="CreateTrainerAsync"/> and <see cref="EraseTrainerAsync"/> (ADR 0126).
 /// </summary>
 [ApiController]
 [Route("[controller]")]
@@ -33,12 +35,14 @@ public abstract class AuthControllerBase(
     IEmailVerificationService emailVerification,
     IAccountLanguageStore accountLanguages,
     IAccountLanguageQuery languages,
-    IIntegrationEventPublisher integrationEventPublisher) : ControllerBase
+    IAccountNameStore accountNames,
+    ITrainerIdentityQuery trainerIdentities,
+    IIntegrationEventPublisher integrationEventPublisher,
+    IUnitOfWork unitOfWork) : ControllerBase
 {
     /// <summary>
-    /// Creates the trainer associated with the freshly registered identity user, and reports
-    /// its identifier. Runs inside the registration transaction: a failure result rolls back
-    /// the identity user as well.
+    /// Creates the trainer of a member who chose to offer trainings, and reports its identifier
+    /// (ADR 0126). The trainer and the facts it raises are saved together, through the unit of work.
     /// </summary>
     /// <remarks>
     /// The identifier is what makes the registration a <c>201</c> rather than a <c>204</c>: it is
@@ -46,19 +50,20 @@ public abstract class AuthControllerBase(
     /// layered one reads it off the created aggregate, the CQRS one generates it into the command
     /// before dispatching — so the base class asks for it rather than deriving it.
     /// </remarks>
-    /// <param name="request">The registration request carrying the trainer's data.</param>
-    /// <param name="userId">The identifier of the identity user that was just created.</param>
+    /// <param name="request">The public name and the contact address the trainer starts with.</param>
+    /// <param name="userId">The account becoming a trainer.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     [NonAction]
     protected abstract Task<Result<Guid>> CreateTrainerAsync(
-        RegisterHttpRequest request,
+        BecomeTrainerHttpRequest request,
         Guid userId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Erases the calling trainer — the aggregate, and through the cascade its trainings — and
-    /// saves. Runs inside the erasure transaction: the save also flushes the account fact the
-    /// base staged, and a failure result rolls everything back (ADR 0085).
+    /// saves. Called only when the caller is somebody's trainer (ADR 0126). Runs inside the erasure
+    /// transaction: the save also flushes the account fact the base staged, and a failure result
+    /// rolls everything back (ADR 0085).
     /// </summary>
     /// <remarks>
     /// Registration's seam, mirrored: the base owns the transaction and the Identity half, each
@@ -71,31 +76,31 @@ public abstract class AuthControllerBase(
     protected abstract Task<Result> EraseTrainerAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Registers a new user with the provided username, email, and password.
+    /// Opens a member's account: the credentials, the holder's name and the language of the
+    /// request (ADR 0126).
     /// </summary>
-    /// <param name="request">The registration request containing username, email, and password.</param>
+    /// <param name="request">The registration request.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>
-    /// A 201 Created response carrying the new trainer's identifier, and a <c>Location</c>
-    /// pointing at it.
+    /// A 201 Created response carrying the account's identifier, and a <c>Location</c> at
+    /// <c>/Auth/me</c>.
     /// A 409 Conflict response when the username or the email address is already taken.
     /// A 400 Bad Request response on any other failure.
     /// Both failures are problem documents keyed by field, like every other validation failure
     /// this API publishes.
     /// </returns>
     /// <remarks>
-    /// A registration creates something, so it answers <c>201</c> and says where. This used to be a
-    /// <c>204</c>, argued from the account having no address of its own — which is true of the
-    /// identity user and false of what the caller actually gets: registration creates a *trainer*,
-    /// and a trainer is addressable at <c>/Trainer/me</c>. That is the <c>Location</c>, and the
-    /// identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-    /// <c>POST /Training</c> already publishes.
+    /// <para>
+    /// A registration creates something, so it answers <c>201</c> and says where: the account, at
+    /// the one address it has. It no longer creates a trainer — offering trainings is a choice a
+    /// member makes afterwards, through <see cref="BecomeTrainer"/> (ADR 0126). The account, its
+    /// language, its name and the invitation to prove its address still commit together, across
+    /// the Identity store and the outbox, which is what the transaction scope is for (ADR 0040).
+    /// </para>
     /// <para>
     /// The address requires a token the registration response does not hand out. That is not a
     /// reason to withhold it: <c>Location</c> identifies the resource created, it does not promise
     /// the caller is authorized to read it, and the caller is one <c>POST /Auth/login</c> away.
-    /// <c>/Trainer/me</c> was the wrong candidate to compare it against — it is an alias for
-    /// whoever is calling, not the address of the thing this request created.
     /// </para>
     /// <para>
     /// A username or email already in use is a <c>409</c>, not a <c>400</c>: the request is
@@ -142,43 +147,109 @@ public abstract class AuthControllerBase(
         // no preference for an account that does not exist.
         await accountLanguages.SetAsync(user.Id, CultureInfo.CurrentUICulture.Name, cancellationToken);
 
-        // Staged, not sent, like the erasure's fact: the row rides the save the trainer half is
-        // about to make, so the invitation to prove the address exists exactly when the account
-        // does — a rolled-back registration mails nobody (ADR 0090). It carries no culture: the
-        // mint reads the preference just written, beside the address it is proving (ADR 0091).
+        // The person behind the account, whatever else it becomes: a member who offers nothing
+        // still has a name to be known by (ADR 0126).
+        await accountNames.SetAsync(user.Id, request.Firstname.Trim(), request.Lastname.Trim(), cancellationToken);
+
+        // Staged, not sent, like the erasure's fact: the row rides the save that follows, so the
+        // invitation to prove the address exists exactly when the account does — a rolled-back
+        // registration mails nobody (ADR 0090). It carries no culture: the mint reads the
+        // preference just written, beside the address it is proving (ADR 0091).
         await integrationEventPublisher.PublishAsync(
             new EmailVerificationRequestedIntegrationEvent(user.Id),
             cancellationToken);
 
-        var creationResult = await CreateTrainerAsync(request, user.Id, cancellationToken);
+        // A member's account: the save carries the invitation staged above, and the scope makes it
+        // and the account one commit across the two stores (ADR 0040, ADR 0126).
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        transactionScope.Complete();
 
-        // The transaction is only completed when the whole registration succeeded.
-        // If the trainer creation fails, disposing the scope without Complete()
-        // rolls back the identity user as well, so no orphan account survives.
-        return creationResult.Match(
-            trainerId =>
+        return CreatedAtAction(nameof(GetCurrentAccount), routeValues: null, value: user.Id);
+    }
+
+    /// <summary>
+    /// Makes the calling member a trainer: creates their trainer and answers a token that says so.
+    /// </summary>
+    /// <param name="request">The public name and the contact address the trainer starts with.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>
+    /// A 201 Created response at <c>/Trainer/me</c>, carrying the new trainer's identifier and a
+    /// fresh token that names it.
+    /// A 400 Bad Request response when the trainer's own rules refuse the name or the address.
+    /// A 401 Unauthorized response when the token outlived its account.
+    /// A 409 Conflict response when the account already offers trainings.
+    /// </returns>
+    /// <remarks>
+    /// <para>
+    /// The one door through which a trainer comes into being, since a registration opens a
+    /// member's account alone (ADR 0126). Asked of the store rather than of the token, so a member
+    /// who became a trainer in another tab is answered <c>409</c> rather than handed a second
+    /// trainer.
+    /// </para>
+    /// <para>
+    /// The token is answered because the caller's authority just changed: the one they hold names
+    /// no trainer, and the trainer surface reads nothing else. Handing a new one back is what lets
+    /// the session follow without asking for the password again; it is minted exactly as signing
+    /// in mints one, with the lifetime signing in gives.
+    /// </para>
+    /// </remarks>
+    [Authorize(Policy = MemberPolicy.Name)]
+    [HttpPost("become-trainer")]
+    [ProducesResponseType(typeof(BecomeTrainerHttpResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> BecomeTrainer(
+        [FromBody] BecomeTrainerHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var user = await userManager.GetUserAsync(User);
+
+        if (user is null)
+        {
+            // A live token over an account that no longer exists, as the resend answers it.
+            return Unauthorized();
+        }
+
+        if (await trainerIdentities.GetByUserIdAsync(user.Id, cancellationToken) is not null)
+        {
+            return AlreadyATrainer();
+        }
+
+        Result<Guid> creation;
+        try
+        {
+            creation = await CreateTrainerAsync(request, user.Id, cancellationToken);
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            // Another request made this account a trainer between the check above and this save;
+            // the unique index on the account is the authoritative guard, and losing the race is
+            // the same answer as losing the check.
+            return AlreadyATrainer();
+        }
+
+        return await creation.MatchAsync<IActionResult>(
+            async trainerId =>
             {
-                transactionScope.Complete();
+                var token = await tokenService.GenerateTokenAsync(
+                    user, await userManager.GetRolesAsync(user), cancellationToken);
 
                 // The action lives on the other controller of whichever host is running, which is
                 // why it is named by string. Both hosts publish it at Trainer/me, and an
                 // integration test on each asserts this header — so a rename that would leave
                 // Location pointing nowhere fails the suite rather than the caller.
-                //
-                // It pointed at Trainer/{id} until that read was withdrawn for serving any
-                // trainer's profile to any caller. `me` is relative to the token, which ADR 0011
-                // rejected as a Location on the grounds that two callers get the same string; the
-                // objection stands and no longer decides anything, because it is the only address
-                // this resource has. The identifier a caller needs is in the body regardless.
                 return CreatedAtAction(
                     actionName: "GetCurrent",
                     controllerName: "Trainer",
                     routeValues: null,
-                    value: trainerId);
+                    value: new BecomeTrainerHttpResponse { TrainerId = trainerId, Token = token });
             },
             // Trainer creation fails on the domain's own rules, which carry this API's error codes,
             // so they leave through the one place a business failure becomes a body.
-            errors => this.Problem(StatusCodes.Status400BadRequest, errors));
+            errors => ValueTask.FromResult<IActionResult>(this.Problem(StatusCodes.Status400BadRequest, errors)));
     }
 
     /// <summary>
@@ -428,15 +499,16 @@ public abstract class AuthControllerBase(
     /// A 429 Too Many Requests response, bare, when the account's window is spent.
     /// </returns>
     /// <remarks>
-    /// Behind the trainer policy rather than the active-trainer policy, deliberately: proving an
-    /// address grants nothing a suspension withholds, so this is the second write a suspended
-    /// trainer keeps, beside leaving (ADR 0085, ADR 0090). The <c>202</c> is literal and constant
+    /// Behind the member policy rather than the active-trainer policy, deliberately: every account
+    /// has an address to prove, whether or not it offers trainings (ADR 0126), and proving it
+    /// grants nothing a suspension withholds, so this is the second write a suspended trainer
+    /// keeps, beside leaving (ADR 0085, ADR 0090). The <c>202</c> is literal and constant
     /// for the recovery request's reason — the mint happens in the delivery worker, where an
     /// account already verified is absorbed in silence, so this path answers the same way every
     /// time. The window is per account, and one permit is one revocation of the earlier link,
     /// which is why it exists at all (see <see cref="VerificationRateLimiting"/>).
     /// </remarks>
-    [Authorize(Policy = TrainerPolicy.Name)]
+    [Authorize(Policy = MemberPolicy.Name)]
     [EnableRateLimiting(VerificationRateLimiting.PolicyName)]
     [HttpPost("resend-verification")]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
@@ -467,8 +539,9 @@ public abstract class AuthControllerBase(
     /// A 204 No Content response: the preference is recorded and there is nothing to read back.
     /// </returns>
     /// <remarks>
-    /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-    /// choosing a language grants nothing a suspension withholds, and a suspended trainer still
+    /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
+    /// account reads its emails in some language (ADR 0126), choosing one grants nothing a
+    /// suspension withholds, and a suspended trainer still
     /// receives the notice telling them so — in whatever language they last asked for (ADR 0085,
     /// ADR 0091).
     /// <para>
@@ -479,7 +552,7 @@ public abstract class AuthControllerBase(
     /// alone.
     /// </para>
     /// </remarks>
-    [Authorize(Policy = TrainerPolicy.Name)]
+    [Authorize(Policy = MemberPolicy.Name)]
     [HttpPut("language")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -504,8 +577,9 @@ public abstract class AuthControllerBase(
     }
 
     /// <summary>
-    /// Erases the calling trainer's account: the Identity account, the trainer, their trainings —
-    /// everything, in one transaction, against the caller's own password.
+    /// Erases the calling member's account: the Identity account and, when they are somebody's
+    /// trainer, the trainer and their trainings — everything, in one transaction, against the
+    /// caller's own password.
     /// </summary>
     /// <param name="request">The request carrying the caller's current password.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -517,10 +591,10 @@ public abstract class AuthControllerBase(
     /// account no longer exists.
     /// </returns>
     /// <remarks>
-    /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-    /// trainer keeps this one write, because the right to leave outlives the sanction
-    /// (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-    /// refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+    /// Guarded by the member policy rather than the active standing, deliberately: every member may
+    /// leave (ADR 0126), and a suspended trainer keeps this one write, because the right to leave
+    /// outlives the sanction (ADR 0085, amending ADR 0053). An administrator is refused here — that
+    /// account was provisioned by hand and leaves by hand (ADR 0051).
     /// <para>
     /// The password is checked before anything opens, because a session is not proof of intent:
     /// an access token outlives an unlocked device by up to sixty minutes, and this is the one
@@ -531,11 +605,11 @@ public abstract class AuthControllerBase(
     /// The transaction is registration's mirror (ADR 0040): the account fact is staged first —
     /// carrying the address and username the farewell will need, because at delivery time this
     /// row no longer exists — then the host-supplied trainer half stages, cascades and saves,
-    /// flushing the fact with it; then the account row goes, and the reset credential follows it
+    /// flushing the fact with it, or for a member the fact is saved alone; then the account row goes, and the reset credential follows it
     /// by foreign key (ADR 0084). Either everything is gone or nothing is.
     /// </para>
     /// </remarks>
-    [Authorize(Policy = TrainerPolicy.Name)]
+    [Authorize(Policy = MemberPolicy.Name)]
     [HttpPost("erase-account")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -578,7 +652,11 @@ public abstract class AuthControllerBase(
             new AccountErasedIntegrationEvent(user.Id, user.Email!, user.UserName!, language),
             cancellationToken);
 
-        var erasure = await EraseTrainerAsync(cancellationToken);
+        // A member who is nobody's trainer has no trainer half to make the save, so the fact is
+        // saved alone (ADR 0126).
+        var erasure = User.HasClaim(claim => claim.Type == TrainerClaims.TrainerId)
+            ? await EraseTrainerAsync(cancellationToken)
+            : await SaveTheFactAloneAsync(cancellationToken);
 
         return await erasure.MatchAsync<IActionResult>(
             async () =>
@@ -597,6 +675,62 @@ public abstract class AuthControllerBase(
                 return NoContent();
             },
             errors => ValueTask.FromResult<IActionResult>(this.Problem(StatusCodes.Status400BadRequest, errors)));
+    }
+
+    /// <summary>
+    /// Reads the calling member's own account.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>
+    /// A 200 OK response carrying the account, or a 401 Unauthorized response when the token
+    /// outlived its account.
+    /// </returns>
+    /// <remarks>
+    /// The address a member's registration answers, and the one read a member who is nobody's
+    /// trainer has about themselves (ADR 0126). Whether there is a trainer is read off the token,
+    /// which is what every other trainer-guarded action trusts too.
+    /// </remarks>
+    [Authorize(Policy = MemberPolicy.Name)]
+    [HttpGet("me")]
+    [ProducesResponseType(typeof(AccountHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetCurrentAccount(CancellationToken cancellationToken = default)
+    {
+        var user = await userManager.GetUserAsync(User);
+
+        if (user is null)
+        {
+            // A live token over an account that no longer exists, as the resend answers it.
+            return Unauthorized();
+        }
+
+        var name = await accountNames.FindAsync(user.Id, cancellationToken);
+
+        return Ok(new AccountHttpResponse
+        {
+            Id = user.Id,
+            Username = user.UserName!,
+            Email = user.Email!,
+            EmailVerified = user.EmailConfirmed,
+            Firstname = name?.Firstname,
+            Lastname = name?.Lastname,
+            IsTrainer = User.HasClaim(claim => claim.Type == TrainerClaims.TrainerId)
+        });
+    }
+
+    // One answer for an account that already offers trainings, whether the check or the index said so.
+    private ActionResult AlreadyATrainer() =>
+        ValidationFailure(
+            StatusCodes.Status409Conflict,
+            new Dictionary<string, string[]> { [string.Empty] = ["This account already offers trainings."] });
+
+    // The save a trainer half would have made, for an erasure that has none: it flushes the
+    // account fact staged before it, inside the same transaction.
+    private async Task<Result> SaveTheFactAloneAsync(CancellationToken cancellationToken)
+    {
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Result.Success();
     }
 
     /// <summary>

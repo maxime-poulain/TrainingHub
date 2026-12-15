@@ -204,6 +204,8 @@ public abstract class AdministrativeNoticeTest<TFactory>(TFactory factory) : Int
         var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
+        await AuthHelper.BecomeTrainerAsync(client, request);
+
         // The whole point of the fixture: registration makes the two addresses equal, and this
         // moves them apart so that reading the wrong one is observable.
         var contactAddress = $"published-{request.Username}@example.com";

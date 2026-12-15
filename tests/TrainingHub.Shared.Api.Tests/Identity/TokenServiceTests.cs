@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Application.Accounts;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AwesomeAssertions;
@@ -56,6 +57,32 @@ public sealed class TokenServiceTests
     }
 
     /// <summary>
+    /// A member's account, is greeted by the name it registered with and names no trainer (ADR 0126).
+    /// </summary>
+    [Fact]
+    public async Task AMembersAccount_IsGreetedByTheNameItRegisteredWith_AndNamesNoTrainer()
+    {
+        var token = await IssueAsync(trainer: null, accountName: new AccountHolderName("Grace", "Hopper"));
+
+        Value(token, "firstname").Should().Be("Grace");
+        Value(token, "lastname").Should().Be("Hopper");
+        Value(token, TrainerClaims.TrainerId).Should().BeNull("a member who is nobody's trainer reaches no trainer surface");
+    }
+
+    /// <summary>
+    /// A trainer's account, is named by its public trainer name rather than by the account's.
+    /// </summary>
+    [Fact]
+    public async Task ATrainersAccount_IsNamedByItsTrainer_RatherThanByTheAccount()
+    {
+        var token = await IssueAsync(
+            new TrainerIdentityDto(Guid.NewGuid(), "Ada", "Lovelace"), accountName: new AccountHolderName("Augusta", "King"));
+
+        Value(token, "firstname").Should().Be("Ada");
+        Value(token, "lastname").Should().Be("Lovelace");
+    }
+
+    /// <summary>
     /// A trainer's account, carries the three claims the trainer surface reads.
     /// </summary>
     [Fact]
@@ -72,7 +99,8 @@ public sealed class TokenServiceTests
 
     private static async Task<JwtSecurityToken> IssueAsync(
         TrainerIdentityDto? trainer,
-        IList<string>? roles = null)
+        IList<string>? roles = null,
+        AccountHolderName? accountName = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -89,6 +117,7 @@ public sealed class TokenServiceTests
         var service = new TokenService(
             configuration,
             new StubTrainerIdentityQuery(trainer),
+            new StubAccountNames(accountName),
             TimeProvider.System);
 
         var user = new IdentityUser<Guid>
@@ -118,5 +147,17 @@ public sealed class TokenServiceTests
             Guid userId,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(trainer);
+    }
+
+    /// <summary>
+    /// Answers the name the test handed it, and records nothing.
+    /// </summary>
+    private sealed class StubAccountNames(AccountHolderName? name) : IAccountNameStore
+    {
+        public Task SetAsync(Guid userId, string firstname, string lastname, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<AccountHolderName?> FindAsync(Guid userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(name);
     }
 }

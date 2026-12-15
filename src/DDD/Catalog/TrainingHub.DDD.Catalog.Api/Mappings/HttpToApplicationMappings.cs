@@ -37,16 +37,16 @@ public static class HttpToApplicationMappings
     }
 
     /// <summary>
-    /// Builds the creation request the registration flow hands to
+    /// Builds the creation request a member becoming a trainer hands to
     /// <c>ITrainerApplicationService.CreateAsync</c>.
     /// </summary>
     /// <remarks>
-    /// The contact address starts out as the account email; the trainer can make it diverge later
-    /// from their profile.
+    /// The page that sends the request fills the contact address from the account's own, and the
+    /// trainer can make it diverge later from their profile (ADR 0126).
     /// </remarks>
-    /// <param name="request">The registration request.</param>
-    /// <param name="userId">The identity user created moments earlier.</param>
-    public static TrainerCreationRequest ToApplicationRequest(this RegisterHttpRequest request, Guid userId)
+    /// <param name="request">What the trainer starts with.</param>
+    /// <param name="userId">The account becoming a trainer.</param>
+    public static TrainerCreationRequest ToApplicationRequest(this BecomeTrainerHttpRequest request, Guid userId)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -54,7 +54,7 @@ public static class HttpToApplicationMappings
         {
             Firstname = request.Firstname,
             Lastname = request.Lastname,
-            ContactEmail = request.Email,
+            ContactEmail = request.ContactEmail,
             UserId = userId
         };
     }

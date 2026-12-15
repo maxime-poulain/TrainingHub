@@ -58,21 +58,7 @@ public sealed class BffSessionClient(IHttpClientFactory httpClientFactory) : IBf
             return null;
         }
 
-        if (response.Content.Headers.ContentType?.MediaType?.EndsWith("json", StringComparison.Ordinal) == true)
-        {
-            var problem = await response.Content
-                .ReadFromJsonAsync<ProblemDetails>(cancellationToken);
-
-            if (problem is not null)
-            {
-                return problem;
-            }
-        }
-
-        // A refusal with no readable document — a gateway's HTML page, an empty body — is an
-        // outage to report, not a validation verdict to render.
-        throw new HttpRequestException(
-            $"Registration answered {(int)response.StatusCode} without a problem document.");
+        return await ProblemOrOutageAsync(response, "Registration", cancellationToken);
     }
 
     /// <summary>
@@ -126,19 +112,7 @@ public sealed class BffSessionClient(IHttpClientFactory httpClientFactory) : IBf
             };
         }
 
-        if (response.Content.Headers.ContentType?.MediaType?.EndsWith("json", StringComparison.Ordinal) == true)
-        {
-            var problem = await response.Content
-                .ReadFromJsonAsync<ProblemDetails>(cancellationToken);
-
-            if (problem is not null)
-            {
-                return problem;
-            }
-        }
-
-        throw new HttpRequestException(
-            $"The password reset answered {(int)response.StatusCode} without a problem document.");
+        return await ProblemOrOutageAsync(response, "The password reset", cancellationToken);
     }
 
     /// <summary>
@@ -191,19 +165,28 @@ public sealed class BffSessionClient(IHttpClientFactory httpClientFactory) : IBf
             return null;
         }
 
-        if (response.Content.Headers.ContentType?.MediaType?.EndsWith("json", StringComparison.Ordinal) == true)
-        {
-            var problem = await response.Content
-                .ReadFromJsonAsync<ProblemDetails>(cancellationToken);
+        return await ProblemOrOutageAsync(response, "The account erasure", cancellationToken);
+    }
 
-            if (problem is not null)
-            {
-                return problem;
-            }
-        }
+    /// <summary>
+    /// Makes the signed-in member a trainer, through the BFF, which moves the session onto the
+    /// token that says so (ADR 0126).
+    /// </summary>
+    /// <remarks>
+    /// The BFF's endpoint rather than the generated client's: the API answers a new token, and only
+    /// the host that keeps the session can store it. The refusal comes back as the API wrote it.
+    /// </remarks>
+    public async Task<ProblemDetails?> BecomeTrainerAsync(
+        BecomeTrainerHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var client = httpClientFactory.CreateClient(HttpClientNames.Bff);
 
-        throw new HttpRequestException(
-            $"The account erasure answered {(int)response.StatusCode} without a problem document.");
+        var response = await client.PostAsJsonAsync("bff/become-trainer", request, cancellationToken);
+
+        return response.IsSuccessStatusCode
+            ? null
+            : await ProblemOrOutageAsync(response, "Becoming a trainer", cancellationToken);
     }
 
     /// <summary>
@@ -223,6 +206,22 @@ public sealed class BffSessionClient(IHttpClientFactory httpClientFactory) : IBf
         }
 
         response.EnsureSuccessStatusCode();
+    }
+
+    // The refusal a form renders, read out of the problem document. A refusal with no readable
+    // document — a gateway's HTML page, an empty body — is an outage to report, not a verdict.
+    private static async Task<ProblemDetails> ProblemOrOutageAsync(
+        HttpResponseMessage response,
+        string what,
+        CancellationToken cancellationToken)
+    {
+        if (response.Content.Headers.ContentType?.MediaType?.EndsWith("json", StringComparison.Ordinal) == true
+            && await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken) is { } problem)
+        {
+            return problem;
+        }
+
+        throw new HttpRequestException($"{what} answered {(int)response.StatusCode} without a problem document.");
     }
 }
 
@@ -279,6 +278,16 @@ public interface IBffSessionClient
     /// <param name="password">The account's current password — the proof of intent.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
     Task<ProblemDetails?> EraseAccountAsync(string password, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Makes the signed-in member a trainer. <see langword="null"/> means they are one and the
+    /// session says so; a problem document is the refusal the form renders (ADR 0126).
+    /// </summary>
+    /// <param name="request">The public name and the contact address the trainer starts with.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    Task<ProblemDetails?> BecomeTrainerAsync(
+        BecomeTrainerHttpRequest request,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Ends the session.

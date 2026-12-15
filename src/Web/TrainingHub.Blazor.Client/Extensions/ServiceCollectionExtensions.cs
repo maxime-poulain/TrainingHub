@@ -78,9 +78,7 @@ public static class ServiceCollectionExtensions
         // whatever the boot set DefaultThreadCurrentUICulture to — the language the server already
         // answered in, read back from the document (ADR 0088).
         services.AddLocalization();
-        services.AddAuthorizationCore(options => options.AddPolicy(
-            SessionPolicies.Trainer,
-            policy => policy.RequireClaim(SessionClaims.TrainerId)));
+        services.AddAuthorizationCore(SessionPolicies.AddTo);
         services.AddScoped<BffAuthenticationStateProvider>();
         services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<BffAuthenticationStateProvider>());
         // The same instance under its third face: what a page calls after signing in or out. An

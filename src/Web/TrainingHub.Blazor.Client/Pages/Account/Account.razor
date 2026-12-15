@@ -1,0 +1,140 @@
+@page "/account"
+@attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IAuthClient AuthClient
+@inject IDialogService DialogService
+@inject IBffSessionClient SessionClient
+@inject IAuthenticationStateNotifier AuthenticationNotifier
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<AuthenticationResources> L
+
+@* A member's own account, whether or not they offer trainings: what they registered with, whether
+   their address is proven, the way to offering trainings, and the way out (ADR 0126). A
+   trainer's public profile stays on its own page, linked from here. *@
+<MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
+    <MudPaper Elevation="4" Class="pa-8">
+        @if (_account is null)
+        {
+            <MudStack AlignItems="AlignItems.Center" Class="my-8">
+                <MudProgressCircular Indeterminate="true" Size="Size.Large" />
+            </MudStack>
+        }
+        else
+        {
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.h4">@L["MyAccount"]</MudText>
+
+                <MudText Typo="Typo.subtitle2">@L["FirstNameLabel"]</MudText>
+                <MudText Typo="Typo.body1" Class="th-account-firstname">@_account.Firstname</MudText>
+                <MudText Typo="Typo.subtitle2">@L["LastNameLabel"]</MudText>
+                <MudText Typo="Typo.body1" Class="th-account-lastname">@_account.Lastname</MudText>
+                <MudText Typo="Typo.subtitle2">@L["UsernameLabel"]</MudText>
+                <MudText Typo="Typo.body1">@_account.Username</MudText>
+                <MudText Typo="Typo.subtitle2">@L["EmailLabel"]</MudText>
+                <MudText Typo="Typo.body1">@_account.Email</MudText>
+                <MudText Typo="Typo.body2" Class="th-account-verification">
+                    @(_account.EmailVerified ? L["AddressVerified"] : L["AddressNotVerified"])
+                </MudText>
+
+                @if (_account.IsTrainer)
+                {
+                    <MudLink Href="/profile" Class="th-account-profile">@L["OpenTrainerProfile"]</MudLink>
+                }
+                else
+                {
+                    @* The member's way to offering trainings, beside the account it would grow
+                       (ADR 0126). *@
+                    <MudText Typo="Typo.body2">@L["BecomeTrainerInvitation"]</MudText>
+                    <div>
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Primary"
+                                   Href="/account/become-trainer"
+                                   Class="th-account-become-trainer">
+                            @L["BecomeTrainer"]
+                        </MudButton>
+                    </div>
+                }
+
+                <MudDivider Class="my-2" />
+
+                <MudText Typo="Typo.h6">@L["EraseMyAccount"]</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    @(_account.IsTrainer ? L["EraseTrainerExplanation"] : L["EraseMemberExplanation"])
+                </MudText>
+                <div>
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Error"
+                               StartIcon="@Icons.Material.Filled.DeleteForever"
+                               Disabled="_isErasing"
+                               OnClick="HandleEraseAccount">
+                        @L["EraseMyAccount"]
+                    </MudButton>
+                </div>
+            </MudStack>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private AccountHttpResponse? _account;
+    private bool _isErasing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _account = await AuthClient.GetCurrentAccountAsync();
+        }
+        catch (Exception exception)
+        {
+            // The generator's sentence and the exception's message belong in the console; the
+            // catalog is the way back from an account that could not be read.
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["AccountLoadFailed"], Severity.Error);
+            NavigationManager.NavigateTo("/");
+        }
+    }
+
+    private async Task HandleEraseAccount()
+    {
+        var password = await EraseAccountDialogs.AskAsync(DialogService, L["EraseMyAccountTitle"]);
+
+        if (password is null)
+        {
+            return;
+        }
+
+        _isErasing = true;
+        try
+        {
+            var problem = await SessionClient.EraseAccountAsync(password);
+
+            if (problem is not null)
+            {
+                // The wrong password arrives keyed to its field, in the API's own words.
+                foreach (var message in ProblemDetailsMessages.Read(problem, L["EraseMyAccountFailed"]))
+                {
+                    Snackbar.Add(message, Severity.Error);
+                }
+
+                return;
+            }
+
+            // The BFF has already signed the session out; what is left is telling the interface.
+            Snackbar.Add(L["MyAccountErased"], Severity.Success);
+            AuthenticationNotifier.NotifyAuthenticationChanged();
+            NavigationManager.NavigateTo("/");
+        }
+        catch (HttpRequestException exception)
+        {
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["EraseMyAccountFailedRetry"], Severity.Error);
+        }
+        finally
+        {
+            _isErasing = false;
+        }
+    }
+}

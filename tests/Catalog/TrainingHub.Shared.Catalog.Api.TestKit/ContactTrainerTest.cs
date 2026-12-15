@@ -58,6 +58,8 @@ public abstract class ContactTrainerTest<TFactory>(TFactory factory) : Integrati
         var token = await AuthHelper.LoginAsync(trainer, register.Username, register.Password);
         trainer.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
+        await AuthHelper.BecomeTrainerAsync(trainer, register);
+
         var contactAddress = $"contact-{register.Username}@example.com";
         var entityTag = await trainer.GetETagAsync("/Trainer/me");
         (await trainer.PutWithIfMatchAsync("/Trainer/me", new EditTrainerHttpRequest

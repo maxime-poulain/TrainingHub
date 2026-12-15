@@ -55,6 +55,8 @@ public sealed class MainLayoutTests : ComponentTest
         Links(layout).Should().Contain("/catalog").And.Contain("/login");
         Links(layout).Should().NotContain("/trainings").And.NotContain("/profile",
             "the trainer's space is behind the cookie, and its doors should not show to a visitor");
+        Links(layout).Should().Contain("/account/become-trainer",
+            "a visitor is invited to offer trainings, and reaches the page through sign-in (ADR 0126)");
     }
 
     /// <summary>
@@ -81,6 +83,40 @@ public sealed class MainLayoutTests : ComponentTest
             "a signed-in trainer is not invited to sign in again");
         Links(layout).Should().NotContain("/administration/trainers",
             "the administration's doors are the role's, not everybody's (ADR 0051)");
+    }
+
+    /// <summary>
+    /// The open menu, offers a member their account and none of the trainer's doors (ADR 0126).
+    /// </summary>
+    [Fact]
+    public void TheOpenMenu_OffersAMemberTheirAccount_AndNoneOfTheTrainersDoors()
+    {
+        var authorization = this.AddAuthorization();
+        authorization.SetAuthorized("grace");
+        authorization.SetPolicies(SessionPolicies.Member);
+
+        var layout = Render<MainLayout>();
+
+        layout.Find("button[aria-label='Account menu']").Click();
+
+        layout.WaitForAssertion(() => Links(layout).Should().Contain("/account"));
+        Links(layout).Should().NotContain("/trainings", "a member offers no trainings");
+        Links(layout).Should().NotContain("/profile", "a member has no trainer profile");
+    }
+
+    /// <summary>
+    /// The invitation to offer trainings, is not made to somebody who already does.
+    /// </summary>
+    [Fact]
+    public void ATrainer_IsNotInvitedToOfferTrainings()
+    {
+        var authorization = this.AddAuthorization();
+        authorization.SetAuthorized("alice");
+        authorization.SetPolicies(SessionPolicies.Trainer);
+
+        var layout = Render<MainLayout>();
+
+        Links(layout).Should().NotContain("/account/become-trainer");
     }
 
     /// <summary>

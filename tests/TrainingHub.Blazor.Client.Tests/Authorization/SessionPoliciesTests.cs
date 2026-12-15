@@ -67,13 +67,32 @@ public sealed class SessionPoliciesTests
         result.Succeeded.Should().BeFalse();
     }
 
-    private static async Task<bool> AuthorizeAsync(params Claim[] claims)
+    /// <summary>
+    /// The member policy, grants a member and a trainer alike, and refuses an administrator and a
+    /// visitor — the question the API's own <c>MemberPolicy</c> asks (ADR 0126).
+    /// </summary>
+    [Fact]
+    public async Task TheMemberPolicy_GrantsEveryAccountButAnAdministrators()
+    {
+        var authorization = Services.GetRequiredService<IAuthorizationService>();
+
+        (await AuthorizeAsync(SessionPolicies.Member)).Should().BeTrue("a member is any signed-in account");
+        (await AuthorizeAsync(SessionPolicies.Member, new Claim(SessionClaims.TrainerId, Guid.NewGuid().ToString())))
+            .Should().BeTrue("a trainer is a member too");
+        (await AuthorizeAsync(SessionPolicies.Member, new Claim(ClaimTypes.Role, SessionRoles.Administrator)))
+            .Should().BeFalse("an administrator's account is provisioned by hand and has no member's doors");
+        (await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity()), resource: null, SessionPolicies.Member))
+            .Succeeded.Should().BeFalse();
+    }
+
+    private static Task<bool> AuthorizeAsync(params Claim[] claims) => AuthorizeAsync(SessionPolicies.Trainer, claims);
+
+    private static async Task<bool> AuthorizeAsync(string policy, params Claim[] claims)
     {
         var authorization = Services.GetRequiredService<IAuthorizationService>();
 
         var caller = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "bff"));
 
-        return (await authorization.AuthorizeAsync(caller, resource: null, SessionPolicies.Trainer))
-            .Succeeded;
+        return (await authorization.AuthorizeAsync(caller, resource: null, policy)).Succeeded;
     }
 }

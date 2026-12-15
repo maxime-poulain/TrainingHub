@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Catalog.Application.Photos;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
@@ -233,6 +234,21 @@ public sealed class DevelopmentSeedExtensionsTests
 
         (await world.CanSignInAsync(username, ConfiguredPassword)).Should().BeTrue();
         (await world.CanSignInAsync(username, "not-the-committed-one")).Should().BeFalse();
+    }
+
+    /// <summary>
+    /// A seeded account, is named like the trainer it carries, as a registration names it (ADR 0126).
+    /// </summary>
+    [Fact]
+    public async Task ASeededAccount_IsNamedLikeItsTrainer()
+    {
+        await using var world = await World.CreateAsync();
+
+        await world.Host.EnsureDevelopmentCatalogAsync();
+
+        var seed = Dataset[0];
+
+        (await world.AccountNameAsync(seed.Username)).Should().Be(new AccountHolderName(seed.Firstname, seed.Lastname));
     }
 
     /// <summary>
@@ -491,6 +507,7 @@ public sealed class DevelopmentSeedExtensionsTests
                 })
                 .AddEntityFrameworkStores<TrainingIdentityDbContext>();
 
+            services.AddScoped<IAccountNameStore, AccountNameStore>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<ITrainerRepository, TrainerRepository>();
             services.AddScoped<ITrainingRepository, TrainingRepository>();
@@ -529,6 +546,18 @@ public sealed class DevelopmentSeedExtensionsTests
         /// <c>SignInManager</c> would drag lockout and cookie machinery into a question that is only
         /// about a credential.
         /// </remarks>
+        public async Task<AccountHolderName?> AccountNameAsync(string username)
+        {
+            using var scope = Host.Services.CreateScope();
+
+            var user = await scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>()
+                .FindByNameAsync(username);
+
+            return user is null
+                ? null
+                : await scope.ServiceProvider.GetRequiredService<IAccountNameStore>().FindAsync(user.Id);
+        }
+
         public async Task<bool> CanSignInAsync(string username, string password)
         {
             using var scope = Host.Services.CreateScope();

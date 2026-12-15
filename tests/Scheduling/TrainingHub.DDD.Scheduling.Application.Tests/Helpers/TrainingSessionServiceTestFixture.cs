@@ -144,6 +144,8 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     {
         public Guid UserId => account.Value;
 
+        public bool IsTrainer => true;
+
         public Guid TrainerId => trainerId.Value;
     }
 

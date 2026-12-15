@@ -44,6 +44,69 @@ public static class AuthHelper
     }
 
     /// <summary>
+    /// Registers a member, signs them in and makes them a trainer under the name and address they
+    /// registered with, the way the "become a trainer" page would (ADR 0126).
+    /// </summary>
+    /// <param name="client">A client with no session; it is left signed in as the new trainer.</param>
+    /// <param name="request">The registration.</param>
+    /// <returns>The answer to becoming a trainer: <c>201</c> at <c>/Trainer/me</c> when it worked.</returns>
+    public static async Task<HttpResponseMessage> RegisterTrainerAsync(HttpClient client, RegisterHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(request);
+
+        (await RegisterAsync(client, request)).EnsureSuccessStatusCode();
+
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", await LoginAsync(client, request.Username, request.Password));
+
+        var becoming = await BecomeTrainerAsync(client, request.Firstname, request.Lastname, request.Email);
+
+        if (becoming.IsSuccessStatusCode)
+        {
+            // The token that names the trainer replaces the member's, as the BFF's session does.
+            var answer = await becoming.Content.ReadFromJsonAsync<BecomeTrainerHttpResponse>();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", answer!.Token);
+        }
+
+        return becoming;
+    }
+
+    /// <summary>
+    /// Makes the signed-in member a trainer under the name and address they registered with, and
+    /// leaves the client holding the token that says so.
+    /// </summary>
+    /// <param name="client">A client signed in as the member.</param>
+    /// <param name="request">The registration the member was opened with.</param>
+    public static async Task BecomeTrainerAsync(HttpClient client, RegisterHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var becoming = await BecomeTrainerAsync(client, request.Firstname, request.Lastname, request.Email);
+        becoming.EnsureSuccessStatusCode();
+
+        var answer = await becoming.Content.ReadFromJsonAsync<BecomeTrainerHttpResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", answer!.Token);
+    }
+
+    /// <summary>
+    /// Asks for the signed-in member to become a trainer.
+    /// </summary>
+    public static async Task<HttpResponseMessage> BecomeTrainerAsync(
+        HttpClient client, string firstname, string lastname, string contactEmail)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+
+        return await client.PostAsJsonAsync("/Auth/become-trainer", new BecomeTrainerHttpRequest
+        {
+            Firstname = firstname,
+            Lastname = lastname,
+            ContactEmail = contactEmail
+        });
+    }
+
+    /// <summary>
     /// Login async.
     /// </summary>
     public static async Task<string> LoginAsync(HttpClient client, string username, string password)
@@ -73,7 +136,19 @@ public static class AuthHelper
     /// <c>PasswordRecoveryTest</c> set, promoted to a helper because everybody needs this one.
     /// </para>
     /// </remarks>
-    public static async Task<HttpClient> RegisterAndGetAuthenticatedClientAsync<TFactory>(TFactory factory)
+    public static Task<HttpClient> RegisterAndGetAuthenticatedClientAsync<TFactory>(TFactory factory)
+        where TFactory : IHttpClientSource, IServiceScopeSource
+        => RegisterAndSignInAsync(factory, asTrainer: true);
+
+    /// <summary>
+    /// Registers a member who is nobody's trainer, verified, and answers a client signed in as them
+    /// (ADR 0126).
+    /// </summary>
+    public static Task<HttpClient> RegisterAndGetAuthenticatedMemberAsync<TFactory>(TFactory factory)
+        where TFactory : IHttpClientSource, IServiceScopeSource
+        => RegisterAndSignInAsync(factory, asTrainer: false);
+
+    private static async Task<HttpClient> RegisterAndSignInAsync<TFactory>(TFactory factory, bool asTrainer)
         where TFactory : IHttpClientSource, IServiceScopeSource
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -81,13 +156,18 @@ public static class AuthHelper
         var client = factory.CreateClient();
         var request = CreateUniqueRegisterRequest();
 
-        var registerResponse = await RegisterAsync(client, request);
-        registerResponse.EnsureSuccessStatusCode();
-
+        // Verified before the trainer exists, so the token becoming one answers is already the
+        // token of a verified account — though verification is read from the store, never the token.
+        (await RegisterAsync(client, request)).EnsureSuccessStatusCode();
         await MarkEmailVerifiedAsync(factory, request.Username);
 
-        var token = await LoginAsync(client, request.Username, request.Password);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", await LoginAsync(client, request.Username, request.Password));
+
+        if (asTrainer)
+        {
+            await BecomeTrainerAsync(client, request);
+        }
 
         return client;
     }

@@ -73,24 +73,25 @@ being able to replace the authentication scheme without touching an aggregate.
 
 ---
 
-## The one place both write sides commit together
+## The one place both write sides used to commit together
 
-Registration is the exception, and it is worth stating plainly rather than hiding behind the map.
+Registration was the exception, and it is worth stating plainly rather than hiding behind the map.
+It opened a `TransactionScope` around **both** the creation of the Identity account and the creation
+of the `Trainer`, so that either both existed or neither did (ADR 0040).
 
-`AuthControllerBase.RegisterAsync` opens a `TransactionScope` around **both** the creation of the
-Identity account and the creation of the `Trainer`. Either both exist or neither does.
+It no longer is. A registration opens a member's account, and the scope now holds the account and
+the invitation to prove its address, written to the Identity store and the outbox. A trainer comes
+into being later, when the member asks for it through `POST /Auth/become-trainer`, which writes the
+Catalog and nothing else ([ADR 0126](../adr/0126-register-a-member-and-make-a-trainer-by-choice.md)).
 
-**Why this is acceptable here:** the two contexts share one physical database, so this is a local
-transaction rather than a distributed one — no coordinator, no two-phase commit, no partial-failure
-protocol.
+**Why the scope is still acceptable here:** the stores share one physical database, so this is a
+local transaction rather than a distributed one — no coordinator, no two-phase commit, no
+partial-failure protocol. The day Identity moves to its own store, the invitation becomes a fact
+published after the account is created rather than beside it.
 
-**What it would cost to separate them:** the moment Identity moves to its own store, this becomes a
-saga — create the account, then create the trainer, then compensate by deleting the account if the
-second step fails. That is a real design, not a refactoring, and the code marks the spot: the
-transaction is completed only when the whole registration succeeded.
-
-**The rule this protects:** there is no such thing as an account without a trainer. `POST /Trainer`
-does not exist; a trainer comes into being through registration or not at all.
+**The rule this protects:** there is no such thing as a trainer without its account, and an account
+becomes a trainer's only by asking. `POST /Trainer`
+does not exist; a trainer comes into being through its account's own request or not at all.
 
 ---
 

@@ -74,6 +74,7 @@ public abstract class LoggingTest<TFactory>(TFactory factory)
         (await AuthHelper.RegisterAsync(client, registration)).EnsureSuccessStatusCode();
         var token = await AuthHelper.LoginAsync(client, registration.Username, registration.Password);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        await AuthHelper.BecomeTrainerAsync(client, registration);
 
         var marker = Guid.NewGuid();
         _ = await client.GetAsync(new Uri($"/Training/{marker}", UriKind.Relative));
