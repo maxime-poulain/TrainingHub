@@ -72,6 +72,9 @@
   <data name="MyAccount" xml:space="preserve">
     <value>Мой аккаунт</value>
   </data>
+  <data name="MyEnrollments" xml:space="preserve">
+    <value>Мои записи</value>
+  </data>
   <data name="MyTrainings" xml:space="preserve">
     <value>Мои тренинги</value>
   </data>

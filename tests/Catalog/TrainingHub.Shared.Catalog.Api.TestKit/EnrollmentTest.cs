@@ -55,6 +55,43 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// Anybody reads a training's offered sessions without signing in — never the room's address nor
+    /// how to get in — and a seat taken is a seat less; a member then reads the session and the
+    /// training's title on their own enrollment (ADR 0128).
+    /// </summary>
+    [Fact]
+    public async Task AVisitor_ReadsTheOffer_AndAMember_ReadsWhatTheyEnrolledIn()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("trainingId").GetGuid();
+        var visitor = Factory.CreateClient();
+
+        var offer = await visitor.GetAsync($"/OfferedSession/trainings/{trainingId}");
+
+        offer.StatusCode.Should().Be(HttpStatusCode.OK);
+        var offered = (await offer.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        offered.GetProperty("id").GetGuid().Should().Be(sessionId);
+        offered.GetProperty("onsiteSeatsLeft").GetInt32().Should().Be(12);
+        offered.GetProperty("city").GetString().Should().Be("Brussels");
+        offered.TryGetProperty("street", out _).Should().BeFalse("the street is for whoever holds a seat");
+        offered.TryGetProperty("remoteRoom", out _).Should().BeFalse("the room's address is for whoever holds a seat");
+
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+
+        (await visitor.GetFromJsonAsync<JsonElement>($"/OfferedSession/trainings/{trainingId}"))
+            .GetProperty("items")[0].GetProperty("onsiteSeatsLeft").GetInt32().Should().Be(11);
+        var session = (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}")).GetProperty("session");
+        session.GetProperty("trainingId").GetGuid().Should().Be(trainingId);
+        session.GetProperty("trainingTitle").GetString().Should().Be("A training to enroll in");
+        session.GetProperty("status").GetString().Should().Be("Published");
+        session.GetProperty("occurrences").GetArrayLength().Should().Be(1);
+    }
+
+    /// <summary>
     /// The session's own trainer, a member whose address is not verified, a seat the domain does
     /// not know and a draft are each refused, and nobody signed in is not let in at all.
     /// </summary>

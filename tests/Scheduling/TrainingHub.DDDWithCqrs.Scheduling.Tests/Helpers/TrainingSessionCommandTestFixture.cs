@@ -4,6 +4,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
@@ -20,12 +21,14 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.R
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetParticipants;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -51,6 +54,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     private readonly Dictionary<Guid, TrainerId> _trainingOwners = [];
     private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
     private readonly Dictionary<Guid, AccountHolderName> _accountNames = [];
+    private readonly Dictionary<Guid, string> _trainingTitles = [];
 
     private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
 
@@ -112,6 +116,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         MemberIsVerified = true;
         return Member = UserId.Create(Guid.NewGuid());
     }
+
+    /// <summary>Makes the Catalog answer what a training is called.</summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="title">Its title.</param>
+    public void NameTraining(Guid trainingId, string title) => _trainingTitles[trainingId] = title;
 
     /// <summary>Gives an account a name, as registration does.</summary>
     /// <param name="account">The account.</param>
@@ -199,7 +208,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         await using var context = _store.OpenSession();
 
-        return await new GetEnrollmentByIdQueryHandler(context, new SignedInMember(Member, MemberAsTrainer))
+        return await new GetEnrollmentByIdQueryHandler(
+                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
     }
 
@@ -209,7 +219,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         await using var context = _store.OpenSession();
 
-        return await new GetEnrollmentsByCurrentParticipantQueryHandler(context, new SignedInMember(Member, MemberAsTrainer))
+        return await new GetEnrollmentsByCurrentParticipantQueryHandler(
+                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles))
             .Handle(new GetEnrollmentsByCurrentParticipantQuery(), CancellationToken.None);
     }
 
@@ -223,6 +234,17 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetParticipantsByTrainingSessionIdQueryHandler(
                 context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames))
             .Handle(new GetParticipantsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
+    }
+
+    /// <summary>Reads the first page of a training's offered sessions, as anybody would.</summary>
+    /// <param name="trainingId">The training.</param>
+    /// <returns>The page.</returns>
+    public async Task<PagedResult<OfferedSessionDto>> GetOfferedSessionsAsync(Guid trainingId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetOfferedSessionsByTrainingIdQueryHandler(context, new FixedClock(Moments.Now))
+            .Handle(new GetOfferedSessionsByTrainingIdQuery { TrainingId = trainingId }, CancellationToken.None);
     }
 
     /// <summary>Reads an enrollment back through a session of its own.</summary>
@@ -285,6 +307,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         public bool IsTrainer => true;
 
         public Guid TrainerId => trainerId.Value;
+    }
+
+    private sealed class TrainingTitles(Dictionary<Guid, string> titles) : ITrainingTitleQuery
+    {
+        public Task<IReadOnlyDictionary<Guid, string>> FindTitlesAsync(
+            IReadOnlyCollection<Guid> trainingIds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+                trainingIds.Where(titles.ContainsKey).ToDictionary(trainingId => trainingId, trainingId => titles[trainingId]));
     }
 
     private sealed class SignedInMember(UserId account, TrainerId? asTrainer) : ICurrentUserService

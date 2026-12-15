@@ -2,6 +2,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
@@ -344,4 +345,14 @@ public static class HttpToApplicationMappings
     public static GetEnrollmentsByCurrentParticipantQuery ToGetEnrollmentsByCurrentParticipantQuery(
         this PaginationHttpRequest pagination) =>
         new() { Paging = pagination.ToPageRequest() };
+    /// <summary>
+    /// Builds the query that reads one page of the sessions a training is offered in.
+    /// </summary>
+    /// <param name="pagination">The page the caller asked for.</param>
+    /// <param name="trainingId">The training the route names.</param>
+    /// <returns>The query.</returns>
+    public static GetOfferedSessionsByTrainingIdQuery ToGetOfferedSessionsByTrainingIdQuery(
+        this PaginationHttpRequest pagination,
+        Guid trainingId) =>
+        new() { TrainingId = trainingId, Paging = pagination.ToPageRequest() };
 }

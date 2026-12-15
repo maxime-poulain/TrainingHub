@@ -65,6 +65,10 @@ public static class ServiceCollectionExtensions
         // no token, and the proxy forwards its family of paths without asking for one, but they
         // still carry `X-Requested-With` and the forgery guard still applies (ADR 0062).
         services.AddHttpClient<ICatalogClient, CatalogClient>(HttpClientNames.Api);
+        // Scheduling's two doors a member walks through (ADR 0128): the offer anybody reads, on the
+        // proxy's second open family of paths, and the enrollments a member holds, behind a session.
+        services.AddHttpClient<IOfferedSessionClient, OfferedSessionClient>(HttpClientNames.Api);
+        services.AddHttpClient<IEnrollmentClient, EnrollmentClient>(HttpClientNames.Api);
 
         return services;
     }

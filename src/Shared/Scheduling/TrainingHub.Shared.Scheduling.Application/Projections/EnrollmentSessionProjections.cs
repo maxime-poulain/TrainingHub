@@ -1,0 +1,133 @@
+using System.Linq.Expressions;
+using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Application.Projections;
+
+/// <summary>
+/// The session an enrollment is for, as its participant reads it, and how it joins the enrollments
+/// read before it — written once for both stacks (ADR 0128).
+/// </summary>
+/// <remarks>
+/// Three reads, each from the one that owns the fact: the enrollments, then their sessions in one
+/// query, then the trainings' titles from the Catalog in one question. Nothing is copied onto the
+/// enrollment, so a session moved or canceled since, or a training renamed, is read as it is now.
+/// </remarks>
+public static class EnrollmentSessionProjections
+{
+    /// <summary>
+    /// The projection of a session's participant-facing facts, for a query to translate. The title
+    /// is not the session's to give, and joins later.
+    /// </summary>
+    public static readonly Expression<Func<TrainingSession, EnrollmentSessionDto>> ToEnrollmentSessionDtoExpression =
+        session => new EnrollmentSessionDto
+        {
+            Id = session.Id.Value,
+            TrainingId = session.TrainingId.Value,
+            Status = session.Status.Name,
+            CancellationCause = CauseOf(session.Cancellation),
+            Mode = ModeOf(session.Delivery),
+            City = CityOf(session.Delivery),
+            Occurrences = session.Occurrences
+                .OrderBy(occurrence => occurrence.Schedule.StartsAt)
+                .Select(occurrence => new SessionOccurrenceDto
+                {
+                    StartsAt = occurrence.Schedule.StartsAt,
+                    EndsAt = occurrence.Schedule.EndsAt
+                })
+                .ToList()
+        };
+
+    // Compiled once for the lifetime of the process, for the stack that maps aggregates.
+    private static readonly Func<TrainingSession, EnrollmentSessionDto> Compiled =
+        ToEnrollmentSessionDtoExpression.Compile();
+
+    /// <summary>
+    /// Projects a session the layered stack has loaded.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <returns>Its participant-facing facts, without the title.</returns>
+    public static EnrollmentSessionDto ToEnrollmentSessionDto(this TrainingSession session) => Compiled(session);
+
+    /// <summary>
+    /// Joins each enrollment of a page to its session and its training's title.
+    /// </summary>
+    /// <param name="page">The enrollments, as read.</param>
+    /// <param name="sessions">Their sessions' facts, by session.</param>
+    /// <param name="titles">Where a training's title is asked.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The same page, each enrollment with its session.</returns>
+    public static async Task<PagedResult<EnrollmentDto>> WithSessionsAsync(
+        this PagedResult<EnrollmentDto> page,
+        IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
+        ITrainingTitleQuery titles,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(sessions);
+        ArgumentNullException.ThrowIfNull(titles);
+
+        var titled = await TitledAsync(sessions, titles, cancellationToken);
+
+        return page.Map(enrollment => enrollment with { Session = titled.GetValueOrDefault(enrollment.TrainingSessionId) });
+    }
+
+    /// <summary>
+    /// Joins one enrollment to its session and its training's title.
+    /// </summary>
+    /// <param name="enrollment">The enrollment, as read.</param>
+    /// <param name="session">Its session's facts, or <see langword="null"/> when none was found.</param>
+    /// <param name="titles">Where a training's title is asked.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The enrollment with its session.</returns>
+    public static async Task<EnrollmentDto> WithSessionAsync(
+        this EnrollmentDto enrollment,
+        EnrollmentSessionDto? session,
+        ITrainingTitleQuery titles,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(enrollment);
+        ArgumentNullException.ThrowIfNull(titles);
+
+        Dictionary<Guid, EnrollmentSessionDto> sessions = [];
+
+        if (session is not null)
+        {
+            sessions[enrollment.TrainingSessionId] = session;
+        }
+
+        var titled = await TitledAsync(sessions, titles, cancellationToken);
+
+        return enrollment with { Session = titled.GetValueOrDefault(enrollment.TrainingSessionId) };
+    }
+
+    // One question to the Catalog for every training the sessions deliver.
+    private static async Task<IReadOnlyDictionary<Guid, EnrollmentSessionDto>> TitledAsync(
+        IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
+        ITrainingTitleQuery titles,
+        CancellationToken cancellationToken)
+    {
+        if (sessions.Count == 0)
+        {
+            return sessions;
+        }
+
+        var found = await titles.FindTitlesAsync(
+            [.. sessions.Values.Select(session => session.TrainingId).Distinct()], cancellationToken);
+
+        return sessions.ToDictionary(
+            entry => entry.Key,
+            entry => entry.Value with { TrainingTitle = found.GetValueOrDefault(entry.Value.TrainingId) });
+    }
+
+    // What participants are told: the cause, never the note.
+    private static string? CauseOf(SessionCancellation? cancellation) => cancellation?.Cause.Name;
+
+    private static string? ModeOf(DeliveryConfiguration? delivery) => delivery?.Mode.Name;
+
+    private static string? CityOf(DeliveryConfiguration? delivery) => delivery?.Location?.Address.City;
+}

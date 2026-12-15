@@ -5,7 +5,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// <summary>
 /// An enrollment as its participant reads it.
 /// </summary>
-public sealed class EnrollmentDto
+public sealed record EnrollmentDto
 {
     /// <summary>The enrollment.</summary>
     public required Guid Id { get; init; }
@@ -27,4 +27,10 @@ public sealed class EnrollmentDto
 
     /// <summary>When the participant gave the seat back, or <see langword="null"/>.</summary>
     public DateTimeOffset? WithdrawnAt { get; init; }
+
+    /// <summary>
+    /// The session the enrollment is for, as its participant reads it; <see langword="null"/> only
+    /// on the way, between the read of the enrollment and the read of its session.
+    /// </summary>
+    public EnrollmentSessionDto? Session { get; init; }
 }

@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
@@ -18,9 +20,11 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// </remarks>
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller.</param>
+/// <param name="trainingTitles">What the Catalog calls a training (ADR 0128).</param>
 public sealed class GetEnrollmentByIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    ITrainingTitleQuery trainingTitles)
     : IQueryHandler<GetEnrollmentByIdQuery, EnrollmentDto?>
 {
     /// <summary>
@@ -36,10 +40,24 @@ public sealed class GetEnrollmentByIdQueryHandler(
         var enrollmentId = EnrollmentId.Create(request.Id);
         var participant = UserId.Create(currentUserService.UserId);
 
-        return await schedulingDbContext.Enrollments
+        var enrollment = await schedulingDbContext.Enrollments
             .AsNoTracking()
             .Where(enrollment => enrollment.Id == enrollmentId && enrollment.Participant == participant)
             .Select(EnrollmentProjections.ToDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
+
+        if (enrollment is null)
+        {
+            return null;
+        }
+
+        var sessionId = TrainingSessionId.Create(enrollment.TrainingSessionId);
+        var session = await schedulingDbContext.TrainingSessions
+            .AsNoTracking()
+            .Where(session => session.Id == sessionId)
+            .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return await enrollment.WithSessionAsync(session, trainingTitles, cancellationToken);
     }
 }

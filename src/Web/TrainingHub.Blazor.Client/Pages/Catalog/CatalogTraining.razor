@@ -1,5 +1,6 @@
 @page "/catalog/{TrainingId:guid}"
 @using System.Globalization
+@using TrainingHub.Blazor.Client.Components
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @using TrainingHub.Blazor.Client.Models
@@ -170,6 +171,9 @@
             <MudText Typo="Typo.h6" Class="th-cue-label" GutterBottom="true">@L["WhatYouLeaveWith"]</MudText>
             <MudText Typo="Typo.body1">@_training.AcquiredSkills</MudText>
         </MudPaper>
+
+        @* When, where and at what price it is delivered, and the way in (ADR 0128). *@
+        <OfferedSessions TrainingId="@TrainingId" />
     }
 </MudContainer>
 

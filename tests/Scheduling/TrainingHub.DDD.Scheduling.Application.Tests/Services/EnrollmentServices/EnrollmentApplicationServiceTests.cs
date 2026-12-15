@@ -77,6 +77,36 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         result.ShouldContainError(EnrollmentErrorCodes.AlreadyEnrolled);
     }
 
+    /// <summary>
+    /// A member's enrollments read the session they are for — its training's title as the Catalog
+    /// states it, when, how and where — and the single read answers the same (ADR 0128).
+    /// </summary>
+    [Fact]
+    public async Task MyEnrollments_ReadTheSessionAndItsTrainingsTitle()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.NameTraining(session.TrainingId, "Domain-Driven Design in practice");
+        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        var read = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
+
+        foreach (var enrollment in new[] { page.Items.Single(), read, enrolled })
+        {
+            enrollment.Session.Should().BeEquivalentTo(new
+            {
+                session.Id,
+                session.TrainingId,
+                TrainingTitle = "Domain-Driven Design in practice",
+                Status = "Published",
+                CancellationCause = (string?)null,
+                Mode = "Hybrid",
+                City = "Brussels"
+            });
+            enrollment.Session.Occurrences.Should().ContainSingle();
+        }
+    }
+
     /// <summary>A trainer does not enroll in a session of their own.</summary>
     [Fact]
     public async Task Enroll_InOnesOwnSession_IsRefused()

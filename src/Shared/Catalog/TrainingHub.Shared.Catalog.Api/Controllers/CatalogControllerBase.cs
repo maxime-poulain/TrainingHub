@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
 using TrainingHub.Shared.Api.Controllers;
 
 namespace TrainingHub.Shared.Catalog.Api.Controllers;
@@ -21,22 +19,12 @@ namespace TrainingHub.Shared.Catalog.Api.Controllers;
 /// the same trap ADR 0054 named, arriving from the other direction.
 /// </para>
 /// <para>
-/// It declares no 401 and no 403 because it can answer neither, which is the only interesting
-/// difference from its siblings. <c>[AllowAnonymous]</c> is written out rather than left implicit:
-/// a base that says nothing about authentication reads like an omission, and this one is a
-/// decision.
-/// </para>
-/// <para>
-/// <see langword="abstract"/> and <c>[ProducesErrorResponseType(typeof(void))]</c> for the reasons
-/// <see cref="ApiControllerBase"/> gives at length: MVC would otherwise discover a concrete base as
-/// a controller of its own, and a promised problem document nobody writes is what made a generated
-/// client throw in place of a refusal.
+/// What makes a caller anonymous — no 401, no 403, <c>[AllowAnonymous]</c> written out — is
+/// <see cref="AnonymousControllerBase"/>'s, which this base narrows since a second context had a
+/// visitor's read to serve (ADR 0128). What stays here is what only the catalog promises: a person
+/// named by identifier alone, and no private member in what it answers (ADR 0070).
 /// </para>
 /// </remarks>
-[AllowAnonymous]
-[ApiController]
-[Route("[controller]")]
-[ProducesErrorResponseType(typeof(void))]
-public abstract class CatalogControllerBase : ControllerBase
+public abstract class CatalogControllerBase : AnonymousControllerBase
 {
 }

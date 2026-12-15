@@ -1,0 +1,213 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IOfferedSessionClient OfferedSessionClient
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+@inject IStringLocalizer<EnrollmentResources> L
+
+@* The sessions a training is offered in, under its sheet: when, how, where, at what price and how
+   many seats are left, read by anybody (ADR 0128). Asked for once the interactive runtime attaches
+   rather than during the prerendered pass: seats move by the minute, and a count the prerender
+   froze would be wrong by the time the button under it wakes. *@
+<section class="th-offered-sessions mt-8">
+    <MudText Typo="Typo.h5" GutterBottom="true">@L["UpcomingSessions"]</MudText>
+
+    @if (_isLoading)
+    {
+        <MudCard Outlined="true" Class="mb-4">
+            <MudCardContent>
+                <MudSkeleton Width="40%" Height="32px" />
+                <MudSkeleton Width="70%" />
+                <MudSkeleton Width="55%" />
+            </MudCardContent>
+        </MudCard>
+    }
+    else if (_failed)
+    {
+        <MudAlert Severity="Severity.Warning" Class="th-offered-sessions-failed">@L["SessionsLoadFailed"]</MudAlert>
+    }
+    else if (_sessions.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info" Class="th-offered-sessions-none">@L["NoUpcomingSession"]</MudAlert>
+    }
+    else
+    {
+        <MudStack Spacing="3">
+            @foreach (var session in _sessions)
+            {
+                <MudCard Outlined="true" Class="th-offered-session">
+                    <MudCardContent>
+                        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="mb-3">
+                            <MudChip T="string" Size="Size.Small" Icon="@ModeIcon(session.Mode)" Class="th-offered-mode">
+                                @ModeName(session.Mode)
+                            </MudChip>
+                            @if (session.City is not null)
+                            {
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Place">
+                                    @(session.VenueName is null ? session.City : $"{session.VenueName}, {session.City}")
+                                </MudChip>
+                            }
+                        </MudStack>
+
+                        @foreach (var occurrence in session.Occurrences)
+                        {
+                            <MudText Typo="Typo.subtitle1" Class="th-offered-occurrence">
+                                @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                            </MudText>
+                        }
+
+                        <MudText Typo="Typo.body1" Class="mt-2 th-offered-price">
+                            @L["PriceLine", SessionTimes.Euros(session.Price.AmountIncludingVat), SessionTimes.Euros(session.Price.AmountExcludingVat)]
+                        </MudText>
+
+                        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="mt-2">
+                            @if (session.OnsiteSeatsLeft is { } onsite)
+                            {
+                                <MudText Typo="Typo.body2" Class="th-offered-onsite">
+                                    @(onsite > 0 ? L["SeatsLeftOnsite", onsite] : $"{L["ModeOnsite"]}: {L["Full"]}")
+                                </MudText>
+                            }
+                            @if (session.RemoteSeatsLeft is { } remote)
+                            {
+                                <MudText Typo="Typo.body2" Class="th-offered-remote">
+                                    @(remote > 0 ? L["SeatsLeftRemote", remote] : $"{L["ModeRemote"]}: {L["Full"]}")
+                                </MudText>
+                            }
+                        </MudStack>
+
+                        <MudText Typo="Typo.caption" Class="mt-2 th-offered-window">
+                            @(HasOpened(session)
+                                ? L["EnrollmentClosesOn", SessionTimes.Day(session.EnrollmentClosesAt)]
+                                : L["EnrollmentOpensOn", SessionTimes.Day(session.EnrollmentOpensAt)])
+                        </MudText>
+                    </MudCardContent>
+                    <MudCardActions>
+                        @if (IsFull(session))
+                        {
+                            <MudChip T="string" Color="Color.Error" Variant="Variant.Outlined" Class="th-offered-full">@L["Full"]</MudChip>
+                        }
+                        else
+                        {
+                            @* A member enrolls here; a visitor is sent to sign in and brought back to
+                               this page. A signed-in administrator is neither and is offered nothing
+                               (ADR 0126). *@
+                            <AuthorizeView Context="account">
+                                <Authorized>
+                                    <AuthorizeView Policy="@SessionPolicies.Member" Context="member">
+                                        <MudButton Variant="Variant.Filled"
+                                                   Color="Color.Primary"
+                                                   Disabled="@(!HasOpened(session))"
+                                                   OnClick="@(() => EnrollAsync(session))"
+                                                   Class="th-offered-enroll">
+                                            @L["Enroll"]
+                                        </MudButton>
+                                    </AuthorizeView>
+                                </Authorized>
+                                <NotAuthorized>
+                                    <MudButton Variant="Variant.Outlined"
+                                               Color="Color.Primary"
+                                               Href="@SignInAddress"
+                                               Class="th-offered-sign-in">
+                                        @L["SignInToEnroll"]
+                                    </MudButton>
+                                </NotAuthorized>
+                            </AuthorizeView>
+                        }
+                    </MudCardActions>
+                </MudCard>
+            }
+        </MudStack>
+    }
+</section>
+
+@code {
+    private const string Remote = "Remote";
+    private const string Hybrid = "Hybrid";
+
+    // One page, and the first: a training offered in more sessions than this at once is not one
+    // this platform has met.
+    private const int PageSize = 20;
+
+    private IReadOnlyList<OfferedSessionHttpResponse> _sessions = [];
+    private bool _isLoading = true;
+    private bool _failed;
+
+    /// <summary>The training whose sessions to show.</summary>
+    [Parameter]
+    public Guid TrainingId { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _sessions = (await OfferedSessionClient.GetOfferedSessionsByTrainingAsync(TrainingId, 1, PageSize)).Items;
+            _failed = false;
+        }
+        catch (Exception exception)
+        {
+            // The generator's sentence and the body belong in the console; the training above is
+            // still worth reading without its dates.
+            Console.Error.WriteLine(exception);
+            _failed = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task EnrollAsync(OfferedSessionHttpResponse session)
+    {
+        if (!await EnrollDialogs.EnrollAsync(DialogService, session, L["EnrollTitle"]))
+        {
+            return;
+        }
+
+        Snackbar.Add(L["Enrolled"], Severity.Success, options =>
+        {
+            options.Action = L["MyEnrollments"];
+            options.OnClick = _ =>
+            {
+                Navigation.NavigateTo("/account/enrollments");
+                return Task.CompletedTask;
+            };
+        });
+
+        // A seat less on offer, read back rather than counted down here: the API is the one that
+        // knows whether somebody else took one meanwhile.
+        await LoadAsync();
+    }
+
+    // Instants compared as instants: whether enrollment has opened does not depend on the zone.
+    private static bool HasOpened(OfferedSessionHttpResponse session) => session.EnrollmentOpensAt <= DateTimeOffset.UtcNow;
+
+    private static bool IsFull(OfferedSessionHttpResponse session) =>
+        session.OnsiteSeatsLeft is null or 0 && session.RemoteSeatsLeft is null or 0;
+
+    private string ModeName(string mode) => mode switch
+    {
+        Remote => L["ModeRemote"],
+        Hybrid => L["ModeHybrid"],
+        _ => L["ModeOnsite"]
+    };
+
+    private static string ModeIcon(string mode) => mode switch
+    {
+        Remote => Icons.Material.Filled.Videocam,
+        Hybrid => Icons.Material.Filled.Devices,
+        _ => Icons.Material.Filled.Groups
+    };
+
+    private string SignInAddress => $"/login?returnUrl={Uri.EscapeDataString($"/catalog/{TrainingId}")}";
+}

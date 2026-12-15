@@ -43,10 +43,12 @@
                 @* The trainer's own two doors, behind the same question the API asks of the same
                    claim: an account that is nobody's trainer has no profile to edit and no
                    trainings to list, and offering it either is offering a refusal (ADR 0078). *@
-                @* Every member's own door, trainer or not: an account to read and to leave
-                   (ADR 0126). An administrator's account is provisioned by hand and has none. *@
+                @* Every member's own doors, trainer or not: an account to read and to leave
+                   (ADR 0126), and the sessions they enrolled in (ADR 0128). An administrator's
+                   account is provisioned by hand and has neither. *@
                 <AuthorizeView Policy="@SessionPolicies.Member" Context="member">
                     <MudMenuItem Href="/account">@L["MyAccount"]</MudMenuItem>
+                    <MudMenuItem Href="/account/enrollments">@L["MyEnrollments"]</MudMenuItem>
                 </AuthorizeView>
                 <AuthorizeView Policy="@SessionPolicies.Trainer" Context="trainer">
                     <MudMenuItem Href="/profile">@L["Profile"]</MudMenuItem>

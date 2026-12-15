@@ -1,23 +1,29 @@
+using Microsoft.EntityFrameworkCore;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
 
 /// <summary>
-/// Reads one page of the caller's enrollments, newest first, columns projected.
+/// Reads one page of the caller's enrollments, newest first, columns projected, each with the session
+/// it is for and its training's title (ADR 0128).
 /// </summary>
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller.</param>
+/// <param name="trainingTitles">What the Catalog calls a training.</param>
 public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
     SchedulingDbContext schedulingDbContext,
-    ICurrentUserService currentUserService)
+    ICurrentUserService currentUserService,
+    ITrainingTitleQuery trainingTitles)
     : IQueryHandler<GetEnrollmentsByCurrentParticipantQuery, PagedResult<EnrollmentDto>>
 {
     /// <summary>
@@ -34,9 +40,19 @@ public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
 
         var participant = UserId.Create(currentUserService.UserId);
 
-        return await schedulingDbContext.Enrollments
+        var page = await schedulingDbContext.Enrollments
             .Where(enrollment => enrollment.Participant == participant)
             .NewestFirst<Enrollment, EnrollmentId>()
             .ToPagedResultAsync(EnrollmentProjections.ToDtoExpression, request.Paging, cancellationToken);
+
+        var sessionIds = page.Items.Select(enrollment => TrainingSessionId.Create(enrollment.TrainingSessionId)).Distinct().ToList();
+        var sessions = await schedulingDbContext.TrainingSessions
+            .AsNoTracking()
+            .Where(session => sessionIds.Contains(session.Id))
+            .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
+            .ToListAsync(cancellationToken);
+
+        return await page.WithSessionsAsync(
+            sessions.ToDictionary(session => session.Id), trainingTitles, cancellationToken);
     }
 }

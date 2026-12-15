@@ -1,0 +1,92 @@
+using AwesomeAssertions;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using MudBlazor;
+using TrainingHub.Blazor.Client.Components;
+using TrainingHub.Blazor.Client.Tests.Infrastructure;
+using TrainingHub.GeneratedClients;
+using Xunit;
+
+namespace TrainingHub.Blazor.Client.Tests.Components;
+
+/// <summary>
+/// The enrollment dialog: the seat asked for, the enrollment sent, and a refusal read where another
+/// seat can still be chosen (ADR 0128). Rendered through <see cref="MudDialogProvider"/>, because
+/// that is where a dialog lives.
+/// </summary>
+public sealed class EnrollDialogTests : ComponentTest
+{
+    private readonly Mock<IEnrollmentClient> _enrollments = new();
+
+    /// <summary>Registers the enrollment client.</summary>
+    public EnrollDialogTests() => Services.AddSingleton(_enrollments.Object);
+
+    /// <summary>
+    /// A session offering both kinds asks which, and the seat chosen is the one sent; the dialog then
+    /// closes enrolled.
+    /// </summary>
+    [Fact]
+    public async Task BothKindsOffered_TheSeatChosen_IsTheOneSent()
+    {
+        var session = ASession(onsiteLeft: 2, remoteLeft: 4);
+        var (dialog, reference) = await OpenAsync(session);
+
+        dialog.FindAll(".th-enroll-seats input[type=radio]").Should().HaveCount(2);
+        dialog.FindAll("input[type=radio]")[1].Click();
+        dialog.Find(".th-enroll-confirm").Click();
+
+        dialog.WaitForAssertion(() => reference.Result.IsCompleted.Should().BeTrue());
+        (await reference.Result)!.Data.Should().Be(true);
+        _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(It.Is<EnrollInTrainingSessionHttpRequest>(
+            request => request.TrainingSessionId == session.Id && request.Seat == "Remote")));
+    }
+
+    /// <summary>A session offering one kind asks nothing, and sends that kind.</summary>
+    [Fact]
+    public async Task OneKindOffered_AsksNothing_AndSendsIt()
+    {
+        var (dialog, _) = await OpenAsync(ASession(onsiteLeft: null, remoteLeft: 4));
+
+        dialog.FindAll(".th-enroll-seats").Should().BeEmpty();
+        dialog.Find(".th-enroll-seat").TextContent.Trim().Should().Be("Remote");
+        dialog.Find(".th-enroll-price").TextContent.Trim()
+            .Should().Be("You will pay 544.50 € incl. VAT: the price of the session today, whatever it becomes later.");
+
+        dialog.Find(".th-enroll-confirm").Click();
+
+        dialog.WaitForAssertion(() => _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(
+            It.Is<EnrollInTrainingSessionHttpRequest>(request => request.Seat == "Remote"))));
+    }
+
+    /// <summary>A refusal is read in the dialog, which stays open.</summary>
+    [Fact]
+    public async Task ARefusal_IsReadInTheDialog_WhichStaysOpen()
+    {
+        _enrollments
+            .Setup(client => client.EnrollInTrainingSessionAsync(It.IsAny<EnrollInTrainingSessionHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "You already hold a seat in this session."));
+        var (dialog, reference) = await OpenAsync(ASession(onsiteLeft: 2, remoteLeft: null));
+
+        dialog.Find(".th-enroll-confirm").Click();
+
+        dialog.WaitForAssertion(() => dialog.Find(".th-enroll-error").TextContent.Trim()
+            .Should().Be("You already hold a seat in this session."));
+        reference.Result.IsCompleted.Should().BeFalse();
+    }
+
+    private async Task<(IRenderedComponent<MudDialogProvider> Dialog, IDialogReference Reference)> OpenAsync(
+        OfferedSessionHttpResponse session)
+    {
+        var dialog = Render<MudDialogProvider>();
+        var dialogService = Services.GetRequiredService<IDialogService>();
+        var parameters = new DialogParameters<EnrollDialog> { { component => component.Session, session } };
+
+        var reference = await dialog.InvokeAsync(() => dialogService.ShowAsync<EnrollDialog>("Enroll in this session", parameters));
+
+        return (dialog, reference);
+    }
+
+    private static OfferedSessionHttpResponse ASession(int? onsiteLeft, int? remoteLeft) =>
+        OfferedSessionSamples.Hybrid(onsiteLeft, remoteLeft);
+}

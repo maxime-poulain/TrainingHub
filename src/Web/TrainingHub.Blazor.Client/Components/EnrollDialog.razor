@@ -1,0 +1,136 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IEnrollmentClient EnrollmentClient
+@inject IStringLocalizer<EnrollmentResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* The one question enrolling asks — which seat — beside what the member is agreeing to: the days,
+   and the price, frozen the moment they confirm (ADR 0124, ADR 0127). The refusal is read here,
+   where another seat can still be chosen (ADR 0128). *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @foreach (var occurrence in Session.Occurrences)
+            {
+                <MudText Typo="Typo.body1" Class="th-enroll-occurrence">
+                    @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                </MudText>
+            }
+
+            @if (_seats.Count > 1)
+            {
+                <MudText Typo="Typo.subtitle2">@L["ChooseSeat"]</MudText>
+                <MudRadioGroup T="string" @bind-Value="_seat" Class="th-enroll-seats">
+                    @foreach (var seat in _seats)
+                    {
+                        <MudRadio T="string" Value="@seat" Color="Color.Primary">@SeatName(seat)</MudRadio>
+                    }
+                </MudRadioGroup>
+            }
+            else if (_seat is not null)
+            {
+                <MudText Typo="Typo.body2" Class="th-enroll-seat">@SeatName(_seat)</MudText>
+            }
+
+            <MudText Typo="Typo.body2" Class="th-enroll-price">
+                @L["AgreedPriceNotice", SessionTimes.Euros(Session.Price.AmountIncludingVat)]
+            </MudText>
+
+            @foreach (var error in _errors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="th-enroll-error">@error</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   Disabled="@(_seat is null || _isSending)"
+                   OnClick="ConfirmAsync"
+                   Class="th-enroll-confirm">
+            @if (_isSending)
+            {
+                <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
+            }
+            @L["ConfirmEnrollment"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string Onsite = "Onsite";
+    private const string Remote = "Remote";
+
+    private List<string> _seats = [];
+    private string? _seat;
+    private bool _isSending;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>The session the member chose, as the offer read it.</summary>
+    [Parameter]
+    public OfferedSessionHttpResponse Session { get; set; } = null!;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Only a kind of seat the session offers and has left; the first is chosen for the member,
+        // so a session with one kind asks nothing at all.
+        _seats = [];
+
+        if (Session.OnsiteSeatsLeft is > 0)
+        {
+            _seats.Add(Onsite);
+        }
+
+        if (Session.RemoteSeatsLeft is > 0)
+        {
+            _seats.Add(Remote);
+        }
+
+        _seat ??= _seats.FirstOrDefault();
+    }
+
+    private string SeatName(string seat) => seat == Remote ? L["ModeRemote"] : L["ModeOnsite"];
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task ConfirmAsync()
+    {
+        if (_seat is null)
+        {
+            return;
+        }
+
+        _isSending = true;
+        _errors = [];
+        try
+        {
+            await EnrollmentClient.EnrollInTrainingSessionAsync(new EnrollInTrainingSessionHttpRequest
+            {
+                TrainingSessionId = Session.Id,
+                Seat = _seat
+            });
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException<ProblemDetails> exception)
+        {
+            // A refusal of the model's — the seat taken meanwhile, an address not proven, a seat
+            // already held — in the API's own words, translated per code (ADR 0089).
+            _errors = [.. ProblemDetailsMessages.Read(exception.Result, L["EnrollmentNotAccepted"])];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _errors = [L["EnrollFailed"]];
+        }
+        finally
+        {
+            _isSending = false;
+        }
+    }
+}

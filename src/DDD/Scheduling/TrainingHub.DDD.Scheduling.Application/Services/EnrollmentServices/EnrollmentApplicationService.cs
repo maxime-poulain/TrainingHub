@@ -1,4 +1,5 @@
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
@@ -61,13 +62,15 @@ public interface IEnrollmentApplicationService
 /// <param name="currentUserService">The caller.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
+/// <param name="trainingTitles">What the Catalog calls a training, for the participant's read (ADR 0128).</param>
 public sealed class EnrollmentApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     IEnrollmentRepository enrollmentRepository,
     IParticipantVerification participantVerification,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
-    ISchedulingUnitOfWork unitOfWork)
+    ISchedulingUnitOfWork unitOfWork,
+    ITrainingTitleQuery trainingTitles)
     : IEnrollmentApplicationService
 {
     /// <inheritdoc />
@@ -88,9 +91,9 @@ public sealed class EnrollmentApplicationService(
             timeProvider.GetUtcNow(),
             cancellationToken);
 
-        return enrolled.Match(
-            enrollment => Result<EnrollmentDto>.Success(enrollment.ToDto()),
-            Result<EnrollmentDto>.Failure);
+        return await enrolled.MatchAsync(
+            async enrollment => Result<EnrollmentDto>.Success(await ReadAsync(enrollment, cancellationToken)),
+            errors => ValueTask.FromResult(Result<EnrollmentDto>.Failure(errors)));
     }
 
     /// <inheritdoc />
@@ -112,7 +115,7 @@ public sealed class EnrollmentApplicationService(
 
         return enrollment is null
             ? Result<EnrollmentDto>.Failure(ErrorCodes.NotFound, EnrollmentChange.EnrollmentNotFound(enrollmentId))
-            : Result<EnrollmentDto>.Success(enrollment.ToDto());
+            : Result<EnrollmentDto>.Success(await ReadAsync(enrollment, cancellationToken));
     }
 
     /// <inheritdoc />
@@ -125,6 +128,22 @@ public sealed class EnrollmentApplicationService(
         var page = await enrollmentRepository.GetPageByParticipantAsync(
             UserId.Create(currentUserService.UserId), paging, cancellationToken);
 
-        return page.Map(enrollment => enrollment.ToDto());
+        var sessions = await trainingSessionRepository.GetForEnrollmentsAsync(
+            [.. page.Items.Select(enrollment => enrollment.TrainingSessionId).Distinct()], cancellationToken);
+
+        return await page.Map(enrollment => enrollment.ToDto()).WithSessionsAsync(
+            sessions.ToDictionary(session => session.Id.Value, session => session.ToEnrollmentSessionDto()),
+            trainingTitles,
+            cancellationToken);
+    }
+
+    // One enrollment with its session and its training's title, as its participant reads it.
+    private async Task<EnrollmentDto> ReadAsync(Enrollment enrollment, CancellationToken cancellationToken)
+    {
+        var sessions = await trainingSessionRepository.GetForEnrollmentsAsync(
+            [enrollment.TrainingSessionId], cancellationToken);
+
+        return await enrollment.ToDto().WithSessionAsync(
+            sessions.SingleOrDefault()?.ToEnrollmentSessionDto(), trainingTitles, cancellationToken);
     }
 }

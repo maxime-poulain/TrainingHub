@@ -1,4 +1,5 @@
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
+using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Accounts;
@@ -32,6 +33,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     private readonly Dictionary<Guid, TrainerId> _trainingOwners = [];
     private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
     private readonly Dictionary<Guid, AccountHolderName> _accountNames = [];
+    private readonly Dictionary<Guid, string> _trainingTitles = [];
     private readonly HashSet<Guid> _unverifiedAccounts = [];
 
     private TrainingSessionServiceTestFixture(SchedulingStore store) => _store = store;
@@ -86,6 +88,11 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <param name="vatRate">The VAT rate, in percent.</param>
     public void SuggestsAPrice(Guid trainingId, decimal amountExcludingVat, int vatRate)
         => _suggestedPrices[trainingId] = new SuggestedTrainingPrice(amountExcludingVat, vatRate);
+
+    /// <summary>Makes the Catalog answer what a training is called.</summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="title">Its title.</param>
+    public void NameTraining(Guid trainingId, string title) => _trainingTitles[trainingId] = title;
 
     /// <summary>Gives an account a name, as registration does.</summary>
     /// <param name="account">The account.</param>
@@ -172,9 +179,23 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new Verification(_unverifiedAccounts),
             new SignedInMember(Member, MemberAsTrainer),
             new FixedClock(Now),
-            unitOfWork);
+            unitOfWork,
+            new TrainingTitles(_trainingTitles));
 
         return await useCase(service);
+    }
+
+    /// <summary>Runs the offer's read as anybody would, in a scope of its own.</summary>
+    /// <typeparam name="TResult">What the read answers.</typeparam>
+    /// <param name="read">The read.</param>
+    /// <returns>What the read answered.</returns>
+    public async Task<TResult> RunAsVisitorAsync<TResult>(Func<IOfferedSessionApplicationService, Task<TResult>> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+
+        await using var context = _store.OpenSession();
+
+        return await read(new OfferedSessionApplicationService(new TrainingSessionRepository(context), new FixedClock(Now)));
     }
 
     /// <summary>Reads an enrollment back through a session of its own.</summary>
@@ -304,6 +325,15 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         public bool IsTrainer => true;
 
         public Guid TrainerId => trainerId.Value;
+    }
+
+    private sealed class TrainingTitles(Dictionary<Guid, string> titles) : ITrainingTitleQuery
+    {
+        public Task<IReadOnlyDictionary<Guid, string>> FindTitlesAsync(
+            IReadOnlyCollection<Guid> trainingIds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+                trainingIds.Where(titles.ContainsKey).ToDictionary(trainingId => trainingId, trainingId => titles[trainingId]));
     }
 
     private sealed class SignedInMember(UserId account, TrainerId? asTrainer) : ICurrentUserService

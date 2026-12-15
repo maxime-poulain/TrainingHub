@@ -557,6 +557,8 @@ needs from it arrives through the layers no context owns
 | `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` | Answers the price a training suggests, in plain numbers, or none. Asked once, when a session is created, through `StartingPriceFactory`; the session keeps its own price afterwards ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` and `TrainerId.cs` | Scheduling's own identifiers for a training and a trainer of the catalog, so the references cross the boundary as values and never as types. A trainer is never named by the account behind them ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
+| `Shared.Application/Queries/ITrainingTitleQuery.cs` | Answers what some trainings are called, in one question for a page of a member's enrollments, from the catalog's write model. Read when asked and never copied onto an enrollment ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
+| `Shared.Api/Controllers/AnonymousControllerBase.cs` | The one open base, declared where no context owns it: the catalog's base narrows it, and Scheduling's offered sessions derive from it, so the proxy forwards without a token exactly what a controller deriving from it serves ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 | `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster shows, read when it is read, and whether a member proved their address before enrolling. Neither is copied onto an enrollment |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the deletion and the suspension of a trainer. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
 
@@ -565,7 +567,8 @@ needs from it arrives through the layers no context owns
 | Actor | What they may do | Status |
 |---|---|---|
 | **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back and read who holds a seat | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
-| **Member** | Enroll in a published session of somebody else's, in a seat it offers; withdraw before it begins; read their own enrollments | Implemented, on both stacks, through the API. An enrollment of somebody else's is not found |
+| **Member** | Enroll in a published session of somebody else's, in a seat it offers; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments". An enrollment of somebody else's is not found |
+| **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Use cases
 
@@ -585,7 +588,8 @@ Every one of them exists twice, once per application style.
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
-| Read one own enrollment, or a page of them | Member | `Enrollment` |
+| Read one own enrollment, or a page of them | Member | `Enrollment`, with its session, and its training's title asked of the Catalog through `ITrainingTitleQuery` |
+| Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |
 
 And six reactions, written once for both stacks, each run by the outbox after the fact it
 answers was committed. A session canceled or discarded by any of them gives its trainer's hours
@@ -614,7 +618,8 @@ participants.
 
 ### What this context does not do yet
 
-A member enrolls through the API alone: no screen offers it yet. A session canceled with
+A trainer reads who holds a seat through the API alone: the roster's screen comes with the screens
+that manage a session, which do not exist yet. A session canceled with
 participants leaves their enrollments confirmed, and owes them a notice and a refund, which belong
 to a payment this platform does not model yet: the seats it took stay on record for that day. A
 participant of a hybrid session keeps the kind of seat they took, and moves only by withdrawing and

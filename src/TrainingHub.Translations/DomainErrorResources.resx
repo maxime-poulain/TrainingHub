@@ -12,6 +12,21 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
+    <value>You already hold a seat in this session.</value>
+  </data>
+  <data name="Enrollment.NotActive" xml:space="preserve">
+    <value>This enrollment no longer holds a seat.</value>
+  </data>
+  <data name="Enrollment.OwnSession" xml:space="preserve">
+    <value>A trainer does not enroll in their own session.</value>
+  </data>
+  <data name="Enrollment.SessionStarted" xml:space="preserve">
+    <value>The session has begun: a participant can no longer withdraw from it.</value>
+  </data>
+  <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
+    <value>Prove your email address before enrolling: every notice about the session is sent to it.</value>
+  </data>
   <data name="Trainer.AlreadySuspended" xml:space="preserve">
     <value>This trainer is already suspended.</value>
   </data>
@@ -62,5 +77,17 @@
   </data>
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
     <value>Withholding a training must say why.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentClosed" xml:space="preserve">
+    <value>Enrollment has closed.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentNotOpen" xml:space="preserve">
+    <value>Enrollment has not opened yet.</value>
+  </data>
+  <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
+    <value>This session offers no seat of that kind.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
+    <value>Every seat of that kind is taken.</value>
   </data>
 </root>

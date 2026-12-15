@@ -107,7 +107,18 @@ public static class SchedulingToHttpMappings
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
             EnrolledAt = enrollment.EnrolledAt,
             Status = enrollment.Status,
-            WithdrawnAt = enrollment.WithdrawnAt
+            WithdrawnAt = enrollment.WithdrawnAt,
+            Session = enrollment.Session is null ? null : new EnrollmentSessionHttpResponse
+            {
+                Id = enrollment.Session.Id,
+                TrainingId = enrollment.Session.TrainingId,
+                TrainingTitle = enrollment.Session.TrainingTitle,
+                Status = enrollment.Session.Status,
+                CancellationCause = enrollment.Session.CancellationCause,
+                Mode = enrollment.Session.Mode,
+                City = enrollment.Session.City,
+                Occurrences = [.. enrollment.Session.Occurrences.Select(ToHttp)]
+            }
         };
     }
 
@@ -145,7 +156,38 @@ public static class SchedulingToHttpMappings
         ];
     }
 
-    // One translation of a price, for the session's and for the one an enrollment agreed to.
+    /// <summary>
+    /// Publishes one page's worth of offered sessions, in the order they were read.
+    /// </summary>
+    /// <param name="sessions">The read models.</param>
+    /// <returns>The contracts.</returns>
+    public static List<OfferedSessionHttpResponse> ToHttp(this IEnumerable<OfferedSessionDto> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+
+        return
+        [
+            .. sessions.Select(session => new OfferedSessionHttpResponse
+            {
+                Id = session.Id,
+                Occurrences = [.. session.Occurrences.Select(ToHttp)],
+                Mode = session.Mode,
+                VenueName = session.VenueName,
+                City = session.City,
+                Price = session.Price.ToHttp(),
+                EnrollmentOpensAt = session.EnrollmentOpensAt,
+                EnrollmentClosesAt = session.EnrollmentClosesAt,
+                OnsiteSeatsLeft = session.OnsiteSeatsLeft,
+                RemoteSeatsLeft = session.RemoteSeatsLeft
+            })
+        ];
+    }
+
+    // One translation of an occurrence's times, for an offered session and an enrollment's.
+    private static SessionOccurrenceHttpResponse ToHttp(this SessionOccurrenceDto occurrence)
+        => new() { StartsAt = occurrence.StartsAt, EndsAt = occurrence.EndsAt };
+
+    // One translation of a price, for the session's, an offered session's and an enrollment's.
     private static TrainingSessionPriceHttpResponse ToHttp(this TrainingSessionPriceDto price)
         => new()
         {
