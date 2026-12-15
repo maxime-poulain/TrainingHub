@@ -42,6 +42,7 @@ public sealed class TrainingSessionPublicationTests
             TrainingSessionErrorCodes.NoDelivery,
             TrainingSessionErrorCodes.NoEnrollmentPeriod,
             TrainingSessionErrorCodes.NoMinimumParticipants,
+            TrainingSessionErrorCodes.NoPrice,
             TrainingSessionErrorCodes.TrainingNotOnOffer,
         ]);
         session.Status.Should().Be(TrainingSessionStatus.Draft);
@@ -87,6 +88,7 @@ public sealed class TrainingSessionPublicationTests
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
+        session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
         var errors = session.PublishOnOffer(Moments.Now).ShouldBeFailure();
 
@@ -426,6 +428,7 @@ public sealed class TrainingSessionPublicationTests
             session.ChangeDelivery(Deliveries.Remote()),
             session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now),
             session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()),
+            session.ChangePrice(Prices.Standard),
             session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now),
         ];
 

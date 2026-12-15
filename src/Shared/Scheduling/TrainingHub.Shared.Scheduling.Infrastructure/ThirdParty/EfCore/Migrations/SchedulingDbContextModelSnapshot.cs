@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215084246_RecordWhyASessionWasCanceled";
+    public override string LastMigrationId => "20261215120340_PriceASession";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -176,6 +176,18 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                         b1.Property<int>("Remote")
                             .HasColumnType("int")
                             .HasColumnName("RemoteSeatsTaken");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession.Price#Price", b1 =>
+                    {
+                        b1.Property<decimal>("AmountExcludingVat")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("decimal(9,2)")
+                            .HasColumnName("PriceExcludingVat");
+
+                        b1.Property<int>("VatRate")
+                            .HasColumnType("int")
+                            .HasColumnName("VatRate");
                     });
 
                 b.HasKey("Id");

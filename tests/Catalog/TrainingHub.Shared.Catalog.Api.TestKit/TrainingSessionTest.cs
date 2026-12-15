@@ -41,6 +41,9 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         remoteCapacity = 20
     };
 
+    // Four hundred and fifty euros excluding VAT, at the standard Belgian rate.
+    private static readonly object APrice = new { amountExcludingVat = 450m, vatRate = 21 };
+
     private static readonly object AnEnrollmentPeriod = new
     {
         opensOn = EnrollmentOpensOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
@@ -244,8 +247,11 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
             $"{url}/minimum-participants", new { minimumParticipants = 4 }, afterDelivery);
         minimum.StatusCode.Should().Be(HttpStatusCode.OK);
 
+        var priced = await trainer.PutWithIfMatchAsync($"{url}/price", APrice, minimum.Headers.ETag!.ToString());
+        priced.StatusCode.Should().Be(HttpStatusCode.OK);
+
         var enrollment = await trainer.PutWithIfMatchAsync(
-            $"{url}/enrollment-period", AnEnrollmentPeriod, minimum.Headers.ETag!.ToString());
+            $"{url}/enrollment-period", AnEnrollmentPeriod, priced.Headers.ETag!.ToString());
         enrollment.StatusCode.Should().Be(HttpStatusCode.OK);
         var answered = await enrollment.Content.ReadFromJsonAsync<JsonElement>();
         answered.TryGetProperty("rowVersion", out _).Should().BeFalse("the version travels as an ETag, never in a body");
@@ -258,6 +264,11 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         delivery.GetProperty("remoteRoom").GetProperty("url").GetString().Should().Be("https://meet.example.com/session");
         delivery.GetProperty("remoteCapacity").GetInt32().Should().Be(20);
         session.GetProperty("minimumParticipants").GetInt32().Should().Be(4);
+        var price = session.GetProperty("price");
+        price.GetProperty("amountExcludingVat").GetDecimal().Should().Be(450m);
+        price.GetProperty("vatRate").GetInt32().Should().Be(21);
+        price.GetProperty("vat").GetDecimal().Should().Be(94.5m);
+        price.GetProperty("amountIncludingVat").GetDecimal().Should().Be(544.5m);
 
         // Asked for in Brussels local time, answered as instants: nine in the morning there is
         // eight or seven UTC, depending on the season.
@@ -418,7 +429,8 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
                 "TrainingSession.NoOccurrence",
                 "TrainingSession.NoDelivery",
                 "TrainingSession.NoEnrollmentPeriod",
-                "TrainingSession.NoMinimumParticipants"
+                "TrainingSession.NoMinimumParticipants",
+                "TrainingSession.NoPrice"
             ]);
     }
 
@@ -658,6 +670,7 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
             (HttpMethod.Put, $"{url}/delivery", AHybridDelivery, true),
             (HttpMethod.Put, $"{url}/enrollment-period", AnEnrollmentPeriod, true),
             (HttpMethod.Put, $"{url}/minimum-participants", new { minimumParticipants = 2 }, true),
+            (HttpMethod.Put, $"{url}/price", APrice, true),
             (HttpMethod.Post, $"{url}/publish", null, false),
             (HttpMethod.Post, $"{url}/unpublish", null, false),
             (HttpMethod.Post, $"{url}/cancel", new { cause = "Other" }, false),
@@ -689,7 +702,7 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         session.GetProperty("occurrences").GetArrayLength().Should().Be(1);
     }
 
-    // Says how the session is delivered, that four participants are needed, and when enrollment
+    // Says how the session is delivered, that four participants are needed, what a seat costs, and when enrollment
     // runs, each on the version the previous change answered.
     private static async Task DescribeAsync(HttpClient trainer, string url, object enrollmentPeriod)
     {
@@ -698,6 +711,7 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
                  {
                      ("delivery", AHybridDelivery),
                      ("minimum-participants", new { minimumParticipants = 4 }),
+                     ("price", APrice),
                      ("enrollment-period", enrollmentPeriod)
                  })
         {
@@ -737,18 +751,7 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
 
         (await PlanAsync(trainer, sessionId, "09:00:00", "12:00:00")).StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var version = await trainer.GetETagAsync(url);
-        foreach (var (part, body) in new (string, object)[]
-                 {
-                     ("delivery", AHybridDelivery),
-                     ("enrollment-period", AnEnrollmentPeriod),
-                     ("minimum-participants", new { minimumParticipants = 4 })
-                 })
-        {
-            var described = await trainer.PutWithIfMatchAsync($"{url}/{part}", body, version);
-            described.StatusCode.Should().Be(HttpStatusCode.OK);
-            version = described.Headers.ETag!.ToString();
-        }
+        await DescribeAsync(trainer, url, AnEnrollmentPeriod);
 
         return sessionId;
     }

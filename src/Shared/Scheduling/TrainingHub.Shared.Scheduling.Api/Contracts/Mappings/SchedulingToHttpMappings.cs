@@ -52,6 +52,13 @@ public static class SchedulingToHttpMappings
             EnrollmentOpensAt = trainingSession.EnrollmentOpensAt,
             EnrollmentClosesAt = trainingSession.EnrollmentClosesAt,
             MinimumParticipants = trainingSession.MinimumParticipants,
+            Price = trainingSession.Price is null ? null : new TrainingSessionPriceHttpResponse
+            {
+                AmountExcludingVat = trainingSession.Price.AmountExcludingVat,
+                VatRate = trainingSession.Price.VatRate,
+                Vat = trainingSession.Price.Vat,
+                AmountIncludingVat = trainingSession.Price.AmountIncludingVat
+            },
             OnsiteSeatsTaken = trainingSession.OnsiteSeatsTaken,
             RemoteSeatsTaken = trainingSession.RemoteSeatsTaken,
             EnrollmentHasBegun = trainingSession.EnrollmentHasBegun,

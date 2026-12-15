@@ -81,6 +81,20 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
                 minimum => minimum!.Count,
                 value => StoredValue.Read(MinimumParticipants.Create(value), "MinimumParticipants"));
 
+        // Two scalars, so a complex property over two columns (ADR 0032), and optional as a pair:
+        // a draft that has not said what a seat costs has a null in both (ADR 0124).
+        builder.ComplexProperty(session => session.Price, priceBuilder =>
+        {
+            priceBuilder.IsRequired(false);
+
+            priceBuilder.Property(price => price.AmountExcludingVat)
+                .HasColumnName("PriceExcludingVat")
+                .HasPrecision(9, 2);
+
+            priceBuilder.Property(price => price.VatRate)
+                .HasColumnName("VatRate");
+        });
+
         builder.ComplexProperty(session => session.Occupancy, occupancyBuilder =>
         {
             occupancyBuilder.Property(occupancy => occupancy.Onsite)

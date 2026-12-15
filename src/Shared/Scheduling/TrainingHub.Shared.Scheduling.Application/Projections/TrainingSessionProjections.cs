@@ -32,6 +32,7 @@ public static class TrainingSessionProjections
             EnrollmentOpensAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.OpensAt,
             EnrollmentClosesAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.ClosesAt,
             MinimumParticipants = CountOf(session.MinimumParticipants),
+            Price = PriceOf(session.Price),
             OnsiteSeatsTaken = session.Occupancy.Onsite,
             RemoteSeatsTaken = session.Occupancy.Remote,
             EnrollmentHasBegun = session.EnrollmentHasBegun,
@@ -81,6 +82,18 @@ public static class TrainingSessionProjections
             };
 
     private static int? CountOf(MinimumParticipants? minimumParticipants) => minimumParticipants?.Count;
+
+    // Two columns read back whole; the VAT and the amount including it are computed by the domain.
+    private static TrainingSessionPriceDto? PriceOf(Price? price)
+        => price is null
+            ? null
+            : new TrainingSessionPriceDto
+            {
+                AmountExcludingVat = price.AmountExcludingVat,
+                VatRate = price.VatRate,
+                Vat = price.Vat,
+                AmountIncludingVat = price.AmountIncludingVat
+            };
 
     // One stored document, read the way the delivery is: whole from the column, its parts here.
     private static TrainingSessionCancellationDto? CancellationOf(SessionCancellation? cancellation)

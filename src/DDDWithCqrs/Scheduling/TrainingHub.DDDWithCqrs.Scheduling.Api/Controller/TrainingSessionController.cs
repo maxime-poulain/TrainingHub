@@ -273,6 +273,46 @@ public sealed class TrainingSessionController(
     }
 
     /// <summary>
+    /// Sets what a seat in one of the caller's sessions costs: an amount excluding VAT, in euros,
+    /// and a Belgian VAT rate (ADR 0124).
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="request">The amount excluding VAT and the rate.</param>
+    /// <param name="ifMatch">The <c>ETag</c> the caller read, which this edit requires.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// The outcomes <c>ChangeTrainingSessionDelivery</c> answers, for the price: 400 carries
+    /// <c>TrainingSession.InvalidPrice</c>, <c>TrainingSession.UnknownVatRate</c> or
+    /// <c>TrainingSession.PriceFrozen</c> once somebody has enrolled.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/price")]
+    [ProducesEntityTag]
+    [ProducesResponseType(typeof(TrainingSessionHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult> ChangeTrainingSessionPriceAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromBody] ChangeTrainingSessionPriceHttpRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!EntityTag.TryParse(ifMatch, out var expectedVersion))
+        {
+            return this.PreconditionRequired();
+        }
+
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(trainingSessionId, expectedVersion), cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
+    }
+
+    /// <summary>
     /// Offers one of the caller's draft sessions for enrollment.
     /// </summary>
     /// <remarks>

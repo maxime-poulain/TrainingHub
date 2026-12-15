@@ -183,6 +183,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
         session.ChangeDelivery(Deliveries.Hybrid()).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
+        session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
         if (publish)
         {

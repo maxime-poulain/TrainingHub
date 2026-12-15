@@ -1,6 +1,7 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangePrice;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.Shared.Common.Results;
@@ -59,6 +60,12 @@ public static class ReadyDrafts
             {
                 TrainingSessionId = create.TrainingSessionId,
                 MinimumParticipants = 4
+            }),
+            await fixture.SendAsync(new ChangeTrainingSessionPriceCommand
+            {
+                TrainingSessionId = create.TrainingSessionId,
+                AmountExcludingVat = 450m,
+                VatRate = 21
             }),
         ];
 
