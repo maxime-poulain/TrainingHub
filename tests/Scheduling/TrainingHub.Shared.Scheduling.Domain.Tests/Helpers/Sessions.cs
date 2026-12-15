@@ -33,7 +33,7 @@ public static class Sessions
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(delivery ?? Deliveries.Onsite()).ShouldBeSuccess();
-        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment()).ShouldBeSuccess();
+        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
 
         return new PlannedSession(session, calendar);

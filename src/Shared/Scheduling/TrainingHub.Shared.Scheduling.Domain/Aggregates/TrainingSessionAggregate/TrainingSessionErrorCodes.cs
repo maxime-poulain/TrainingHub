@@ -50,6 +50,9 @@ public static class TrainingSessionErrorCodes
     /// <summary>Enrollment would still be open when the first occurrence starts.</summary>
     public static readonly ErrorCode EnrollmentClosesAfterFirstOccurrence = new("TrainingSession.EnrollmentClosesAfterFirstOccurrence");
 
+    /// <summary>A published session would offer an enrollment that has already closed.</summary>
+    public static readonly ErrorCode EnrollmentAlreadyClosed = new("TrainingSession.EnrollmentAlreadyClosed");
+
     /// <summary>A capacity is not a positive number of seats.</summary>
     public static readonly ErrorCode InvalidCapacity = new("TrainingSession.InvalidCapacity");
 

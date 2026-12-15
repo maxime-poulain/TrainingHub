@@ -143,7 +143,7 @@ public sealed class TrainingSessionSeatTests
     {
         var (session, _) = Sessions.WithAnEnrollment();
 
-        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(5)).ShouldBeSuccess())
+        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(5)).ShouldBeSuccess(), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentPeriodFrozen);
         session.ChangeMinimumParticipants(MinimumParticipants.Create(3).ShouldBeSuccess())
             .ShouldContainError(TrainingSessionErrorCodes.MinimumParticipantsFrozen);

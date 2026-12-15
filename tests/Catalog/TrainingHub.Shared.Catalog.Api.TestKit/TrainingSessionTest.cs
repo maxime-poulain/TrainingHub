@@ -495,9 +495,40 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
     }
 
     /// <summary>
-    /// A session published after its enrollment closed, below its minimum, is canceled by the
-    /// worker each host runs: nobody asks for the settlement, the close makes it due (ADR 0121).
+    /// A session whose enrollment has already closed is not published: nobody could join it, and
+    /// it would only wait to be canceled below its minimum. A draft may say so; publishing it may not.
     /// </summary>
+    [Fact]
+    public async Task ASessionWhoseEnrollmentHasAlreadyClosed_IsNotPublished()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer, "A training whose enrollment closed");
+        var url = $"/TrainingSession/{sessionId}";
+        (await PlanAsync(trainer, sessionId, "09:00:00", "12:00:00")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        await DescribeAsync(trainer, url, new
+        {
+            opensOn = yesterday.AddDays(-10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            opensAt = "09:00:00",
+            closesOn = yesterday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            closesAt = "18:00:00"
+        });
+
+        var response = await trainer.PostAsync($"{url}/publish", content: null);
+
+        await ShouldBeRefusedWithAsync(response, HttpStatusCode.BadRequest, "TrainingSession.EnrollmentAlreadyClosed");
+        (await trainer.GetFromJsonAsync<JsonElement>(url))
+            .GetProperty("status").GetString().Should().Be("Draft");
+    }
+
+    /// <summary>
+    /// A session below its minimum is canceled by the worker each host runs once its enrollment
+    /// closes: nobody asks for the settlement, the close makes it due (ADR 0121).
+    /// </summary>
+    /// <remarks>
+    /// Enrollment closes a few seconds after the session is published, read in Brussels the way a
+    /// trainer writes it, and the test waits for the close and for the worker's next poll.
+    /// </remarks>
     [Fact]
     public async Task ASessionBelowItsMinimum_OnceItsEnrollmentClosed_IsCanceled()
     {
@@ -505,30 +536,38 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         var sessionId = await ASessionOfAsync(trainer, "A training nobody enrolled in");
         var url = $"/TrainingSession/{sessionId}";
         (await PlanAsync(trainer, sessionId, "09:00:00", "12:00:00")).StatusCode.Should().Be(HttpStatusCode.Created);
-        var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+        var brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
+        var closes = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow.AddSeconds(10), brussels);
+        await DescribeAsync(trainer, url, new
+        {
+            opensOn = DateOnly.FromDateTime(closes.DateTime).AddDays(-10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            opensAt = "09:00:00",
+            closesOn = DateOnly.FromDateTime(closes.DateTime).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            closesAt = closes.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)
+        });
+
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await StatusOnceSettledAsync(trainer, sessionId, "Canceled")).Should().Be("Canceled",
+            "nobody enrolled, and four were needed");
+    }
+
+    // Says how the session is delivered, that four participants are needed, and when enrollment
+    // runs, each on the version the previous change answered.
+    private static async Task DescribeAsync(HttpClient trainer, string url, object enrollmentPeriod)
+    {
         var version = await trainer.GetETagAsync(url);
         foreach (var (part, body) in new (string, object)[]
                  {
                      ("delivery", AHybridDelivery),
-                     ("enrollment-period", new
-                     {
-                         opensOn = yesterday.AddDays(-10).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                         opensAt = "09:00:00",
-                         closesOn = yesterday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                         closesAt = "18:00:00"
-                     }),
-                     ("minimum-participants", new { minimumParticipants = 4 })
+                     ("minimum-participants", new { minimumParticipants = 4 }),
+                     ("enrollment-period", enrollmentPeriod)
                  })
         {
             var described = await trainer.PutWithIfMatchAsync($"{url}/{part}", body, version);
             described.StatusCode.Should().Be(HttpStatusCode.OK);
             version = described.Headers.ETag!.ToString();
         }
-
-        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        (await StatusOnceSettledAsync(trainer, sessionId, "Canceled")).Should().Be("Canceled",
-            "nobody enrolled, and four were needed");
     }
 
     private static async Task<Guid> ATrainingOfAsync(HttpClient trainer, string title = "A training to plan")

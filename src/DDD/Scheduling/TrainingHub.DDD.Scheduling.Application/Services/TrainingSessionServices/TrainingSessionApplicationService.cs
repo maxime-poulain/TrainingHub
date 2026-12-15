@@ -268,12 +268,14 @@ public sealed class TrainingSessionApplicationService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var now = timeProvider.GetUtcNow();
+
         return await ChangeAsync(
             trainingSessionId,
             expectedVersion,
             trainingSession => EnrollmentPeriod
                 .CreateInBrusselsTime(request.OpensOn, request.OpensAt, request.ClosesOn, request.ClosesAt)
-                .Match(trainingSession.ChangeEnrollmentPeriod, Result.Failure),
+                .Match(period => trainingSession.ChangeEnrollmentPeriod(period, now), Result.Failure),
             cancellationToken);
     }
 

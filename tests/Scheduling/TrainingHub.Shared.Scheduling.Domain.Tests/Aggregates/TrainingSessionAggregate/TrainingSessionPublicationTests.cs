@@ -86,7 +86,7 @@ public sealed class TrainingSessionPublicationTests
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
-        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment()).ShouldBeSuccess();
+        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
 
         var errors = session.PublishOnOffer(Moments.Now).ShouldBeFailure();
 
@@ -112,7 +112,7 @@ public sealed class TrainingSessionPublicationTests
     public void Publish_AnEnrollmentPeriodStillOpenWhenTheFirstOccurrenceStarts_IsRefused()
     {
         var (session, _) = Sessions.ReadyDraft();
-        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(31)).ShouldBeSuccess())
+        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(31)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
 
         session.PublishOnOffer(Moments.Now)
@@ -126,10 +126,81 @@ public sealed class TrainingSessionPublicationTests
     public void Publish_AnEnrollmentPeriodClosingAsTheFirstOccurrenceStarts_IsAccepted()
     {
         var (session, _) = Sessions.ReadyDraft();
-        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(30)).ShouldBeSuccess())
+        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(30)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
 
         session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+    }
+
+    /// <summary>
+    /// Publish, an enrollment period that has already closed, is refused and stays a draft: a
+    /// session nobody can join would only wait to be canceled below its minimum.
+    /// </summary>
+    [Fact]
+    public void Publish_AnEnrollmentPeriodThatHasAlreadyClosed_IsRefused()
+    {
+        var (session, _) = Sessions.ReadyDraft();
+        session.ChangeEnrollmentPeriod(
+                EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddDays(-1)).ShouldBeSuccess(), Moments.Now)
+            .ShouldBeSuccess();
+
+        session.PublishOnOffer(Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.EnrollmentAlreadyClosed);
+
+        session.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
+
+    /// <summary>
+    /// Publish, an enrollment period closing at the very instant of publication, is refused:
+    /// enrollment is closed from that instant on.
+    /// </summary>
+    [Fact]
+    public void Publish_AnEnrollmentPeriodClosingAtTheInstantOfPublication_IsRefused()
+    {
+        var (session, _) = Sessions.ReadyDraft();
+        session.ChangeEnrollmentPeriod(
+                EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddDays(10)).ShouldBeSuccess(), Moments.Now)
+            .ShouldBeSuccess();
+
+        session.PublishOnOffer(Moments.Now.AddDays(10))
+            .ShouldContainError(TrainingSessionErrorCodes.EnrollmentAlreadyClosed);
+    }
+
+    /// <summary>
+    /// Publish, an enrollment period that opened in the past and closes later, is accepted, and
+    /// the session takes enrollments from the moment it is published.
+    /// </summary>
+    [Fact]
+    public void Publish_AnEnrollmentPeriodThatOpenedInThePast_OpensEnrollmentAtOnce()
+    {
+        var (session, _) = Sessions.ReadyDraft();
+        session.ChangeEnrollmentPeriod(
+                EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddTicks(1)).ShouldBeSuccess(), Moments.Now)
+            .ShouldBeSuccess();
+
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+    }
+
+    /// <summary>
+    /// ChangeEnrollmentPeriod, a period that has already closed, is accepted on a draft, which is
+    /// offered to nobody, and refused on a published session, which would then be offered to
+    /// nobody either.
+    /// </summary>
+    [Fact]
+    public void ChangeEnrollmentPeriod_APeriodThatHasAlreadyClosed_IsRefusedOnlyOnceTheSessionIsPublished()
+    {
+        var closed = EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now).ShouldBeSuccess();
+        var (draft, _) = Sessions.ReadyDraft();
+        var (published, _) = Sessions.Published();
+        var before = published.EnrollmentPeriod;
+
+        draft.ChangeEnrollmentPeriod(closed, Moments.Now).ShouldBeSuccess();
+        published.ChangeEnrollmentPeriod(closed, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.EnrollmentAlreadyClosed);
+
+        published.EnrollmentPeriod.Should().Be(before);
     }
 
     /// <summary>
@@ -159,7 +230,7 @@ public sealed class TrainingSessionPublicationTests
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 36), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Remote()).ShouldBeSuccess();
-        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(10)).ShouldBeSuccess())
+        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(10)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(3).ShouldBeSuccess()).ShouldBeSuccess();
 
@@ -187,7 +258,7 @@ public sealed class TrainingSessionPublicationTests
         TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, calendar, session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence);
-        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(31)).ShouldBeSuccess())
+        session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(31)).ShouldBeSuccess(), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence);
 
         session.Occurrences.Should().ContainSingle();
@@ -353,7 +424,7 @@ public sealed class TrainingSessionPublicationTests
                 session, calendar,
                 occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned, UserId.Generate(), Moments.Now),
             session.ChangeDelivery(Deliveries.Remote()),
-            session.ChangeEnrollmentPeriod(Moments.OpenEnrollment()),
+            session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now),
             session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()),
             session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now),
         ];
