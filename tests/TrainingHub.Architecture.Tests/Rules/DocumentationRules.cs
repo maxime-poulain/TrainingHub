@@ -105,6 +105,8 @@ public sealed partial class DocumentationRules
             "domain events", DomainEvents),
         (StrategicDesign + "README.md", @"domain events, (?<count>[\w-]+) use cases",
             "use cases", UseCases),
+        (StrategicDesign + "README.md", @"Scheduling adds (?<count>[\w-]+) aggregates of its own",
+            "Scheduling aggregates", SchedulingAggregates),
         (StrategicDesign + "README.md", @"checks (?<count>[\w-]+) things on every build",
             "rules holding the strategic design", () => RulesDeclaredBy(typeof(StrategicDesignRules))),
         (StrategicDesign + "event-storming.md", @"a domain of (?<count>[\w-]+) aggregates",
@@ -215,6 +217,10 @@ public sealed partial class DocumentationRules
             "a training that is described rather than scheduled", NothingIsScheduled),
         (StrategicDesign + "bounded-contexts.md", @"There is no participant in this system",
             "a catalog nobody enrolls in", NobodyEnrolls),
+        (StrategicDesign + "README.md", @"no participant is a type yet, in either context",
+            "a catalog nobody enrolls in", NobodyEnrolls),
+        (StrategicDesign + "README.md", @"Scheduling adds [\w-]+ aggregates of its own and raises no domain event yet",
+            "a Scheduling context that raises no domain event", SchedulingRaisesNoDomainEvent),
         (StrategicDesign + "context-map.md", @"`POST /Trainer`\s*does not exist",
             "a trainer who comes into being through registration or not at all",
             NoEndpointCreatesATrainer),
@@ -585,6 +591,10 @@ public sealed partial class DocumentationRules
         Solution.Domain.DeclaredTypes()
             .Count(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract);
 
+    private static int SchedulingAggregates() =>
+        Solution.SchedulingDomain.DeclaredTypes()
+            .Count(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract);
+
     /// <summary>The CQRS stack's use-case folders — one per command or query, by ADR 0016.</summary>
     private static int UseCases() =>
         SourceTree.SourceFiles
@@ -687,9 +697,16 @@ public sealed partial class DocumentationRules
     private static readonly string[] EnrolledWords =
         ["Participant", "Registration", "Attendance", "Enrollment"];
 
-    /// <summary>Whether the catalog is still one nobody enrolls in.</summary>
+    /// <summary>Whether nobody enrolls in anything yet: no participant is a type, in either context.</summary>
     private static bool NobodyEnrolls() =>
-        !Solution.Domain.DeclaredTypes().Any(type => EnrolledWords.Contains(type.Name, StringComparer.Ordinal));
+        !Solution.Domains
+            .SelectMany(domain => domain.DeclaredTypes())
+            .Any(type => EnrolledWords.Contains(type.Name, StringComparer.Ordinal));
+
+    /// <summary>Whether Scheduling still raises no domain event: each one arrives with its first handler.</summary>
+    private static bool SchedulingRaisesNoDomainEvent() =>
+        !Solution.SchedulingDomain.DeclaredTypes()
+            .Any(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract);
 
     /// <summary>Whether a trainer still comes into being through registration or not at all.</summary>
     private static bool NoEndpointCreatesATrainer() =>

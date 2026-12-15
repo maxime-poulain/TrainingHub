@@ -149,10 +149,12 @@ repository a named question and maps the aggregates.
   (`IUniquenessTitleChecker`, `ITrainingCounter`): the port answers the fact, the factory makes
   the decision, and the domain names no service to decide in an aggregate's place (ADR 0030).
   A decision with **no** home at all is a *recorded* domain service — named `*DomainService` in
-  full, never a bare `*Service`, static, stateless, ports as parameters, pinned by rule
-  (`TrainingTransferDomainService`, ADR 0036).
+  full, never a bare `*Service`, static, stateless, pinned by rule. Its parameters are the ports
+  that answer a fact (`TrainingTransferDomainService`, ADR 0036), or the aggregates it changes
+  together, already loaded by the use case that saves them (`TrainingSessionPlanningDomainService`,
+  ADR 0117).
 - **The domain is handed the present instant; it never reads a clock.** A behavior whose rule
-  depends on what time it is takes a `DateTimeOffset now` — `TrainingSession.Publish(now)` — and the
+  depends on what time it is takes a `DateTimeOffset now` — `TrainingSession.Unpublish(now)` — and the
   application layer reads the clock once per use case, so every aggregate it touches is judged at
   the same instant. Never write `DateTimeOffset.UtcNow` or take a `TimeProvider` in a domain project
   (ADR 0113, `NoDomainType_ReadsAClock`).

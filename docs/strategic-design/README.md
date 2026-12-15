@@ -16,13 +16,17 @@ set of sixteen.
 
 A trainer then plans a **training session** for one of those trainings — the occurrences it is
 made of, each on its day — and a **calendar** per trainer refuses to commit them to two at once.
-That is a second context, Scheduling, and it has just begun to be reachable.
+The trainer says how the session is delivered, on site, remotely or both, when it can be enrolled
+in, and the fewest participants worth delivering it to, then publishes it. That is a second
+context, Scheduling. It answers on its own what the catalog does to a training or a trainer, and it
+cancels a session still below its minimum once its enrollment closes.
 
 Two facts about the catalog are worth stating immediately, because they explain most of the
 design:
 
 **A training is a catalog entry, not a scheduled event.** It has no date, no session, no capacity
-and no price: those belong to a session, in a context of its own. Nobody enrolls in anything yet.
+and no price: those belong to a session, in a context of its own. A session counts the seats it
+has given away, but no participant is a type yet, in either context: nobody can enroll.
 
 **Every write is scoped to its owner, and the reading is not.** A trainer edits their own profile
 and their own trainings, and nothing else. What a visitor may *read* is a different question, and
@@ -41,6 +45,8 @@ caller was never the same thing as a catalog read.
 ```mermaid
 flowchart LR
     IA["Identity &amp; Access<br/><i>supporting</i>"] --> TC["<b>Training Catalog</b><br/><i>core domain</i>"]
+    IA --> SC["<b>Scheduling</b><br/><i>core domain</i>"]
+    TC --> SC
     TC --> NT["Notification<br/><i>generic</i>"]
     TC --> SI["Search Indexing<br/><i>generic</i>"]
     TC --> MS["Media Storage<br/><i>generic</i>"]
@@ -49,13 +55,13 @@ flowchart LR
     classDef core fill:#ffe066,stroke:#b45309,color:#000
     classDef other fill:#e5e7eb,stroke:#6b7280,color:#000
     classDef future fill:#dbeafe,stroke:#1d4ed8,color:#000,stroke-dasharray:4 3
-    class TC core
+    class TC,SC core
     class IA,NT,SI,MS other
     class CD future
 ```
 
-One core domain, one supporting context bought off the shelf, three generic subdomains behind ports,
-and one context that does not exist yet but has already shaped three decisions.
+Two core domains, one supporting context bought off the shelf, three generic subdomains behind
+ports, and one context that does not exist yet but has already shaped three decisions.
 
 ## The documents
 
@@ -69,7 +75,8 @@ Read them in that order. Each is self-contained; together they take about fiftee
 
 ## An honest note on scale
 
-This is a small domain: two aggregates, fourteen domain events, thirty use cases. A strategic-design
+The catalog is a small domain: two aggregates, fourteen domain events, thirty use cases.
+Scheduling adds two aggregates of its own and raises no domain event yet. A strategic-design
 document for a system this size risks being longer than the model it describes, and risks inventing
 boundaries to fill the page.
 
