@@ -612,6 +612,72 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
             await trainer.DeleteAsync(publishedUrl), HttpStatusCode.Conflict, "TrainingSession.NotDraft");
     }
 
+    /// <summary>
+    /// An occurrence is moved on the version the caller read and answers the next one, then removed
+    /// on that one; without a version, or for an occurrence the session lacks, it is refused.
+    /// </summary>
+    [Fact]
+    public async Task AnOccurrence_IsMovedThenRemoved_OnTheVersionRead()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer, "A training whose hours change");
+        var url = $"/TrainingSession/{sessionId}";
+        var morning = await (await PlanAsync(trainer, sessionId, "09:00:00", "12:00:00")).Content.ReadFromJsonAsync<Guid>();
+        var afternoon = await (await PlanAsync(trainer, sessionId, "14:00:00", "17:00:00")).Content.ReadFromJsonAsync<Guid>();
+        var earlier = new { day = Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), startsAt = "08:00:00", endsAt = "11:00:00" };
+
+        (await trainer.PutAsJsonAsync($"{url}/occurrences/{morning}", earlier))
+            .StatusCode.Should().Be(HttpStatusCode.PreconditionRequired);
+        (await trainer.PutWithIfMatchAsync($"{url}/occurrences/{Guid.NewGuid()}", earlier, await trainer.GetETagAsync(url)))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var moved = await trainer.PutWithIfMatchAsync($"{url}/occurrences/{morning}", earlier, await trainer.GetETagAsync(url));
+        moved.StatusCode.Should().Be(HttpStatusCode.OK);
+        var first = (await moved.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("occurrences")[0];
+        first.GetProperty("id").GetGuid().Should().Be(morning);
+        first.GetProperty("reschedules").GetArrayLength().Should().Be(0, "an ordinary edit leaves no trace");
+
+        using var removal = new HttpRequestMessage(HttpMethod.Delete, $"{url}/occurrences/{afternoon}");
+        removal.Headers.TryAddWithoutValidation("If-Match", moved.Headers.ETag!.ToString());
+        var removed = await trainer.SendAsync(removal);
+        removed.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await removed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("occurrences").GetArrayLength().Should().Be(1);
+    }
+
+    /// <summary>
+    /// An occurrence of a published session is rescheduled, and the session reads its history:
+    /// the previous hours, the reason and the trainer's note.
+    /// </summary>
+    [Fact]
+    public async Task APublishedOccurrence_IsRescheduled_AndReadsItsHistory()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer, "A training whose session moves a day");
+        var url = $"/TrainingSession/{sessionId}";
+        var occurrenceId = await (await PlanAsync(trainer, sessionId, "09:00:00", "12:00:00")).Content.ReadFromJsonAsync<Guid>();
+        await DescribeAsync(trainer, url, AnEnrollmentPeriod);
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var before = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences")[0];
+        var nextDay = Day.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsJsonAsync($"{url}/occurrences/{occurrenceId}/reschedule",
+                new { day = nextDay, startsAt = "09:00:00", endsAt = "12:00:00", reason = "Illness" }),
+            HttpStatusCode.BadRequest, "TrainingSession.UnknownRescheduleReason");
+
+        (await trainer.PostAsJsonAsync($"{url}/occurrences/{occurrenceId}/reschedule",
+                new { day = nextDay, startsAt = "09:00:00", endsAt = "12:00:00", reason = "Planned", note = "The room is taken." }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var occurrence = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences")[0];
+        var reschedule = occurrence.GetProperty("reschedules")[0];
+        reschedule.GetProperty("previousStartsAt").GetDateTimeOffset()
+            .Should().Be(before.GetProperty("startsAt").GetDateTimeOffset());
+        reschedule.GetProperty("startsAt").GetDateTimeOffset().Should().Be(occurrence.GetProperty("startsAt").GetDateTimeOffset());
+        reschedule.GetProperty("reason").GetString().Should().Be("Planned");
+        reschedule.GetProperty("note").GetString().Should().Be("The room is taken.");
+    }
+
     // Says how the session is delivered, that four participants are needed, and when enrollment
     // runs, each on the version the previous change answered.
     private static async Task DescribeAsync(HttpClient trainer, string url, object enrollmentPeriod)

@@ -664,6 +664,136 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
             .ShouldContainError(ErrorCodes.NotFound);
     }
 
+    /// <summary>
+    /// An occurrence of a draft moves by an ordinary edit, in the session and the calendar, and
+    /// leaves no trace; the session answers its new state.
+    /// </summary>
+    [Fact]
+    public async Task ChangeOccurrenceSchedule_OfADraft_MovesItInTheSessionAndTheCalendar()
+    {
+        var session = await AReadyDraftAsync();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+
+        var changed = (await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(
+            session.Id,
+            occurrenceId,
+            new TrainingOccurrencePlanningRequest { Day = Day, StartsAt = new TimeOnly(13, 0), EndsAt = new TimeOnly(16, 0) },
+            session.RowVersion))).ShouldBeSuccess();
+
+        var occurrence = changed.Occurrences.Should().ContainSingle().Subject;
+        occurrence.StartsAt.Should().Be(new DateTimeOffset(2027, 3, 15, 12, 0, 0, TimeSpan.Zero));
+        occurrence.Reschedules.Should().BeEmpty("an ordinary edit leaves no trace");
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Single().Schedule.StartsAt
+            .Should().Be(occurrence.StartsAt);
+    }
+
+    /// <summary>
+    /// A move on a version the caller did not read is a conflict, and nothing moves.
+    /// </summary>
+    [Fact]
+    public async Task ChangeOccurrenceSchedule_OnAVersionThatIsNotTheStoredOne_IsAConflict()
+    {
+        var session = await AReadyDraftAsync();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+
+        var result = await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(
+            session.Id,
+            occurrenceId,
+            new TrainingOccurrencePlanningRequest { Day = Day, StartsAt = new TimeOnly(13, 0), EndsAt = new TimeOnly(16, 0) },
+            [1, 2, 3, 4, 5, 6, 7, 8]));
+
+        result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadSessionAsync(session.Id))!.Occurrences.Single().Schedule.StartsAt
+            .Should().Be(new DateTimeOffset(2027, 3, 15, 8, 0, 0, TimeSpan.Zero));
+    }
+
+    /// <summary>
+    /// An occurrence of a draft is removed and gives its hours back; the last one of a published
+    /// session stays.
+    /// </summary>
+    [Fact]
+    public async Task RemoveOccurrence_FreesItsHours_ButNotTheLastOfAPublishedSession()
+    {
+        var session = await AReadyDraftAsync();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        (await _fixture.RunAsync(service => service.RemoveOccurrenceAsync(session.Id, occurrenceId, session.RowVersion)))
+            .ShouldContainError(TrainingSessionErrorCodes.NoOccurrence);
+
+        (await _fixture.RunAsync(service => service.UnpublishAsync(session.Id))).ShouldBeSuccess();
+        var removed = (await _fixture.RunAsync(service => service.RemoveOccurrenceAsync(
+            session.Id, occurrenceId, session.RowVersion))).ShouldBeSuccess();
+
+        removed.Occurrences.Should().BeEmpty();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An occurrence of a published session is rescheduled: it moves, and its history keeps the
+    /// previous hours, the reason, the instant, the caller's account and the note.
+    /// </summary>
+    [Fact]
+    public async Task RescheduleOccurrence_MovesIt_AndKeepsTheTrace()
+    {
+        var session = await AReadyDraftAsync();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        (await _fixture.RunAsync(service => service.RescheduleOccurrenceAsync(
+            session.Id,
+            occurrenceId,
+            new TrainingOccurrenceRescheduleRequest
+            {
+                Day = Day,
+                StartsAt = new TimeOnly(13, 0),
+                EndsAt = new TimeOnly(16, 0),
+                Reason = "Planned",
+                Note = "The room is taken in the morning."
+            }))).ShouldBeSuccess();
+
+        var reschedule = (await _fixture.ReadSessionAsync(session.Id))!.Occurrences.Single().Reschedules.Single();
+        reschedule.Reason.Should().Be(RescheduleReason.Planned);
+        reschedule.RescheduledBy.Should().Be(_fixture.CallerAccount, "the account acted, as the session's trainer");
+        reschedule.RescheduledAt.Should().Be(Moments.Now);
+        reschedule.Note!.Value.Should().Be("The room is taken in the morning.");
+        reschedule.PreviousSchedule.StartsAt.Should().Be(new DateTimeOffset(2027, 3, 15, 8, 0, 0, TimeSpan.Zero));
+        reschedule.NewSchedule.StartsAt.Should().Be(new DateTimeOffset(2027, 3, 15, 12, 0, 0, TimeSpan.Zero));
+
+        var read = (await _fixture.RunAsync(service => service.GetByIdAsync(session.Id))).ShouldBeSuccess();
+        read.Occurrences.Single().Reschedules.Single().Note.Should().Be("The room is taken in the morning.");
+    }
+
+    /// <summary>
+    /// An unknown reason and a blank note are both reported, and nothing moves.
+    /// </summary>
+    [Fact]
+    public async Task RescheduleOccurrence_AnUnknownReasonAndABlankNote_ReportsBoth()
+    {
+        var session = await AReadyDraftAsync();
+        var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        var result = await _fixture.RunAsync(service => service.RescheduleOccurrenceAsync(
+            session.Id,
+            occurrenceId,
+            new TrainingOccurrenceRescheduleRequest
+            {
+                Day = Day,
+                StartsAt = new TimeOnly(13, 0),
+                EndsAt = new TimeOnly(16, 0),
+                Reason = "Illness",
+                Note = " "
+            }));
+
+        result.ShouldBeFailure().Select(error => error.ErrorCode).Should().BeEquivalentTo(
+            [TrainingSessionErrorCodes.UnknownRescheduleReason, TrainingSessionErrorCodes.InvalidRescheduleNote]);
+        (await _fixture.ReadSessionAsync(session.Id))!.Occurrences.Single().Reschedules.Should().BeEmpty();
+    }
+
+    private async Task<Guid> OnlyOccurrenceIdAsync(Guid sessionId)
+        => (await _fixture.ReadSessionAsync(sessionId))!.Occurrences.Single().Id.Value;
+
     private async Task<TrainingSessionDto> ADraftAsync()
         => (await CreateAsync(_fixture.ATrainingOwnedBy(_fixture.Caller))).ShouldBeSuccess();
 

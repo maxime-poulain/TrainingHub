@@ -4,10 +4,13 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeOccurrenceSchedule;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Queries;
@@ -111,6 +114,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             DiscardTrainingSessionCommand discard => await new DiscardTrainingSessionCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, unitOfWork)
                 .Handle(discard, CancellationToken.None),
+            ChangeTrainingOccurrenceScheduleCommand move => await new ChangeTrainingOccurrenceScheduleCommandHandler(
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
+                .Handle(move, CancellationToken.None),
+            RemoveTrainingOccurrenceCommand remove => await new RemoveTrainingOccurrenceCommandHandler(
+                sessions, new TrainerCalendarRepository(context), caller, unitOfWork)
+                .Handle(remove, CancellationToken.None),
+            RescheduleTrainingOccurrenceCommand reschedule => await new RescheduleTrainingOccurrenceCommandHandler(
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
+                .Handle(reschedule, CancellationToken.None),
             UnpublishTrainingSessionCommand unpublish => await new UnpublishTrainingSessionCommandHandler(
                 sessions, caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(unpublish, CancellationToken.None),

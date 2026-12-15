@@ -32,10 +32,12 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 /// gone. For those two kinds the session alone changes, so the trainer's calendar is not loaded.
 /// </para>
 /// <para>
-/// A third kind gives hours back: canceling a session or discarding a draft frees its trainer's
-/// calendar, through <c>TrainingSessionPlanningDomainService</c> (ADR 0117), so
-/// <see cref="DecideWithTheCalendarAsync"/> loads the calendar too, and deletes a draft the
-/// decision discarded. Like an action, it asks for no version.
+/// A third kind changes the trainer's calendar with the session, through
+/// <c>TrainingSessionPlanningDomainService</c> (ADR 0117), so it loads the calendar too, and
+/// deletes a draft the decision discarded. Canceling a session, discarding a draft and
+/// rescheduling an occurrence are actions, so <see cref="DecideWithTheCalendarAsync"/> asks for
+/// no version; moving or removing an occurrence is an edit of what the session says, so
+/// <see cref="EditWithTheCalendarAsync"/> holds it to the version the caller read.
 /// </para>
 /// </remarks>
 public static class OwnTrainingSessionChange
@@ -140,6 +142,69 @@ public static class OwnTrainingSessionChange
         Func<TrainingSession, TrainerCalendar, Result> decide,
         CancellationToken cancellationToken = default)
     {
+        var decided = await ChangeWithTheCalendarAsync(
+            trainingSessionRepository,
+            trainerCalendarRepository,
+            unitOfWork,
+            trainerId,
+            trainingSessionId,
+            expectedVersion: null,
+            decide,
+            cancellationToken);
+
+        return decided.Match(_ => Result.Success(), Result.Failure);
+    }
+
+    /// <summary>
+    /// Applies an edit to the caller's session and its trainer's calendar, and saves both, if the
+    /// session is still at the version they read.
+    /// </summary>
+    /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
+    /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
+    /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
+    /// <param name="trainerId">The caller, who must be the session's trainer.</param>
+    /// <param name="trainingSessionId">The session to change.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="edit">The edit, asked of the domain service with both aggregates.</param>
+    /// <param name="cancellationToken">A token to cancel the change.</param>
+    /// <returns>
+    /// The session as saved, or the outcomes <see cref="DecideWithTheCalendarAsync"/> describes,
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> included when the session is no longer at the
+    /// version the caller read.
+    /// </returns>
+    public static Task<Result<TrainingSession>> EditWithTheCalendarAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ITrainerCalendarRepository trainerCalendarRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        byte[] expectedVersion,
+        Func<TrainingSession, TrainerCalendar, Result> edit,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expectedVersion);
+
+        return ChangeWithTheCalendarAsync(
+            trainingSessionRepository,
+            trainerCalendarRepository,
+            unitOfWork,
+            trainerId,
+            trainingSessionId,
+            expectedVersion,
+            edit,
+            cancellationToken);
+    }
+
+    private static async Task<Result<TrainingSession>> ChangeWithTheCalendarAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ITrainerCalendarRepository trainerCalendarRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        byte[]? expectedVersion,
+        Func<TrainingSession, TrainerCalendar, Result> decide,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(trainerCalendarRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
@@ -148,42 +213,67 @@ public static class OwnTrainingSessionChange
         var trainingSession = await FindOwnAsync(trainingSessionRepository, trainerId, trainingSessionId, cancellationToken);
         if (trainingSession is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, NotFound(trainingSessionId));
+            return Result<TrainingSession>.Failure(ErrorCodes.NotFound, NotFound(trainingSessionId));
         }
 
-        // A session with no calendar holds no hours: a fresh one frees nothing and is not stored.
+        if (expectedVersion is not null && !trainingSession.IsAtVersion(expectedVersion))
+        {
+            return Result<TrainingSession>.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
+        }
+
         var storedCalendar = await trainerCalendarRepository.GetByTrainerIdAsync(trainerId, cancellationToken);
         var trainerCalendar = storedCalendar ?? TrainerCalendar.OpenFor(trainerId);
 
         return await decide(trainingSession, trainerCalendar).MatchAsync(
             async () =>
             {
-                if (trainingSession.Status == TrainingSessionStatus.Discarded)
-                {
-                    trainingSessionRepository.Delete(trainingSession);
-                }
-                else
-                {
-                    trainingSessionRepository.Update(trainingSession);
-                }
-
-                if (storedCalendar is not null)
-                {
-                    trainerCalendarRepository.Update(storedCalendar);
-                }
+                Stage(trainingSession, trainingSessionRepository);
+                Stage(storedCalendar, trainerCalendar, trainerCalendarRepository);
 
                 try
                 {
                     await unitOfWork.SaveChangesAsync(cancellationToken);
                 }
-                catch (ConcurrencyConflictException)
+                catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
                 {
-                    return Result.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
+                    // Another request changed the session or the calendar first, or opened the
+                    // trainer's first calendar a moment earlier: this decision was made on a state
+                    // that is gone, and nothing of it was written.
+                    return Result<TrainingSession>.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
                 }
 
-                return Result.Success();
+                return Result<TrainingSession>.Success(trainingSession);
             },
-            Result.FailureAsync);
+            Result<TrainingSession>.FailureAsync);
+    }
+
+    private static void Stage(TrainingSession trainingSession, ITrainingSessionRepository trainingSessionRepository)
+    {
+        if (trainingSession.Status == TrainingSessionStatus.Discarded)
+        {
+            trainingSessionRepository.Delete(trainingSession);
+        }
+        else
+        {
+            trainingSessionRepository.Update(trainingSession);
+        }
+    }
+
+    // A calendar nobody stored yet is stored only if the decision committed the trainer to
+    // something: freeing hours from a fresh calendar frees nothing, and leaves nothing to keep.
+    private static void Stage(
+        TrainerCalendar? storedCalendar,
+        TrainerCalendar trainerCalendar,
+        ITrainerCalendarRepository trainerCalendarRepository)
+    {
+        if (storedCalendar is not null)
+        {
+            trainerCalendarRepository.Update(storedCalendar);
+        }
+        else if (trainerCalendar.Commitments.Count > 0)
+        {
+            trainerCalendarRepository.Add(trainerCalendar);
+        }
     }
 
     private static async Task<Result<TrainingSession>> ChangeAsync(

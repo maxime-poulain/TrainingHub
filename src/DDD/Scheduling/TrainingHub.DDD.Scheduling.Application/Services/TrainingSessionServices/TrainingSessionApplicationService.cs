@@ -149,6 +149,62 @@ public interface ITrainingSessionApplicationService
         Guid trainingSessionId,
         TrainingSessionCancellationRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves an occurrence of one of the caller's sessions by an ordinary edit, which leaves no
+    /// trace, in the session and the trainer's calendar at once, on the version the caller read.
+    /// </summary>
+    /// <remarks>Allowed until somebody enrolls; after that a move is a reschedule.</remarks>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence to move.</param>
+    /// <param name="request">The new day and hours, in Brussels.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// The session as saved; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> when it is no longer at the version they read;
+    /// or what the session or the calendar refused.
+    /// </returns>
+    Task<Result<TrainingSessionDto>> ChangeOccurrenceScheduleAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        TrainingOccurrencePlanningRequest request,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes an occurrence out of one of the caller's sessions and gives its hours back, on the
+    /// version the caller read.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence to remove.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>The outcomes <see cref="ChangeOccurrenceScheduleAsync"/> describes.</returns>
+    Task<Result<TrainingSessionDto>> RemoveOccurrenceAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reschedules an occurrence of one of the caller's published sessions, and keeps the trace:
+    /// the previous and the new schedule, the reason, the instant, the caller's account and the
+    /// note.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence to move.</param>
+    /// <param name="request">The new day and hours, the reason, and an optional note.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// The outcomes <see cref="DiscardAsync"/> describes, every refusal of the request's parts, or
+    /// the rule that refused the move.
+    /// </returns>
+    Task<Result> RescheduleOccurrenceAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        TrainingOccurrenceRescheduleRequest request,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -367,6 +423,64 @@ public sealed class TrainingSessionApplicationService(
             Result.FailureAsync);
     }
 
+    /// <inheritdoc />
+    public async Task<Result<TrainingSessionDto>> ChangeOccurrenceScheduleAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        TrainingOccurrencePlanningRequest request,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var now = timeProvider.GetUtcNow();
+
+        return await OccurrenceSchedule.CreateInBrusselsTime(request.Day, request.StartsAt, request.EndsAt).MatchAsync(
+            async schedule => await EditWithTheCalendarAsync(
+                trainingSessionId,
+                expectedVersion,
+                (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                    trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), schedule, now),
+                cancellationToken),
+            Result<TrainingSessionDto>.FailureAsync);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<TrainingSessionDto>> RemoveOccurrenceAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default)
+        => await EditWithTheCalendarAsync(
+            trainingSessionId,
+            expectedVersion,
+            (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.RemoveOccurrence(
+                trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId)),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Result> RescheduleOccurrenceAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        TrainingOccurrenceRescheduleRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var now = timeProvider.GetUtcNow();
+        var rescheduledBy = UserId.Create(currentUserService.UserId);
+
+        return await RequestedReschedule
+            .Create(request.Day, request.StartsAt, request.EndsAt, request.Reason, request.Note)
+            .MatchAsync(
+                async reschedule => await DecideAsync(
+                    trainingSessionId,
+                    (trainingSession, trainerCalendar) => reschedule.ApplyTo(
+                        trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), rescheduledBy, now),
+                    cancellationToken),
+                Result.FailureAsync);
+    }
+
     /// <summary>
     /// Applies one change of a session's own description, on the version the caller read, and
     /// answers the session as saved.
@@ -401,6 +515,25 @@ public sealed class TrainingSessionApplicationService(
             trainingSessionId,
             decide,
             cancellationToken);
+
+    private async Task<Result<TrainingSessionDto>> EditWithTheCalendarAsync(
+        Guid trainingSessionId,
+        byte[] expectedVersion,
+        Func<TrainingSession, TrainerCalendar, Result> edit,
+        CancellationToken cancellationToken)
+    {
+        var edited = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
+            trainingSessionRepository,
+            trainerCalendarRepository,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId,
+            expectedVersion,
+            edit,
+            cancellationToken);
+
+        return edited.Bind(trainingSession => Result<TrainingSessionDto>.Success(trainingSession.ToDto()));
+    }
 
     private async Task<Result> ActAsync(
         Guid trainingSessionId,

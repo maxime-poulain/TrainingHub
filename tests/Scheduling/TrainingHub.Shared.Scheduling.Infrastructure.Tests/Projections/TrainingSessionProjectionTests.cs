@@ -139,6 +139,41 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
         });
     }
 
+    /// <summary>
+    /// A rescheduled occurrence reads its history of moves, its note included, the same way both
+    /// stacks read it.
+    /// </summary>
+    [Fact]
+    public async Task ARescheduledOccurrence_ReadsItsHistory()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = Planned(calendar, publish: true);
+        var occurrenceId = session.OnlyOccurrenceId();
+        var previous = session.Occurrences.Single().Schedule;
+        var moved = Moments.ScheduleIn(days: 32);
+        var note = RescheduleNote.Create("The venue moved the date.").ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar, occurrenceId, moved, RescheduleReason.Planned, Cancellations.Trainer, Moments.Now, note)
+            .ShouldBeSuccess();
+        await StoreAsync(calendar, session);
+
+        var read = await ReadBothWaysAsync(session.Id);
+
+        read.Should().AllSatisfy(dto =>
+        {
+            var occurrence = dto.Occurrences.Should().ContainSingle().Subject;
+            occurrence.StartsAt.Should().Be(moved.StartsAt);
+            var reschedule = occurrence.Reschedules.Should().ContainSingle().Subject;
+            reschedule.PreviousStartsAt.Should().Be(previous.StartsAt);
+            reschedule.PreviousEndsAt.Should().Be(previous.EndsAt);
+            reschedule.StartsAt.Should().Be(moved.StartsAt);
+            reschedule.EndsAt.Should().Be(moved.EndsAt);
+            reschedule.Reason.Should().Be("Planned");
+            reschedule.RescheduledAt.Should().Be(Moments.Now);
+            reschedule.Note.Should().Be("The venue moved the date.");
+        });
+    }
+
     private static TrainingSession Planned(TrainerCalendar calendar, bool publish = false)
     {
         var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id);

@@ -24,4 +24,10 @@ public sealed class TrainingOccurrenceDto
     /// The instant the occurrence ends.
     /// </summary>
     public DateTimeOffset EndsAt { get; init; }
+
+    /// <summary>
+    /// The moves this occurrence went through, oldest first. A move made before anybody enrolled
+    /// is an ordinary edit and leaves none.
+    /// </summary>
+    public List<OccurrenceRescheduleDto> Reschedules { get; init; } = [];
 }

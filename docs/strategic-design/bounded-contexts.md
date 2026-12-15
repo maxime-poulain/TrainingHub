@@ -580,11 +580,10 @@ participants.
 
 ### What this context does not do yet
 
-The model decides more than the boundary lets anyone ask. Taking a seat is a behavior of
-`TrainingSession`, and moving, removing and rescheduling an occurrence are changes
-`TrainingSessionPlanningDomainService` makes to a session and its trainer's calendar, with no use
-case above any of them yet. Canceling a session and discarding a draft have use cases of their
-own. And a session canceled
+The model decides more than the boundary lets anyone ask. Taking a seat and giving it back are
+behaviors of `TrainingSession` with no use case above them: nobody can enroll yet. Every change a
+trainer makes to a session and its calendar — planning, moving, removing and rescheduling an
+occurrence, canceling a session, discarding a draft — has a use case in both stacks. And a session canceled
 with participants owes them a notice and a refund, which belong to an enrollment and a payment this platform does not
 model yet: the seats it took stay on record for that day.
 

@@ -151,6 +151,9 @@ public static class TrainingSessionErrorCodes
     /// <summary>A reschedule would change how long the occurrence lasts.</summary>
     public static readonly ErrorCode RescheduleChangesDuration = new("TrainingSession.RescheduleChangesDuration");
 
+    /// <summary>A reschedule named a reason that is neither planned nor unforeseen.</summary>
+    public static readonly ErrorCode UnknownRescheduleReason = new("TrainingSession.UnknownRescheduleReason");
+
     /// <summary>Enrollment has not opened yet.</summary>
     public static readonly ErrorCode EnrollmentNotOpen = new("TrainingSession.EnrollmentNotOpen");
 

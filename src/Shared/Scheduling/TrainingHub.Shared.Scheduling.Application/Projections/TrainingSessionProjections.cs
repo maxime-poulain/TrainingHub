@@ -26,12 +26,7 @@ public static class TrainingSessionProjections
             Status = session.Status.Name,
             Occurrences = session.Occurrences
                 .OrderBy(occurrence => occurrence.Schedule.StartsAt)
-                .Select(occurrence => new TrainingOccurrenceDto
-                {
-                    Id = occurrence.Id.Value,
-                    StartsAt = occurrence.Schedule.StartsAt,
-                    EndsAt = occurrence.Schedule.EndsAt
-                })
+                .Select(occurrence => OccurrenceOf(occurrence))
                 .ToList(),
             Delivery = DeliveryOf(session.Delivery),
             EnrollmentOpensAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.OpensAt,
@@ -100,19 +95,39 @@ public static class TrainingSessionProjections
             };
 
     /// <summary>
-    /// Maps a loaded occurrence to its read model.
+    /// Maps an occurrence to the read model, its history of moves included.
     /// </summary>
-    /// <param name="trainingOccurrence">The occurrence to map.</param>
+    /// <param name="trainingOccurrence">The occurrence.</param>
     /// <returns>The read model.</returns>
     public static TrainingOccurrenceDto ToDto(this TrainingOccurrence trainingOccurrence)
     {
         ArgumentNullException.ThrowIfNull(trainingOccurrence);
 
-        return new TrainingOccurrenceDto
-        {
-            Id = trainingOccurrence.Id.Value,
-            StartsAt = trainingOccurrence.Schedule.StartsAt,
-            EndsAt = trainingOccurrence.Schedule.EndsAt
-        };
+        return OccurrenceOf(trainingOccurrence);
     }
+
+    // An occurrence with its history of moves. A method rather than an initializer inside the
+    // expression: the history is one stored document on the occurrence's row, mapped through a
+    // field the expression cannot name, so the database hands back the occurrence whole and its
+    // parts are read here, where EF Core evaluates on the client what it cannot translate.
+    private static TrainingOccurrenceDto OccurrenceOf(TrainingOccurrence occurrence)
+        => new()
+        {
+            Id = occurrence.Id.Value,
+            StartsAt = occurrence.Schedule.StartsAt,
+            EndsAt = occurrence.Schedule.EndsAt,
+            Reschedules =
+            [
+                .. occurrence.Reschedules.Select(reschedule => new OccurrenceRescheduleDto
+                {
+                    PreviousStartsAt = reschedule.PreviousSchedule.StartsAt,
+                    PreviousEndsAt = reschedule.PreviousSchedule.EndsAt,
+                    StartsAt = reschedule.NewSchedule.StartsAt,
+                    EndsAt = reschedule.NewSchedule.EndsAt,
+                    Reason = reschedule.Reason.Name,
+                    RescheduledAt = reschedule.RescheduledAt,
+                    Note = reschedule.Note?.Value
+                })
+            ]
+        };
 }

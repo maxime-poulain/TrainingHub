@@ -98,4 +98,42 @@ public static class HttpToApplicationMappings
 
         return new TrainingSessionCancellationRequest { Cause = request.Cause, Note = request.Note };
     }
+
+    /// <summary>
+    /// Builds the request for <c>ITrainingSessionApplicationService.ChangeOccurrenceScheduleAsync</c>:
+    /// a new day and hours, read like a planning.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static TrainingOccurrencePlanningRequest ToApplicationRequest(this ChangeTrainingOccurrenceScheduleHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Required by the contract, so model validation has already refused a missing one.
+        return new TrainingOccurrencePlanningRequest
+        {
+            Day = request.Day.GetValueOrDefault(),
+            StartsAt = request.StartsAt.GetValueOrDefault(),
+            EndsAt = request.EndsAt.GetValueOrDefault()
+        };
+    }
+
+    /// <summary>
+    /// Builds the request for <c>ITrainingSessionApplicationService.RescheduleOccurrenceAsync</c>.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static TrainingOccurrenceRescheduleRequest ToApplicationRequest(this RescheduleTrainingOccurrenceHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new TrainingOccurrenceRescheduleRequest
+        {
+            Day = request.Day.GetValueOrDefault(),
+            StartsAt = request.StartsAt.GetValueOrDefault(),
+            EndsAt = request.EndsAt.GetValueOrDefault(),
+            Reason = request.Reason,
+            Note = request.Note
+        };
+    }
 }

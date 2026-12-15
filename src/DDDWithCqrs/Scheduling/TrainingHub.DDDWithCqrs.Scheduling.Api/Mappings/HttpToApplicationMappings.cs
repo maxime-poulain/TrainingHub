@@ -2,11 +2,14 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeOccurrenceSchedule;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
@@ -182,6 +185,78 @@ public static class HttpToApplicationMappings
             TrainingSessionId = trainingSessionId,
             MinimumParticipants = request.MinimumParticipants.GetValueOrDefault(),
             ExpectedVersion = expectedVersion
+        };
+    }
+
+    /// <summary>
+    /// Builds the command that moves an occurrence by an ordinary edit.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="expectedVersion">The version the caller sent in <c>If-Match</c>.</param>
+    /// <returns>The command.</returns>
+    public static ChangeTrainingOccurrenceScheduleCommand ToCommand(
+        this ChangeTrainingOccurrenceScheduleHttpRequest request,
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        byte[] expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Required by the contract, so model validation has already refused a missing one.
+        return new ChangeTrainingOccurrenceScheduleCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            Day = request.Day.GetValueOrDefault(),
+            StartsAt = request.StartsAt.GetValueOrDefault(),
+            EndsAt = request.EndsAt.GetValueOrDefault(),
+            ExpectedVersion = expectedVersion
+        };
+    }
+
+    /// <summary>
+    /// Builds the command that removes an occurrence.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="expectedVersion">The version the caller sent in <c>If-Match</c>.</param>
+    /// <returns>The command.</returns>
+    public static RemoveTrainingOccurrenceCommand ToRemoveTrainingOccurrenceCommand(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        byte[] expectedVersion) =>
+        new()
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            ExpectedVersion = expectedVersion
+        };
+
+    /// <summary>
+    /// Builds the command that reschedules an occurrence.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <returns>The command.</returns>
+    public static RescheduleTrainingOccurrenceCommand ToCommand(
+        this RescheduleTrainingOccurrenceHttpRequest request,
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new RescheduleTrainingOccurrenceCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            Day = request.Day.GetValueOrDefault(),
+            StartsAt = request.StartsAt.GetValueOrDefault(),
+            EndsAt = request.EndsAt.GetValueOrDefault(),
+            Reason = request.Reason,
+            Note = request.Note
         };
     }
 }

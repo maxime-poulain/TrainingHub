@@ -24,4 +24,10 @@ public sealed class TrainingOccurrenceHttpResponse
     /// The instant the occurrence ends.
     /// </summary>
     public required DateTimeOffset EndsAt { get; init; }
+
+    /// <summary>
+    /// The moves the occurrence went through, oldest first; empty when it never moved after
+    /// somebody enrolled.
+    /// </summary>
+    public required List<OccurrenceRescheduleHttpResponse> Reschedules { get; init; }
 }
