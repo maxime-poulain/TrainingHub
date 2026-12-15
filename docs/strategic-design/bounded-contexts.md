@@ -568,6 +568,9 @@ And one settlement nobody asks for, due when an enrollment closes: a worker each
 timer holds every published session whose enrollment has closed to its minimum of participants,
 once — canceled below it, its hours given back, confirmed at or above it
 ([ADR 0121](../adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
+A confirmed session is not a status: its trainer reads it as a published session whose enrollment
+is settled, beside the seats taken, whether anybody ever enrolled, and whether it is kept for its
+participants.
 
 ### What this context does not do yet
 

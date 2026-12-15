@@ -80,6 +80,11 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         session.GetProperty("id").GetGuid().Should().Be(sessionId);
         session.GetProperty("trainingId").GetGuid().Should().Be(trainingId);
         session.GetProperty("status").GetString().Should().Be("Draft");
+        session.GetProperty("onsiteSeatsTaken").GetInt32().Should().Be(0);
+        session.GetProperty("remoteSeatsTaken").GetInt32().Should().Be(0);
+        session.GetProperty("enrollmentHasBegun").GetBoolean().Should().BeFalse();
+        session.GetProperty("enrollmentSettled").GetBoolean().Should().BeFalse();
+        session.GetProperty("keptForItsParticipants").GetBoolean().Should().BeFalse();
 
         var occurrences = session.GetProperty("occurrences").EnumerateArray().ToList();
         occurrences.Select(occurrence => occurrence.GetProperty("id").GetGuid())
@@ -550,6 +555,8 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
 
         (await StatusOnceSettledAsync(trainer, sessionId, "Canceled")).Should().Be("Canceled",
             "nobody enrolled, and four were needed");
+        (await trainer.GetFromJsonAsync<JsonElement>(url))
+            .GetProperty("enrollmentSettled").GetBoolean().Should().BeTrue("the session was held to its minimum");
     }
 
     // Says how the session is delivered, that four participants are needed, and when enrollment

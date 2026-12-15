@@ -50,4 +50,33 @@ public sealed class TrainingSessionHttpResponse
     /// while the trainer has set none.
     /// </summary>
     public int? MinimumParticipants { get; init; }
+
+    /// <summary>
+    /// The seats taken on site.
+    /// </summary>
+    public required int OnsiteSeatsTaken { get; init; }
+
+    /// <summary>
+    /// The seats taken remotely.
+    /// </summary>
+    public required int RemoteSeatsTaken { get; init; }
+
+    /// <summary>
+    /// Whether anybody ever enrolled. Once true it stays so, even after every seat was released,
+    /// and the schedule, the delivery mode, the place, the enrollment period and the minimum no
+    /// longer change.
+    /// </summary>
+    public required bool EnrollmentHasBegun { get; init; }
+
+    /// <summary>
+    /// Whether the session was held to its minimum when its enrollment closed. A published session
+    /// that is settled reached it; one below it was canceled.
+    /// </summary>
+    public required bool EnrollmentSettled { get; init; }
+
+    /// <summary>
+    /// Whether the session is kept for its participants after its training was withdrawn: it is
+    /// delivered and takes no new participant.
+    /// </summary>
+    public required bool KeptForItsParticipants { get; init; }
 }

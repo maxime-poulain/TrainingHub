@@ -54,6 +54,35 @@ public sealed class TrainingSessionDto
     public int? MinimumParticipants { get; init; }
 
     /// <summary>
+    /// The seats taken on site.
+    /// </summary>
+    public int OnsiteSeatsTaken { get; init; }
+
+    /// <summary>
+    /// The seats taken remotely.
+    /// </summary>
+    public int RemoteSeatsTaken { get; init; }
+
+    /// <summary>
+    /// Whether anybody ever enrolled. Once true it stays so, even after every seat was released,
+    /// and the schedule, the delivery mode, the place, the enrollment period and the minimum no
+    /// longer change.
+    /// </summary>
+    public bool EnrollmentHasBegun { get; init; }
+
+    /// <summary>
+    /// Whether the session was held to its minimum when its enrollment closed. A published session
+    /// that is settled reached it; one below it was canceled (ADR 0121).
+    /// </summary>
+    public bool EnrollmentSettled { get; init; }
+
+    /// <summary>
+    /// Whether the session is kept for its participants after its training was withdrawn: it is
+    /// delivered and takes no new participant (ADR 0118).
+    /// </summary>
+    public bool KeptForItsParticipants { get; init; }
+
+    /// <summary>
     /// The session's concurrency token. The boundary publishes it as an <c>ETag</c> and never in
     /// a body (ADR 0010), and an edit sends it back in <c>If-Match</c>.
     /// </summary>
