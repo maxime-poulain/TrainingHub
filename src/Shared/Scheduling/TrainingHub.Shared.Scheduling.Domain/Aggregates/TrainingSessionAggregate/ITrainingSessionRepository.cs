@@ -1,3 +1,5 @@
+using TrainingHub.Shared.Common.Pagination;
+
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 /// <summary>
@@ -53,6 +55,36 @@ public interface ITrainingSessionRepository
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The sessions, in no particular order; none when the trainer has none.</returns>
     Task<IReadOnlyList<TrainingSession>> GetByTrainerIdAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the sessions some enrollments are for, whatever has become of them, with their
+    /// occurrences, so their participants can read what they enrolled in (ADR 0128).
+    /// </summary>
+    /// <remarks>
+    /// A read for the participant, never a way to change a session: what a trainer changes is found
+    /// through the ownership guard (ADR 0122).
+    /// </remarks>
+    /// <param name="ids">The sessions.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The sessions found, in no particular order.</returns>
+    Task<IReadOnlyList<TrainingSession>> GetForEnrollmentsAsync(
+        IReadOnlyCollection<TrainingSessionId> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads one page of the sessions of a training that anybody may still enroll in, or soon will:
+    /// published, open to newcomers, their enrollment not closed yet (ADR 0128).
+    /// </summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="now">The present instant: an enrollment that closed at or before it is over.</param>
+    /// <param name="paging">The page asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The page, the enrollment closing soonest first, with their occurrences.</returns>
+    Task<PagedResult<TrainingSession>> GetOfferedPageByTrainingAsync(
+        TrainingId trainingId,
+        DateTimeOffset now,
+        PageRequest paging,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds published sessions whose enrollment has closed and that were not yet held to their

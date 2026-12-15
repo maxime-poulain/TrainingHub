@@ -27,4 +27,10 @@ public sealed class EnrollmentHttpResponse
 
     /// <summary>When the participant withdrew, or <see langword="null"/> while they have not.</summary>
     public DateTimeOffset? WithdrawnAt { get; init; }
+
+    /// <summary>
+    /// The session the enrollment is for — which training, when, how, where, and whether it still
+    /// takes place — or <see langword="null"/> if it could not be read.
+    /// </summary>
+    public EnrollmentSessionHttpResponse? Session { get; init; }
 }

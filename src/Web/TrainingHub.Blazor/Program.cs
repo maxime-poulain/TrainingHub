@@ -83,6 +83,9 @@ builder.Services.AddScoped<ITrainerStandingSource>(serviceProvider =>
 builder.Services.AddScoped<ITrainerPortraitSource>(serviceProvider =>
     serviceProvider.GetRequiredService<TrainerStandingSource>());
 builder.Services.AddHttpClient<ICatalogClient, CatalogClient>(BffEndpoints.ApiClientName);
+// Resolved because the catalog's training page renders the offered sessions and prerenders here;
+// never called during the prerendered pass, because the list asks once the runtime attaches (ADR 0128).
+builder.Services.AddHttpClient<IOfferedSessionClient, OfferedSessionClient>(BffEndpoints.ApiClientName);
 builder.Services.AddHttpClient<ITrainerClient, TrainerClient>(BffEndpoints.ApiClientName);
 builder.Services.AddHttpClient<IAuthClient, AuthClient>(BffEndpoints.ApiClientName);
 // Resolved because the catalog's pages inject it and they prerender here; never used during the

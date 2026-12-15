@@ -12,6 +12,21 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
+    <value>У вас уже есть место в этой сессии.</value>
+  </data>
+  <data name="Enrollment.NotActive" xml:space="preserve">
+    <value>Эта запись больше не занимает место.</value>
+  </data>
+  <data name="Enrollment.OwnSession" xml:space="preserve">
+    <value>Тренер не может записаться на собственную сессию.</value>
+  </data>
+  <data name="Enrollment.SessionStarted" xml:space="preserve">
+    <value>Сессия уже началась: участник больше не может от неё отказаться.</value>
+  </data>
+  <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
+    <value>Подтвердите адрес электронной почты перед записью: все уведомления о сессии приходят на него.</value>
+  </data>
   <data name="Trainer.AlreadySuspended" xml:space="preserve">
     <value>Этот тренер уже приостановлен.</value>
   </data>
@@ -62,5 +77,17 @@
   </data>
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
     <value>Изъятие тренинга должно указывать причину.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentClosed" xml:space="preserve">
+    <value>Запись закрыта.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentNotOpen" xml:space="preserve">
+    <value>Запись ещё не открыта.</value>
+  </data>
+  <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
+    <value>В этой сессии нет мест такого типа.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
+    <value>Все места такого типа заняты.</value>
   </data>
 </root>

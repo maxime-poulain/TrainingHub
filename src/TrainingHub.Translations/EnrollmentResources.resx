@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AgreedPriceNotice" xml:space="preserve">
+    <value>You will pay {0} € incl. VAT: the price of the session today, whatever it becomes later.</value>
+  </data>
+  <data name="BrowseCatalog" xml:space="preserve">
+    <value>Browse the catalog</value>
+  </data>
+  <data name="CauseBelowMinimum" xml:space="preserve">
+    <value>the minimum number of participants was not reached</value>
+  </data>
+  <data name="CauseInsufficientDemand" xml:space="preserve">
+    <value>too few participants</value>
+  </data>
+  <data name="CauseOther" xml:space="preserve">
+    <value>another reason</value>
+  </data>
+  <data name="CauseTrainerUnavailable" xml:space="preserve">
+    <value>the trainer is unavailable</value>
+  </data>
+  <data name="CauseTrainerWithdrawn" xml:space="preserve">
+    <value>the trainer no longer gives it</value>
+  </data>
+  <data name="CauseTrainingWithdrawn" xml:space="preserve">
+    <value>the training was withdrawn</value>
+  </data>
+  <data name="CauseVenueUnavailable" xml:space="preserve">
+    <value>the venue is unavailable</value>
+  </data>
+  <data name="ChooseSeat" xml:space="preserve">
+    <value>Which seat would you like?</value>
+  </data>
+  <data name="ConfirmEnrollment" xml:space="preserve">
+    <value>Confirm my enrollment</value>
+  </data>
+  <data name="Enroll" xml:space="preserve">
+    <value>Enroll</value>
+  </data>
+  <data name="Enrolled" xml:space="preserve">
+    <value>You are enrolled. Your enrollments are listed under My enrollments.</value>
+  </data>
+  <data name="EnrollFailed" xml:space="preserve">
+    <value>Your enrollment could not be sent. Try again in a moment.</value>
+  </data>
+  <data name="EnrollmentClosesOn" xml:space="preserve">
+    <value>Enrollment closes on {0}.</value>
+  </data>
+  <data name="EnrollmentNotAccepted" xml:space="preserve">
+    <value>Your enrollment was not accepted.</value>
+  </data>
+  <data name="EnrollmentOpensOn" xml:space="preserve">
+    <value>Enrollment opens on {0}.</value>
+  </data>
+  <data name="EnrollmentsLoadFailed" xml:space="preserve">
+    <value>Your enrollments could not be loaded. Try again in a moment.</value>
+  </data>
+  <data name="EnrollTitle" xml:space="preserve">
+    <value>Enroll in this session</value>
+  </data>
+  <data name="Full" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="ModeHybrid" xml:space="preserve">
+    <value>On site or remote</value>
+  </data>
+  <data name="ModeOnsite" xml:space="preserve">
+    <value>On site</value>
+  </data>
+  <data name="ModeRemote" xml:space="preserve">
+    <value>Remote</value>
+  </data>
+  <data name="MyEnrollments" xml:space="preserve">
+    <value>My enrollments</value>
+  </data>
+  <data name="NoEnrollment" xml:space="preserve">
+    <value>You are not enrolled in any session yet. The catalog is where to find one.</value>
+  </data>
+  <data name="NoUpcomingSession" xml:space="preserve">
+    <value>No session of this training is open for enrollment yet.</value>
+  </data>
+  <data name="OccurrenceLine" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="PriceHeader" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="PriceLine" xml:space="preserve">
+    <value>{0} € incl. VAT ({1} € excl. VAT)</value>
+  </data>
+  <data name="SeatHeader" xml:space="preserve">
+    <value>Seat</value>
+  </data>
+  <data name="SeatsLeftOnsite" xml:space="preserve">
+    <value>Seats left on site: {0}</value>
+  </data>
+  <data name="SeatsLeftRemote" xml:space="preserve">
+    <value>Seats left remotely: {0}</value>
+  </data>
+  <data name="SessionCanceled" xml:space="preserve">
+    <value>Session canceled: {0}</value>
+  </data>
+  <data name="SessionsLoadFailed" xml:space="preserve">
+    <value>The sessions could not be loaded. Try again in a moment.</value>
+  </data>
+  <data name="SignInToEnroll" xml:space="preserve">
+    <value>Sign in to enroll</value>
+  </data>
+  <data name="StatusConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="StatusHeader" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="StatusWithdrawn" xml:space="preserve">
+    <value>Withdrawn</value>
+  </data>
+  <data name="TrainingHeader" xml:space="preserve">
+    <value>Training</value>
+  </data>
+  <data name="TrainingNoLongerOffered" xml:space="preserve">
+    <value>A training no longer offered</value>
+  </data>
+  <data name="UpcomingSessions" xml:space="preserve">
+    <value>Upcoming sessions</value>
+  </data>
+  <data name="WhenHeader" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="WithdrawalNotAccepted" xml:space="preserve">
+    <value>Your withdrawal was not accepted.</value>
+  </data>
+  <data name="WithdrawExplanation" xml:space="preserve">
+    <value>Your seat will be given back to the session. You can enroll again while enrollment is open.</value>
+  </data>
+  <data name="WithdrawFailed" xml:space="preserve">
+    <value>Your withdrawal could not be sent. Try again in a moment.</value>
+  </data>
+  <data name="WithdrawnMessage" xml:space="preserve">
+    <value>You withdrew from the session.</value>
+  </data>
+  <data name="WithdrawTitle" xml:space="preserve">
+    <value>Withdraw from this session?</value>
+  </data>
+</root>

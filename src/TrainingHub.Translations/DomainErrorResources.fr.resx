@@ -12,6 +12,21 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
+    <value>Vous avez déjà une place dans cette session.</value>
+  </data>
+  <data name="Enrollment.NotActive" xml:space="preserve">
+    <value>Cette inscription ne détient plus de place.</value>
+  </data>
+  <data name="Enrollment.OwnSession" xml:space="preserve">
+    <value>Un formateur ne s'inscrit pas à sa propre session.</value>
+  </data>
+  <data name="Enrollment.SessionStarted" xml:space="preserve">
+    <value>La session a commencé : un participant ne peut plus s'en retirer.</value>
+  </data>
+  <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
+    <value>Confirmez votre adresse e-mail avant de vous inscrire : chaque avis concernant la session y est envoyé.</value>
+  </data>
   <data name="Trainer.AlreadySuspended" xml:space="preserve">
     <value>Ce formateur est déjà suspendu.</value>
   </data>
@@ -62,5 +77,17 @@
   </data>
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
     <value>Retenir une formation doit dire pourquoi.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentClosed" xml:space="preserve">
+    <value>Les inscriptions sont closes.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentNotOpen" xml:space="preserve">
+    <value>Les inscriptions ne sont pas encore ouvertes.</value>
+  </data>
+  <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
+    <value>Cette session ne propose aucune place de ce type.</value>
+  </data>
+  <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
+    <value>Toutes les places de ce type sont prises.</value>
   </data>
 </root>

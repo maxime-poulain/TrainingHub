@@ -40,7 +40,7 @@ public sealed partial class HttpBoundaryRules
             .Select(action => (controller, action)));
 
     /// <summary>
-    /// Every controller, derives from one of the five shared bases.
+    /// Every controller, derives from one of the six shared bases.
     /// </summary>
     /// <remarks>
     /// Two until the administration got endpoints. The third exists because the second stopped being
@@ -58,16 +58,21 @@ public sealed partial class HttpBoundaryRules
     /// member who offers no training enrolls, and an action hosted under the trainer's base would
     /// demand a trainer.
     /// </para>
+    /// <para>
+    /// The sixth is the fourth made context-free (ADR 0128): Scheduling had a visitor's read to
+    /// serve, and an open base declared in the catalog's library is one it cannot reference. The
+    /// catalog's base now narrows it.
+    /// </para>
     /// </remarks>
     [Fact]
     [ArchitectureRule("0011",
         "every controller inherits the same base, so what is true of one endpoint is true of all of them")]
-    public void EveryController_DerivesFromOneOfTheFiveSharedBases() =>
+    public void EveryController_DerivesFromOneOfTheSixSharedBases() =>
         Controllers
             .Selected("controller")
             .Where(controller => controller.BaseType?.Name is not
                 ("ApiControllerBase" or "AuthControllerBase" or "AdministrationControllerBase"
-                 or "CatalogControllerBase" or "MemberControllerBase"))
+                 or "CatalogControllerBase" or "MemberControllerBase" or "AnonymousControllerBase"))
             .Select(controller =>
                 $"{controller.FullName} derives from {controller.BaseType?.Name}, so it inherits none of " +
                 "the authorization, routing or error-shape decisions the bases carry")
@@ -763,9 +768,21 @@ public sealed partial class HttpBoundaryRules
     /// (ADR 0127). A state somebody else decides — a session canceled under its participants —
     /// arrives with its cause, and takes the enrollment off this list.
     /// </para>
+    /// <para>
+    /// That cause arrived with ADR 0128, on the session a participant reads beside their enrollment:
+    /// <c>EnrollmentSessionHttpResponse</c> publishes the session's status with its
+    /// <c>CancellationCause</c> — the same words a canceled session carries for its trainer, named
+    /// for the state they explain as the session's own response names them — so it joins this list
+    /// for the reason <c>TrainingSessionHttpResponse</c> is on it, its reason published.
+    /// </para>
     /// </remarks>
     private static readonly string[] StatesTheirReaderChose =
-        ["TrainingSessionHttpResponse", "OccurrenceRescheduleHttpResponse", "EnrollmentHttpResponse"];
+    [
+        "TrainingSessionHttpResponse",
+        "OccurrenceRescheduleHttpResponse",
+        "EnrollmentHttpResponse",
+        "EnrollmentSessionHttpResponse"
+    ];
 
     /// <summary>The two ways the pairing breaks, stated apart because they read differently.</summary>
     private static IEnumerable<string> ReasonedStateViolations(Type response)

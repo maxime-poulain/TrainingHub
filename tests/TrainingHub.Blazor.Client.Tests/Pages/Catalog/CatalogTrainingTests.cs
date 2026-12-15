@@ -31,6 +31,15 @@ public sealed class CatalogTrainingTests : ComponentTest
     {
         Services.AddSingleton(_catalog.Object);
         Services.AddSingleton(_dialogs.Object);
+
+        // The sessions under the sheet ask once the page is interactive; none by default, so a
+        // fact that is not about them says nothing about them (ADR 0128).
+        var sessions = new Mock<IOfferedSessionClient>();
+        sessions
+            .Setup(client => client.GetOfferedSessionsByTrainingAsync(It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(new PagedHttpResponseOfOfferedSessionHttpResponse());
+        Services.AddSingleton(sessions.Object);
+        AddAuthorization();
     }
 
     /// <summary>

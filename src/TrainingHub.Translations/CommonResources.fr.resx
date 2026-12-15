@@ -72,6 +72,9 @@
   <data name="MyAccount" xml:space="preserve">
     <value>Mon compte</value>
   </data>
+  <data name="MyEnrollments" xml:space="preserve">
+    <value>Mes inscriptions</value>
+  </data>
   <data name="MyTrainings" xml:space="preserve">
     <value>Mes formations</value>
   </data>

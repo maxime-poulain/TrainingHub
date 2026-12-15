@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 127 architecture decision records.
+2. `docs/adr/README.md` — the index of 128 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 287 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 289 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -266,7 +266,8 @@ repository a named question and maps the aggregates.
   keys are governed by the key-set rule instead.
 - **Every surface reads its words from its own family** — `CatalogResources`,
   `TrainingResources`, `TrainerResources`, `AuthenticationResources`, `AdministrationResources`,
-  the shell and the shared sentences in `CommonResources` — in whole sentences, never fragments:
+  `EnrollmentResources`, the shell and the shared sentences in `CommonResources` — in whole
+  sentences, never fragments:
   `{0}` templates where data joins, two entries where a plural changes shape, whole localized
   sentences passed where grammar used to be composed (ADR 0089). A new screen ships its words in
   the three languages from the first commit.

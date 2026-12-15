@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Blazor.Bff;
+using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Catalog.Api.Controllers;
 using Xunit;
 using Yarp.ReverseProxy.Configuration;
@@ -56,12 +57,12 @@ public sealed class AnonymousAccessRules
             .Except(servedWithoutAToken, StringComparer.OrdinalIgnoreCase)
             .Select(prefix =>
                 $"the proxy forwards '/api/{prefix}' without an authorization policy, and no " +
-                "controller deriving from CatalogControllerBase serves it. An open path in front " +
+                "controller deriving from AnonymousControllerBase serves it. An open path in front " +
                 "of a guarded endpoint answers 401 at best and publishes it at worst (ADR 0062)")
             .Concat(servedWithoutAToken
                 .Except(forwardedWithoutAToken, StringComparer.OrdinalIgnoreCase)
                 .Select(prefix =>
-                    $"'{prefix}' is served from CatalogControllerBase, which declares no 401 and " +
+                    $"'{prefix}' is served from AnonymousControllerBase, which declares no 401 and " +
                     "no 403, and the proxy forwards it only with a session. The endpoint is open " +
                     "and unreachable, which is the shape ADR 0059 left behind (ADR 0062)"))
             .ShouldHold();
@@ -86,14 +87,15 @@ public sealed class AnonymousAccessRules
     /// The route prefixes both hosts serve from the base that declares no refusal.
     /// </summary>
     /// <remarks>
-    /// Distinct, because every operation is published twice and the two hosts name their catalog
-    /// controllers identically on purpose (<c>BothHosts_PublishTheSameOperations</c>).
+    /// Distinct, because every operation is published twice and the two hosts name their open
+    /// controllers identically on purpose (<c>BothHosts_PublishTheSameOperations</c>). Read off the
+    /// open base no context owns, so the catalog and the sessions it offers are one family (ADR 0128).
     /// </remarks>
     private static IReadOnlyList<string> ServedWithoutAToken() =>
     [
         .. Solution.Hosts
             .SelectMany(host => host.DeclaredTypes())
-            .Where(type => typeof(CatalogControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
+            .Where(type => typeof(AnonymousControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
             .Selected("controller serving anonymous callers")
             .Select(controller => controller.Name.Replace(
                 "Controller", string.Empty, StringComparison.Ordinal))

@@ -59,6 +59,14 @@ public static class BffExtensions
     private const string AnonymousRouteId = "catalog";
 
     /// <summary>
+    /// The second segment the proxy forwards without a session: the sessions a training is offered
+    /// in, which Scheduling serves to anybody from the same open base (ADR 0128).
+    /// </summary>
+    public const string OfferedSessionSegment = "OfferedSession";
+
+    private const string OfferedSessionRouteId = "offered-sessions";
+
+    /// <summary>
     /// The rate-limiter policy bounding how many messages one visitor can send (ADR 0082).
     /// </summary>
     /// <remarks>
@@ -351,7 +359,7 @@ public static class BffExtensions
     // holds this table to naming no contact path at all.
     private static IReadOnlyList<RouteConfig> BuildRoutes() =>
     [
-        // The public catalog, and nothing else. Each Order written out: leaving the choice to
+        // The public catalog, and the sessions it offers. Each Order written out: leaving the choice to
         // route precedence would make a narrower path's priority an accident of the framework
         // rather than a decision (ADR 0062).
         new RouteConfig
@@ -368,13 +376,25 @@ public static class BffExtensions
         }
         .WithTransformPathRemovePrefix(ApiPrefix),
 
+        // The sessions a training is offered in, for the same reason and with the same order: a
+        // visitor reads the dates before deciding to sign in (ADR 0128).
+        new RouteConfig
+        {
+            RouteId = OfferedSessionRouteId,
+            ClusterId = RouteAndClusterId,
+            Order = 1,
+            AuthorizationPolicy = AnonymousPolicy,
+            Match = new RouteMatch { Path = $"{ApiPrefix}/{OfferedSessionSegment}/{{**catch-all}}" }
+        }
+        .WithTransformPathRemovePrefix(ApiPrefix),
+
         new RouteConfig
         {
             RouteId = RouteAndClusterId,
             ClusterId = RouteAndClusterId,
             Order = 2,
             // Authorization is required here rather than left to the API: for everything but the
-            // catalog, an anonymous call would be forwarded without a token and answered 401
+            // two open families above, an anonymous call would be forwarded without a token and answered 401
             // anyway, one network hop later.
             AuthorizationPolicy = DefaultPolicy,
             Match = new RouteMatch { Path = $"{ApiPrefix}/{{**catch-all}}" }

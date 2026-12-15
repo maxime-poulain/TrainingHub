@@ -1,0 +1,41 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+
+namespace TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
+
+/// <summary>
+/// The session an enrollment is for, as its participant reads it, within
+/// <see cref="EnrollmentHttpResponse"/> (ADR 0128).
+/// </summary>
+public sealed class EnrollmentSessionHttpResponse
+{
+    /// <summary>The session.</summary>
+    public required Guid Id { get; init; }
+
+    /// <summary>The training the session delivers, to open in the catalog.</summary>
+    public required Guid TrainingId { get; init; }
+
+    /// <summary>
+    /// The training's title as the catalog states it now, or <see langword="null"/> when the
+    /// training no longer exists.
+    /// </summary>
+    public string? TrainingTitle { get; init; }
+
+    /// <summary>Where the session stands: <c>Published</c> or <c>Canceled</c>.</summary>
+    public required string Status { get; init; }
+
+    /// <summary>
+    /// Why the session was canceled, or <see langword="null"/> while it was not:
+    /// <c>TrainerUnavailable</c>, <c>VenueUnavailable</c>, <c>InsufficientDemand</c>, <c>Other</c>,
+    /// <c>TrainingWithdrawn</c>, <c>TrainerWithdrawn</c> or <c>BelowMinimum</c>.
+    /// </summary>
+    public string? CancellationCause { get; init; }
+
+    /// <summary>How the session is delivered: <c>Onsite</c>, <c>Remote</c> or <c>Hybrid</c>.</summary>
+    public string? Mode { get; init; }
+
+    /// <summary>The city of the place, when the session has one.</summary>
+    public string? City { get; init; }
+
+    /// <summary>The session's occurrences, the earliest first.</summary>
+    public required IReadOnlyList<SessionOccurrenceHttpResponse> Occurrences { get; init; }
+}

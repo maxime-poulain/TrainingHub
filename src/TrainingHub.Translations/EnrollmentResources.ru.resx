@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AgreedPriceNotice" xml:space="preserve">
+    <value>Вы заплатите {0} € с НДС — сегодняшнюю цену сессии, как бы она ни изменилась потом.</value>
+  </data>
+  <data name="BrowseCatalog" xml:space="preserve">
+    <value>Открыть каталог</value>
+  </data>
+  <data name="CauseBelowMinimum" xml:space="preserve">
+    <value>не набрано минимальное число участников</value>
+  </data>
+  <data name="CauseInsufficientDemand" xml:space="preserve">
+    <value>слишком мало участников</value>
+  </data>
+  <data name="CauseOther" xml:space="preserve">
+    <value>другая причина</value>
+  </data>
+  <data name="CauseTrainerUnavailable" xml:space="preserve">
+    <value>тренер недоступен</value>
+  </data>
+  <data name="CauseTrainerWithdrawn" xml:space="preserve">
+    <value>тренер больше его не проводит</value>
+  </data>
+  <data name="CauseTrainingWithdrawn" xml:space="preserve">
+    <value>курс снят</value>
+  </data>
+  <data name="CauseVenueUnavailable" xml:space="preserve">
+    <value>место проведения недоступно</value>
+  </data>
+  <data name="ChooseSeat" xml:space="preserve">
+    <value>Какое место вы хотите?</value>
+  </data>
+  <data name="ConfirmEnrollment" xml:space="preserve">
+    <value>Подтвердить запись</value>
+  </data>
+  <data name="Enroll" xml:space="preserve">
+    <value>Записаться</value>
+  </data>
+  <data name="Enrolled" xml:space="preserve">
+    <value>Вы записаны. Ваши записи — в разделе «Мои записи».</value>
+  </data>
+  <data name="EnrollFailed" xml:space="preserve">
+    <value>Не удалось отправить запись. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="EnrollmentClosesOn" xml:space="preserve">
+    <value>Запись закроется {0}.</value>
+  </data>
+  <data name="EnrollmentNotAccepted" xml:space="preserve">
+    <value>Ваша запись не принята.</value>
+  </data>
+  <data name="EnrollmentOpensOn" xml:space="preserve">
+    <value>Запись откроется {0}.</value>
+  </data>
+  <data name="EnrollmentsLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить ваши записи. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="EnrollTitle" xml:space="preserve">
+    <value>Запись на сессию</value>
+  </data>
+  <data name="Full" xml:space="preserve">
+    <value>Мест нет</value>
+  </data>
+  <data name="ModeHybrid" xml:space="preserve">
+    <value>Очно или дистанционно</value>
+  </data>
+  <data name="ModeOnsite" xml:space="preserve">
+    <value>Очно</value>
+  </data>
+  <data name="ModeRemote" xml:space="preserve">
+    <value>Дистанционно</value>
+  </data>
+  <data name="MyEnrollments" xml:space="preserve">
+    <value>Мои записи</value>
+  </data>
+  <data name="NoEnrollment" xml:space="preserve">
+    <value>Вы ещё не записаны ни на одну сессию. Найти её можно в каталоге.</value>
+  </data>
+  <data name="NoUpcomingSession" xml:space="preserve">
+    <value>Пока нет сессий этого курса, открытых для записи.</value>
+  </data>
+  <data name="OccurrenceLine" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="PriceHeader" xml:space="preserve">
+    <value>Цена</value>
+  </data>
+  <data name="PriceLine" xml:space="preserve">
+    <value>{0} € с НДС ({1} € без НДС)</value>
+  </data>
+  <data name="SeatHeader" xml:space="preserve">
+    <value>Место</value>
+  </data>
+  <data name="SeatsLeftOnsite" xml:space="preserve">
+    <value>Осталось очных мест: {0}</value>
+  </data>
+  <data name="SeatsLeftRemote" xml:space="preserve">
+    <value>Осталось дистанционных мест: {0}</value>
+  </data>
+  <data name="SessionCanceled" xml:space="preserve">
+    <value>Сессия отменена: {0}</value>
+  </data>
+  <data name="SessionsLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить сессии. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="SignInToEnroll" xml:space="preserve">
+    <value>Войдите, чтобы записаться</value>
+  </data>
+  <data name="StatusConfirmed" xml:space="preserve">
+    <value>Подтверждена</value>
+  </data>
+  <data name="StatusHeader" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="StatusWithdrawn" xml:space="preserve">
+    <value>Отменена</value>
+  </data>
+  <data name="TrainingHeader" xml:space="preserve">
+    <value>Курс</value>
+  </data>
+  <data name="TrainingNoLongerOffered" xml:space="preserve">
+    <value>Курс больше не предлагается</value>
+  </data>
+  <data name="UpcomingSessions" xml:space="preserve">
+    <value>Ближайшие сессии</value>
+  </data>
+  <data name="WhenHeader" xml:space="preserve">
+    <value>Когда</value>
+  </data>
+  <data name="Withdraw" xml:space="preserve">
+    <value>Отказаться</value>
+  </data>
+  <data name="WithdrawalNotAccepted" xml:space="preserve">
+    <value>Ваш отказ не принят.</value>
+  </data>
+  <data name="WithdrawExplanation" xml:space="preserve">
+    <value>Ваше место вернётся в сессию. Вы сможете записаться снова, пока запись открыта.</value>
+  </data>
+  <data name="WithdrawFailed" xml:space="preserve">
+    <value>Не удалось отправить отказ. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="WithdrawnMessage" xml:space="preserve">
+    <value>Вы отказались от участия в сессии.</value>
+  </data>
+  <data name="WithdrawTitle" xml:space="preserve">
+    <value>Отказаться от участия в сессии?</value>
+  </data>
+</root>

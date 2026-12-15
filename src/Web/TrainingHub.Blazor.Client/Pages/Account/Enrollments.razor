@@ -1,0 +1,213 @@
+@page "/account/enrollments"
+@attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IEnrollmentClient EnrollmentClient
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<EnrollmentResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* A member's own enrollments, newest first, whatever became of them: the training, when and how
+   it takes place, the seat and the price agreed to, where each stands, and the way out of a
+   session not yet begun (ADR 0127, ADR 0128). *@
+<PageTitle>@L["MyEnrollments"] — TrainingHub</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
+    <MudText Typo="Typo.h4" GutterBottom="true">@L["MyEnrollments"]</MudText>
+
+    @if (_page is null)
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="my-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" />
+        </MudStack>
+    }
+    else if (_page.Items.Count == 0)
+    {
+        <MudPaper Elevation="0" Class="pa-8 d-flex flex-column align-center th-enrollments-none">
+            <MudIcon Icon="@Icons.Material.Filled.EventAvailable" Style="font-size: 6rem;" Class="mb-4" />
+            <MudText Typo="Typo.body1" GutterBottom="true">@L["NoEnrollment"]</MudText>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="/catalog">@L["BrowseCatalog"]</MudButton>
+        </MudPaper>
+    }
+    else
+    {
+        <MudTable Items="@_page.Items" Hover="true" Elevation="1" T="EnrollmentHttpResponse" Class="th-enrollments">
+            <HeaderContent>
+                <MudTh>@L["TrainingHeader"]</MudTh>
+                <MudTh>@L["WhenHeader"]</MudTh>
+                <MudTh>@L["SeatHeader"]</MudTh>
+                <MudTh>@L["PriceHeader"]</MudTh>
+                <MudTh>@L["StatusHeader"]</MudTh>
+                <MudTh />
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["TrainingHeader"]" Class="th-enrollment-training">
+                    @if (context.Session?.TrainingTitle is { } title)
+                    {
+                        <MudLink Href="@($"/catalog/{context.Session.TrainingId}")">@title</MudLink>
+                    }
+                    else
+                    {
+                        @L["TrainingNoLongerOffered"]
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["WhenHeader"]">
+                    @foreach (var occurrence in context.Session?.Occurrences ?? [])
+                    {
+                        <MudText Typo="Typo.body2">
+                            @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                        </MudText>
+                    }
+                    @if (context.Session?.City is { } city)
+                    {
+                        <MudText Typo="Typo.caption">@city</MudText>
+                    }
+                </MudTd>
+                <MudTd DataLabel="@L["SeatHeader"]">@SeatName(context.Seat)</MudTd>
+                <MudTd DataLabel="@L["PriceHeader"]">
+                    @L["PriceLine", SessionTimes.Euros(context.AgreedPrice.AmountIncludingVat), SessionTimes.Euros(context.AgreedPrice.AmountExcludingVat)]
+                </MudTd>
+                <MudTd DataLabel="@L["StatusHeader"]">
+                    <MudChip T="string" Size="Size.Small" Color="@StatusColor(context)" Class="th-enrollment-status">
+                        @StatusText(context)
+                    </MudChip>
+                </MudTd>
+                <MudTd>
+                    @if (CanWithdraw(context))
+                    {
+                        <MudButton Size="Size.Small"
+                                   Color="Color.Error"
+                                   Variant="Variant.Text"
+                                   Disabled="@(_withdrawing == context.Id)"
+                                   OnClick="@(() => WithdrawAsync(context))"
+                                   Class="th-enrollment-withdraw">
+                            @L["Withdraw"]
+                        </MudButton>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+
+        @if (_page.TotalPages > 1)
+        {
+            <MudStack AlignItems="AlignItems.Center" Class="mt-6">
+                <MudPagination Count="@_page.TotalPages" Selected="@_currentPage" SelectedChanged="OnPageSelectedAsync" />
+            </MudStack>
+        }
+    }
+</MudContainer>
+
+@code {
+    // The words the API publishes (ADR 0127, ADR 0128), compared ordinally: protocol values.
+    private const string Confirmed = "Confirmed";
+    private const string Canceled = "Canceled";
+    private const string Remote = "Remote";
+
+    private PagedHttpResponseOfEnrollmentHttpResponse? _page;
+    private int _currentPage = 1;
+    private Guid? _withdrawing;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task OnPageSelectedAsync(int page)
+    {
+        _currentPage = page;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _page = await EnrollmentClient.GetMineAsync(_currentPage, null);
+
+            // A page emptied by a withdrawal on the last one steps back rather than showing nothing.
+            if (_page.Items.Count == 0 && _currentPage > 1)
+            {
+                _currentPage = Math.Max(1, _page.TotalPages);
+                _page = await EnrollmentClient.GetMineAsync(_currentPage, null);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _page ??= new PagedHttpResponseOfEnrollmentHttpResponse();
+            Snackbar.Add(L["EnrollmentsLoadFailed"], Severity.Error);
+        }
+    }
+
+    // Withdrawing is offered while the seat is held and the session has not begun; the API decides
+    // either way, and this only spares the member a button that could not work.
+    private static bool CanWithdraw(EnrollmentHttpResponse enrollment) =>
+        enrollment.Status == Confirmed
+        && enrollment.Session is { Status: not Canceled } session
+        && session.Occurrences.Count > 0
+        && session.Occurrences.Min(occurrence => occurrence.StartsAt) > DateTimeOffset.UtcNow;
+
+    private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["WithdrawTitle"],
+            L["WithdrawExplanation"],
+            yesText: L["Withdraw"],
+            cancelText: Common["Cancel"]);
+
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        _withdrawing = enrollment.Id;
+        try
+        {
+            await EnrollmentClient.WithdrawEnrollmentAsync(enrollment.Id);
+            Snackbar.Add(L["WithdrawnMessage"], Severity.Success);
+        }
+        catch (ApiException<ProblemDetails> exception)
+        {
+            foreach (var message in ProblemDetailsMessages.Read(exception.Result, L["WithdrawalNotAccepted"]))
+            {
+                Snackbar.Add(message, Severity.Error);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["WithdrawFailed"], Severity.Error);
+        }
+        finally
+        {
+            _withdrawing = null;
+        }
+
+        // Read back whatever happened: a withdrawal refused because somebody else's request came
+        // first still leaves the list to show as it is now.
+        await LoadAsync();
+    }
+
+    private string SeatName(string seat) => seat == Remote ? L["ModeRemote"] : L["ModeOnsite"];
+
+    private string StatusText(EnrollmentHttpResponse enrollment) =>
+        enrollment.Session is { Status: Canceled } session
+            ? L["SessionCanceled", CauseText(session.CancellationCause)]
+            : enrollment.Status == Confirmed ? L["StatusConfirmed"] : L["StatusWithdrawn"];
+
+    private static Color StatusColor(EnrollmentHttpResponse enrollment) =>
+        enrollment.Session is { Status: Canceled }
+            ? Color.Error
+            : enrollment.Status == Confirmed ? Color.Success : Color.Default;
+
+    // What participants are told, never the trainer's note (ADR 0127).
+    private string CauseText(string? cause) => cause switch
+    {
+        "TrainerUnavailable" => L["CauseTrainerUnavailable"],
+        "VenueUnavailable" => L["CauseVenueUnavailable"],
+        "InsufficientDemand" => L["CauseInsufficientDemand"],
+        "TrainingWithdrawn" => L["CauseTrainingWithdrawn"],
+        "TrainerWithdrawn" => L["CauseTrainerWithdrawn"],
+        "BelowMinimum" => L["CauseBelowMinimum"],
+        _ => L["CauseOther"]
+    };
+}

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AgreedPriceNotice" xml:space="preserve">
+    <value>Vous paierez {0} € TVAC : le prix de la session aujourd'hui, quoi qu'il devienne ensuite.</value>
+  </data>
+  <data name="BrowseCatalog" xml:space="preserve">
+    <value>Parcourir le catalogue</value>
+  </data>
+  <data name="CauseBelowMinimum" xml:space="preserve">
+    <value>le nombre minimum de participants n'a pas été atteint</value>
+  </data>
+  <data name="CauseInsufficientDemand" xml:space="preserve">
+    <value>trop peu de participants</value>
+  </data>
+  <data name="CauseOther" xml:space="preserve">
+    <value>une autre raison</value>
+  </data>
+  <data name="CauseTrainerUnavailable" xml:space="preserve">
+    <value>le formateur est indisponible</value>
+  </data>
+  <data name="CauseTrainerWithdrawn" xml:space="preserve">
+    <value>le formateur ne la donne plus</value>
+  </data>
+  <data name="CauseTrainingWithdrawn" xml:space="preserve">
+    <value>la formation a été retirée</value>
+  </data>
+  <data name="CauseVenueUnavailable" xml:space="preserve">
+    <value>le lieu est indisponible</value>
+  </data>
+  <data name="ChooseSeat" xml:space="preserve">
+    <value>Quelle place souhaitez-vous ?</value>
+  </data>
+  <data name="ConfirmEnrollment" xml:space="preserve">
+    <value>Confirmer mon inscription</value>
+  </data>
+  <data name="Enroll" xml:space="preserve">
+    <value>S'inscrire</value>
+  </data>
+  <data name="Enrolled" xml:space="preserve">
+    <value>Vous êtes inscrit. Vos inscriptions se trouvent dans Mes inscriptions.</value>
+  </data>
+  <data name="EnrollFailed" xml:space="preserve">
+    <value>Votre inscription n'a pas pu être envoyée. Réessayez dans un instant.</value>
+  </data>
+  <data name="EnrollmentClosesOn" xml:space="preserve">
+    <value>Les inscriptions ferment le {0}.</value>
+  </data>
+  <data name="EnrollmentNotAccepted" xml:space="preserve">
+    <value>Votre inscription n'a pas été acceptée.</value>
+  </data>
+  <data name="EnrollmentOpensOn" xml:space="preserve">
+    <value>Les inscriptions ouvrent le {0}.</value>
+  </data>
+  <data name="EnrollmentsLoadFailed" xml:space="preserve">
+    <value>Vos inscriptions n'ont pas pu être chargées. Réessayez dans un instant.</value>
+  </data>
+  <data name="EnrollTitle" xml:space="preserve">
+    <value>S'inscrire à cette session</value>
+  </data>
+  <data name="Full" xml:space="preserve">
+    <value>Complet</value>
+  </data>
+  <data name="ModeHybrid" xml:space="preserve">
+    <value>En présentiel ou à distance</value>
+  </data>
+  <data name="ModeOnsite" xml:space="preserve">
+    <value>En présentiel</value>
+  </data>
+  <data name="ModeRemote" xml:space="preserve">
+    <value>À distance</value>
+  </data>
+  <data name="MyEnrollments" xml:space="preserve">
+    <value>Mes inscriptions</value>
+  </data>
+  <data name="NoEnrollment" xml:space="preserve">
+    <value>Vous n'êtes encore inscrit à aucune session. Le catalogue est l'endroit où en trouver une.</value>
+  </data>
+  <data name="NoUpcomingSession" xml:space="preserve">
+    <value>Aucune session de cette formation n'est encore ouverte aux inscriptions.</value>
+  </data>
+  <data name="OccurrenceLine" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="PriceHeader" xml:space="preserve">
+    <value>Prix</value>
+  </data>
+  <data name="PriceLine" xml:space="preserve">
+    <value>{0} € TVAC ({1} € HTVA)</value>
+  </data>
+  <data name="SeatHeader" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="SeatsLeftOnsite" xml:space="preserve">
+    <value>Places restantes en présentiel : {0}</value>
+  </data>
+  <data name="SeatsLeftRemote" xml:space="preserve">
+    <value>Places restantes à distance : {0}</value>
+  </data>
+  <data name="SessionCanceled" xml:space="preserve">
+    <value>Session annulée : {0}</value>
+  </data>
+  <data name="SessionsLoadFailed" xml:space="preserve">
+    <value>Les sessions n'ont pas pu être chargées. Réessayez dans un instant.</value>
+  </data>
+  <data name="SignInToEnroll" xml:space="preserve">
+    <value>Se connecter pour s'inscrire</value>
+  </data>
+  <data name="StatusConfirmed" xml:space="preserve">
+    <value>Confirmée</value>
+  </data>
+  <data name="StatusHeader" xml:space="preserve">
+    <value>Statut</value>
+  </data>
+  <data name="StatusWithdrawn" xml:space="preserve">
+    <value>Retirée</value>
+  </data>
+  <data name="TrainingHeader" xml:space="preserve">
+    <value>Formation</value>
+  </data>
+  <data name="TrainingNoLongerOffered" xml:space="preserve">
+    <value>Une formation qui n'est plus proposée</value>
+  </data>
+  <data name="UpcomingSessions" xml:space="preserve">
+    <value>Prochaines sessions</value>
+  </data>
+  <data name="WhenHeader" xml:space="preserve">
+    <value>Quand</value>
+  </data>
+  <data name="Withdraw" xml:space="preserve">
+    <value>Me retirer</value>
+  </data>
+  <data name="WithdrawalNotAccepted" xml:space="preserve">
+    <value>Votre retrait n'a pas été accepté.</value>
+  </data>
+  <data name="WithdrawExplanation" xml:space="preserve">
+    <value>Votre place sera rendue à la session. Vous pourrez vous réinscrire tant que les inscriptions sont ouvertes.</value>
+  </data>
+  <data name="WithdrawFailed" xml:space="preserve">
+    <value>Votre retrait n'a pas pu être envoyé. Réessayez dans un instant.</value>
+  </data>
+  <data name="WithdrawnMessage" xml:space="preserve">
+    <value>Vous vous êtes retiré de la session.</value>
+  </data>
+  <data name="WithdrawTitle" xml:space="preserve">
+    <value>Vous retirer de cette session ?</value>
+  </data>
+</root>

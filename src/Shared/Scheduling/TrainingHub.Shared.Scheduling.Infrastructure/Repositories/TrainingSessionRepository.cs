@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Infrastructure.Offer;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
@@ -64,6 +67,32 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetForEnrollmentsAsync(
+        IReadOnlyCollection<TrainingSessionId> ids,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        return await schedulingDbContext.TrainingSessions
+            .AsNoTracking()
+            .Where(session => ids.Contains(session.Id))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedResult<TrainingSession>> GetOfferedPageByTrainingAsync(
+        TrainingId trainingId,
+        DateTimeOffset now,
+        PageRequest paging,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .AsNoTracking()
+            .OfferedFor(trainingId, now)
+            .ToPagedResultAsync(paging, cancellationToken)
+            .ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<TrainingSession>> GetDueForEnrollmentSettlementAsync(

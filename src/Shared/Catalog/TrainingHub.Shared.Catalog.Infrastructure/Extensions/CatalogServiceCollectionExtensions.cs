@@ -88,6 +88,7 @@ public static class CatalogServiceCollectionExtensions
             .AddScoped<ITrainingOfferQuery, TrainingOfferQuery>()
             // The third, the price a training suggests, which a new session starts from (ADR 0125).
             .AddScoped<ITrainingIndicativePriceQuery, TrainingIndicativePriceQuery>()
+            .AddScoped<ITrainingTitleQuery, TrainingTitleQuery>()
             // The language an account reads in (ADR 0091), asked where a notice's recipient is
             // resolved by nothing else — the four facts that carry their own address. The six
             // other notices read it beside that address, so they ask no port of their own. Its
