@@ -63,6 +63,9 @@
   <data name="FirstNameRequired" xml:space="preserve">
     <value>A first name is required</value>
   </data>
+  <data name="IndicativePriceLine" xml:space="preserve">
+    <value>Indicative price: €{0} incl. VAT (€{1} excl. VAT)</value>
+  </data>
   <data name="LastNameRequired" xml:space="preserve">
     <value>A last name is required</value>
   </data>

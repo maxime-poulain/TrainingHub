@@ -70,6 +70,7 @@ name in the code; that is the point of a ubiquitous language.
 | **TrainingDescription** | What the training covers | Required, at most 500 characters |
 | **TrainingPrerequisites** | What a participant needs beforehand | Required, at most 500 characters |
 | **AcquiredSkills** | What a participant leaves with | Required, at most 500 characters |
+| **IndicativePrice** | What a training usually costs, as its trainer suggests it | Optional; an amount excluding VAT, to the cent, and a Belgian rate of 0, 6, 12 or 21 %. Never what a participant pays: a new session starts from it and keeps its own price ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | **Topic** | What a training is filed under | A **closed set of sixteen**: Programming, Design, Marketing, Business, Personal Development, Leadership, Software Architecture, Cloud Computing, DevOps, Databases, Security, Web Development, Data and Analytics, Testing and Quality, Project Management, Agile Practices — each a subject, never a product (ADR 0079) |
 | **TrainingStatus** | Whether a training is offered to the public, withdrawn by its owner, or kept back by the administration | `Published`, `Unpublished` or `Withheld`; born published, and only the owner's two states are the owner's to leave |
 | **TrainerStatus** | Whether a trainer is in good standing or under sanction | `Active` or `Suspended`; the whole of a suspension is this one field and its reason |
@@ -200,8 +201,10 @@ Every one of them exists twice — once per application style. See the
 
 ### What this context deliberately does not do
 
-- **It does not schedule anything.** `Training` has no date, no session, no capacity and no price.
-  That absence is the clearest statement in the model about where this context ends.
+- **It does not schedule anything.** `Training` has no date, no session, no capacity and no seat
+  price. It may suggest an indicative price, which a new session starts from and then owns
+  ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)). That absence is
+  the clearest statement in the model about where this context ends.
 - **It does not authenticate.** See below.
 
 It did once say a third thing — *it does not serve a catalog* — and that sentence outlived its
@@ -536,6 +539,7 @@ needs from it arrives through the layers no context owns
 | `Shared.Application/Queries/ITrainingOwnerQuery.cs` | Answers which trainer owns a training, as the catalog's trainer, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
 | `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
+| `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` | Answers the price a training suggests, in plain numbers, or none. Asked once, when a session is created, through `StartingPriceFactory`; the session keeps its own price afterwards ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` and `TrainerId.cs` | Scheduling's own identifiers for a training and a trainer of the catalog, so the references cross the boundary as values and never as types. A trainer is never named by the account behind them ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the deletion and the suspension of a trainer. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
@@ -552,7 +556,7 @@ Every one of them exists twice, once per application style.
 
 | Use case | Actor | Aggregate |
 |---|---|---|
-| Create a training session | Trainer | `TrainingSession` |
+| Create a training session | Trainer | `TrainingSession`, starting from the price its training suggests, asked of the Catalog through `ITrainingIndicativePriceQuery` |
 | Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, in one transaction |
 | Say how a session is delivered | Trainer | `TrainingSession`, on the version the caller read |
 | Say when a session can be enrolled in | Trainer | `TrainingSession`, on the version the caller read |

@@ -108,7 +108,8 @@ public static class HttpToApplicationMappings
             Topics = request.Topics,
             Description = request.Description,
             Prerequisites = request.Prerequisites,
-            AcquiredSkills = request.AcquiredSkills
+            AcquiredSkills = request.AcquiredSkills,
+            IndicativePrice = request.IndicativePrice.ToParts()
         };
     }
 
@@ -133,7 +134,8 @@ public static class HttpToApplicationMappings
             Topics = request.Topics,
             Description = request.Description,
             Prerequisites = request.Prerequisites,
-            AcquiredSkills = request.AcquiredSkills
+            AcquiredSkills = request.AcquiredSkills,
+            IndicativePrice = request.IndicativePrice.ToParts()
         };
     }
 

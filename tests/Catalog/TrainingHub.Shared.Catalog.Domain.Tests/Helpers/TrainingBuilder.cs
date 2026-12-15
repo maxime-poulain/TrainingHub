@@ -19,6 +19,7 @@ public sealed class TrainingBuilder
     private string _acquiredSkills = "Advanced design patterns mastery";
     private Guid _trainerId = Guid.NewGuid();
     private List<string> _topics = ["Programming"];
+    private IndicativePrice? _indicativePrice;
     private bool _titleExistsResult;
     private int _publishedCount;
     private bool _trainerSuspended;
@@ -53,6 +54,15 @@ public sealed class TrainingBuilder
     /// With topics.
     /// </summary>
     public TrainingBuilder WithTopics(params string[] v) { _topics = [.. v]; return this; }
+
+    /// <summary>
+    /// With an indicative price.
+    /// </summary>
+    public TrainingBuilder WithIndicativePrice(decimal amountExcludingVat, int vatRate)
+    {
+        _indicativePrice = IndicativePrice.Create(amountExcludingVat, vatRate).ShouldBeSuccess();
+        return this;
+    }
 
     /// <summary>
     /// With title already exists.
@@ -156,6 +166,7 @@ public sealed class TrainingBuilder
             TrainingPrerequisites.Create(_prerequisites).ShouldBeSuccess(),
             AcquiredSkills.Create(_acquiredSkills).ShouldBeSuccess(),
             BuildTopics(),
+            _indicativePrice,
             mockChecker.Object,
             mockCounter.Object,
             mockStanding.Object,

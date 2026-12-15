@@ -86,6 +86,8 @@ public static class CatalogServiceCollectionExtensions
             // too. Both are declared where no context is named and answered here, because the
             // context that asks may not reference this one (ADR 0116, ADR 0119, ADR 0120).
             .AddScoped<ITrainingOfferQuery, TrainingOfferQuery>()
+            // The third, the price a training suggests, which a new session starts from (ADR 0125).
+            .AddScoped<ITrainingIndicativePriceQuery, TrainingIndicativePriceQuery>()
             // The language an account reads in (ADR 0091), asked where a notice's recipient is
             // resolved by nothing else — the four facts that carry their own address. The six
             // other notices read it beside that address, so they ask no port of their own. Its

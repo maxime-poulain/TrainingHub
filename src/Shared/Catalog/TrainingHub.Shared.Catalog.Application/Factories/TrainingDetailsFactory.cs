@@ -29,12 +29,16 @@ public static class TrainingDetailsFactory
     /// unknown name is a validation error rather than an exception — resolving it
     /// here keeps the aggregate free of any string parsing.
     /// </param>
+    /// <param name="indicativePrice">
+    /// The suggested price, or <see langword="null"/> when the trainer suggests none.
+    /// </param>
     public static Result<TrainingDetails> Create(
         string title,
         string description,
         string prerequisites,
         string acquiredSkills,
-        IEnumerable<string> topicNames)
+        IEnumerable<string> topicNames,
+        IndicativePriceParts? indicativePrice)
     {
         ArgumentNullException.ThrowIfNull(topicNames);
 
@@ -44,11 +48,18 @@ public static class TrainingDetailsFactory
         TrainingDescription? trainingDescription = null;
         TrainingPrerequisites? trainingPrerequisites = null;
         AcquiredSkills? skills = null;
+        IndicativePrice? price = null;
 
         TrainingTitle.Create(title).Switch(value => trainingTitle = value, errors.AddErrors);
         TrainingDescription.Create(description).Switch(value => trainingDescription = value, errors.AddErrors);
         TrainingPrerequisites.Create(prerequisites).Switch(value => trainingPrerequisites = value, errors.AddErrors);
         AcquiredSkills.Create(acquiredSkills).Switch(value => skills = value, errors.AddErrors);
+
+        if (indicativePrice is not null)
+        {
+            IndicativePrice.Create(indicativePrice.AmountExcludingVat, indicativePrice.VatRate)
+                .Switch(value => price = value, errors.AddErrors);
+        }
 
         var topics = new List<Topic>();
         foreach (var topicName in topicNames)
@@ -66,7 +77,7 @@ public static class TrainingDetailsFactory
         return errors.Any()
             ? Result<TrainingDetails>.Failure(errors)
             : Result<TrainingDetails>.Success(new TrainingDetails(
-                trainingTitle!, trainingDescription!, trainingPrerequisites!, skills!, topics));
+                trainingTitle!, trainingDescription!, trainingPrerequisites!, skills!, topics, price));
     }
 }
 
@@ -76,7 +87,7 @@ public static class TrainingDetailsFactory
 /// </summary>
 /// <remarks>
 /// An application-layer carrier, not a domain concept: it exists only so the factory
-/// can return five value objects at once without an unreadable tuple. The domain
+/// can return six value objects at once without an unreadable tuple. The domain
 /// never references it — <c>Training</c> takes the value objects themselves.
 /// </remarks>
 public sealed record TrainingDetails(
@@ -84,4 +95,5 @@ public sealed record TrainingDetails(
     TrainingDescription Description,
     TrainingPrerequisites Prerequisites,
     AcquiredSkills AcquiredSkills,
-    IReadOnlyCollection<Topic> Topics);
+    IReadOnlyCollection<Topic> Topics,
+    IndicativePrice? IndicativePrice);

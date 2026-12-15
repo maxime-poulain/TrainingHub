@@ -67,6 +67,7 @@ public static class CatalogToHttpMappings
             Description = training.Description,
             Prerequisites = training.Prerequisites,
             AcquiredSkills = training.AcquiredSkills,
+            IndicativePrice = training.IndicativePrice.ToHttp(),
             Status = training.Status,
             WithholdingReason = training.WithholdingReason
         };
@@ -190,6 +191,7 @@ public static class CatalogToHttpMappings
             Description = training.Description,
             Prerequisites = training.Prerequisites,
             AcquiredSkills = training.AcquiredSkills,
+            IndicativePrice = training.IndicativePrice.ToHttp(),
             TrainerPhotoId = training.TrainerPhotoId
         };
     }
@@ -211,4 +213,15 @@ public static class CatalogToHttpMappings
             Trainings = trainer.Trainings.ToHttp()
         };
     }
+
+    // One shape for the trainer's own read and the public catalog's, both of which show it.
+    private static IndicativePriceHttpResponse? ToHttp(this TrainingIndicativePriceDto? indicativePrice)
+        => indicativePrice is null
+            ? null
+            : new IndicativePriceHttpResponse
+            {
+                AmountExcludingVat = indicativePrice.AmountExcludingVat,
+                VatRate = indicativePrice.VatRate,
+                AmountIncludingVat = indicativePrice.AmountIncludingVat
+            };
 }

@@ -100,4 +100,12 @@ public static class TrainingErrorCodes
 
     /// <summary>The reason given for withholding is longer than the field can hold.</summary>
     public static readonly ErrorCode WithholdingReasonTooLong = new("Training.WithholdingReasonTooLong");
+
+    /// <summary>
+    /// The indicative price is negative, above the ceiling, or finer than the cent (ADR 0125).
+    /// </summary>
+    public static readonly ErrorCode InvalidIndicativePrice = new("Training.InvalidIndicativePrice");
+
+    /// <summary>The indicative price carries a VAT rate Belgium does not apply (ADR 0125).</summary>
+    public static readonly ErrorCode UnknownVatRate = new("Training.UnknownVatRate");
 }

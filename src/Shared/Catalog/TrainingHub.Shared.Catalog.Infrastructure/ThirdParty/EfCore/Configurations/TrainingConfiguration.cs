@@ -72,6 +72,21 @@ public sealed class TrainingConfiguration : AggregateRootTypeConfiguration<Train
             .HasMaxLength(500)
             .IsRequired();
 
+        // Two columns flattened on the training's row, and optional: a trainer who suggests no price
+        // leaves both null. Amount and rate are null together because the aggregate only ever sets
+        // the value object whole; the amount including VAT is computed and has no column (ADR 0125).
+        builder.ComplexProperty(training => training.IndicativePrice, priceBuilder =>
+        {
+            priceBuilder.IsRequired(false);
+
+            priceBuilder.Property(price => price.AmountExcludingVat)
+                .HasColumnName("IndicativePriceExcludingVat")
+                .HasPrecision(9, 2);
+
+            priceBuilder.Property(price => price.VatRate)
+                .HasColumnName("IndicativeVatRate");
+        });
+
         // One column holding one word: a status is a single value of a closed set. Persisted
         // as the word the domain uses rather than an ordinal — a column a human can read, and one
         // that cannot silently change meaning when a value is inserted into the middle of the set.

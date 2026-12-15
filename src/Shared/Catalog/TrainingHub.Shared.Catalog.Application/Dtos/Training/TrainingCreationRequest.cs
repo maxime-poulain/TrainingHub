@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Catalog.Application.Factories;
 
 namespace TrainingHub.Shared.Catalog.Application.Dtos.Training;
 
@@ -33,4 +34,10 @@ public sealed class TrainingCreationRequest
     /// What a participant leaves with, as the caller sent it.
     /// </summary>
     public required string AcquiredSkills { get; init; }
+
+    /// <summary>
+    /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> to
+    /// suggest nothing.
+    /// </summary>
+    public IndicativePriceParts? IndicativePrice { get; init; }
 }

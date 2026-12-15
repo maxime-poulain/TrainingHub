@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Catalog.Application.Factories;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
@@ -25,7 +26,8 @@ public sealed class TrainingDetailsFactoryTests
             "A valid training description for testing purposes",
             "Basic programming knowledge required",
             "Advanced design patterns mastery",
-            ["Programming", "Design"]);
+            ["Programming", "Design"],
+            null);
 
         var details = result.ShouldBeSuccess();
         details.Title.Value.Should().Be("Valid Training Title");
@@ -41,7 +43,7 @@ public sealed class TrainingDetailsFactoryTests
     public void Create_InvalidTitle_ReturnsFailure()
     {
         var result = TrainingDetailsFactory.Create(
-            "ab", "A valid description", "Valid prerequisites", "Valid skills", ["Programming"]);
+            "ab", "A valid description", "Valid prerequisites", "Valid skills", ["Programming"], null);
 
         result.ShouldBeFailure();
     }
@@ -52,7 +54,7 @@ public sealed class TrainingDetailsFactoryTests
     [Fact]
     public void Create_SeveralInvalidInputs_ReportsThemAllAtOnce()
     {
-        var result = TrainingDetailsFactory.Create("ab", "", "", "", ["Programming"]);
+        var result = TrainingDetailsFactory.Create("ab", "", "", "", ["Programming"], null);
 
         var errors = result.ShouldBeFailure();
         errors.Should().HaveCountGreaterThanOrEqualTo(4);
@@ -69,7 +71,8 @@ public sealed class TrainingDetailsFactoryTests
             "A valid training description for testing purposes",
             "Basic programming knowledge required",
             "Advanced design patterns mastery",
-            ["Underwater Basket Weaving"]);
+            ["Underwater Basket Weaving"],
+            null);
 
         var errors = result.ShouldBeFailure();
         errors.Should().Contain(e => e.ErrorCode == TrainingErrorCodes.InvalidTopic);
@@ -85,7 +88,7 @@ public sealed class TrainingDetailsFactoryTests
         // user input like any other — it must never surface as an exception.
         var act = () => TrainingDetailsFactory.Create(
             "Valid Training Title", "A valid description", "Valid prerequisites", "Valid skills",
-            ["Not A Real Topic"]);
+            ["Not A Real Topic"], null);
 
         act.Should().NotThrow();
     }
@@ -97,8 +100,50 @@ public sealed class TrainingDetailsFactoryTests
     public void Create_NullTopicNames_ThrowsArgumentNullException()
     {
         var act = () => TrainingDetailsFactory.Create(
-            "Valid Training Title", "A valid description", "Valid prerequisites", "Valid skills", null!);
+            "Valid Training Title", "A valid description", "Valid prerequisites", "Valid skills", null!, null);
 
         act.Should().Throw<ArgumentNullException>();
     }
+
+    /// <summary>
+    /// Create, no price sent, suggests none.
+    /// </summary>
+    [Fact]
+    public void Create_NoPriceSent_SuggestsNone()
+        => ValidDetails(null).ShouldBeSuccess().IndicativePrice.Should().BeNull();
+
+    /// <summary>
+    /// Create, a price sent, becomes the indicative price.
+    /// </summary>
+    [Fact]
+    public void Create_APriceSent_BecomesTheIndicativePrice()
+    {
+        var details = ValidDetails(new IndicativePriceParts { AmountExcludingVat = 450m, VatRate = 21 }).ShouldBeSuccess();
+
+        details.IndicativePrice!.AmountExcludingVat.Should().Be(450m);
+        details.IndicativePrice.AmountIncludingVat.Should().Be(544.50m);
+    }
+
+    /// <summary>
+    /// Create, a refused price, is reported with the other refusals.
+    /// </summary>
+    [Fact]
+    public void Create_ARefusedPrice_IsReportedWithTheOtherRefusals()
+    {
+        var result = TrainingDetailsFactory.Create(
+            "ab", "A valid description", "Valid prerequisites", "Valid skills", ["Programming"],
+            new IndicativePriceParts { AmountExcludingVat = -10m, VatRate = 19 });
+
+        result.ShouldBeFailure().Select(error => error.ErrorCode).Should().Contain(
+            [TrainingErrorCodes.InvalidTitle, TrainingErrorCodes.InvalidIndicativePrice, TrainingErrorCodes.UnknownVatRate]);
+    }
+
+    private static Result<TrainingDetails> ValidDetails(IndicativePriceParts? indicativePrice)
+        => TrainingDetailsFactory.Create(
+            "Valid Training Title",
+            "A valid training description for testing purposes",
+            "Basic programming knowledge required",
+            "Advanced design patterns mastery",
+            ["Programming"],
+            indicativePrice);
 }

@@ -46,6 +46,12 @@ public sealed class CreateTrainingCommand : ICommand<Result>
     /// What a participant leaves with, as the caller sent it.
     /// </summary>
     public string AcquiredSkills { get; init; } = null!;
+
+    /// <summary>
+    /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> to
+    /// suggest nothing.
+    /// </summary>
+    public IndicativePriceParts? IndicativePrice { get; init; }
 }
 
 /// <summary>
@@ -78,7 +84,7 @@ public sealed class CreateTrainingCommandHandler(
         }
 
         var detailsResult = TrainingDetailsFactory.Create(
-            request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics);
+            request.Title, request.Description, request.Prerequisites, request.AcquiredSkills, request.Topics, request.IndicativePrice);
 
         var trainingCreationResult = await detailsResult.MatchAsync(
             async details => await Training.CreateAsync(
@@ -89,6 +95,7 @@ public sealed class CreateTrainingCommandHandler(
                 details.Prerequisites,
                 details.AcquiredSkills,
                 details.Topics,
+                details.IndicativePrice,
                 titleChecker,
                 trainingCounter,
                 trainerStanding,

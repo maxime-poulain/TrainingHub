@@ -63,6 +63,9 @@
   <data name="FirstNameRequired" xml:space="preserve">
     <value>Un prénom est requis</value>
   </data>
+  <data name="IndicativePriceLine" xml:space="preserve">
+    <value>Prix indicatif : {0} € TVAC ({1} € HTVA)</value>
+  </data>
   <data name="LastNameRequired" xml:space="preserve">
     <value>Un nom est requis</value>
   </data>

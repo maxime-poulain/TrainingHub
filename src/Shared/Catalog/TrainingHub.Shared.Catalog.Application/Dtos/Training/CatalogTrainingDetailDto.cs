@@ -50,6 +50,12 @@ public sealed class CatalogTrainingDetailDto
     public required string AcquiredSkills { get; init; }
 
     /// <summary>
+    /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> when
+    /// they suggest nothing.
+    /// </summary>
+    public TrainingIndicativePriceDto? IndicativePrice { get; init; }
+
+    /// <summary>
     /// The portrait to show beside the trainer's name, or <see langword="null"/> when there is none
     /// a visitor may see.
     /// </summary>

@@ -53,4 +53,10 @@ public sealed class CreateTrainingHttpRequest
     [Required]
     [StringLength(500)]
     public string AcquiredSkills { get; init; } = null!;
+
+    /// <summary>
+    /// What the training usually costs, as the trainer suggests it, or <see langword="null"/> to
+    /// suggest nothing.
+    /// </summary>
+    public IndicativePriceHttpRequest? IndicativePrice { get; init; }
 }

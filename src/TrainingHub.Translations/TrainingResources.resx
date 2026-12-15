@@ -21,6 +21,9 @@
   <data name="AcquiredSkillsTooLong" xml:space="preserve">
     <value>Acquired skills cannot exceed {0} characters</value>
   </data>
+  <data name="AmountExcludingVatLabel" xml:space="preserve">
+    <value>Amount excluding VAT</value>
+  </data>
   <data name="BetweenCharacters" xml:space="preserve">
     <value>Between {0} and {1} characters</value>
   </data>
@@ -44,6 +47,15 @@
   </data>
   <data name="EditTraining" xml:space="preserve">
     <value>Edit Training</value>
+  </data>
+  <data name="IndicativePrice" xml:space="preserve">
+    <value>Indicative price</value>
+  </data>
+  <data name="IndicativePriceHelp" xml:space="preserve">
+    <value>Optional. What a session of this training usually costs: the catalog shows it, and each new session starts from it.</value>
+  </data>
+  <data name="IndicativePriceOutOfBounds" xml:space="preserve">
+    <value>The amount must be between 0 and {0} euros</value>
   </data>
   <data name="LoadingTraining" xml:space="preserve">
     <value>Loading training...</value>
@@ -155,6 +167,12 @@
   </data>
   <data name="UnpublishedBadge" xml:space="preserve">
     <value>Unpublished</value>
+  </data>
+  <data name="VatRateLabel" xml:space="preserve">
+    <value>VAT rate</value>
+  </data>
+  <data name="VatRatePercent" xml:space="preserve">
+    <value>{0}%</value>
   </data>
   <data name="WithdrawExplanation" xml:space="preserve">
     <value>It stays in your own list, keeps its title, and you can publish it again at any time.</value>

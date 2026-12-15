@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Catalog.Application.Catalog;
 using TrainingHub.Shared.Catalog.Application.Dtos.Trainer;
 using TrainingHub.Shared.Catalog.Application.Dtos.Training;
+using TrainingHub.Shared.Catalog.Application.Projections;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
@@ -62,6 +63,7 @@ public sealed class CatalogDetailQuery(
                 Description = candidate.Description.Value,
                 Prerequisites = candidate.Prerequisites.Value,
                 AcquiredSkills = candidate.AcquiredSkills.Value,
+                candidate.IndicativePrice,
                 // The whole JSON column, its names read once it is here (ADR 0107).
                 Topics = EF.Property<List<Topic>>(candidate, TrainingConfiguration.TopicsField),
                 TrainerName = trainingContext.Trainers
@@ -100,6 +102,7 @@ public sealed class CatalogDetailQuery(
             Description = detail.Description,
             Prerequisites = detail.Prerequisites,
             AcquiredSkills = detail.AcquiredSkills,
+            IndicativePrice = detail.IndicativePrice.ToIndicativePriceDto(),
             TrainerPhotoId = detail.TrainerPhotoId?.Value
         };
     }

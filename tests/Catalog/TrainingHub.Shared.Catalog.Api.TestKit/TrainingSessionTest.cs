@@ -121,6 +121,34 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
     }
 
     /// <summary>
+    /// A session of a training that suggests a price starts from it, and keeps its own price when
+    /// the training suggests another afterwards (ADR 0125).
+    /// </summary>
+    [Fact]
+    public async Task ASession_StartsFromThePriceItsTrainingSuggests_ThenKeepsItsOwn()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var created = await trainer.PostAsJsonAsync(
+            "/Training", TrainingRequests.Valid("A training that suggests a price", indicativePrice: TrainingRequests.AnIndicativePrice()));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var trainingId = await created.Content.ReadFromJsonAsync<Guid>();
+
+        var started = await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId });
+        started.StatusCode.Should().Be(HttpStatusCode.Created);
+        var url = $"/TrainingSession/{await started.Content.ReadFromJsonAsync<Guid>()}";
+
+        var edited = await trainer.PutWithIfMatchAsync(
+            $"/Training/{trainingId}",
+            TrainingRequests.ValidEdition("A training that suggests a price"),
+            await trainer.GetETagAsync($"/Training/{trainingId}"));
+        edited.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var price = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("price");
+        price.GetProperty("amountExcludingVat").GetDecimal().Should().Be(450m);
+        price.GetProperty("vatRate").GetInt32().Should().Be(21);
+    }
+
+    /// <summary>
     /// The contract refuses a creation that names no training, before any use case runs.
     /// </summary>
     [Fact]

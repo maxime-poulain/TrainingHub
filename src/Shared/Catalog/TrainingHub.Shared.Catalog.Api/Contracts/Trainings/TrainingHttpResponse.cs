@@ -46,6 +46,12 @@ public sealed class TrainingHttpResponse
     public required string AcquiredSkills { get; init; }
 
     /// <summary>
+    /// What the training usually costs, as its trainer suggests it, or <see langword="null"/> when
+    /// they suggest nothing.
+    /// </summary>
+    public IndicativePriceHttpResponse? IndicativePrice { get; init; }
+
+    /// <summary>
     /// Where the training stands: <c>Published</c>, <c>Unpublished</c>, or <c>Withheld</c> when the
     /// administration has taken it out of its owner's hands (ADR 0052).
     /// </summary>

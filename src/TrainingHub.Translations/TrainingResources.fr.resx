@@ -21,6 +21,9 @@
   <data name="AcquiredSkillsTooLong" xml:space="preserve">
     <value>Les compétences acquises ne peuvent pas dépasser {0} caractères</value>
   </data>
+  <data name="AmountExcludingVatLabel" xml:space="preserve">
+    <value>Montant HTVA</value>
+  </data>
   <data name="BetweenCharacters" xml:space="preserve">
     <value>Entre {0} et {1} caractères</value>
   </data>
@@ -44,6 +47,15 @@
   </data>
   <data name="EditTraining" xml:space="preserve">
     <value>Modifier la formation</value>
+  </data>
+  <data name="IndicativePrice" xml:space="preserve">
+    <value>Prix indicatif</value>
+  </data>
+  <data name="IndicativePriceHelp" xml:space="preserve">
+    <value>Facultatif. Ce que coûte habituellement une session de cette formation : le catalogue l'affiche, et chaque nouvelle session part de ce prix.</value>
+  </data>
+  <data name="IndicativePriceOutOfBounds" xml:space="preserve">
+    <value>Le montant doit être compris entre 0 et {0} euros</value>
   </data>
   <data name="LoadingTraining" xml:space="preserve">
     <value>Chargement de la formation...</value>
@@ -155,6 +167,12 @@
   </data>
   <data name="UnpublishedBadge" xml:space="preserve">
     <value>Retirée</value>
+  </data>
+  <data name="VatRateLabel" xml:space="preserve">
+    <value>Taux de TVA</value>
+  </data>
+  <data name="VatRatePercent" xml:space="preserve">
+    <value>{0} %</value>
   </data>
   <data name="WithdrawExplanation" xml:space="preserve">
     <value>Elle reste dans votre propre liste, garde son titre, et vous pouvez la publier à nouveau à tout moment.</value>

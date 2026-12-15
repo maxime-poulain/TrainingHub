@@ -19,7 +19,7 @@ public static class Sessions
     /// An empty draft of the trainer whose calendar is given, so that several sessions can share it.
     /// </summary>
     public static PlannedSession DraftFor(TrainerCalendar calendar)
-        => new(TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id), calendar);
+        => new(TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null), calendar);
 
     /// <summary>
     /// A draft holding everything publication asks of the session itself: one occurrence in thirty

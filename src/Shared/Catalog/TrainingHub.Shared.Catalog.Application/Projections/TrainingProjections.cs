@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using TrainingHub.Shared.Catalog.Application.Dtos.Training;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Catalog.Application.Projections;
 
@@ -38,6 +39,7 @@ public static class TrainingProjections
         Description = training.Description.Value,
         Prerequisites = training.Prerequisites.Value,
         AcquiredSkills = training.AcquiredSkills.Value,
+        IndicativePrice = training.IndicativePrice.ToIndicativePriceDto(),
         Status = training.Status.Name,
         WithholdingReason = training.WithholdingReason == null ? null : training.WithholdingReason.Value
     };
@@ -52,6 +54,25 @@ public static class TrainingProjections
     public static TrainingDto ToDto(this Training training) => Compiled(training);
 
     /// <summary>
+    /// Maps an indicative price, for the trainer's own read and for the public catalog alike.
+    /// </summary>
+    /// <remarks>
+    /// A method rather than an inline initializer, so the expression above stays translatable: the
+    /// two columns are read back whole, and the amount including VAT is the domain's computation.
+    /// </remarks>
+    /// <param name="indicativePrice">The suggested price, or <see langword="null"/>.</param>
+    /// <returns>The read model, or <see langword="null"/> when no price is suggested.</returns>
+    public static TrainingIndicativePriceDto? ToIndicativePriceDto(this IndicativePrice? indicativePrice)
+        => indicativePrice is null
+            ? null
+            : new TrainingIndicativePriceDto
+            {
+                AmountExcludingVat = indicativePrice.AmountExcludingVat,
+                VatRate = indicativePrice.VatRate,
+                AmountIncludingVat = indicativePrice.AmountIncludingVat
+            };
+
+    /// <summary>
     /// Maps a sequence of aggregates already loaded in memory.
     /// </summary>
     public static List<TrainingDto> ToDtos(this IEnumerable<Training> trainings) => [.. trainings.Select(ToDto)];
@@ -62,7 +83,7 @@ public static class TrainingProjections
     /// <remarks>
     /// A second shape rather than a superset of the first (ADR 0055): two audiences, two shapes,
     /// and no column that crosses between them by accident. This one names six members where the
-    /// other names nine, and they are not a subset — a moderation list does not read a training's
+    /// other names ten, and they are not a subset — a moderation list does not read a training's
     /// content, and it does read whose training it is.
     /// <para>
     /// <strong>A method rather than an expression, and the owner's name arrives as an argument.</strong>

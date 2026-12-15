@@ -37,6 +37,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 {
     private readonly SchedulingStore _store;
     private readonly Dictionary<Guid, TrainerId> _trainingOwners = [];
+    private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
 
     private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
 
@@ -70,6 +71,13 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return trainingId;
     }
 
+    /// <summary>Makes the Catalog answer that a training suggests a price (ADR 0125).</summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="amountExcludingVat">The suggested amount excluding VAT.</param>
+    /// <param name="vatRate">The VAT rate, in percent.</param>
+    public void SuggestsAPrice(Guid trainingId, decimal amountExcludingVat, int vatRate)
+        => _suggestedPrices[trainingId] = new SuggestedTrainingPrice(amountExcludingVat, vatRate);
+
     /// <summary>Makes the following use cases run as another trainer.</summary>
     /// <returns>That trainer.</returns>
     public TrainerId SignInAsAnotherTrainer() => Caller = TrainerId.Generate();
@@ -92,7 +100,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return command switch
         {
             CreateTrainingSessionCommand create => await new CreateTrainingSessionCommandHandler(
-                sessions, new TrainingOwners(_trainingOwners), caller, unitOfWork)
+                sessions, new TrainingOwners(_trainingOwners), new IndicativePrices(_suggestedPrices), caller, unitOfWork)
                 .Handle(create, CancellationToken.None),
             PlanTrainingOccurrenceCommand plan => await new PlanTrainingOccurrenceCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
@@ -161,6 +169,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         public Task<Guid?> GetOwnerIdAsync(Guid trainingId, CancellationToken cancellationToken = default)
             => Task.FromResult(owners.GetValueOrDefault(trainingId)?.Value);
+    }
+
+    private sealed class IndicativePrices(Dictionary<Guid, SuggestedTrainingPrice> prices) : ITrainingIndicativePriceQuery
+    {
+        public Task<SuggestedTrainingPrice?> FindIndicativePriceAsync(Guid trainingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(prices.GetValueOrDefault(trainingId));
     }
 
     private sealed class CatalogOffer(bool isOnOffer) : ITrainingOffer

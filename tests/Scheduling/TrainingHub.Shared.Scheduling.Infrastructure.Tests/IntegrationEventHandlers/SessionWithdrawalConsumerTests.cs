@@ -211,7 +211,7 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         bool publish = true,
         bool enroll = false)
     {
-        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, calendar.Id);
+        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training, calendar.Id, null);
         TrainingSessionPlanningDomainService.ScheduleOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();

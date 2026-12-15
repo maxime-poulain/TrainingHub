@@ -8374,6 +8374,9 @@ namespace TrainingHub.GeneratedClients
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string AcquiredSkills { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("indicativePrice")]
+        public IndicativePriceHttpResponse? IndicativePrice { get; set; } = default!;
+
         /// <summary>
         /// The portrait to show beside the trainer's name, or `null` when there is none
         /// <br/>a visitor may see.
@@ -8729,6 +8732,9 @@ namespace TrainingHub.GeneratedClients
         [System.ComponentModel.DataAnnotations.StringLength(500)]
         public string AcquiredSkills { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("indicativePrice")]
+        public IndicativePriceHttpRequest? IndicativePrice { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]
@@ -8861,6 +8867,9 @@ namespace TrainingHub.GeneratedClients
         [System.ComponentModel.DataAnnotations.StringLength(500)]
         public string AcquiredSkills { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("indicativePrice")]
+        public IndicativePriceHttpRequest? IndicativePrice { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]
@@ -8911,6 +8920,81 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("email")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Email { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The price a trainer suggests for a training, inside the body of `POST /Training` and
+    /// <br/>`PUT /Training/{trainingId}`.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IndicativePriceHttpRequest
+    {
+
+        /// <summary>
+        /// The suggested amount excluding VAT, in euros, to the cent.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("amountExcludingVat")]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)(?:\.\d+)?$")]
+        public double? AmountExcludingVat { get; set; } = default!;
+
+        /// <summary>
+        /// The VAT rate, in percent: 0, 6, 12 or 21.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("vatRate")]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int? VatRate { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The price a trainer suggests for a training, as the trainer and the public catalog read it.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IndicativePriceHttpResponse
+    {
+
+        /// <summary>
+        /// The suggested amount excluding VAT, in euros.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("amountExcludingVat")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)(?:\.\d+)?$")]
+        public double AmountExcludingVat { get; set; } = default!;
+
+        /// <summary>
+        /// The VAT rate, in percent.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("vatRate")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int VatRate { get; set; } = default!;
+
+        /// <summary>
+        /// The suggested amount including VAT, in euros.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("amountIncludingVat")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)(?:\.\d+)?$")]
+        public double AmountIncludingVat { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9879,6 +9963,9 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("acquiredSkills")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string AcquiredSkills { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("indicativePrice")]
+        public IndicativePriceHttpResponse? IndicativePrice { get; set; } = default!;
 
         /// <summary>
         /// Where the training stands: `Published`, `Unpublished`, or `Withheld` when the

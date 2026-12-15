@@ -96,8 +96,8 @@ does not exist; a trainer comes into being through registration or not at all.
 
 ## Training Catalog → Scheduling
 
-**Pattern:** customer/supplier. The catalog is upstream: it decides what a training is, whose it is
-and whether it is on offer, and Scheduling asks.
+**Pattern:** customer/supplier. The catalog is upstream: it decides what a training is, whose it is,
+whether it is on offer and what it suggests a session costs, and Scheduling asks.
 
 **Why a port and not a reference.** One bounded context never references another (ADR 0109), and
 reading the catalog's tables from Scheduling's own `DbContext` would take the same reference
@@ -105,7 +105,7 @@ through the database. So the question is declared where no context owns it and a
 context that knows
 ([ADR 0116](../adr/0116-ask-another-context-through-a-port-no-context-owns.md)).
 
-**The seam, in six places:**
+**The seam, in seven places:**
 
 | File | What it does |
 |---|---|
@@ -113,11 +113,13 @@ context that knows
 | `Shared.Catalog.Infrastructure/Queries/TrainingOwnerQuery.cs` | The one adapter that answers it, over the catalog's own rows |
 | `Shared.Application/Queries/ITrainingOfferQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingOfferQuery.cs` | The second question: is this training on offer? Answered from the catalog's write model rather than its search index, because a publication commits at once |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
+| `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingIndicativePriceQuery.cs` | The third question: what does this training suggest a session costs? Plain numbers, which `Shared.Scheduling.Application/Factories/StartingPriceFactory.cs` judges with the session's own rules when a session is created, and never again ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | Scheduling's six consumers: the catalog's `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, `TrainerDeleted` and `TrainerSuspended` |
 
 **What the ports answer, and what they do not.** Facts: the owning trainer, or nothing; whether
-the training is on offer. That the caller must be that owner is Scheduling's rule, and an unknown
+the training is on offer; the price it suggests, or none. Whether a suggestion is a price a session
+may carry is the session's to judge, and a session keeps its own price once created. That the caller must be that owner is Scheduling's rule, and an unknown
 training and somebody else's are refused alike, so the refusal says nothing about what exists. That
 a session is published only for a training on offer is the session's rule, and the session asks the
 second question itself, so no caller can answer it for the wrong training.

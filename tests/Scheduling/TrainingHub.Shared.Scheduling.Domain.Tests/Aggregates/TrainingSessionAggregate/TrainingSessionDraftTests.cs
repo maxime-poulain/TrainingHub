@@ -20,7 +20,7 @@ public sealed class TrainingSessionDraftTests
         var trainingId = TrainingId.Generate();
         var trainerId = TrainerId.Generate();
 
-        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), trainingId, trainerId);
+        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), trainingId, trainerId, null);
 
         session.Status.Should().Be(TrainingSessionStatus.Draft);
         session.TrainingId.Should().Be(trainingId);
@@ -29,8 +29,25 @@ public sealed class TrainingSessionDraftTests
         session.Delivery.Should().BeNull();
         session.EnrollmentPeriod.Should().BeNull();
         session.MinimumParticipants.Should().BeNull();
+        session.Price.Should().BeNull();
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
         session.EnrollmentHasBegun.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Create draft, a price its training suggests, starts from it and then keeps its own.
+    /// </summary>
+    [Fact]
+    public void CreateDraft_APriceItsTrainingSuggests_StartsFromItThenKeepsItsOwn()
+    {
+        var session = TrainingSession.CreateDraft(
+            TrainingSessionId.Generate(), TrainingId.Generate(), TrainerId.Generate(), Prices.Standard);
+
+        session.Price.Should().Be(Prices.Standard);
+
+        var negotiated = Price.Create(400m, 21).ShouldBeSuccess();
+        session.ChangePrice(negotiated).ShouldBeSuccess();
+        session.Price.Should().Be(negotiated, "the suggestion was where the session started, not a price it follows");
     }
 
     /// <summary>
