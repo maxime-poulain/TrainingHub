@@ -1,0 +1,30 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+
+namespace TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
+
+/// <summary>
+/// One of the caller's enrollments, as its participant reads it.
+/// </summary>
+public sealed class EnrollmentHttpResponse
+{
+    /// <summary>The enrollment.</summary>
+    public required Guid Id { get; init; }
+
+    /// <summary>The session followed.</summary>
+    public required Guid TrainingSessionId { get; init; }
+
+    /// <summary>The kind of seat taken: <c>Onsite</c> or <c>Remote</c>.</summary>
+    public required string Seat { get; init; }
+
+    /// <summary>The price agreed to when enrolling, which the session's later price does not move.</summary>
+    public required TrainingSessionPriceHttpResponse AgreedPrice { get; init; }
+
+    /// <summary>When the participant enrolled.</summary>
+    public required DateTimeOffset EnrolledAt { get; init; }
+
+    /// <summary>Where the enrollment stands: <c>Confirmed</c> or <c>Withdrawn</c>.</summary>
+    public required string Status { get; init; }
+
+    /// <summary>When the participant withdrew, or <see langword="null"/> while they have not.</summary>
+    public DateTimeOffset? WithdrawnAt { get; init; }
+}

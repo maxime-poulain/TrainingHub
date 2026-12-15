@@ -1,0 +1,51 @@
+using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+
+namespace TrainingHub.Shared.Scheduling.Application.Projections;
+
+/// <summary>
+/// The participants of a session as its trainer reads them, for both stacks.
+/// </summary>
+/// <remarks>
+/// Each enrollment, and the name its account states, read now and in one batch from the store the
+/// name lives in: never from a token, never copied onto the enrollment, so a participant who
+/// changes their name is read under the new one (ADR 0126, ADR 0127).
+/// </remarks>
+public static class SessionParticipantProjections
+{
+    /// <summary>
+    /// Names each enrollment of one page of a session's participants.
+    /// </summary>
+    /// <param name="enrollments">The page of the session's active enrollments.</param>
+    /// <param name="accountNames">Where the names live.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The same page, each enrollment named, in the order given.</returns>
+    public static async Task<PagedResult<SessionParticipantDto>> ToParticipantsAsync(
+        this PagedResult<Enrollment> enrollments,
+        IAccountNameStore accountNames,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(enrollments);
+        ArgumentNullException.ThrowIfNull(accountNames);
+
+        var names = await accountNames.FindManyAsync(
+            [.. enrollments.Items.Select(enrollment => enrollment.Participant.Value).Distinct()],
+            cancellationToken);
+
+        return enrollments.Map(enrollment =>
+        {
+            names.TryGetValue(enrollment.Participant.Value, out var name);
+
+            return new SessionParticipantDto
+            {
+                EnrollmentId = enrollment.Id.Value,
+                Firstname = name?.Firstname,
+                Lastname = name?.Lastname,
+                Seat = enrollment.Seat.Name,
+                EnrolledAt = enrollment.EnrolledAt
+            };
+        });
+    }
+}

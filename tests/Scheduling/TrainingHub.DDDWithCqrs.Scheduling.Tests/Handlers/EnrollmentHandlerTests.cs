@@ -1,0 +1,152 @@
+using AwesomeAssertions;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
+using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers;
+
+/// <summary>
+/// Enrolling and withdrawing through their command handlers, and reading what they wrote through
+/// the query handlers, each judged on what a second session reads back (ADR 0127).
+/// </summary>
+public sealed class EnrollmentHandlerTests : IAsyncLifetime
+{
+    private TrainingSessionCommandTestFixture _fixture = null!;
+
+    /// <summary>Builds the database this test runs against.</summary>
+    public async Task InitializeAsync() => _fixture = await TrainingSessionCommandTestFixture.CreateAsync();
+
+    /// <summary>Closes the connection, and the database with it.</summary>
+    public async Task DisposeAsync() => await _fixture.DisposeAsync();
+
+    /// <summary>
+    /// An enrollment is stored under the identifier its command carries, confirmed at the session's
+    /// price, and its participant reads it back.
+    /// </summary>
+    [Fact]
+    public async Task Enroll_StoresTheEnrollmentTheCommandNames()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        var command = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+
+        var read = await _fixture.GetEnrollmentAsync(command.EnrollmentId);
+        read!.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
+        read.AgreedPrice.AmountIncludingVat.Should().Be(544.5m);
+        (await _fixture.ReadSessionAsync(trainingSessionId))!.Occupancy.Onsite.Should().Be(1);
+    }
+
+    /// <summary>A seat the session does not offer is refused, and nothing is stored.</summary>
+    [Fact]
+    public async Task Enroll_InASeatTheSessionDoesNotOffer_IsRefused()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        var command = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Remote" };
+
+        (await _fixture.SendAsync(command)).ShouldBeFailure();
+
+        (await _fixture.ReadEnrollmentAsync(command.EnrollmentId)).Should().BeNull();
+    }
+
+    /// <summary>A trainer does not enroll in a session of their own; elsewhere they do.</summary>
+    [Fact]
+    public async Task Enroll_AsTheSessionsTrainer_IsRefused()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        _fixture.MemberAsTrainer = _fixture.Caller;
+
+        var result = await _fixture.SendAsync(
+            new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" });
+
+        result.ShouldContainError(EnrollmentErrorCodes.OwnSession);
+    }
+
+    /// <summary>A member whose address is not verified is refused.</summary>
+    [Fact]
+    public async Task Enroll_WithAnUnverifiedAddress_IsRefused()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        _fixture.MemberIsVerified = false;
+
+        var result = await _fixture.SendAsync(
+            new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" });
+
+        result.ShouldContainError(EnrollmentErrorCodes.UnverifiedParticipant);
+    }
+
+    /// <summary>
+    /// A race lost to another request on the session answers a conflict rather than an error.
+    /// </summary>
+    [Fact]
+    public async Task Enroll_LosingTheRaceForTheSeat_AnswersAConflict()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+
+        var result = await _fixture.SendAsync(
+            new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" },
+            saveFails: new ConcurrencyConflictException("The session changed.", new InvalidOperationException()));
+
+        result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+    }
+
+    /// <summary>
+    /// A withdrawal gives the seat back and keeps the enrollment, which the member's list still shows.
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_GivesTheSeatBack_AndTheListKeepsIt()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+
+        (await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId))).ShouldBeSuccess();
+
+        (await _fixture.ReadSessionAsync(trainingSessionId))!.Occupancy.Total.Should().Be(0);
+        var page = await _fixture.GetMemberEnrollmentsAsync();
+        page.Items.Should().ContainSingle().Which.Status.Should().Be(EnrollmentStatus.Withdrawn.Name);
+    }
+
+    /// <summary>Somebody else's enrollment is neither read, listed nor withdrawn.</summary>
+    [Fact]
+    public async Task SomebodyElsesEnrollment_IsNotFound()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        _fixture.SignInAsAnotherMember();
+
+        (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId)).Should().BeNull();
+        (await _fixture.GetMemberEnrollmentsAsync()).Items.Should().BeEmpty();
+        (await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId)))
+            .ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>
+    /// The trainer reads who holds a seat by the names on their accounts; an account without a name
+    /// is listed without one, and somebody else's session has no roster.
+    /// </summary>
+    [Fact]
+    public async Task Roster_NamesWhoHoldsASeat_AndOnlyForTheSessionsTrainer()
+    {
+        var trainingSessionId = await _fixture.APublishedSessionAsync();
+        _fixture.NameAccount(_fixture.Member, "Grace", "Hopper");
+        (await _fixture.SendAsync(new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" }))
+            .ShouldBeSuccess();
+        _fixture.SignInAsAnotherMember();
+        (await _fixture.SendAsync(new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" }))
+            .ShouldBeSuccess();
+
+        var roster = await _fixture.GetParticipantsAsync(trainingSessionId);
+
+        roster!.Items.Select(participant => participant.Lastname).Should().BeEquivalentTo(["Hopper", null]);
+        _fixture.SignInAsAnotherTrainer();
+        (await _fixture.GetParticipantsAsync(trainingSessionId)).Should().BeNull();
+    }
+}

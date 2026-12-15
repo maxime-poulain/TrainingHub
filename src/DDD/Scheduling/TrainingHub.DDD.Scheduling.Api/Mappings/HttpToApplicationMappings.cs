@@ -1,5 +1,7 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 
 namespace TrainingHub.DDD.Scheduling.Api.Mappings;
@@ -152,5 +154,16 @@ public static class HttpToApplicationMappings
             AmountExcludingVat = request.AmountExcludingVat.GetValueOrDefault(),
             VatRate = request.VatRate.GetValueOrDefault()
         };
+    }
+    /// <summary>
+    /// Builds the enrollment request for <c>IEnrollmentApplicationService.EnrollAsync</c>.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static EnrollmentRequest ToApplicationRequest(this EnrollInTrainingSessionHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new EnrollmentRequest { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat };
     }
 }

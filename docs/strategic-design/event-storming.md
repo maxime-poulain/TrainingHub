@@ -301,6 +301,9 @@ to show. Planning an occurrence changes two aggregates — the `TrainingSession`
 rule. `TrainingSessionPlanningDomainService` is where they meet: it asks the session, then the
 calendar, and changes both or neither. Planning, moving, removing and rescheduling an occurrence,
 canceling and discarding a session all go through it, and through nothing else (ADR 0117).
+`EnrollmentDomainService` is the second meeting point: taking a seat or giving it back changes the
+session that counts it and the `Enrollment` that says whose it is, and neither moves without the
+other (ADR 0127).
 
 Scheduling does sit at the end of the catalog's board, as a policy that reacts to its facts.
 `TrainingDeleted` and `TrainingTransferred` withdraw a training for good, `TrainingUnpublished` and

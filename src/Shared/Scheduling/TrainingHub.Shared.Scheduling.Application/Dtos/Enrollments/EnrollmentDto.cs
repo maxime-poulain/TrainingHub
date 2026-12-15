@@ -1,0 +1,30 @@
+using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+
+namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+
+/// <summary>
+/// An enrollment as its participant reads it.
+/// </summary>
+public sealed class EnrollmentDto
+{
+    /// <summary>The enrollment.</summary>
+    public required Guid Id { get; init; }
+
+    /// <summary>The session followed.</summary>
+    public required Guid TrainingSessionId { get; init; }
+
+    /// <summary>The kind of seat taken: <c>Onsite</c> or <c>Remote</c>.</summary>
+    public required string Seat { get; init; }
+
+    /// <summary>What the session cost when the participant enrolled, frozen there.</summary>
+    public required TrainingSessionPriceDto AgreedPrice { get; init; }
+
+    /// <summary>When the participant enrolled.</summary>
+    public required DateTimeOffset EnrolledAt { get; init; }
+
+    /// <summary>Where the enrollment stands: <c>Confirmed</c> or <c>Withdrawn</c>.</summary>
+    public required string Status { get; init; }
+
+    /// <summary>When the participant gave the seat back, or <see langword="null"/>.</summary>
+    public DateTimeOffset? WithdrawnAt { get; init; }
+}

@@ -1,0 +1,147 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using TrainingHub.DDD.Scheduling.Api.Mappings;
+using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
+using TrainingHub.Shared.Api.Contracts;
+using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.Shared.Api.Contracts.Pagination;
+using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Http;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+
+namespace TrainingHub.DDD.Scheduling.Api.Controller;
+
+/// <summary>
+/// A member's enrollments in published sessions.
+/// </summary>
+/// <remarks>
+/// <see cref="MemberControllerBase"/> carries the member policy: a member who offers no training
+/// enrolls, and a trainer does too, in somebody else's session (ADR 0127). Whose enrollment it is is
+/// part of each use case, as whose session it is is for a trainer: an enrollment that is somebody
+/// else's is answered as not found.
+/// </remarks>
+/// <param name="enrollmentApplicationService">Application service for the enrollment's use cases.</param>
+public sealed class EnrollmentController(IEnrollmentApplicationService enrollmentApplicationService)
+    : MemberControllerBase
+{
+    /// <summary>
+    /// Enrolls the caller in a published session, in the seat they ask for.
+    /// </summary>
+    /// <param name="request">The session and the kind of seat.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 201 Created with the identifier of the enrollment and its address.
+    /// 400 Bad Request when the session is not published, takes no enrollment now, offers no such
+    /// seat or none is left, is the caller's own, or the caller's address is not verified.
+    /// 409 Conflict when the caller is already enrolled, or another request took the seat first.
+    /// </returns>
+    /// <remarks>
+    /// A session that does not exist answers 400 rather than 404, as an unknown training does when
+    /// a session is created: the route names nothing that is missing, the body does.
+    /// </remarks>
+    [HttpPost]
+    [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EnrollInTrainingSessionAsync(
+        [FromBody] EnrollInTrainingSessionHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentApplicationService.EnrollAsync(request.ToApplicationRequest(), cancellationToken);
+
+        return result.Match<ActionResult>(
+            enrollment => CreatedAtAction("GetEnrollmentById", new { enrollmentId = enrollment.Id }, enrollment.Id),
+            errors => errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
+                                          || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                ? this.Problem(StatusCodes.Status409Conflict, errors)
+                : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
+    /// <summary>
+    /// Retrieves one of the caller's enrollments by its identifier.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the enrollment.
+    /// 404 Not Found when the caller has no such enrollment.
+    /// 400 Bad Request on validation errors.
+    /// </returns>
+    [HttpGet("{enrollmentId:guid}")]
+    [ProducesResponseType(typeof(EnrollmentHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetEnrollmentByIdAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentApplicationService.GetByIdAsync(enrollmentId, cancellationToken);
+
+        return result.Match<ActionResult>(
+            enrollment => Ok(enrollment.ToHttp()),
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound)
+                ? NotFound()
+                : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
+    /// <summary>
+    /// Retrieves one page of the caller's enrollments, newest first, whatever became of them.
+    /// </summary>
+    /// <param name="pagination">The page asked for.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the page.
+    /// 400 Bad Request on a page or a size out of range.
+    /// </returns>
+    [HttpGet("mine")]
+    [ProducesResponseType(typeof(PagedHttpResponse<EnrollmentHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedHttpResponse<EnrollmentHttpResponse>>> GetMineAsync(
+        [FromQuery] PaginationHttpRequest pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await enrollmentApplicationService.GetByCurrentParticipantAsync(
+            pagination.ToPageRequest(), cancellationToken);
+
+        return Ok(page.ToHttp(enrollments => enrollments.ToHttp()));
+    }
+
+    /// <summary>
+    /// Withdraws the caller from a session, before its first occurrence starts.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the seat is given back.
+    /// 400 Bad Request when the session has begun or was canceled.
+    /// 404 Not Found when the caller has no such enrollment.
+    /// 409 Conflict when the enrollment was already withdrawn, or another request changed the
+    /// session first.
+    /// </returns>
+    /// <remarks>
+    /// A seat given back after enrollment closed is free, but enrollment does not reopen for it, and
+    /// the session's minimum is not judged a second time (ADR 0127).
+    /// </remarks>
+    [HttpPost("{enrollmentId:guid}/withdraw")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> WithdrawEnrollmentAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentApplicationService.WithdrawAsync(enrollmentId, cancellationToken);
+
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+}

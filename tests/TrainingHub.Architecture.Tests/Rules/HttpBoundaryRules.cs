@@ -40,7 +40,7 @@ public sealed partial class HttpBoundaryRules
             .Select(action => (controller, action)));
 
     /// <summary>
-    /// Every controller, derives from one of the four shared bases.
+    /// Every controller, derives from one of the five shared bases.
     /// </summary>
     /// <remarks>
     /// Two until the administration got endpoints. The third exists because the second stopped being
@@ -53,16 +53,21 @@ public sealed partial class HttpBoundaryRules
     /// policy it cannot satisfy. It is the one base that declares no 401 and no 403, because it can
     /// answer neither.
     /// </para>
+    /// <para>
+    /// The fifth arrived with enrollment (ADR 0127), for the second mechanical reason again: a
+    /// member who offers no training enrolls, and an action hosted under the trainer's base would
+    /// demand a trainer.
+    /// </para>
     /// </remarks>
     [Fact]
     [ArchitectureRule("0011",
         "every controller inherits the same base, so what is true of one endpoint is true of all of them")]
-    public void EveryController_DerivesFromOneOfTheFourSharedBases() =>
+    public void EveryController_DerivesFromOneOfTheFiveSharedBases() =>
         Controllers
             .Selected("controller")
             .Where(controller => controller.BaseType?.Name is not
                 ("ApiControllerBase" or "AuthControllerBase" or "AdministrationControllerBase"
-                 or "CatalogControllerBase"))
+                 or "CatalogControllerBase" or "MemberControllerBase"))
             .Select(controller =>
                 $"{controller.FullName} derives from {controller.BaseType?.Name}, so it inherits none of " +
                 "the authorization, routing or error-shape decisions the bases carry")
@@ -751,9 +756,16 @@ public sealed partial class HttpBoundaryRules
     /// moved the occurrence, <c>Planned</c> or <c>Unforeseen</c>, an event in a history only that
     /// trainer reads.
     /// </para>
+    /// <para>
+    /// An enrollment is confirmed because its participant enrolled and withdrawn because they
+    /// withdrew, and it is read by nobody but that participant. The one withdrawal they do not
+    /// choose follows the erasure of their account, after which there is nobody left to read it
+    /// (ADR 0127). A state somebody else decides — a session canceled under its participants —
+    /// arrives with its cause, and takes the enrollment off this list.
+    /// </para>
     /// </remarks>
     private static readonly string[] StatesTheirReaderChose =
-        ["TrainingSessionHttpResponse", "OccurrenceRescheduleHttpResponse"];
+        ["TrainingSessionHttpResponse", "OccurrenceRescheduleHttpResponse", "EnrollmentHttpResponse"];
 
     /// <summary>The two ways the pairing breaks, stated apart because they read differently.</summary>
     private static IEnumerable<string> ReasonedStateViolations(Type response)

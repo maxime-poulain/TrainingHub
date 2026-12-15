@@ -4,11 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using TrainingHub.DDDWithCqrs.Scheduling.Api.Mappings;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Contracts;
+using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -99,6 +102,37 @@ public sealed class TrainingSessionController(
 
         this.SetETag(trainingSession.RowVersion);
         return Ok(trainingSession.ToHttp());
+    }
+
+    /// <summary>
+    /// Retrieves one page of the participants of one of the caller's sessions, newest first.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="pagination">The page asked for.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with each participant's name and seat.
+    /// 404 Not Found when the caller has no such session.
+    /// 400 Bad Request on validation errors, or a page or a size out of range.
+    /// </returns>
+    /// <remarks>
+    /// Only those who hold a seat: a withdrawal leaves the roster. The names are read from the
+    /// accounts when the roster is, so a participant who renames their account is read renamed,
+    /// and one whose account was erased is read without a name (ADR 0127).
+    /// </remarks>
+    [HttpGet("{trainingSessionId:guid}/enrollments")]
+    [ProducesResponseType(typeof(PagedHttpResponse<SessionParticipantHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetTrainingSessionParticipantsAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromQuery] PaginationHttpRequest pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var participants = await queryDispatcher.DispatchAsync(
+            pagination.ToGetParticipantsByTrainingSessionIdQuery(trainingSessionId), cancellationToken);
+
+        return participants is null ? NotFound() : Ok(participants.ToHttp(page => page.ToHttp()));
     }
 
     /// <summary>

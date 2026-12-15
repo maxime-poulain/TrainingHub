@@ -27,7 +27,9 @@ design:
 **A training is a catalog entry, not a scheduled event.** It has no date, no session, no capacity
 and no seat price: those belong to a session, in a context of its own. It may suggest a price, which
 a new session starts from and then owns. A session counts the seats it
-has given away, but no participant is a type yet, in either context: nobody can enroll.
+has given away, and an `Enrollment` of Scheduling says who took each one: a member enrolls in a
+published session and withdraws before it begins
+([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
 
 **Every write is scoped to its owner, and the reading is not.** A trainer edits their own profile
 and their own trainings, and nothing else. What a visitor may *read* is a different question, and
@@ -77,7 +79,7 @@ Read them in that order. Each is self-contained; together they take about fiftee
 ## An honest note on scale
 
 The catalog is a small domain: two aggregates, fourteen domain events, thirty use cases.
-Scheduling adds two aggregates of its own and raises no domain event yet. A strategic-design
+Scheduling adds three aggregates of its own and raises no domain event yet. A strategic-design
 document for a system this size risks being longer than the model it describes, and risks inventing
 boundaries to fill the page.
 
@@ -87,9 +89,10 @@ Three choices keep it from doing that:
   candidates for a split, and [bounded-contexts.md](bounded-contexts.md) argues in three points why
   they are one context. Getting that wrong is the standard way these documents become fiction.
 - **What is intended is separated from what is built.** *Catalog Discovery* is on the map because
-  three existing decisions were made for it. *Enrollment* is named in a section called
-  **Not decided**, and kept off the map on purpose; *Scheduling* sat beside it until it served its
-  first use case. There was briefly a third category,
+  three existing decisions were made for it. *Moderation* is named in a section called
+  **Not decided**, and kept off the map on purpose; *Scheduling* sat there until it served its first
+  use case, and *Enrollment* until a member could enroll, in Scheduling. There was briefly a third
+  category,
   **Decided, not yet built**, holding the training lifecycle of
   [ADR 0050](../adr/0050-retire-a-training-rather-than-delete-it.md) while the record was
   `Proposed`: its terms were promised to be types and were not yet, so they were kept outside the

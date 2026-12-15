@@ -419,8 +419,9 @@ words from the write side, because a search result is not a `Training`.
 ### Responsibility
 
 Own everything that is true about one planned delivery of a training: the occurrences it is made
-of, how and where it is delivered, when it can be enrolled in, how many seats are taken, and what
-its trainer is already committed to. What the training *is* stays the Training Catalog's.
+of, how and where it is delivered, when it can be enrolled in, how many seats are taken and by whom,
+and what its trainer is already committed to. What the training *is* stays the Training Catalog's.
+
 
 ### Ubiquitous language
 
@@ -451,8 +452,11 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the capacity; held to once, when the enrollment closes |
 | **Price** | What a seat in a session costs, in euros | An amount excluding VAT, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts; a published session's has not closed yet |
-| **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone; never above the capacity of its compartment |
+| **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone, when `EnrollmentDomainService` asks; never above the capacity of its compartment |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
+| **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
+| **EnrollmentStatus** | Where an enrollment stands | `Confirmed` or `Withdrawn`; only a confirmed enrollment holds a seat |
+| **EnrollmentDomainService** | The one way a seat is taken or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; withdraws only before the first occurrence starts, and gives the seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding; a session somebody joined is kept for them either way and takes nobody new |
 | **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension; a published session is canceled either way, whoever enrolled, and a draft is kept only through a suspension |
@@ -482,6 +486,7 @@ onward.
 
 - `TrainingSession` — the occurrences, the delivery, the enrollment period and the seats taken.
 - `TrainerCalendar` — the commitments still ahead of one trainer.
+- `Enrollment` — one member's seat in one session, and what became of it.
 
 Each is its own consistency boundary, and they name each other by identifier only. They commit
 together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `scheduling` schema
@@ -528,6 +533,13 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   session that has already begun when it is judged — only an outage of the settlement can make it
   so — is never canceled for its minimum: it is finished rather than cut short
   ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
+- A session's occupancy is the count of its confirmed enrollments: a seat is taken or given back
+  by `EnrollmentDomainService` alone, with the enrollment it belongs to. A member holds one seat
+  per session, which a filtered unique index settles when two requests race; they do not enroll in
+  a session of their own, nor before proving their address, and withdraw only before the first
+  occurrence starts. An erased account gives back its seats in sessions not begun, and its
+  enrollments stay as history
+  ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 
@@ -545,13 +557,15 @@ needs from it arrives through the layers no context owns
 | `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` | Answers the price a training suggests, in plain numbers, or none. Asked once, when a session is created, through `StartingPriceFactory`; the session keeps its own price afterwards ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` and `TrainerId.cs` | Scheduling's own identifiers for a training and a trainer of the catalog, so the references cross the boundary as values and never as types. A trainer is never named by the account behind them ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
+| `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster shows, read when it is read, and whether a member proved their address before enrolling. Neither is copied onto an enrollment |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the deletion and the suspension of a trainer. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
 
 ### Actors
 
 | Actor | What they may do | Status |
 |---|---|---|
-| **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
+| **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back and read who holds a seat | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
+| **Member** | Enroll in a published session of somebody else's, in a seat it offers; withdraw before it begins; read their own enrollments | Implemented, on both stacks, through the API. An enrollment of somebody else's is not found |
 
 ### Use cases
 
@@ -568,6 +582,10 @@ Every one of them exists twice, once per application style.
 | Publish a session | Trainer | `TrainingSession`, which asks the Catalog through `ITrainingOffer` whether its training is on offer |
 | Unpublish a session | Trainer | `TrainingSession`; the calendar keeps its hours |
 | Read one own session | Trainer | `TrainingSession` |
+| Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
+| Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
+| Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
+| Read one own enrollment, or a page of them | Member | `Enrollment` |
 
 And six reactions, written once for both stacks, each run by the outbox after the fact it
 answers was committed. A session canceled or discarded by any of them gives its trainer's hours
@@ -582,6 +600,10 @@ back, through `TrainingSessionPlanningDomainService`.
 | `TrainerDeleted` | Every session the trainer gave canceled, participants or not; drafts discarded. Only an erased account deletes a trainer |
 | `TrainerSuspended` | Every published session the trainer gave canceled, participants or not; drafts kept, with their hours. A reinstatement brings none back |
 
+And one reaction to a fact no context owns: `AccountErased` gives back the account's seats in the
+sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as
+history.
+
 And one settlement nobody asks for, due when an enrollment closes: a worker each host runs on a
 timer holds every published session whose enrollment has closed to its minimum of participants,
 once — canceled below it, its hours given back, confirmed at or above it
@@ -592,30 +614,23 @@ participants.
 
 ### What this context does not do yet
 
-The model decides more than the boundary lets anyone ask. Taking a seat and giving it back are
-behaviors of `TrainingSession` with no use case above them: nobody can enroll yet. Every change a
-trainer makes to a session and its calendar — planning, moving, removing and rescheduling an
-occurrence, canceling a session, discarding a draft — has a use case in both stacks. And a session canceled
-with participants owes them a notice and a refund, which belong to an enrollment and a payment this platform does not
-model yet: the seats it took stay on record for that day.
+A member enrolls through the API alone: no screen offers it yet. A session canceled with
+participants leaves their enrollments confirmed, and owes them a notice and a refund, which belong
+to a payment this platform does not model yet: the seats it took stay on record for that day. A
+participant of a hybrid session keeps the kind of seat they took, and moves only by withdrawing and
+enrolling again.
 
 ---
 
 ## Not decided
 
-The context below is named because the model's silences point at it, and it is kept out of the
-map so nobody mistakes it for something a user can reach. It is a **hypothesis**, not a plan.
+What follows is named because the model's silences point at it, and kept out of the map so nobody
+mistakes it for something a user can reach. It is a **hypothesis**, not a plan.
 
-**Enrollment.** There is no participant in this system. No `Participant`, no `Registration`, no
-`Attendance` — and adding a learner would introduce a second kind of actor, with its own view of the
-catalog and its own rules about seats and cancellation. Scheduling already counts the seats a
-session has given away, because the freeze of its schedule depends on it; who holds them is what
-this context would own.
+Scheduling, and then enrollment, used to be described here. Both serve use cases now, so they live
+in a context above, with the same evidence the others carry.
 
-Scheduling used to be described here beside it. It serves its first use cases, so it is a context
-above, with the same evidence the others carry.
-
-A third hypothesis is worth naming for what it is *not*. **Moderation** — a sanction with a reason, a
+One hypothesis is worth naming for what it is *not*. **Moderation** — a sanction with a reason, a
 duration, an author, an appeal — would be a context, because those concepts describe a judgment
 rather than a trainer or a training and nobody else owns them. The trainer standing decided above
 presupposes none of it: one reversible state, no reason recorded, no history kept. If a sanction ever

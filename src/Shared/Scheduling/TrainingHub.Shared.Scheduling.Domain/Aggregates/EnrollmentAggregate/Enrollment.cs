@@ -1,0 +1,122 @@
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+
+/// <summary>
+/// One member's commitment to follow a whole training session: one episode, from the seat taken to
+/// the seat given back.
+/// </summary>
+/// <remarks>
+/// <para>
+/// An aggregate of its own rather than an entity of the session (ADR 0127). The session keeps the
+/// count of its seats, because the last seat is the one fact two members contend for and the
+/// session's version is what settles it; an enrollment keeps who took a seat, of which kind, at
+/// what price, and what became of it, which outlives the session's own life — a refund or a
+/// receipt reads it after the session is over.
+/// </para>
+/// <para>
+/// What it was made of never changes: the session, the participant, the seat, the agreed price and
+/// the instant. Its life goes one way, from confirmed to withdrawn, and a member who joins again
+/// makes a new enrollment, so each episode keeps its own price and its own history. It is born and
+/// withdrawn through <see cref="EnrollmentDomainService"/> alone, which changes the session's seats
+/// in the same change, so the seats a session counts are always its active enrollments.
+/// </para>
+/// </remarks>
+public sealed class Enrollment : AggregateRoot<EnrollmentId>
+{
+    /// <summary>
+    /// The session the participant follows, whole: an enrollment is never for one occurrence.
+    /// </summary>
+    public TrainingSessionId TrainingSessionId { get; private set; }
+
+    /// <summary>
+    /// The member who enrolled, named by their account (ADR 0112): a participant is not a type of
+    /// its own, and their name is read from the account when it is needed.
+    /// </summary>
+    public UserId Participant { get; private set; }
+
+    /// <summary>
+    /// The kind of seat taken: one in the room, or one in the remote room.
+    /// </summary>
+    public DeliveryChoice Seat { get; private set; } = null!;
+
+    /// <summary>
+    /// What the session cost when the participant enrolled, frozen here: every refund is computed
+    /// from it, whatever the session costs later (ADR 0124).
+    /// </summary>
+    public Price AgreedPrice { get; private set; } = null!;
+
+    /// <summary>
+    /// When the participant enrolled.
+    /// </summary>
+    public DateTimeOffset EnrolledAt { get; private set; }
+
+    /// <summary>
+    /// Where the enrollment stands.
+    /// </summary>
+    public EnrollmentStatus Status { get; private set; } = EnrollmentStatus.Confirmed;
+
+    /// <summary>
+    /// When the participant gave the seat back, present if and only if the enrollment is
+    /// <see cref="EnrollmentStatus.Withdrawn"/>.
+    /// </summary>
+    public DateTimeOffset? WithdrawnAt { get; private set; }
+
+    private Enrollment(EnrollmentId id, TrainingSessionId trainingSessionId, UserId participant, DateTimeOffset enrolledAt)
+        : base(id)
+    {
+        TrainingSessionId = trainingSessionId;
+        Participant = participant;
+        EnrolledAt = enrolledAt;
+    }
+
+    /// <summary>
+    /// Starts an enrollment for a seat the session has just given.
+    /// </summary>
+    /// <remarks>
+    /// Internal, like every change that concerns a session's seats: the only public path is
+    /// <see cref="EnrollmentDomainService.EnrollAsync"/>, which takes the seat first.
+    /// </remarks>
+    internal static Enrollment Start(
+        EnrollmentId id,
+        TrainingSessionId trainingSessionId,
+        UserId participant,
+        DeliveryChoice seat,
+        Price agreedPrice,
+        DateTimeOffset now)
+        => new(id, trainingSessionId, participant, now)
+        {
+            Seat = seat,
+            AgreedPrice = agreedPrice
+        };
+
+    /// <summary>
+    /// Records that the participant gave the seat back.
+    /// </summary>
+    /// <remarks>
+    /// Internal, for <see cref="EnrollmentDomainService.Withdraw"/> alone, which gives the seat back
+    /// to the session in the same change.
+    /// </remarks>
+    internal Result Withdraw(DateTimeOffset now)
+    {
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        Status = EnrollmentStatus.Withdrawn;
+        WithdrawnAt = now;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// The refusal of a change asked of an enrollment that no longer holds a seat.
+    /// </summary>
+    internal static Result NotActive()
+        => Result.Failure(EnrollmentErrorCodes.NotActive, "This enrollment no longer holds a seat.");
+}

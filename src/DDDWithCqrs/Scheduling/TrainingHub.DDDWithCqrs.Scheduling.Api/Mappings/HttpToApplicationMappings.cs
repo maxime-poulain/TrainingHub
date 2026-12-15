@@ -1,3 +1,7 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
@@ -7,11 +11,15 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
+using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.Shared.Api.Contracts.Pagination;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
 
@@ -284,4 +292,56 @@ public static class HttpToApplicationMappings
             ExpectedVersion = expectedVersion
         };
     }
+    /// <summary>
+    /// Builds the query that reads one page of the participants of one of the caller's sessions.
+    /// </summary>
+    /// <param name="pagination">The page the caller asked for.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <returns>The query.</returns>
+    public static GetParticipantsByTrainingSessionIdQuery ToGetParticipantsByTrainingSessionIdQuery(
+        this PaginationHttpRequest pagination,
+        Guid trainingSessionId) =>
+        new() { TrainingSessionId = trainingSessionId, Paging = pagination.ToPageRequest() };
+
+    /// <summary>
+    /// Builds the command that enrolls the caller in a session. The enrollment's identifier is minted
+    /// with the command, so the controller can answer its address.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The command.</returns>
+    public static EnrollInTrainingSessionCommand ToCommand(this EnrollInTrainingSessionHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new EnrollInTrainingSessionCommand { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat };
+    }
+
+    /// <summary>
+    /// Builds the command that withdraws the caller from a session.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <returns>The command.</returns>
+    public static WithdrawEnrollmentCommand ToWithdrawEnrollmentCommand(Guid enrollmentId) =>
+        new(enrollmentId);
+
+    /// <summary>
+    /// Builds the query that reads one of the caller's enrollments.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <returns>The query.</returns>
+    public static GetEnrollmentByIdQuery ToGetEnrollmentByIdQuery(Guid enrollmentId) =>
+        new(enrollmentId);
+
+    /// <summary>
+    /// Builds the query that reads one page of the caller's enrollments.
+    /// </summary>
+    /// <param name="pagination">The page the caller asked for.</param>
+    /// <returns>The query.</returns>
+    /// <remarks>
+    /// Paging and nothing else: whose enrollments these are is the handler's to resolve from the
+    /// authenticated caller.
+    /// </remarks>
+    public static GetEnrollmentsByCurrentParticipantQuery ToGetEnrollmentsByCurrentParticipantQuery(
+        this PaginationHttpRequest pagination) =>
+        new() { Paging = pagination.ToPageRequest() };
 }

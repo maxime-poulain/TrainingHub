@@ -159,5 +159,9 @@ public sealed class TokenServiceTests
 
         public Task<AccountHolderName?> FindAsync(Guid userId, CancellationToken cancellationToken = default) =>
             Task.FromResult(name);
+
+        public Task<IReadOnlyDictionary<Guid, AccountHolderName>> FindManyAsync(
+            IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

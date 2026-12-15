@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -30,6 +31,11 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     /// The trainer calendars table.
     /// </summary>
     public DbSet<TrainerCalendar> TrainerCalendars { get; set; } = null!;
+
+    /// <summary>
+    /// The enrollments table.
+    /// </summary>
+    public DbSet<Enrollment> Enrollments { get; set; } = null!;
 
     /// <summary>
     /// Places the model in its schema and applies every configuration this assembly declares.

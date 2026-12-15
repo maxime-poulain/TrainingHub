@@ -215,10 +215,6 @@ public sealed partial class DocumentationRules
             "a training that is described rather than scheduled", NothingIsScheduled),
         (StrategicDesign + "bounded-contexts.md", @"\*\*It does not schedule anything\.\*\*",
             "a training that is described rather than scheduled", NothingIsScheduled),
-        (StrategicDesign + "bounded-contexts.md", @"There is no participant in this system",
-            "a catalog nobody enrolls in", NobodyEnrolls),
-        (StrategicDesign + "README.md", @"no participant is a type yet, in either context",
-            "a catalog nobody enrolls in", NobodyEnrolls),
         (StrategicDesign + "README.md", @"Scheduling adds [\w-]+ aggregates of its own and raises no domain event yet",
             "a Scheduling context that raises no domain event", SchedulingRaisesNoDomainEvent),
         (StrategicDesign + "context-map.md", @"`POST /Trainer`\s*does not exist",
@@ -696,15 +692,6 @@ public sealed partial class DocumentationRules
                     member.Name.Contains(word, StringComparison.OrdinalIgnoreCase)));
 
     private static readonly string[] ScheduledWords = ["Session", "Capacity", "Price", "Seat"];
-
-    private static readonly string[] EnrolledWords =
-        ["Participant", "Registration", "Attendance", "Enrollment"];
-
-    /// <summary>Whether nobody enrolls in anything yet: no participant is a type, in either context.</summary>
-    private static bool NobodyEnrolls() =>
-        !Solution.Domains
-            .SelectMany(domain => domain.DeclaredTypes())
-            .Any(type => EnrolledWords.Contains(type.Name, StringComparer.Ordinal));
 
     /// <summary>Whether Scheduling still raises no domain event: each one arrives with its first handler.</summary>
     private static bool SchedulingRaisesNoDomainEvent() =>

@@ -37,4 +37,26 @@ public sealed class AccountNameStore(TrainingIdentityDbContext identityContext) 
             .Select(name => new AccountHolderName(name.Firstname, name.Lastname))
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, AccountHolderName>> FindManyAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(userIds);
+
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<Guid, AccountHolderName>();
+        }
+
+        return await identityContext.Set<AccountName>()
+            .AsNoTracking()
+            .Where(name => userIds.Contains(name.UserId))
+            .ToDictionaryAsync(
+                name => name.UserId,
+                name => new AccountHolderName(name.Firstname, name.Lastname),
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
 }

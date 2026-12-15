@@ -42,6 +42,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.TrainingSession",
             "scheduling.TrainingOccurrence",
             "scheduling.TrainerCalendar",
+            "scheduling.Enrollment",
             "scheduling.__EFMigrationsHistory");
     }
 

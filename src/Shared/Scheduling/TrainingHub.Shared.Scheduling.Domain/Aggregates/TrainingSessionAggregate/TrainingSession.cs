@@ -781,7 +781,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <remarks>
     /// The capacity is enforced here, inside the aggregate that owns the count, so two enrollments
     /// racing for the last seat meet on this aggregate's version and one of them loses. The first
-    /// seat ever taken is also what freezes the schedule.
+    /// seat ever taken is also what freezes the schedule. Reached through
+    /// <c>EnrollmentDomainService</c>, which makes the enrollment the seat is taken for in the same
+    /// change; a rule holds that nothing else in the product takes one (ADR 0127).
     /// </remarks>
     /// <param name="choice">The kind of seat asked for.</param>
     /// <param name="now">The present instant.</param>
@@ -809,7 +811,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     /// <remarks>
     /// The seat becomes available again and the schedule stays frozen. Until when an enrollment
-    /// may be withdrawn is the enrollment's rule, not the session's.
+    /// may be withdrawn is the enrollment's rule, not the session's. Reached through
+    /// <c>EnrollmentDomainService</c>, like <see cref="ReserveSeat"/> (ADR 0127).
     /// </remarks>
     /// <param name="choice">The kind of seat given back.</param>
     /// <returns>
@@ -877,7 +880,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     private bool IsOver(DateTimeOffset now)
         => _occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now);
 
-    private bool HasStarted(DateTimeOffset now)
+    /// <summary>
+    /// Whether the first occurrence has begun: what ends a participant's right to withdraw, and what
+    /// keeps a session under way from being canceled for its minimum (ADR 0123).
+    /// </summary>
+    internal bool HasStarted(DateTimeOffset now)
         => _occurrences.Exists(occurrence => occurrence.Schedule.StartsAt <= now);
 
     private Result EnsureItTakesNewParticipants()

@@ -1,0 +1,45 @@
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.Shared;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+
+namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
+
+/// <summary>
+/// Reads one enrollment, and only if the caller is its participant.
+/// </summary>
+/// <remarks>
+/// The clause on the participant is part of the query, so an enrollment of somebody else's is not
+/// found rather than read and refused (ADR 0122, ADR 0127).
+/// </remarks>
+/// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
+/// <param name="currentUserService">The caller.</param>
+public sealed class GetEnrollmentByIdQueryHandler(
+    SchedulingDbContext schedulingDbContext,
+    ICurrentUserService currentUserService)
+    : IQueryHandler<GetEnrollmentByIdQuery, EnrollmentDto?>
+{
+    /// <summary>
+    /// Runs the query.
+    /// </summary>
+    /// <param name="request">The query.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The enrollment, or <see langword="null"/> when the caller has no such enrollment.</returns>
+    public async ValueTask<EnrollmentDto?> Handle(GetEnrollmentByIdQuery request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var enrollmentId = EnrollmentId.Create(request.Id);
+        var participant = UserId.Create(currentUserService.UserId);
+
+        return await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.Id == enrollmentId && enrollment.Participant == participant)
+            .Select(EnrollmentProjections.ToDtoExpression)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+}

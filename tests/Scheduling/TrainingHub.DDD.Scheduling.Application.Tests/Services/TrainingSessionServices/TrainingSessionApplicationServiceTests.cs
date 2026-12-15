@@ -833,47 +833,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     private static TrainingOccurrencePlanningRequest Request(TimeOnly startsAt, TimeOnly endsAt)
         => new() { Day = Day, StartsAt = startsAt, EndsAt = endsAt };
 
-    // A draft that says everything publication asks of the session itself: one occurrence, a
-    // delivery, an enrollment period that closes before it, and a minimum. The database these
-    // tests run against generates no row version, so the one read at creation stays current.
-    private async Task<TrainingSessionDto> AReadyDraftAsync()
-    {
-        var session = await ADraftAsync();
-        (await PlanAsync(session.Id, new TimeOnly(9, 0), new TimeOnly(12, 0))).ShouldBeSuccess();
-        (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
-            session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
-        (await _fixture.RunAsync(service => service.ChangeEnrollmentPeriodAsync(
-            session.Id,
-            new TrainingSessionEnrollmentPeriodRequest
-            {
-                OpensOn = new DateOnly(2027, 2, 1),
-                OpensAt = new TimeOnly(9, 0),
-                ClosesOn = new DateOnly(2027, 3, 10),
-                ClosesAt = new TimeOnly(18, 0)
-            },
-            session.RowVersion))).ShouldBeSuccess();
-        (await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
-            session.Id, 4, session.RowVersion))).ShouldBeSuccess();
-        (await _fixture.RunAsync(service => service.ChangePriceAsync(
-            session.Id, new TrainingSessionPriceRequest { AmountExcludingVat = 450m, VatRate = 21 }, session.RowVersion)))
-            .ShouldBeSuccess();
+    private Task<TrainingSessionDto> AReadyDraftAsync() => _fixture.AReadyDraftAsync();
 
-        return session;
-    }
-
-    private static TrainingSessionDeliveryRequest AHybridDelivery()
-        => new()
-        {
-            Mode = DeliveryMode.Hybrid.Name,
-            Place = new TrainingLocationParts
-            {
-                VenueName = "Residence Palace",
-                Street = "Rue de la Loi 16",
-                PostalCode = "1000",
-                City = "Brussels"
-            },
-            OnsiteCapacity = 12,
-            RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" },
-            RemoteCapacity = 20
-        };
+    private static TrainingSessionDeliveryRequest AHybridDelivery() => TrainingSessionServiceTestFixture.AHybridDelivery();
 }

@@ -8,6 +8,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// The three writing methods only stage a change; nothing reaches the store until the use case
 /// commits through <see cref="ISchedulingUnitOfWork"/>. Every read is a named question a use case
 /// asks, never a criteria handed in from outside (ADR 0028): one by identifier for the use cases,
+/// one for a published session a member enrolls in (ADR 0127),
 /// the two the facts of another context ask — a training's sessions, and a trainer's (ADR 0118) —
 /// and the sessions whose enrollment is due to be held to its minimum (ADR 0121).
 /// </remarks>
@@ -21,6 +22,21 @@ public interface ITrainingSessionRepository
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The session, or <see langword="null"/>.</returns>
     Task<TrainingSession?> GetByIdAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds a session a member may hold a seat in — a published one — or <see langword="null"/>
+    /// when there is none.
+    /// </summary>
+    /// <remarks>
+    /// The enrollment's own question, beside the trainer's: a member addresses somebody else's
+    /// session, which is not a trainer reading their own (ADR 0122), and to a member a draft or a
+    /// discarded session does not exist. A canceled session is not found either: nobody enrolls in
+    /// it or withdraws from it (ADR 0127).
+    /// </remarks>
+    /// <param name="id">The identifier of the session.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The published session, or <see langword="null"/>.</returns>
+    Task<TrainingSession?> GetPublishedAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds every session of a training, whoever its trainer, with their occurrences.

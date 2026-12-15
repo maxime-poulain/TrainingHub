@@ -1,5 +1,9 @@
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
@@ -8,14 +12,22 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangePrice;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetParticipants;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -38,6 +50,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     private readonly SchedulingStore _store;
     private readonly Dictionary<Guid, TrainerId> _trainingOwners = [];
     private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
+    private readonly Dictionary<Guid, AccountHolderName> _accountNames = [];
 
     private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
 
@@ -52,6 +65,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// and never the one that names the trainer.
     /// </summary>
     public UserId CallerAccount { get; } = UserId.Create(Guid.NewGuid());
+
+    /// <summary>The member the enrollment messages run as, until a test says otherwise.</summary>
+    public UserId Member { get; private set; } = UserId.Create(Guid.NewGuid());
+
+    /// <summary>The trainer the member also is, or <see langword="null"/> while they offer no training.</summary>
+    public TrainerId? MemberAsTrainer { get; set; }
+
+    /// <summary>Whether the accounts answer that the member proved their address; they did, until a test says otherwise.</summary>
+    public bool MemberIsVerified { get; set; } = true;
 
     /// <summary>Builds the database the fixture runs against.</summary>
     /// <returns>The fixture.</returns>
@@ -82,6 +104,26 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <returns>That trainer.</returns>
     public TrainerId SignInAsAnotherTrainer() => Caller = TrainerId.Generate();
 
+    /// <summary>Makes the following enrollment messages run as another member, a verified one.</summary>
+    /// <returns>That member.</returns>
+    public UserId SignInAsAnotherMember()
+    {
+        MemberAsTrainer = null;
+        MemberIsVerified = true;
+        return Member = UserId.Create(Guid.NewGuid());
+    }
+
+    /// <summary>Gives an account a name, as registration does.</summary>
+    /// <param name="account">The account.</param>
+    /// <param name="firstname">Its holder's first name.</param>
+    /// <param name="lastname">Its holder's last name.</param>
+    public void NameAccount(UserId account, string firstname, string lastname)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        _accountNames[account.Value] = new AccountHolderName(firstname, lastname);
+    }
+
     /// <summary>Handles one command in a scope of its own, as a request would.</summary>
     /// <param name="command">The command.</param>
     /// <param name="saveFails">The exception the save throws, to play a lost race.</param>
@@ -96,6 +138,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             : new FailingUnitOfWork(saveFails);
         var sessions = new TrainingSessionRepository(context);
         var caller = new SignedInUser(Caller, CallerAccount);
+        var member = new SignedInMember(Member, MemberAsTrainer);
 
         return command switch
         {
@@ -138,8 +181,58 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             UnpublishTrainingSessionCommand unpublish => await new UnpublishTrainingSessionCommandHandler(
                 sessions, caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(unpublish, CancellationToken.None),
+            EnrollInTrainingSessionCommand enroll => await new EnrollInTrainingSessionCommandHandler(
+                sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified), member,
+                new FixedClock(Moments.Now), unitOfWork)
+                .Handle(enroll, CancellationToken.None),
+            WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Moments.Now), unitOfWork)
+                .Handle(withdraw, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(command), command.GetType().Name, "No handler is wired for that command.")
         };
+    }
+
+    /// <summary>Reads one of the member's enrollments, as its query handler does.</summary>
+    /// <param name="enrollmentId">The enrollment.</param>
+    /// <returns>The enrollment, or <see langword="null"/> when the member has no such enrollment.</returns>
+    public async Task<EnrollmentDto?> GetEnrollmentAsync(Guid enrollmentId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetEnrollmentByIdQueryHandler(context, new SignedInMember(Member, MemberAsTrainer))
+            .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
+    }
+
+    /// <summary>Reads the first page of the member's enrollments, as its query handler does.</summary>
+    /// <returns>The page.</returns>
+    public async Task<PagedResult<EnrollmentDto>> GetMemberEnrollmentsAsync()
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetEnrollmentsByCurrentParticipantQueryHandler(context, new SignedInMember(Member, MemberAsTrainer))
+            .Handle(new GetEnrollmentsByCurrentParticipantQuery(), CancellationToken.None);
+    }
+
+    /// <summary>Reads the first page of the roster of one of the trainer's sessions, as its query handler does.</summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <returns>The participants, or <see langword="null"/> when the trainer has no such session.</returns>
+    public async Task<PagedResult<SessionParticipantDto>?> GetParticipantsAsync(Guid trainingSessionId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetParticipantsByTrainingSessionIdQueryHandler(
+                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames))
+            .Handle(new GetParticipantsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
+    }
+
+    /// <summary>Reads an enrollment back through a session of its own.</summary>
+    /// <param name="enrollmentId">The enrollment to read.</param>
+    /// <returns>The enrollment as stored, or <see langword="null"/>.</returns>
+    public async Task<Enrollment?> ReadEnrollmentAsync(Guid enrollmentId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new EnrollmentRepository(context).GetByIdAsync(EnrollmentId.Create(enrollmentId));
     }
 
     /// <summary>Reads a session back through a session of its own.</summary>
@@ -192,6 +285,37 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         public bool IsTrainer => true;
 
         public Guid TrainerId => trainerId.Value;
+    }
+
+    private sealed class SignedInMember(UserId account, TrainerId? asTrainer) : ICurrentUserService
+    {
+        public Guid UserId => account.Value;
+
+        public bool IsTrainer => asTrainer is not null;
+
+        public Guid TrainerId => asTrainer?.Value
+                                 ?? throw new InvalidOperationException("The member offers no training.");
+    }
+
+    private sealed class Verification(bool isVerified) : IParticipantVerification
+    {
+        public Task<bool> IsVerifiedAsync(UserId participant, CancellationToken cancellationToken = default)
+            => Task.FromResult(isVerified);
+    }
+
+    private sealed class AccountNames(Dictionary<Guid, AccountHolderName> names) : IAccountNameStore
+    {
+        public Task SetAsync(Guid userId, string firstname, string lastname, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("Scheduling never names an account.");
+
+        public Task<AccountHolderName?> FindAsync(Guid userId, CancellationToken cancellationToken = default)
+            => Task.FromResult(names.GetValueOrDefault(userId));
+
+        public Task<IReadOnlyDictionary<Guid, AccountHolderName>> FindManyAsync(
+            IReadOnlyCollection<Guid> userIds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyDictionary<Guid, AccountHolderName>>(
+                userIds.Where(names.ContainsKey).ToDictionary(userId => userId, userId => names[userId]));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

@@ -4,6 +4,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangePrice;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -75,5 +76,20 @@ public static class ReadyDrafts
         }
 
         return create.TrainingSessionId;
+    }
+    /// <summary>
+    /// A published session of the caller's, as <see cref="AReadyDraftAsync"/> describes it: twelve
+    /// seats on site, open for enrollment at <see cref="Moments.Now"/>.
+    /// </summary>
+    /// <param name="fixture">The fixture the session is created in.</param>
+    /// <returns>The identifier of the session.</returns>
+    public static async Task<Guid> APublishedSessionAsync(this TrainingSessionCommandTestFixture fixture)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+
+        var trainingSessionId = await fixture.AReadyDraftAsync();
+        (await fixture.SendAsync(new PublishTrainingSessionCommand { TrainingSessionId = trainingSessionId })).ShouldBeSuccess();
+
+        return trainingSessionId;
     }
 }
