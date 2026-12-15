@@ -149,3 +149,4 @@ simpler from the outside.
 | [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md) | Bring a fact of another context to the aggregate through a port of its own | Accepted — amended by [0120](0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md): the owner question it stood beside is `ITrainingOwnerQuery` now |
 | [0120](0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md) | Name a session's trainer by the catalog's trainer, not by an account | Accepted |
 | [0121](0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md) | Settle a session's enrollment once, in a worker each host runs | Accepted |
+| [0122](0122-decide-whose-session-it-is-in-the-use-case-and-answer-somebody-elses-as-not-found.md) | Decide whose session it is in the use case, and answer somebody else's as not found | Accepted |

@@ -1,6 +1,5 @@
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Queries;
-using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
@@ -295,7 +294,8 @@ public sealed class TrainingSessionApplicationService(
         Guid trainingSessionId,
         CancellationToken cancellationToken = default)
     {
-        var trainingSession = await GetOwnSessionAsync(trainingSessionId, cancellationToken);
+        var trainingSession = await OwnTrainingSessionChange.FindOwnAsync(
+            trainingSessionRepository, TrainerId.Create(currentUserService.TrainerId), trainingSessionId, cancellationToken);
 
         return trainingSession is null
             ? Result<TrainingSessionDto>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId))
@@ -311,17 +311,20 @@ public sealed class TrainingSessionApplicationService(
         ArgumentNullException.ThrowIfNull(request);
 
         var now = timeProvider.GetUtcNow();
+        var occurrenceId = TrainingOccurrenceId.Generate();
 
-        var trainingSession = await GetOwnSessionAsync(trainingSessionId, cancellationToken);
-        if (trainingSession is null)
-        {
-            return Result<TrainingOccurrenceDto>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
-        }
-
-        var scheduleResult = OccurrenceSchedule.CreateInBrusselsTime(request.Day, request.StartsAt, request.EndsAt);
-
-        return await scheduleResult.MatchAsync(
-            async schedule => await PlanAsync(trainingSession, schedule, now, cancellationToken),
+        return await OccurrenceSchedule.CreateInBrusselsTime(request.Day, request.StartsAt, request.EndsAt).MatchAsync(
+            async schedule => (await OwnTrainingSessionChange.ActWithTheCalendarAsync(
+                    trainingSessionRepository,
+                    trainerCalendarRepository,
+                    unitOfWork,
+                    TrainerId.Create(currentUserService.TrainerId),
+                    trainingSessionId,
+                    (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                        trainingSession, trainerCalendar, occurrenceId, schedule, now),
+                    cancellationToken))
+                .Bind(trainingSession => Result<TrainingOccurrenceDto>.Success(
+                    trainingSession.Occurrences.Single(occurrence => occurrence.Id == occurrenceId).ToDto())),
             Result<TrainingOccurrenceDto>.FailureAsync);
     }
 
@@ -549,67 +552,6 @@ public sealed class TrainingSessionApplicationService(
             cancellationToken);
 
         return acted.Match(_ => Result.Success(), Result.Failure);
-    }
-
-    private async Task<Result<TrainingOccurrenceDto>> PlanAsync(
-        TrainingSession trainingSession,
-        OccurrenceSchedule schedule,
-        DateTimeOffset now,
-        CancellationToken cancellationToken)
-    {
-        var occurrenceId = TrainingOccurrenceId.Generate();
-
-        var existingCalendar = await trainerCalendarRepository.GetByTrainerIdAsync(
-            trainingSession.TrainerId, cancellationToken);
-        var trainerCalendar = existingCalendar ?? TrainerCalendar.OpenFor(trainingSession.TrainerId);
-
-        var planned = TrainingSessionPlanningDomainService.ScheduleOccurrence(
-            trainingSession, trainerCalendar, occurrenceId, schedule, now);
-
-        return await planned.MatchAsync(
-            async () =>
-            {
-                trainingSessionRepository.Update(trainingSession);
-
-                if (existingCalendar is null)
-                {
-                    trainerCalendarRepository.Add(trainerCalendar);
-                }
-                else
-                {
-                    trainerCalendarRepository.Update(trainerCalendar);
-                }
-
-                try
-                {
-                    await unitOfWork.SaveChangesAsync(cancellationToken);
-                }
-                catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
-                {
-                    // Another request changed the session or the calendar first, or opened the
-                    // trainer's first calendar a moment earlier. Either way this one decided on
-                    // a state that is gone, and nothing of it was written.
-                    return Result<TrainingOccurrenceDto>.Failure(
-                        ErrorCodes.ConcurrencyConflict,
-                        "The session or its trainer's calendar changed while this occurrence was being planned. Try again.");
-                }
-
-                return Result<TrainingOccurrenceDto>.Success(
-                    trainingSession.Occurrences.Single(occurrence => occurrence.Id == occurrenceId).ToDto());
-            },
-            Result<TrainingOccurrenceDto>.FailureAsync);
-    }
-
-    private async Task<TrainingSession?> GetOwnSessionAsync(Guid trainingSessionId, CancellationToken cancellationToken)
-    {
-        var trainingSession = await trainingSessionRepository.GetByIdAsync(
-            TrainingSessionId.Create(trainingSessionId), cancellationToken);
-
-        // A session that is somebody else's is not found rather than refused: a refusal would
-        // confirm that the identifier names something real.
-        return trainingSession is not null && trainingSession.TrainerId == TrainerId.Create(currentUserService.TrainerId)
-            ? trainingSession
-            : null;
     }
 
     private static string SessionNotFound(Guid trainingSessionId)

@@ -9,7 +9,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Application.Changes;
 
 /// <summary>
-/// One change a trainer makes to their own session, once for both stacks.
+/// One change a trainer makes to their own session, once for both stacks — and the one place that
+/// decides whose session it is (ADR 0122).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -142,7 +143,40 @@ public static class OwnTrainingSessionChange
         Func<TrainingSession, TrainerCalendar, Result> decide,
         CancellationToken cancellationToken = default)
     {
-        var decided = await ChangeWithTheCalendarAsync(
+        var decided = await ActWithTheCalendarAsync(
+            trainingSessionRepository,
+            trainerCalendarRepository,
+            unitOfWork,
+            trainerId,
+            trainingSessionId,
+            decide,
+            cancellationToken);
+
+        return decided.Match(_ => Result.Success(), Result.Failure);
+    }
+
+    /// <summary>
+    /// Asks the domain for a decision about the caller's session and its trainer's calendar, saves
+    /// both, and answers the session as saved — for a use case that reads back what it made, as
+    /// planning an occurrence answers the occurrence.
+    /// </summary>
+    /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
+    /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
+    /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
+    /// <param name="trainerId">The caller, who must be the session's trainer.</param>
+    /// <param name="trainingSessionId">The session to decide about.</param>
+    /// <param name="decide">The decision, asked of the domain service with both aggregates.</param>
+    /// <param name="cancellationToken">A token to cancel the change.</param>
+    /// <returns>The session as saved, or the outcomes <see cref="DecideWithTheCalendarAsync"/> describes.</returns>
+    public static Task<Result<TrainingSession>> ActWithTheCalendarAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ITrainerCalendarRepository trainerCalendarRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        Func<TrainingSession, TrainerCalendar, Result> decide,
+        CancellationToken cancellationToken = default)
+        => ChangeWithTheCalendarAsync(
             trainingSessionRepository,
             trainerCalendarRepository,
             unitOfWork,
@@ -151,9 +185,6 @@ public static class OwnTrainingSessionChange
             expectedVersion: null,
             decide,
             cancellationToken);
-
-        return decided.Match(_ => Result.Success(), Result.Failure);
-    }
 
     /// <summary>
     /// Applies an edit to the caller's session and its trainer's calendar, and saves both, if the
@@ -323,14 +354,27 @@ public static class OwnTrainingSessionChange
             Result<TrainingSession>.FailureAsync);
     }
 
-    // A session that is somebody else's is not found rather than refused: a refusal would confirm
-    // that the identifier names something real.
-    private static async Task<TrainingSession?> FindOwnAsync(
+    /// <summary>
+    /// Finds the caller's session, and only theirs: the one place a use case of either stack loads a
+    /// session by its identifier (ADR 0122).
+    /// </summary>
+    /// <remarks>
+    /// A session that is somebody else's is not found rather than refused: a refusal would confirm
+    /// that the identifier names something real, and a session is read by nobody but its trainer.
+    /// </remarks>
+    /// <param name="trainingSessionRepository">Where the session is loaded.</param>
+    /// <param name="trainerId">The caller, who must be the session's trainer.</param>
+    /// <param name="trainingSessionId">The session asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the lookup.</param>
+    /// <returns>The session, or <see langword="null"/> when the caller has no such session.</returns>
+    public static async Task<TrainingSession?> FindOwnAsync(
         ITrainingSessionRepository trainingSessionRepository,
         TrainerId trainerId,
         Guid trainingSessionId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+
         var trainingSession = await trainingSessionRepository.GetByIdAsync(
             TrainingSessionId.Create(trainingSessionId), cancellationToken);
 
