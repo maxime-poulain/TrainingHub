@@ -37,6 +37,11 @@ public static class TrainingSessionProjections
             EnrollmentOpensAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.OpensAt,
             EnrollmentClosesAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.ClosesAt,
             MinimumParticipants = CountOf(session.MinimumParticipants),
+            OnsiteSeatsTaken = session.Occupancy.Onsite,
+            RemoteSeatsTaken = session.Occupancy.Remote,
+            EnrollmentHasBegun = session.EnrollmentHasBegun,
+            EnrollmentSettled = session.EnrollmentSettled,
+            KeptForItsParticipants = session.KeptForItsParticipants,
             RowVersion = session.RowVersion
         };
 

@@ -8954,6 +8954,44 @@ namespace TrainingHub.GeneratedClients
         [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
         public int? MinimumParticipants { get; set; } = default!;
 
+        /// <summary>
+        /// The seats taken on site.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("onsiteSeatsTaken")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int OnsiteSeatsTaken { get; set; } = default!;
+
+        /// <summary>
+        /// The seats taken remotely.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("remoteSeatsTaken")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int RemoteSeatsTaken { get; set; } = default!;
+
+        /// <summary>
+        /// Whether anybody ever enrolled. Once true it stays so, even after every seat was released,
+        /// <br/>and the schedule, the delivery mode, the place, the enrollment period and the minimum no
+        /// <br/>longer change.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("enrollmentHasBegun")]
+        public bool EnrollmentHasBegun { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the session was held to its minimum when its enrollment closed. A published session
+        /// <br/>that is settled reached it; one below it was canceled.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("enrollmentSettled")]
+        public bool EnrollmentSettled { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the session is kept for its participants after its training was withdrawn: it is
+        /// <br/>delivered and takes no new participant.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("keptForItsParticipants")]
+        public bool KeptForItsParticipants { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]

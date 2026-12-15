@@ -38,7 +38,12 @@ public static class SchedulingToHttpMappings
             Delivery = trainingSession.Delivery?.ToHttp(),
             EnrollmentOpensAt = trainingSession.EnrollmentOpensAt,
             EnrollmentClosesAt = trainingSession.EnrollmentClosesAt,
-            MinimumParticipants = trainingSession.MinimumParticipants
+            MinimumParticipants = trainingSession.MinimumParticipants,
+            OnsiteSeatsTaken = trainingSession.OnsiteSeatsTaken,
+            RemoteSeatsTaken = trainingSession.RemoteSeatsTaken,
+            EnrollmentHasBegun = trainingSession.EnrollmentHasBegun,
+            EnrollmentSettled = trainingSession.EnrollmentSettled,
+            KeptForItsParticipants = trainingSession.KeptForItsParticipants
         };
     }
 

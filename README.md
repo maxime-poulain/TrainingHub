@@ -634,6 +634,9 @@ leaving after the close does not reopen the question. `EnrollmentSettlementWorke
 service each host runs like the outbox's, polls on a timer and runs `EnrollmentSettlement`, which
 asks the repository which sessions are due and lets the domain decide; two hosts racing for one
 batch meet on the sessions' versions ([ADR 0121](docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
+A trainer reads where their session stands as the model holds it, with no status invented for it:
+the seats taken on site and remotely, whether anybody ever enrolled, whether the minimum was
+settled, and whether the session is kept for its participants.
 
 The read paths differ by design: the layered stack loads aggregates through repositories and maps
 them, while the CQRS stack projects straight from `TrainingContext` into DTOs with
