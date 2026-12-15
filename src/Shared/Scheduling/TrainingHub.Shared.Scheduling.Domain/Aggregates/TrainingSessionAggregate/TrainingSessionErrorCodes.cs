@@ -53,6 +53,12 @@ public static class TrainingSessionErrorCodes
     /// <summary>A published session would offer an enrollment that has already closed.</summary>
     public static readonly ErrorCode EnrollmentAlreadyClosed = new("TrainingSession.EnrollmentAlreadyClosed");
 
+    /// <summary>A trainer named a cancellation cause that is unknown, or that only the system records.</summary>
+    public static readonly ErrorCode UnknownCancellationCause = new("TrainingSession.UnknownCancellationCause");
+
+    /// <summary>A cancellation note is blank, or too long.</summary>
+    public static readonly ErrorCode InvalidCancellationNote = new("TrainingSession.InvalidCancellationNote");
+
     /// <summary>A capacity is not a positive number of seats.</summary>
     public static readonly ErrorCode InvalidCapacity = new("TrainingSession.InvalidCapacity");
 

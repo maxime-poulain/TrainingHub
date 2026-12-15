@@ -1,7 +1,9 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
@@ -79,6 +81,34 @@ public static class HttpToApplicationMappings
     /// <returns>The command.</returns>
     public static UnpublishTrainingSessionCommand ToUnpublishTrainingSessionCommand(Guid trainingSessionId) =>
         new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>
+    /// Builds the command that discards a draft.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <returns>The command.</returns>
+    public static DiscardTrainingSessionCommand ToDiscardTrainingSessionCommand(Guid trainingSessionId) =>
+        new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>
+    /// Builds the command that cancels a session, for the cause the trainer chose.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <returns>The command.</returns>
+    public static CancelTrainingSessionCommand ToCancelTrainingSessionCommand(
+        this CancelTrainingSessionHttpRequest request,
+        Guid trainingSessionId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new CancelTrainingSessionCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            Cause = request.Cause,
+            Note = request.Note
+        };
+    }
 
     /// <summary>
     /// Builds the command that says how a session is delivered.

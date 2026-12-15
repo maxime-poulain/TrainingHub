@@ -1,9 +1,11 @@
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
@@ -40,6 +42,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <summary>The trainer the use cases run as, until a test says otherwise.</summary>
     public TrainerId Caller { get; private set; } = TrainerId.Generate();
 
+    /// <summary>
+    /// The account behind <see cref="Caller"/>: the one that acts, as when it cancels a session,
+    /// and never the one that names the trainer.
+    /// </summary>
+    public UserId CallerAccount { get; } = UserId.Create(Guid.NewGuid());
+
     /// <summary>Builds the database the fixture runs against.</summary>
     /// <returns>The fixture.</returns>
     public static async Task<TrainingSessionCommandTestFixture> CreateAsync()
@@ -75,7 +83,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             ? new SchedulingUnitOfWork(context)
             : new FailingUnitOfWork(saveFails);
         var sessions = new TrainingSessionRepository(context);
-        var caller = new SignedInUser(Caller);
+        var caller = new SignedInUser(Caller, CallerAccount);
 
         return command switch
         {
@@ -97,6 +105,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             PublishTrainingSessionCommand publish => await new PublishTrainingSessionCommandHandler(
                 sessions, caller, new CatalogOffer(TrainingsAreOnOffer), new FixedClock(Moments.Now), unitOfWork)
                 .Handle(publish, CancellationToken.None),
+            CancelTrainingSessionCommand cancel => await new CancelTrainingSessionCommandHandler(
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
+                .Handle(cancel, CancellationToken.None),
+            DiscardTrainingSessionCommand discard => await new DiscardTrainingSessionCommandHandler(
+                sessions, new TrainerCalendarRepository(context), caller, unitOfWork)
+                .Handle(discard, CancellationToken.None),
             UnpublishTrainingSessionCommand unpublish => await new UnpublishTrainingSessionCommandHandler(
                 sessions, caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(unpublish, CancellationToken.None),
@@ -139,10 +153,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             => Task.FromResult(isOnOffer);
     }
 
-    private sealed class SignedInUser(TrainerId trainerId) : ICurrentUserService
+    // The account answers who acted; the trainer, whose session it is. Scheduling never asks the
+    // first for the second, and the two are different values here so a mix-up cannot pass.
+    private sealed class SignedInUser(TrainerId trainerId, UserId account) : ICurrentUserService
     {
-        public Guid UserId => throw new InvalidOperationException(
-            "Scheduling names a trainer by the Catalog's trainer, never by the account behind them.");
+        public Guid UserId => account.Value;
 
         public Guid TrainerId => trainerId.Value;
     }

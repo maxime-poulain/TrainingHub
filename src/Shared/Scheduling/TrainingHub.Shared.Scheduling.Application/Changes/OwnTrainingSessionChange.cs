@@ -2,7 +2,9 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Changes;
 
@@ -27,7 +29,13 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 /// Each stack still owns its use cases — a method of the layered service, a command and its
 /// handler — and builds the change from what it was sent. What is shared is the guard, so the two
 /// stacks cannot drift in how they answer a session that is somebody else's or a version that is
-/// gone. The session alone changes, so the trainer's calendar is not loaded.
+/// gone. For those two kinds the session alone changes, so the trainer's calendar is not loaded.
+/// </para>
+/// <para>
+/// A third kind gives hours back: canceling a session or discarding a draft frees its trainer's
+/// calendar, through <c>TrainingSessionPlanningDomainService</c> (ADR 0117), so
+/// <see cref="DecideWithTheCalendarAsync"/> loads the calendar too, and deletes a draft the
+/// decision discarded. Like an action, it asks for no version.
 /// </para>
 /// </remarks>
 public static class OwnTrainingSessionChange
@@ -107,6 +115,77 @@ public static class OwnTrainingSessionChange
             cancellationToken);
     }
 
+    /// <summary>
+    /// Asks the domain for a decision about the caller's session and its trainer's calendar, and
+    /// saves both.
+    /// </summary>
+    /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
+    /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
+    /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
+    /// <param name="trainerId">The caller, who must be the session's trainer.</param>
+    /// <param name="trainingSessionId">The session to decide about.</param>
+    /// <param name="decide">The decision, asked of the domain service with both aggregates.</param>
+    /// <param name="cancellationToken">A token to cancel the change.</param>
+    /// <returns>
+    /// Success; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> when the session or the calendar changed since
+    /// they were read; or what the domain refused, in which case nothing is written.
+    /// </returns>
+    public static async Task<Result> DecideWithTheCalendarAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ITrainerCalendarRepository trainerCalendarRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        Func<TrainingSession, TrainerCalendar, Result> decide,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+        ArgumentNullException.ThrowIfNull(trainerCalendarRepository);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(decide);
+
+        var trainingSession = await FindOwnAsync(trainingSessionRepository, trainerId, trainingSessionId, cancellationToken);
+        if (trainingSession is null)
+        {
+            return Result.Failure(ErrorCodes.NotFound, NotFound(trainingSessionId));
+        }
+
+        // A session with no calendar holds no hours: a fresh one frees nothing and is not stored.
+        var storedCalendar = await trainerCalendarRepository.GetByTrainerIdAsync(trainerId, cancellationToken);
+        var trainerCalendar = storedCalendar ?? TrainerCalendar.OpenFor(trainerId);
+
+        return await decide(trainingSession, trainerCalendar).MatchAsync(
+            async () =>
+            {
+                if (trainingSession.Status == TrainingSessionStatus.Discarded)
+                {
+                    trainingSessionRepository.Delete(trainingSession);
+                }
+                else
+                {
+                    trainingSessionRepository.Update(trainingSession);
+                }
+
+                if (storedCalendar is not null)
+                {
+                    trainerCalendarRepository.Update(storedCalendar);
+                }
+
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (ConcurrencyConflictException)
+                {
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
+                }
+
+                return Result.Success();
+            },
+            Result.FailureAsync);
+    }
+
     private static async Task<Result<TrainingSession>> ChangeAsync(
         ITrainingSessionRepository trainingSessionRepository,
         ISchedulingUnitOfWork unitOfWork,
@@ -119,16 +198,10 @@ public static class OwnTrainingSessionChange
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        var trainingSession = await trainingSessionRepository.GetByIdAsync(
-            TrainingSessionId.Create(trainingSessionId), cancellationToken);
-
-        // A session that is somebody else's is not found rather than refused: a refusal would
-        // confirm that the identifier names something real.
-        if (trainingSession is null || trainingSession.TrainerId != trainerId)
+        var trainingSession = await FindOwnAsync(trainingSessionRepository, trainerId, trainingSessionId, cancellationToken);
+        if (trainingSession is null)
         {
-            return Result<TrainingSession>.Failure(
-                ErrorCodes.NotFound,
-                $"Training session with id `{trainingSessionId}` not found.");
+            return Result<TrainingSession>.Failure(ErrorCodes.NotFound, NotFound(trainingSessionId));
         }
 
         if (expectedVersion is not null && !trainingSession.IsAtVersion(expectedVersion))
@@ -159,4 +232,20 @@ public static class OwnTrainingSessionChange
             },
             Result<TrainingSession>.FailureAsync);
     }
+
+    // A session that is somebody else's is not found rather than refused: a refusal would confirm
+    // that the identifier names something real.
+    private static async Task<TrainingSession?> FindOwnAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        CancellationToken cancellationToken)
+    {
+        var trainingSession = await trainingSessionRepository.GetByIdAsync(
+            TrainingSessionId.Create(trainingSessionId), cancellationToken);
+
+        return trainingSession is not null && trainingSession.TrainerId == trainerId ? trainingSession : null;
+    }
+
+    private static string NotFound(Guid trainingSessionId) => $"Training session with id `{trainingSessionId}` not found.";
 }

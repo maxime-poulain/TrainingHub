@@ -336,6 +336,75 @@ public sealed class TrainingSessionController(
             TrainingSessionErrorCodes.NotPublished);
 
     /// <summary>
+    /// Discards one of the caller's drafts, and gives its hours back to the trainer's calendar.
+    /// </summary>
+    /// <remarks>
+    /// A draft was promised to nobody, so it leaves no trace: it is deleted. No <c>If-Match</c>, as
+    /// for deleting a training: discarding a draft twice finds nothing the second time.
+    /// </remarks>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the draft is gone.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session.
+    /// 409 Conflict when the session is not a draft — a published one is canceled instead — or
+    /// another request changed it first.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpDelete("{trainingSessionId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DiscardTrainingSessionAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        CancellationToken cancellationToken = default)
+        => Acted(
+            await commandDispatcher.DispatchAsync(
+                HttpToApplicationMappings.ToDiscardTrainingSessionCommand(trainingSessionId), cancellationToken),
+            TrainingSessionErrorCodes.NotDraft);
+
+    /// <summary>
+    /// Cancels one of the caller's published sessions, for a cause they choose, and gives its hours
+    /// back to the trainer's calendar.
+    /// </summary>
+    /// <remarks>
+    /// A session somebody joined may be canceled too: what becomes of their enrollment belongs to
+    /// a context this platform does not model yet. The cause is what participants will be told;
+    /// the note stays the trainer's. No <c>If-Match</c>, for the reason publishing asks for none.
+    /// </remarks>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="request">The cause, and an optional confidential note.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the session is canceled.
+    /// 400 Bad Request when the cause is not one a trainer chooses, the note is blank or too long,
+    /// the session is a draft — a draft is discarded instead — or every occurrence is over.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session.
+    /// 409 Conflict when the session was already canceled, or another request changed it first.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/cancel")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CancelTrainingSessionAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromBody] CancelTrainingSessionHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return Acted(
+            await commandDispatcher.DispatchAsync(
+                request.ToCancelTrainingSessionCommand(trainingSessionId), cancellationToken),
+            TrainingSessionErrorCodes.Canceled);
+    }
+
+    /// <summary>
     /// Answers an edit of a session's description: the session read back with its new version, or
     /// the status the refusal deserves.
     /// </summary>

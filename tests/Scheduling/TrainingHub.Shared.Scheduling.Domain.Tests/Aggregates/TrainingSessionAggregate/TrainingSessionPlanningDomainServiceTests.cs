@@ -125,7 +125,7 @@ public sealed class TrainingSessionPlanningDomainServiceTests
                 other, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now)
             .ShouldBeSuccess();
 
-        TrainingSessionPlanningDomainService.Cancel(session, calendar, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
 
         calendar.Commitments.Should().ContainSingle().Which.TrainingSessionId.Should().Be(other.Id);
     }
@@ -142,7 +142,7 @@ public sealed class TrainingSessionPlanningDomainServiceTests
     {
         var (session, calendar) = Sessions.Published();
 
-        TrainingSessionPlanningDomainService.Cancel(session, calendar, Moments.Now.AddDays(31))
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now.AddDays(31)))
             .ShouldContainError(TrainingSessionErrorCodes.AlreadyOver);
 
         session.Status.Should().Be(TrainingSessionStatus.Published);
@@ -162,7 +162,7 @@ public sealed class TrainingSessionPlanningDomainServiceTests
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 31), Moments.Now)
             .ShouldBeSuccess();
 
-        TrainingSessionPlanningDomainService.Cancel(session, calendar, Moments.Now.AddDays(30).AddHours(4))
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now.AddDays(30).AddHours(4)))
             .ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Canceled);
@@ -193,7 +193,7 @@ public sealed class TrainingSessionPlanningDomainServiceTests
     {
         var (published, publishedCalendar) = Sessions.Published();
         var (canceled, canceledCalendar) = Sessions.Published();
-        TrainingSessionPlanningDomainService.Cancel(canceled, canceledCalendar, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(canceled, canceledCalendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.Discard(published, publishedCalendar)
             .ShouldContainError(TrainingSessionErrorCodes.NotDraft);
@@ -227,7 +227,7 @@ public sealed class TrainingSessionPlanningDomainServiceTests
             () => TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, stranger, occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned,
                 UserId.Generate(), Moments.Now),
-            () => TrainingSessionPlanningDomainService.Cancel(session, stranger, Moments.Now),
+            () => TrainingSessionPlanningDomainService.Cancel(session, stranger, Cancellations.ByTheTrainer(Moments.Now)),
             () => TrainingSessionPlanningDomainService.Discard(session, stranger),
         ];
 

@@ -50,6 +50,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
             dto.EnrollmentHasBegun.Should().BeFalse();
             dto.EnrollmentSettled.Should().BeFalse();
             dto.KeptForItsParticipants.Should().BeFalse();
+            dto.Cancellation.Should().BeNull();
         });
     }
 
@@ -104,6 +105,37 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
             dto.RemoteSeatsTaken.Should().Be(1);
             dto.KeptForItsParticipants.Should().BeTrue();
             dto.EnrollmentSettled.Should().BeFalse("its enrollment has not closed yet");
+        });
+    }
+
+    /// <summary>
+    /// A canceled session reads why and when, whether the system canceled it, and the trainer's
+    /// note; one that is not canceled reads no cancellation at all.
+    /// </summary>
+    [Fact]
+    public async Task ACanceledSession_ReadsWhy()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = Planned(calendar, publish: true);
+        var note = CancellationNote.Create("Taken ill.").ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(
+                session,
+                calendar,
+                SessionCancellation.Create(CancellationCause.TrainerUnavailable.Name, Cancellations.Trainer, Moments.Now, note)
+                    .ShouldBeSuccess())
+            .ShouldBeSuccess();
+        await StoreAsync(calendar, session);
+
+        var read = await ReadBothWaysAsync(session.Id);
+
+        read.Should().AllSatisfy(dto =>
+        {
+            dto.Status.Should().Be(TrainingSessionStatus.Canceled.Name);
+            dto.Cancellation.Should().NotBeNull();
+            dto.Cancellation.Cause.Should().Be("TrainerUnavailable");
+            dto.Cancellation.CanceledAt.Should().Be(Moments.Now);
+            dto.Cancellation.ByTheSystem.Should().BeFalse();
+            dto.Cancellation.Note.Should().Be("Taken ill.");
         });
     }
 

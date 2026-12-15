@@ -126,6 +126,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     public bool EnrollmentSettled { get; private set; }
 
+    /// <summary>
+    /// Why and when the session was canceled, or <see langword="null"/> while it is not. A session
+    /// canceled before cancellations were recorded has none either.
+    /// </summary>
+    public SessionCancellation? Cancellation { get; private set; }
+
     private TrainingSession(TrainingSessionId id, TrainingId trainingId, TrainerId trainerId) : base(id)
     {
         TrainingId = trainingId;
@@ -552,15 +558,27 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// place. Reached through <see cref="TrainingSessionPlanningDomainService.Cancel"/>, which frees
     /// the trainer of every occurrence the session held.
     /// </para>
+    /// <para>
+    /// The session keeps why: the cancellation is judged at the instant it records, and stays on
+    /// the session for the notice its participants will one day receive.
+    /// </para>
     /// </remarks>
-    /// <param name="now">The present instant.</param>
+    /// <param name="cancellation">Why, when, and by whom when a person decided it.</param>
     /// <returns>
     /// Success, or a refusal when the session is a draft, already canceled, or already over.
     /// </returns>
-    internal Result Cancel(DateTimeOffset now)
-        => EnsurePublished()
-            .Bind(() => EnsureNotOver(now))
-            .Tap(() => Status = TrainingSessionStatus.Canceled);
+    internal Result Cancel(SessionCancellation cancellation)
+    {
+        ArgumentNullException.ThrowIfNull(cancellation);
+
+        return EnsurePublished()
+            .Bind(() => EnsureNotOver(cancellation.CanceledAt))
+            .Tap(() =>
+            {
+                Status = TrainingSessionStatus.Canceled;
+                Cancellation = cancellation;
+            });
+    }
 
     /// <summary>
     /// Discards the session, which only a draft can be.
@@ -631,7 +649,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return IsOver(now)
             ? Result.Success()
-            : Cancel(now).Tap(freeTheTrainer);
+            : Cancel(SessionCancellation.ByTheSystem(CancellationCause.TrainingWithdrawn, now)).Tap(freeTheTrainer);
     }
 
     /// <summary>
@@ -670,7 +688,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         var belowItsMinimum = MinimumParticipants is not null && Occupancy.Total < MinimumParticipants.Count;
 
         return belowItsMinimum && !IsOver(now)
-            ? Cancel(now).Tap(freeTheTrainer)
+            ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Tap(freeTheTrainer)
             : Result.Success();
     }
 
@@ -700,7 +718,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         return Status == TrainingSessionStatus.Published && !IsOver(now)
-            ? Cancel(now).Tap(freeTheTrainer)
+            ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.TrainerWithdrawn, now)).Tap(freeTheTrainer)
             : Result.Success();
     }
 

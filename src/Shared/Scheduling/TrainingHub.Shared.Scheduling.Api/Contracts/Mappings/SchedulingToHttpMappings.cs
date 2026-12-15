@@ -43,7 +43,14 @@ public static class SchedulingToHttpMappings
             RemoteSeatsTaken = trainingSession.RemoteSeatsTaken,
             EnrollmentHasBegun = trainingSession.EnrollmentHasBegun,
             EnrollmentSettled = trainingSession.EnrollmentSettled,
-            KeptForItsParticipants = trainingSession.KeptForItsParticipants
+            KeptForItsParticipants = trainingSession.KeptForItsParticipants,
+            Cancellation = trainingSession.Cancellation is null ? null : new TrainingSessionCancellationHttpResponse
+            {
+                Cause = trainingSession.Cancellation.Cause,
+                CanceledAt = trainingSession.Cancellation.CanceledAt,
+                ByTheSystem = trainingSession.Cancellation.ByTheSystem,
+                Note = trainingSession.Cancellation.Note
+            }
         };
     }
 
