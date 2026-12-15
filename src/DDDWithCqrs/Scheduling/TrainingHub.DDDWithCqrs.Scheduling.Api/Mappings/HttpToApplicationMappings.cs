@@ -3,6 +3,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeOccurrenceSchedule;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangePrice;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
@@ -257,6 +258,30 @@ public static class HttpToApplicationMappings
             EndsAt = request.EndsAt.GetValueOrDefault(),
             Reason = request.Reason,
             Note = request.Note
+        };
+    }
+
+    /// <summary>
+    /// Builds the command that sets what a seat in a session costs.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="expectedVersion">The version the caller sent in <c>If-Match</c>.</param>
+    /// <returns>The command.</returns>
+    public static ChangeTrainingSessionPriceCommand ToCommand(
+        this ChangeTrainingSessionPriceHttpRequest request,
+        Guid trainingSessionId,
+        byte[] expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Required by the contract, so model validation has already refused a missing one.
+        return new ChangeTrainingSessionPriceCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            AmountExcludingVat = request.AmountExcludingVat.GetValueOrDefault(),
+            VatRate = request.VatRate.GetValueOrDefault(),
+            ExpectedVersion = expectedVersion
         };
     }
 }

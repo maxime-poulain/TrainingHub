@@ -53,6 +53,18 @@ public static class TrainingSessionErrorCodes
     /// <summary>A published session would offer an enrollment that has already closed.</summary>
     public static readonly ErrorCode EnrollmentAlreadyClosed = new("TrainingSession.EnrollmentAlreadyClosed");
 
+    /// <summary>A price is below zero, above the ceiling, or finer than the cent.</summary>
+    public static readonly ErrorCode InvalidPrice = new("TrainingSession.InvalidPrice");
+
+    /// <summary>A price carries a VAT rate that is not one of the Belgian rates.</summary>
+    public static readonly ErrorCode UnknownVatRate = new("TrainingSession.UnknownVatRate");
+
+    /// <summary>A session is published without a price.</summary>
+    public static readonly ErrorCode NoPrice = new("TrainingSession.NoPrice");
+
+    /// <summary>Somebody has enrolled, so the price no longer changes.</summary>
+    public static readonly ErrorCode PriceFrozen = new("TrainingSession.PriceFrozen");
+
     /// <summary>A trainer named a cancellation cause that is unknown, or that only the system records.</summary>
     public static readonly ErrorCode UnknownCancellationCause = new("TrainingSession.UnknownCancellationCause");
 

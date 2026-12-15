@@ -151,3 +151,4 @@ simpler from the outside.
 | [0121](0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md) | Settle a session's enrollment once, in a worker each host runs | Accepted — amended by [0123](0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md): a session whose first occurrence has started is settled without being canceled, not only one that is over |
 | [0122](0122-decide-whose-session-it-is-in-the-use-case-and-answer-somebody-elses-as-not-found.md) | Decide whose session it is in the use case, and answer somebody else's as not found | Accepted |
 | [0123](0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md) | Never cancel a session for its minimum once it has started | Accepted |
+| [0124](0124-price-a-session-not-a-training.md) | Price a session, not a training | Accepted |

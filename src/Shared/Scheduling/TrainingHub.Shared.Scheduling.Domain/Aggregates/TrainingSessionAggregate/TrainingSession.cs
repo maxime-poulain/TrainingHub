@@ -101,6 +101,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     public MinimumParticipants? MinimumParticipants { get; private set; }
 
     /// <summary>
+    /// What a seat costs, or <see langword="null"/> while a draft has not said (ADR 0124).
+    /// </summary>
+    public Price? Price { get; private set; }
+
+    /// <summary>
     /// The seats currently taken, per compartment.
     /// </summary>
     public SeatOccupancy Occupancy { get; private set; } = SeatOccupancy.Empty;
@@ -366,14 +371,44 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
+    /// Sets what a seat in the session costs, or changes it.
+    /// </summary>
+    /// <remarks>
+    /// The price belongs to the session rather than to its training, because it varies with the
+    /// season and the place (ADR 0124). Like the enrollment period and the minimum, it is frozen by
+    /// the first enrollment: everybody who joins a session pays the same.
+    /// </remarks>
+    /// <param name="price">The price.</param>
+    /// <returns>Success, or a refusal: the session is canceled, or somebody has already enrolled.</returns>
+    public Result ChangePrice(Price price)
+    {
+        ArgumentNullException.ThrowIfNull(price);
+
+        if (Status == TrainingSessionStatus.Canceled)
+        {
+            return CanceledSession();
+        }
+
+        if (EnrollmentHasBegun)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.PriceFrozen,
+                "Somebody has enrolled: the price can no longer change.");
+        }
+
+        Price = price;
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Offers the session for enrollment.
     /// </summary>
     /// <remarks>
     /// <para>
     /// This is where a draft is asked for everything at once: at least one occurrence, none of
     /// them already started, a delivery configuration, an enrollment period that has not closed yet
-    /// and closes no later than the first occurrence starts, a minimum number of participants, and
-    /// a training that is on offer. A period that opened in the past is accepted: enrollment is
+    /// and closes no later than the first occurrence starts, a minimum number of participants, a
+    /// price, and a training that is on offer. A period that opened in the past is accepted: enrollment is
     /// open from the moment the session is published. Every missing piece is reported together, so the trainer learns about all of them
     /// in one attempt.
     /// </para>
@@ -446,6 +481,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         {
             errors.Add(TrainingSessionErrorCodes.NoMinimumParticipants,
                 "A session needs a minimum number of participants to be published.");
+        }
+
+        if (Price is null)
+        {
+            errors.Add(TrainingSessionErrorCodes.NoPrice, "A session needs a price to be published.");
         }
 
         if (!await trainingOffer.IsOnOfferAsync(TrainingId, cancellationToken).ConfigureAwait(false))

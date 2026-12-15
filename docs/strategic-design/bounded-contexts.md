@@ -443,6 +443,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
 | **Capacity** | How many seats a room, or a remote room, offers | At least one |
 | **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the capacity; held to once, when the enrollment closes |
+| **Price** | What a seat in a session costs, in euros | An amount excluding VAT, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts; a published session's has not closed yet |
 | **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone; never above the capacity of its compartment |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
@@ -499,7 +500,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A session and its trainer's calendar change together or not at all.
 - A session is published with everything at once: an occurrence, none started, a delivery, an
   enrollment period that has not closed yet and closes no later than the first occurrence, a
-  minimum of participants, and a training on offer, which the session asks the Catalog for itself
+  minimum of participants, a price, and a training on offer, which the session asks the Catalog for itself
   ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)).
   A period that opened already is accepted, and enrollment is open from publication; one that has
   closed is refused, on publication and on any later change, since nobody could join the session
@@ -556,6 +557,7 @@ Every one of them exists twice, once per application style.
 | Say how a session is delivered | Trainer | `TrainingSession`, on the version the caller read |
 | Say when a session can be enrolled in | Trainer | `TrainingSession`, on the version the caller read |
 | Set a session's minimum of participants | Trainer | `TrainingSession`, on the version the caller read |
+| Set a session's price | Trainer | `TrainingSession`, on the version the caller read |
 | Publish a session | Trainer | `TrainingSession`, which asks the Catalog through `ITrainingOffer` whether its training is on offer |
 | Unpublish a session | Trainer | `TrainingSession`; the calendar keeps its hours |
 | Read one own session | Trainer | `TrainingSession` |

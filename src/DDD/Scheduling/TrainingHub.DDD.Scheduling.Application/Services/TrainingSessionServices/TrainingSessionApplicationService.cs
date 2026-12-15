@@ -102,6 +102,24 @@ public interface ITrainingSessionApplicationService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Sets what a seat in one of the caller's sessions costs, on the version the caller read.
+    /// </summary>
+    /// <param name="trainingSessionId">The session to describe.</param>
+    /// <param name="request">The amount excluding VAT and the rate.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// The session as it now stands, <see cref="ErrorCodes.NotFound"/> when the caller has no such
+    /// session, <see cref="ErrorCodes.ConcurrencyConflict"/> when it is no longer at the version they
+    /// read, or every refusal of the price, or the session's.
+    /// </returns>
+    Task<Result<TrainingSessionDto>> ChangePriceAsync(
+        Guid trainingSessionId,
+        TrainingSessionPriceRequest request,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Offers one of the caller's draft sessions for enrollment.
     /// </summary>
     /// <param name="trainingSessionId">The session to publish.</param>
@@ -379,6 +397,24 @@ public sealed class TrainingSessionApplicationService(
                 .Create(minimumParticipants)
                 .Match(trainingSession.ChangeMinimumParticipants, Result.Failure),
             cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Result<TrainingSessionDto>> ChangePriceAsync(
+        Guid trainingSessionId,
+        TrainingSessionPriceRequest request,
+        byte[] expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return await ChangeAsync(
+            trainingSessionId,
+            expectedVersion,
+            trainingSession => Price
+                .Create(request.AmountExcludingVat, request.VatRate)
+                .Match(trainingSession.ChangePrice, Result.Failure),
+            cancellationToken);
+    }
 
     /// <inheritdoc />
     public async Task<Result> PublishAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)

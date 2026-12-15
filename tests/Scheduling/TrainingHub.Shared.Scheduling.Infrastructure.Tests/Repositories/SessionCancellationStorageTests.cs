@@ -77,6 +77,7 @@ public sealed class SessionCancellationStorageTests : IAsyncLifetime
         session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
+        session.ChangePrice(Prices.Standard).ShouldBeSuccess();
         session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
         TrainingSessionPlanningDomainService.Cancel(session, calendar, cancellation).ShouldBeSuccess();
         await StoreAsync(calendar, session);

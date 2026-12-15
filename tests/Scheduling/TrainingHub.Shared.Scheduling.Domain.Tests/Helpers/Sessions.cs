@@ -35,6 +35,7 @@ public static class Sessions
         session.ChangeDelivery(delivery ?? Deliveries.Onsite()).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
+        session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
         return new PlannedSession(session, calendar);
     }

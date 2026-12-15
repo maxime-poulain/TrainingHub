@@ -5,6 +5,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeMinimumParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeOccurrenceSchedule;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangePrice;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
@@ -105,6 +106,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             ChangeTrainingSessionMinimumParticipantsCommand minimum => await new ChangeTrainingSessionMinimumParticipantsCommandHandler(
                 sessions, caller, unitOfWork)
                 .Handle(minimum, CancellationToken.None),
+            ChangeTrainingSessionPriceCommand price => await new ChangeTrainingSessionPriceCommandHandler(
+                sessions, caller, unitOfWork)
+                .Handle(price, CancellationToken.None),
             PublishTrainingSessionCommand publish => await new PublishTrainingSessionCommandHandler(
                 sessions, caller, new CatalogOffer(TrainingsAreOnOffer), new FixedClock(Moments.Now), unitOfWork)
                 .Handle(publish, CancellationToken.None),

@@ -136,4 +136,21 @@ public static class HttpToApplicationMappings
             Note = request.Note
         };
     }
+
+    /// <summary>
+    /// Builds the price request for <c>ITrainingSessionApplicationService.ChangePriceAsync</c>.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static TrainingSessionPriceRequest ToApplicationRequest(this ChangeTrainingSessionPriceHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Required by the contract, so model validation has already refused a missing one.
+        return new TrainingSessionPriceRequest
+        {
+            AmountExcludingVat = request.AmountExcludingVat.GetValueOrDefault(),
+            VatRate = request.VatRate.GetValueOrDefault()
+        };
+    }
 }

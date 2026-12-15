@@ -52,6 +52,11 @@ public sealed class TrainingSessionHttpResponse
     public int? MinimumParticipants { get; init; }
 
     /// <summary>
+    /// What a seat costs, or absent while a draft has not said.
+    /// </summary>
+    public TrainingSessionPriceHttpResponse? Price { get; init; }
+
+    /// <summary>
     /// The seats taken on site.
     /// </summary>
     public required int OnsiteSeatsTaken { get; init; }

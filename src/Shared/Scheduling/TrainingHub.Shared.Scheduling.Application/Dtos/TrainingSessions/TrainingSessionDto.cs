@@ -54,6 +54,11 @@ public sealed class TrainingSessionDto
     public int? MinimumParticipants { get; init; }
 
     /// <summary>
+    /// What a seat costs, or <see langword="null"/> while a draft has not said.
+    /// </summary>
+    public TrainingSessionPriceDto? Price { get; init; }
+
+    /// <summary>
     /// The seats taken on site.
     /// </summary>
     public int OnsiteSeatsTaken { get; init; }

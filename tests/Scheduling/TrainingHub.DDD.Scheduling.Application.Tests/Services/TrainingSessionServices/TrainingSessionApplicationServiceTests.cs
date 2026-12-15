@@ -505,6 +505,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
             TrainingSessionErrorCodes.NoDelivery,
             TrainingSessionErrorCodes.NoEnrollmentPeriod,
             TrainingSessionErrorCodes.NoMinimumParticipants,
+            TrainingSessionErrorCodes.NoPrice,
         ]);
     }
 
@@ -827,6 +828,9 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
             session.RowVersion))).ShouldBeSuccess();
         (await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
             session.Id, 4, session.RowVersion))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.ChangePriceAsync(
+            session.Id, new TrainingSessionPriceRequest { AmountExcludingVat = 450m, VatRate = 21 }, session.RowVersion)))
+            .ShouldBeSuccess();
 
         return session;
     }
