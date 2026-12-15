@@ -134,26 +134,6 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
     }
 
     /// <summary>
-    /// A session that is somebody else's is not found, whether it is read or planned in.
-    /// </summary>
-    [Fact]
-    public async Task SomebodyElsesSession_IsNotFound()
-    {
-        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
-        var sessionId = await ASessionOfAsync(owner);
-        var stranger = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
-
-        var read = await stranger.GetAsync($"/TrainingSession/{sessionId}");
-        var planned = await PlanAsync(stranger, sessionId, "09:00:00", "12:00:00");
-
-        read.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        planned.StatusCode.Should().Be(HttpStatusCode.NotFound);
-
-        var session = await owner.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
-        session.GetProperty("occurrences").GetArrayLength().Should().Be(0);
-    }
-
-    /// <summary>
     /// The rule one session cannot see: a trainer is never in two occurrences at once, even of
     /// two different sessions. The refusal is a conflict, and it carries the calendar's code.
     /// </summary>
@@ -376,22 +356,6 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
             .Should().Contain(["ClosesOn", "ClosesAt"]);
     }
 
-    /// <summary>Somebody else's session is not found to describe, whatever version is sent.</summary>
-    [Fact]
-    public async Task SomebodyElsesSession_IsNotFoundToDescribe()
-    {
-        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
-        var sessionId = await ASessionOfAsync(owner);
-        var url = $"/TrainingSession/{sessionId}";
-        var read = await owner.GetETagAsync(url);
-        var intruder = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
-
-        var response = await intruder.PutWithIfMatchAsync(
-            $"{url}/minimum-participants", new { minimumParticipants = 4 }, read);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
-    }
-
     /// <summary>
     /// A ready session is published and unpublished, each once: doing either twice answers a
     /// conflict, as for a training, and the read says where the session stands.
@@ -456,20 +420,6 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
                 "TrainingSession.NoEnrollmentPeriod",
                 "TrainingSession.NoMinimumParticipants"
             ]);
-    }
-
-    /// <summary>Somebody else's session is not found to publish or to unpublish.</summary>
-    [Fact]
-    public async Task SomebodyElsesSession_IsNotFoundToPublishOrUnpublish()
-    {
-        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
-        var sessionId = await AReadySessionOfAsync(owner);
-        var intruder = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
-
-        (await intruder.PostAsync($"/TrainingSession/{sessionId}/publish", content: null))
-            .StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await intruder.PostAsync($"/TrainingSession/{sessionId}/unpublish", content: null))
-            .StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     /// <summary>
@@ -676,6 +626,67 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         reschedule.GetProperty("startsAt").GetDateTimeOffset().Should().Be(occurrence.GetProperty("startsAt").GetDateTimeOffset());
         reschedule.GetProperty("reason").GetString().Should().Be("Planned");
         reschedule.GetProperty("note").GetString().Should().Be("The room is taken.");
+    }
+
+    /// <summary>
+    /// Somebody else's session is not found, whatever is asked of it — read, planned in, described,
+    /// published, unpublished, canceled, discarded, or any of its occurrences moved, removed or
+    /// rescheduled — and nothing of it changes (ADR 0122).
+    /// </summary>
+    /// <remarks>
+    /// One list for every address a session has, so a new one is a line here: the intruder sends
+    /// the owner's own version where an edit asks for one, so a 404 cannot be a stale-version
+    /// refusal in disguise.
+    /// </remarks>
+    [Fact]
+    public async Task SomebodyElsesSession_IsNotFound_WhateverIsAskedOfIt()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(owner, "A training somebody else plans");
+        var url = $"/TrainingSession/{sessionId}";
+        var occurrenceId = await (await PlanAsync(owner, sessionId, "09:00:00", "12:00:00")).Content.ReadFromJsonAsync<Guid>();
+        await DescribeAsync(owner, url, AnEnrollmentPeriod);
+        var version = await owner.GetETagAsync(url);
+        var intruder = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var hours = new { day = Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), startsAt = "13:00:00", endsAt = "16:00:00" };
+        var occurrence = $"{url}/occurrences/{occurrenceId}";
+
+        var requests = new (HttpMethod Method, string Address, object? Body, bool Versioned)[]
+        {
+            (HttpMethod.Get, url, null, false),
+            (HttpMethod.Post, $"{url}/occurrences", hours, false),
+            (HttpMethod.Put, $"{url}/delivery", AHybridDelivery, true),
+            (HttpMethod.Put, $"{url}/enrollment-period", AnEnrollmentPeriod, true),
+            (HttpMethod.Put, $"{url}/minimum-participants", new { minimumParticipants = 2 }, true),
+            (HttpMethod.Post, $"{url}/publish", null, false),
+            (HttpMethod.Post, $"{url}/unpublish", null, false),
+            (HttpMethod.Post, $"{url}/cancel", new { cause = "Other" }, false),
+            (HttpMethod.Delete, url, null, false),
+            (HttpMethod.Put, occurrence, hours, true),
+            (HttpMethod.Delete, occurrence, null, true),
+            (HttpMethod.Post, $"{occurrence}/reschedule", new { hours.day, hours.startsAt, hours.endsAt, reason = "Unforeseen" }, false),
+        };
+
+        foreach (var (method, address, body, versioned) in requests)
+        {
+            using var request = new HttpRequestMessage(method, address);
+            if (body is not null)
+            {
+                request.Content = JsonContent.Create(body);
+            }
+
+            if (versioned)
+            {
+                request.Headers.TryAddWithoutValidation("If-Match", version);
+            }
+
+            (await intruder.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.NotFound, $"{method} {address} is not the intruder's");
+        }
+
+        (await owner.GetETagAsync(url)).Should().Be(version, "nothing the intruder asked changed the session");
+        var session = await owner.GetFromJsonAsync<JsonElement>(url);
+        session.GetProperty("status").GetString().Should().Be("Draft");
+        session.GetProperty("occurrences").GetArrayLength().Should().Be(1);
     }
 
     // Says how the session is delivered, that four participants are needed, and when enrollment

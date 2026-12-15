@@ -1058,6 +1058,13 @@ carries that identifier, which is what they asked. It is also the only one of th
 handler of its own, ownership being a question only the database can answer; a role and a claim are
 already in the token.
 
+**A training session has no ownership policy, on purpose** ([ADR 0122](docs/adr/0122-decide-whose-session-it-is-in-the-use-case-and-answer-somebody-elses-as-not-found.md)).
+A session is private to its trainer, so somebody else's answers `404`, never a `403` that would say
+it exists. Whose it is gets decided in the use case, by the one guard both stacks share,
+`OwnTrainingSessionChange`, which holds whatever sends the use case — a controller or any
+dispatcher. A rule reads every compiled method and refuses a session loaded by its identifier
+anywhere else.
+
 **The role is granted, never claimed.** There is deliberately no endpoint that grants one. In
 Development a start-up seeder creates the configured account if it is missing and grants it the
 role — `admin` / `admin` out of the box, and nobody's trainer, so its token carries no `trainer_id`.
