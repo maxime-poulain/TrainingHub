@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessInstructionsLabel" xml:space="preserve">
+    <value>Как пройти</value>
+  </data>
+  <data name="AddDay" xml:space="preserve">
+    <value>Добавить день</value>
+  </data>
+  <data name="AddDayTitle" xml:space="preserve">
+    <value>Добавить день в сессию</value>
+  </data>
+  <data name="AmountLabel" xml:space="preserve">
+    <value>Сумма без НДС (€)</value>
+  </data>
+  <data name="BackToMyTrainings" xml:space="preserve">
+    <value>Назад к моим курсам</value>
+  </data>
+  <data name="BackToTheSessions" xml:space="preserve">
+    <value>Назад к сессиям</value>
+  </data>
+  <data name="BrusselsTimeHelper" xml:space="preserve">
+    <value>Дни и время указаны по брюссельскому времени.</value>
+  </data>
+  <data name="CanceledNotice" xml:space="preserve">
+    <value>Эта сессия отменена и больше не меняется.</value>
+  </data>
+  <data name="ChangedElsewhere" xml:space="preserve">
+    <value>Сессия за это время изменилась. Она перезагружена: проверьте её и повторите попытку.</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>Не удалось отправить изменение. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="ChangeRefused" xml:space="preserve">
+    <value>Сессия отклонила это изменение.</value>
+  </data>
+  <data name="CityLabel" xml:space="preserve">
+    <value>Город</value>
+  </data>
+  <data name="ClosesAtLabel" xml:space="preserve">
+    <value>Время закрытия</value>
+  </data>
+  <data name="ClosesOnLabel" xml:space="preserve">
+    <value>День закрытия</value>
+  </data>
+  <data name="CurrentPrice" xml:space="preserve">
+    <value>Участник платит {0} € с НДС.</value>
+  </data>
+  <data name="DayAdded" xml:space="preserve">
+    <value>День добавлен.</value>
+  </data>
+  <data name="DayLabel" xml:space="preserve">
+    <value>День</value>
+  </data>
+  <data name="DayMoved" xml:space="preserve">
+    <value>День перенесён.</value>
+  </data>
+  <data name="DayRemoved" xml:space="preserve">
+    <value>День удалён.</value>
+  </data>
+  <data name="DeliverySaved" xml:space="preserve">
+    <value>Формат сохранён.</value>
+  </data>
+  <data name="DeliveryTitle" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Удалить черновик</value>
+  </data>
+  <data name="DiscardedMessage" xml:space="preserve">
+    <value>Черновик удалён.</value>
+  </data>
+  <data name="DiscardExplanation" xml:space="preserve">
+    <value>Черновик и запланированные дни удаляются, а их часы возвращаются в ваш календарь. Это действие необратимо.</value>
+  </data>
+  <data name="DiscardTitle" xml:space="preserve">
+    <value>Удалить этот черновик?</value>
+  </data>
+  <data name="EndsAtLabel" xml:space="preserve">
+    <value>Окончание</value>
+  </data>
+  <data name="EnrollmentBegunNotice" xml:space="preserve">
+    <value>Кто-то уже записался: дни, формат, период записи, минимум и цена здесь больше не меняются.</value>
+  </data>
+  <data name="EnrollmentPeriodSaved" xml:space="preserve">
+    <value>Период записи сохранён.</value>
+  </data>
+  <data name="EnrollmentPeriodTitle" xml:space="preserve">
+    <value>Период записи</value>
+  </data>
+  <data name="ManageSession" xml:space="preserve">
+    <value>Управлять</value>
+  </data>
+  <data name="MinimumHelper" xml:space="preserve">
+    <value>Проверяется один раз, когда запись закрывается: если участников меньше, сессия отменяется.</value>
+  </data>
+  <data name="MinimumLabel" xml:space="preserve">
+    <value>Минимальное число участников для проведения</value>
+  </data>
+  <data name="MinimumSaved" xml:space="preserve">
+    <value>Минимум сохранён.</value>
+  </data>
+  <data name="MinimumTitle" xml:space="preserve">
+    <value>Минимум участников</value>
+  </data>
+  <data name="ModeHybrid" xml:space="preserve">
+    <value>Смешанный, очно и дистанционно</value>
+  </data>
+  <data name="ModeLabel" xml:space="preserve">
+    <value>Как проводится</value>
+  </data>
+  <data name="ModeOnsite" xml:space="preserve">
+    <value>Очно</value>
+  </data>
+  <data name="ModeRemote" xml:space="preserve">
+    <value>Дистанционно</value>
+  </data>
+  <data name="MoreDays" xml:space="preserve">
+    <value>+{0}</value>
+  </data>
+  <data name="MoveDay" xml:space="preserve">
+    <value>Перенести</value>
+  </data>
+  <data name="MoveDayTitle" xml:space="preserve">
+    <value>Перенести этот день</value>
+  </data>
+  <data name="NoDayPlanned" xml:space="preserve">
+    <value>Дни ещё не запланированы</value>
+  </data>
+  <data name="NoDeliveryYet" xml:space="preserve">
+    <value>Формат ещё не описан</value>
+  </data>
+  <data name="NoSessionYet" xml:space="preserve">
+    <value>У этого курса пока нет сессий. Запланируйте сессию, чтобы выбрать её дни, место и цену.</value>
+  </data>
+  <data name="OnsiteCapacityLabel" xml:space="preserve">
+    <value>Очных мест</value>
+  </data>
+  <data name="OpensAtLabel" xml:space="preserve">
+    <value>Время открытия</value>
+  </data>
+  <data name="OpensOnLabel" xml:space="preserve">
+    <value>День открытия</value>
+  </data>
+  <data name="PlanSession" xml:space="preserve">
+    <value>Запланировать сессию</value>
+  </data>
+  <data name="PostalCodeLabel" xml:space="preserve">
+    <value>Почтовый индекс</value>
+  </data>
+  <data name="PriceSaved" xml:space="preserve">
+    <value>Цена сохранена.</value>
+  </data>
+  <data name="PriceTitle" xml:space="preserve">
+    <value>Цена</value>
+  </data>
+  <data name="Publish" xml:space="preserve">
+    <value>Опубликовать</value>
+  </data>
+  <data name="PublishedMessage" xml:space="preserve">
+    <value>Сессия опубликована. Теперь участники могут записаться.</value>
+  </data>
+  <data name="PublishNeeds" xml:space="preserve">
+    <value>Чтобы опубликовать сессию, нужно:</value>
+  </data>
+  <data name="RemoteCapacityLabel" xml:space="preserve">
+    <value>Дистанционных мест</value>
+  </data>
+  <data name="RemoteInstructionsLabel" xml:space="preserve">
+    <value>Что нужно знать перед подключением</value>
+  </data>
+  <data name="RemoteUrlLabel" xml:space="preserve">
+    <value>Адрес онлайн-комнаты</value>
+  </data>
+  <data name="RemoveDay" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="RemoveDayExplanation" xml:space="preserve">
+    <value>Его часы вернутся в ваш календарь.</value>
+  </data>
+  <data name="RemoveDayTitle" xml:space="preserve">
+    <value>Удалить этот день?</value>
+  </data>
+  <data name="RequiredField" xml:space="preserve">
+    <value>Обязательно</value>
+  </data>
+  <data name="SaveDelivery" xml:space="preserve">
+    <value>Сохранить формат</value>
+  </data>
+  <data name="SaveEnrollmentPeriod" xml:space="preserve">
+    <value>Сохранить период записи</value>
+  </data>
+  <data name="SaveMinimum" xml:space="preserve">
+    <value>Сохранить минимум</value>
+  </data>
+  <data name="SavePrice" xml:space="preserve">
+    <value>Сохранить цену</value>
+  </data>
+  <data name="SeatsTaken" xml:space="preserve">
+    <value>Занято мест: {0} из {1}</value>
+  </data>
+  <data name="SessionCreateFailed" xml:space="preserve">
+    <value>Не удалось создать сессию. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="SessionLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить сессию. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="SessionNotFound" xml:space="preserve">
+    <value>Эта сессия не существует или принадлежит не вам.</value>
+  </data>
+  <data name="SessionOf" xml:space="preserve">
+    <value>Сессия курса «{0}»</value>
+  </data>
+  <data name="SessionsLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить сессии. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="SessionsOf" xml:space="preserve">
+    <value>Сессии курса «{0}»</value>
+  </data>
+  <data name="StartsAtLabel" xml:space="preserve">
+    <value>Начало</value>
+  </data>
+  <data name="StatusCanceled" xml:space="preserve">
+    <value>Отменена</value>
+  </data>
+  <data name="StatusDraft" xml:space="preserve">
+    <value>Черновик</value>
+  </data>
+  <data name="StatusPublished" xml:space="preserve">
+    <value>Опубликована</value>
+  </data>
+  <data name="StreetLabel" xml:space="preserve">
+    <value>Улица и дом</value>
+  </data>
+  <data name="TabDescription" xml:space="preserve">
+    <value>Описание</value>
+  </data>
+  <data name="TabPlanning" xml:space="preserve">
+    <value>Расписание</value>
+  </data>
+  <data name="Unpublish" xml:space="preserve">
+    <value>Вернуть в черновик</value>
+  </data>
+  <data name="UnpublishedMessage" xml:space="preserve">
+    <value>Сессия возвращена в черновик.</value>
+  </data>
+  <data name="VatRateLabel" xml:space="preserve">
+    <value>Ставка НДС</value>
+  </data>
+  <data name="VatRateOption" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="VenueNameLabel" xml:space="preserve">
+    <value>Название места</value>
+  </data>
+</root>

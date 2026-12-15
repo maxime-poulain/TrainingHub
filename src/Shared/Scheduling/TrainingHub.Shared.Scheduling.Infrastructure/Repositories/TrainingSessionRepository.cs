@@ -69,6 +69,19 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     }
 
     /// <inheritdoc />
+    public async Task<PagedResult<TrainingSession>> GetPageByTrainingAndTrainerAsync(
+        TrainingId trainingId,
+        TrainerId trainerId,
+        PageRequest paging,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .AsNoTracking()
+            .Where(session => session.TrainingId == trainingId && session.TrainerId == trainerId)
+            .NewestFirst<TrainingSession, TrainingSessionId>()
+            .ToPagedResultAsync(paging, cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<TrainingSession>> GetForEnrollmentsAsync(
         IReadOnlyCollection<TrainingSessionId> ids,
         CancellationToken cancellationToken = default)

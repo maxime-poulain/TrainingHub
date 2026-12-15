@@ -1,0 +1,223 @@
+@page "/trainings/{TrainingId:guid}/sessions"
+@attribute [Authorize(Policy = SessionPolicies.Trainer)]
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ITrainingSessionClient SessionClient
+@inject ITrainingClient TrainingClient
+@inject ITrainerStandingSource StandingSource
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SessionResources> L
+
+@* The sessions a trainer gives of one training, reached from the training itself: a session is a
+   planned delivery of what the training describes, so it is planned where the training is. Newest
+   first, whatever became of them, each read by its days (ADR 0001, ADR 0117). *@
+<PageTitle>@L["SessionsOf", _title ?? string.Empty] — TrainingHub</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
+    <MudButton Variant="Variant.Text"
+               Color="Color.Primary"
+               Href="/trainings"
+               StartIcon="@Icons.Material.Filled.ArrowBack"
+               Class="mb-4 th-back">
+        @L["BackToMyTrainings"]
+    </MudButton>
+
+    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-4">
+        <MudText Typo="Typo.h4" Class="th-sessions-title">@L["SessionsOf", _title ?? string.Empty]</MudText>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.EventAvailable"
+                   Disabled="@(_standing.IsSuspended || _isCreating)"
+                   OnClick="PlanAsync"
+                   Class="th-sessions-plan">
+            @L["PlanSession"]
+        </MudButton>
+    </MudStack>
+
+    @if (_page is null)
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="my-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" />
+        </MudStack>
+    }
+    else if (_page.Items.Count == 0)
+    {
+        <MudPaper Elevation="0" Class="pa-8 d-flex flex-column align-center th-sessions-none">
+            <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Style="font-size: 6rem;" Class="mb-4" />
+            <MudText Typo="Typo.body1">@L["NoSessionYet"]</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudStack Spacing="3">
+            @foreach (var session in _page.Items)
+            {
+                <MudCard Outlined="true" Class="th-session-card">
+                    <MudCardContent>
+                        <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap" Class="mb-3">
+                            <MudChip T="string" Size="Size.Small" Color="@StatusColor(session.Status)" Class="th-session-status">
+                                @StatusName(session.Status)
+                            </MudChip>
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">
+                                @(session.Delivery is null ? L["NoDeliveryYet"] : ModeName(session.Delivery.Mode))
+                            </MudChip>
+                        </MudStack>
+
+                        @if (session.Occurrences.Count == 0)
+                        {
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["NoDayPlanned"]</MudText>
+                        }
+                        else
+                        {
+                            <div class="th-days">
+                                @foreach (var occurrence in session.Occurrences.Take(DaysShown))
+                                {
+                                    <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt" />
+                                }
+                                @if (session.Occurrences.Count > DaysShown)
+                                {
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary">@L["MoreDays", session.Occurrences.Count - DaysShown]</MudText>
+                                }
+                            </div>
+                        }
+
+                        @if (Capacity(session) is { } capacity)
+                        {
+                            <MudText Typo="Typo.body2" Class="mt-3 th-session-seats">
+                                @L["SeatsTaken", session.OnsiteSeatsTaken + session.RemoteSeatsTaken, capacity]
+                            </MudText>
+                        }
+                    </MudCardContent>
+                    <MudCardActions>
+                        <MudButton Variant="Variant.Text"
+                                   Color="Color.Primary"
+                                   EndIcon="@Icons.Material.Filled.ChevronRight"
+                                   Href="@($"/sessions/{session.Id}")"
+                                   Class="th-session-manage">
+                            @L["ManageSession"]
+                        </MudButton>
+                    </MudCardActions>
+                </MudCard>
+            }
+        </MudStack>
+
+        @if (_page.TotalPages > 1)
+        {
+            <MudStack AlignItems="AlignItems.Center" Class="mt-6">
+                <MudPagination Count="@_page.TotalPages" Selected="@_currentPage" SelectedChanged="OnPageSelectedAsync" />
+            </MudStack>
+        }
+    }
+</MudContainer>
+
+@code {
+    // A card shows its first days; a long session says how many more rather than growing.
+    private const int DaysShown = 4;
+
+    private const string Published = "Published";
+    private const string Canceled = "Canceled";
+    private const string Remote = "Remote";
+    private const string Hybrid = "Hybrid";
+
+    private PagedHttpResponseOfTrainingSessionHttpResponse? _page;
+    private string? _title;
+    private int _currentPage = 1;
+    private bool _isCreating;
+    private TrainerStanding _standing = TrainerStanding.Active;
+
+    /// <summary>The training the route names.</summary>
+    [Parameter]
+    public Guid TrainingId { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _standing = await StandingSource.GetAsync();
+
+        try
+        {
+            // The title is the Catalog's; a training that is not the caller's answers 404 there,
+            // and the list below then answers empty, so nothing of somebody else's is shown.
+            _title = (await TrainingClient.GetTrainingByIdAsync(TrainingId)).Result.Title;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task OnPageSelectedAsync(int page)
+    {
+        _currentPage = page;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _page = await SessionClient.GetTrainingSessionsByTrainingAsync(TrainingId, _currentPage, null);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _page = new PagedHttpResponseOfTrainingSessionHttpResponse();
+            Snackbar.Add(L["SessionsLoadFailed"], Severity.Error);
+        }
+    }
+
+    // A session starts as a draft with nothing said, and is described on its own page.
+    private async Task PlanAsync()
+    {
+        _isCreating = true;
+        try
+        {
+            var sessionId = await SessionClient.CreateTrainingSessionAsync(new CreateTrainingSessionHttpRequest { TrainingId = TrainingId });
+            Navigation.NavigateTo($"/sessions/{sessionId}");
+        }
+        catch (ApiException<ProblemDetails> exception)
+        {
+            foreach (var message in ProblemDetailsMessages.Read(exception.Result, L["SessionCreateFailed"]))
+            {
+                Snackbar.Add(message, Severity.Error);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["SessionCreateFailed"], Severity.Error);
+        }
+        finally
+        {
+            _isCreating = false;
+        }
+    }
+
+    private static int? Capacity(TrainingSessionHttpResponse session) =>
+        session.Delivery is { } delivery ? (delivery.OnsiteCapacity ?? 0) + (delivery.RemoteCapacity ?? 0) : null;
+
+    private string StatusName(string status) => status switch
+    {
+        Published => L["StatusPublished"],
+        Canceled => L["StatusCanceled"],
+        _ => L["StatusDraft"]
+    };
+
+    private static Color StatusColor(string status) => status switch
+    {
+        Published => Color.Success,
+        Canceled => Color.Error,
+        _ => Color.Default
+    };
+
+    private string ModeName(string mode) => mode switch
+    {
+        Remote => L["ModeRemote"],
+        Hybrid => L["ModeHybrid"],
+        _ => L["ModeOnsite"]
+    };
+}

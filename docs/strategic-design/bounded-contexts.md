@@ -566,7 +566,7 @@ needs from it arrives through the layers no context owns
 
 | Actor | What they may do | Status |
 |---|---|---|
-| **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back and read who holds a seat | Implemented, on both stacks. A session of somebody else's is not found rather than forbidden |
+| **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back and read who holds a seat | Implemented, on both stacks, with screens reached from each training's "Sessions". A session of somebody else's is not found rather than forbidden |
 | **Member** | Enroll in a published session of somebody else's, in a seat it offers; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments". An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
@@ -585,6 +585,7 @@ Every one of them exists twice, once per application style.
 | Publish a session | Trainer | `TrainingSession`, which asks the Catalog through `ITrainingOffer` whether its training is on offer |
 | Unpublish a session | Trainer | `TrainingSession`; the calendar keeps its hours |
 | Read one own session | Trainer | `TrainingSession` |
+| Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
@@ -618,8 +619,9 @@ participants.
 
 ### What this context does not do yet
 
-A trainer reads who holds a seat through the API alone: the roster's screen comes with the screens
-that manage a session, which do not exist yet. A session canceled with
+A trainer plans, describes, publishes, takes back and discards a session from its training's page,
+in the browser; reading who holds a seat, rescheduling a day somebody enrolled in and canceling a
+published session are still done through the API alone. A session canceled with
 participants leaves their enrollments confirmed, and owes them a notice and a refund, which belong
 to a payment this platform does not model yet: the seats it took stay on record for that day. A
 participant of a hybrid session keeps the kind of seat they took, and moves only by withdrawing and

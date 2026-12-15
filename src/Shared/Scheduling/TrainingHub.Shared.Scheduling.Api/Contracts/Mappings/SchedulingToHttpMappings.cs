@@ -123,6 +123,18 @@ public static class SchedulingToHttpMappings
     }
 
     /// <summary>
+    /// Publishes one page's worth of training session read models, in the order they were read.
+    /// </summary>
+    /// <param name="trainingSessions">The read models.</param>
+    /// <returns>The contracts.</returns>
+    public static List<TrainingSessionHttpResponse> ToHttp(this IEnumerable<TrainingSessionDto> trainingSessions)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSessions);
+
+        return [.. trainingSessions.Select(ToHttp)];
+    }
+
+    /// <summary>
     /// Publishes one page's worth of enrollment read models, in the order they were read.
     /// </summary>
     /// <param name="enrollments">The read models.</param>

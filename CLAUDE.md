@@ -266,8 +266,8 @@ repository a named question and maps the aggregates.
   keys are governed by the key-set rule instead.
 - **Every surface reads its words from its own family** — `CatalogResources`,
   `TrainingResources`, `TrainerResources`, `AuthenticationResources`, `AdministrationResources`,
-  `EnrollmentResources`, the shell and the shared sentences in `CommonResources` — in whole
-  sentences, never fragments:
+  `EnrollmentResources`, `SessionResources`, the shell and the shared sentences in
+  `CommonResources` — in whole sentences, never fragments:
   `{0}` templates where data joins, two entries where a plural changes shape, whole localized
   sentences passed where grammar used to be composed (ADR 0089). A new screen ships its words in
   the three languages from the first commit.

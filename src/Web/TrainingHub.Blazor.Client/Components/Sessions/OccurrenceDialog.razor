@@ -1,0 +1,82 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* A day and its hours, written the way people write them — a date and two times of day — and read
+   in Brussels time by the API, which keeps them as two instants (ADR 0113, ADR 0117). *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudDatePicker @bind-Date="_day"
+                           Label="@L["DayLabel"]"
+                           Required="true"
+                           RequiredError="@L["RequiredField"]"
+                           Variant="Variant.Outlined"
+                           Class="th-occurrence-day" />
+            <MudStack Row="true" Spacing="2">
+                <MudTimePicker @bind-Time="_startsAt"
+                               Label="@L["StartsAtLabel"]"
+                               AmPm="false"
+                               Required="true"
+                               RequiredError="@L["RequiredField"]"
+                               Variant="Variant.Outlined"
+                               Class="th-occurrence-starts" />
+                <MudTimePicker @bind-Time="_endsAt"
+                               Label="@L["EndsAtLabel"]"
+                               AmPm="false"
+                               Required="true"
+                               RequiredError="@L["RequiredField"]"
+                               Variant="Variant.Outlined"
+                               Class="th-occurrence-ends" />
+            </MudStack>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">@L["BrusselsTimeHelper"]</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   Disabled="@(_day is null || _startsAt is null || _endsAt is null)"
+                   OnClick="Confirm"
+                   Class="th-occurrence-confirm">
+            @Verb
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private DateTime? _day;
+    private TimeSpan? _startsAt;
+    private TimeSpan? _endsAt;
+
+    /// <summary>The confirming button's label.</summary>
+    [Parameter]
+    public string Verb { get; set; } = string.Empty;
+
+    /// <summary>The day and hours to start from: the occurrence being moved, or none.</summary>
+    [Parameter]
+    public OccurrenceChoice? Initial { get; set; }
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _day = Initial?.Day;
+        _startsAt = Initial?.StartsAt;
+        _endsAt = Initial?.EndsAt;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    // The session judges the hours — an end before the start, a day in the past, an overlap — and
+    // the page reads its refusal; the dialog only makes sure all three were given.
+    private void Confirm()
+    {
+        if (_day is { } day && _startsAt is { } startsAt && _endsAt is { } endsAt)
+        {
+            MudDialog.Close(DialogResult.Ok(new OccurrenceChoice(day, startsAt, endsAt)));
+        }
+    }
+}

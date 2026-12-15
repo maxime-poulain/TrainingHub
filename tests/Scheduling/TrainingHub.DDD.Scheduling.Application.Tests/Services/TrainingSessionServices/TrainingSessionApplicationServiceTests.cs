@@ -3,6 +3,7 @@ using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -47,6 +48,25 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         stored!.TrainerId.Should().Be(_fixture.Caller);
         stored.TrainingId.Value.Should().Be(trainingId);
         stored.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
+
+    /// <summary>
+    /// A trainer reads their sessions of a training, newest first and whatever their status; another
+    /// trainer reads none of them, as if the training had none (ADR 0122).
+    /// </summary>
+    [Fact]
+    public async Task GetByTraining_ReadsTheCallersSessions_AndNobodyElses()
+    {
+        var trainingId = _fixture.ATrainingOwnedBy(_fixture.Caller);
+        var first = (await CreateAsync(trainingId)).ShouldBeSuccess();
+        var second = (await CreateAsync(trainingId)).ShouldBeSuccess();
+        await ADraftAsync();
+
+        var page = await _fixture.RunAsync(service => service.GetByTrainingAsync(trainingId, new PageRequest()));
+
+        page.Items.Select(session => session.Id).Should().BeEquivalentTo([second.Id, first.Id]);
+        _fixture.SignInAsAnotherTrainer();
+        (await _fixture.RunAsync(service => service.GetByTrainingAsync(trainingId, new PageRequest()))).Items.Should().BeEmpty();
     }
 
     /// <summary>

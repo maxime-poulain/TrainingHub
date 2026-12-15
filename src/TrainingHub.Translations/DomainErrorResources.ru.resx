@@ -51,6 +51,9 @@
   <data name="Trainer.SuspensionReasonEmpty" xml:space="preserve">
     <value>Приостановка должна указывать причину.</value>
   </data>
+  <data name="TrainerCalendar.Overlap" xml:space="preserve">
+    <value>Тренер в это время уже занят на другом занятии.</value>
+  </data>
   <data name="Training.AlreadyPublished" xml:space="preserve">
     <value>Этот тренинг уже опубликован.</value>
   </data>
@@ -78,16 +81,100 @@
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
     <value>Изъятие тренинга должно указывать причину.</value>
   </data>
+  <data name="TrainingSession.AlreadyOver" xml:space="preserve">
+    <value>Все занятия этой сессии уже прошли: её больше нельзя отменить или вернуть в черновик.</value>
+  </data>
+  <data name="TrainingSession.Canceled" xml:space="preserve">
+    <value>Эта сессия отменена и больше не меняется.</value>
+  </data>
+  <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
+    <value>Вместимость не может быть меньше числа уже занятых мест.</value>
+  </data>
+  <data name="TrainingSession.DeliveryFrozen" xml:space="preserve">
+    <value>Кто-то уже записался: формат и место больше нельзя изменить.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentAlreadyClosed" xml:space="preserve">
+    <value>Запись на эту сессию уже закрыта: никто не смог бы на неё попасть.</value>
+  </data>
   <data name="TrainingSession.EnrollmentClosed" xml:space="preserve">
     <value>Запись закрыта.</value>
   </data>
+  <data name="TrainingSession.EnrollmentClosesAfterFirstOccurrence" xml:space="preserve">
+    <value>Запись закрывается не позже начала первого занятия.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentClosesBeforeItOpens" xml:space="preserve">
+    <value>Запись закрывается после того, как открывается.</value>
+  </data>
   <data name="TrainingSession.EnrollmentNotOpen" xml:space="preserve">
     <value>Запись ещё не открыта.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentPeriodFrozen" xml:space="preserve">
+    <value>Кто-то уже записался: период записи больше нельзя изменить.</value>
+  </data>
+  <data name="TrainingSession.HasParticipants" xml:space="preserve">
+    <value>На эту сессию кто-то записан: её больше нельзя вернуть в черновик.</value>
+  </data>
+  <data name="TrainingSession.InvalidCapacity" xml:space="preserve">
+    <value>Вместимость — не меньше одного места.</value>
+  </data>
+  <data name="TrainingSession.InvalidMinimumParticipants" xml:space="preserve">
+    <value>Минимальное число участников — не меньше одного.</value>
+  </data>
+  <data name="TrainingSession.MinimumParticipantsFrozen" xml:space="preserve">
+    <value>Кто-то уже записался: минимальное число участников больше нельзя изменить.</value>
+  </data>
+  <data name="TrainingSession.NoDelivery" xml:space="preserve">
+    <value>Чтобы опубликовать сессию, нужно указать её формат.</value>
+  </data>
+  <data name="TrainingSession.NoEnrollmentPeriod" xml:space="preserve">
+    <value>Чтобы опубликовать сессию, нужен период записи.</value>
+  </data>
+  <data name="TrainingSession.NoMinimumParticipants" xml:space="preserve">
+    <value>Чтобы опубликовать сессию, нужно минимальное число участников.</value>
+  </data>
+  <data name="TrainingSession.NoPrice" xml:space="preserve">
+    <value>Чтобы опубликовать сессию, нужна цена.</value>
+  </data>
+  <data name="TrainingSession.NotPublished" xml:space="preserve">
+    <value>Эта сессия не опубликована.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceAlreadyOver" xml:space="preserve">
+    <value>Прошедшее занятие больше нельзя перенести.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceEndsBeforeItStarts" xml:space="preserve">
+    <value>Занятие заканчивается после начала.</value>
+  </data>
+  <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
+    <value>Два занятия одной сессии не могут пересекаться.</value>
+  </data>
+  <data name="TrainingSession.PriceFrozen" xml:space="preserve">
+    <value>Кто-то уже записался: цену больше нельзя изменить.</value>
+  </data>
+  <data name="TrainingSession.RescheduleChangesDuration" xml:space="preserve">
+    <value>Перенесённое занятие длится столько же, сколько раньше.</value>
+  </data>
+  <data name="TrainingSession.RescheduleMovesNothing" xml:space="preserve">
+    <value>Перенос переносит занятие на другое время.</value>
+  </data>
+  <data name="TrainingSession.RescheduleNoticeTooShort" xml:space="preserve">
+    <value>Плановый перенос оформляется не позднее чем за 48 часов до начала занятия.</value>
+  </data>
+  <data name="TrainingSession.ScheduleFrozen" xml:space="preserve">
+    <value>Кто-то уже записался: теперь занятие меняется только переносом, а сессия завершается только отменой.</value>
   </data>
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>В этой сессии нет мест такого типа.</value>
   </data>
   <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
     <value>Все места такого типа заняты.</value>
+  </data>
+  <data name="TrainingSession.TrainingNotOnOffer" xml:space="preserve">
+    <value>Курс этой сессии не предлагается, поэтому сессию нельзя опубликовать.</value>
+  </data>
+  <data name="TrainingSession.TrainingWithdrawn" xml:space="preserve">
+    <value>Курс этой сессии отозван у тренера: сессия сохраняется для её участников и новых не принимает.</value>
+  </data>
+  <data name="TrainingSession.UnknownOccurrence" xml:space="preserve">
+    <value>В этой сессии нет такого занятия.</value>
   </data>
 </root>

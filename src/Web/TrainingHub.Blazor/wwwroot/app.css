@@ -255,6 +255,76 @@
     text-transform: uppercase;
 }
 
+/* ---------------------------------------------------------------- the calendar */
+
+/* A day a session is delivered on, as a sheet torn from a desk calendar: the trainer reads a
+   session by its days, so the day is the shape. The top edge is the theme's primary, the one
+   color a ticket wears; the weekday and the month speak the utility voice, the day number the
+   display face, so a column of tickets reads at a glance down its numbers. */
+.th-day {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.th-day-ticket {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: none;
+    width: 4.5rem;
+    padding: 4px 0 6px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-top: 4px solid var(--mud-palette-primary);
+    border-radius: 6px;
+    background-color: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    line-height: 1.1;
+}
+
+.th-day-weekday,
+.th-day-month {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mud-palette-text-secondary);
+}
+
+.th-day-number {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.th-day-hours {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: "IBM Plex Mono", monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+/* A row of days, as the list shows a session's first few: the tickets alone, in order. */
+.th-days {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Read by a screen reader and nobody else: the ticket is drawn for the eye, and the full date is
+   what an ear needs instead. */
+.th-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 @keyframes th-shelve {
     from {
         opacity: 0;

@@ -1,0 +1,36 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+
+@* A day a session is delivered on, shaped like the sheet torn from a desk calendar: the weekday and
+   the month in the utility voice, the day itself in the display face, the hours beside it. It is
+   the one shape a session's time takes on the trainer's surface, in the list and in the planning,
+   and always in Brussels time (ADR 0113, ADR 0117). *@
+<div class="th-day @Class">
+    <div class="th-day-ticket" aria-hidden="true">
+        <span class="th-day-weekday">@SessionTimes.Weekday(StartsAt)</span>
+        <span class="th-day-number">@SessionTimes.DayOfMonth(StartsAt)</span>
+        <span class="th-day-month">@SessionTimes.MonthAndYear(StartsAt)</span>
+    </div>
+    <div class="th-day-hours">
+        <span class="th-visually-hidden">@SessionTimes.Day(StartsAt)</span>
+        <span>@SessionTimes.Time(StartsAt) – @SessionTimes.Time(EndsAt)</span>
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    /// <summary>When the occurrence starts.</summary>
+    [Parameter]
+    public DateTimeOffset StartsAt { get; set; }
+
+    /// <summary>When the occurrence ends.</summary>
+    [Parameter]
+    public DateTimeOffset EndsAt { get; set; }
+
+    /// <summary>What sits under the hours: a note, the occurrence's own actions.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Extra classes on the outer element.</summary>
+    [Parameter]
+    public string? Class { get; set; }
+}

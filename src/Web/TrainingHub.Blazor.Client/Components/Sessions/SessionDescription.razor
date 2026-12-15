@@ -1,0 +1,297 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ITrainingSessionClient SessionClient
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SessionResources> L
+
+@* What a session says about itself, in the four parts publication asks for, each saved on its own
+   on the version the page read (ADR 0010): how it is delivered, when it can be enrolled in, the
+   fewest participants worth it, and what a seat costs (ADR 0124). A part the session refuses is
+   refused by name, and the others are untouched. *@
+<MudGrid Spacing="3" Class="pt-4">
+    <MudItem xs="12">
+        <MudPaper Outlined="true" Class="pa-4 th-description-delivery">
+            <MudText Typo="Typo.h6" Class="th-cue-label" GutterBottom="true">@L["DeliveryTitle"]</MudText>
+            <MudStack Spacing="2">
+                <MudSelect T="string" @bind-Value="_mode" Label="@L["ModeLabel"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-mode">
+                    <MudSelectItem T="string" Value="@Onsite">@L["ModeOnsite"]</MudSelectItem>
+                    <MudSelectItem T="string" Value="@Remote">@L["ModeRemote"]</MudSelectItem>
+                    <MudSelectItem T="string" Value="@Hybrid">@L["ModeHybrid"]</MudSelectItem>
+                </MudSelect>
+
+                @if (HasPlace)
+                {
+                    <MudTextField @bind-Value="_venueName" Label="@L["VenueNameLabel"]" Variant="Variant.Outlined" Disabled="@(!Editable)" />
+                    <MudTextField @bind-Value="_street" Label="@L["StreetLabel"]" Required="true" RequiredError="@L["RequiredField"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-street" />
+                    <MudStack Row="true" Spacing="2">
+                        <MudTextField @bind-Value="_postalCode" Label="@L["PostalCodeLabel"]" Required="true" RequiredError="@L["RequiredField"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-postal-code" />
+                        <MudTextField @bind-Value="_city" Label="@L["CityLabel"]" Required="true" RequiredError="@L["RequiredField"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-city" />
+                    </MudStack>
+                    <MudTextField @bind-Value="_accessInstructions" Label="@L["AccessInstructionsLabel"]" Lines="2" Variant="Variant.Outlined" Disabled="@(!Editable)" />
+                    <MudNumericField @bind-Value="_onsiteCapacity" Label="@L["OnsiteCapacityLabel"]" Min="1" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-onsite-capacity" />
+                }
+
+                @if (HasRemoteRoom)
+                {
+                    <MudTextField @bind-Value="_remoteUrl" Label="@L["RemoteUrlLabel"]" Required="true" RequiredError="@L["RequiredField"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-remote-url" />
+                    <MudTextField @bind-Value="_remoteInstructions" Label="@L["RemoteInstructionsLabel"]" Lines="2" Variant="Variant.Outlined" Disabled="@(!Editable)" />
+                    <MudNumericField @bind-Value="_remoteCapacity" Label="@L["RemoteCapacityLabel"]" Min="1" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-remote-capacity" />
+                }
+
+                @if (Editable)
+                {
+                    <div>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSaveDelivery || _isBusy)" OnClick="SaveDeliveryAsync" Class="th-delivery-save">
+                            @L["SaveDelivery"]
+                        </MudButton>
+                    </div>
+                }
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudPaper Outlined="true" Class="pa-4 th-description-period" Style="height: 100%;">
+            <MudText Typo="Typo.h6" Class="th-cue-label" GutterBottom="true">@L["EnrollmentPeriodTitle"]</MudText>
+            <MudStack Spacing="2">
+                <MudStack Row="true" Spacing="2">
+                    <MudDatePicker @bind-Date="_opensOn" Label="@L["OpensOnLabel"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-period-opens-on" />
+                    <MudTimePicker @bind-Time="_opensAt" Label="@L["OpensAtLabel"]" AmPm="false" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-period-opens-at" />
+                </MudStack>
+                <MudStack Row="true" Spacing="2">
+                    <MudDatePicker @bind-Date="_closesOn" Label="@L["ClosesOnLabel"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-period-closes-on" />
+                    <MudTimePicker @bind-Time="_closesAt" Label="@L["ClosesAtLabel"]" AmPm="false" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-period-closes-at" />
+                </MudStack>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@L["BrusselsTimeHelper"]</MudText>
+                @if (Editable)
+                {
+                    <div>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSavePeriod || _isBusy)" OnClick="SavePeriodAsync" Class="th-period-save">
+                            @L["SaveEnrollmentPeriod"]
+                        </MudButton>
+                    </div>
+                }
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudStack Spacing="3">
+            <MudPaper Outlined="true" Class="pa-4 th-description-minimum">
+                <MudText Typo="Typo.h6" Class="th-cue-label" GutterBottom="true">@L["MinimumTitle"]</MudText>
+                <MudStack Spacing="2">
+                    <MudNumericField @bind-Value="_minimum" Label="@L["MinimumLabel"]" HelperText="@L["MinimumHelper"]" Min="1" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-minimum-value" />
+                    @if (Editable)
+                    {
+                        <div>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_minimum is null || _isBusy)" OnClick="SaveMinimumAsync" Class="th-minimum-save">
+                                @L["SaveMinimum"]
+                            </MudButton>
+                        </div>
+                    }
+                </MudStack>
+            </MudPaper>
+
+            <MudPaper Outlined="true" Class="pa-4 th-description-price">
+                <MudText Typo="Typo.h6" Class="th-cue-label" GutterBottom="true">@L["PriceTitle"]</MudText>
+                <MudStack Spacing="2">
+                    <MudStack Row="true" Spacing="2">
+                        <MudNumericField @bind-Value="_amount" Label="@L["AmountLabel"]" Min="0.0" Format="N2" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-price-amount" />
+                        <MudSelect T="int?" @bind-Value="_vatRate" Label="@L["VatRateLabel"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-price-vat-rate">
+                            @foreach (var rate in VatRates)
+                            {
+                                <MudSelectItem T="int?" Value="@((int?)rate)">@L["VatRateOption", rate]</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudStack>
+                    @if (Session.Price is { } price)
+                    {
+                        <MudText Typo="Typo.body2" Class="th-price-current">
+                            @L["CurrentPrice", SessionTimes.Euros(price.AmountIncludingVat)]
+                        </MudText>
+                    }
+                    @if (Editable)
+                    {
+                        <div>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_amount is null || _vatRate is null || _isBusy)" OnClick="SavePriceAsync" Class="th-price-save">
+                                @L["SavePrice"]
+                            </MudButton>
+                        </div>
+                    }
+                </MudStack>
+            </MudPaper>
+        </MudStack>
+    </MudItem>
+</MudGrid>
+
+@code {
+    // The words the API publishes, which are the domain's own: protocol values, compared ordinally.
+    private const string Onsite = "Onsite";
+    private const string Remote = "Remote";
+    private const string Hybrid = "Hybrid";
+
+    // The Belgian rates a price may carry (ADR 0124); the API refuses any other by name.
+    private static readonly int[] VatRates = [0, 6, 12, 21];
+
+    private string? _readAt;
+    private bool _isBusy;
+
+    private string? _mode;
+    private string? _venueName;
+    private string? _street;
+    private string? _postalCode;
+    private string? _city;
+    private string? _accessInstructions;
+    private int? _onsiteCapacity;
+    private string? _remoteUrl;
+    private string? _remoteInstructions;
+    private int? _remoteCapacity;
+
+    private DateTime? _opensOn;
+    private TimeSpan? _opensAt;
+    private DateTime? _closesOn;
+    private TimeSpan? _closesAt;
+
+    private int? _minimum;
+
+    private double? _amount;
+    private int? _vatRate;
+
+    /// <summary>The session, as last read.</summary>
+    [Parameter, EditorRequired]
+    public TrainingSessionHttpResponse Session { get; set; } = null!;
+
+    /// <summary>The version the session was read at, sent back with an edit.</summary>
+    [Parameter]
+    public string? Version { get; set; }
+
+    /// <summary>Whether the description may change from here.</summary>
+    [Parameter]
+    public bool Editable { get; set; }
+
+    /// <summary>Raised after every change, accepted or not, so the page reads the session again.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The fields are filled from the session each time a new version of it arrives, and only
+    /// then: a part the trainer is still typing into is not overwritten by a render, and a part
+    /// another request changed is read as it now is.
+    /// </remarks>
+    protected override void OnParametersSet()
+    {
+        var readAt = $"{Session.Id}:{Version}";
+
+        if (readAt == _readAt)
+        {
+            return;
+        }
+
+        _readAt = readAt;
+
+        var delivery = Session.Delivery;
+        _mode = delivery?.Mode;
+        _venueName = delivery?.Place?.VenueName;
+        _street = delivery?.Place?.Street;
+        _postalCode = delivery?.Place?.PostalCode;
+        _city = delivery?.Place?.City;
+        _accessInstructions = delivery?.Place?.AccessInstructions;
+        _onsiteCapacity = delivery?.OnsiteCapacity;
+        _remoteUrl = delivery?.RemoteRoom?.Url;
+        _remoteInstructions = delivery?.RemoteRoom?.Instructions;
+        _remoteCapacity = delivery?.RemoteCapacity;
+
+        _opensOn = Session.EnrollmentOpensAt is { } opens ? SessionTimes.LocalDay(opens) : null;
+        _opensAt = Session.EnrollmentOpensAt is { } opensAt ? SessionTimes.LocalTime(opensAt) : null;
+        _closesOn = Session.EnrollmentClosesAt is { } closes ? SessionTimes.LocalDay(closes) : null;
+        _closesAt = Session.EnrollmentClosesAt is { } closesAt ? SessionTimes.LocalTime(closesAt) : null;
+
+        _minimum = Session.MinimumParticipants;
+
+        _amount = Session.Price?.AmountExcludingVat;
+        _vatRate = Session.Price?.VatRate;
+    }
+
+    private bool HasPlace => _mode is Onsite or Hybrid;
+
+    private bool HasRemoteRoom => _mode is Remote or Hybrid;
+
+    // Presence only: what the parts say is the session's to judge, and its refusal names the part.
+    private bool CanSaveDelivery =>
+        _mode is not null
+        && (!HasPlace || (!string.IsNullOrWhiteSpace(_street) && !string.IsNullOrWhiteSpace(_postalCode)
+                          && !string.IsNullOrWhiteSpace(_city) && _onsiteCapacity is not null))
+        && (!HasRemoteRoom || (!string.IsNullOrWhiteSpace(_remoteUrl) && _remoteCapacity is not null));
+
+    private bool CanSavePeriod => _opensOn is not null && _opensAt is not null && _closesOn is not null && _closesAt is not null;
+
+    private Task SaveDeliveryAsync() =>
+        RunAsync(
+            () => SessionClient.ChangeTrainingSessionDeliveryAsync(Session.Id, Version, new ChangeTrainingSessionDeliveryHttpRequest
+            {
+                Mode = _mode!,
+                Place = HasPlace
+                    ? new TrainingSessionPlaceHttpRequest
+                    {
+                        VenueName = Blank(_venueName),
+                        Street = _street!,
+                        PostalCode = _postalCode!,
+                        City = _city!,
+                        AccessInstructions = Blank(_accessInstructions)
+                    }
+                    : null,
+                OnsiteCapacity = HasPlace ? _onsiteCapacity : null,
+                RemoteRoom = HasRemoteRoom
+                    ? new TrainingSessionRemoteRoomHttpRequest { Url = _remoteUrl!, Instructions = Blank(_remoteInstructions) }
+                    : null,
+                RemoteCapacity = HasRemoteRoom ? _remoteCapacity : null
+            }),
+            L["DeliverySaved"]);
+
+    private Task SavePeriodAsync() =>
+        RunAsync(
+            () => SessionClient.ChangeTrainingSessionEnrollmentPeriodAsync(Session.Id, Version, new ChangeTrainingSessionEnrollmentPeriodHttpRequest
+            {
+                OpensOn = SessionTimes.AsApiDay(_opensOn!.Value),
+                OpensAt = _opensAt,
+                ClosesOn = SessionTimes.AsApiDay(_closesOn!.Value),
+                ClosesAt = _closesAt
+            }),
+            L["EnrollmentPeriodSaved"]);
+
+    private Task SaveMinimumAsync() =>
+        RunAsync(
+            () => SessionClient.ChangeTrainingSessionMinimumParticipantsAsync(Session.Id, Version, new ChangeTrainingSessionMinimumParticipantsHttpRequest
+            {
+                MinimumParticipants = _minimum
+            }),
+            L["MinimumSaved"]);
+
+    private Task SavePriceAsync() =>
+        RunAsync(
+            () => SessionClient.ChangeTrainingSessionPriceAsync(Session.Id, Version, new ChangeTrainingSessionPriceHttpRequest
+            {
+                AmountExcludingVat = _amount,
+                VatRate = _vatRate
+            }),
+            L["PriceSaved"]);
+
+    private async Task RunAsync(Func<Task> change, string accepted)
+    {
+        _isBusy = true;
+        try
+        {
+            await SessionChanges.TryAsync(change, Snackbar, L, accepted);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+
+        await Changed.InvokeAsync();
+    }
+
+    // An optional part left empty is sent as absent, the way the contract reads an absent one.
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+}

@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessInstructionsLabel" xml:space="preserve">
+    <value>Comment accéder</value>
+  </data>
+  <data name="AddDay" xml:space="preserve">
+    <value>Ajouter un jour</value>
+  </data>
+  <data name="AddDayTitle" xml:space="preserve">
+    <value>Ajouter un jour à la session</value>
+  </data>
+  <data name="AmountLabel" xml:space="preserve">
+    <value>Montant HTVA (€)</value>
+  </data>
+  <data name="BackToMyTrainings" xml:space="preserve">
+    <value>Retour à mes formations</value>
+  </data>
+  <data name="BackToTheSessions" xml:space="preserve">
+    <value>Retour aux sessions</value>
+  </data>
+  <data name="BrusselsTimeHelper" xml:space="preserve">
+    <value>Les jours et les heures sont à l'heure de Bruxelles.</value>
+  </data>
+  <data name="CanceledNotice" xml:space="preserve">
+    <value>Cette session est annulée et ne change plus.</value>
+  </data>
+  <data name="ChangedElsewhere" xml:space="preserve">
+    <value>Cette session a changé entre-temps. Elle a été rechargée : vérifiez-la, puis réessayez.</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>Le changement n'a pas pu être envoyé. Réessayez dans un instant.</value>
+  </data>
+  <data name="ChangeRefused" xml:space="preserve">
+    <value>La session a refusé ce changement.</value>
+  </data>
+  <data name="CityLabel" xml:space="preserve">
+    <value>Ville</value>
+  </data>
+  <data name="ClosesAtLabel" xml:space="preserve">
+    <value>Heure de clôture</value>
+  </data>
+  <data name="ClosesOnLabel" xml:space="preserve">
+    <value>Jour de clôture</value>
+  </data>
+  <data name="CurrentPrice" xml:space="preserve">
+    <value>Un participant paie {0} € TVAC.</value>
+  </data>
+  <data name="DayAdded" xml:space="preserve">
+    <value>Jour ajouté.</value>
+  </data>
+  <data name="DayLabel" xml:space="preserve">
+    <value>Jour</value>
+  </data>
+  <data name="DayMoved" xml:space="preserve">
+    <value>Jour déplacé.</value>
+  </data>
+  <data name="DayRemoved" xml:space="preserve">
+    <value>Jour retiré.</value>
+  </data>
+  <data name="DeliverySaved" xml:space="preserve">
+    <value>Déroulement enregistré.</value>
+  </data>
+  <data name="DeliveryTitle" xml:space="preserve">
+    <value>Déroulement</value>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Abandonner le brouillon</value>
+  </data>
+  <data name="DiscardedMessage" xml:space="preserve">
+    <value>Brouillon abandonné.</value>
+  </data>
+  <data name="DiscardExplanation" xml:space="preserve">
+    <value>Le brouillon et ses jours planifiés sont supprimés, et leurs heures reviennent dans votre agenda. C'est définitif.</value>
+  </data>
+  <data name="DiscardTitle" xml:space="preserve">
+    <value>Abandonner ce brouillon ?</value>
+  </data>
+  <data name="EndsAtLabel" xml:space="preserve">
+    <value>Fin</value>
+  </data>
+  <data name="EnrollmentBegunNotice" xml:space="preserve">
+    <value>Quelqu'un s'est inscrit : les jours, le déroulement, la période d'inscription, le minimum et le prix ne changent plus ici.</value>
+  </data>
+  <data name="EnrollmentPeriodSaved" xml:space="preserve">
+    <value>Période d'inscription enregistrée.</value>
+  </data>
+  <data name="EnrollmentPeriodTitle" xml:space="preserve">
+    <value>Période d'inscription</value>
+  </data>
+  <data name="ManageSession" xml:space="preserve">
+    <value>Gérer</value>
+  </data>
+  <data name="MinimumHelper" xml:space="preserve">
+    <value>Vérifié une fois, à la clôture des inscriptions : en dessous, la session est annulée.</value>
+  </data>
+  <data name="MinimumLabel" xml:space="preserve">
+    <value>Nombre minimum de participants pour la donner</value>
+  </data>
+  <data name="MinimumSaved" xml:space="preserve">
+    <value>Minimum enregistré.</value>
+  </data>
+  <data name="MinimumTitle" xml:space="preserve">
+    <value>Minimum de participants</value>
+  </data>
+  <data name="ModeHybrid" xml:space="preserve">
+    <value>Hybride, en présentiel et à distance</value>
+  </data>
+  <data name="ModeLabel" xml:space="preserve">
+    <value>Comment elle se déroule</value>
+  </data>
+  <data name="ModeOnsite" xml:space="preserve">
+    <value>En présentiel</value>
+  </data>
+  <data name="ModeRemote" xml:space="preserve">
+    <value>À distance</value>
+  </data>
+  <data name="MoreDays" xml:space="preserve">
+    <value>+{0}</value>
+  </data>
+  <data name="MoveDay" xml:space="preserve">
+    <value>Déplacer</value>
+  </data>
+  <data name="MoveDayTitle" xml:space="preserve">
+    <value>Déplacer ce jour</value>
+  </data>
+  <data name="NoDayPlanned" xml:space="preserve">
+    <value>Aucun jour planifié</value>
+  </data>
+  <data name="NoDeliveryYet" xml:space="preserve">
+    <value>Déroulement pas encore décrit</value>
+  </data>
+  <data name="NoSessionYet" xml:space="preserve">
+    <value>Aucune session de cette formation pour l'instant. Planifiez-en une pour choisir ses jours, son lieu et son prix.</value>
+  </data>
+  <data name="OnsiteCapacityLabel" xml:space="preserve">
+    <value>Places en présentiel</value>
+  </data>
+  <data name="OpensAtLabel" xml:space="preserve">
+    <value>Heure d'ouverture</value>
+  </data>
+  <data name="OpensOnLabel" xml:space="preserve">
+    <value>Jour d'ouverture</value>
+  </data>
+  <data name="PlanSession" xml:space="preserve">
+    <value>Planifier une session</value>
+  </data>
+  <data name="PostalCodeLabel" xml:space="preserve">
+    <value>Code postal</value>
+  </data>
+  <data name="PriceSaved" xml:space="preserve">
+    <value>Prix enregistré.</value>
+  </data>
+  <data name="PriceTitle" xml:space="preserve">
+    <value>Prix</value>
+  </data>
+  <data name="Publish" xml:space="preserve">
+    <value>Publier</value>
+  </data>
+  <data name="PublishedMessage" xml:space="preserve">
+    <value>Session publiée. Les membres peuvent désormais s'inscrire.</value>
+  </data>
+  <data name="PublishNeeds" xml:space="preserve">
+    <value>Avant de pouvoir être publiée, la session a besoin de :</value>
+  </data>
+  <data name="RemoteCapacityLabel" xml:space="preserve">
+    <value>Places à distance</value>
+  </data>
+  <data name="RemoteInstructionsLabel" xml:space="preserve">
+    <value>À savoir avant de rejoindre</value>
+  </data>
+  <data name="RemoteUrlLabel" xml:space="preserve">
+    <value>Adresse de la salle à distance</value>
+  </data>
+  <data name="RemoveDay" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="RemoveDayExplanation" xml:space="preserve">
+    <value>Ses heures reviennent dans votre agenda.</value>
+  </data>
+  <data name="RemoveDayTitle" xml:space="preserve">
+    <value>Retirer ce jour ?</value>
+  </data>
+  <data name="RequiredField" xml:space="preserve">
+    <value>Obligatoire</value>
+  </data>
+  <data name="SaveDelivery" xml:space="preserve">
+    <value>Enregistrer le déroulement</value>
+  </data>
+  <data name="SaveEnrollmentPeriod" xml:space="preserve">
+    <value>Enregistrer la période d'inscription</value>
+  </data>
+  <data name="SaveMinimum" xml:space="preserve">
+    <value>Enregistrer le minimum</value>
+  </data>
+  <data name="SavePrice" xml:space="preserve">
+    <value>Enregistrer le prix</value>
+  </data>
+  <data name="SeatsTaken" xml:space="preserve">
+    <value>Places prises : {0} sur {1}</value>
+  </data>
+  <data name="SessionCreateFailed" xml:space="preserve">
+    <value>La session n'a pas pu être créée. Réessayez dans un instant.</value>
+  </data>
+  <data name="SessionLoadFailed" xml:space="preserve">
+    <value>La session n'a pas pu être chargée. Réessayez dans un instant.</value>
+  </data>
+  <data name="SessionNotFound" xml:space="preserve">
+    <value>Cette session n'existe pas, ou n'est pas la vôtre.</value>
+  </data>
+  <data name="SessionOf" xml:space="preserve">
+    <value>Session de {0}</value>
+  </data>
+  <data name="SessionsLoadFailed" xml:space="preserve">
+    <value>Les sessions n'ont pas pu être chargées. Réessayez dans un instant.</value>
+  </data>
+  <data name="SessionsOf" xml:space="preserve">
+    <value>Sessions de {0}</value>
+  </data>
+  <data name="StartsAtLabel" xml:space="preserve">
+    <value>Début</value>
+  </data>
+  <data name="StatusCanceled" xml:space="preserve">
+    <value>Annulée</value>
+  </data>
+  <data name="StatusDraft" xml:space="preserve">
+    <value>Brouillon</value>
+  </data>
+  <data name="StatusPublished" xml:space="preserve">
+    <value>Publiée</value>
+  </data>
+  <data name="StreetLabel" xml:space="preserve">
+    <value>Rue et numéro</value>
+  </data>
+  <data name="TabDescription" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="TabPlanning" xml:space="preserve">
+    <value>Planning</value>
+  </data>
+  <data name="Unpublish" xml:space="preserve">
+    <value>Repasser en brouillon</value>
+  </data>
+  <data name="UnpublishedMessage" xml:space="preserve">
+    <value>Session repassée en brouillon.</value>
+  </data>
+  <data name="VatRateLabel" xml:space="preserve">
+    <value>Taux de TVA</value>
+  </data>
+  <data name="VatRateOption" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="VenueNameLabel" xml:space="preserve">
+    <value>Nom du lieu</value>
+  </data>
+</root>

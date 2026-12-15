@@ -43,6 +43,18 @@ public interface ITrainingSessionApplicationService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads one page of the caller's sessions of one of their trainings, whatever their status.
+    /// </summary>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="paging">The page asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The page, newest first; empty for a training that is somebody else's.</returns>
+    Task<PagedResult<TrainingSessionDto>> GetByTrainingAsync(
+        Guid trainingId,
+        PageRequest paging,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads the participants of one of the caller's sessions: who holds a seat, and which kind.
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
@@ -343,6 +355,18 @@ public sealed class TrainingSessionApplicationService(
         return trainingSession is null
             ? Result<TrainingSessionDto>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId))
             : Result<TrainingSessionDto>.Success(trainingSession.ToDto());
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedResult<TrainingSessionDto>> GetByTrainingAsync(
+        Guid trainingId,
+        PageRequest paging,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await trainingSessionRepository.GetPageByTrainingAndTrainerAsync(
+            TrainingId.Create(trainingId), TrainerId.Create(currentUserService.TrainerId), paging, cancellationToken);
+
+        return page.Map(session => session.ToDto());
     }
 
     /// <inheritdoc />
