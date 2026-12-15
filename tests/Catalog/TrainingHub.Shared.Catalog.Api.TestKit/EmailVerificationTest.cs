@@ -250,7 +250,10 @@ public abstract partial class EmailVerificationTest<TFactory>(TFactory factory)
     {
         var request = AuthHelper.CreateUniqueRegisterRequest();
 
-        (await AuthHelper.RegisterAsync(client, request)).EnsureSuccessStatusCode();
+        // A trainer's account, since every door these facts open is a trainer's; left signed out,
+        // as a raw registration is, for the test to sign in when it means to (ADR 0126).
+        (await AuthHelper.RegisterTrainerAsync(client, request)).EnsureSuccessStatusCode();
+        client.DefaultRequestHeaders.Authorization = null;
 
         return new Account(request.Username, request.Email, request.Password);
     }

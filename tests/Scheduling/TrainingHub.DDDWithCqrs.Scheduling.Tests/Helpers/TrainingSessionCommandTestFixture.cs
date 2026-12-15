@@ -189,6 +189,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         public Guid UserId => account.Value;
 
+        public bool IsTrainer => true;
+
         public Guid TrainerId => trainerId.Value;
     }
 

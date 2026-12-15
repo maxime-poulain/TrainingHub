@@ -112,5 +112,12 @@ public sealed class TrainerConfiguration : AggregateRootTypeConfiguration<Traine
             .HasConversion(v => v.Value, v => UserId.Create(v))
             .HasColumnName("UserId")
             .IsRequired();
+
+        // One trainer per account. Registration used to be the only door and opened it once; now
+        // a member becomes a trainer by asking, and two tabs asking at once both pass the check
+        // the endpoint makes first. The index is what settles that race, and the unit of work
+        // turns its violation into the same 409 the check answers (ADR 0126).
+        builder.HasIndex(p => p.UserId)
+            .IsUnique();
     }
 }

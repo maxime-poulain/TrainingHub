@@ -23,10 +23,14 @@ public abstract class AuthTest<TFactory>(TFactory factory) : IntegrationTest<TFa
     // -- Register --
 
     /// <summary>
-    /// Register, valid data, returns 201 with the address of the trainer.
+    /// Register, valid data, returns 201 with the address of the account.
     /// </summary>
+    /// <remarks>
+    /// A registration opens a member's account, whose one address is <c>/Auth/me</c>; a trainer
+    /// comes later, through <c>POST /Auth/become-trainer</c> (ADR 0126).
+    /// </remarks>
     [Fact]
-    public async Task Register_ValidData_Returns201WithTheAddressOfTheTrainer()
+    public async Task Register_ValidData_Returns201WithTheAddressOfTheAccount()
     {
         var client = Factory.CreateClient();
         var request = AuthHelper.CreateUniqueRegisterRequest();
@@ -34,47 +38,15 @@ public abstract class AuthTest<TFactory>(TFactory factory) : IntegrationTest<TFa
         var response = await AuthHelper.RegisterAsync(client, request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var trainerId = await response.Content.ReadFromJsonAsync<Guid>();
-        trainerId.Should().NotBeEmpty();
-
-        // `/Trainer/me` rather than `/Trainer/{id}`, which is where this pointed until the read by
-        // identifier was withdrawn for serving any trainer's profile to any caller. It is the only
-        // address the created trainer has now; the identifier a caller needs is in the body, which
-        // is why the address being relative to the token costs nothing here. See ADR 0011.
-        response.Headers.Location.Should().NotBeNull();
-        response.Headers.Location.AbsolutePath.Should().Be("/Trainer/me");
+        (await response.Content.ReadFromJsonAsync<Guid>()).Should().NotBeEmpty();
+        response.Headers.Location!.AbsolutePath.Should().Be("/Auth/me");
     }
 
     /// <summary>
-    /// Register, publishes a location that serves the trainer.
+    /// Register, creates no trainer.
     /// </summary>
     [Fact]
-    public async Task Register_PublishesALocationThatServesTheTrainer()
-    {
-        var client = Factory.CreateClient();
-        var request = AuthHelper.CreateUniqueRegisterRequest();
-
-        var response = await AuthHelper.RegisterAsync(client, request);
-        var location = response.Headers.Location;
-
-        // The address needs a token the registration deliberately does not hand out, so following
-        // it means signing in first. Doing it here is what proves the header points at something
-        // that exists — the base controller names that action by string, across assemblies, and a
-        // rename would otherwise leave Location pointing nowhere with nothing to say so.
-        var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
-
-        var followed = await client.GetAsync(location);
-
-        followed.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    /// <summary>
-    /// Register, also creates the trainer.
-    /// </summary>
-    [Fact]
-    public async Task Register_AlsoCreatesTheTrainer()
+    public async Task Register_CreatesNoTrainer()
     {
         var client = Factory.CreateClient();
         var request = AuthHelper.CreateUniqueRegisterRequest();
@@ -83,30 +55,39 @@ public abstract class AuthTest<TFactory>(TFactory factory) : IntegrationTest<TFa
         var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
         client.DefaultRequestHeaders.Authorization = new("Bearer", token);
 
-        // Registration creates the identity user and the trainer in one TransactionScope. If the
-        // trainer half were mis-wired, the account would exist with no trainer behind it and this
-        // would answer 404.
-        var response = await client.GetAsync("/Trainer/me");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/Trainer/me")).StatusCode.Should().Be(
+            HttpStatusCode.Forbidden, "offering trainings is a choice made after registering (ADR 0126)");
     }
 
     /// <summary>
-    /// Register, without a bio, answers a null bio.
+    /// Becoming a trainer, publishes a location that serves the trainer.
     /// </summary>
     [Fact]
-    public async Task Register_WithoutABio_AnswersANullBio()
+    public async Task BecomingATrainer_PublishesALocationThatServesTheTrainer()
     {
         var client = Factory.CreateClient();
-        var request = AuthHelper.CreateUniqueRegisterRequest();
-        (await AuthHelper.RegisterAsync(client, request)).EnsureSuccessStatusCode();
 
-        var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
-        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        var response = await AuthHelper.RegisterTrainerAsync(client, AuthHelper.CreateUniqueRegisterRequest());
 
-        // Registration carries no bio, so the Bio column is null. This pins the round trip
-        // through the database: an absent bio must come back as null, never as an empty
-        // value object the mapping conjured out of a null column. See ADR 0032.
+        // The base controller names that action by string, across assemblies, and a rename would
+        // otherwise leave Location pointing nowhere with nothing to say so. The helper left the
+        // client holding the token that names the trainer.
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await client.GetAsync(response.Headers.Location)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    /// <summary>
+    /// Becoming a trainer, without a bio, answers a null bio.
+    /// </summary>
+    [Fact]
+    public async Task BecomingATrainer_WithoutABio_AnswersANullBio()
+    {
+        var client = Factory.CreateClient();
+        (await AuthHelper.RegisterTrainerAsync(client, AuthHelper.CreateUniqueRegisterRequest())).EnsureSuccessStatusCode();
+
+        // Becoming a trainer carries no bio, so the Bio column is null. This pins the round trip
+        // through the database: an absent bio must come back as null, never as an empty value
+        // object the mapping conjured out of a null column. See ADR 0032.
         var trainer = await client.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me");
 
         trainer!.Bio.Should().BeNull();
@@ -223,57 +204,6 @@ public abstract class AuthTest<TFactory>(TFactory factory) : IntegrationTest<TFa
         // the name of the field that was refused, not a domain code about a value object that was
         // never built.
         (await response.Content.ReadAsStringAsync()).Should().Contain("Firstname");
-    }
-
-    /// <summary>
-    /// Register, when the trainer half is refused, leaves no account behind.
-    /// </summary>
-    /// <remarks>
-    /// The one assertion behind ADR 0040, and the one nothing made until it was written. Six places
-    /// in this repository state that registration is atomic — the README, the context map, the
-    /// event-storming board, both trainer controllers — and ADR 0016 rests on it, since a rejected
-    /// command rolls back by reaching the end of the scope without completing it. All of it was
-    /// held up by a comment.
-    /// <para>
-    /// The address is the payload that reaches the right place, and it is the only one left. It used
-    /// to be a single-character firstname, until ADR 0043 bounded the name on the contract so that
-    /// registration and edition refuse alike — which closed that window at model binding. What ADR
-    /// 0043 deliberately did not close is the shape of an address: .NET's <c>[EmailAddress]</c> and
-    /// the domain's validator disagree, and <c>a@b</c> is on the side of the disagreement that
-    /// matters here. Identity accepts it — <c>RequireUniqueEmail</c> is on, so Identity validates
-    /// the format with that very attribute — the account is created, and <c>Email.Create</c> refuses
-    /// two statements later. That is exactly the window where an orphan account would survive.
-    /// </para>
-    /// </remarks>
-    [Fact]
-    public async Task Register_WhenTheTrainerHalfIsRefused_LeavesNoAccountBehind()
-    {
-        var client = Factory.CreateClient();
-        var request = AuthHelper.CreateUniqueRegisterRequest();
-
-        var registration = await AuthHelper.RegisterAsync(client, new RegisterHttpRequest
-        {
-            Username = request.Username,
-            Email = "a@b",
-            Password = request.Password,
-            ConfirmPassword = request.Password,
-            Firstname = "Rolled",
-            Lastname = "Back"
-        });
-
-        registration.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-
-        var login = await client.PostAsJsonAsync("/Auth/login", new LoginHttpRequest
-        {
-            Username = request.Username,
-            Password = request.Password
-        });
-
-        // Answered exactly as an unknown username is, because that is what it is: the account was
-        // created inside the scope and went down with it. A 401 that said anything else here would
-        // mean an account survived with no trainer behind it.
-        login.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await login.Content.ReadAsStringAsync()).Should().Contain("Invalid username or password.");
     }
 
     // -- Login --

@@ -25,6 +25,22 @@
         <MudButton Variant="Variant.Text" Color="Color.Inherit" Href="/catalog" Class="ml-4">
             @L["Catalog"]
         </MudButton>
+        @* The way to offering trainings, for whoever does not yet: a visitor reaches it through
+           sign-in, a member directly. A trainer has their own doors, and an administrator's
+           account offers nothing (ADR 0051, ADR 0126). *@
+        <AuthorizeView Policy="@SessionPolicies.Trainer">
+            <NotAuthorized>
+                @if (!context.User.IsInRole(SessionRoles.Administrator))
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Inherit"
+                               Href="/account/become-trainer"
+                               Class="ml-4 th-offer-trainings">
+                        @L["OfferYourTrainings"]
+                    </MudButton>
+                }
+            </NotAuthorized>
+        </AuthorizeView>
         <MudSpacer />
         @* One component for the corner: Sign in for a visitor, the identity and its doors for a
            signed-in caller. The row of buttons that used to sit here lives inside it (ADR 0074). *@

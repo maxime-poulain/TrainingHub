@@ -92,6 +92,11 @@ public static class BffEndpoints
         // gesture (ADR 0085).
         bff.MapPost("/erase-account", EraseAccountAsync).RequireAuthorization();
 
+        // The other account conversation that changes the session itself: becoming a trainer
+        // hands back a token that names the trainer, and the cookie must carry it, or the browser
+        // would keep a member's session over a trainer's account until the next sign-in (ADR 0126).
+        bff.MapPost("/become-trainer", BecomeTrainerAsync).RequireAuthorization();
+
         bff.MapGet("/user", GetUser).AllowAnonymous();
 
         bff.MapGet("/turnstile", GetTurnstileSettings).AllowAnonymous();
@@ -202,7 +207,63 @@ public static class BffEndpoints
             return Results.Problem("The API accepted the credentials but returned no token.");
         }
 
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(body.Token);
+        await SignInWithAsync(httpContext, body.Token);
+
+        return Results.NoContent();
+    }
+
+    /// <summary>
+    /// Makes the signed-in member a trainer, and moves the session onto the token that says so.
+    /// </summary>
+    /// <remarks>
+    /// The API answers the new trainer with a fresh token, because the member's names no trainer
+    /// and the trainer surface reads nothing else (ADR 0126). That token never reaches the
+    /// browser: it replaces the one this host keeps, exactly as signing in would have stored it.
+    /// A refusal passes through verbatim, problem body and status alike, so the form can show the
+    /// API's own sentence about a refused name or address.
+    /// </remarks>
+    private static async Task<IResult> BecomeTrainerAsync(
+        BecomeTrainerHttpRequest request,
+        IHttpClientFactory httpClientFactory,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var client = httpClientFactory.CreateClient(ApiClientName);
+
+        using var forward = new HttpRequestMessage(HttpMethod.Post, "/Auth/become-trainer")
+        {
+            Content = JsonContent.Create(request),
+        };
+        forward.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await httpContext.GetTokenAsync(BffExtensions.AccessTokenName));
+
+        var response = await client.SendAsync(forward, cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return Results.Content(
+                await response.Content.ReadAsStringAsync(cancellationToken),
+                response.Content.Headers.ContentType?.ToString(),
+                statusCode: (int)response.StatusCode);
+        }
+
+        var body = await response.Content.ReadFromJsonAsync<BecomeTrainerHttpResponse>(cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(body?.Token))
+        {
+            return Results.Problem("The API made the trainer but returned no token.");
+        }
+
+        await SignInWithAsync(httpContext, body.Token);
+
+        return Results.NoContent();
+    }
+
+    // One way to turn the API's token into this host's session, for signing in and for becoming a
+    // trainer alike.
+    private static async Task SignInWithAsync(HttpContext httpContext, string accessToken)
+    {
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
 
         var principal = new ClaimsPrincipal(
             new ClaimsIdentity(Canonical(token.Claims), CookieAuthenticationDefaults.AuthenticationScheme));
@@ -216,12 +277,10 @@ public static class BffEndpoints
             ExpiresUtc = token.ValidTo,
             IsPersistent = false
         };
-        properties.StoreTokens([new AuthenticationToken { Name = BffExtensions.AccessTokenName, Value = body.Token }]);
+        properties.StoreTokens([new AuthenticationToken { Name = BffExtensions.AccessTokenName, Value = accessToken }]);
 
         await httpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
-
-        return Results.NoContent();
     }
 
     /// <summary>
@@ -232,7 +291,7 @@ public static class BffEndpoints
     /// it describes the very fields the browser submitted — a taken username, a refused password —
     /// and the form reads the per-field messages out of it. The 201 is passed without its
     /// <c>Location</c>: the address points into the API's own origin, which the browser cannot
-    /// reach, and the page navigates to sign-in rather than to the trainer it just became.
+    /// reach, and the page navigates to sign-in rather than to the account it just opened.
     /// </remarks>
     private static async Task<IResult> RegisterAsync(
         RegisterHttpRequest registration,

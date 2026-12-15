@@ -49,6 +49,21 @@ public sealed class CurrentUserServiceTests
     }
 
     /// <summary>
+    /// Whether the caller is a trainer, read off the claim: a trainer is, a member and an
+    /// administrator are not, and a request with nobody behind it is not either (ADR 0126).
+    /// </summary>
+    [Fact]
+    public void IsTrainer_IsTheTrainerClaimsPresence()
+    {
+        For(new Claim(TrainerClaims.TrainerId, Guid.NewGuid().ToString())).IsTrainer.Should().BeTrue();
+        For(new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())).IsTrainer.Should().BeFalse(
+            "a member is nobody's trainer until they ask to become one");
+        For(new Claim(ClaimTypes.Role, "Administrator")).IsTrainer.Should().BeFalse();
+        new CurrentUserService(new HttpContextAccessor()).IsTrainer.Should().BeFalse(
+            "no request is nobody's trainer, and asking must not raise");
+    }
+
+    /// <summary>
     /// A signed-in caller, resolves to their identity account.
     /// </summary>
     /// <remarks>

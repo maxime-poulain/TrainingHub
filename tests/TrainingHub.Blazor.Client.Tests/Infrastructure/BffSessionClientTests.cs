@@ -171,6 +171,43 @@ public sealed class BffSessionClientTests
     }
 
     /// <summary>
+    /// Becoming a trainer, accepted, answers no problem and posts to the BFF's own endpoint, which
+    /// keeps the token the API answers (ADR 0126).
+    /// </summary>
+    [Fact]
+    public async Task BecomeTrainer_Accepted_AnswersNoProblemAndPostsToTheBffsOwnEndpoint()
+    {
+        var factory = new StubHttpClientFactory(_ => Status(HttpStatusCode.NoContent));
+
+        var problem = await new BffSessionClient(factory).BecomeTrainerAsync(Becoming());
+
+        problem.Should().BeNull();
+        factory.Requests.Should().ContainSingle().Which.Should().Match<HttpRequestMessage>(
+            request => request.Method == HttpMethod.Post
+                       && request.RequestUri!.AbsolutePath == "/bff/become-trainer");
+    }
+
+    /// <summary>
+    /// Becoming a trainer, refused, answers the problem document, and an answer with none is an outage.
+    /// </summary>
+    [Fact]
+    public async Task BecomeTrainer_Refused_AnswersTheDocument_AndWithoutOne_Throws()
+    {
+        var refused = new StubHttpClientFactory(_ => new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
+            Content = new StringContent(
+                """{"title":"Conflict","status":409,"errors":{"":["This account already offers trainings."]}}""",
+                System.Text.Encoding.UTF8,
+                "application/problem+json")
+        });
+        var failed = new BffSessionClient(new StubHttpClientFactory(_ => Status(HttpStatusCode.BadGateway)));
+
+        (await new BffSessionClient(refused).BecomeTrainerAsync(Becoming()))!.Status.Should().Be(409);
+        await ((Func<Task>)(async () => await failed.BecomeTrainerAsync(Becoming())))
+            .Should().ThrowAsync<HttpRequestException>();
+    }
+
+    /// <summary>
     /// Logout, the session had already expired, succeeds.
     /// </summary>
     /// <remarks>
@@ -212,6 +249,13 @@ public sealed class BffSessionClientTests
     }
 
     private static HttpResponseMessage Status(HttpStatusCode status) => new(status);
+
+    private static TrainingHub.GeneratedClients.BecomeTrainerHttpRequest Becoming() => new()
+    {
+        Firstname = "Ada",
+        Lastname = "Lovelace",
+        ContactEmail = "ada@example.com"
+    };
 
     private static TrainingHub.GeneratedClients.RegisterHttpRequest Registration() => new()
     {

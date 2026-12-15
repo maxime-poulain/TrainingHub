@@ -15,11 +15,41 @@
   <data name="AccountCreated" xml:space="preserve">
     <value>Account created! Check your inbox for the verification link, then sign in.</value>
   </data>
+  <data name="AccountLoadFailed" xml:space="preserve">
+    <value>Your account could not be loaded. Try again in a moment.</value>
+  </data>
+  <data name="AddressNotVerified" xml:space="preserve">
+    <value>Your email address is not verified yet. The banner above sends the link again.</value>
+  </data>
+  <data name="AddressVerified" xml:space="preserve">
+    <value>Your email address is verified.</value>
+  </data>
   <data name="AlreadyHaveAccount" xml:space="preserve">
     <value>Already have an account?</value>
   </data>
   <data name="BackToSignIn" xml:space="preserve">
     <value>Back to sign-in</value>
+  </data>
+  <data name="BecameTrainer" xml:space="preserve">
+    <value>You are now a trainer. Complete your profile, then publish your first training.</value>
+  </data>
+  <data name="BecomeTrainer" xml:space="preserve">
+    <value>Become a trainer</value>
+  </data>
+  <data name="BecomeTrainerFailedRetry" xml:space="preserve">
+    <value>Your trainer profile could not be created. Try again in a moment.</value>
+  </data>
+  <data name="BecomeTrainerIntro" xml:space="preserve">
+    <value>As a trainer, you publish trainings in the catalog and plan their sessions. Your account stays as it is: the name and address below are the ones visitors see, and you can change them on your profile.</value>
+  </data>
+  <data name="BecomeTrainerInvitation" xml:space="preserve">
+    <value>Have something to teach? Offer your own trainings.</value>
+  </data>
+  <data name="BecomeTrainerRefused" xml:space="preserve">
+    <value>Your trainer profile could not be created.</value>
+  </data>
+  <data name="BecomingTrainer" xml:space="preserve">
+    <value>Becoming a trainer...</value>
   </data>
   <data name="ChangeThePassword" xml:space="preserve">
     <value>Change the password</value>
@@ -45,6 +75,12 @@
   <data name="ConfirmingYourAddress" xml:space="preserve">
     <value>Confirming…</value>
   </data>
+  <data name="ContactEmailHelp" xml:space="preserve">
+    <value>Visitors write to you here. It can differ from the address you sign in with.</value>
+  </data>
+  <data name="ContactEmailLabel" xml:space="preserve">
+    <value>Contact email address</value>
+  </data>
   <data name="CreateAnAccount" xml:space="preserve">
     <value>Create an account</value>
   </data>
@@ -65,6 +101,24 @@
   </data>
   <data name="EmailVerified" xml:space="preserve">
     <value>Your email address is verified. You can sign in and publish your first training.</value>
+  </data>
+  <data name="EraseMemberExplanation" xml:space="preserve">
+    <value>Removes your account immediately and for good. There is no way back.</value>
+  </data>
+  <data name="EraseMyAccount" xml:space="preserve">
+    <value>Erase my account</value>
+  </data>
+  <data name="EraseMyAccountFailed" xml:space="preserve">
+    <value>The account could not be erased.</value>
+  </data>
+  <data name="EraseMyAccountFailedRetry" xml:space="preserve">
+    <value>The account could not be erased. Try again in a moment.</value>
+  </data>
+  <data name="EraseMyAccountTitle" xml:space="preserve">
+    <value>Erase your account?</value>
+  </data>
+  <data name="EraseTrainerExplanation" xml:space="preserve">
+    <value>Removes your account, your trainer profile, your trainings and your portrait, immediately and for good. There is no way back.</value>
   </data>
   <data name="FirstNameLabel" xml:space="preserve">
     <value>First Name</value>
@@ -99,8 +153,20 @@
   <data name="MissingToken" xml:space="preserve">
     <value>This address is missing its reset token, so there is nothing to redeem. Open the link from the email exactly as it was sent — or ask for a new one.</value>
   </data>
+  <data name="MyAccount" xml:space="preserve">
+    <value>My account</value>
+  </data>
+  <data name="MyAccountErased" xml:space="preserve">
+    <value>Your account was erased.</value>
+  </data>
   <data name="NewPasswordLabel" xml:space="preserve">
     <value>New password</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Not now</value>
+  </data>
+  <data name="OpenTrainerProfile" xml:space="preserve">
+    <value>Open my trainer profile</value>
   </data>
   <data name="PasswordChanged" xml:space="preserve">
     <value>Your password was changed. Sign in with it now.</value>

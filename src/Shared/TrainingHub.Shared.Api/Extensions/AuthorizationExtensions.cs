@@ -47,6 +47,13 @@ public static class AuthorizationExtensions
             options.AddPolicy(TrainerPolicy.Name, policy =>
                 policy.RequireClaim(TrainerClaims.TrainerId));
 
+            // The member surface: any signed-in account but an administrator's (ADR 0126). Asked
+            // of the role claim rather than of a claim of its own, so the accounts registered
+            // before members existed need nothing written to be members.
+            options.AddPolicy(MemberPolicy.Name, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireAssertion(context => !context.User.IsInRole(IdentityRoles.Administrator)));
+
             options.AddPolicy(AdministratorPolicy.Name, policy =>
                 policy.RequireRole(IdentityRoles.Administrator));
         });

@@ -88,6 +88,8 @@ public abstract class TrainerProfileTest<TFactory>(TFactory factory) : Integrati
         var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
+        await AuthHelper.BecomeTrainerAsync(client, request);
+
         var entityTag = await client.GetETagAsync("/Trainer/me");
 
         var response = await client.PutWithIfMatchAsync("/Trainer/me", new EditTrainerHttpRequest

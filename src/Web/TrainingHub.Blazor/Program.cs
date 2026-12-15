@@ -67,13 +67,11 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
         new AcceptLanguageHeaderRequestCultureProvider(),
     ];
 });
-// The same policy the browser registers, because the same components render on both sides of the
+// The same policies the browser registers, because the same components render on both sides of the
 // prerender. Left out here, a page carrying it would be refused during the prerendered pass and
 // granted a moment later — which reads as a flicker and is really two hosts disagreeing about who
 // the caller is (ADR 0078).
-builder.Services.AddAuthorizationCore(options => options.AddPolicy(
-    SessionPolicies.Trainer,
-    policy => policy.RequireClaim(SessionClaims.TrainerId)));
+builder.Services.AddAuthorizationCore(SessionPolicies.AddTo);
 builder.Services.AddScoped<AuthenticationStateProvider, HostAuthenticationStateProvider>();
 builder.Services.AddScoped<IAuthenticationStateNotifier>(serviceProvider =>
     (HostAuthenticationStateProvider)serviceProvider.GetRequiredService<AuthenticationStateProvider>());
@@ -86,6 +84,7 @@ builder.Services.AddScoped<ITrainerPortraitSource>(serviceProvider =>
     serviceProvider.GetRequiredService<TrainerStandingSource>());
 builder.Services.AddHttpClient<ICatalogClient, CatalogClient>(BffEndpoints.ApiClientName);
 builder.Services.AddHttpClient<ITrainerClient, TrainerClient>(BffEndpoints.ApiClientName);
+builder.Services.AddHttpClient<IAuthClient, AuthClient>(BffEndpoints.ApiClientName);
 // Resolved because the catalog's pages inject it and they prerender here; never used during the
 // prerendered pass, because the dialog that deposits a token only opens interactively (ADR 0083).
 builder.Services.AddSingleton<TurnstileTokenAccessor>();

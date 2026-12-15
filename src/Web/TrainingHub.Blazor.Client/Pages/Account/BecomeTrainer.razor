@@ -1,0 +1,159 @@
+@page "/account/become-trainer"
+@attribute [Authorize(Policy = SessionPolicies.Member)]
+@using System.ComponentModel.DataAnnotations
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IAuthClient AuthClient
+@inject IBffSessionClient SessionClient
+@inject IAuthenticationStateNotifier AuthenticationNotifier
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<AuthenticationResources> L
+
+@* The one door through which a member becomes a trainer (ADR 0126). Filled from the account, so a
+   member who changes nothing offers trainings under their own name and address; both become the
+   trainer's own, edited afterwards on the profile. A visitor arrives here through sign-in. *@
+<MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
+    <MudPaper Elevation="4" Class="pa-8">
+        @if (!_isLoaded)
+        {
+            <MudStack AlignItems="AlignItems.Center" Class="my-8">
+                <MudProgressCircular Indeterminate="true" Size="Size.Large" />
+            </MudStack>
+        }
+        else
+        {
+            <MudStack Spacing="3">
+                <MudText Typo="Typo.h4">@L["BecomeTrainer"]</MudText>
+                <MudText Typo="Typo.body1">@L["BecomeTrainerIntro"]</MudText>
+
+                <MudForm @ref="_form" @bind-IsValid="_isValid" OnEnterPressed="HandleBecomeTrainer">
+                    <MudGrid>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="_firstname"
+                                          Label="@L["FirstNameLabel"]"
+                                          Variant="Variant.Outlined"
+                                          Required="true"
+                                          RequiredError="@L["FirstNameRequired"]"
+                                          Immediate="true"
+                                          Disabled="_isSaving" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="_lastname"
+                                          Label="@L["LastNameLabel"]"
+                                          Variant="Variant.Outlined"
+                                          Required="true"
+                                          RequiredError="@L["LastNameRequired"]"
+                                          Immediate="true"
+                                          Disabled="_isSaving" />
+                        </MudItem>
+                    </MudGrid>
+
+                    <MudTextField @bind-Value="_contactEmail"
+                                  Label="@L["ContactEmailLabel"]"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="@L["EmailRequired"]"
+                                  Validation="@(new EmailAddressAttribute { ErrorMessage = L["InvalidEmail"].Value })"
+                                  Immediate="true"
+                                  Disabled="_isSaving"
+                                  InputType="InputType.Email"
+                                  HelperText="@L["ContactEmailHelp"]"
+                                  Class="mt-4" />
+                </MudForm>
+
+                <MudStack Row="true" Justify="Justify.FlexEnd" Class="mt-4">
+                    <MudButton Variant="Variant.Text" Href="/account" Disabled="_isSaving">@L["NotNow"]</MudButton>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Disabled="@(!_isValid || _isSaving)"
+                               OnClick="HandleBecomeTrainer"
+                               Class="th-become-trainer-submit">
+                        @(_isSaving ? L["BecomingTrainer"] : L["BecomeTrainer"])
+                    </MudButton>
+                </MudStack>
+            </MudStack>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private MudForm _form = null!;
+    private bool _isValid;
+    private bool _isLoaded;
+    private bool _isSaving;
+
+    private string _firstname = string.Empty;
+    private string _lastname = string.Empty;
+    private string _contactEmail = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var account = await AuthClient.GetCurrentAccountAsync();
+
+            if (account.IsTrainer)
+            {
+                // Already offering trainings: their profile is where that is managed.
+                NavigationManager.NavigateTo("/profile");
+                return;
+            }
+
+            _firstname = account.Firstname ?? string.Empty;
+            _lastname = account.Lastname ?? string.Empty;
+            _contactEmail = account.Email;
+            _isLoaded = true;
+        }
+        catch (Exception exception)
+        {
+            // The generator's sentence and the exception's message belong in the console.
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["AccountLoadFailed"], Severity.Error);
+            NavigationManager.NavigateTo("/account");
+        }
+    }
+
+    private async Task HandleBecomeTrainer()
+    {
+        await _form.ValidateAsync();
+        if (!_isValid) return;
+
+        _isSaving = true;
+        try
+        {
+            var problem = await SessionClient.BecomeTrainerAsync(new BecomeTrainerHttpRequest
+            {
+                Firstname = _firstname.Trim(),
+                Lastname = _lastname.Trim(),
+                ContactEmail = _contactEmail.Trim()
+            });
+
+            if (problem is not null)
+            {
+                // The API's own sentences: a name or an address the trainer's rules refuse.
+                foreach (var message in ProblemDetailsMessages.Read(problem, L["BecomeTrainerRefused"]))
+                {
+                    Snackbar.Add(message, Severity.Error);
+                }
+
+                return;
+            }
+
+            // The BFF already moved the session onto the token that names the trainer; telling the
+            // interface is what brings the trainer's doors into the menu.
+            AuthenticationNotifier.NotifyAuthenticationChanged();
+            Snackbar.Add(L["BecameTrainer"], Severity.Success);
+            NavigationManager.NavigateTo("/profile");
+        }
+        catch (HttpRequestException exception)
+        {
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["BecomeTrainerFailedRetry"], Severity.Error);
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

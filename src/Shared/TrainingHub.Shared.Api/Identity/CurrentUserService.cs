@@ -23,13 +23,21 @@ public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor)
                 "The request carries no subject claim, so there is no signed-in user to read.");
 
     /// <summary>
+    /// Whether the caller is somebody's trainer: whether the request carries a <c>trainer_id</c>
+    /// claim. A member's does not, and neither does an administrator's (ADR 0051, ADR 0126).
+    /// </summary>
+    public bool IsTrainer =>
+        httpContextAccessor.HttpContext?.User.HasClaim(claim => claim.Type == TrainerClaims.TrainerId) == true;
+
+    /// <summary>
     /// The trainer the caller is, read from the <c>trainer_id</c> claim.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The request carries no <c>trainer_id</c> claim. Every route that reaches this is behind
     /// <see cref="Authorization.TrainerPolicy"/>, which refuses a caller who is nobody's trainer
-    /// before an action runs, so the absence of the claim is a configuration fault rather than a
-    /// caller error — an administrator meets a <c>403</c>, not this.
+    /// before an action runs, or has asked <see cref="IsTrainer"/> first, so the absence of the
+    /// claim is a configuration fault rather than a caller error — a member or an administrator
+    /// meets a <c>403</c>, not this.
     /// </exception>
     public Guid TrainerId =>
         httpContextAccessor.HttpContext?.User.FindFirst(TrainerClaims.TrainerId)?.Value is { } trainerId

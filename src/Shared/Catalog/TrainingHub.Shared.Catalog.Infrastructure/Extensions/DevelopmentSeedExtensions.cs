@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Application.Accounts;
 using System.Transactions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -227,6 +228,11 @@ public static class DevelopmentSeedExtensions
                 string.Join(", ", account.Errors.Select(error => error.Description)));
             return false;
         }
+
+        // The account's own name first, as a registration states it, and the trainer starting from
+        // it (ADR 0126).
+        await services.GetRequiredService<IAccountNameStore>()
+            .SetAsync(user.Id, seed.Firstname, seed.Lastname, cancellationToken);
 
         var trainer = Trainer.Create(
             TrainerId.Generate(),

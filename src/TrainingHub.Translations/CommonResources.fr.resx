@@ -69,6 +69,9 @@
   <data name="ModerateTrainings" xml:space="preserve">
     <value>Modérer les formations</value>
   </data>
+  <data name="MyAccount" xml:space="preserve">
+    <value>Mon compte</value>
+  </data>
   <data name="MyTrainings" xml:space="preserve">
     <value>Mes formations</value>
   </data>
@@ -89,6 +92,9 @@
   </data>
   <data name="NothingHerePageTitle" xml:space="preserve">
     <value>Rien ici — TrainingHub</value>
+  </data>
+  <data name="OfferYourTrainings" xml:space="preserve">
+    <value>Proposer vos formations</value>
   </data>
   <data name="Outbox" xml:space="preserve">
     <value>Boîte d'envoi</value>

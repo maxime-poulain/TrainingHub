@@ -1,6 +1,8 @@
+using TrainingHub.Shared;
 using TrainingHub.DDDWithCqrs.Catalog.Api.Mappings;
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.Erase;
 using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
@@ -24,7 +26,10 @@ public sealed class AuthController(
     IEmailVerificationService emailVerification,
     IAccountLanguageStore accountLanguages,
     IAccountLanguageQuery languages,
+    IAccountNameStore accountNames,
+    ITrainerIdentityQuery trainerIdentities,
     IIntegrationEventPublisher integrationEventPublisher,
+    IUnitOfWork unitOfWork,
     ICommandDispatcher commandDispatcher)
     : AuthControllerBase(
         userManager,
@@ -34,7 +39,10 @@ public sealed class AuthController(
         emailVerification,
         accountLanguages,
         languages,
-        integrationEventPublisher)
+        accountNames,
+        trainerIdentities,
+        integrationEventPublisher,
+        unitOfWork)
 {
     /// <inheritdoc />
     /// <remarks>
@@ -43,7 +51,7 @@ public sealed class AuthController(
     /// the identifier that endpoint publishes in <c>Location</c>.
     /// </remarks>
     protected override async Task<Result<Guid>> CreateTrainerAsync(
-        RegisterHttpRequest request,
+        BecomeTrainerHttpRequest request,
         Guid userId,
         CancellationToken cancellationToken = default)
     {

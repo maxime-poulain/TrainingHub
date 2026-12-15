@@ -15,11 +15,41 @@
   <data name="AccountCreated" xml:space="preserve">
     <value>Compte créé ! Consultez votre boîte mail pour le lien de vérification, puis connectez-vous.</value>
   </data>
+  <data name="AccountLoadFailed" xml:space="preserve">
+    <value>Votre compte n'a pas pu être chargé. Réessayez dans un instant.</value>
+  </data>
+  <data name="AddressNotVerified" xml:space="preserve">
+    <value>Votre adresse email n'est pas encore vérifiée. Le bandeau ci-dessus renvoie le lien.</value>
+  </data>
+  <data name="AddressVerified" xml:space="preserve">
+    <value>Votre adresse email est vérifiée.</value>
+  </data>
   <data name="AlreadyHaveAccount" xml:space="preserve">
     <value>Vous avez déjà un compte ?</value>
   </data>
   <data name="BackToSignIn" xml:space="preserve">
     <value>Retour à la connexion</value>
+  </data>
+  <data name="BecameTrainer" xml:space="preserve">
+    <value>Vous êtes maintenant formateur. Complétez votre profil, puis publiez votre première formation.</value>
+  </data>
+  <data name="BecomeTrainer" xml:space="preserve">
+    <value>Devenir formateur</value>
+  </data>
+  <data name="BecomeTrainerFailedRetry" xml:space="preserve">
+    <value>Votre profil de formateur n'a pas pu être créé. Réessayez dans un instant.</value>
+  </data>
+  <data name="BecomeTrainerIntro" xml:space="preserve">
+    <value>En tant que formateur, vous publiez des formations dans le catalogue et planifiez leurs sessions. Votre compte reste tel quel : le nom et l'adresse ci-dessous sont ceux que voient les visiteurs, et vous pourrez les modifier dans votre profil.</value>
+  </data>
+  <data name="BecomeTrainerInvitation" xml:space="preserve">
+    <value>Vous avez quelque chose à transmettre ? Proposez vos propres formations.</value>
+  </data>
+  <data name="BecomeTrainerRefused" xml:space="preserve">
+    <value>Votre profil de formateur n'a pas pu être créé.</value>
+  </data>
+  <data name="BecomingTrainer" xml:space="preserve">
+    <value>Création de votre profil de formateur...</value>
   </data>
   <data name="ChangeThePassword" xml:space="preserve">
     <value>Changer le mot de passe</value>
@@ -45,6 +75,12 @@
   <data name="ConfirmingYourAddress" xml:space="preserve">
     <value>Confirmation…</value>
   </data>
+  <data name="ContactEmailHelp" xml:space="preserve">
+    <value>Les visiteurs vous écrivent à cette adresse. Elle peut différer de celle avec laquelle vous vous connectez.</value>
+  </data>
+  <data name="ContactEmailLabel" xml:space="preserve">
+    <value>Adresse email de contact</value>
+  </data>
   <data name="CreateAnAccount" xml:space="preserve">
     <value>Créer un compte</value>
   </data>
@@ -65,6 +101,24 @@
   </data>
   <data name="EmailVerified" xml:space="preserve">
     <value>Votre adresse e-mail est vérifiée. Vous pouvez vous connecter et publier votre première formation.</value>
+  </data>
+  <data name="EraseMemberExplanation" xml:space="preserve">
+    <value>Supprime votre compte, immédiatement et pour de bon. Il n'y a pas de retour en arrière.</value>
+  </data>
+  <data name="EraseMyAccount" xml:space="preserve">
+    <value>Effacer mon compte</value>
+  </data>
+  <data name="EraseMyAccountFailed" xml:space="preserve">
+    <value>Le compte n'a pas pu être effacé.</value>
+  </data>
+  <data name="EraseMyAccountFailedRetry" xml:space="preserve">
+    <value>Le compte n'a pas pu être effacé. Réessayez dans un instant.</value>
+  </data>
+  <data name="EraseMyAccountTitle" xml:space="preserve">
+    <value>Effacer votre compte ?</value>
+  </data>
+  <data name="EraseTrainerExplanation" xml:space="preserve">
+    <value>Supprime votre compte, votre profil de formateur, vos formations et votre portrait, immédiatement et pour de bon. Il n'y a pas de retour en arrière.</value>
   </data>
   <data name="FirstNameLabel" xml:space="preserve">
     <value>Prénom</value>
@@ -99,8 +153,20 @@
   <data name="MissingToken" xml:space="preserve">
     <value>Cette adresse ne contient pas son jeton de réinitialisation, il n'y a donc rien à utiliser. Ouvrez le lien de l'e-mail exactement tel qu'il a été envoyé — ou demandez-en un nouveau.</value>
   </data>
+  <data name="MyAccount" xml:space="preserve">
+    <value>Mon compte</value>
+  </data>
+  <data name="MyAccountErased" xml:space="preserve">
+    <value>Votre compte a été effacé.</value>
+  </data>
   <data name="NewPasswordLabel" xml:space="preserve">
     <value>Nouveau mot de passe</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Pas maintenant</value>
+  </data>
+  <data name="OpenTrainerProfile" xml:space="preserve">
+    <value>Ouvrir mon profil de formateur</value>
   </data>
   <data name="PasswordChanged" xml:space="preserve">
     <value>Votre mot de passe a été changé. Connectez-vous avec dès maintenant.</value>

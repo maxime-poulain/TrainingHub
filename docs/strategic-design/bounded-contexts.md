@@ -60,7 +60,7 @@ name in the code; that is the point of a ubiquitous language.
 
 | Term | What it means in this business | Rule it carries |
 |---|---|---|
-| **Trainer** | Someone who publishes trainings. Not an account — see *Identity & Access*. | Aggregate root; created only by registration |
+| **Trainer** | Someone who publishes trainings. Not an account — see *Identity & Access*. | Aggregate root; created only when its account asks to become a trainer, one per account (ADR 0126) |
 | **Training** | A training a trainer offers. A catalog entry, not a scheduled event. | Aggregate root; belongs to exactly one trainer |
 | **Name** | A trainer's `Firstname` and `Lastname` | Each 2 to 50 characters once trimmed; both refusals are reported together |
 | **Email** | The address a trainer wishes to be contacted at, split into `LocalPart` and `Domain` | Must be a valid address. **Not unique** — see below |
@@ -260,12 +260,15 @@ Together those three are an anti-corruption layer reduced to its minimum — two
 
 ### Actors
 
-Visitor (register, sign in, recover a forgotten password) and Trainer (present a token, and erase
-the account — the one write that removes rows from both contexts at once, ADR 0085).
+Visitor (register as a member, sign in, recover a forgotten password) and Member — any account but
+an administrator's, trainer or not (present a token, read the account, choose its language, prove
+its address, become a trainer, and erase the account — for a trainer the one write that removes
+rows from both contexts at once, ADR 0085, ADR 0126).
 
 ### Business capabilities
 
-Registration, authentication, token issuance, lockout, password recovery, account erasure.
+Registration, becoming a trainer, authentication, token issuance, lockout, password recovery, account
+erasure.
 
 ---
 

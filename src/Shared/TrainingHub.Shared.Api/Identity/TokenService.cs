@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Application.Accounts;
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -39,10 +40,16 @@ public interface ITokenService
 /// would be a lie in the data model. The three trainer claims are simply omitted, and the trainer
 /// surface refuses such a token at the boundary through <c>TrainerPolicy</c>.
 /// </para>
+/// <para>
+/// A member who is nobody's trainer is the ordinary case of that since ADR 0126. Their name still
+/// travels, read from the account rather than from a trainer, so the interface greets them by it;
+/// a trainer's name is their public one, which is what they edit on their profile.
+/// </para>
 /// </remarks>
 public sealed class TokenService(
     IConfiguration configuration,
     ITrainerIdentityQuery trainerIdentityQuery,
+    IAccountNameStore accountNames,
     TimeProvider timeProvider) : ITokenService
 {
     /// <summary>
@@ -81,6 +88,11 @@ public sealed class TokenService(
             claims.Add(new Claim("firstname", trainer.Firstname));
             claims.Add(new Claim("lastname", trainer.Lastname));
             claims.Add(new Claim(TrainerClaims.TrainerId, trainer.TrainerId.ToString()));
+        }
+        else if (await accountNames.FindAsync(user.Id, cancellationToken) is { } name)
+        {
+            claims.Add(new Claim("firstname", name.Firstname));
+            claims.Add(new Claim("lastname", name.Lastname));
         }
 
         // Add role claims for each role assigned to the user.

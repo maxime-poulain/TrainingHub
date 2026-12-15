@@ -70,7 +70,7 @@ simpler from the outside.
 | [0067](0067-cache-the-image-layers-without-taking-a-dependency.md) | Cache the image layers without taking a dependency | Superseded by [0068](0068-remove-the-image-layer-cache.md): measured warm, the cache saved nothing and doubled the job |
 | [0068](0068-remove-the-image-layer-cache.md) | Remove the image layer cache | Accepted |
 | [0039](0039-hold-the-record-and-its-index-to-the-same-status.md) | Hold the record and its index to the same status | Accepted |
-| [0040](0040-register-the-trainer-and-the-account-in-one-transaction.md) | Register the trainer and the account in one transaction | Accepted |
+| [0040](0040-register-the-trainer-and-the-account-in-one-transaction.md) | Register the trainer and the account in one transaction | Accepted — amended by [0126](0126-register-a-member-and-make-a-trainer-by-choice.md): a registration creates no trainer, and its transaction now spans the account and the outbox alone |
 | [0041](0041-derive-every-named-list-from-the-code.md) | Derive every named list from the code | Accepted |
 | [0042](0042-close-the-boundarys-vocabulary.md) | Close the boundary's vocabulary | Accepted — amended by [0048](0048-qualify-a-contract-before-naming-what-it-is.md): the qualifier moves to the front of the contract's name, and the rules read the assembly rather than the suffix |
 | [0043](0043-validate-once-where-the-rule-lives.md) | Validate once, where the rule lives | Accepted — amended by [0046](0046-refuse-the-empty-identifier-at-every-entry-point.md): the one shape rule this record kept in the pipeline gains a second half at the HTTP boundary, and the pipeline keeps its own; the sentence emptying the creation validators is corrected there |
@@ -153,3 +153,4 @@ simpler from the outside.
 | [0123](0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md) | Never cancel a session for its minimum once it has started | Accepted |
 | [0124](0124-price-a-session-not-a-training.md) | Price a session, not a training | Accepted |
 | [0125](0125-start-a-session-from-the-price-its-training-suggests.md) | Start a session from the price its training suggests | Accepted |
+| [0126](0126-register-a-member-and-make-a-trainer-by-choice.md) | Register a member, and make a trainer by choice | Accepted |

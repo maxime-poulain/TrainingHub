@@ -15,11 +15,41 @@
   <data name="AccountCreated" xml:space="preserve">
     <value>Аккаунт создан! Проверьте почту — там ссылка для подтверждения, затем войдите.</value>
   </data>
+  <data name="AccountLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить ваш аккаунт. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="AddressNotVerified" xml:space="preserve">
+    <value>Ваш адрес электронной почты еще не подтвержден. Баннер выше отправит ссылку повторно.</value>
+  </data>
+  <data name="AddressVerified" xml:space="preserve">
+    <value>Ваш адрес электронной почты подтвержден.</value>
+  </data>
   <data name="AlreadyHaveAccount" xml:space="preserve">
     <value>Уже есть аккаунт?</value>
   </data>
   <data name="BackToSignIn" xml:space="preserve">
     <value>Назад ко входу</value>
+  </data>
+  <data name="BecameTrainer" xml:space="preserve">
+    <value>Теперь вы тренер. Заполните профиль, затем опубликуйте свое первое обучение.</value>
+  </data>
+  <data name="BecomeTrainer" xml:space="preserve">
+    <value>Стать тренером</value>
+  </data>
+  <data name="BecomeTrainerFailedRetry" xml:space="preserve">
+    <value>Не удалось создать ваш профиль тренера. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="BecomeTrainerIntro" xml:space="preserve">
+    <value>Как тренер, вы публикуете обучения в каталоге и планируете их сессии. Ваш аккаунт остается прежним: имя и адрес ниже видят посетители, и вы сможете изменить их в своем профиле.</value>
+  </data>
+  <data name="BecomeTrainerInvitation" xml:space="preserve">
+    <value>Есть чему научить? Предложите свои обучения.</value>
+  </data>
+  <data name="BecomeTrainerRefused" xml:space="preserve">
+    <value>Не удалось создать ваш профиль тренера.</value>
+  </data>
+  <data name="BecomingTrainer" xml:space="preserve">
+    <value>Создаем ваш профиль тренера...</value>
   </data>
   <data name="ChangeThePassword" xml:space="preserve">
     <value>Изменить пароль</value>
@@ -45,6 +75,12 @@
   <data name="ConfirmingYourAddress" xml:space="preserve">
     <value>Подтверждение…</value>
   </data>
+  <data name="ContactEmailHelp" xml:space="preserve">
+    <value>Посетители пишут вам на этот адрес. Он может отличаться от адреса для входа.</value>
+  </data>
+  <data name="ContactEmailLabel" xml:space="preserve">
+    <value>Контактный адрес электронной почты</value>
+  </data>
   <data name="CreateAnAccount" xml:space="preserve">
     <value>Создать аккаунт</value>
   </data>
@@ -65,6 +101,24 @@
   </data>
   <data name="EmailVerified" xml:space="preserve">
     <value>Ваш адрес электронной почты подтвержден. Вы можете войти и опубликовать свой первый тренинг.</value>
+  </data>
+  <data name="EraseMemberExplanation" xml:space="preserve">
+    <value>Удаляет ваш аккаунт немедленно и навсегда. Пути назад нет.</value>
+  </data>
+  <data name="EraseMyAccount" xml:space="preserve">
+    <value>Удалить мой аккаунт</value>
+  </data>
+  <data name="EraseMyAccountFailed" xml:space="preserve">
+    <value>Не удалось удалить аккаунт.</value>
+  </data>
+  <data name="EraseMyAccountFailedRetry" xml:space="preserve">
+    <value>Не удалось удалить аккаунт. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="EraseMyAccountTitle" xml:space="preserve">
+    <value>Удалить ваш аккаунт?</value>
+  </data>
+  <data name="EraseTrainerExplanation" xml:space="preserve">
+    <value>Удаляет ваш аккаунт, профиль тренера, ваши тренинги и ваш портрет немедленно и навсегда. Пути назад нет.</value>
   </data>
   <data name="FirstNameLabel" xml:space="preserve">
     <value>Имя</value>
@@ -99,8 +153,20 @@
   <data name="MissingToken" xml:space="preserve">
     <value>В этом адресе нет токена сброса, поэтому использовать нечего. Откройте ссылку из письма ровно в том виде, в котором она была отправлена, — или запросите новую.</value>
   </data>
+  <data name="MyAccount" xml:space="preserve">
+    <value>Мой аккаунт</value>
+  </data>
+  <data name="MyAccountErased" xml:space="preserve">
+    <value>Ваш аккаунт был удален.</value>
+  </data>
   <data name="NewPasswordLabel" xml:space="preserve">
     <value>Новый пароль</value>
+  </data>
+  <data name="NotNow" xml:space="preserve">
+    <value>Не сейчас</value>
+  </data>
+  <data name="OpenTrainerProfile" xml:space="preserve">
+    <value>Открыть мой профиль тренера</value>
   </data>
   <data name="PasswordChanged" xml:space="preserve">
     <value>Ваш пароль изменен. Войдите с ним прямо сейчас.</value>

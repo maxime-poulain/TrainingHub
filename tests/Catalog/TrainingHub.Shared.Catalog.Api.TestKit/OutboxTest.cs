@@ -48,7 +48,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
     {
         var request = AuthHelper.CreateUniqueRegisterRequest();
 
-        var response = await AuthHelper.RegisterAsync(Factory.CreateClient(), request);
+        var response = await AuthHelper.RegisterTrainerAsync(Factory.CreateClient(), request);
         response.EnsureSuccessStatusCode();
 
         using var scope = Factory.CreateScope();
@@ -77,7 +77,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
     {
         var request = AuthHelper.CreateUniqueRegisterRequest();
 
-        var response = await AuthHelper.RegisterAsync(Factory.CreateClient(), request);
+        var response = await AuthHelper.RegisterTrainerAsync(Factory.CreateClient(), request);
         response.EnsureSuccessStatusCode();
 
         using var scope = Factory.CreateScope();
@@ -102,7 +102,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
     {
         var request = AuthHelper.CreateUniqueRegisterRequest();
 
-        var response = await AuthHelper.RegisterAsync(Factory.CreateClient(), request);
+        var response = await AuthHelper.RegisterTrainerAsync(Factory.CreateClient(), request);
         response.EnsureSuccessStatusCode();
 
         var delivered = await WaitForMessageAsync(
@@ -183,7 +183,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
 
         // The poison did not stop the line: a fact committed afterwards still gets delivered.
         var request = AuthHelper.CreateUniqueRegisterRequest();
-        (await AuthHelper.RegisterAsync(Factory.CreateClient(), request)).EnsureSuccessStatusCode();
+        (await AuthHelper.RegisterTrainerAsync(Factory.CreateClient(), request)).EnsureSuccessStatusCode();
         await WaitForMessageAsync("TrainerCreated", message => message.ProcessedOnUtc is not null);
     }
 
@@ -204,7 +204,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
         var request = AuthHelper.CreateUniqueRegisterRequest(
             FailOnceWhenTrainerCreatedIntegrationEventHandler.Marker);
 
-        var response = await AuthHelper.RegisterAsync(Factory.CreateClient(), request);
+        var response = await AuthHelper.RegisterTrainerAsync(Factory.CreateClient(), request);
         response.EnsureSuccessStatusCode();
 
         var delivered = await WaitForMessageAsync(

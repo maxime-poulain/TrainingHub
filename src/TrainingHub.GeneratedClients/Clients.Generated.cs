@@ -1010,57 +1010,90 @@ namespace TrainingHub.GeneratedClients
     public partial interface IAuthClient
     {
         /// <summary>
-        /// Registers a new user with the provided username, email, and password.
+        /// Opens a member's account: the credentials, the holder's name and the language of the
+        /// <br/>request (ADR 0126).
         /// </summary>
         /// <remarks>
-        /// A registration creates something, so it answers `201` and says where. This used to be a
-        /// <br/>    `204`, argued from the account having no address of its own — which is true of the
-        /// <br/>    identity user and false of what the caller actually gets: registration creates a *trainer*,
-        /// <br/>    and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
-        /// <br/>    identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-        /// <br/>    `POST /Training` already publishes.
+        /// A registration creates something, so it answers 201 and says where: the account, at
+        /// <br/>the one address it has. It no longer creates a trainer — offering trainings is a choice a
+        /// <br/>member makes afterwards, through Task&amp;lt;IActionResult&amp;gt; AuthControllerBase.BecomeTrainer(BecomeTrainerHttpRequest request, CancellationToken cancellationToken = default(CancellationToken)) (ADR 0126). The account, its
+        /// <br/>language, its name and the invitation to prove its address still commit together, across
+        /// <br/>the Identity store and the outbox, which is what the transaction scope is for (ADR 0040).
         /// <br/>    The address requires a token the registration response does not hand out. That is not a
         /// <br/>reason to withhold it: Location identifies the resource created, it does not promise
         /// <br/>the caller is authorized to read it, and the caller is one POST /Auth/login away.
-        /// <br/>/Trainer/me was the wrong candidate to compare it against — it is an alias for
-        /// <br/>whoever is calling, not the address of the thing this request created.
         /// <br/>    A username or email already in use is a 409, not a 400: the request is
         /// <br/>well-formed and the caller can act on it — by choosing another — which is exactly the
         /// <br/>distinction this API already draws for a duplicate training title. Everything else Identity
         /// <br/>rejects (password policy, malformed email, illegal characters in a username) stays a
         /// <br/>400.
         /// </remarks>
-        /// <param name="body">The registration request containing username, email, and password.</param>
+        /// <param name="body">The registration request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<System.Guid> RegisterAsync(RegisterHttpRequest body);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Registers a new user with the provided username, email, and password.
+        /// Opens a member's account: the credentials, the holder's name and the language of the
+        /// <br/>request (ADR 0126).
         /// </summary>
         /// <remarks>
-        /// A registration creates something, so it answers `201` and says where. This used to be a
-        /// <br/>    `204`, argued from the account having no address of its own — which is true of the
-        /// <br/>    identity user and false of what the caller actually gets: registration creates a *trainer*,
-        /// <br/>    and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
-        /// <br/>    identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-        /// <br/>    `POST /Training` already publishes.
+        /// A registration creates something, so it answers 201 and says where: the account, at
+        /// <br/>the one address it has. It no longer creates a trainer — offering trainings is a choice a
+        /// <br/>member makes afterwards, through Task&amp;lt;IActionResult&amp;gt; AuthControllerBase.BecomeTrainer(BecomeTrainerHttpRequest request, CancellationToken cancellationToken = default(CancellationToken)) (ADR 0126). The account, its
+        /// <br/>language, its name and the invitation to prove its address still commit together, across
+        /// <br/>the Identity store and the outbox, which is what the transaction scope is for (ADR 0040).
         /// <br/>    The address requires a token the registration response does not hand out. That is not a
         /// <br/>reason to withhold it: Location identifies the resource created, it does not promise
         /// <br/>the caller is authorized to read it, and the caller is one POST /Auth/login away.
-        /// <br/>/Trainer/me was the wrong candidate to compare it against — it is an alias for
-        /// <br/>whoever is calling, not the address of the thing this request created.
         /// <br/>    A username or email already in use is a 409, not a 400: the request is
         /// <br/>well-formed and the caller can act on it — by choosing another — which is exactly the
         /// <br/>distinction this API already draws for a duplicate training title. Everything else Identity
         /// <br/>rejects (password policy, malformed email, illegal characters in a username) stays a
         /// <br/>400.
         /// </remarks>
-        /// <param name="body">The registration request containing username, email, and password.</param>
+        /// <param name="body">The registration request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<System.Guid> RegisterAsync(RegisterHttpRequest body, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Makes the calling member a trainer: creates their trainer and answers a token that says so.
+        /// </summary>
+        /// <remarks>
+        /// The one door through which a trainer comes into being, since a registration opens a
+        /// <br/>member's account alone (ADR 0126). Asked of the store rather than of the token, so a member
+        /// <br/>who became a trainer in another tab is answered 409 rather than handed a second
+        /// <br/>trainer.
+        /// <br/>    The token is answered because the caller's authority just changed: the one they hold names
+        /// <br/>no trainer, and the trainer surface reads nothing else. Handing a new one back is what lets
+        /// <br/>the session follow without asking for the password again; it is minted exactly as signing
+        /// <br/>in mints one, with the lifetime signing in gives.
+        /// </remarks>
+        /// <param name="body">The public name and the contact address the trainer starts with.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<BecomeTrainerHttpResponse> BecomeTrainerAsync(BecomeTrainerHttpRequest body);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Makes the calling member a trainer: creates their trainer and answers a token that says so.
+        /// </summary>
+        /// <remarks>
+        /// The one door through which a trainer comes into being, since a registration opens a
+        /// <br/>member's account alone (ADR 0126). Asked of the store rather than of the token, so a member
+        /// <br/>who became a trainer in another tab is answered 409 rather than handed a second
+        /// <br/>trainer.
+        /// <br/>    The token is answered because the caller's authority just changed: the one they hold names
+        /// <br/>no trainer, and the trainer surface reads nothing else. Handing a new one back is what lets
+        /// <br/>the session follow without asking for the password again; it is minted exactly as signing
+        /// <br/>in mints one, with the lifetime signing in gives.
+        /// </remarks>
+        /// <param name="body">The public name and the contact address the trainer starts with.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<BecomeTrainerHttpResponse> BecomeTrainerAsync(BecomeTrainerHttpRequest body, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
         /// Authenticates a user and generates a JWT token if the credentials are valid.
@@ -1194,9 +1227,10 @@ namespace TrainingHub.GeneratedClients
         /// Asks for the verification email to be sent again, to the calling account's own address.
         /// </summary>
         /// <remarks>
-        /// Behind the trainer policy rather than the active-trainer policy, deliberately: proving an
-        /// <br/>address grants nothing a suspension withholds, so this is the second write a suspended
-        /// <br/>trainer keeps, beside leaving (ADR 0085, ADR 0090). The `202` is literal and constant
+        /// Behind the member policy rather than the active-trainer policy, deliberately: every account
+        /// <br/>has an address to prove, whether or not it offers trainings (ADR 0126), and proving it
+        /// <br/>grants nothing a suspension withholds, so this is the second write a suspended trainer
+        /// <br/>keeps, beside leaving (ADR 0085, ADR 0090). The `202` is literal and constant
         /// <br/>for the recovery request's reason — the mint happens in the delivery worker, where an
         /// <br/>account already verified is absorbed in silence, so this path answers the same way every
         /// <br/>time. The window is per account, and one permit is one revocation of the earlier link,
@@ -1211,9 +1245,10 @@ namespace TrainingHub.GeneratedClients
         /// Asks for the verification email to be sent again, to the calling account's own address.
         /// </summary>
         /// <remarks>
-        /// Behind the trainer policy rather than the active-trainer policy, deliberately: proving an
-        /// <br/>address grants nothing a suspension withholds, so this is the second write a suspended
-        /// <br/>trainer keeps, beside leaving (ADR 0085, ADR 0090). The `202` is literal and constant
+        /// Behind the member policy rather than the active-trainer policy, deliberately: every account
+        /// <br/>has an address to prove, whether or not it offers trainings (ADR 0126), and proving it
+        /// <br/>grants nothing a suspension withholds, so this is the second write a suspended trainer
+        /// <br/>keeps, beside leaving (ADR 0085, ADR 0090). The `202` is literal and constant
         /// <br/>for the recovery request's reason — the mint happens in the delivery worker, where an
         /// <br/>account already verified is absorbed in silence, so this path answers the same way every
         /// <br/>time. The window is per account, and one permit is one revocation of the earlier link,
@@ -1227,8 +1262,9 @@ namespace TrainingHub.GeneratedClients
         /// Records the language the calling account wants to be written to in.
         /// </summary>
         /// <remarks>
-        /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-        /// <br/>    choosing a language grants nothing a suspension withholds, and a suspended trainer still
+        /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
+        /// <br/>    account reads its emails in some language (ADR 0126), choosing one grants nothing a
+        /// <br/>    suspension withholds, and a suspended trainer still
         /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
         /// <br/>    ADR 0091).
         /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
@@ -1247,8 +1283,9 @@ namespace TrainingHub.GeneratedClients
         /// Records the language the calling account wants to be written to in.
         /// </summary>
         /// <remarks>
-        /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-        /// <br/>    choosing a language grants nothing a suspension withholds, and a suspended trainer still
+        /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
+        /// <br/>    account reads its emails in some language (ADR 0126), choosing one grants nothing a
+        /// <br/>    suspension withholds, and a suspended trainer still
         /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
         /// <br/>    ADR 0091).
         /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
@@ -1263,14 +1300,15 @@ namespace TrainingHub.GeneratedClients
         System.Threading.Tasks.Task SetLanguageAsync(SetAccountLanguageHttpRequest body, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
-        /// Erases the calling trainer's account: the Identity account, the trainer, their trainings —
-        /// <br/>everything, in one transaction, against the caller's own password.
+        /// Erases the calling member's account: the Identity account and, when they are somebody's
+        /// <br/>trainer, the trainer and their trainings — everything, in one transaction, against the
+        /// <br/>caller's own password.
         /// </summary>
         /// <remarks>
-        /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-        /// <br/>    trainer keeps this one write, because the right to leave outlives the sanction
-        /// <br/>    (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-        /// <br/>    refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+        /// Guarded by the member policy rather than the active standing, deliberately: every member may
+        /// <br/>    leave (ADR 0126), and a suspended trainer keeps this one write, because the right to leave
+        /// <br/>    outlives the sanction (ADR 0085, amending ADR 0053). An administrator is refused here — that
+        /// <br/>    account was provisioned by hand and leaves by hand (ADR 0051).
         /// <br/>    The password is checked before anything opens, because a session is not proof of intent:
         /// <br/>an access token outlives an unlocked device by up to sixty minutes, and this is the one
         /// <br/>action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
@@ -1278,7 +1316,7 @@ namespace TrainingHub.GeneratedClients
         /// <br/>    The transaction is registration's mirror (ADR 0040): the account fact is staged first —
         /// <br/>carrying the address and username the farewell will need, because at delivery time this
         /// <br/>row no longer exists — then the host-supplied trainer half stages, cascades and saves,
-        /// <br/>flushing the fact with it; then the account row goes, and the reset credential follows it
+        /// <br/>flushing the fact with it, or for a member the fact is saved alone; then the account row goes, and the reset credential follows it
         /// <br/>by foreign key (ADR 0084). Either everything is gone or nothing is.
         /// </remarks>
         /// <param name="body">The request carrying the caller's current password.</param>
@@ -1288,14 +1326,15 @@ namespace TrainingHub.GeneratedClients
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Erases the calling trainer's account: the Identity account, the trainer, their trainings —
-        /// <br/>everything, in one transaction, against the caller's own password.
+        /// Erases the calling member's account: the Identity account and, when they are somebody's
+        /// <br/>trainer, the trainer and their trainings — everything, in one transaction, against the
+        /// <br/>caller's own password.
         /// </summary>
         /// <remarks>
-        /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-        /// <br/>    trainer keeps this one write, because the right to leave outlives the sanction
-        /// <br/>    (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-        /// <br/>    refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+        /// Guarded by the member policy rather than the active standing, deliberately: every member may
+        /// <br/>    leave (ADR 0126), and a suspended trainer keeps this one write, because the right to leave
+        /// <br/>    outlives the sanction (ADR 0085, amending ADR 0053). An administrator is refused here — that
+        /// <br/>    account was provisioned by hand and leaves by hand (ADR 0051).
         /// <br/>    The password is checked before anything opens, because a session is not proof of intent:
         /// <br/>an access token outlives an unlocked device by up to sixty minutes, and this is the one
         /// <br/>action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
@@ -1303,13 +1342,38 @@ namespace TrainingHub.GeneratedClients
         /// <br/>    The transaction is registration's mirror (ADR 0040): the account fact is staged first —
         /// <br/>carrying the address and username the farewell will need, because at delivery time this
         /// <br/>row no longer exists — then the host-supplied trainer half stages, cascades and saves,
-        /// <br/>flushing the fact with it; then the account row goes, and the reset credential follows it
+        /// <br/>flushing the fact with it, or for a member the fact is saved alone; then the account row goes, and the reset credential follows it
         /// <br/>by foreign key (ADR 0084). Either everything is gone or nothing is.
         /// </remarks>
         /// <param name="body">The request carrying the caller's current password.</param>
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task EraseAccountAsync(EraseAccountHttpRequest body, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Reads the calling member's own account.
+        /// </summary>
+        /// <remarks>
+        /// The address a member's registration answers, and the one read a member who is nobody's
+        /// <br/>trainer has about themselves (ADR 0126). Whether there is a trainer is read off the token,
+        /// <br/>which is what every other trainer-guarded action trusts too.
+        /// </remarks>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<AccountHttpResponse> GetCurrentAccountAsync();
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Reads the calling member's own account.
+        /// </summary>
+        /// <remarks>
+        /// The address a member's registration answers, and the one read a member who is nobody's
+        /// <br/>trainer has about themselves (ADR 0126). Whether there is a trainer is read off the token,
+        /// <br/>which is what every other trainer-guarded action trusts too.
+        /// </remarks>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<AccountHttpResponse> GetCurrentAccountAsync(System.Threading.CancellationToken cancellationToken);
 
     }
 
@@ -1346,27 +1410,25 @@ namespace TrainingHub.GeneratedClients
         partial void ProcessResponse(System.Net.Http.HttpClient client, System.Net.Http.HttpResponseMessage response);
 
         /// <summary>
-        /// Registers a new user with the provided username, email, and password.
+        /// Opens a member's account: the credentials, the holder's name and the language of the
+        /// <br/>request (ADR 0126).
         /// </summary>
         /// <remarks>
-        /// A registration creates something, so it answers `201` and says where. This used to be a
-        /// <br/>    `204`, argued from the account having no address of its own — which is true of the
-        /// <br/>    identity user and false of what the caller actually gets: registration creates a *trainer*,
-        /// <br/>    and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
-        /// <br/>    identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-        /// <br/>    `POST /Training` already publishes.
+        /// A registration creates something, so it answers 201 and says where: the account, at
+        /// <br/>the one address it has. It no longer creates a trainer — offering trainings is a choice a
+        /// <br/>member makes afterwards, through Task&amp;lt;IActionResult&amp;gt; AuthControllerBase.BecomeTrainer(BecomeTrainerHttpRequest request, CancellationToken cancellationToken = default(CancellationToken)) (ADR 0126). The account, its
+        /// <br/>language, its name and the invitation to prove its address still commit together, across
+        /// <br/>the Identity store and the outbox, which is what the transaction scope is for (ADR 0040).
         /// <br/>    The address requires a token the registration response does not hand out. That is not a
         /// <br/>reason to withhold it: Location identifies the resource created, it does not promise
         /// <br/>the caller is authorized to read it, and the caller is one POST /Auth/login away.
-        /// <br/>/Trainer/me was the wrong candidate to compare it against — it is an alias for
-        /// <br/>whoever is calling, not the address of the thing this request created.
         /// <br/>    A username or email already in use is a 409, not a 400: the request is
         /// <br/>well-formed and the caller can act on it — by choosing another — which is exactly the
         /// <br/>distinction this API already draws for a duplicate training title. Everything else Identity
         /// <br/>rejects (password policy, malformed email, illegal characters in a username) stays a
         /// <br/>400.
         /// </remarks>
-        /// <param name="body">The registration request containing username, email, and password.</param>
+        /// <param name="body">The registration request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<System.Guid> RegisterAsync(RegisterHttpRequest body)
@@ -1376,27 +1438,25 @@ namespace TrainingHub.GeneratedClients
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Registers a new user with the provided username, email, and password.
+        /// Opens a member's account: the credentials, the holder's name and the language of the
+        /// <br/>request (ADR 0126).
         /// </summary>
         /// <remarks>
-        /// A registration creates something, so it answers `201` and says where. This used to be a
-        /// <br/>    `204`, argued from the account having no address of its own — which is true of the
-        /// <br/>    identity user and false of what the caller actually gets: registration creates a *trainer*,
-        /// <br/>    and a trainer is addressable at `/Trainer/me`. That is the `Location`, and the
-        /// <br/>    identifier is repeated in the body so a caller need not parse a URL to get it — the shape
-        /// <br/>    `POST /Training` already publishes.
+        /// A registration creates something, so it answers 201 and says where: the account, at
+        /// <br/>the one address it has. It no longer creates a trainer — offering trainings is a choice a
+        /// <br/>member makes afterwards, through Task&amp;lt;IActionResult&amp;gt; AuthControllerBase.BecomeTrainer(BecomeTrainerHttpRequest request, CancellationToken cancellationToken = default(CancellationToken)) (ADR 0126). The account, its
+        /// <br/>language, its name and the invitation to prove its address still commit together, across
+        /// <br/>the Identity store and the outbox, which is what the transaction scope is for (ADR 0040).
         /// <br/>    The address requires a token the registration response does not hand out. That is not a
         /// <br/>reason to withhold it: Location identifies the resource created, it does not promise
         /// <br/>the caller is authorized to read it, and the caller is one POST /Auth/login away.
-        /// <br/>/Trainer/me was the wrong candidate to compare it against — it is an alias for
-        /// <br/>whoever is calling, not the address of the thing this request created.
         /// <br/>    A username or email already in use is a 409, not a 400: the request is
         /// <br/>well-formed and the caller can act on it — by choosing another — which is exactly the
         /// <br/>distinction this API already draws for a duplicate training title. Everything else Identity
         /// <br/>rejects (password policy, malformed email, illegal characters in a username) stays a
         /// <br/>400.
         /// </remarks>
-        /// <param name="body">The registration request containing username, email, and password.</param>
+        /// <param name="body">The registration request.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<System.Guid> RegisterAsync(RegisterHttpRequest body, System.Threading.CancellationToken cancellationToken)
@@ -1463,6 +1523,149 @@ namespace TrainingHub.GeneratedClients
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Makes the calling member a trainer: creates their trainer and answers a token that says so.
+        /// </summary>
+        /// <remarks>
+        /// The one door through which a trainer comes into being, since a registration opens a
+        /// <br/>member's account alone (ADR 0126). Asked of the store rather than of the token, so a member
+        /// <br/>who became a trainer in another tab is answered 409 rather than handed a second
+        /// <br/>trainer.
+        /// <br/>    The token is answered because the caller's authority just changed: the one they hold names
+        /// <br/>no trainer, and the trainer surface reads nothing else. Handing a new one back is what lets
+        /// <br/>the session follow without asking for the password again; it is minted exactly as signing
+        /// <br/>in mints one, with the lifetime signing in gives.
+        /// </remarks>
+        /// <param name="body">The public name and the contact address the trainer starts with.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<BecomeTrainerHttpResponse> BecomeTrainerAsync(BecomeTrainerHttpRequest body)
+        {
+            return BecomeTrainerAsync(body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Makes the calling member a trainer: creates their trainer and answers a token that says so.
+        /// </summary>
+        /// <remarks>
+        /// The one door through which a trainer comes into being, since a registration opens a
+        /// <br/>member's account alone (ADR 0126). Asked of the store rather than of the token, so a member
+        /// <br/>who became a trainer in another tab is answered 409 rather than handed a second
+        /// <br/>trainer.
+        /// <br/>    The token is answered because the caller's authority just changed: the one they hold names
+        /// <br/>no trainer, and the trainer surface reads nothing else. Handing a new one back is what lets
+        /// <br/>the session follow without asking for the password again; it is minted exactly as signing
+        /// <br/>in mints one, with the lifetime signing in gives.
+        /// </remarks>
+        /// <param name="body">The public name and the contact address the trainer starts with.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<BecomeTrainerHttpResponse> BecomeTrainerAsync(BecomeTrainerHttpRequest body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "Auth/become-trainer"
+                    urlBuilder_.Append("Auth/become-trainer");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 201)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<BecomeTrainerHttpResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 409)
@@ -1952,9 +2155,10 @@ namespace TrainingHub.GeneratedClients
         /// Asks for the verification email to be sent again, to the calling account's own address.
         /// </summary>
         /// <remarks>
-        /// Behind the trainer policy rather than the active-trainer policy, deliberately: proving an
-        /// <br/>address grants nothing a suspension withholds, so this is the second write a suspended
-        /// <br/>trainer keeps, beside leaving (ADR 0085, ADR 0090). The `202` is literal and constant
+        /// Behind the member policy rather than the active-trainer policy, deliberately: every account
+        /// <br/>has an address to prove, whether or not it offers trainings (ADR 0126), and proving it
+        /// <br/>grants nothing a suspension withholds, so this is the second write a suspended trainer
+        /// <br/>keeps, beside leaving (ADR 0085, ADR 0090). The `202` is literal and constant
         /// <br/>for the recovery request's reason — the mint happens in the delivery worker, where an
         /// <br/>account already verified is absorbed in silence, so this path answers the same way every
         /// <br/>time. The window is per account, and one permit is one revocation of the earlier link,
@@ -1972,9 +2176,10 @@ namespace TrainingHub.GeneratedClients
         /// Asks for the verification email to be sent again, to the calling account's own address.
         /// </summary>
         /// <remarks>
-        /// Behind the trainer policy rather than the active-trainer policy, deliberately: proving an
-        /// <br/>address grants nothing a suspension withholds, so this is the second write a suspended
-        /// <br/>trainer keeps, beside leaving (ADR 0085, ADR 0090). The `202` is literal and constant
+        /// Behind the member policy rather than the active-trainer policy, deliberately: every account
+        /// <br/>has an address to prove, whether or not it offers trainings (ADR 0126), and proving it
+        /// <br/>grants nothing a suspension withholds, so this is the second write a suspended trainer
+        /// <br/>keeps, beside leaving (ADR 0085, ADR 0090). The `202` is literal and constant
         /// <br/>for the recovery request's reason — the mint happens in the delivery worker, where an
         /// <br/>account already verified is absorbed in silence, so this path answers the same way every
         /// <br/>time. The window is per account, and one permit is one revocation of the earlier link,
@@ -2069,8 +2274,9 @@ namespace TrainingHub.GeneratedClients
         /// Records the language the calling account wants to be written to in.
         /// </summary>
         /// <remarks>
-        /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-        /// <br/>    choosing a language grants nothing a suspension withholds, and a suspended trainer still
+        /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
+        /// <br/>    account reads its emails in some language (ADR 0126), choosing one grants nothing a
+        /// <br/>    suspension withholds, and a suspended trainer still
         /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
         /// <br/>    ADR 0091).
         /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
@@ -2092,8 +2298,9 @@ namespace TrainingHub.GeneratedClients
         /// Records the language the calling account wants to be written to in.
         /// </summary>
         /// <remarks>
-        /// Behind the trainer policy rather than the active-trainer one, for the resend's reason:
-        /// <br/>    choosing a language grants nothing a suspension withholds, and a suspended trainer still
+        /// Behind the member policy rather than the active-trainer one, for the resend's reason: every
+        /// <br/>    account reads its emails in some language (ADR 0126), choosing one grants nothing a
+        /// <br/>    suspension withholds, and a suspended trainer still
         /// <br/>    receives the notice telling them so — in whatever language they last asked for (ADR 0085,
         /// <br/>    ADR 0091).
         /// <br/>    A PUT because it is idempotent and the account holds exactly one preference:
@@ -2195,14 +2402,15 @@ namespace TrainingHub.GeneratedClients
         }
 
         /// <summary>
-        /// Erases the calling trainer's account: the Identity account, the trainer, their trainings —
-        /// <br/>everything, in one transaction, against the caller's own password.
+        /// Erases the calling member's account: the Identity account and, when they are somebody's
+        /// <br/>trainer, the trainer and their trainings — everything, in one transaction, against the
+        /// <br/>caller's own password.
         /// </summary>
         /// <remarks>
-        /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-        /// <br/>    trainer keeps this one write, because the right to leave outlives the sanction
-        /// <br/>    (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-        /// <br/>    refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+        /// Guarded by the member policy rather than the active standing, deliberately: every member may
+        /// <br/>    leave (ADR 0126), and a suspended trainer keeps this one write, because the right to leave
+        /// <br/>    outlives the sanction (ADR 0085, amending ADR 0053). An administrator is refused here — that
+        /// <br/>    account was provisioned by hand and leaves by hand (ADR 0051).
         /// <br/>    The password is checked before anything opens, because a session is not proof of intent:
         /// <br/>an access token outlives an unlocked device by up to sixty minutes, and this is the one
         /// <br/>action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
@@ -2210,7 +2418,7 @@ namespace TrainingHub.GeneratedClients
         /// <br/>    The transaction is registration's mirror (ADR 0040): the account fact is staged first —
         /// <br/>carrying the address and username the farewell will need, because at delivery time this
         /// <br/>row no longer exists — then the host-supplied trainer half stages, cascades and saves,
-        /// <br/>flushing the fact with it; then the account row goes, and the reset credential follows it
+        /// <br/>flushing the fact with it, or for a member the fact is saved alone; then the account row goes, and the reset credential follows it
         /// <br/>by foreign key (ADR 0084). Either everything is gone or nothing is.
         /// </remarks>
         /// <param name="body">The request carrying the caller's current password.</param>
@@ -2223,14 +2431,15 @@ namespace TrainingHub.GeneratedClients
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Erases the calling trainer's account: the Identity account, the trainer, their trainings —
-        /// <br/>everything, in one transaction, against the caller's own password.
+        /// Erases the calling member's account: the Identity account and, when they are somebody's
+        /// <br/>trainer, the trainer and their trainings — everything, in one transaction, against the
+        /// <br/>caller's own password.
         /// </summary>
         /// <remarks>
-        /// Guarded by the trainer claim rather than the active standing, deliberately: a suspended
-        /// <br/>    trainer keeps this one write, because the right to leave outlives the sanction
-        /// <br/>    (ADR 0085, amending ADR 0053). An administrator's token carries no trainer claim and is
-        /// <br/>    refused here — that account was provisioned by hand and leaves by hand (ADR 0051).
+        /// Guarded by the member policy rather than the active standing, deliberately: every member may
+        /// <br/>    leave (ADR 0126), and a suspended trainer keeps this one write, because the right to leave
+        /// <br/>    outlives the sanction (ADR 0085, amending ADR 0053). An administrator is refused here — that
+        /// <br/>    account was provisioned by hand and leaves by hand (ADR 0051).
         /// <br/>    The password is checked before anything opens, because a session is not proof of intent:
         /// <br/>an access token outlives an unlocked device by up to sixty minutes, and this is the one
         /// <br/>action nobody can undo. Wrong answers are field-keyed rather than generic — the caller is
@@ -2238,7 +2447,7 @@ namespace TrainingHub.GeneratedClients
         /// <br/>    The transaction is registration's mirror (ADR 0040): the account fact is staged first —
         /// <br/>carrying the address and username the farewell will need, because at delivery time this
         /// <br/>row no longer exists — then the host-supplied trainer half stages, cascades and saves,
-        /// <br/>flushing the fact with it; then the account row goes, and the reset credential follows it
+        /// <br/>flushing the fact with it, or for a member the fact is saved alone; then the account row goes, and the reset credential follows it
         /// <br/>by foreign key (ADR 0084). Either everything is gone or nothing is.
         /// </remarks>
         /// <param name="body">The request carrying the caller's current password.</param>
@@ -2302,6 +2511,110 @@ namespace TrainingHub.GeneratedClients
                                 throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new ApiException<ProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Reads the calling member's own account.
+        /// </summary>
+        /// <remarks>
+        /// The address a member's registration answers, and the one read a member who is nobody's
+        /// <br/>trainer has about themselves (ADR 0126). Whether there is a trainer is read off the token,
+        /// <br/>which is what every other trainer-guarded action trusts too.
+        /// </remarks>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<AccountHttpResponse> GetCurrentAccountAsync()
+        {
+            return GetCurrentAccountAsync(System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Reads the calling member's own account.
+        /// </summary>
+        /// <remarks>
+        /// The address a member's registration answers, and the one read a member who is nobody's
+        /// <br/>trainer has about themselves (ADR 0126). Whether there is a trainer is read off the token,
+        /// <br/>which is what every other trainer-guarded action trusts too.
+        /// </remarks>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<AccountHttpResponse> GetCurrentAccountAsync(System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "Auth/me"
+                    urlBuilder_.Append("Auth/me");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountHttpResponse>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
                         }
                         else
                         if (status_ == 401)
@@ -8045,6 +8358,69 @@ namespace TrainingHub.GeneratedClients
     }
 
     /// <summary>
+    /// The body of `GET /Auth/me`: the calling member's own account.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AccountHttpResponse
+    {
+
+        /// <summary>
+        /// The account's identifier.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid Id { get; set; } = default!;
+
+        /// <summary>
+        /// The name the account signs in with.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("username")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Username { get; set; } = default!;
+
+        /// <summary>
+        /// The account's email address.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Email { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the account has proved it owns its address (ADR 0090).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("emailVerified")]
+        public bool EmailVerified { get; set; } = default!;
+
+        /// <summary>
+        /// The holder's first name, or `null` for an account that never stated one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("firstname")]
+        public string? Firstname { get; set; } = default!;
+
+        /// <summary>
+        /// The holder's last name, or `null` like the first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lastname")]
+        public string? Lastname { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the account also offers trainings.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("isTrainer")]
+        public bool IsTrainer { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
     /// A row of `GET /Administration/trainers`: a trainer, and where they stand.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -8150,6 +8526,79 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("withholdingReason")]
         public string? WithholdingReason { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The body of `POST /Auth/become-trainer`: what a member's trainer starts with.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class BecomeTrainerHttpRequest
+    {
+
+        /// <summary>
+        /// The trainer's public first name.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("firstname")]
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(50, MinimumLength = 2)]
+        public string Firstname { get; set; } = default!;
+
+        /// <summary>
+        /// The trainer's public last name.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lastname")]
+        [System.ComponentModel.DataAnnotations.Required]
+        [System.ComponentModel.DataAnnotations.StringLength(50, MinimumLength = 2)]
+        public string Lastname { get; set; } = default!;
+
+        /// <summary>
+        /// The address visitors may write to, which need not be the one the account signs in with.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("contactEmail")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ContactEmail { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The body of a `201` from `POST /Auth/become-trainer`.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class BecomeTrainerHttpResponse
+    {
+
+        /// <summary>
+        /// The new trainer's identifier.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("trainerId")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.Guid TrainerId { get; set; } = default!;
+
+        /// <summary>
+        /// A fresh token for the same account, carrying the trainer's claims.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("token")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Token { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -9619,7 +10068,8 @@ namespace TrainingHub.GeneratedClients
     }
 
     /// <summary>
-    /// The body of `POST /Auth/register`: an account to open and the trainer behind it.
+    /// The body of `POST /Auth/register`: a member's account to open, and the name of the person
+    /// <br/>behind it.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RegisterHttpRequest
@@ -9633,7 +10083,7 @@ namespace TrainingHub.GeneratedClients
         public string Username { get; set; } = default!;
 
         /// <summary>
-        /// The email address of the new user, which also becomes the trainer's contact address.
+        /// The email address of the new user, the one every notice is sent to.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("email")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -9654,7 +10104,7 @@ namespace TrainingHub.GeneratedClients
         public string ConfirmPassword { get; set; } = default!;
 
         /// <summary>
-        /// The first name of the new user.
+        /// The first name of the new user, recorded on the account.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("firstname")]
         [System.ComponentModel.DataAnnotations.Required]
@@ -9662,7 +10112,7 @@ namespace TrainingHub.GeneratedClients
         public string Firstname { get; set; } = default!;
 
         /// <summary>
-        /// The last name of the new user.
+        /// The last name of the new user, recorded like the first.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("lastname")]
         [System.ComponentModel.DataAnnotations.Required]
