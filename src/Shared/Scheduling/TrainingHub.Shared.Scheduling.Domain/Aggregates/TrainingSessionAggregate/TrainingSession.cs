@@ -658,10 +658,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <remarks>
     /// <para>
     /// A published session whose enrollment closed below its minimum is not worth delivering, so
-    /// it is canceled, whoever enrolled — unless it is already over, which only a long outage can
-    /// make it. One that reached its minimum is confirmed. Either way it is settled, once: a
-    /// participant leaving after the close does not reopen the question. A session kept for its
-    /// participants is held to the same minimum (ADR 0121).
+    /// it is canceled, whoever enrolled — unless its first occurrence has already started, which
+    /// only an outage of the settlement can make it: a session under way is finished rather than
+    /// cut short, and one that is over has nothing left to call off (ADR 0123). One that reached
+    /// its minimum is confirmed. Either way it is settled, once: a participant leaving after the
+    /// close does not reopen the question. A session kept for its participants is held to the same
+    /// minimum (ADR 0121).
     /// </para>
     /// <para>
     /// It cannot refuse, and it judges only what is due: a session that is not published, whose
@@ -687,7 +689,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         var belowItsMinimum = MinimumParticipants is not null && Occupancy.Total < MinimumParticipants.Count;
 
-        return belowItsMinimum && !IsOver(now)
+        return belowItsMinimum && !HasStarted(now)
             ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Tap(freeTheTrainer)
             : Result.Success();
     }
@@ -823,6 +825,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private bool IsOver(DateTimeOffset now)
         => _occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now);
+
+    private bool HasStarted(DateTimeOffset now)
+        => _occurrences.Exists(occurrence => occurrence.Schedule.StartsAt <= now);
 
     private Result EnsureItTakesNewParticipants()
     {

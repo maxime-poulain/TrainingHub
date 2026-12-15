@@ -635,7 +635,9 @@ Each consumer decides through `TrainingSessionPlanningDomainService` and commits
 
 And Scheduling settles what nobody asks for. When a session's enrollment closes, a session below
 its minimum of participants is canceled and one at or above it is confirmed, once: a participant
-leaving after the close does not reopen the question. `EnrollmentSettlementWorker`, a hosted
+leaving after the close does not reopen the question. A session the settlement reaches only once its
+first occurrence has begun, after an outage, is settled without being canceled: it is finished
+rather than cut short ([ADR 0123](docs/adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)). `EnrollmentSettlementWorker`, a hosted
 service each host runs like the outbox's, polls on a timer and runs `EnrollmentSettlement`, which
 asks the repository which sessions are due and lets the domain decide; two hosts racing for one
 batch meet on the sessions' versions ([ADR 0121](docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
