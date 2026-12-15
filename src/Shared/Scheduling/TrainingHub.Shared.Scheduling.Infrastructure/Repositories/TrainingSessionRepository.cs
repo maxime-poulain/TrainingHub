@@ -27,6 +27,18 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
             .ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task<TrainingSession?> GetPublishedAsync(
+        TrainingSessionId id,
+        CancellationToken cancellationToken = default)
+    {
+        return await schedulingDbContext.TrainingSessions
+            .FirstOrDefaultAsync(
+                session => session.Id == id && session.Status == TrainingSessionStatus.Published,
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Finds every session of a training, whoever its trainer.
     /// </summary>

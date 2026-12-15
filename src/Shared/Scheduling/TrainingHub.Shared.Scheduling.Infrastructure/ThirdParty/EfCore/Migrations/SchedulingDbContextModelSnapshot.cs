@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215120340_PriceASession";
+    public override string LastMigrationId => "20261215191301_EnrollMembersInSessions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,76 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset>("EnrolledAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<Guid>("Participant")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<string>("Seat")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<Guid>("TrainingSessionId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("WithdrawnAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "AgreedPrice", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.AgreedPrice#Price", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<decimal>("AmountExcludingVat")
+                            .HasPrecision(9, 2)
+                            .HasColumnType("decimal(9,2)")
+                            .HasColumnName("AgreedPriceExcludingVat");
+
+                        b1.Property<int>("VatRate")
+                            .HasColumnType("int")
+                            .HasColumnName("AgreedVatRate");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("Participant");
+
+                b.HasIndex("TrainingSessionId", "Participant")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Enrollment_OneActivePerParticipant")
+                    .HasFilter("[Status] = 'Confirmed'");
+
+                b.ToTable("Enrollment", "scheduling");
+            });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.TrainerCalendar", b =>
             {

@@ -1,0 +1,204 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+using AwesomeAssertions;
+using Xunit;
+
+namespace TrainingHub.Shared.Catalog.Api.TestKit;
+
+/// <summary>
+/// A member enrolling in a published session, withdrawing, and the trainer reading who holds a
+/// seat, over HTTP, on both hosts (ADR 0127).
+/// </summary>
+/// <remarks>
+/// The rules are the domain's and each stack's orchestration is proven against a database in its
+/// unit suite. What only this suite proves is the chain on a real host: the member policy letting a
+/// member who offers no training through, the address read from Identity, the session and the
+/// enrollment committing in one transaction on SQL Server, the filtered index, and the names read
+/// from the accounts. It speaks JSON, for the reason <see cref="TrainingSessionTest{TFactory}"/>
+/// gives.
+/// </remarks>
+/// <typeparam name="TFactory">The suite's fixture.</typeparam>
+public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
+    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource
+{
+    /// <summary>
+    /// A member enrolls, reads the enrollment and their list, the trainer reads them on the roster,
+    /// and a second enrollment in the same session is a conflict.
+    /// </summary>
+    [Fact]
+    public async Task AMember_Enrolls_AndTheTrainerReadsThemOnTheRoster()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var member = await AMemberCalledAsync("Ada", verified: true);
+
+        var enrolled = await EnrollAsync(member, sessionId, "Remote");
+
+        enrolled.StatusCode.Should().Be(HttpStatusCode.Created);
+        var enrollmentId = await enrolled.Content.ReadFromJsonAsync<Guid>();
+        enrolled.Headers.Location!.AbsolutePath.Should().Be($"/Enrollment/{enrollmentId}");
+        var enrollment = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        enrollment.GetProperty("status").GetString().Should().Be("Confirmed");
+        enrollment.GetProperty("seat").GetString().Should().Be("Remote");
+        enrollment.GetProperty("agreedPrice").GetProperty("amountIncludingVat").GetDecimal().Should().Be(544.5m);
+        (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("totalCount").GetInt32().Should().Be(1);
+
+        var roster = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments");
+        roster.GetProperty("items").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("firstname").GetString().Should().Be("Ada");
+
+        await ShouldBeRefusedWithAsync(
+            await EnrollAsync(member, sessionId, "Onsite"), HttpStatusCode.Conflict, "Enrollment.AlreadyEnrolled");
+    }
+
+    /// <summary>
+    /// The session's own trainer, a member whose address is not verified, a seat the domain does
+    /// not know and a draft are each refused, and nobody signed in is not let in at all.
+    /// </summary>
+    [Fact]
+    public async Task AnEnrollment_IsRefused_ForEachReasonTheModelGives()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var draftId = await ASessionOfAsync(trainer, "A training still being planned");
+        var unverified = await AMemberCalledAsync("Alan", verified: false);
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+
+        await ShouldBeRefusedWithAsync(
+            await EnrollAsync(trainer, sessionId, "Onsite"), HttpStatusCode.BadRequest, "Enrollment.OwnSession");
+        await ShouldBeRefusedWithAsync(
+            await EnrollAsync(unverified, sessionId, "Onsite"), HttpStatusCode.BadRequest, "Enrollment.UnverifiedParticipant");
+        await ShouldBeRefusedWithAsync(
+            await EnrollAsync(member, sessionId, "Balcony"), HttpStatusCode.BadRequest, "TrainingSession.UnknownSeat");
+        (await EnrollAsync(member, draftId, "Onsite")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await EnrollAsync(Factory.CreateClient(), sessionId, "Onsite")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments"))
+            .GetProperty("items").EnumerateArray().Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A member withdraws and the seat leaves the roster; a second withdrawal is a conflict, and
+    /// somebody else's enrollment, like somebody else's roster, is not found.
+    /// </summary>
+    [Fact]
+    public async Task AMember_Withdraws_AndNobodyElseReachesTheirEnrollment()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+
+        (await stranger.GetAsync($"/Enrollment/{enrollmentId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await stranger.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await stranger.GetAsync($"/TrainingSession/{sessionId}/enrollments"))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}"))
+            .GetProperty("status").GetString().Should().Be("Withdrawn");
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments"))
+            .GetProperty("items").EnumerateArray().Should().BeEmpty();
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null),
+            HttpStatusCode.Conflict,
+            "Enrollment.NotActive");
+    }
+
+    // A member registered under a first name, signed in, and verified only if asked: the unverified
+    // one is the caller the enrollment refuses.
+    private async Task<HttpClient> AMemberCalledAsync(string firstname, bool verified)
+    {
+        var client = Factory.CreateClient();
+        var request = AuthHelper.CreateUniqueRegisterRequest(firstname);
+        (await AuthHelper.RegisterAsync(client, request)).EnsureSuccessStatusCode();
+
+        if (verified)
+        {
+            await AuthHelper.MarkEmailVerifiedAsync(Factory, request.Username);
+        }
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await AuthHelper.LoginAsync(client, request.Username, request.Password));
+
+        return client;
+    }
+
+    // Each session delivers a training of its own, titled apart: one trainer cannot hold two
+    // trainings of the same title.
+    private static async Task<Guid> ASessionOfAsync(HttpClient trainer, string title)
+    {
+        var training = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Valid(title));
+        training.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await trainer.PostAsJsonAsync(
+            "/TrainingSession", new { trainingId = await training.Content.ReadFromJsonAsync<Guid>() });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        return await created.Content.ReadFromJsonAsync<Guid>();
+    }
+
+    // A hybrid session a month ahead, open for enrollment since yesterday, published.
+    private static async Task<Guid> APublishedSessionOfAsync(HttpClient trainer)
+    {
+        var sessionId = await ASessionOfAsync(trainer, "A training to enroll in");
+        var url = $"/TrainingSession/{sessionId}";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        (await trainer.PostAsJsonAsync($"{url}/occurrences", new
+        {
+            day = Iso(today.AddDays(30)),
+            startsAt = "09:00:00",
+            endsAt = "12:00:00"
+        })).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var version = await trainer.GetETagAsync(url);
+        foreach (var (part, body) in new (string, object)[]
+                 {
+                     ("delivery", new
+                     {
+                         mode = "Hybrid",
+                         place = new { street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
+                         onsiteCapacity = 12,
+                         remoteRoom = new { url = "https://meet.example.com/enrollment" },
+                         remoteCapacity = 20
+                     }),
+                     ("minimum-participants", new { minimumParticipants = 2 }),
+                     ("price", new { amountExcludingVat = 450m, vatRate = 21 }),
+                     ("enrollment-period", new
+                     {
+                         opensOn = Iso(today.AddDays(-1)),
+                         opensAt = "09:00:00",
+                         closesOn = Iso(today.AddDays(20)),
+                         closesAt = "18:00:00"
+                     })
+                 })
+        {
+            var described = await trainer.PutWithIfMatchAsync($"{url}/{part}", body, version);
+            described.StatusCode.Should().Be(HttpStatusCode.OK);
+            version = described.Headers.ETag!.ToString();
+        }
+
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        return sessionId;
+    }
+
+    private static Task<HttpResponseMessage> EnrollAsync(HttpClient member, Guid trainingSessionId, string seat)
+        => member.PostAsJsonAsync("/Enrollment", new { trainingSessionId, seat });
+
+    private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static async Task ShouldBeRefusedWithAsync(HttpResponseMessage response, HttpStatusCode status, string errorCode)
+    {
+        response.StatusCode.Should().Be(status);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("domainErrors").EnumerateArray()
+            .Select(error => error.GetProperty("errorCode").GetString())
+            .Should().Contain(errorCode);
+    }
+}

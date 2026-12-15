@@ -1,0 +1,80 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
+
+/// <summary>
+/// Maps the enrollment aggregate onto its table.
+/// </summary>
+public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enrollment, EnrollmentId>
+{
+    /// <summary>
+    /// The name of the index that holds a member to one seat per session.
+    /// </summary>
+    internal const string OneActiveEnrollmentPerParticipant = "IX_Enrollment_OneActivePerParticipant";
+
+    /// <summary>
+    /// Maps the enrollment's identifiers, its seat, its agreed price and its life.
+    /// </summary>
+    protected override void ConfigureAggregate(EntityTypeBuilder<Enrollment> builder)
+    {
+        builder.ToTable("Enrollment");
+
+        // The session is this context's own, but no foreign key is drawn to it: an enrollment
+        // outlives nothing of the session's, and the two aggregates are kept in step by the domain
+        // service rather than by a cascade (ADR 0127). The account lives in Identity, a store this
+        // schema never points into (ADR 0114).
+        builder.Property(enrollment => enrollment.TrainingSessionId)
+            .HasConversion(id => id.Value, value => TrainingSessionId.Create(value))
+            .IsRequired();
+
+        builder.Property(enrollment => enrollment.Participant)
+            .HasConversion(id => id.Value, value => UserId.Create(value))
+            .IsRequired();
+
+        builder.Property(enrollment => enrollment.Seat)
+            .HasConversion(seat => seat.Name, value => DeliveryChoice.FromName(value))
+            .HasMaxLength(10)
+            .IsRequired();
+
+        builder.Property(enrollment => enrollment.Status)
+            .HasConversion(status => status.Name, value => EnrollmentStatus.FromName(value))
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(enrollment => enrollment.EnrolledAt)
+            .HasPrecision(7)
+            .IsRequired();
+
+        builder.Property(enrollment => enrollment.WithdrawnAt)
+            .HasPrecision(7);
+
+        // Two scalars, so a complex property, required: an enrollment always agreed to a price
+        // (ADR 0124). The amount including VAT is computed and has no column.
+        builder.ComplexProperty(enrollment => enrollment.AgreedPrice, priceBuilder =>
+        {
+            priceBuilder.Property(price => price.AmountExcludingVat)
+                .HasColumnName("AgreedPriceExcludingVat")
+                .HasPrecision(9, 2);
+
+            priceBuilder.Property(price => price.VatRate)
+                .HasColumnName("AgreedVatRate");
+        });
+
+        // One seat per member and session among the enrollments that hold one. The use case asks
+        // first; this is what settles two requests racing past the question (ADR 0127).
+        builder.HasIndex(enrollment => new { enrollment.TrainingSessionId, enrollment.Participant })
+            .HasDatabaseName(OneActiveEnrollmentPerParticipant)
+            .IsUnique()
+            .HasFilter($"[Status] = '{EnrollmentStatus.Confirmed.Name}'");
+
+        // The member's own list, read by participant whatever became of each enrollment, which the
+        // filtered index above does not hold.
+        builder.HasIndex(enrollment => enrollment.Participant);
+    }
+}

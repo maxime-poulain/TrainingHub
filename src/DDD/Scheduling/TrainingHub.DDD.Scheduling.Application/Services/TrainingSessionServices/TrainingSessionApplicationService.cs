@@ -1,12 +1,16 @@
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -36,6 +40,18 @@ public interface ITrainingSessionApplicationService
     /// <returns>The session, or <see cref="ErrorCodes.NotFound"/> when the caller has no such session.</returns>
     Task<Result<TrainingSessionDto>> GetByIdAsync(
         Guid trainingSessionId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the participants of one of the caller's sessions: who holds a seat, and which kind.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="paging">The page asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>One page of the participants, newest first; somebody else's session is not found.</returns>
+    Task<Result<PagedResult<SessionParticipantDto>>> GetParticipantsAsync(
+        Guid trainingSessionId,
+        PageRequest paging,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -271,6 +287,8 @@ public interface ITrainingSessionApplicationService
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
+/// <param name="enrollmentRepository">Where a session's participants are read.</param>
+/// <param name="accountNames">Where a participant's name is read.</param>
 public sealed class TrainingSessionApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     ITrainerCalendarRepository trainerCalendarRepository,
@@ -279,7 +297,9 @@ public sealed class TrainingSessionApplicationService(
     ITrainingOffer trainingOffer,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
-    ISchedulingUnitOfWork unitOfWork)
+    ISchedulingUnitOfWork unitOfWork,
+    IEnrollmentRepository enrollmentRepository,
+    IAccountNameStore accountNames)
     : ITrainingSessionApplicationService
 {
     /// <inheritdoc />
@@ -323,6 +343,26 @@ public sealed class TrainingSessionApplicationService(
         return trainingSession is null
             ? Result<TrainingSessionDto>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId))
             : Result<TrainingSessionDto>.Success(trainingSession.ToDto());
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<PagedResult<SessionParticipantDto>>> GetParticipantsAsync(
+        Guid trainingSessionId,
+        PageRequest paging,
+        CancellationToken cancellationToken = default)
+    {
+        var trainingSession = await OwnTrainingSessionChange.FindOwnAsync(
+            trainingSessionRepository, TrainerId.Create(currentUserService.TrainerId), trainingSessionId, cancellationToken);
+
+        if (trainingSession is null)
+        {
+            return Result<PagedResult<SessionParticipantDto>>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
+        }
+
+        var enrollments = await enrollmentRepository.GetActivePageBySessionAsync(trainingSession.Id, paging, cancellationToken);
+
+        return Result<PagedResult<SessionParticipantDto>>.Success(
+            await enrollments.ToParticipantsAsync(accountNames, cancellationToken));
     }
 
     /// <inheritdoc />

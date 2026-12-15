@@ -1,0 +1,68 @@
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
+
+/// <summary>
+/// Gives back the seats an erased account held in sessions that have not begun.
+/// </summary>
+/// <remarks>
+/// <para>
+/// An erased member will not attend, and a seat held for nobody would keep somebody else out. Every
+/// enrollment of theirs that still holds a seat in a session not yet begun is withdrawn, through
+/// <see cref="EnrollmentDomainService"/> like any withdrawal, so the session counts the seat as
+/// free again. An enrollment in a session already under way, or one the session no longer offers,
+/// is left as it is: it is history, and it names an account nobody can read a name from any more
+/// (ADR 0127).
+/// </para>
+/// <para>
+/// A reaction of Scheduling's own aggregates, committed in Scheduling's unit of work once the
+/// erasure has committed, like the reactions to the catalog's facts (ADR 0118). A session changed
+/// meanwhile raises the conflict, and the outbox delivers the fact again.
+/// </para>
+/// </remarks>
+public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
+    IEnrollmentRepository enrollmentRepository,
+    ITrainingSessionRepository sessionRepository,
+    ISchedulingUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+    : IIntegrationEventHandler<AccountErasedIntegrationEvent>
+{
+    /// <inheritdoc />
+    public string ConsumerName => "WithdrawEnrollmentsOfErasedAccount";
+
+    /// <summary>
+    /// Runs the reaction to a delivered fact.
+    /// </summary>
+    /// <param name="integrationEvent">The fact, deserialized from its envelope.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    public async Task HandleAsync(AccountErasedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+
+        var now = timeProvider.GetUtcNow();
+        var enrollments = await enrollmentRepository.GetActiveByParticipantAsync(
+            UserId.Create(integrationEvent.UserId), cancellationToken);
+
+        foreach (var enrollment in enrollments)
+        {
+            var session = await sessionRepository.GetPublishedAsync(enrollment.TrainingSessionId, cancellationToken);
+
+            // A refusal here is a session under way: that seat is history, not a seat to give back.
+            if (session is not null)
+            {
+                EnrollmentDomainService.Withdraw(session, enrollment, now).Switch(
+                    () =>
+                    {
+                        sessionRepository.Update(session);
+                        enrollmentRepository.Update(enrollment);
+                    },
+                    _ => { });
+            }
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+}

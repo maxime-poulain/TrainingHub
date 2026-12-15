@@ -100,6 +100,9 @@ public static class TrainingSessionErrorCodes
     /// <summary>A delivery mode was asked for by a name the domain does not know.</summary>
     public static readonly ErrorCode UnknownDeliveryMode = new("TrainingSession.UnknownDeliveryMode");
 
+    /// <summary>A seat was asked for by a name the domain does not know.</summary>
+    public static readonly ErrorCode UnknownSeat = new("TrainingSession.UnknownSeat");
+
     /// <summary>The note written with a reschedule is blank or too long.</summary>
     public static readonly ErrorCode InvalidRescheduleNote = new("TrainingSession.InvalidRescheduleNote");
 

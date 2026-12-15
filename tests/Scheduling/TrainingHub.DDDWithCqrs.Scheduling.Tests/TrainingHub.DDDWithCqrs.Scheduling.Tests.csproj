@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\DDDWithCqrs\Scheduling\TrainingHub.DDDWithCqrs.Scheduling.Application\TrainingHub.DDDWithCqrs.Scheduling.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\DDDWithCqrs\Scheduling\TrainingHub.DDDWithCqrs.Scheduling.Infrastructure\TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.csproj" />
     <!-- SchedulingStore, and through it the real repositories and unit of work: a use case that
          changes two aggregates in one transaction is proven by what a second session reads back,
          not by what a mock was told. -->

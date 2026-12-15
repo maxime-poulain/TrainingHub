@@ -1,0 +1,130 @@
+using TrainingHub.Shared;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+namespace TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
+
+/// <summary>
+/// What a member does with their enrollments: enroll, withdraw, and read them (ADR 0127).
+/// </summary>
+public interface IEnrollmentApplicationService
+{
+    /// <summary>
+    /// Enrolls the caller in a published session, in the seat they ask for.
+    /// </summary>
+    /// <param name="request">The session and the seat.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>The enrollment, or why it was refused.</returns>
+    Task<Result<EnrollmentDto>> EnrollAsync(EnrollmentRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Withdraws the caller from a session they enrolled in, before it begins.
+    /// </summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why it was refused; somebody else's enrollment is not found.</returns>
+    Task<Result> WithdrawAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads one of the caller's enrollments.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The enrollment; somebody else's is not found.</returns>
+    Task<Result<EnrollmentDto>> GetByIdAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads one page of the caller's enrollments, newest first.
+    /// </summary>
+    /// <param name="paging">The page asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The page.</returns>
+    Task<PagedResult<EnrollmentDto>> GetByCurrentParticipantAsync(PageRequest paging, CancellationToken cancellationToken = default);
+}
+
+/// <inheritdoc />
+/// <remarks>
+/// Every use case acts for the caller, read from <see cref="ICurrentUserService"/>: a member enrolls
+/// and withdraws themselves and nobody else. The decisions are the domain's and the commit is the
+/// shared <see cref="EnrollmentChange"/>, which the CQRS stack calls too.
+/// </remarks>
+/// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
+/// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
+/// <param name="participantVerification">Whether the caller proved their address.</param>
+/// <param name="currentUserService">The caller.</param>
+/// <param name="timeProvider">The clock, read once per use case.</param>
+/// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
+public sealed class EnrollmentApplicationService(
+    ITrainingSessionRepository trainingSessionRepository,
+    IEnrollmentRepository enrollmentRepository,
+    IParticipantVerification participantVerification,
+    ICurrentUserService currentUserService,
+    TimeProvider timeProvider,
+    ISchedulingUnitOfWork unitOfWork)
+    : IEnrollmentApplicationService
+{
+    /// <inheritdoc />
+    public async Task<Result<EnrollmentDto>> EnrollAsync(EnrollmentRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var enrolled = await EnrollmentChange.EnrollAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            participantVerification,
+            unitOfWork,
+            EnrollmentId.Generate(),
+            request.TrainingSessionId,
+            request.Seat,
+            UserId.Create(currentUserService.UserId),
+            currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+        return enrolled.Match(
+            enrollment => Result<EnrollmentDto>.Success(enrollment.ToDto()),
+            Result<EnrollmentDto>.Failure);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> WithdrawAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+        => EnrollmentChange.WithdrawAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Result<EnrollmentDto>> GetByIdAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+    {
+        var enrollment = await EnrollmentChange.FindOwnAsync(
+            enrollmentRepository, UserId.Create(currentUserService.UserId), enrollmentId, cancellationToken);
+
+        return enrollment is null
+            ? Result<EnrollmentDto>.Failure(ErrorCodes.NotFound, EnrollmentChange.EnrollmentNotFound(enrollmentId))
+            : Result<EnrollmentDto>.Success(enrollment.ToDto());
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedResult<EnrollmentDto>> GetByCurrentParticipantAsync(
+        PageRequest paging,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paging);
+
+        var page = await enrollmentRepository.GetPageByParticipantAsync(
+            UserId.Create(currentUserService.UserId), paging, cancellationToken);
+
+        return page.Map(enrollment => enrollment.ToDto());
+    }
+}

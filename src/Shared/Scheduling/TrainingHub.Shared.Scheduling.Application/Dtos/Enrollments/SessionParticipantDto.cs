@@ -1,0 +1,27 @@
+namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+
+/// <summary>
+/// One participant of a session, as its trainer reads the list.
+/// </summary>
+/// <remarks>
+/// The name is read from the participant's account when the list is asked for, never stored with
+/// the enrollment: it is the account's, current, and absent for an account that stated none
+/// (ADR 0126, ADR 0127).
+/// </remarks>
+public sealed class SessionParticipantDto
+{
+    /// <summary>The enrollment.</summary>
+    public required Guid EnrollmentId { get; init; }
+
+    /// <summary>The participant's first name, or <see langword="null"/>.</summary>
+    public string? Firstname { get; init; }
+
+    /// <summary>The participant's last name, or <see langword="null"/>.</summary>
+    public string? Lastname { get; init; }
+
+    /// <summary>The kind of seat taken: <c>Onsite</c> or <c>Remote</c>.</summary>
+    public required string Seat { get; init; }
+
+    /// <summary>When the participant enrolled.</summary>
+    public required DateTimeOffset EnrolledAt { get; init; }
+}

@@ -32,7 +32,7 @@ public static class TrainingSessionProjections
             EnrollmentOpensAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.OpensAt,
             EnrollmentClosesAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.ClosesAt,
             MinimumParticipants = CountOf(session.MinimumParticipants),
-            Price = PriceOf(session.Price),
+            Price = session.Price.ToPriceDto(),
             OnsiteSeatsTaken = session.Occupancy.Onsite,
             RemoteSeatsTaken = session.Occupancy.Remote,
             EnrollmentHasBegun = session.EnrollmentHasBegun,
@@ -83,8 +83,16 @@ public static class TrainingSessionProjections
 
     private static int? CountOf(MinimumParticipants? minimumParticipants) => minimumParticipants?.Count;
 
-    // Two columns read back whole; the VAT and the amount including it are computed by the domain.
-    private static TrainingSessionPriceDto? PriceOf(Price? price)
+    /// <summary>
+    /// Maps a price — a session's, or the one an enrollment agreed to.
+    /// </summary>
+    /// <remarks>
+    /// Two columns read back whole; the VAT and the amount including it are computed by the domain.
+    /// Public so an enrollment's agreed price reads exactly like the session's (ADR 0127).
+    /// </remarks>
+    /// <param name="price">The price, or <see langword="null"/>.</param>
+    /// <returns>The read model, or <see langword="null"/> when there is no price.</returns>
+    public static TrainingSessionPriceDto? ToPriceDto(this Price? price)
         => price is null
             ? null
             : new TrainingSessionPriceDto

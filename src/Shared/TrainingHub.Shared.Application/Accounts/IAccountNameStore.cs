@@ -31,6 +31,14 @@ public interface IAccountNameStore
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
     /// <returns>The name, or <see langword="null"/> when the account states none.</returns>
     Task<AccountHolderName?> FindAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads the names of several accounts at once, for a list that shows them.</summary>
+    /// <param name="userIds">The accounts.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The name of each account that states one, by account; an account that states none is absent.</returns>
+    Task<IReadOnlyDictionary<Guid, AccountHolderName>> FindManyAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>

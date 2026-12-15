@@ -1,9 +1,15 @@
+using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
@@ -17,15 +23,21 @@ namespace TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
 /// <remarks>
 /// The repositories and the unit of work are the production ones over a database that lives for
 /// one test. What stands in is only what belongs to somebody else: the Catalog's answers to which
-/// trainer owns a training and whether it is on offer, the caller, and the clock.
+/// trainer owns a training and whether it is on offer, the accounts' answers to whether an address
+/// is verified and what a holder is called, the caller, and the clock.
 /// </remarks>
 public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 {
     private readonly SchedulingStore _store;
     private readonly Dictionary<Guid, TrainerId> _trainingOwners = [];
     private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
+    private readonly Dictionary<Guid, AccountHolderName> _accountNames = [];
+    private readonly HashSet<Guid> _unverifiedAccounts = [];
 
     private TrainingSessionServiceTestFixture(SchedulingStore store) => _store = store;
+
+    /// <summary>The day the ready sessions take place on, well after <see cref="Moments.Now"/>.</summary>
+    public static DateOnly SessionDay { get; } = new(2027, 3, 15);
 
     /// <summary>Whether the Catalog answers that a training is on offer; every training is, until a test says otherwise.</summary>
     public bool TrainingsAreOnOffer { get; set; } = true;
@@ -38,6 +50,17 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// and never the one that names the trainer.
     /// </summary>
     public UserId CallerAccount { get; } = UserId.Create(Guid.NewGuid());
+
+    /// <summary>The member the enrollment use cases run as, until a test says otherwise.</summary>
+    public UserId Member { get; private set; } = UserId.Create(Guid.NewGuid());
+
+    /// <summary>
+    /// The trainer the member also is, or <see langword="null"/> while they offer no training.
+    /// </summary>
+    public TrainerId? MemberAsTrainer { get; set; }
+
+    /// <summary>The instant every use case is judged at, <see cref="Moments.Now"/> until a test moves it.</summary>
+    public DateTimeOffset Now { get; set; } = Moments.Now;
 
     /// <summary>Builds the database the fixture runs against.</summary>
     /// <returns>The fixture.</returns>
@@ -63,6 +86,34 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <param name="vatRate">The VAT rate, in percent.</param>
     public void SuggestsAPrice(Guid trainingId, decimal amountExcludingVat, int vatRate)
         => _suggestedPrices[trainingId] = new SuggestedTrainingPrice(amountExcludingVat, vatRate);
+
+    /// <summary>Gives an account a name, as registration does.</summary>
+    /// <param name="account">The account.</param>
+    /// <param name="firstname">Its holder's first name.</param>
+    /// <param name="lastname">Its holder's last name.</param>
+    public void NameAccount(UserId account, string firstname, string lastname)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        _accountNames[account.Value] = new AccountHolderName(firstname, lastname);
+    }
+
+    /// <summary>Makes the accounts answer that an account has not proved its address.</summary>
+    /// <param name="account">The account.</param>
+    public void LeaveUnverified(UserId account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        _unverifiedAccounts.Add(account.Value);
+    }
+
+    /// <summary>Makes the following enrollment use cases run as another member.</summary>
+    /// <returns>That member.</returns>
+    public UserId SignInAsAnotherMember()
+    {
+        MemberAsTrainer = null;
+        return Member = UserId.Create(Guid.NewGuid());
+    }
 
     /// <summary>Makes the following use cases run as another trainer.</summary>
     /// <returns>That trainer.</returns>
@@ -91,10 +142,116 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new IndicativePrices(_suggestedPrices),
             new CatalogOffer(TrainingsAreOnOffer),
             new SignedInUser(Caller, CallerAccount),
-            new FixedClock(Moments.Now),
+            new FixedClock(Now),
+            unitOfWork,
+            new EnrollmentRepository(context),
+            new AccountNames(_accountNames));
+
+        return await useCase(service);
+    }
+
+    /// <summary>Runs one enrollment use case as <see cref="Member"/>, in a scope of its own.</summary>
+    /// <typeparam name="TResult">What the use case answers.</typeparam>
+    /// <param name="useCase">The use case.</param>
+    /// <param name="saveFails">The exception the save throws, to play a lost race.</param>
+    /// <returns>What the use case answered.</returns>
+    public async Task<TResult> RunAsMemberAsync<TResult>(
+        Func<IEnrollmentApplicationService, Task<TResult>> useCase,
+        Exception? saveFails = null)
+    {
+        ArgumentNullException.ThrowIfNull(useCase);
+
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+
+        var service = new EnrollmentApplicationService(
+            new TrainingSessionRepository(context),
+            new EnrollmentRepository(context),
+            new Verification(_unverifiedAccounts),
+            new SignedInMember(Member, MemberAsTrainer),
+            new FixedClock(Now),
             unitOfWork);
 
         return await useCase(service);
+    }
+
+    /// <summary>Reads an enrollment back through a session of its own.</summary>
+    /// <param name="enrollmentId">The enrollment to read.</param>
+    /// <returns>The enrollment as stored, or <see langword="null"/>.</returns>
+    public async Task<Enrollment?> ReadEnrollmentAsync(Guid enrollmentId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new EnrollmentRepository(context).GetByIdAsync(EnrollmentId.Create(enrollmentId));
+    }
+
+    /// <summary>
+    /// A draft of <see cref="Caller"/> that says everything publication asks of the session itself.
+    /// </summary>
+    /// <returns>The draft, as created.</returns>
+    /// <remarks>
+    /// One occurrence on <see cref="SessionDay"/>, a hybrid delivery of twelve seats on site and
+    /// twenty remote, an enrollment period open at <see cref="Moments.Now"/>, a minimum of four
+    /// and a price of 450 euros excluding 21% VAT. The database these tests run against generates
+    /// no row version, so the one read at creation stays current.
+    /// </remarks>
+    public async Task<TrainingSessionDto> AReadyDraftAsync()
+    {
+        var session = (await RunAsync(service => service.CreateAsync(
+            new TrainingSessionCreationRequest { TrainingId = ATrainingOwnedBy(Caller) }))).ShouldBeSuccess();
+        (await RunAsync(service => service.PlanOccurrenceAsync(
+            session.Id,
+            new TrainingOccurrencePlanningRequest { Day = SessionDay, StartsAt = new TimeOnly(9, 0), EndsAt = new TimeOnly(12, 0) })))
+            .ShouldBeSuccess();
+        (await RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
+        (await RunAsync(service => service.ChangeEnrollmentPeriodAsync(
+            session.Id,
+            new TrainingSessionEnrollmentPeriodRequest
+            {
+                OpensOn = new DateOnly(2027, 2, 1),
+                OpensAt = new TimeOnly(9, 0),
+                ClosesOn = new DateOnly(2027, 3, 10),
+                ClosesAt = new TimeOnly(18, 0)
+            },
+            session.RowVersion))).ShouldBeSuccess();
+        (await RunAsync(service => service.ChangeMinimumParticipantsAsync(
+            session.Id, 4, session.RowVersion))).ShouldBeSuccess();
+        (await RunAsync(service => service.ChangePriceAsync(
+            session.Id, new TrainingSessionPriceRequest { AmountExcludingVat = 450m, VatRate = 21 }, session.RowVersion)))
+            .ShouldBeSuccess();
+
+        return session;
+    }
+
+    /// <summary>A hybrid delivery in Brussels: twelve seats on site, twenty remote.</summary>
+    /// <returns>The request.</returns>
+    public static TrainingSessionDeliveryRequest AHybridDelivery()
+        => new()
+        {
+            Mode = DeliveryMode.Hybrid.Name,
+            Place = new TrainingLocationParts
+            {
+                VenueName = "Residence Palace",
+                Street = "Rue de la Loi 16",
+                PostalCode = "1000",
+                City = "Brussels"
+            },
+            OnsiteCapacity = 12,
+            RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" },
+            RemoteCapacity = 20
+        };
+
+    /// <summary>A published session of <see cref="Caller"/>, as <see cref="AReadyDraftAsync"/> describes it.</summary>
+    /// <returns>The session, as created.</returns>
+    public async Task<TrainingSessionDto> APublishedSessionAsync()
+    {
+        var session = await AReadyDraftAsync();
+        (await RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        return session;
     }
 
     /// <summary>Reads a session back through a session of its own.</summary>
@@ -147,6 +304,37 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         public bool IsTrainer => true;
 
         public Guid TrainerId => trainerId.Value;
+    }
+
+    private sealed class SignedInMember(UserId account, TrainerId? asTrainer) : ICurrentUserService
+    {
+        public Guid UserId => account.Value;
+
+        public bool IsTrainer => asTrainer is not null;
+
+        public Guid TrainerId => asTrainer?.Value
+                                 ?? throw new InvalidOperationException("The member offers no training.");
+    }
+
+    private sealed class Verification(HashSet<Guid> unverified) : IParticipantVerification
+    {
+        public Task<bool> IsVerifiedAsync(UserId participant, CancellationToken cancellationToken = default)
+            => Task.FromResult(!unverified.Contains(participant.Value));
+    }
+
+    private sealed class AccountNames(Dictionary<Guid, AccountHolderName> names) : IAccountNameStore
+    {
+        public Task SetAsync(Guid userId, string firstname, string lastname, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("Scheduling never names an account.");
+
+        public Task<AccountHolderName?> FindAsync(Guid userId, CancellationToken cancellationToken = default)
+            => Task.FromResult(names.GetValueOrDefault(userId));
+
+        public Task<IReadOnlyDictionary<Guid, AccountHolderName>> FindManyAsync(
+            IReadOnlyCollection<Guid> userIds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyDictionary<Guid, AccountHolderName>>(
+                userIds.Where(names.ContainsKey).ToDictionary(userId => userId, userId => names[userId]));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

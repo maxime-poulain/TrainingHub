@@ -1,0 +1,242 @@
+using AwesomeAssertions;
+using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
+using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.DDD.Scheduling.Application.Tests.Services.EnrollmentServices;
+
+/// <summary>
+/// The use cases of <see cref="EnrollmentApplicationService"/>, and the roster a trainer reads, each
+/// run as a request would run it and judged on what a second session reads back (ADR 0127).
+/// </summary>
+public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
+{
+    private TrainingSessionServiceTestFixture _fixture = null!;
+
+    /// <summary>Builds the database this test runs against.</summary>
+    public async Task InitializeAsync() => _fixture = await TrainingSessionServiceTestFixture.CreateAsync();
+
+    /// <summary>Closes the connection, and the database with it.</summary>
+    public async Task DisposeAsync() => await _fixture.DisposeAsync();
+
+    /// <summary>
+    /// A member enrolls in a published session: the enrollment is confirmed at the session's price,
+    /// and the session holds the seat.
+    /// </summary>
+    [Fact]
+    public async Task Enroll_InAPublishedSession_ConfirmsAndTakesTheSeat()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+
+        var enrolled = (await EnrollAsync(session.Id, "Remote")).ShouldBeSuccess();
+
+        enrolled.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
+        enrolled.Seat.Should().Be("Remote");
+        enrolled.AgreedPrice.AmountExcludingVat.Should().Be(450m);
+        enrolled.AgreedPrice.VatRate.Should().Be(21);
+
+        var stored = await _fixture.ReadEnrollmentAsync(enrolled.Id);
+        stored!.Participant.Should().Be(_fixture.Member);
+        (await _fixture.ReadSessionAsync(session.Id))!.Occupancy.Remote.Should().Be(1);
+    }
+
+    /// <summary>A member enrolled already is refused a second seat in the same session.</summary>
+    [Fact]
+    public async Task Enroll_Twice_IsRefusedAndTakesOneSeat()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+
+        var result = await EnrollAsync(session.Id, "Remote");
+
+        result.ShouldContainError(EnrollmentErrorCodes.AlreadyEnrolled);
+        (await _fixture.ReadSessionAsync(session.Id))!.Occupancy.Total.Should().Be(1);
+    }
+
+    /// <summary>
+    /// Two requests racing past the question are settled by the index: the one that loses hears the
+    /// member is already enrolled, not that something went wrong.
+    /// </summary>
+    [Fact]
+    public async Task Enroll_LosingTheRaceToTheIndex_AnswersAlreadyEnrolled()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+
+        var result = await _fixture.RunAsMemberAsync(
+            service => service.EnrollAsync(new EnrollmentRequest { TrainingSessionId = session.Id, Seat = "Onsite" }),
+            saveFails: new UniqueConstraintViolationException("IX_Enrollment_OneActivePerParticipant", new InvalidOperationException()));
+
+        result.ShouldContainError(EnrollmentErrorCodes.AlreadyEnrolled);
+    }
+
+    /// <summary>A trainer does not enroll in a session of their own.</summary>
+    [Fact]
+    public async Task Enroll_InOnesOwnSession_IsRefused()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.MemberAsTrainer = _fixture.Caller;
+
+        var result = await EnrollAsync(session.Id, "Onsite");
+
+        result.ShouldContainError(EnrollmentErrorCodes.OwnSession);
+        (await _fixture.ReadSessionAsync(session.Id))!.Occupancy.Total.Should().Be(0);
+    }
+
+    /// <summary>A member whose address is not verified is refused.</summary>
+    [Fact]
+    public async Task Enroll_WithAnUnverifiedAddress_IsRefused()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.LeaveUnverified(_fixture.Member);
+
+        var result = await EnrollAsync(session.Id, "Onsite");
+
+        result.ShouldContainError(EnrollmentErrorCodes.UnverifiedParticipant);
+    }
+
+    /// <summary>A draft is not found by a member: it is offered to nobody yet.</summary>
+    [Fact]
+    public async Task Enroll_InADraft_IsNotFound()
+    {
+        var draft = await _fixture.AReadyDraftAsync();
+
+        var result = await EnrollAsync(draft.Id, "Onsite");
+
+        result.ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>A seat the domain does not know is refused before any session is read.</summary>
+    [Fact]
+    public async Task Enroll_InAnUnknownSeat_IsRefused()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+
+        var result = await EnrollAsync(session.Id, "Balcony");
+
+        result.ShouldContainError(TrainingSessionErrorCodes.UnknownSeat);
+    }
+
+    /// <summary>
+    /// A member withdraws before the session begins: the enrollment is withdrawn, kept, and the seat
+    /// is free again.
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_BeforeTheSessionBegins_GivesTheSeatBack()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+
+        (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id))).ShouldBeSuccess();
+
+        var stored = await _fixture.ReadEnrollmentAsync(enrolled.Id);
+        stored!.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        stored.WithdrawnAt.Should().Be(Moments.Now);
+        (await _fixture.ReadSessionAsync(session.Id))!.Occupancy.Total.Should().Be(0);
+    }
+
+    /// <summary>A withdrawn member enrolls again in a new enrollment, the first one kept.</summary>
+    [Fact]
+    public async Task Enroll_AfterWithdrawing_StartsANewEnrollment()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var first = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(first.Id))).ShouldBeSuccess();
+
+        var second = (await EnrollAsync(session.Id, "Remote")).ShouldBeSuccess();
+
+        second.Id.Should().NotBe(first.Id);
+        (await _fixture.ReadEnrollmentAsync(first.Id))!.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        (await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest())))
+            .TotalCount.Should().Be(2);
+    }
+
+    /// <summary>Once the first occurrence has started, the seat is kept.</summary>
+    [Fact]
+    public async Task Withdraw_OnceTheSessionHasBegun_IsRefused()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        _fixture.Now = new DateTimeOffset(TrainingSessionServiceTestFixture.SessionDay, new TimeOnly(10, 0), TimeSpan.Zero);
+
+        var result = await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id));
+
+        result.ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+        (await _fixture.ReadEnrollmentAsync(enrolled.Id))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+    }
+
+    /// <summary>An enrollment withdrawn already answers that it holds no seat.</summary>
+    [Fact]
+    public async Task Withdraw_Twice_IsRefused()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id))).ShouldBeSuccess();
+
+        var result = await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id));
+
+        result.ShouldContainError(EnrollmentErrorCodes.NotActive);
+    }
+
+    /// <summary>Somebody else's enrollment is neither read nor withdrawn: it is not found.</summary>
+    [Fact]
+    public async Task SomebodyElsesEnrollment_IsNotFound()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        _fixture.SignInAsAnotherMember();
+
+        (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id)))
+            .ShouldContainError(ErrorCodes.NotFound);
+        (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id)))
+            .ShouldContainError(ErrorCodes.NotFound);
+        (await _fixture.ReadSessionAsync(session.Id))!.Occupancy.Total.Should().Be(1);
+    }
+
+    /// <summary>
+    /// The trainer reads who holds a seat, by the names on their accounts; a
+    /// withdrawal leaves the roster.
+    /// </summary>
+    [Fact]
+    public async Task Roster_ListsWhoHoldsASeat_ByName()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        _fixture.SignInAsAnotherMember();
+        var left = (await EnrollAsync(session.Id, "Remote")).ShouldBeSuccess();
+        (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(left.Id))).ShouldBeSuccess();
+
+        var roster = (await _fixture.RunAsync(service => service.GetParticipantsAsync(session.Id, new PageRequest()))).ShouldBeSuccess();
+
+        roster.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new
+        {
+            Firstname = "Ada",
+            Lastname = "Lovelace",
+            Seat = "Onsite"
+        });
+    }
+
+    /// <summary>Somebody else's session has no roster to read.</summary>
+    [Fact]
+    public async Task Roster_OfSomebodyElsesSession_IsNotFound()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.SignInAsAnotherTrainer();
+
+        var result = await _fixture.RunAsync(service => service.GetParticipantsAsync(session.Id, new PageRequest()));
+
+        result.ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    private Task<Shared.Common.Results.Result<EnrollmentDto>> EnrollAsync(Guid trainingSessionId, string seat)
+        => _fixture.RunAsMemberAsync(service => service.EnrollAsync(
+            new EnrollmentRequest { TrainingSessionId = trainingSessionId, Seat = seat }));
+}

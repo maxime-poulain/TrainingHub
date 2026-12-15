@@ -9,6 +9,7 @@ using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -61,6 +62,9 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
+            .AddScoped<IEnrollmentRepository, EnrollmentRepository>()
+            // Whether a member proved their address, asked of the store no context owns (ADR 0127).
+            .AddScoped<IParticipantVerification, ParticipantVerification>()
             // Whether a session's training is on offer, asked by the session and passed on to the
             // Catalog through the port no context owns (ADR 0119).
             .AddScoped<ITrainingOffer, TrainingOffer>()
@@ -83,6 +87,9 @@ public static class SchedulingServiceCollectionExtensions
                 WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainerSuspendedIntegrationEvent>,
                 WithdrawSessionsWhenTrainerSuspendedIntegrationEventHandler>()
+            // An erased account's seats in sessions not yet begun are given back (ADR 0127).
+            .AddScoped<IIntegrationEventHandler<AccountErasedIntegrationEvent>,
+                WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler>()
             // Registered through the registry of migrated contexts, so the start-up step and the
             // readiness probes hear of this context without naming it (ADR 0109).
             .AddMigratedDbContext<SchedulingDbContext>((serviceProvider, options) =>

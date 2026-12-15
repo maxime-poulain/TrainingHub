@@ -154,10 +154,24 @@ public sealed class DomainModelingRules
     /// The recorded domain services: each one a decision no aggregate can own, admitted by its
     /// own record (ADR 0036), never by habit.
     /// </summary>
+    // Result<T> or Task<Result<T>> of an aggregate root: the one datum a domain service may answer
+    // is the aggregate its decision started (ADR 0127).
+    private static bool StartsAnAggregate(Type returnType)
+    {
+        var answer = returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(Task<>)
+            ? returnType.GetGenericArguments()[0]
+            : returnType;
+
+        return answer.IsGenericType
+               && answer.GetGenericTypeDefinition() == typeof(Result<>)
+               && typeof(IAggregateRoot).IsAssignableFrom(answer.GetGenericArguments()[0]);
+    }
+
     private static readonly (string Type, string Record)[] RecordedDomainServices =
     [
         ("TrainingTransferDomainService", "0036"),
         ("TrainingSessionPlanningDomainService", "0117"),
+        ("EnrollmentDomainService", "0127"),
     ];
 
     /// <summary>
@@ -197,6 +211,13 @@ public sealed class DomainModelingRules
     /// without opening the file, static so the domain names no lifetime, stateless, and answering
     /// only whether the transfer of authority worked. A service that drifts from the shape is on
     /// its way to the anemic façade 0030 warned about, and fails here before it arrives.
+    /// <para>
+    /// One answer besides that one, since ADR 0127 amended the record: a service whose decision
+    /// starts an aggregate answers <c>Result&lt;T&gt;</c> of that aggregate, as a factory answers
+    /// what it built. An enrollment exists only because a session gave it a seat, so the decision
+    /// and the birth are one step, and the aggregate it hands back is what the use case saves — not
+    /// state read back. Anything else a service answers is still data, and still refused.
+    /// </para>
     /// </remarks>
     [Fact]
     [ArchitectureRule("0036",
@@ -238,7 +259,8 @@ public sealed class DomainModelingRules
                 violations.AddRange(service
                     .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
                     .Where(method => method.ReturnType != typeof(Result)
-                                     && method.ReturnType != typeof(Task<Result>))
+                                     && method.ReturnType != typeof(Task<Result>)
+                                     && !StartsAnAggregate(method.ReturnType))
                     .Select(method =>
                         $"{service.Name}.{method.Name} answers {method.ReturnType.Name}. A domain " +
                         "service decides — it answers whether the operation was allowed, never data"));

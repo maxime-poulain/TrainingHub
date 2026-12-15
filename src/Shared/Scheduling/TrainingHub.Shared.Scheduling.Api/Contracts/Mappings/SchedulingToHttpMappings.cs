@@ -1,4 +1,6 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 
 namespace TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
@@ -52,13 +54,7 @@ public static class SchedulingToHttpMappings
             EnrollmentOpensAt = trainingSession.EnrollmentOpensAt,
             EnrollmentClosesAt = trainingSession.EnrollmentClosesAt,
             MinimumParticipants = trainingSession.MinimumParticipants,
-            Price = trainingSession.Price is null ? null : new TrainingSessionPriceHttpResponse
-            {
-                AmountExcludingVat = trainingSession.Price.AmountExcludingVat,
-                VatRate = trainingSession.Price.VatRate,
-                Vat = trainingSession.Price.Vat,
-                AmountIncludingVat = trainingSession.Price.AmountIncludingVat
-            },
+            Price = trainingSession.Price?.ToHttp(),
             OnsiteSeatsTaken = trainingSession.OnsiteSeatsTaken,
             RemoteSeatsTaken = trainingSession.RemoteSeatsTaken,
             EnrollmentHasBegun = trainingSession.EnrollmentHasBegun,
@@ -93,5 +89,69 @@ public static class SchedulingToHttpMappings
                 Instructions = delivery.RemoteRoom.Instructions
             },
             RemoteCapacity = delivery.RemoteCapacity
+        };
+    /// <summary>
+    /// Publishes an enrollment read model, as its participant reads it.
+    /// </summary>
+    /// <param name="enrollment">The read model.</param>
+    /// <returns>The contract.</returns>
+    public static EnrollmentHttpResponse ToHttp(this EnrollmentDto enrollment)
+    {
+        ArgumentNullException.ThrowIfNull(enrollment);
+
+        return new EnrollmentHttpResponse
+        {
+            Id = enrollment.Id,
+            TrainingSessionId = enrollment.TrainingSessionId,
+            Seat = enrollment.Seat,
+            AgreedPrice = enrollment.AgreedPrice.ToHttp(),
+            EnrolledAt = enrollment.EnrolledAt,
+            Status = enrollment.Status,
+            WithdrawnAt = enrollment.WithdrawnAt
+        };
+    }
+
+    /// <summary>
+    /// Publishes one page's worth of enrollment read models, in the order they were read.
+    /// </summary>
+    /// <param name="enrollments">The read models.</param>
+    /// <returns>The contracts.</returns>
+    public static List<EnrollmentHttpResponse> ToHttp(this IEnumerable<EnrollmentDto> enrollments)
+    {
+        ArgumentNullException.ThrowIfNull(enrollments);
+
+        return [.. enrollments.Select(ToHttp)];
+    }
+
+    /// <summary>
+    /// Publishes one page's worth of a session's roster, in the order it was read.
+    /// </summary>
+    /// <param name="participants">The read models.</param>
+    /// <returns>The contracts.</returns>
+    public static List<SessionParticipantHttpResponse> ToHttp(this IEnumerable<SessionParticipantDto> participants)
+    {
+        ArgumentNullException.ThrowIfNull(participants);
+
+        return
+        [
+            .. participants.Select(participant => new SessionParticipantHttpResponse
+            {
+                EnrollmentId = participant.EnrollmentId,
+                Firstname = participant.Firstname,
+                Lastname = participant.Lastname,
+                Seat = participant.Seat,
+                EnrolledAt = participant.EnrolledAt
+            })
+        ];
+    }
+
+    // One translation of a price, for the session's and for the one an enrollment agreed to.
+    private static TrainingSessionPriceHttpResponse ToHttp(this TrainingSessionPriceDto price)
+        => new()
+        {
+            AmountExcludingVat = price.AmountExcludingVat,
+            VatRate = price.VatRate,
+            Vat = price.Vat,
+            AmountIncludingVat = price.AmountIncludingVat
         };
 }

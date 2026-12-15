@@ -1,0 +1,17 @@
+namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+
+/// <summary>
+/// What the layered application service accepts to enroll the caller in a session.
+/// </summary>
+/// <remarks>
+/// No participant: a member enrolls themselves, read from the caller. No price either: the
+/// enrollment agrees to the session's own, frozen at the moment it is made (ADR 0127).
+/// </remarks>
+public sealed class EnrollmentRequest
+{
+    /// <summary>The session to follow.</summary>
+    public Guid TrainingSessionId { get; init; }
+
+    /// <summary>The kind of seat asked for: <c>Onsite</c> or <c>Remote</c>.</summary>
+    public string Seat { get; init; } = null!;
+}
