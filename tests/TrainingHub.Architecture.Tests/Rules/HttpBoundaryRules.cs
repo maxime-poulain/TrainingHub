@@ -733,17 +733,27 @@ public sealed partial class HttpBoundaryRules
             .ShouldHold();
 
     /// <summary>
-    /// The responses whose every state is an act of the person reading them, exempt by name.
+    /// The responses whose states and reasons are not a decision somebody else made about their
+    /// reader, exempt by name.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// The record is about a state somebody else decided: a suspension, a withholding. A session
-    /// is a draft because its trainer started it, published because they published it and
-    /// canceled because they called it off, and it is read by nobody but that trainer — there is
-    /// no decision to account for, so a reason would be a field with nothing to say. The day a
-    /// session can be canceled by anybody else, or for a cause worth recording, its response
-    /// leaves this list and carries the reason.
+    /// is a draft because its trainer started it and published because they published it, and it
+    /// is read by nobody but that trainer. It can be canceled by the system too — its training or
+    /// its trainer withdrawn, its minimum not reached — and then it does carry the reason: in
+    /// <c>Cancellation</c>, whose <c>Cause</c> says who decided and why. That member is named for
+    /// the state it explains rather than ending in <c>Reason</c>, which is the one pairing this
+    /// rule reads by name, so the response stays on this list with its reason published.
+    /// </para>
+    /// <para>
+    /// A reschedule's <c>Reason</c> is not a state's: it is the category the trainer chose when they
+    /// moved the occurrence, <c>Planned</c> or <c>Unforeseen</c>, an event in a history only that
+    /// trainer reads.
+    /// </para>
     /// </remarks>
-    private static readonly string[] StatesTheirReaderChose = ["TrainingSessionHttpResponse"];
+    private static readonly string[] StatesTheirReaderChose =
+        ["TrainingSessionHttpResponse", "OccurrenceRescheduleHttpResponse"];
 
     /// <summary>The two ways the pairing breaks, stated apart because they read differently.</summary>
     private static IEnumerable<string> ReasonedStateViolations(Type response)

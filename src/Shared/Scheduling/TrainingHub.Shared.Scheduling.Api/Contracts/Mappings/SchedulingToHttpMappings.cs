@@ -32,7 +32,20 @@ public static class SchedulingToHttpMappings
                 {
                     Id = occurrence.Id,
                     StartsAt = occurrence.StartsAt,
-                    EndsAt = occurrence.EndsAt
+                    EndsAt = occurrence.EndsAt,
+                    Reschedules =
+                    [
+                        .. occurrence.Reschedules.Select(reschedule => new OccurrenceRescheduleHttpResponse
+                        {
+                            PreviousStartsAt = reschedule.PreviousStartsAt,
+                            PreviousEndsAt = reschedule.PreviousEndsAt,
+                            StartsAt = reschedule.StartsAt,
+                            EndsAt = reschedule.EndsAt,
+                            Reason = reschedule.Reason,
+                            RescheduledAt = reschedule.RescheduledAt,
+                            Note = reschedule.Note
+                        })
+                    ]
                 })
             ],
             Delivery = trainingSession.Delivery?.ToHttp(),

@@ -253,4 +253,16 @@ public sealed class TrainingSessionRescheduleTests
             .Should().Equal(RescheduleReason.Planned, RescheduleReason.Unforeseen);
         session.Occurrences.Single().Schedule.Should().Be(Moments.ScheduleIn(days: 44));
     }
+
+    /// <summary>
+    /// A reason is read by its exact name, Planned or Unforeseen, and nothing else.
+    /// </summary>
+    [Fact]
+    public void RescheduleReason_IsReadByItsExactName()
+    {
+        RescheduleReason.Create("Planned").ShouldBeSuccess().Should().Be(RescheduleReason.Planned);
+        RescheduleReason.Create("Unforeseen").ShouldBeSuccess().Should().Be(RescheduleReason.Unforeseen);
+        RescheduleReason.Create("planned").ShouldContainError(TrainingSessionErrorCodes.UnknownRescheduleReason);
+        RescheduleReason.Create("Illness").ShouldContainError(TrainingSessionErrorCodes.UnknownRescheduleReason);
+    }
 }

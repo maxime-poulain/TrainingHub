@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Results;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -37,6 +38,21 @@ public sealed class RescheduleReason : ValueObject
     }
 
     private static readonly RescheduleReason[] All = [Planned, Unforeseen];
+
+    /// <summary>
+    /// Reads the reason a person gave for a move.
+    /// </summary>
+    /// <param name="name">The name that was sent.</param>
+    /// <returns>The reason, or a refusal when no reason answers to that name.</returns>
+    public static Result<RescheduleReason> Create(string name)
+    {
+        var reason = Array.Find(All, candidate => candidate.Name.Equals(name, StringComparison.Ordinal));
+
+        return reason is null
+            ? Result<RescheduleReason>.Failure(TrainingSessionErrorCodes.UnknownRescheduleReason,
+                $"'{name}' is not a reason to reschedule: a move is Planned or Unforeseen.")
+            : Result<RescheduleReason>.Success(reason);
+    }
 
     /// <summary>
     /// Resolves a reason from the exact name stored for it.

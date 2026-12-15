@@ -405,10 +405,166 @@ public sealed class TrainingSessionController(
     }
 
     /// <summary>
+    /// Moves an occurrence of one of the caller's sessions by an ordinary edit, which leaves no
+    /// trace, in the session and its trainer's calendar at once.
+    /// </summary>
+    /// <remarks>
+    /// An edit of what the session says, so it is made on the version the caller read, sent in
+    /// <c>If-Match</c>. Allowed until somebody enrolls; after that a move is a reschedule.
+    /// </remarks>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="request">The new day and hours, in Brussels.</param>
+    /// <param name="ifMatch">The version the caller read.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the session and its new version as an <c>ETag</c>.
+    /// 400 Bad Request when the hours do not exist in Brussels, start in the past, overlap another
+    /// occurrence of the session, or somebody has enrolled.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session, or it no such occurrence.
+    /// 409 Conflict when the trainer is committed elsewhere at those hours.
+    /// 412 Precondition Failed when the session changed since the caller read it.
+    /// 428 Precondition Required without <c>If-Match</c>.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}")]
+    [ProducesEntityTag]
+    [ProducesResponseType(typeof(TrainingSessionHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult> ChangeTrainingOccurrenceScheduleAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] ChangeTrainingOccurrenceScheduleHttpRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (!EntityTag.TryParse(ifMatch, out var expectedVersion))
+        {
+            return this.PreconditionRequired();
+        }
+
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(trainingSessionId, trainingOccurrenceId, expectedVersion), cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, TrainerCalendarErrorCodes.Overlap, cancellationToken);
+    }
+
+    /// <summary>
+    /// Takes an occurrence out of one of the caller's sessions, and gives its hours back.
+    /// </summary>
+    /// <remarks>
+    /// An edit of what the session says, made on the version sent in <c>If-Match</c>. Allowed until
+    /// somebody enrolls, and never for the last occurrence of a published session.
+    /// </remarks>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="ifMatch">The version the caller read.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the session and its new version as an <c>ETag</c>.
+    /// 400 Bad Request when somebody has enrolled, or the occurrence is the last of a published
+    /// session.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session, or it no such occurrence.
+    /// 412 Precondition Failed when the session changed since the caller read it.
+    /// 428 Precondition Required without <c>If-Match</c>.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpDelete("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}")]
+    [ProducesEntityTag]
+    [ProducesResponseType(typeof(TrainingSessionHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<ActionResult> RemoveTrainingOccurrenceAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromHeader(Name = "If-Match")] string? ifMatch,
+        CancellationToken cancellationToken = default)
+    {
+        if (!EntityTag.TryParse(ifMatch, out var expectedVersion))
+        {
+            return this.PreconditionRequired();
+        }
+
+        var result = await commandDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToRemoveTrainingOccurrenceCommand(trainingSessionId, trainingOccurrenceId, expectedVersion),
+            cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reschedules an occurrence of one of the caller's published sessions, and keeps the trace.
+    /// </summary>
+    /// <remarks>
+    /// The occurrence keeps its duration and moves in the session and its trainer's calendar at
+    /// once; its history records the previous and the new hours, the reason, the instant, the
+    /// caller's account and the note. A <c>Planned</c> move is recorded at least 48 hours before the
+    /// occurrence starts; an <c>Unforeseen</c> one owes no notice, until the occurrence is over. An
+    /// action that leaves a record, so no <c>If-Match</c>.
+    /// </remarks>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="request">The new day and hours, the reason, and an optional note.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the occurrence moved.
+    /// 400 Bad Request on an unknown reason, a note blank or too long, hours that do not exist in
+    /// Brussels, a changed duration, too short a notice, an occurrence that is over, or a session
+    /// that is not published.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session, or it no such occurrence.
+    /// 409 Conflict when the trainer is committed elsewhere at those hours, or another request
+    /// changed the session first.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/reschedule")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RescheduleTrainingOccurrenceAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] RescheduleTrainingOccurrenceHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return Acted(
+            await commandDispatcher.DispatchAsync(
+                request.ToCommand(trainingSessionId, trainingOccurrenceId), cancellationToken),
+            TrainerCalendarErrorCodes.Overlap);
+    }
+
+    /// <summary>
     /// Answers an edit of a session's description: the session read back with its new version, or
     /// the status the refusal deserves.
     /// </summary>
-    private async Task<ActionResult> DescribedAsync(Result result, Guid trainingSessionId, CancellationToken cancellationToken)
+    private async Task<ActionResult> DescribedAsync(
+        Result result,
+        Guid trainingSessionId,
+        CancellationToken cancellationToken)
+        => await DescribedAsync(result, trainingSessionId, conflict: null, cancellationToken);
+
+    /// <summary>
+    /// Answers an edit that may also meet another of the trainer's commitments: the session and its
+    /// new version, or the status the refusal deserves, <paramref name="conflict"/> answering 409.
+    /// </summary>
+    private async Task<ActionResult> DescribedAsync(
+        Result result,
+        Guid trainingSessionId,
+        ErrorCode? conflict,
+        CancellationToken cancellationToken)
         => await result.MatchAsync<ActionResult>(
             onSuccess: async () =>
             {
@@ -425,10 +581,12 @@ public sealed class TrainingSessionController(
                 return Ok(trainingSession.ToHttp());
             },
             onFailure: errors => ValueTask.FromResult<ActionResult>(
-                errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                errors.Any(IsNotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status412PreconditionFailed, errors)
-                    : this.Problem(StatusCodes.Status400BadRequest, errors)));
+                    : errors.Any(error => error.ErrorCode == conflict)
+                        ? this.Problem(StatusCodes.Status409Conflict, errors)
+                        : this.Problem(StatusCodes.Status400BadRequest, errors)));
 
     /// <summary>
     /// Answers an action on a session: no content, or the status the refusal deserves. A session
@@ -437,8 +595,13 @@ public sealed class TrainingSessionController(
     private ActionResult Acted(Result result, ErrorCode alreadyThere)
         => result.Match<ActionResult>(
             NoContent,
-            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+            errors => errors.Any(IsNotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == alreadyThere || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
+
+    // A session the caller does not have, or an occurrence the session does not have: either way
+    // the address names nothing of theirs.
+    private static bool IsNotFound(Error error)
+        => error.ErrorCode == ErrorCodes.NotFound || error.ErrorCode == TrainingSessionErrorCodes.UnknownOccurrence;
 }
