@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214213547_SettleEnrollmentOnceAtItsClose";
+    public override string LastMigrationId => "20261215084246_RecordWhyASessionWasCanceled";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -108,6 +108,9 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Cancellation")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<DateTime>("CreatedOn")
                     .HasPrecision(7)

@@ -42,6 +42,7 @@ public static class TrainingSessionProjections
             EnrollmentHasBegun = session.EnrollmentHasBegun,
             EnrollmentSettled = session.EnrollmentSettled,
             KeptForItsParticipants = session.KeptForItsParticipants,
+            Cancellation = CancellationOf(session.Cancellation),
             RowVersion = session.RowVersion
         };
 
@@ -85,6 +86,18 @@ public static class TrainingSessionProjections
             };
 
     private static int? CountOf(MinimumParticipants? minimumParticipants) => minimumParticipants?.Count;
+
+    // One stored document, read the way the delivery is: whole from the column, its parts here.
+    private static TrainingSessionCancellationDto? CancellationOf(SessionCancellation? cancellation)
+        => cancellation is null
+            ? null
+            : new TrainingSessionCancellationDto
+            {
+                Cause = cancellation.Cause.Name,
+                CanceledAt = cancellation.CanceledAt,
+                ByTheSystem = cancellation.CanceledBy is null,
+                Note = cancellation.Note?.Value
+            };
 
     /// <summary>
     /// Maps a loaded occurrence to its read model.

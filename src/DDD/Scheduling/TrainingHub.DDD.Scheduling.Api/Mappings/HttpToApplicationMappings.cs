@@ -85,4 +85,17 @@ public static class HttpToApplicationMappings
             ClosesAt = request.ClosesAt.GetValueOrDefault()
         };
     }
+
+    /// <summary>
+    /// Builds the cancellation request for <c>ITrainingSessionApplicationService.CancelAsync</c>.
+    /// The session is passed alongside: it comes from the route, not from the body.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static TrainingSessionCancellationRequest ToApplicationRequest(this CancelTrainingSessionHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new TrainingSessionCancellationRequest { Cause = request.Cause, Note = request.Note };
+    }
 }

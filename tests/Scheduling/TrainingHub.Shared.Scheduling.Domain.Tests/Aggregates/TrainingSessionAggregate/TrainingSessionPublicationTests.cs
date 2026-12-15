@@ -379,7 +379,7 @@ public sealed class TrainingSessionPublicationTests
     {
         var (session, calendar) = Sessions.WithAnEnrollment();
 
-        TrainingSessionPlanningDomainService.Cancel(session, calendar, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Canceled);
         session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1);
@@ -394,7 +394,7 @@ public sealed class TrainingSessionPublicationTests
         var (session, calendar) = Sessions.ReadyDraft();
 
         TrainingSessionPlanningDomainService.Cancel(
-                session, calendar, Moments.Now)
+                session, calendar, Cancellations.ByTheTrainer(Moments.Now))
             .ShouldContainError(TrainingSessionErrorCodes.NotPublished);
 
         session.Status.Should().Be(TrainingSessionStatus.Draft);
@@ -408,11 +408,11 @@ public sealed class TrainingSessionPublicationTests
     {
         var (session, calendar) = Sessions.Published();
         var occurrenceId = session.OnlyOccurrenceId();
-        TrainingSessionPlanningDomainService.Cancel(session, calendar, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
 
         Result[] refusals =
         [
-            TrainingSessionPlanningDomainService.Cancel(session, calendar, Moments.Now),
+            TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)),
             await session.PublishAsync(Offers.OnOffer, Moments.Now),
             session.Unpublish(Moments.Now),
             TrainingSessionPlanningDomainService.ScheduleOccurrence(

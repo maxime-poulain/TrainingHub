@@ -138,13 +138,14 @@ public static class TrainingSessionPlanningDomainService
     /// </summary>
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
-    /// <param name="now">The present instant.</param>
+    /// <param name="cancellation">Why, when, and by whom; the session is judged at its instant.</param>
     /// <returns>Success, or the rule of the session that refused it.</returns>
-    public static Result Cancel(TrainingSession trainingSession, TrainerCalendar trainerCalendar, DateTimeOffset now)
+    public static Result Cancel(TrainingSession trainingSession, TrainerCalendar trainerCalendar, SessionCancellation cancellation)
     {
         EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(cancellation);
 
-        return trainingSession.Cancel(now)
+        return trainingSession.Cancel(cancellation)
             .Tap(() => trainerCalendar.ReleaseSession(trainingSession.Id));
     }
 

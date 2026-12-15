@@ -32,6 +32,12 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <summary>The trainer the use cases run as, until a test says otherwise.</summary>
     public TrainerId Caller { get; private set; } = TrainerId.Generate();
 
+    /// <summary>
+    /// The account behind <see cref="Caller"/>: the one that acts, as when it cancels a session,
+    /// and never the one that names the trainer.
+    /// </summary>
+    public UserId CallerAccount { get; } = UserId.Create(Guid.NewGuid());
+
     /// <summary>Builds the database the fixture runs against.</summary>
     /// <returns>The fixture.</returns>
     public static async Task<TrainingSessionServiceTestFixture> CreateAsync()
@@ -75,7 +81,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainerCalendarRepository(context),
             new TrainingOwners(_trainingOwners),
             new CatalogOffer(TrainingsAreOnOffer),
-            new SignedInUser(Caller),
+            new SignedInUser(Caller, CallerAccount),
             new FixedClock(Moments.Now),
             unitOfWork);
 
@@ -117,10 +123,11 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             => Task.FromResult(isOnOffer);
     }
 
-    private sealed class SignedInUser(TrainerId trainerId) : ICurrentUserService
+    // The account answers who acted; the trainer, whose session it is. Scheduling never asks the
+    // first for the second, and the two are different values here so a mix-up cannot pass.
+    private sealed class SignedInUser(TrainerId trainerId, UserId account) : ICurrentUserService
     {
-        public Guid UserId => throw new InvalidOperationException(
-            "Scheduling names a trainer by the Catalog's trainer, never by the account behind them.");
+        public Guid UserId => account.Value;
 
         public Guid TrainerId => trainerId.Value;
     }

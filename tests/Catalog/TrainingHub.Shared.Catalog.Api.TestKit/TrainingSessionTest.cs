@@ -559,6 +559,59 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
             .GetProperty("enrollmentSettled").GetBoolean().Should().BeTrue("the session was held to its minimum");
     }
 
+    /// <summary>
+    /// A published session is canceled for a cause its trainer chooses, reads why, and cannot be
+    /// canceled twice; a cause only the system records is refused.
+    /// </summary>
+    [Fact]
+    public async Task APublishedSession_IsCanceledForACause_AndReadsWhy()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await ASessionOfAsync(trainer, "A training whose session is called off");
+        var url = $"/TrainingSession/{sessionId}";
+        (await PlanAsync(trainer, sessionId, "09:00:00", "12:00:00")).StatusCode.Should().Be(HttpStatusCode.Created);
+        await DescribeAsync(trainer, url, AnEnrollmentPeriod);
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsJsonAsync($"{url}/cancel", new { cause = "BelowMinimum" }),
+            HttpStatusCode.BadRequest, "TrainingSession.UnknownCancellationCause");
+
+        (await trainer.PostAsJsonAsync($"{url}/cancel", new { cause = "TrainerUnavailable", note = "Taken ill." }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var session = await trainer.GetFromJsonAsync<JsonElement>(url);
+        session.GetProperty("status").GetString().Should().Be("Canceled");
+        var cancellation = session.GetProperty("cancellation");
+        cancellation.GetProperty("cause").GetString().Should().Be("TrainerUnavailable");
+        cancellation.GetProperty("byTheSystem").GetBoolean().Should().BeFalse();
+        cancellation.GetProperty("note").GetString().Should().Be("Taken ill.");
+
+        (await trainer.PostAsJsonAsync($"{url}/cancel", new { cause = "Other" }))
+            .StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    /// <summary>
+    /// A draft is discarded and is gone; a published session is not a draft to discard.
+    /// </summary>
+    [Fact]
+    public async Task ADraft_IsDiscarded_AndAPublishedSessionIsNot()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var draft = await ASessionOfAsync(trainer, "A training whose draft is dropped");
+        var published = await ASessionOfAsync(trainer, "A training whose session is kept");
+        var publishedUrl = $"/TrainingSession/{published}";
+        (await PlanAsync(trainer, published, "09:00:00", "12:00:00")).StatusCode.Should().Be(HttpStatusCode.Created);
+        await DescribeAsync(trainer, publishedUrl, AnEnrollmentPeriod);
+        (await trainer.PostAsync($"{publishedUrl}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await trainer.DeleteAsync($"/TrainingSession/{draft}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetAsync($"/TrainingSession/{draft}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        await ShouldBeRefusedWithAsync(
+            await trainer.DeleteAsync(publishedUrl), HttpStatusCode.Conflict, "TrainingSession.NotDraft");
+    }
+
     // Says how the session is delivered, that four participants are needed, and when enrollment
     // runs, each on the version the previous change answered.
     private static async Task DescribeAsync(HttpClient trainer, string url, object enrollmentPeriod)

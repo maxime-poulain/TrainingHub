@@ -83,6 +83,12 @@ public sealed class TrainingSessionDto
     public bool KeptForItsParticipants { get; init; }
 
     /// <summary>
+    /// Why and when the session was canceled, or <see langword="null"/> while it is not — or when
+    /// it was canceled before cancellations were recorded.
+    /// </summary>
+    public TrainingSessionCancellationDto? Cancellation { get; init; }
+
+    /// <summary>
     /// The session's concurrency token. The boundary publishes it as an <c>ETag</c> and never in
     /// a body (ADR 0010), and an edit sends it back in <c>If-Match</c>.
     /// </summary>

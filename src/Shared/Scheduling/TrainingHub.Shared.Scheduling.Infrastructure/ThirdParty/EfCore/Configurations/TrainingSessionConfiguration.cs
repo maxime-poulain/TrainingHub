@@ -105,6 +105,12 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
 
         builder.HasIndex(session => new { session.Status, session.EnrollmentSettled });
 
+        // Why a session was canceled: a value object made of value objects, so one JSON document
+        // (ADR 0115), and a null column while the session is not canceled — or was canceled before
+        // cancellations were recorded.
+        builder.Property(session => session.Cancellation)
+            .HasConversion(cancellation => CancellationDocument.Write(cancellation!), json => CancellationDocument.Read(json));
+
         // The occurrences are entities of this aggregate, so rows of their own that live and die
         // with the session: removed from it, an occurrence is deleted, and deleting the session
         // deletes them all. Always loaded with it, because every rule about one occurrence needs

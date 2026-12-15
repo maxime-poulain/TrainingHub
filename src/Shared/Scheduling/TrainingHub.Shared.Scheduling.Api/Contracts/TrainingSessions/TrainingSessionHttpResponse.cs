@@ -79,4 +79,9 @@ public sealed class TrainingSessionHttpResponse
     /// delivered and takes no new participant.
     /// </summary>
     public required bool KeptForItsParticipants { get; init; }
+
+    /// <summary>
+    /// Why and when the session was canceled, or absent while it is not.
+    /// </summary>
+    public TrainingSessionCancellationHttpResponse? Cancellation { get; init; }
 }

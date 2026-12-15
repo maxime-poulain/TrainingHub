@@ -586,6 +586,84 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         result.ShouldContainError(ErrorCodes.NotFound);
     }
 
+    /// <summary>
+    /// A published session is canceled for the trainer's cause: the session keeps why, when and
+    /// which account, its note included, gives its hours back, and reads its cancellation.
+    /// </summary>
+    [Fact]
+    public async Task Cancel_APublishedSession_RecordsWhy_AndGivesItsHoursBack()
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        (await _fixture.RunAsync(service => service.CancelAsync(
+            session.Id,
+            new TrainingSessionCancellationRequest { Cause = "VenueUnavailable", Note = "The room flooded." })))
+            .ShouldBeSuccess();
+
+        var stored = (await _fixture.ReadSessionAsync(session.Id))!;
+        stored.Status.Should().Be(TrainingSessionStatus.Canceled);
+        stored.Cancellation!.Cause.Should().Be(CancellationCause.VenueUnavailable);
+        stored.Cancellation.CanceledAt.Should().Be(Moments.Now);
+        stored.Cancellation.CanceledBy.Should().Be(_fixture.CallerAccount, "the account acted, as the session's trainer");
+        stored.Cancellation.Note!.Value.Should().Be("The room flooded.");
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().BeEmpty();
+
+        var read = (await _fixture.RunAsync(service => service.GetByIdAsync(session.Id))).ShouldBeSuccess();
+        read.Cancellation!.Cause.Should().Be("VenueUnavailable");
+        read.Cancellation.ByTheSystem.Should().BeFalse();
+        read.Cancellation.Note.Should().Be("The room flooded.");
+    }
+
+    /// <summary>
+    /// A cause the trainer may not name and a blank note are both reported, and nothing is written.
+    /// </summary>
+    [Fact]
+    public async Task Cancel_AnUnknownCauseAndABlankNote_ReportsBoth_AndWritesNothing()
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        var result = await _fixture.RunAsync(service => service.CancelAsync(
+            session.Id, new TrainingSessionCancellationRequest { Cause = "BelowMinimum", Note = "  " }));
+
+        var errors = result.ShouldBeFailure();
+        errors.Select(error => error.ErrorCode).Should().BeEquivalentTo(
+            [TrainingSessionErrorCodes.UnknownCancellationCause, TrainingSessionErrorCodes.InvalidCancellationNote]);
+        (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
+    /// <summary>
+    /// A draft is discarded: it is gone, and so are the hours it held.
+    /// </summary>
+    [Fact]
+    public async Task Discard_ADraft_DeletesIt_AndGivesItsHoursBack()
+    {
+        var session = await AReadyDraftAsync();
+
+        (await _fixture.RunAsync(service => service.DiscardAsync(session.Id))).ShouldBeSuccess();
+
+        (await _fixture.ReadSessionAsync(session.Id)).Should().BeNull();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A published session is not discarded, and somebody else's is not found.
+    /// </summary>
+    [Fact]
+    public async Task Discard_APublishedSession_IsRefused_AndSomebodyElsesIsNotFound()
+    {
+        var session = await AReadyDraftAsync();
+        (await _fixture.RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        (await _fixture.RunAsync(service => service.DiscardAsync(session.Id)))
+            .ShouldContainError(TrainingSessionErrorCodes.NotDraft);
+
+        _fixture.SignInAsAnotherTrainer();
+        (await _fixture.RunAsync(service => service.DiscardAsync(session.Id)))
+            .ShouldContainError(ErrorCodes.NotFound);
+    }
+
     private async Task<TrainingSessionDto> ADraftAsync()
         => (await CreateAsync(_fixture.ATrainingOwnedBy(_fixture.Caller))).ShouldBeSuccess();
 

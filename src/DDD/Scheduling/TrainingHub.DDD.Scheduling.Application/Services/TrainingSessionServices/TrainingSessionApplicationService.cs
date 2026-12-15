@@ -121,6 +121,34 @@ public interface ITrainingSessionApplicationService
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>The outcomes <see cref="PublishAsync"/> describes, or the rule that refused it.</returns>
     Task<Result> UnpublishAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Discards one of the caller's drafts, and gives its hours back to the trainer's calendar.
+    /// </summary>
+    /// <param name="trainingSessionId">The draft to discard.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// Success; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> when another request changed it first; or the
+    /// refusal of a session that is not a draft.
+    /// </returns>
+    Task<Result> DiscardAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cancels one of the caller's published sessions for a cause they choose, and gives its hours
+    /// back to the trainer's calendar.
+    /// </summary>
+    /// <param name="trainingSessionId">The session to cancel.</param>
+    /// <param name="request">The cause, and an optional confidential note.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// The outcomes <see cref="DiscardAsync"/> describes, every refusal of the cause and the note,
+    /// or the rule of the session that refused it.
+    /// </returns>
+    Task<Result> CancelAsync(
+        Guid trainingSessionId,
+        TrainingSessionCancellationRequest request,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -315,6 +343,30 @@ public sealed class TrainingSessionApplicationService(
             cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<Result> DiscardAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
+        => await DecideAsync(trainingSessionId, TrainingSessionPlanningDomainService.Discard, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Result> CancelAsync(
+        Guid trainingSessionId,
+        TrainingSessionCancellationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var cancellation = SessionCancellationFactory.ByTheTrainer(
+            request.Cause, request.Note, UserId.Create(currentUserService.UserId), timeProvider.GetUtcNow());
+
+        return await cancellation.MatchAsync(
+            async decided => await DecideAsync(
+                trainingSessionId,
+                (trainingSession, trainerCalendar) =>
+                    TrainingSessionPlanningDomainService.Cancel(trainingSession, trainerCalendar, decided),
+                cancellationToken),
+            Result.FailureAsync);
+    }
+
     /// <summary>
     /// Applies one change of a session's own description, on the version the caller read, and
     /// answers the session as saved.
@@ -336,6 +388,19 @@ public sealed class TrainingSessionApplicationService(
 
         return changed.Bind(trainingSession => Result<TrainingSessionDto>.Success(trainingSession.ToDto()));
     }
+
+    private Task<Result> DecideAsync(
+        Guid trainingSessionId,
+        Func<TrainingSession, TrainerCalendar, Result> decide,
+        CancellationToken cancellationToken)
+        => OwnTrainingSessionChange.DecideWithTheCalendarAsync(
+            trainingSessionRepository,
+            trainerCalendarRepository,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId,
+            decide,
+            cancellationToken);
 
     private async Task<Result> ActAsync(
         Guid trainingSessionId,

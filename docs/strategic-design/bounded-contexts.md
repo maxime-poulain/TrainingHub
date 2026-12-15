@@ -430,6 +430,9 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, at what instant, in which category, with what note |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
 | **RescheduleNote** | What the person who moved an occurrence wrote about it | Optional; at most 500 characters |
+| **SessionCancellation** | Why and when a session was canceled, and by whom when a person did it | Recorded by every cancellation, the trainer's and the system's alike |
+| **CancellationCause** | Why a session was canceled | `TrainerUnavailable`, `VenueUnavailable`, `InsufficientDemand` or `Other`, chosen by the trainer; `TrainingWithdrawn`, `TrainerWithdrawn` or `BelowMinimum`, recorded by the system alone |
+| **CancellationNote** | What the trainer wrote about canceling a session | Optional; at most 500 characters; confidential, never told to participants |
 | **DeliveryMode** | How a session is delivered | `Onsite`, `Remote` or `Hybrid` |
 | **DeliveryChoice** | The kind of seat a participant takes | `Onsite` or `Remote`; only a choice the session's mode offers |
 | **DeliveryConfiguration** | A mode with everything it needs and nothing it does not | A place and its capacity, a remote room and its capacity, or both; a missing or superfluous part is refused |
@@ -490,6 +493,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A planned reschedule gives 48 hours of notice; an unforeseen one does not.
 - Only a draft is discarded. A published session is canceled instead, unless every one of its
   occurrences is already over; a session still under way may be canceled.
+- Every cancellation records why, and when: a cause the trainer chose among four, with an optional
+  confidential note and the account that canceled, or a cause only the system records — a
+  withdrawn training, a withdrawn trainer, a minimum not reached.
 - A session and its trainer's calendar change together or not at all.
 - A session is published with everything at once: an occurrence, none started, a delivery, an
   enrollment period that has not closed yet and closes no later than the first occurrence, a
@@ -575,9 +581,10 @@ participants.
 ### What this context does not do yet
 
 The model decides more than the boundary lets anyone ask. Taking a seat is a behavior of
-`TrainingSession`, and rescheduling, canceling and discarding are changes
+`TrainingSession`, and moving, removing and rescheduling an occurrence are changes
 `TrainingSessionPlanningDomainService` makes to a session and its trainer's calendar, with no use
-case above any of them but the reactions above and the settlement below. And a session canceled
+case above any of them yet. Canceling a session and discarding a draft have use cases of their
+own. And a session canceled
 with participants owes them a notice and a refund, which belong to an enrollment and a payment this platform does not
 model yet: the seats it took stay on record for that day.
 

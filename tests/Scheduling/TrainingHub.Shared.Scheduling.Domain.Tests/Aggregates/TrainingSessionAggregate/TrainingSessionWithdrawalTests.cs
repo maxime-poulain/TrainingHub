@@ -134,7 +134,7 @@ public sealed class TrainingSessionWithdrawalTests
     public void WithdrawTraining_ACanceledSession_LeavesItAsItWas()
     {
         var (session, calendar) = Sessions.Published();
-        TrainingSessionPlanningDomainService.Cancel(session, calendar, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Final, Moments.Now)
             .ShouldBeSuccess();
