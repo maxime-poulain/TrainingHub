@@ -1,0 +1,83 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* Where a day somebody enrolled for moves to, and why. The move is recorded beside the day rather
+   than written over it, so the trainer says whether it was planned — announced at least forty-eight
+   hours ahead — or unforeseen, which owes no notice. The session judges both, and keeps the day's
+   length (ADR 0117). *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["RescheduleExplanation"]</MudText>
+            <DayAndHoursFields @bind-Day="_day" @bind-StartsAt="_startsAt" @bind-EndsAt="_endsAt" />
+            <div>
+                <MudText Typo="Typo.caption" Class="th-cue-label">@L["RescheduleReasonLabel"]</MudText>
+                <MudRadioGroup T="string" @bind-Value="_reason" Class="th-reschedule-reason">
+                    <MudRadio T="string" Value="@Planned" Color="Color.Primary" Class="th-reschedule-planned">@L["ReasonPlanned"]</MudRadio>
+                    <MudRadio T="string" Value="@Unforeseen" Color="Color.Primary" Class="th-reschedule-unforeseen">@L["ReasonUnforeseen"]</MudRadio>
+                </MudRadioGroup>
+            </div>
+            <MudTextField @bind-Value="_note"
+                          Label="@L["NoteLabel"]"
+                          HelperText="@L["RescheduleNoteHelper"]"
+                          Variant="Variant.Outlined"
+                          Lines="3"
+                          Counter="NoteMaxLength"
+                          MaxLength="NoteMaxLength"
+                          Class="th-reschedule-note" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   Disabled="@(_day is null || _startsAt is null || _endsAt is null || _reason is null)"
+                   OnClick="Confirm"
+                   Class="th-reschedule-confirm">
+            @L["Reschedule"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string Planned = "Planned";
+    private const string Unforeseen = "Unforeseen";
+
+    // The bound RescheduleNote publishes, and nothing tighter.
+    private const int NoteMaxLength = 500;
+
+    private DateTime? _day;
+    private TimeSpan? _startsAt;
+    private TimeSpan? _endsAt;
+    private string? _reason;
+    private string? _note;
+
+    /// <summary>The day and hours the occurrence holds now, where the move starts from.</summary>
+    [Parameter, EditorRequired]
+    public OccurrenceChoice Current { get; set; } = null!;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _day = Current.Day;
+        _startsAt = Current.StartsAt;
+        _endsAt = Current.EndsAt;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    // The reason has no default: whether the trainer owed notice is theirs to say, and a guessed
+    // "planned" would turn a late move into a refusal they never chose.
+    private void Confirm()
+    {
+        if (_day is { } day && _startsAt is { } startsAt && _endsAt is { } endsAt && _reason is { } reason)
+        {
+            var note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
+            MudDialog.Close(DialogResult.Ok(new RescheduleChoice(day, startsAt, endsAt, reason, note)));
+        }
+    }
+}

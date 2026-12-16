@@ -33,8 +33,56 @@
   <data name="BrusselsTimeHelper" xml:space="preserve">
     <value>Les jours et les heures sont à l'heure de Bruxelles.</value>
   </data>
+  <data name="CanceledBySystem" xml:space="preserve">
+    <value>TrainingHub l'a annulée le {0}.</value>
+  </data>
+  <data name="CanceledByYou" xml:space="preserve">
+    <value>Vous l'avez annulée le {0}.</value>
+  </data>
+  <data name="CanceledMessage" xml:space="preserve">
+    <value>Session annulée.</value>
+  </data>
   <data name="CanceledNotice" xml:space="preserve">
     <value>Cette session est annulée et ne change plus.</value>
+  </data>
+  <data name="CancellationCause" xml:space="preserve">
+    <value>Cause : {0}</value>
+  </data>
+  <data name="CancelNoteHelper" xml:space="preserve">
+    <value>Vous seul lisez cette note ; les participants ne la voient jamais.</value>
+  </data>
+  <data name="CancelSession" xml:space="preserve">
+    <value>Annuler la session</value>
+  </data>
+  <data name="CancelSessionExplanation" xml:space="preserve">
+    <value>La session n'aura pas lieu, et les jours qu'elle occupait sont libérés dans votre agenda. Les participants lisent la cause choisie dans leurs inscriptions.</value>
+  </data>
+  <data name="CancelSessionTitle" xml:space="preserve">
+    <value>Annuler cette session ?</value>
+  </data>
+  <data name="CauseBelowMinimum" xml:space="preserve">
+    <value>Nombre minimum de participants non atteint</value>
+  </data>
+  <data name="CauseInsufficientDemand" xml:space="preserve">
+    <value>Trop peu de participants</value>
+  </data>
+  <data name="CauseLabel" xml:space="preserve">
+    <value>Cause</value>
+  </data>
+  <data name="CauseOther" xml:space="preserve">
+    <value>Une autre raison</value>
+  </data>
+  <data name="CauseTrainerUnavailable" xml:space="preserve">
+    <value>Formateur indisponible</value>
+  </data>
+  <data name="CauseTrainerWithdrawn" xml:space="preserve">
+    <value>Formateur retiré de ses sessions</value>
+  </data>
+  <data name="CauseTrainingWithdrawn" xml:space="preserve">
+    <value>Formation retirée</value>
+  </data>
+  <data name="CauseVenueUnavailable" xml:space="preserve">
+    <value>Lieu indisponible</value>
   </data>
   <data name="ChangedElsewhere" xml:space="preserve">
     <value>Cette session a changé entre-temps. Elle a été rechargée : vérifiez-la, puis réessayez.</value>
@@ -69,6 +117,9 @@
   <data name="DayRemoved" xml:space="preserve">
     <value>Jour retiré.</value>
   </data>
+  <data name="DayRescheduled" xml:space="preserve">
+    <value>Jour reprogrammé.</value>
+  </data>
   <data name="DeliverySaved" xml:space="preserve">
     <value>Déroulement enregistré.</value>
   </data>
@@ -90,6 +141,9 @@
   <data name="EndsAtLabel" xml:space="preserve">
     <value>Fin</value>
   </data>
+  <data name="EnrolledOnHeader" xml:space="preserve">
+    <value>Inscrit le</value>
+  </data>
   <data name="EnrollmentBegunNotice" xml:space="preserve">
     <value>Quelqu'un s'est inscrit : les jours, le déroulement, la période d'inscription, le minimum et le prix ne changent plus ici.</value>
   </data>
@@ -98,6 +152,9 @@
   </data>
   <data name="EnrollmentPeriodTitle" xml:space="preserve">
     <value>Période d'inscription</value>
+  </data>
+  <data name="KeepSession" xml:space="preserve">
+    <value>Garder la session</value>
   </data>
   <data name="ManageSession" xml:space="preserve">
     <value>Gérer</value>
@@ -141,8 +198,14 @@
   <data name="NoDeliveryYet" xml:space="preserve">
     <value>Déroulement pas encore décrit</value>
   </data>
+  <data name="NoParticipantYet" xml:space="preserve">
+    <value>Personne ne s'est encore inscrit.</value>
+  </data>
   <data name="NoSessionYet" xml:space="preserve">
     <value>Aucune session de cette formation pour l'instant. Planifiez-en une pour choisir ses jours, son lieu et son prix.</value>
+  </data>
+  <data name="NoteLabel" xml:space="preserve">
+    <value>Note (facultative)</value>
   </data>
   <data name="OnsiteCapacityLabel" xml:space="preserve">
     <value>Places en présentiel</value>
@@ -152,6 +215,15 @@
   </data>
   <data name="OpensOnLabel" xml:space="preserve">
     <value>Jour d'ouverture</value>
+  </data>
+  <data name="ParticipantHeader" xml:space="preserve">
+    <value>Participant</value>
+  </data>
+  <data name="ParticipantsCount" xml:space="preserve">
+    <value>Inscrits : {0}</value>
+  </data>
+  <data name="ParticipantsLoadFailed" xml:space="preserve">
+    <value>Les participants n'ont pas pu être chargés. Réessayez dans un instant.</value>
   </data>
   <data name="PlanSession" xml:space="preserve">
     <value>Planifier une session</value>
@@ -174,6 +246,12 @@
   <data name="PublishNeeds" xml:space="preserve">
     <value>Avant de pouvoir être publiée, la session a besoin de :</value>
   </data>
+  <data name="ReasonPlanned" xml:space="preserve">
+    <value>Prévu</value>
+  </data>
+  <data name="ReasonUnforeseen" xml:space="preserve">
+    <value>Imprévu</value>
+  </data>
   <data name="RemoteCapacityLabel" xml:space="preserve">
     <value>Places à distance</value>
   </data>
@@ -195,6 +273,30 @@
   <data name="RequiredField" xml:space="preserve">
     <value>Obligatoire</value>
   </data>
+  <data name="Reschedule" xml:space="preserve">
+    <value>Reprogrammer</value>
+  </data>
+  <data name="RescheduledFrom" xml:space="preserve">
+    <value>Était le {0}, {1} – {2}</value>
+  </data>
+  <data name="RescheduledPlanned" xml:space="preserve">
+    <value>Déplacement prévu, consigné le {0}</value>
+  </data>
+  <data name="RescheduledUnforeseen" xml:space="preserve">
+    <value>Déplacement imprévu, consigné le {0}</value>
+  </data>
+  <data name="RescheduleExplanation" xml:space="preserve">
+    <value>Quelqu'un s'est inscrit : le déplacement est consigné à côté du jour. Un déplacement prévu s'annonce au moins 48 heures à l'avance ; un imprévu ne doit aucun préavis. Le jour garde sa durée.</value>
+  </data>
+  <data name="RescheduleNoteHelper" xml:space="preserve">
+    <value>Vous seul lisez cette note.</value>
+  </data>
+  <data name="RescheduleReasonLabel" xml:space="preserve">
+    <value>Motif</value>
+  </data>
+  <data name="RescheduleTitle" xml:space="preserve">
+    <value>Reprogrammer ce jour</value>
+  </data>
   <data name="SaveDelivery" xml:space="preserve">
     <value>Enregistrer le déroulement</value>
   </data>
@@ -206,6 +308,15 @@
   </data>
   <data name="SavePrice" xml:space="preserve">
     <value>Enregistrer le prix</value>
+  </data>
+  <data name="SeatHeader" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="SeatOnsite" xml:space="preserve">
+    <value>Sur place</value>
+  </data>
+  <data name="SeatRemote" xml:space="preserve">
+    <value>À distance</value>
   </data>
   <data name="SeatsTaken" xml:space="preserve">
     <value>Places prises : {0} sur {1}</value>
@@ -246,8 +357,14 @@
   <data name="TabDescription" xml:space="preserve">
     <value>Description</value>
   </data>
+  <data name="TabParticipants" xml:space="preserve">
+    <value>Participants</value>
+  </data>
   <data name="TabPlanning" xml:space="preserve">
     <value>Planning</value>
+  </data>
+  <data name="UnnamedParticipant" xml:space="preserve">
+    <value>Un membre</value>
   </data>
   <data name="Unpublish" xml:space="preserve">
     <value>Repasser en brouillon</value>
@@ -263,5 +380,8 @@
   </data>
   <data name="VenueNameLabel" xml:space="preserve">
     <value>Nom du lieu</value>
+  </data>
+  <data name="YourNote" xml:space="preserve">
+    <value>Votre note : {0}</value>
   </data>
 </root>

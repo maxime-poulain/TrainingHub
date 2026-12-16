@@ -1,0 +1,67 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@inject IStringLocalizer<SessionResources> L
+
+@* Calling off a published session, for a cause the trainer chooses among the four that are
+   theirs to give; the others are the system's. Participants read the cause on their enrollments,
+   never the note, which stays with the trainer. The dismissing button keeps the session, so the
+   word "cancel" names one thing only on this dialog. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["CancelSessionExplanation"]</MudText>
+            <MudSelect T="string"
+                       @bind-Value="_cause"
+                       Label="@L["CauseLabel"]"
+                       Variant="Variant.Outlined"
+                       Class="th-cancel-cause">
+                @foreach (var cause in TrainerCauses)
+                {
+                    <MudSelectItem T="string" Value="@cause">@SessionCauses.Name(cause, L)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField @bind-Value="_note"
+                          Label="@L["NoteLabel"]"
+                          HelperText="@L["CancelNoteHelper"]"
+                          Variant="Variant.Outlined"
+                          Lines="3"
+                          Counter="NoteMaxLength"
+                          MaxLength="NoteMaxLength"
+                          Class="th-cancel-note" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Keep" Variant="Variant.Text" Class="th-cancel-keep">@L["KeepSession"]</MudButton>
+        <MudButton Color="Color.Error"
+                   Variant="Variant.Filled"
+                   Disabled="@(_cause is null)"
+                   OnClick="Confirm"
+                   Class="th-cancel-confirm">
+            @L["CancelSession"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    // The bound CancellationNote publishes, and nothing tighter.
+    private const int NoteMaxLength = 500;
+
+    private static readonly string[] TrainerCauses =
+        ["TrainerUnavailable", "VenueUnavailable", "InsufficientDemand", "Other"];
+
+    private string? _cause;
+    private string? _note;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private void Keep() => MudDialog.Cancel();
+
+    private void Confirm()
+    {
+        if (_cause is { } cause)
+        {
+            var note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
+            MudDialog.Close(DialogResult.Ok(new SessionCancellationChoice(cause, note)));
+        }
+    }
+}

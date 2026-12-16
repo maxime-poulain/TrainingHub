@@ -104,6 +104,106 @@ public sealed class SessionPlanningTests : ComponentTest
             session.Id, session.Occurrences.Single().Id, "\"v2\"")));
     }
 
+    /// <summary>
+    /// A day somebody enrolled for is rescheduled rather than moved: the dialog starts from its
+    /// Brussels hours, and the reason and note chosen are sent with the new day.
+    /// </summary>
+    [Fact]
+    public void ADaySomebodyEnrolledFor_IsRescheduledWithItsReasonAndNote()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        var occurrence = session.Occurrences[0];
+        var dialogs = new Mock<IDialogService>();
+        var reference = new Mock<IDialogReference>();
+        reference
+            .Setup(dialog => dialog.Result)
+            .Returns(Task.FromResult<DialogResult?>(DialogResult.Ok(
+                new RescheduleChoice(new DateTime(2027, 3, 22), new TimeSpan(9, 0, 0), new TimeSpan(12, 0, 0), "Planned", "Moved for the venue."))));
+        dialogs
+            .Setup(service => service.ShowAsync<RescheduleDialog>(It.IsAny<string>(), It.IsAny<DialogParameters>(), It.IsAny<DialogOptions>()))
+            .ReturnsAsync(reference.Object);
+        Services.AddSingleton(dialogs.Object);
+        var planning = Render<SessionPlanning>(parameters => parameters
+            .Add(view => view.Session, session)
+            .Add(view => view.Reschedulable, true));
+        planning.FindAll(".th-planning-move, .th-planning-remove, .th-planning-add").Should().BeEmpty();
+
+        planning.FindAll(".th-planning-reschedule")[0].Click();
+
+        planning.WaitForAssertion(() => _sessions.Verify(client => client.RescheduleTrainingOccurrenceAsync(
+            session.Id,
+            occurrence.Id,
+            It.Is<RescheduleTrainingOccurrenceHttpRequest>(request =>
+                request.Day == new DateTimeOffset(2027, 3, 22, 0, 0, 0, TimeSpan.Zero)
+                && request.StartsAt == new TimeSpan(9, 0, 0)
+                && request.EndsAt == new TimeSpan(12, 0, 0)
+                && request.Reason == "Planned"
+                && request.Note == "Moved for the venue."))));
+        Shown().Should().Contain(snackbar => snackbar.Message == "Day rescheduled.");
+        dialogs.Verify(service => service.ShowAsync<RescheduleDialog>(
+            "Reschedule this day",
+            It.Is<DialogParameters>(parameters => parameters.Get<OccurrenceChoice>(nameof(RescheduleDialog.Current))
+                == new OccurrenceChoice(new DateTime(2027, 3, 15), new TimeSpan(9, 0, 0), new TimeSpan(12, 0, 0))),
+            It.IsAny<DialogOptions>()));
+    }
+
+    /// <summary>A day that is over is not rescheduled, so it offers no way to.</summary>
+    [Fact]
+    public void ADayThatIsOver_OffersNoReschedule()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        session.Occurrences[0].StartsAt = DateTimeOffset.UtcNow.AddDays(-2);
+        session.Occurrences[0].EndsAt = DateTimeOffset.UtcNow.AddDays(-2).AddHours(3);
+
+        var planning = Render<SessionPlanning>(parameters => parameters
+            .Add(view => view.Session, session)
+            .Add(view => view.Reschedulable, true));
+
+        planning.FindAll(".th-planning-reschedule").Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// A day keeps its corrections beside it: what it was before, struck through, then why it moved
+    /// and when that was recorded, and the trainer's own note.
+    /// </summary>
+    [Fact]
+    public void ARescheduledDay_KeepsItsCorrectionsBesideIt()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        session.Occurrences[0].Reschedules =
+        [
+            new OccurrenceRescheduleHttpResponse
+            {
+                PreviousStartsAt = new DateTimeOffset(2027, 3, 8, 8, 0, 0, TimeSpan.Zero),
+                PreviousEndsAt = new DateTimeOffset(2027, 3, 8, 11, 0, 0, TimeSpan.Zero),
+                StartsAt = TrainingSessionSamples.StartsAt,
+                EndsAt = TrainingSessionSamples.StartsAt.AddHours(3),
+                Reason = "Unforeseen",
+                RescheduledAt = new DateTimeOffset(2027, 3, 7, 18, 0, 0, TimeSpan.Zero),
+                Note = "Burst pipe."
+            },
+            new OccurrenceRescheduleHttpResponse
+            {
+                PreviousStartsAt = new DateTimeOffset(2027, 3, 1, 8, 0, 0, TimeSpan.Zero),
+                PreviousEndsAt = new DateTimeOffset(2027, 3, 1, 11, 0, 0, TimeSpan.Zero),
+                StartsAt = new DateTimeOffset(2027, 3, 8, 8, 0, 0, TimeSpan.Zero),
+                EndsAt = new DateTimeOffset(2027, 3, 8, 11, 0, 0, TimeSpan.Zero),
+                Reason = "Planned",
+                RescheduledAt = new DateTimeOffset(2027, 2, 20, 9, 0, 0, TimeSpan.Zero)
+            }
+        ];
+
+        var planning = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, session));
+
+        planning.FindAll(".th-reschedule").Should().HaveCount(2);
+        planning.FindAll(".th-reschedule-previous")[0].TextContent.Trim().Should().StartWith("Was ").And.EndWith("09:00 – 12:00");
+        planning.FindAll(".th-reschedule-reason-text").Select(line => line.TextContent.Trim())
+            .Should().SatisfyRespectively(
+                first => first.Should().StartWith("Unforeseen move, recorded on "),
+                second => second.Should().StartWith("Planned move, recorded on "));
+        planning.Find(".th-reschedule-note-text").TextContent.Trim().Should().Be("Your note: Burst pipe.");
+    }
+
     /// <summary>A session read only shows its days and offers no way to change them.</summary>
     [Fact]
     public void AFrozenSession_ShowsItsDaysOnly()

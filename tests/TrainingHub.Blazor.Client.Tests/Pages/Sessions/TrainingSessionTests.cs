@@ -3,6 +3,8 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
+using TrainingHub.Blazor.Client.Components.Sessions;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Sessions;
 using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
@@ -170,6 +172,136 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(".th-session-publish, .th-session-unpublish, .th-session-discard, .th-planning-add").Should().BeEmpty();
     }
 
+    /// <summary>
+    /// Canceling a published session asks for its cause, sends the cause and the note chosen, says
+    /// so and reads the session again.
+    /// </summary>
+    [Fact]
+    public void CancelingAPublishedSession_SendsTheCauseAndNoteChosen()
+    {
+        var published = Reading(TrainingSessionSamples.Published(TrainingId, seatsTaken: 2));
+        var dialogs = DialogAnswering<CancelSessionDialog>(new SessionCancellationChoice("TrainerUnavailable", "Surgery."));
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, published.Id));
+        page.WaitForAssertion(() => page.FindAll(".th-session-cancel").Should().ContainSingle());
+
+        page.Find(".th-session-cancel").Click();
+
+        page.WaitForAssertion(() => _sessions.Verify(client => client.CancelTrainingSessionAsync(
+            published.Id,
+            It.Is<CancelTrainingSessionHttpRequest>(request => request.Cause == "TrainerUnavailable" && request.Note == "Surgery."))));
+        page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == "Session canceled."));
+        _sessions.Verify(client => client.GetTrainingSessionByIdAsync(published.Id), Times.Exactly(2));
+        dialogs.Verify(service => service.ShowAsync<CancelSessionDialog>("Cancel this session?", It.IsAny<DialogParameters>(), It.IsAny<DialogOptions>()));
+    }
+
+    /// <summary>Keeping the session in the dialog cancels nothing.</summary>
+    [Fact]
+    public void KeepingTheSession_CancelsNothing()
+    {
+        var published = Reading(TrainingSessionSamples.Published(TrainingId));
+        DialogAnswering<CancelSessionDialog>(null);
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, published.Id));
+        page.WaitForAssertion(() => page.FindAll(".th-session-cancel").Should().ContainSingle());
+
+        page.Find(".th-session-cancel").Click();
+
+        _sessions.Verify(client => client.CancelTrainingSessionAsync(It.IsAny<Guid>(), It.IsAny<CancelTrainingSessionHttpRequest>()), Times.Never);
+        _sessions.Verify(client => client.GetTrainingSessionByIdAsync(published.Id), Times.Once);
+    }
+
+    /// <summary>
+    /// A published session somebody joined offers to reschedule its days, and lists who enrolled
+    /// in a tab of its own.
+    /// </summary>
+    [Fact]
+    public void ASessionSomebodyJoined_OffersToRescheduleAndListsItsParticipants()
+    {
+        var published = Reading(TrainingSessionSamples.Published(TrainingId, seatsTaken: 2));
+        _sessions
+            .Setup(client => client.GetTrainingSessionParticipantsAsync(published.Id, It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(new PagedHttpResponseOfSessionParticipantHttpResponse { Items = [], Page = 1, PageSize = 20 });
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, published.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-planning-reschedule").Should().HaveCount(2));
+        page.Markup.Should().Contain("Participants");
+    }
+
+    /// <summary>A draft was offered to nobody, so it has no participants to list.</summary>
+    [Fact]
+    public void ADraft_HasNoParticipantsTab()
+    {
+        var draft = Reading(TrainingSessionSamples.Draft(TrainingId));
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, draft.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-session-publish").Should().ContainSingle());
+        page.Markup.Should().NotContain("Participants");
+        page.FindAll(".th-session-cancel, .th-planning-reschedule").Should().BeEmpty();
+    }
+
+    /// <summary>A session whose every day is over was delivered, so it offers no cancellation.</summary>
+    [Fact]
+    public void ASessionThatIsOver_OffersNoCancellation()
+    {
+        var over = TrainingSessionSamples.Published(TrainingId, seatsTaken: 2);
+        foreach (var occurrence in over.Occurrences)
+        {
+            occurrence.StartsAt = DateTimeOffset.UtcNow.AddDays(-3);
+            occurrence.EndsAt = DateTimeOffset.UtcNow.AddDays(-3).AddHours(3);
+        }
+
+        Reading(over);
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, over.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-session-status").Should().ContainSingle());
+        page.FindAll(".th-session-cancel").Should().BeEmpty();
+    }
+
+    /// <summary>A session the trainer canceled says when, why, and what they wrote.</summary>
+    [Fact]
+    public void ASessionTheTrainerCanceled_SaysWhenWhyAndTheirNote()
+    {
+        var canceled = TrainingSessionSamples.Published(TrainingId);
+        canceled.Status = "Canceled";
+        canceled.Cancellation = new TrainingSessionCancellationHttpResponse
+        {
+            Cause = "VenueUnavailable",
+            CanceledAt = new DateTimeOffset(2027, 3, 1, 10, 0, 0, TimeSpan.Zero),
+            Note = "The hall was double-booked."
+        };
+        Reading(canceled);
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, canceled.Id));
+
+        page.WaitForAssertion(() => page.Find(".th-session-canceled-when").TextContent.Trim().Should().StartWith("You canceled it on "));
+        page.Find(".th-session-canceled-cause").TextContent.Trim().Should().Be("Cause: Venue unavailable");
+        page.Find(".th-session-canceled-note").TextContent.Trim().Should().Be("Your note: The hall was double-booked.");
+        page.FindAll(".th-session-cancel, .th-planning-reschedule").Should().BeEmpty();
+    }
+
+    /// <summary>A session the system canceled says so, with the cause it recorded and no note.</summary>
+    [Fact]
+    public void ASessionTheSystemCanceled_SaysSo()
+    {
+        var canceled = TrainingSessionSamples.Published(TrainingId);
+        canceled.Status = "Canceled";
+        canceled.Cancellation = new TrainingSessionCancellationHttpResponse
+        {
+            Cause = "BelowMinimum",
+            CanceledAt = new DateTimeOffset(2027, 3, 10, 0, 0, 0, TimeSpan.Zero),
+            ByTheSystem = true
+        };
+        Reading(canceled);
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, canceled.Id));
+
+        page.WaitForAssertion(() => page.Find(".th-session-canceled-when").TextContent.Trim().Should().StartWith("TrainingHub canceled it on "));
+        page.Find(".th-session-canceled-cause").TextContent.Trim().Should().Be("Cause: Minimum number of participants not reached");
+        page.FindAll(".th-session-canceled-note").Should().BeEmpty();
+    }
+
     /// <summary>A session that could not be read says so, apart from one that does not exist.</summary>
     [Fact]
     public void AnUnreadableSession_SaysSo()
@@ -196,6 +328,22 @@ public sealed class TrainingSessionTests : ComponentTest
 
         page.WaitForAssertion(() => page.Find(".th-session-missing").TextContent.Trim()
             .Should().Be("This session does not exist, or is not yours."));
+    }
+
+    private Mock<IDialogService> DialogAnswering<TDialog>(object? answer)
+        where TDialog : Microsoft.AspNetCore.Components.IComponent
+    {
+        var dialogs = new Mock<IDialogService>();
+        var reference = new Mock<IDialogReference>();
+        reference
+            .Setup(dialog => dialog.Result)
+            .Returns(Task.FromResult<DialogResult?>(answer is null ? DialogResult.Cancel() : DialogResult.Ok(answer)));
+        dialogs
+            .Setup(service => service.ShowAsync<TDialog>(It.IsAny<string>(), It.IsAny<DialogParameters>(), It.IsAny<DialogOptions>()))
+            .ReturnsAsync(reference.Object);
+        Services.AddSingleton(dialogs.Object);
+
+        return dialogs;
     }
 
     private TrainingSessionHttpResponse Reading(TrainingSessionHttpResponse session)

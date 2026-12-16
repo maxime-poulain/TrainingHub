@@ -314,6 +314,32 @@
     gap: 8px;
 }
 
+/* A day's corrections, kept the way a ledger keeps them: once somebody has enrolled, a day moves
+   only through a reschedule, and each one is a line in the margin beside the ticket. The hours it
+   replaced are struck through rather than erased, so the trainer reads what was first promised
+   beside what is promised now. The brass rule is the one mark a correction wears. */
+.th-reschedule-history {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 0 0 calc(4.5rem + 14px);
+    padding-left: 10px;
+    border-left: 2px solid var(--mud-palette-secondary);
+}
+
+.th-reschedule-previous {
+    font-family: "IBM Plex Mono", monospace;
+    font-variant-numeric: tabular-nums;
+    text-decoration: line-through;
+    color: var(--mud-palette-text-secondary);
+}
+
+@media (max-width: 600px) {
+    .th-reschedule-history {
+        margin-left: 0;
+    }
+}
+
 /* Read by a screen reader and nobody else: the ticket is drawn for the eye, and the full date is
    what an ear needs instead. */
 .th-visually-hidden {
