@@ -43,21 +43,18 @@ public sealed class OutboxProcessor(
 
         // One statement claims and reads: rows come back already leased to this worker, and rows
         // another worker holds are skipped (READPAST), not waited on. Raw SQL because the claim is
-        // the one query EF cannot say: UPDATE TOP … OUTPUT with locking hints.
+        // the one query EF cannot say: UPDATE TOP … OUTPUT with locking hints. The table is the
+        // session's own, read from its model and delimited by the provider (ADR 0132); every
+        // value is a parameter.
         var claimed = await outbox.Context.Set<OutboxMessage>()
-            .FromSql($@"
-WITH claimable AS (
-    SELECT TOP ({configured.BatchSize}) *
-    FROM OutboxMessage WITH (UPDLOCK, READPAST, ROWLOCK)
-    WHERE ProcessedOnUtc IS NULL
-      AND Attempts < {configured.MaxAttempts}
-      AND (ClaimedUntil IS NULL OR ClaimedUntil < {now})
-      AND (NextAttemptOnUtc IS NULL OR NextAttemptOnUtc < {now})
-    ORDER BY OccurredOnUtc, Id
-)
-UPDATE claimable
-SET ClaimedBy = {claimant}, ClaimedUntil = {leaseEnd}
-OUTPUT inserted.*")
+            .FromSqlRaw(
+                ClaimStatement(outbox.MessageTable),
+                configured.BatchSize,
+                configured.MaxAttempts,
+                now,
+                now,
+                claimant,
+                leaseEnd)
             .ToListAsync(cancellationToken);
 
         foreach (var message in claimed.OrderBy(message => message.OccurredOnUtc).ThenBy(message => message.Id))
@@ -143,6 +140,24 @@ OUTPUT inserted.*")
 
         return claimed.Count;
     }
+
+    // The claim over one outbox's envelope table. {0} is the batch size, {1} the attempt budget,
+    // {2} and {3} the present instant, {4} the claimant and {5} the end of the lease, all sent as
+    // parameters; the table alone is part of the text, and it comes from the model.
+    private static string ClaimStatement(string messageTable) => $$"""
+        WITH claimable AS (
+            SELECT TOP ({0}) *
+            FROM {{messageTable}} WITH (UPDLOCK, READPAST, ROWLOCK)
+            WHERE ProcessedOnUtc IS NULL
+              AND Attempts < {1}
+              AND (ClaimedUntil IS NULL OR ClaimedUntil < {2})
+              AND (NextAttemptOnUtc IS NULL OR NextAttemptOnUtc < {3})
+            ORDER BY OccurredOnUtc, Id
+        )
+        UPDATE claimable
+        SET ClaimedBy = {4}, ClaimedUntil = {5}
+        OUTPUT inserted.*
+        """;
 
     /// <summary>
     /// The ledger's answer for one message: which consumers it already reached. A message with no

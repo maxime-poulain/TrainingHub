@@ -15,6 +15,9 @@
          in-memory provider cannot query a complex property (ADR 0032) and applies no foreign key,
          so it could say nothing about an occurrence leaving with its session. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- The notices and the translators of Scheduling's facts talk to ports only, and are judged on
+         what they ask of them, as the Catalog's are. -->
+    <PackageReference Include="Moq" />
   </ItemGroup>
 
   <ItemGroup>

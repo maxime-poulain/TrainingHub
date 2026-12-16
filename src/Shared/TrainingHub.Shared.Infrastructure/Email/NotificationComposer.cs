@@ -34,6 +34,8 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
     /// <summary>What separates two paragraphs of a plain-text body.</summary>
     private const string Break = "\n\n";
 
+    private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
+
     /// <inheritdoc />
     public Notification Welcome(string? language, string recipient)
     {
@@ -191,6 +193,106 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
                 message,
                 localizer["ContactMessageReply"])));
     }
+
+    /// <inheritdoc />
+    public Notification SessionCanceled(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(cause);
+
+        var culture = Resolve(language);
+
+        return Compose(language, () => new Notification(
+            localizer["SessionCanceledSubject"],
+            Paragraphs(
+                localizer["SessionCanceledGreeting", recipient],
+                title is null
+                    ? localizer["SessionCanceledBodyUntitled", Day(startsAt, culture), Time(startsAt, culture)]
+                    : localizer["SessionCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture)],
+                localizer["SessionCanceledCause", CauseOf(cause)],
+                localizer["SessionCanceledNext"])));
+    }
+
+    /// <inheritdoc />
+    public Notification SessionCanceledForItsTrainer(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(cause);
+
+        var culture = Resolve(language);
+
+        return Compose(language, () => new Notification(
+            localizer["SessionCanceledForItsTrainerSubject"],
+            Paragraphs(
+                localizer["SessionCanceledForItsTrainerGreeting", recipient],
+                title is null
+                    ? localizer["SessionCanceledForItsTrainerBodyUntitled", Day(startsAt, culture), Time(startsAt, culture)]
+                    : localizer["SessionCanceledForItsTrainerBody", title, Day(startsAt, culture), Time(startsAt, culture)],
+                localizer["SessionCanceledCause", CauseOf(cause)],
+                localizer["SessionCanceledForItsTrainerParticipants"])));
+    }
+
+    /// <inheritdoc />
+    public Notification OccurrenceRescheduled(
+        string? language,
+        string recipient,
+        string? title,
+        NoticeSchedule previous,
+        NoticeSchedule moved,
+        string reason)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(previous);
+        ArgumentNullException.ThrowIfNull(moved);
+        ArgumentNullException.ThrowIfNull(reason);
+
+        var blanks = Moves(previous, moved, Resolve(language));
+
+        return Compose(language, () => new Notification(
+            localizer["OccurrenceRescheduledSubject"],
+            Paragraphs(
+                localizer["OccurrenceRescheduledGreeting", recipient],
+                title is null
+                    ? localizer["OccurrenceRescheduledBodyUntitled", [.. blanks]]
+                    : localizer["OccurrenceRescheduledBody", [title, .. blanks]],
+                reason == "Unforeseen"
+                    ? localizer["OccurrenceRescheduledUnforeseen"]
+                    : localizer["OccurrenceRescheduledPlanned"],
+                localizer["OccurrenceRescheduledEnrollment"])));
+    }
+
+    // The six blanks of a moved day: its old date and hours, then its new ones.
+    private static string[] Moves(NoticeSchedule previous, NoticeSchedule moved, CultureInfo culture) =>
+    [
+        Day(previous.StartsAt, culture),
+        Time(previous.StartsAt, culture),
+        Time(previous.EndsAt, culture),
+        Day(moved.StartsAt, culture),
+        Time(moved.StartsAt, culture),
+        Time(moved.EndsAt, culture)
+    ];
+
+    // The words for a cancellation cause, by the name the fact carries. A closed list, the
+    // domain's seven, so each key is written where the translation rules can read it; a name
+    // this list does not know yet reads as another reason rather than failing the notice.
+    private string CauseOf(string cause) => cause switch
+    {
+        "TrainerUnavailable" => localizer["CancellationCauseTrainerUnavailable"],
+        "VenueUnavailable" => localizer["CancellationCauseVenueUnavailable"],
+        "InsufficientDemand" => localizer["CancellationCauseInsufficientDemand"],
+        "TrainingWithdrawn" => localizer["CancellationCauseTrainingWithdrawn"],
+        "TrainerWithdrawn" => localizer["CancellationCauseTrainerWithdrawn"],
+        "BelowMinimum" => localizer["CancellationCauseBelowMinimum"],
+        _ => localizer["CancellationCauseOther"]
+    };
+
+    // A day and a time as the clocks in Brussels read them, where every session takes place,
+    // written the way the reader's language writes them: the culture the words are read in.
+    private static string Day(DateTimeOffset instant, CultureInfo culture) =>
+        TimeZoneInfo.ConvertTime(instant, Brussels).ToString("D", culture);
+
+    private static string Time(DateTimeOffset instant, CultureInfo culture) =>
+        TimeZoneInfo.ConvertTime(instant, Brussels).ToString("t", culture);
 
     /// <summary>Joins the paragraphs of a plain-text body.</summary>
     private static string Paragraphs(params string[] paragraphs) =>

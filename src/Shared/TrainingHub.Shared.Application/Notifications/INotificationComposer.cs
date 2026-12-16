@@ -17,7 +17,7 @@ public sealed record Notification(string Subject, string Body);
 /// it never inspects. The application layer knows no language, exactly as it knows no URL and no
 /// SMTP host (ADR 0090, generalized to every notice by ADR 0091).
 /// <para>
-/// One port with ten methods rather than ten ports with one, and the ten are one concept: the
+/// One port with thirteen methods rather than thirteen ports with one, and they are one concept: the
 /// words this system says to a person. What keeps that from becoming a bag of unrelated methods
 /// is the rule beside it — every consumer that sends an email composes through here, and none
 /// writes a subject or a body of its own.
@@ -105,4 +105,51 @@ public interface INotificationComposer
         string senderEmailAddress,
         string message,
         string? about);
+
+    /// <summary>Tells a participant that a session they enrolled in has been called off, and why.</summary>
+    /// <remarks>
+    /// The cause is named, never the note a trainer may have written: participants are told the
+    /// category and nothing else (ADR 0132). The time is written as the clocks in Brussels read it,
+    /// where every session of this product takes place.
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+    /// <param name="startsAt">When the session's first day was to begin.</param>
+    /// <param name="cause">The name of the cancellation cause, such as <c>TrainerUnavailable</c>.</param>
+    Notification SessionCanceled(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause);
+
+    /// <summary>Tells a trainer that the system has called off one of their sessions, and why.</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+    /// <param name="startsAt">When the session's first day was to begin.</param>
+    /// <param name="cause">The name of the cancellation cause, one the system records.</param>
+    Notification SessionCanceledForItsTrainer(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause);
+
+    /// <summary>Tells a participant that one day of a session they enrolled in has been moved.</summary>
+    /// <remarks>
+    /// Both schedules are written, as the clocks in Brussels read them, with the category of the
+    /// move and never its note (ADR 0132).
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+    /// <param name="previous">When the day was to take place.</param>
+    /// <param name="moved">When it takes place instead.</param>
+    /// <param name="reason">The name of the reschedule reason, <c>Planned</c> or <c>Unforeseen</c>.</param>
+    Notification OccurrenceRescheduled(
+        string? language,
+        string recipient,
+        string? title,
+        NoticeSchedule previous,
+        NoticeSchedule moved,
+        string reason);
 }
+
+/// <summary>
+/// When one day of a session begins and ends, as a notice writes it.
+/// </summary>
+/// <param name="StartsAt">When it begins.</param>
+/// <param name="EndsAt">When it ends.</param>
+public sealed record NoticeSchedule(DateTimeOffset StartsAt, DateTimeOffset EndsAt);

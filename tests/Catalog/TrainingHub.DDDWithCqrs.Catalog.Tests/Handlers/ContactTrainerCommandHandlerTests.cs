@@ -22,7 +22,7 @@ namespace TrainingHub.DDDWithCqrs.Catalog.Tests.Handlers;
 public sealed class ContactTrainerCommandHandlerTests
 {
     private readonly Mock<ICatalogDetailQuery> _catalogDetail = new();
-    private readonly Mock<IIntegrationEventPublisher> _integrationEvents = new();
+    private readonly Mock<IIntegrationEventPublisher<IUnitOfWork>> _integrationEvents = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     /// <summary>

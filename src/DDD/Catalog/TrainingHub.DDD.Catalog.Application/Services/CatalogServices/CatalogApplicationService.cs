@@ -145,7 +145,7 @@ public interface ICatalogApplicationService
 public sealed class CatalogApplicationService(
     ITrainingSearchQuery trainingSearch,
     ICatalogDetailQuery catalogDetail,
-    IIntegrationEventPublisher integrationEvents,
+    IIntegrationEventPublisher<IUnitOfWork> integrationEvents,
     IUnitOfWork unitOfWork)
     : ICatalogApplicationService
 {

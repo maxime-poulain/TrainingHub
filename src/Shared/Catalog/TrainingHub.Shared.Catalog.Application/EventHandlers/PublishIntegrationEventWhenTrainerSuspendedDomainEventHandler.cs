@@ -14,7 +14,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// it rather than reacting in place is what stops a trainer from being told they are suspended by
 /// a transaction that then rolls back (ADR 0002).
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainerSuspendedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainerSuspendedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainerSuspendedDomainEvent>
 {
     /// <summary>

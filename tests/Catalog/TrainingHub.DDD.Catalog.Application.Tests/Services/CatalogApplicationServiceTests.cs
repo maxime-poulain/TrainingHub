@@ -26,7 +26,7 @@ public sealed class CatalogApplicationServiceTests
 {
     private readonly Mock<ITrainingSearchQuery> _trainingSearch = new();
     private readonly Mock<ICatalogDetailQuery> _catalogDetail = new();
-    private readonly Mock<IIntegrationEventPublisher> _integrationEvents = new();
+    private readonly Mock<IIntegrationEventPublisher<IUnitOfWork>> _integrationEvents = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     /// <summary>The service under test, built over the four substitutes above.</summary>

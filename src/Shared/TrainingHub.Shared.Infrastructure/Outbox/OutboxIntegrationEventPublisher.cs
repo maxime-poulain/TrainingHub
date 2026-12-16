@@ -16,9 +16,16 @@ namespace TrainingHub.Shared.Infrastructure.Outbox;
 /// delete's staged deletions are. The fact and the state change that justified it become one atomic
 /// commit; a save that fails takes its messages down with it. Nothing here opens a transaction,
 /// because the ambient one is the point.
+/// <para>
+/// One instance per unit of work, over the session of the context that unit of work saves through:
+/// each bounded context stages its facts in an outbox of its own (ADR 0132), and
+/// <c>AddOutbox&lt;TContext, TUnitOfWork&gt;</c> is where the two are paired.
+/// </para>
 /// </remarks>
-public sealed class OutboxIntegrationEventPublisher(OutboxSession outbox, TimeProvider timeProvider)
-    : IIntegrationEventPublisher
+/// <typeparam name="TUnitOfWork">The unit of work whose save commits the staged facts.</typeparam>
+public sealed class OutboxIntegrationEventPublisher<TUnitOfWork>(OutboxSession outbox, TimeProvider timeProvider)
+    : IIntegrationEventPublisher<TUnitOfWork>
+    where TUnitOfWork : IUnitOfWork
 {
     /// <summary>
     /// Stages the event's envelope in the outbox table, atomically with the unit of work in

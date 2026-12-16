@@ -73,9 +73,13 @@ Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)), and
 every behavior that changes an aggregate answers a `Result`, even when nothing can refuse it today
 ([ADR 0130](../../../../docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
-Nothing here raises a domain event yet: each one arrives with its first handler. A discarded draft
-is left in `TrainingSessionStatus.Discarded`, never stored: whoever discarded it removes it through
-its repository in the same commit.
+A session raises two domain events, both about a session that already exists:
+`TrainingSessionCanceledDomainEvent` from `Cancel`, the one way a session becomes canceled whoever
+decides it, and `TrainingOccurrenceRescheduledDomainEvent` from a moved day. Each carries the cause or
+the reason, never the note a trainer wrote, which stays on the session
+([ADR 0132](../../../../docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)). A
+discarded draft is left in `TrainingSessionStatus.Discarded`, never stored: whoever discarded it
+removes it through its repository in the same commit.
 
 ## What it may reference
 

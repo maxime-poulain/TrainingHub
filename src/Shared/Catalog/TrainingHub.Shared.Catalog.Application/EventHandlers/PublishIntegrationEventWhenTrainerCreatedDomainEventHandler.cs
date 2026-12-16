@@ -17,7 +17,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// reaction to the committed fact. The translation to primitives happens here because this is the
 /// last place the domain's value objects are in scope and the first place they must not leak.
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainerCreatedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainerCreatedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainerCreatedDomainEvent>
 {
     /// <summary>

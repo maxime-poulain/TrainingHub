@@ -18,9 +18,13 @@ namespace TrainingHub.Shared.Api.Health;
 /// was not, and which ADR 0061 built at <c>/Administration/Outbox/poison</c>. The count travels in
 /// the result's description for a debugger attached to the report, and nowhere else: the response
 /// writer emits names and statuses only.
+/// <para>
+/// One gauge over every outbox the host maps, since each bounded context stages its facts in an
+/// outbox of its own (ADR 0132): poison in either is the same evidence, read on the same screen.
+/// </para>
 /// </remarks>
 internal sealed class OutboxPoisonHealthCheck(
-    OutboxSession outbox,
+    IEnumerable<OutboxSession> outboxes,
     IOptions<OutboxOptions> options) : IHealthCheck
 {
     /// <inheritdoc />
@@ -30,10 +34,15 @@ internal sealed class OutboxPoisonHealthCheck(
     {
         var configured = options.Value;
 
-        var poisoned = await outbox.Context.Set<OutboxMessage>()
-            .CountAsync(
-                message => message.ProcessedOnUtc == null && message.Attempts >= configured.MaxAttempts,
-                cancellationToken);
+        var poisoned = 0;
+
+        foreach (var outbox in outboxes)
+        {
+            poisoned += await outbox.Context.Set<OutboxMessage>()
+                .CountAsync(
+                    message => message.ProcessedOnUtc == null && message.Attempts >= configured.MaxAttempts,
+                    cancellationToken);
+        }
 
         return poisoned == 0
             ? HealthCheckResult.Healthy()

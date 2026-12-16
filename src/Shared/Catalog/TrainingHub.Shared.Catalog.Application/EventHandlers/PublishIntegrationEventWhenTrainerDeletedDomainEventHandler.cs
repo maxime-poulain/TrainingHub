@@ -15,7 +15,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// this policy flattens and asks nobody — a cross-store question here, inside the erasing save,
 /// would be a second open connection in the one transaction ADR 0040 keeps local.
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainerDeletedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainerDeletedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainerDeletedDomainEvent>
 {
     /// <summary>

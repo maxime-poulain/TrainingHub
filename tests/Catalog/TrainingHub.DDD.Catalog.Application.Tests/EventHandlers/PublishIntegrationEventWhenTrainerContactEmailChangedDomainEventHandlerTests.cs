@@ -1,3 +1,4 @@
+using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Catalog.Application.EventHandlers;
 using TrainingHub.Shared.Application.IntegrationEvents;
@@ -19,7 +20,7 @@ namespace TrainingHub.DDD.Catalog.Application.Tests.EventHandlers;
 /// </remarks>
 public sealed class PublishIntegrationEventWhenTrainerContactEmailChangedDomainEventHandlerTests
 {
-    private readonly Mock<IIntegrationEventPublisher> _publisher = new();
+    private readonly Mock<IIntegrationEventPublisher<IUnitOfWork>> _publisher = new();
     private readonly Mock<IAccountLanguageQuery> _languages = new();
 
     /// <summary>

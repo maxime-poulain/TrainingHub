@@ -154,8 +154,12 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
   events are dispatched inside the unit of work, so a handler's writes commit with the change, and no
   handler commits (ADR 0002, `NoDomainEventHandler_Commits`). An integration event is a fact, not an
   intent: a sealed record of primitives with a stable name, one case of a closed set routed at compile
-  time, delivered once per consumer by the outbox worker each host runs (ADR 0024, ADR 0025,
-  ADR 0034, ADR 0102).
+  time, delivered once per consumer by the workers each host runs, one per outbox (ADR 0024,
+  ADR 0025, ADR 0034, ADR 0102). **Each context stages its facts in an outbox of its own**, and a handler
+  names the unit of work whose save commits the fact: `IIntegrationEventPublisher<IUnitOfWork>` in
+  the Catalog, `IIntegrationEventPublisher<ISchedulingUnitOfWork>` in Scheduling. A fact carries a
+  cause or a reason, never a confidential note (ADR 0132,
+  `EveryPublisher_NamesTheUnitOfWorkOfItsContext`, `NoFact_CarriesAConfidentialNote`).
 - **Both hosts page with the kernel's `PageRequest` and `PagedResult` over the same total order**: the
   CQRS handler projects columns, the layered service asks the repository a named question
   (ADR 0001, ADR 0029).

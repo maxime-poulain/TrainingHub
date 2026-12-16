@@ -1,5 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
@@ -91,6 +96,83 @@ public sealed class BoundedContextPersistenceRules
                 "Catalog's unit of work: what Scheduling staged would never be written. Ask for " +
                 "ISchedulingUnitOfWork")
             .ShouldHold();
+
+    /// <summary>
+    /// Every bounded context, maps an outbox of its own.
+    /// </summary>
+    /// <remarks>
+    /// A fact is atomic with the change behind it only when the save that commits the change is the
+    /// save that writes the fact (ADR 0002), and each context saves through its own context. So
+    /// each context's model carries the envelope and the delivery ledger, in that context's schema:
+    /// the Catalog's in the default one, Scheduling's in <c>scheduling</c>. Read from the models
+    /// themselves, built without a connection, because <c>ApplyOutbox()</c> is one line in an
+    /// <c>OnModelCreating</c> that nothing else would miss.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0132",
+        "each bounded context stages the facts it publishes in an outbox of its own, mapped by its own context in its own schema")]
+    public void EveryBoundedContext_MapsAnOutboxOfItsOwn()
+    {
+        using var catalog = new TrainingContext(new DbContextOptionsBuilder<TrainingContext>()
+            .UseSqlServer("Server=model-only;Database=model-only")
+            .Options);
+        using var scheduling = new SchedulingDbContext(new DbContextOptionsBuilder<SchedulingDbContext>()
+            .UseSqlServer("Server=model-only;Database=model-only")
+            .Options);
+
+        (DbContext Context, string? Schema)[] contexts = [(catalog, null), (scheduling, SchedulingDbContext.Schema)];
+        Type[] tables = [typeof(OutboxMessage), typeof(OutboxMessageConsumer)];
+
+        contexts
+            .Selected("bounded context's own context")
+            .SelectMany(entry => tables.Select(table => (
+                Owner: entry.Context.GetType().Name,
+                entry.Schema,
+                Table: table.Name,
+                Mapped: entry.Context.Model.FindEntityType(table))))
+            .Where(entry => entry.Mapped is null || entry.Mapped.GetSchema() != entry.Schema)
+            .Select(entry => entry.Mapped is null
+                ? $"{entry.Owner} maps no {entry.Table}. A fact its unit of work stages would sit in " +
+                  "a change tracker whose save never writes it; its model calls ApplyOutbox()"
+                : $"{entry.Owner} maps {entry.Table} in the schema '{entry.Mapped.GetSchema() ?? "dbo"}' " +
+                  $"rather than its own, '{entry.Schema ?? "dbo"}'. A context's facts sit where its tables do")
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// Every publisher, names the unit of work of its context.
+    /// </summary>
+    /// <remarks>
+    /// The other half of the outbox's atomicity: the outbox a fact is staged in is chosen by the
+    /// unit of work a handler names. A Scheduling type that asked for the Catalog's publisher would
+    /// stage its fact in a change tracker its own save never reads. Everything outside Scheduling
+    /// commits through the kernel's <c>IUnitOfWork</c> — the Catalog, and the account's facts,
+    /// which ride its transaction (ADR 0040) — so that is the publisher it names. Read from the
+    /// constructors, which is where a dependency is asked for.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0132",
+        "a publisher names the unit of work whose save commits the fact")]
+    public void EveryPublisher_NamesTheUnitOfWorkOfItsContext() =>
+        Solution.Backend.DeclaredTypes()
+            .SelectMany(type => type.GetConstructors()
+                .SelectMany(constructor => constructor.GetParameters())
+                .Select(parameter => (Type: type, Asked: parameter.ParameterType)))
+            .Where(dependency => dependency.Asked.IsGenericType
+                                 && dependency.Asked.GetGenericTypeDefinition() == typeof(IIntegrationEventPublisher<>))
+            .Selected("constructor that asks for a publisher")
+            .Where(dependency => dependency.Asked.GenericTypeArguments[0] != UnitOfWorkOf(dependency.Type))
+            .Select(dependency =>
+                $"{dependency.Type.FullName} asks for IIntegrationEventPublisher<" +
+                $"{dependency.Asked.GenericTypeArguments[0].Name}> where its context commits through " +
+                $"{UnitOfWorkOf(dependency.Type).Name}. Its facts would be staged where its save never looks")
+            .Distinct()
+            .ShouldHold();
+
+    private static Type UnitOfWorkOf(Type type) =>
+        type.Namespace!.Contains(".Scheduling.", StringComparison.Ordinal)
+            ? typeof(ISchedulingUnitOfWork)
+            : typeof(IUnitOfWork);
 
     /// <summary>A file's lines, trimmed and stripped of whole-line comments.</summary>
     private static string[] Code(string relativePath) =>

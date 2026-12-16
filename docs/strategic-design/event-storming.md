@@ -292,15 +292,65 @@ and only it can reach the aggregate's internal reassignment (ADR 0036).
 
 ---
 
-## Scheduling — a decision before any event
+## Board 3 — Scheduling a session
 
-Scheduling raises no domain event yet, so it has no board: every event above is the catalog's, and
-so are the counts this document gives. One thing on its side is nonetheless the kind a board exists
-to show. Planning an occurrence changes two aggregates — the `TrainingSession` that holds it and the
-`TrainerCalendar` that keeps its trainer out of two rooms at once — and neither can see the other's
-rule. `TrainingSessionPlanningDomainService` is where they meet: it asks the session, then the
-calendar, and changes both or neither. Planning, moving, removing and rescheduling an occurrence,
-canceling and discarding a session all go through it, and through nothing else (ADR 0117).
+```mermaid
+flowchart LR
+    A(["👤 Trainer"]) --> C1["🔵 Cancel a session"]
+    A --> C2["🔵 Reschedule a day"]
+    W(["⏱ Settlement worker"]) --> C3["🔵 Settle a closed enrollment"]
+    CF["Catalog's facts"] --> C4["🔵 Withdraw a training or a trainer"]
+    C1 --> DS["TrainingSessionPlanningDomainService"]
+    C2 --> DS
+    C3 --> DS
+    C4 --> DS
+    DS --> AG["🟡 TrainingSession"]
+    DS --> CAL["🟡 TrainerCalendar"]
+
+    AG --> INV{{"⚠ Published and not over;<br/>a day moved keeps its length<br/>and its notice"}}
+    INV --> E1["🟠 TrainingSessionCanceledDomainEvent"]
+    INV --> E2["🟠 TrainingOccurrenceRescheduledDomainEvent"]
+
+    E1 --> P1["🟣 Publish TrainingSessionCanceledIntegrationEvent"]
+    E2 --> P2["🟣 Publish TrainingOccurrenceRescheduledIntegrationEvent"]
+    P1 --> OB["Scheduling's transactional outbox"]
+    P2 --> OB
+    OB -->|"delivery worker, post-commit"| NO["Notification"]
+
+    classDef event fill:#ff9d4d,stroke:#c2410c,color:#000
+    classDef command fill:#7cb9ff,stroke:#1d4ed8,color:#000
+    classDef aggregate fill:#ffe066,stroke:#b45309,color:#000
+    classDef policy fill:#c4a7f5,stroke:#6d28d9,color:#000
+    classDef actor fill:#fff3bf,stroke:#a16207,color:#000
+    classDef external fill:#e5e7eb,stroke:#6b7280,color:#000
+    classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
+
+    class E1,E2 event
+    class C1,C2,C3,C4 command
+    class AG,CAL,DS aggregate
+    class P1,P2 policy
+    class A,W actor
+    class CF,OB,NO external
+    class INV invariant
+```
+
+Scheduling raises two events, and both are about sessions that already exist. A session becomes
+canceled one way, `TrainingSession.Cancel`, whoever decides it: the trainer, the settlement of a
+session below its minimum (ADR 0121), or a training or a trainer leaving the catalog (ADR 0118).
+So `TrainingSessionCanceledDomainEvent` reaches every road at once. A day moves through
+`RescheduleOccurrence`, which raises `TrainingOccurrenceRescheduledDomainEvent`. Each is
+translated into a fact staged in Scheduling's own outbox, written by the save that decided it, and
+the notices to the participants, and to the trainer when the system decided a cancellation, wait
+on it (ADR 0132). Both carry the cause or the reason, never the note a trainer wrote: the note is
+confidential, and a notice reads the category. The design-level table and its counts below are the
+catalog's.
+
+One thing on Scheduling's side is the kind a board exists to show. Planning an occurrence changes
+two aggregates — the `TrainingSession` that holds it and the `TrainerCalendar` that keeps its
+trainer out of two rooms at once — and neither can see the other's rule.
+`TrainingSessionPlanningDomainService` is where they meet: it asks the session, then the calendar,
+and changes both or neither. Planning, moving, removing and rescheduling an occurrence, canceling
+and discarding a session all go through it, and through nothing else (ADR 0117).
 `EnrollmentDomainService` is the second meeting point: taking a seat or giving it back changes the
 session that counts it and the `Enrollment` that says whose it is, and neither moves without the
 other (ADR 0127).
@@ -310,8 +360,8 @@ Scheduling does sit at the end of the catalog's board, as a policy that reacts t
 `TrainingWithheld` for now; `TrainerDeleted` and `TrainerSuspended` withdraw a trainer, for good and
 for now. Each reaches the sessions of that training or that trainer through the same service, which
 keeps a session somebody joined when only its training goes, cancels every published session when
-its trainer goes, discards or keeps the drafts, and frees the calendar (ADR 0118). When Scheduling
-raises its first event, its board starts from there.
+its trainer goes, discards or keeps the drafts, and frees the calendar (ADR 0118). A session it
+cancels that way is announced like any other, through the board above.
 
 ---
 

@@ -1,0 +1,92 @@
+using AwesomeAssertions;
+using Moq;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Scheduling.Application.EventHandlers;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.EventHandlers;
+
+/// <summary>
+/// How Scheduling's two domain events become the facts it publishes, through the publisher of its
+/// own unit of work (ADR 0132).
+/// </summary>
+public sealed class SchedulingFactTranslationTests
+{
+    private readonly Mock<IIntegrationEventPublisher<ISchedulingUnitOfWork>> _publisher = new();
+    private IntegrationEvent? _published;
+
+    /// <summary>Records what the handler under test stages.</summary>
+    public SchedulingFactTranslationTests() =>
+        _publisher
+            .Setup(publisher => publisher.PublishAsync(It.IsAny<IntegrationEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<IntegrationEvent, CancellationToken>((fact, _) => _published = fact)
+            .Returns(Task.CompletedTask);
+
+    /// <summary>
+    /// A cancellation, is published with its cause, whether the system decided it, and the first day.
+    /// </summary>
+    [Theory]
+    [InlineData("BelowMinimum", true)]
+    [InlineData("TrainerUnavailable", false)]
+    public async Task ACancellation_IsPublishedWithItsCauseAndWhoDecidedIt(string cause, bool byTheSystem)
+    {
+        var firstDay = Moments.ScheduleIn(days: 30);
+        var canceled = new TrainingSessionCanceledDomainEvent(
+            TrainingSessionId.Generate(),
+            TrainingId.Generate(),
+            TrainerId.Generate(),
+            CauseNamed(cause),
+            firstDay);
+
+        await new PublishIntegrationEventWhenTrainingSessionCanceledDomainEventHandler(_publisher.Object)
+            .Handle(canceled, CancellationToken.None);
+
+        _published.Should().Be(new TrainingSessionCanceledIntegrationEvent(
+            canceled.TrainingSessionId.Value,
+            canceled.TrainingId.Value,
+            canceled.TrainerId.Value,
+            cause,
+            byTheSystem,
+            firstDay.StartsAt));
+    }
+
+    /// <summary>
+    /// A moved day, is published with both schedules and its reason.
+    /// </summary>
+    [Fact]
+    public async Task AMovedDay_IsPublishedWithBothSchedulesAndItsReason()
+    {
+        var previous = Moments.ScheduleIn(days: 30);
+        var moved = Moments.ScheduleIn(days: 37, hours: 2);
+        var rescheduled = new TrainingOccurrenceRescheduledDomainEvent(
+            TrainingSessionId.Generate(),
+            TrainingId.Generate(),
+            TrainingOccurrenceId.Generate(),
+            previous,
+            moved,
+            RescheduleReason.Unforeseen);
+
+        await new PublishIntegrationEventWhenTrainingOccurrenceRescheduledDomainEventHandler(_publisher.Object)
+            .Handle(rescheduled, CancellationToken.None);
+
+        _published.Should().Be(new TrainingOccurrenceRescheduledIntegrationEvent(
+            rescheduled.TrainingSessionId.Value,
+            rescheduled.TrainingId.Value,
+            rescheduled.TrainingOccurrenceId.Value,
+            previous.StartsAt,
+            previous.EndsAt,
+            moved.StartsAt,
+            moved.EndsAt,
+            "Unforeseen"));
+    }
+
+    private static CancellationCause CauseNamed(string name) =>
+        name == CancellationCause.BelowMinimum.Name
+            ? CancellationCause.BelowMinimum
+            : CancellationCause.ChosenByTheTrainer(name).ShouldBeSuccess();
+}

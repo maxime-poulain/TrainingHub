@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215191301_EnrollMembersInSessions";
+    public override string LastMigrationId => "20261216200231_StageSchedulingsFactsInAnOutboxOfItsOwn";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,88 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("int");
+
+                b.Property<string>("ClaimedBy")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<DateTime?>("ClaimedUntil")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<string>("Error")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<DateTime?>("NextAttemptOnUtc")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTime>("OccurredOnUtc")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime?>("ProcessedOnUtc")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTime?>("RequeuedOnUtc")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<string>("TraceParent")
+                    .HasMaxLength(55)
+                    .HasColumnType("nvarchar(55)");
+
+                b.Property<int>("Version")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OccurredOnUtc")
+                    .HasDatabaseName("IX_OutboxMessage_Unprocessed")
+                    .HasFilter("[ProcessedOnUtc] IS NULL");
+
+                b.HasIndex("ProcessedOnUtc")
+                    .HasDatabaseName("IX_OutboxMessage_Delivered")
+                    .HasFilter("[ProcessedOnUtc] IS NOT NULL");
+
+                b.ToTable("OutboxMessage", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
+            {
+                b.Property<Guid>("MessageId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ConsumerName")
+                    .HasMaxLength(128)
+                    .HasColumnType("nvarchar(128)");
+
+                b.Property<DateTime>("DeliveredOnUtc")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.HasKey("MessageId", "ConsumerName");
+
+                b.ToTable("OutboxMessageConsumer", "scheduling");
+            });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment", b =>
             {
@@ -269,6 +351,15 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Status", "EnrollmentSettled");
 
                 b.ToTable("TrainingSession", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>
+            {
+                b.HasOne("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessage", null)
+                    .WithMany()
+                    .HasForeignKey("MessageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingOccurrence", b =>

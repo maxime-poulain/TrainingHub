@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -16,12 +17,20 @@ namespace TrainingHub.Shared.Infrastructure.Outbox;
 /// session wiring the rest of the application uses. The loop survives everything
 /// except shutdown: a failing poll is logged and retried at the next tick, because a delivery
 /// worker that dies on the first database hiccup delivers nothing at all.
+/// <para>
+/// One worker per outbox, each draining the table of its own context: a bounded context stages its
+/// facts in an outbox of its own (ADR 0132), so a host that assembles two contexts runs two
+/// workers. Generic for that reason, which also keeps them apart in the container, where a second
+/// registration of one hosted service type would be dropped without a word.
+/// </para>
 /// </remarks>
-public sealed class OutboxDeliveryWorker(
+/// <typeparam name="TContext">The context whose outbox this worker drains.</typeparam>
+public sealed class OutboxDeliveryWorker<TContext>(
     IServiceScopeFactory scopeFactory,
     IOptions<OutboxOptions> options,
     TimeProvider timeProvider,
-    ILogger<OutboxDeliveryWorker> logger) : BackgroundService
+    ILogger<OutboxDeliveryWorker<TContext>> logger) : BackgroundService
+    where TContext : DbContext
 {
     // Stable for this worker's lifetime, unique across restarts: which claimant a row belonged to
     // must survive being read the morning after.
@@ -58,7 +67,7 @@ public sealed class OutboxDeliveryWorker(
             do
             {
                 using var scope = scopeFactory.CreateScope();
-                var processor = scope.ServiceProvider.GetRequiredService<OutboxProcessor>();
+                var processor = ProcessorOver(scope.ServiceProvider);
 
                 claimedCount = await processor.ProcessBatchAsync(_claimant, stoppingToken);
             }
@@ -69,7 +78,7 @@ public sealed class OutboxDeliveryWorker(
             // owner of trimming it, and a failing sweep lands in the same catch below (ADR 0033).
             using (var scope = scopeFactory.CreateScope())
             {
-                var processor = scope.ServiceProvider.GetRequiredService<OutboxProcessor>();
+                var processor = ProcessorOver(scope.ServiceProvider);
 
                 await processor.SweepDeliveredAsync(stoppingToken);
             }
@@ -83,4 +92,11 @@ public sealed class OutboxDeliveryWorker(
             logger.LogError(exception, "Draining the outbox failed; the next poll retries.");
         }
     }
+
+    // The processor of this worker's outbox, over the scope's own context: the session it reads
+    // and writes through is the instance every consumer of the batch saves with.
+    private static OutboxProcessor ProcessorOver(IServiceProvider scopedServices) =>
+        ActivatorUtilities.CreateInstance<OutboxProcessor>(
+            scopedServices,
+            new OutboxSession(scopedServices.GetRequiredService<TContext>()));
 }

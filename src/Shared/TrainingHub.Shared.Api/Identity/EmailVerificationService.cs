@@ -19,7 +19,7 @@ namespace TrainingHub.Shared.Api.Identity;
 public sealed class EmailVerificationService(
     UserManager<IdentityUser<Guid>> userManager,
     IEmailVerificationTokenStore verificationTokens,
-    IIntegrationEventPublisher integrationEvents,
+    IIntegrationEventPublisher<IUnitOfWork> integrationEvents,
     IUnitOfWork unitOfWork) : IEmailVerificationService
 {
     /// <inheritdoc />

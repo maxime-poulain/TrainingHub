@@ -13,7 +13,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// forgotten: this one has consumers waiting — the notice to the owner and the index entry to drop
 /// — and a release lands on a state where the training was not indexed and nobody was listening.
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainingWithheldDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainingWithheldDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingWithheldDomainEvent>
 {
     /// <summary>

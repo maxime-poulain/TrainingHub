@@ -2,6 +2,7 @@ using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Infrastructure.Email;
 using TrainingHub.Translations;
 using Xunit;
@@ -9,8 +10,8 @@ using Xunit;
 namespace TrainingHub.Shared.Infrastructure.Tests.Email;
 
 /// <summary>
-/// Behavior covered for the presenter that turns a language and a handful of facts into the ten
-/// notices this application sends (ADR 0090, ADR 0091).
+/// Behavior covered for the presenter that turns a language and a handful of facts into the
+/// thirteen notices this application sends (ADR 0090, ADR 0091).
 /// </summary>
 /// <remarks>
 /// Through the real localizer over the real resource files, because the property under test is
@@ -227,6 +228,106 @@ public sealed class NotificationComposerTests
         finally
         {
             CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    // A spring Wednesday, after the clocks moved: 07:00 UTC is 09:00 in Brussels.
+    private static readonly DateTimeOffset SessionStart = new(2027, 3, 31, 7, 0, 0, TimeSpan.Zero);
+
+    private static string InBrussels(DateTime local, string format, string language) =>
+        local.ToString(format, CultureInfo.GetCultureInfo(language));
+
+    /// <summary>
+    /// Session canceled, names the training, the first day as Brussels reads it, and the cause in words.
+    /// </summary>
+    [Fact]
+    public void SessionCanceled_NamesTheTrainingTheDayInBrusselsAndTheCause()
+    {
+        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", SessionStart, "BelowMinimum");
+
+        notification.Subject.Should().Be("Votre session de formation a été annulée");
+        notification.Body.Should().Contain($"Bonjour {Recipient},");
+        notification.Body.Should().Contain("« C# avancé »");
+        notification.Body.Should().Contain(
+            $"le {InBrussels(new DateTime(2027, 3, 31), "D", "fr")} à {InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", "fr")}",
+            "a participant reads the time the clocks show where the session takes place, in their own language");
+        notification.Body.Should().Contain("Motif : Nombre minimum de participants non atteint.");
+    }
+
+    /// <summary>
+    /// Session canceled, of a training the Catalog no longer holds, says a session rather than a title.
+    /// </summary>
+    [Fact]
+    public void SessionCanceled_WithoutATitle_SaysASessionRatherThanATitle()
+    {
+        var notification = _sut.SessionCanceled("en", Recipient, null, SessionStart, "TrainingWithdrawn");
+
+        notification.Body.Should().Contain("A session you enrolled in, which was to begin on");
+        notification.Body.Should().Contain("Reason: Training withdrawn.");
+        notification.Body.Should().NotContain("“");
+    }
+
+    /// <summary>
+    /// Every cancellation cause, is written in words, and one this list does not know reads as another reason.
+    /// </summary>
+    [Theory]
+    [InlineData("TrainerUnavailable", "Trainer unavailable")]
+    [InlineData("VenueUnavailable", "Venue unavailable")]
+    [InlineData("InsufficientDemand", "Too few participants")]
+    [InlineData("Other", "Another reason")]
+    [InlineData("TrainingWithdrawn", "Training withdrawn")]
+    [InlineData("TrainerWithdrawn", "Trainer withdrawn from their sessions")]
+    [InlineData("BelowMinimum", "Minimum number of participants not reached")]
+    [InlineData("ACauseNotYetTranslated", "Another reason")]
+    public void EveryCancellationCause_IsWrittenInWords(string cause, string words) =>
+        _sut.SessionCanceled("en", Recipient, "Advanced C#", SessionStart, cause)
+            .Body.Should().Contain($"Reason: {words}.");
+
+    /// <summary>
+    /// Session canceled for its trainer, says the platform decided it and that the participants were told.
+    /// </summary>
+    [Theory]
+    [InlineData("Advanced C#", "Your session of “Advanced C#” that was to begin on")]
+    [InlineData(null, "One of your sessions, which was to begin on")]
+    public void SessionCanceledForItsTrainer_SaysThePlatformDecidedIt(string? title, string opening)
+    {
+        var notification = _sut.SessionCanceledForItsTrainer("en", Recipient, title, SessionStart, "TrainerWithdrawn");
+
+        notification.Subject.Should().Be("One of your sessions has been canceled");
+        notification.Body.Should().Contain(opening);
+        notification.Body.Should().Contain("has been canceled by the platform.");
+        notification.Body.Should().Contain("Its participants have been told");
+    }
+
+    /// <summary>
+    /// Occurrence rescheduled, writes both days and hours and the reason, with or without a title.
+    /// </summary>
+    [Theory]
+    [InlineData("Advanced C#", "Planned", "The trainer planned this change.")]
+    [InlineData(null, "Unforeseen", "Something unforeseen forced this change.")]
+    public void OccurrenceRescheduled_WritesBothSchedulesAndTheReason(string? title, string reason, string because)
+    {
+        var previous = new NoticeSchedule(SessionStart, SessionStart.AddHours(3));
+        var moved = new NoticeSchedule(SessionStart.AddDays(7).AddHours(1), SessionStart.AddDays(7).AddHours(4));
+
+        var notification = _sut.OccurrenceRescheduled("en", Recipient, title, previous, moved, reason);
+
+        notification.Subject.Should().Be("A day of your training session has been moved");
+        notification.Body.Should().Contain(
+            $"on {InBrussels(new DateTime(2027, 3, 31), "D", "en")} from {InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", "en")} " +
+            $"to {InBrussels(new DateTime(2027, 3, 31, 12, 0, 0), "t", "en")}");
+        notification.Body.Should().Contain(
+            $"on {InBrussels(new DateTime(2027, 4, 7), "D", "en")} from {InBrussels(new DateTime(2027, 4, 7, 10, 0, 0), "t", "en")} " +
+            $"to {InBrussels(new DateTime(2027, 4, 7, 13, 0, 0), "t", "en")}");
+        notification.Body.Should().Contain(because);
+        notification.Body.Should().Contain("Your enrollment is unchanged.");
+        if (title is null)
+        {
+            notification.Body.Should().Contain("A day of a session you enrolled in has been moved.");
+        }
+        else
+        {
+            notification.Body.Should().Contain($"A day of the session of “{title}” has been moved.");
         }
     }
 }

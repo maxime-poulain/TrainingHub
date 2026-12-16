@@ -26,9 +26,12 @@ database every context shares.
 | Scheduling | `SchedulingDbContext` | `scheduling` | `ISchedulingUnitOfWork` | `Scheduling/TrainingHub.Shared.Scheduling.Infrastructure` |
 | Identity | `TrainingIdentityDbContext` | default | Identity's own stores | `TrainingHub.Shared.Infrastructure/ThirdParty/Identity` |
 
-- `TrainingContext` also holds the outbox (`modelBuilder.ApplyOutbox()`) and the search index's
-  tables. It keeps its name and the default schema; moving the Catalog into a `catalog` schema is a
-  change of its own with its own record.
+- Each context holds an outbox of its own (`modelBuilder.ApplyOutbox()`), in its own schema, and is
+  registered with `AddOutbox<TContext, TUnitOfWork>`; a handler stages a fact through
+  `IIntegrationEventPublisher<TUnitOfWork>`, naming the unit of work whose save commits it
+  (ADR 0132, `EveryBoundedContext_MapsAnOutboxOfItsOwn`, `EveryPublisher_NamesTheUnitOfWorkOfItsContext`).
+- `TrainingContext` also holds the search index's tables. It keeps its name and the default schema;
+  moving the Catalog into a `catalog` schema is a change of its own with its own record.
 - Every context binds the same connection string, `ConnectionStrings:TrainingContext`. A second
   database would turn a transaction across two contexts into a distributed one.
 - **No foreign key leaves a schema.** A session names its training and its trainer by value, with

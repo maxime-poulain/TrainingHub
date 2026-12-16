@@ -67,7 +67,7 @@ public sealed class ContactTrainerCommand : ICommand<Result>
 /// </remarks>
 public sealed class ContactTrainerCommandHandler(
     ICatalogDetailQuery catalogDetail,
-    IIntegrationEventPublisher integrationEvents,
+    IIntegrationEventPublisher<IUnitOfWork> integrationEvents,
     IUnitOfWork unitOfWork)
     : ICommandHandler<ContactTrainerCommand, Result>
 {

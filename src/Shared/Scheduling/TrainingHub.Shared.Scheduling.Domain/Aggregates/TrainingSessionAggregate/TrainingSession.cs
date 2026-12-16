@@ -1,6 +1,7 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -589,7 +590,17 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(() => EnsureFits(newSchedule, now, moved: occurrence))
             .Bind(() => OccurrenceReschedule.Create(previousSchedule, newSchedule, reason, rescheduledBy, now, note)
                 .Match(
-                    reschedule => commitTheTrainer().Tap(() => occurrence.Reschedule(reschedule)),
+                    reschedule => commitTheTrainer().Tap(() =>
+                    {
+                        occurrence.Reschedule(reschedule);
+                        AddDomainEvent(new TrainingOccurrenceRescheduledDomainEvent(
+                            Id,
+                            TrainingId,
+                            occurrenceId,
+                            previousSchedule,
+                            newSchedule,
+                            reason));
+                    }),
                     Result.Failure));
     }
 
@@ -613,6 +624,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// The session keeps why: the cancellation is judged at the instant it records, and stays on
     /// the session for the notice its participants will one day receive.
     /// </para>
+    /// <para>
+    /// Every cancellation is announced, whichever road reached it, by
+    /// <see cref="TrainingSessionCanceledDomainEvent"/>: the cause travels, the note does not
+    /// (ADR 0132).
+    /// </para>
     /// </remarks>
     /// <param name="cancellation">Why, when, and by whom when a person decided it.</param>
     /// <returns>
@@ -628,6 +644,15 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             {
                 Status = TrainingSessionStatus.Canceled;
                 Cancellation = cancellation;
+
+                // A published session holds at least one occurrence, which publishing demanded and
+                // removing the last one refuses, so the first day always exists.
+                AddDomainEvent(new TrainingSessionCanceledDomainEvent(
+                    Id,
+                    TrainingId,
+                    TrainerId,
+                    cancellation.Cause,
+                    _occurrences.Select(occurrence => occurrence.Schedule).MinBy(schedule => schedule.StartsAt)!));
             });
     }
 

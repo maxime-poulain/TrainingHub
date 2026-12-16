@@ -14,7 +14,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// index refresh treats them alike today, but a consumer that cares about the difference must not
 /// have to guess it back out of a merged message.
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainingEditedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainingEditedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingEditedDomainEvent>
 {
     /// <summary>

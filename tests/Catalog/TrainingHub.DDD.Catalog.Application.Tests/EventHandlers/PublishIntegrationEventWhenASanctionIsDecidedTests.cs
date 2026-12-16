@@ -1,3 +1,4 @@
+using TrainingHub.Shared;
 using TrainingHub.Shared.Catalog.Application.EventHandlers;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
@@ -23,7 +24,7 @@ namespace TrainingHub.DDD.Catalog.Application.Tests.EventHandlers;
 /// </remarks>
 public sealed class PublishIntegrationEventWhenASanctionIsDecidedTests
 {
-    private readonly Mock<IIntegrationEventPublisher> _publisher = new();
+    private readonly Mock<IIntegrationEventPublisher<IUnitOfWork>> _publisher = new();
 
     /// <summary>
     /// Handle, a suspension, publishes the trainer and the reason as a string.
