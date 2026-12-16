@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using TrainingHub.Shared.Common;
 using TrainingHub.DDD.Catalog.Application.Tests.Helpers;
 using TrainingHub.Shared.Catalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.Catalog.Application.Projections;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
@@ -21,10 +22,10 @@ public sealed class TrainerApplicationServiceTests
     // -- CreateAsync --
 
     /// <summary>
-    /// Create async, valid request, returns success with dto.
+    /// Create async, valid request, stages the trainer and answers its identifier.
     /// </summary>
     [Fact]
-    public async Task CreateAsync_ValidRequest_ReturnsSuccessWithDto()
+    public async Task CreateAsync_ValidRequest_StagesTheTrainerAndAnswersItsIdentifier()
     {
         var request = new TrainerCreationRequest
         {
@@ -34,11 +35,15 @@ public sealed class TrainerApplicationServiceTests
             Bio = "Experienced trainer",
             UserId = Guid.NewGuid()
         };
+        Trainer? staged = null;
+        _fixture.TrainerRepository.Setup(r => r.Add(It.IsAny<Trainer>())).Callback<Trainer>(trainer => staged = trainer);
         var sut = _fixture.CreateSut();
 
         var result = await sut.CreateAsync(request);
 
-        var dto = result.ShouldBeSuccess();
+        var trainerId = result.ShouldBeSuccess();
+        var dto = staged!.ToDto();
+        dto.Id.Should().Be(trainerId, "a creation answers the identity of what it created, and nothing more");
         dto.Firstname.Should().Be("John");
         dto.Lastname.Should().Be("Doe");
         dto.ContactEmail.Should().Be("john.doe@example.com");
@@ -116,10 +121,10 @@ public sealed class TrainerApplicationServiceTests
     // -- EditAsync --
 
     /// <summary>
-    /// Edit async, existing trainer, returns success with updated dto.
+    /// Edit async, existing trainer, succeeds and edits the profile.
     /// </summary>
     [Fact]
-    public async Task EditAsync_ExistingTrainer_ReturnsSuccessWithUpdatedDto()
+    public async Task EditAsync_ExistingTrainer_SucceedsAndEditsTheProfile()
     {
         var trainer = new TrainerBuilder().Build();
         _fixture.TrainerRepository
@@ -133,7 +138,8 @@ public sealed class TrainerApplicationServiceTests
             contactEmail: "jane.smith@example.com",
             bio: "Rewritten bio."), trainer.RowVersion);
 
-        var dto = result.ShouldBeSuccess();
+        result.ShouldBeSuccess();
+        var dto = trainer.ToDto();
         dto.Firstname.Should().Be("Jane");
         dto.Lastname.Should().Be("Smith");
         dto.ContactEmail.Should().Be("jane.smith@example.com");
@@ -174,7 +180,8 @@ public sealed class TrainerApplicationServiceTests
 
         var result = await sut.EditAsync(EditionRequest(bio: null), trainer.RowVersion);
 
-        result.ShouldBeSuccess().Bio.Should().BeNull();
+        result.ShouldBeSuccess();
+        trainer.ToDto().Bio.Should().BeNull();
     }
 
     /// <summary>

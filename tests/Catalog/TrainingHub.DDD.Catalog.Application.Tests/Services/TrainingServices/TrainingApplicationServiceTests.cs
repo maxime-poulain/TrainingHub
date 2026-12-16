@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using TrainingHub.Shared.Common;
 using TrainingHub.DDD.Catalog.Application.Tests.Helpers;
 using TrainingHub.Shared.Catalog.Application.Dtos.Training;
+using TrainingHub.Shared.Catalog.Application.Projections;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
@@ -58,19 +59,23 @@ public sealed class TrainingApplicationServiceTests
     // -- CreateAsync --
 
     /// <summary>
-    /// Create async, valid request, returns success with dto.
+    /// Create async, valid request, stages the training and answers its identifier.
     /// </summary>
     [Fact]
-    public async Task CreateAsync_ValidRequest_ReturnsSuccessWithDto()
+    public async Task CreateAsync_ValidRequest_StagesTheTrainingAndAnswersItsIdentifier()
     {
         SetupCurrentUser();
         SetupTrainerExists();
         SetupTitleUnique();
+        Training? staged = null;
+        _fixture.TrainingRepository.Setup(r => r.Add(It.IsAny<Training>())).Callback<Training>(training => staged = training);
         var sut = _fixture.CreateSut();
 
         var result = await sut.CreateAsync(ValidCreationRequest());
 
-        var dto = result.ShouldBeSuccess();
+        var trainingId = result.ShouldBeSuccess();
+        var dto = staged!.ToDto();
+        dto.Id.Should().Be(trainingId, "a creation answers the identity of what it created, and nothing more");
         dto.Title.Should().Be("Valid Training Title");
     }
 
@@ -271,10 +276,10 @@ public sealed class TrainingApplicationServiceTests
     // -- EditAsync --
 
     /// <summary>
-    /// Edit async, valid request, returns success with dto.
+    /// Edit async, valid request, succeeds and edits the training.
     /// </summary>
     [Fact]
-    public async Task EditAsync_ValidRequest_ReturnsSuccessWithDto()
+    public async Task EditAsync_ValidRequest_SucceedsAndEditsTheTraining()
     {
         var training = await new TrainingBuilder().BuildValidAsync();
         _fixture.TrainingRepository
@@ -299,7 +304,8 @@ public sealed class TrainingApplicationServiceTests
 
         var result = await sut.EditAsync(training.Id.Value, request, training.RowVersion);
 
-        result.ShouldBeSuccess().Title.Should().Be("Updated Title Here");
+        result.ShouldBeSuccess();
+        training.ToDto().Title.Should().Be("Updated Title Here");
     }
 
     /// <summary>

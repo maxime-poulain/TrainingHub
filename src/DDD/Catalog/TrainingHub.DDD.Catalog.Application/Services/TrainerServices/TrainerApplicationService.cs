@@ -23,22 +23,24 @@ namespace TrainingHub.DDD.Catalog.Application.Services.TrainerServices;
 /// </summary>
 public interface ITrainerApplicationService
 {
-    // Another possibility would have been to return just the Id of the newly created Trainer.
-
     /// <summary>
     /// Creates a trainer from raw input.
     /// </summary>
     /// <param name="request">The unvalidated input.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
-    /// <returns>The trainer, or every rule the input broke.</returns>
-    Task<Result<TrainerDto>> CreateAsync(TrainerCreationRequest request, CancellationToken cancellationToken = default);
+    /// <returns>The identifier of the trainer, or every rule the input broke.</returns>
+    Task<Result<Guid>> CreateAsync(TrainerCreationRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Replaces the profile of the given trainer with the state described by
     /// <paramref name="request"/>, provided nobody else changed it since
     /// <paramref name="expectedVersion"/> was read.
     /// </summary>
-    Task<Result<TrainerDto>> EditAsync(TrainerEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default);
+    /// <param name="request">The unvalidated profile.</param>
+    /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>Success, or why the profile was not replaced.</returns>
+    Task<Result> EditAsync(TrainerEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads one trainer.
@@ -54,8 +56,8 @@ public interface ITrainerApplicationService
     /// <param name="content">The uploaded bytes.</param>
     /// <param name="contentType">The media type the caller claims they have.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The updated profile, or why the photo was refused.</returns>
-    Task<Result<TrainerDto>> SetPhotoAsync(
+    /// <returns>Success, or why the photo was refused.</returns>
+    Task<Result> SetPhotoAsync(
         byte[] content,
         string? contentType,
         CancellationToken cancellationToken = default);
@@ -151,9 +153,10 @@ public sealed class TrainerApplicationService(
     : ITrainerApplicationService
 {
     /// <summary>
-    /// Creates a trainer from raw input, or returns every rule it broke.
+    /// Creates a trainer from raw input and answers its identifier, or returns every rule it broke.
+    /// The caller reads the trainer back if it needs it (ADR 0129).
     /// </summary>
-    public async Task<Result<TrainerDto>> CreateAsync(TrainerCreationRequest request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> CreateAsync(TrainerCreationRequest request, CancellationToken cancellationToken = default)
     {
         var profileResult = TrainerProfileFactory.Create(
             request.Firstname, request.Lastname, request.ContactEmail, request.Bio);
@@ -169,14 +172,14 @@ public sealed class TrainerApplicationService(
 
             trainerRepository.Add(trainer);
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            return Result<TrainerDto>.Success(trainer.ToDto());
-        }, Result<TrainerDto>.FailureAsync);
+            return Result<Guid>.Success(trainer.Id.Value);
+        }, Result<Guid>.FailureAsync);
     }
 
     /// <summary>
     /// Replaces a trainer's profile, refusing the write when the expected version is stale.
     /// </summary>
-    public async Task<Result<TrainerDto>> EditAsync(TrainerEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default)
+    public async Task<Result> EditAsync(TrainerEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default)
     {
         // Resolved here rather than received. PUT /Trainer/me has never had a trainer for a caller
         // to choose, and taking one as a parameter made that a promise every call site had to keep.
@@ -186,12 +189,12 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result<TrainerDto>.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
         }
 
         if (!trainer.IsAtVersion(expectedVersion))
         {
-            return Result<TrainerDto>.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
+            return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
         }
 
         var profileResult = TrainerProfileFactory.Create(
@@ -213,11 +216,11 @@ public sealed class TrainerApplicationService(
                 // A concurrent request slipped past the version pre-check; the
                 // concurrency token is the authoritative guard, so a lost race is
                 // the same business failure as a detected stale version.
-                return Result<TrainerDto>.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
+                return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
             }
 
-            return Result<TrainerDto>.Success(trainer.ToDto());
-        }, Result<TrainerDto>.FailureAsync);
+            return Result.Success();
+        }, Result.FailureAsync);
     }
 
     private const string ConcurrencyMessage =
@@ -259,7 +262,7 @@ public sealed class TrainerApplicationService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<TrainerDto>> SetPhotoAsync(
+    public async Task<Result> SetPhotoAsync(
         byte[] content,
         string? contentType,
         CancellationToken cancellationToken = default)
@@ -270,7 +273,7 @@ public sealed class TrainerApplicationService(
 
         if (trainer is null)
         {
-            return Result<TrainerDto>.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
+            return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
         }
 
         // Three steps, and the order is the whole of ADR 0063. The upload is judged first, because
@@ -292,9 +295,9 @@ public sealed class TrainerApplicationService(
                             .MatchAsync(
                                 async photo => await PublishPhotoAsync(
                                     trainer, photo, sanitized.Content.ToArray(), cancellationToken),
-                                Result<TrainerDto>.FailureAsync),
-                        Result<TrainerDto>.FailureAsync),
-                Result<TrainerDto>.FailureAsync);
+                                Result.FailureAsync),
+                        Result.FailureAsync),
+                Result.FailureAsync);
     }
 
     /// <summary>
@@ -305,7 +308,7 @@ public sealed class TrainerApplicationService(
     /// choice decides which failure is possible at all. Every crash point below leaves an orphaned
     /// object, which is collectable; none leaves a profile pointing at bytes that are gone.
     /// </remarks>
-    private async Task<Result<TrainerDto>> PublishPhotoAsync(
+    private async Task<Result> PublishPhotoAsync(
         Trainer trainer,
         TrainerPhoto photo,
         byte[] content,
@@ -326,7 +329,7 @@ public sealed class TrainerApplicationService(
         }
         catch (ConcurrencyConflictException)
         {
-            return Result<TrainerDto>.Failure(ErrorCodes.ConcurrencyConflict, PhotoConcurrencyMessage);
+            return Result.Failure(ErrorCodes.ConcurrencyConflict, PhotoConcurrencyMessage);
         }
 
         // …and only now what it displaced.
@@ -335,7 +338,7 @@ public sealed class TrainerApplicationService(
             await photoStore.DeleteAsync(trainer.Id, replaced.PhotoId, cancellationToken);
         }
 
-        return Result<TrainerDto>.Success(trainer.ToDto());
+        return Result.Success();
     }
 
     /// <inheritdoc />

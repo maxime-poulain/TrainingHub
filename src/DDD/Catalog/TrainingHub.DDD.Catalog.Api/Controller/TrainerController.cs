@@ -129,25 +129,23 @@ public sealed class TrainerController(
             expectedVersion,
             cancellationToken);
 
-        var isEmailVerified = await IsCallerVerifiedAsync(cancellationToken);
-
-        return result.Match<ActionResult>(
-            trainer =>
+        // The edit answers whether it was saved; the profile is read back the way any reader reads
+        // it, with the version the next edit must send (ADR 0129).
+        return await result.MatchAsync<ActionResult>(
+            onSuccess: async () =>
             {
-                this.SetETag(trainer.RowVersion);
-                return Ok(trainer.ToHttp(isEmailVerified));
+                var trainer = await trainerApplicationService.GetByIdAsync(currentUserService.TrainerId, cancellationToken);
+                var isEmailVerified = await IsCallerVerifiedAsync(cancellationToken);
+
+                return trainer.Match<ActionResult>(
+                    read =>
+                    {
+                        this.SetETag(read.RowVersion);
+                        return Ok(read.ToHttp(isEmailVerified));
+                    },
+                    _ => NotFound());
             },
-            errors =>
-            {
-                if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
-                {
-                    return NotFound();
-                }
-
-                return errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
-                    ? this.Problem(StatusCodes.Status412PreconditionFailed, errors)
-                    : this.Problem(StatusCodes.Status400BadRequest, errors);
-            });
+            onFailure: errors => ValueTask.FromResult(EditRefused(errors)));
     }
 
     /// <summary>
@@ -227,11 +225,15 @@ public sealed class TrainerController(
         var result = await trainerApplicationService.SetPhotoAsync(
             content, request.Photo.ContentType, cancellationToken);
 
-        var isEmailVerified = await IsCallerVerifiedAsync(cancellationToken);
+        return await result.MatchAsync<ActionResult>(
+            onSuccess: async () =>
+            {
+                var trainer = await trainerApplicationService.GetByIdAsync(currentUserService.TrainerId, cancellationToken);
+                var isEmailVerified = await IsCallerVerifiedAsync(cancellationToken);
 
-        return result.Match<ActionResult>(
-            trainer => Ok(trainer.ToHttp(isEmailVerified)),
-            this.PhotoProblem);
+                return trainer.Match<ActionResult>(read => Ok(read.ToHttp(isEmailVerified)), _ => NotFound());
+            },
+            onFailure: errors => ValueTask.FromResult(this.PhotoProblem(errors)));
     }
 
     /// <summary>
@@ -251,5 +253,20 @@ public sealed class TrainerController(
         return result.Match<ActionResult>(
             onSuccess: NoContent,
             onFailure: this.PhotoProblem);
+    }
+
+    /// <summary>
+    /// The status a refused edit of the caller's profile deserves.
+    /// </summary>
+    private ActionResult EditRefused(IReadOnlyErrorCollection errors)
+    {
+        if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
+        {
+            return NotFound();
+        }
+
+        return errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+            ? this.Problem(StatusCodes.Status412PreconditionFailed, errors)
+            : this.Problem(StatusCodes.Status400BadRequest, errors);
     }
 }

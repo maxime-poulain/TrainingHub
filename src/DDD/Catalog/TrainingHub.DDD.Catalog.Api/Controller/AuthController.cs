@@ -45,21 +45,14 @@ public sealed class AuthController(
 {
     /// <inheritdoc />
     /// <remarks>
-    /// The application service answers with the trainer it created, so its identifier is read off
-    /// that read model rather than generated here.
+    /// A creation answers the identifier of what it created and nothing more (ADR 0129), which is
+    /// exactly what this step owes its caller.
     /// </remarks>
     protected override async Task<Result<Guid>> CreateTrainerAsync(
         BecomeTrainerHttpRequest request,
         Guid userId,
-        CancellationToken cancellationToken = default)
-    {
-        var creationResult = await trainerApplicationService.CreateAsync(
-            request.ToApplicationRequest(userId), cancellationToken);
-
-        return creationResult.Match<Result<Guid>>(
-            trainer => Result<Guid>.Success(trainer.Id),
-            Result<Guid>.Failure);
-    }
+        CancellationToken cancellationToken = default) =>
+        await trainerApplicationService.CreateAsync(request.ToApplicationRequest(userId), cancellationToken);
 
     /// <inheritdoc />
     protected override Task<Result> EraseTrainerAsync(CancellationToken cancellationToken = default) =>

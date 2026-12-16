@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 128 architecture decision records.
+2. `docs/adr/README.md` — the index of 129 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 289 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 290 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -67,6 +67,11 @@ context references none, and one context never references another (ADR 0109,
 stacks consume it and every use case exists in both:
 
 - `src/DDD` — application services. Controllers inject `ITrainerApplicationService` and friends.
+  Command–query separation holds here too, without the vocabulary, and the verb a use case begins
+  with says what it answers: a creation verb (`Create`, `Enroll`, `Plan`, a closed list) answers
+  `Result<Guid>`, the identifier the domain minted; a retrieval verb answers a value; every other
+  verb answers a bare `Result`, and the controller reads back what it changed (ADR 0129,
+  `EveryLayeredUseCase_AnswersWhatItsVerbSays`).
 - `src/DDDWithCqrs` — commands and queries, dispatched through `ICommandDispatcher` /
   `IQueryDispatcher`. Controllers name no command or query; `HttpToApplicationMappings` builds them.
 

@@ -14,7 +14,6 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
-using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -64,8 +63,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             request.ToApplicationRequest(), cancellationToken);
 
         return result.Match<ActionResult>(
-            trainingSession => CreatedAtAction(
-                "GetTrainingSessionById", new { trainingSessionId = trainingSession.Id }, trainingSession.Id),
+            trainingSessionId => CreatedAtAction("GetTrainingSessionById", new { trainingSessionId }, trainingSessionId),
             errors => this.Problem(StatusCodes.Status400BadRequest, errors));
     }
 
@@ -206,7 +204,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             trainingSessionId, request.ToApplicationRequest(), cancellationToken);
 
         return result.Match<ActionResult>(
-            occurrence => CreatedAtAction("GetTrainingSessionById", new { trainingSessionId }, occurrence.Id),
+            trainingOccurrenceId => CreatedAtAction("GetTrainingSessionById", new { trainingSessionId }, trainingOccurrenceId),
             errors =>
             {
                 if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
@@ -259,8 +257,10 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             return this.PreconditionRequired();
         }
 
-        return Described(await trainingSessionApplicationService.ChangeDeliveryAsync(
-            trainingSessionId, request.ToApplicationRequest(), expectedVersion, cancellationToken));
+        var result = await trainingSessionApplicationService.ChangeDeliveryAsync(
+            trainingSessionId, request.ToApplicationRequest(), expectedVersion, cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
     }
 
     /// <summary>
@@ -292,8 +292,10 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             return this.PreconditionRequired();
         }
 
-        return Described(await trainingSessionApplicationService.ChangeEnrollmentPeriodAsync(
-            trainingSessionId, request.ToApplicationRequest(), expectedVersion, cancellationToken));
+        var result = await trainingSessionApplicationService.ChangeEnrollmentPeriodAsync(
+            trainingSessionId, request.ToApplicationRequest(), expectedVersion, cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
     }
 
     /// <summary>
@@ -329,8 +331,10 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
         }
 
         // Required by the contract, so model validation has already refused a missing one.
-        return Described(await trainingSessionApplicationService.ChangeMinimumParticipantsAsync(
-            trainingSessionId, request.MinimumParticipants.GetValueOrDefault(), expectedVersion, cancellationToken));
+        var result = await trainingSessionApplicationService.ChangeMinimumParticipantsAsync(
+            trainingSessionId, request.MinimumParticipants.GetValueOrDefault(), expectedVersion, cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
     }
 
     /// <summary>
@@ -367,8 +371,10 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             return this.PreconditionRequired();
         }
 
-        return Described(await trainingSessionApplicationService.ChangePriceAsync(
-            trainingSessionId, request.ToApplicationRequest(), expectedVersion, cancellationToken));
+        var result = await trainingSessionApplicationService.ChangePriceAsync(
+            trainingSessionId, request.ToApplicationRequest(), expectedVersion, cancellationToken);
+
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
     }
 
     /// <summary>
@@ -549,7 +555,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
         var result = await trainingSessionApplicationService.ChangeOccurrenceScheduleAsync(
             trainingSessionId, trainingOccurrenceId, request.ToApplicationRequest(), expectedVersion, cancellationToken);
 
-        return Described(result, TrainerCalendarErrorCodes.Overlap);
+        return await DescribedAsync(result, trainingSessionId, TrainerCalendarErrorCodes.Overlap, cancellationToken);
     }
 
     /// <summary>
@@ -594,7 +600,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
         var result = await trainingSessionApplicationService.RemoveOccurrenceAsync(
             trainingSessionId, trainingOccurrenceId, expectedVersion, cancellationToken);
 
-        return Described(result);
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
     }
 
     /// <summary>
@@ -642,23 +648,42 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
     }
 
     /// <summary>
-    /// Answers an edit of a session's description: the session and its new version, or the status
-    /// the refusal deserves.
+    /// Answers an edit of a session's description: the session read back and its new version, or
+    /// the status the refusal deserves.
     /// </summary>
-    private ActionResult Described(Result<TrainingSessionDto> result, ErrorCode? conflict = null)
-        => result.Match<ActionResult>(
-            trainingSession =>
-            {
-                // The ETag answered here is what the caller sends back to edit again.
-                this.SetETag(trainingSession.RowVersion);
-                return Ok(trainingSession.ToHttp());
-            },
-            errors => errors.Any(IsNotFound) ? NotFound()
+    private async Task<ActionResult> DescribedAsync(
+        Result result,
+        Guid trainingSessionId,
+        CancellationToken cancellationToken)
+        => await DescribedAsync(result, trainingSessionId, conflict: null, cancellationToken);
+
+    /// <summary>
+    /// Answers an edit that may also meet another of the trainer's commitments: the session read
+    /// back and its new version, or the status the refusal deserves, <paramref name="conflict"/>
+    /// answering 409. The edit answers whether it was saved and nothing more, so what the session
+    /// became is read the way any reader reads it (ADR 0129).
+    /// </summary>
+    private async Task<ActionResult> DescribedAsync(
+        Result result,
+        Guid trainingSessionId,
+        ErrorCode? conflict,
+        CancellationToken cancellationToken)
+        => await result.MatchAsync<ActionResult>(
+            onSuccess: async () => (await trainingSessionApplicationService.GetByIdAsync(trainingSessionId, cancellationToken))
+                .Match<ActionResult>(
+                    trainingSession =>
+                    {
+                        // The ETag answered here is what the caller sends back to edit again.
+                        this.SetETag(trainingSession.RowVersion);
+                        return Ok(trainingSession.ToHttp());
+                    },
+                    _ => NotFound()),
+            onFailure: errors => ValueTask.FromResult<ActionResult>(errors.Any(IsNotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status412PreconditionFailed, errors)
                     : errors.Any(error => error.ErrorCode == conflict)
                         ? this.Problem(StatusCodes.Status409Conflict, errors)
-                        : this.Problem(StatusCodes.Status400BadRequest, errors));
+                        : this.Problem(StatusCodes.Status400BadRequest, errors)));
 
     /// <summary>
     /// Answers an action on a session: no content, or the status the refusal deserves. A session

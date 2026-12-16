@@ -540,6 +540,17 @@ The names say the layer, by convention and by rule: a layered service carries th
 reader can tell an application service from a domain, infrastructure or any other kind of service
 at the name alone (`TheLayeredApplication_NamesItsServicesInFull`).
 
+Both stacks separate commands from queries, and only one of them says so in its types. A CQRS
+command answers a bare `Result` and its controller reads back what changed through a query; a
+layered use case that changes state answers a bare `Result` too, and its controller reads back
+through the service's own `GetByIdAsync`. The verb a layered use case begins with says which of
+three it is: a creation verb — `Create`, `Enroll`, `Plan` — answers the identifier of what it
+created, minted by the domain, as a factory of the domain answers the object; a retrieval verb
+answers a value; every other verb answers a bare `Result`. A CQRS creation stays a command, which
+carries the identifier it creates under and answers nothing
+([ADR 0129](docs/adr/0129-separate-commands-from-queries-in-the-layered-stack-too.md),
+`EveryLayeredUseCase_AnswersWhatItsVerbSays`).
+
 The CQRS names say the use case the same way, on both halves. A command opens with the verb of what
 it does — `TransferTrainingCommand`, `SuspendTrainerCommand` — and a query says how it reads, what
 it retrieves and what scopes it: a retrieval verb, the thing retrieved, then the criterion as `ByX`

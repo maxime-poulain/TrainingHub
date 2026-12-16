@@ -53,7 +53,7 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
         var result = await enrollmentApplicationService.EnrollAsync(request.ToApplicationRequest(), cancellationToken);
 
         return result.Match<ActionResult>(
-            enrollment => CreatedAtAction("GetEnrollmentById", new { enrollmentId = enrollment.Id }, enrollment.Id),
+            enrollmentId => CreatedAtAction("GetEnrollmentById", new { enrollmentId }, enrollmentId),
             errors => errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
                                           || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                 ? this.Problem(StatusCodes.Status409Conflict, errors)
