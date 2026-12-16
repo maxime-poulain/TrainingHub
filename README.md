@@ -338,16 +338,22 @@ nothing at all ([ADR 0088](docs/adr/0088-answer-in-the-visitors-language-and-res
 
 ```csharp
 public static Trainer Create(TrainerId id, UserId userId, Name name, Email contactEmail, Bio? bio);
-public void Edit(Name name, Email contactEmail, Bio? bio);
-public void AttachPhoto(TrainerPhoto photo);
-public void RemovePhoto();
-public void MarkForDeletion();
+public Result Edit(Name name, Email contactEmail, Bio? bio);
+public Result AttachPhoto(TrainerPhoto photo);
+public Result RemovePhoto();
+public Result MarkForDeletion();
 ```
 
 `Create` returns a `Trainer`, **not** a `Result<Trainer>`: every argument is an already-valid
 value object and the aggregate carries no cross-field rule, so assembling valid parts cannot
-produce an invalid whole. `Edit` returns nothing for the same reason — a half-edited trainer is
-impossible by construction rather than by discipline.
+produce an invalid whole. Nothing refuses `Edit` today for the same reason — a half-edited trainer
+is impossible by construction rather than by discipline — and it answers a `Result` all the same,
+as every behavior that changes an aggregate does. A factory is not a behavior: an aggregate that
+does not exist yet has no caller that could go on saving it. A behavior does have callers, in both
+stacks, and the build does not catch a dropped answer: one that answered nothing would see the first
+rule it gained ignored by every one of them, while one that answers a `Result` from the start has
+callers that already match on a refusal
+([ADR 0130](docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
 
 The profile is edited as a whole, from a single form carrying every field, so there is one entry
 point rather than one mutator per attribute. Events are computed **before** mutation and raised

@@ -8,7 +8,7 @@ neighbor named on each line holds the real code, and it wins if this page ever d
 1. The shape of an aggregate
 2. Factories
 3. Every behavior answers a Result
-4. The behaviors that predate the rule
+4. A behavior nothing refuses today
 5. Writing a behavior
 6. Facts raised
 7. No data out
@@ -53,7 +53,9 @@ answers.
 
 **A method that changes an aggregate answers `Result`, or `Task<Result>` when it asks a port. This
 holds for public and internal behaviors alike, and for one that nothing can refuse today: it
-answers `Result.Success()`.**
+answers `Result.Success()`.** ADR 0130 records it, and `NoBehaviorOfAnAggregate_AnswersNothing`
+fails on a public or internal instance method of an aggregate that answers `void` or a bare
+`Task`.
 
 ```csharp
 public Result Withhold(WithholdingReason reason)
@@ -82,22 +84,20 @@ What follows from it:
 - A rule that arrives later changes the body, not the signature, and no caller has to learn that
   the behavior can now fail.
 - Inside the domain, a second change that answers a `Result` is chained with `Bind`. `Tap` takes an
-  action and would drop that answer. Once the calendar's behaviors are converted (section 4), the
-  planning service reads:
+  action and would drop that answer. The planning service reads:
 
 ```csharp
 return trainingSession.Discard()
     .Bind(() => trainerCalendar.ReleaseSession(trainingSession.Id));
 ```
 
-> **Not yet recorded.** This rule was decided after the code below was written. Until its record
-> exists, `NoAggregate_ReturnsData` still accepts `void`, and the README's domain model section
-> still describes `Trainer.Edit` as returning nothing on purpose. The record that makes the rule
-> amends that section and adds the architecture rule. Delete this note when it lands.
+- `NoAggregate_ReturnsData` still accepts `void`: it is about data handed back, and keeps that
+  meaning. The rule on what a behavior answers is the one above.
 
-## 4. The behaviors that predate the rule
+## 4. A behavior nothing refuses today
 
-Eight behaviors still answer `void`:
+Eight behaviors had no rule when ADR 0130 converted them, and their bodies are the models for one
+that has none:
 
 | Aggregate | Behavior |
 |---|---|
@@ -105,13 +105,18 @@ Eight behaviors still answer `void`:
 | `Training` | `MarkForDeletion`, `TransferTo` |
 | `TrainerCalendar` | `Release`, `ReleaseSession` |
 
-- **They are debt, not precedent.** A new behavior never copies them, however close the neighbor.
-- **Converting them is a change of its own.** It touches their callers in both stacks, the domain
-  services that call them (`TrainingSessionPlanningDomainService` chains on the calendar's with
-  `Tap`), their tests, and the README section. Do not convert one in passing while doing something
-  else; say that it is still to do.
-- When a task changes the body of one of them anyway, convert that one in the same change, with
-  its callers and its tests.
+- **The body changes, then answers `Result.Success()`.** Its `<returns>` and its remarks say that
+  nothing refuses it today, so a reader is told what the signature no longer says.
+- **Its callers are written as if it could refuse**, because one day it may: match, save on
+  success, pass the failure on. That branch cannot run until a rule exists, so no test reaches it;
+  that is the price ADR 0130 accepted.
+- **A caller that answers no `Result` turns a refusal into an exception** rather than going on.
+  `DeleteTrainingWhenTrainerDeletedDomainEventHandler` throws inside the save that dispatched it,
+  which takes the trainer's erasure back with it, and the development seed throws through its
+  `Applied` helper, as its `Value` helper does for a factory.
+- **A session's behavior that frees the trainer takes a `Func<Result>`**, not an `Action`, and binds
+  it: `LoseItsTraining`, `LoseItsTrainer` and `SettleEnrollment` each take `freeTheTrainer` that
+  way.
 
 ## 5. Writing a behavior
 

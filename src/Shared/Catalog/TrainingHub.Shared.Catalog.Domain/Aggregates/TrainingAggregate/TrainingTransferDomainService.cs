@@ -98,7 +98,6 @@ public static class TrainingTransferDomainService
                 "The recipient already has a training under that title.");
         }
 
-        training.TransferTo(recipient);
-        return Result.Success();
+        return training.TransferTo(recipient);
     }
 }

@@ -95,36 +95,45 @@ public sealed class SetCurrentTrainerPhotoCommandHandler(
         // object store. Storage is not transactional with the database, so one of the two has to
         // go first and the choice decides which failure is possible.
         //
-        //   1. Write the new bytes, under a key nothing names yet.
-        await photoStore.StoreAsync(trainer.Id, photo, content, cancellationToken);
-
-        //   2. Commit the row that names them. What it displaces is read off the aggregate before
-        //      the change, not handed back by it: an aggregate says whether a change was allowed,
-        //      it is not a way of reading through to the data.
+        // The aggregate is asked before anything is written, so a refusal leaves no bytes behind.
+        // What the row displaces is read off it before the change, not handed back by it: an
+        // aggregate says whether a change was allowed, it is not a way of reading through to the
+        // data.
         var replaced = trainer.Photo;
-        trainer.AttachPhoto(photo);
-        trainerRepository.Update(trainer);
+        var attachment = trainer.AttachPhoto(photo);
 
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyConflictException)
-        {
-            // Two uploads raced and this one lost. The bytes written at step 1 are now unreferenced
-            // — rubbish, which is collectable — rather than a profile pointing at nothing.
-            return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
-        }
+        return await attachment.MatchAsync<Result>(
+            onSuccess: async () =>
+            {
+                //   1. Write the new bytes, under a key nothing names yet.
+                await photoStore.StoreAsync(trainer.Id, photo, content, cancellationToken);
 
-        //   3. Only now drop what was displaced. A crash before this line leaves an orphan; a
-        //      crash after step 1 leaves an orphan. Neither leaves a row naming absent bytes,
-        //      which is the failure the reverse order would make possible.
-        if (replaced is not null)
-        {
-            await photoStore.DeleteAsync(trainer.Id, replaced.PhotoId, cancellationToken);
-        }
+                //   2. Commit the row that names them.
+                trainerRepository.Update(trainer);
 
-        return Result.Success();
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (ConcurrencyConflictException)
+                {
+                    // Two uploads raced and this one lost. The bytes written at step 1 are now
+                    // unreferenced — rubbish, which is collectable — rather than a profile pointing
+                    // at nothing.
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
+                }
+
+                //   3. Only now drop what was displaced. A crash before this line leaves an orphan; a
+                //      crash after step 1 leaves an orphan. Neither leaves a row naming absent bytes,
+                //      which is the failure the reverse order would make possible.
+                if (replaced is not null)
+                {
+                    await photoStore.DeleteAsync(trainer.Id, replaced.PhotoId, cancellationToken);
+                }
+
+                return Result.Success();
+            },
+            onFailure: Result.FailureAsync);
     }
 
     private const string ConcurrencyMessage =

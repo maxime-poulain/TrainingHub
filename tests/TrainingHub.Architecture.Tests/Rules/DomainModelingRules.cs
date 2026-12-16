@@ -99,6 +99,42 @@ public sealed class DomainModelingRules
             .ShouldHold();
 
     /// <summary>
+    /// No behavior of an aggregate, answers nothing.
+    /// </summary>
+    /// <remarks>
+    /// The rule above lets <c>void</c> stand beside <c>Result</c>, because neither hands data back.
+    /// This one closes the gap it leaves. A behavior answering nothing gives its callers a shape
+    /// with no branch: call it, then save. The day it gains a rule, changing its signature to
+    /// <c>Result</c> compiles in every one of them, because the build accepts a dropped answer, and
+    /// each goes on saving what the aggregate refused (ADR 0130).
+    /// <para>
+    /// Internal behaviors are read too: <c>Training.TransferTo</c> and <c>TrainerCalendar.Release</c>
+    /// are reached only through a domain service, and the service chains on their answer like on
+    /// any other. Private methods, static factories and the members the kernel's
+    /// <c>AggregateRoot</c> declares are out of reach by construction: a factory answers the
+    /// aggregate when it cannot refuse, and <c>ClearDomainEvents</c> is the dispatcher's, not a
+    /// behavior.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0130",
+        "a behavior that changes an aggregate answers Result, whether or not anything can refuse it today")]
+    public void NoBehaviorOfAnAggregate_AnswersNothing() =>
+        AggregateRoots
+            .SelectMany(aggregate => aggregate
+                .GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(method => (method.IsPublic || method.IsAssembly) && !method.IsSpecialName)
+                .Select(method => (aggregate, method)))
+            .Selected("public or internal instance method declared on an aggregate")
+            .Where(pair => pair.method.ReturnType == typeof(void) || pair.method.ReturnType == typeof(Task))
+            .Select(pair =>
+                $"{pair.aggregate.Name}.{pair.method.Name} answers {pair.method.ReturnType.Name}. A " +
+                "behavior answers Result, or Task<Result> when it asks a port, even when nothing " +
+                "refuses it today and it answers Result.Success(): otherwise its callers save without " +
+                "a branch, and the first rule it gains is ignored by every one of them")
+            .ShouldHold();
+
+    /// <summary>
     /// No aggregate, holds another aggregate.
     /// </summary>
     [Fact]

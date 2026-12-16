@@ -157,3 +157,4 @@ simpler from the outside.
 | [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md) | Enroll a member through an aggregate of its own, the session keeping the seats | Accepted |
 | [0128](0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md) | Offer a training's sessions to anybody, and show a member what they enrolled in | Accepted |
 | [0129](0129-separate-commands-from-queries-in-the-layered-stack-too.md) | Separate commands from queries in the layered stack too | Accepted |
+| [0130](0130-answer-every-change-to-an-aggregate-with-a-result.md) | Answer every change to an aggregate with a Result | Accepted |

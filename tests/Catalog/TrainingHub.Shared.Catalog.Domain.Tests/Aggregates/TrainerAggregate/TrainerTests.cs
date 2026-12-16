@@ -151,7 +151,7 @@ public sealed class TrainerTests
         trainer.Edit(
             TrainerName("Jane", "Smith"),
             ContactEmail("jane.smith@example.com"),
-            TrainerBio("Freshly written bio."));
+            TrainerBio("Freshly written bio.")).ShouldBeSuccess();
 
         // Assert
         trainer.Name.Firstname.Should().Be("Jane");
@@ -174,7 +174,7 @@ public sealed class TrainerTests
         trainer.ClearDomainEvents();
 
         // Act
-        trainer.Edit(TrainerName("Jane", "Smith"), ContactEmail(), TrainerBio());
+        trainer.Edit(TrainerName("Jane", "Smith"), ContactEmail(), TrainerBio()).ShouldBeSuccess();
 
         // Assert
         var domainEvent = trainer.DomainEvents.OfType<TrainerNameChangedDomainEvent>().Single();
@@ -196,7 +196,7 @@ public sealed class TrainerTests
         trainer.ClearDomainEvents();
 
         // Act
-        trainer.Edit(TrainerName(), ContactEmail("new.email@example.com"), TrainerBio());
+        trainer.Edit(TrainerName(), ContactEmail("new.email@example.com"), TrainerBio()).ShouldBeSuccess();
 
         // Assert
         var domainEvent = trainer.DomainEvents.OfType<TrainerContactEmailChangedDomainEvent>().Single();
@@ -216,7 +216,7 @@ public sealed class TrainerTests
         trainer.ClearDomainEvents();
 
         // Act
-        trainer.Edit(TrainerName("Jane", "Doe"), ContactEmail(), TrainerBio());
+        trainer.Edit(TrainerName("Jane", "Doe"), ContactEmail(), TrainerBio()).ShouldBeSuccess();
 
         // Assert
         trainer.DomainEvents.Should().ContainSingle(e => e is TrainerNameChangedDomainEvent);
@@ -234,7 +234,7 @@ public sealed class TrainerTests
         trainer.ClearDomainEvents();
 
         // Act
-        trainer.Edit(TrainerName(), ContactEmail(), TrainerBio());
+        trainer.Edit(TrainerName(), ContactEmail(), TrainerBio()).ShouldBeSuccess();
 
         // Assert
         trainer.DomainEvents.Should().BeEmpty();
@@ -252,7 +252,7 @@ public sealed class TrainerTests
             .Build();
 
         // Act
-        trainer.Edit(TrainerName(), ContactEmail(), bio: null);
+        trainer.Edit(TrainerName(), ContactEmail(), bio: null).ShouldBeSuccess();
 
         // Assert
         trainer.Bio.Should().BeNull();
@@ -270,7 +270,7 @@ public sealed class TrainerTests
             .Build();
 
         // Act
-        trainer.Edit(TrainerName(), ContactEmail(), TrainerBio("A bio at last."));
+        trainer.Edit(TrainerName(), ContactEmail(), TrainerBio("A bio at last.")).ShouldBeSuccess();
 
         // Assert
         trainer.Bio!.Value.Should().Be("A bio at last.");
@@ -321,7 +321,7 @@ public sealed class TrainerTests
         trainer.ClearDomainEvents();
 
         // Act
-        trainer.MarkForDeletion();
+        trainer.MarkForDeletion().ShouldBeSuccess();
 
         // Assert
         var domainEvent = trainer.DomainEvents.OfType<TrainerDeletedDomainEvent>().Single();
@@ -343,11 +343,11 @@ public sealed class TrainerTests
         // Arrange
         var trainer = new TrainerBuilder().Build();
         var photo = TrainerPortrait();
-        trainer.AttachPhoto(photo);
+        trainer.AttachPhoto(photo).ShouldBeSuccess();
         trainer.ClearDomainEvents();
 
         // Act
-        trainer.MarkForDeletion();
+        trainer.MarkForDeletion().ShouldBeSuccess();
 
         // Assert
         var domainEvent = trainer.DomainEvents.OfType<TrainerDeletedDomainEvent>().Single();
@@ -367,7 +367,7 @@ public sealed class TrainerTests
         var photo = TrainerPortrait();
 
         // Act
-        trainer.AttachPhoto(photo);
+        trainer.AttachPhoto(photo).ShouldBeSuccess();
 
         // Assert
         trainer.Photo.Should().Be(photo);
@@ -389,10 +389,10 @@ public sealed class TrainerTests
         var trainer = new TrainerBuilder().Build();
         var first = TrainerPortrait();
         var second = TrainerPortrait();
-        trainer.AttachPhoto(first);
+        trainer.AttachPhoto(first).ShouldBeSuccess();
 
         // Act
-        trainer.AttachPhoto(second);
+        trainer.AttachPhoto(second).ShouldBeSuccess();
 
         // Assert
         trainer.Photo.Should().Be(second);
@@ -422,10 +422,10 @@ public sealed class TrainerTests
     {
         // Arrange
         var trainer = new TrainerBuilder().Build();
-        trainer.AttachPhoto(TrainerPortrait());
+        trainer.AttachPhoto(TrainerPortrait()).ShouldBeSuccess();
 
         // Act
-        trainer.RemovePhoto();
+        trainer.RemovePhoto().ShouldBeSuccess();
 
         // Assert
         trainer.Photo.Should().BeNull();
@@ -441,7 +441,7 @@ public sealed class TrainerTests
         var trainer = new TrainerBuilder().Build();
 
         // Act
-        trainer.RemovePhoto();
+        trainer.RemovePhoto().ShouldBeSuccess();
 
         // Assert
         trainer.Photo.Should().BeNull();
@@ -463,7 +463,7 @@ public sealed class TrainerTests
         trainer.ClearDomainEvents();
 
         // Act
-        trainer.AttachPhoto(TrainerPortrait());
+        trainer.AttachPhoto(TrainerPortrait()).ShouldBeSuccess();
 
         // Assert
         trainer.DomainEvents.Should().BeEmpty();

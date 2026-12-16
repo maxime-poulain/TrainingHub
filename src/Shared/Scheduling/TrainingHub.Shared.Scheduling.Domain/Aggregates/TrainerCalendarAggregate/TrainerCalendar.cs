@@ -153,26 +153,41 @@ public sealed class TrainerCalendar : AggregateRoot<TrainerId>
     /// Frees the trainer from an occurrence that was removed from its session.
     /// </summary>
     /// <remarks>
-    /// It cannot refuse, for the reason <see cref="ReleaseSession"/> cannot: an occurrence that
-    /// is over holds nothing here anymore, and giving back nothing is not a failure. Reached
-    /// through <see cref="TrainingSessionPlanningDomainService.RemoveOccurrence"/> (ADR 0117).
+    /// Nothing refuses it today, for the reason nothing refuses <see cref="ReleaseSession"/>: an
+    /// occurrence that is over holds nothing here anymore, and giving back nothing is not a
+    /// failure. Reached through <see cref="TrainingSessionPlanningDomainService.RemoveOccurrence"/>
+    /// (ADR 0117), which chains on its answer like on any other (ADR 0130).
     /// </remarks>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
-    internal void Release(TrainingOccurrenceId trainingOccurrenceId)
-        => _commitments.RemoveAll(commitment => commitment.TrainingOccurrenceId == trainingOccurrenceId);
+    /// <returns>Success: nothing refuses a release today.</returns>
+    internal Result Release(TrainingOccurrenceId trainingOccurrenceId)
+    {
+        _commitments.RemoveAll(commitment => commitment.TrainingOccurrenceId == trainingOccurrenceId);
+
+        return Result.Success();
+    }
 
     /// <summary>
     /// Frees the trainer from every occurrence of a session that was canceled or discarded.
     /// </summary>
     /// <remarks>
-    /// It cannot refuse: a session whose occurrences have all ended holds nothing here anymore,
-    /// and giving back nothing is not a failure. Reached through
+    /// Nothing refuses it today: a session whose occurrences have all ended holds nothing here
+    /// anymore, and giving back nothing is not a failure. Reached through
     /// <see cref="TrainingSessionPlanningDomainService.Cancel"/> and
-    /// <see cref="TrainingSessionPlanningDomainService.Discard"/> (ADR 0117).
+    /// <see cref="TrainingSessionPlanningDomainService.Discard"/> (ADR 0117), and through
+    /// <see cref="TrainingSessionPlanningDomainService.WithdrawTraining"/>,
+    /// <see cref="TrainingSessionPlanningDomainService.WithdrawTrainer"/> (ADR 0118) and
+    /// <see cref="TrainingSessionPlanningDomainService.SettleEnrollment"/> (ADR 0121); each chains on
+    /// its answer (ADR 0130).
     /// </remarks>
     /// <param name="trainingSessionId">The session.</param>
-    internal void ReleaseSession(TrainingSessionId trainingSessionId)
-        => _commitments.RemoveAll(commitment => commitment.TrainingSessionId == trainingSessionId);
+    /// <returns>Success: nothing refuses a release today.</returns>
+    internal Result ReleaseSession(TrainingSessionId trainingSessionId)
+    {
+        _commitments.RemoveAll(commitment => commitment.TrainingSessionId == trainingSessionId);
+
+        return Result.Success();
+    }
 
     private Result Commit(
         TrainingSessionId trainingSessionId,

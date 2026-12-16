@@ -43,7 +43,7 @@ one, never a quiet edit.
    `references/values-and-identifiers.md`.
 3. **Write the behavior on the aggregate, and make it answer a `Result`.** Guard, check every rule,
    then change, raise the fact, and answer. Read `references/aggregates.md` before writing or
-   changing any behavior; it holds the rule on return types and the behaviors that predate it.
+   changing any behavior; it holds the rule on return types and how to write one nothing refuses.
 4. **Bring what the aggregate lacks to it.** A fact through a port beside the aggregate; a decision
    with no home through a recorded domain service. Read `references/beyond-one-aggregate.md`.
 5. **Prove it in the domain's own test project**, the refusal and the success, with the builders

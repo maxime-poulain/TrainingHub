@@ -72,7 +72,7 @@ public sealed class TrainerPhotoServiceTests
         // Arrange
         var trainer = GivenTrainerWithoutPhoto();
         var previous = SomePhoto();
-        trainer.AttachPhoto(previous);
+        trainer.AttachPhoto(previous).ShouldBeSuccess();
 
         var order = new List<string>();
 
@@ -116,7 +116,7 @@ public sealed class TrainerPhotoServiceTests
         // Arrange
         var trainer = GivenTrainerWithoutPhoto();
         var previous = SomePhoto();
-        trainer.AttachPhoto(previous);
+        trainer.AttachPhoto(previous).ShouldBeSuccess();
 
         var sut = _fixture.CreateSut();
 
@@ -206,7 +206,7 @@ public sealed class TrainerPhotoServiceTests
         // Arrange
         var trainer = GivenTrainerWithoutPhoto();
         var photo = SomePhoto();
-        trainer.AttachPhoto(photo);
+        trainer.AttachPhoto(photo).ShouldBeSuccess();
 
         var order = new List<string>();
 
@@ -260,7 +260,7 @@ public sealed class TrainerPhotoServiceTests
         // Arrange
         var trainer = GivenTrainerWithoutPhoto();
         var photo = SomePhoto();
-        trainer.AttachPhoto(photo);
+        trainer.AttachPhoto(photo).ShouldBeSuccess();
 
         _fixture.PhotoStore
             .Setup(store => store.FetchAsync(trainer.Id, photo.PhotoId, It.IsAny<CancellationToken>()))
@@ -306,7 +306,7 @@ public sealed class TrainerPhotoServiceTests
     {
         // Arrange
         var trainer = GivenTrainerWithoutPhoto();
-        trainer.AttachPhoto(SomePhoto());
+        trainer.AttachPhoto(SomePhoto()).ShouldBeSuccess();
 
         _fixture.PhotoStore
             .Setup(store => store.FetchAsync(

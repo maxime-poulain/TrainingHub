@@ -47,24 +47,30 @@ public sealed class RemoveCurrentTrainerPhotoCommandHandler(
             return Result.Failure(ErrorCodes.NotFound, "This trainer has no photo.");
         }
 
-        trainer.RemovePhoto();
+        var removal = trainer.RemovePhoto();
 
-        trainerRepository.Update(trainer);
+        return await removal.MatchAsync(
+            onSuccess: async () =>
+            {
+                trainerRepository.Update(trainer);
 
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyConflictException)
-        {
-            return Result.Failure(ErrorCodes.ConcurrencyConflict,
-                "The photo was changed by another request while this one was in flight. Try again.");
-        }
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (ConcurrencyConflictException)
+                {
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict,
+                        "The photo was changed by another request while this one was in flight. Try again.");
+                }
 
-        // Same ordering as publishing one, for the same reason: the row stops naming the bytes
-        // before the bytes go. A failure here leaves an orphan, never a broken reference.
-        await photoStore.DeleteAsync(trainer.Id, removed.PhotoId, cancellationToken);
+                // Same ordering as publishing one, for the same reason: the row stops naming the
+                // bytes before the bytes go. A failure here leaves an orphan, never a broken
+                // reference.
+                await photoStore.DeleteAsync(trainer.Id, removed.PhotoId, cancellationToken);
 
-        return Result.Success();
+                return Result.Success();
+            },
+            onFailure: Result.FailureAsync);
     }
 }

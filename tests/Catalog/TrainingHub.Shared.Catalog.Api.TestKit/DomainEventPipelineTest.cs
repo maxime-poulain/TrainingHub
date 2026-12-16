@@ -61,7 +61,7 @@ public abstract class DomainEventPipelineTest<TFactory>(TFactory factory) : Inte
             trainer.Should().NotBeNull();
 
             // The aggregate only announces the fact. Nothing here deletes a training.
-            trainer.MarkForDeletion();
+            Required(trainer.MarkForDeletion());
             trainers.Delete(trainer);
 
             await unitOfWork.SaveChangesAsync();
@@ -105,7 +105,7 @@ public abstract class DomainEventPipelineTest<TFactory>(TFactory factory) : Inte
             var trainer = await trainers.GetByIdAsync(trainerId);
             trainer.Should().NotBeNull();
 
-            trainer.MarkForDeletion();
+            Required(trainer.MarkForDeletion());
             trainers.Delete(trainer);
 
             await unitOfWork.SaveChangesAsync();
@@ -192,4 +192,9 @@ public abstract class DomainEventPipelineTest<TFactory>(TFactory factory) : Inte
         value => value,
         errors => throw new InvalidOperationException(
             $"The fixture built an invalid value: {string.Join("; ", errors)}"));
+
+    private static void Required(Result result) => result.Switch(
+        () => { },
+        errors => throw new InvalidOperationException(
+            $"The aggregate refused a change the fixture relies on: {string.Join("; ", errors)}"));
 }

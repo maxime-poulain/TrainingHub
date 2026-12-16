@@ -7,9 +7,9 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 129 architecture decision records.
+2. `docs/adr/README.md` — the index of 130 architecture decision records.
 3. The records relevant to what you are touching.
-4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 290 executable rules. Often
+4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 291 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
 5. The existing implementation.
 
@@ -147,6 +147,15 @@ repository a named question and maps the aggregates.
 - An aggregate answers whether a change was allowed; it is not a way of reading state
   (`NoAggregate_ReturnsData`). The one pinned exception is a boolean question wearing a domain
   specification (`Training.IsOwnedBy`, ADR 0028).
+- **A behavior that changes an aggregate answers `Result`**, or `Task<Result>` when it asks a port,
+  public or internal, **even when nothing can refuse it today**: it answers `Result.Success()` and
+  its remarks say that nothing refuses it. Never `void`, because the build accepts a dropped answer
+  and the first rule such a behavior gains would be ignored by every caller. Every caller matches on
+  the answer and saves on success, a domain event handler and the development seed included; inside
+  the domain a second change that answers a `Result` is chained with `Bind`, never `Tap`, which
+  takes an action and would drop the answer. A factory is not a behavior — it
+  answers the aggregate itself when it cannot refuse — and an entity inside an aggregate answers
+  through its root (ADR 0130, `NoBehaviorOfAnAggregate_AnswersNothing`).
 - A specification names a business rule, or it does not exist: declared in the domain beside its
   aggregate, one expression answering both in memory and as a query criteria, never a query DSL —
   repositories expose named questions, and the CQRS readers never touch one (ADR 0028).
