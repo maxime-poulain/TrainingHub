@@ -1,3 +1,4 @@
+using TrainingHub.Shared;
 using TrainingHub.Shared.Catalog.Application.EventHandlers;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
@@ -17,7 +18,7 @@ namespace TrainingHub.DDD.Catalog.Application.Tests.EventHandlers;
 /// </remarks>
 public sealed class PublishIntegrationEventWhenTrainingEditedDomainEventHandlerTests
 {
-    private readonly Mock<IIntegrationEventPublisher> _publisher = new();
+    private readonly Mock<IIntegrationEventPublisher<IUnitOfWork>> _publisher = new();
 
     /// <summary>
     /// Handle, publishes the training-edited fact, not the created one.

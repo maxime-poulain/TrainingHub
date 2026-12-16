@@ -5,6 +5,8 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.DomainEvents
 using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Infrastructure.Extensions;
+using TrainingHub.Shared.Scheduling.Application.EventHandlers;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -71,7 +73,13 @@ builder.Services.AddSharedInfrastructure(builder.Configuration);
 builder.Services.AddMediator(options =>
 {
     options.ServiceLifetime = ServiceLifetime.Transient;
-    options.Assemblies = [typeof(TrainerDeletedDomainEvent).Assembly, typeof(DeleteTrainingWhenTrainerDeletedDomainEventHandler).Assembly];
+    options.Assemblies =
+    [
+        typeof(TrainerDeletedDomainEvent).Assembly,
+        typeof(DeleteTrainingWhenTrainerDeletedDomainEventHandler).Assembly,
+        typeof(TrainingSessionCanceledDomainEvent).Assembly,
+        typeof(PublishIntegrationEventWhenTrainingSessionCanceledDomainEventHandler).Assembly
+    ];
 });
 
 // Identity, JWT validation and the authorization policies are the same on both hosts, and are

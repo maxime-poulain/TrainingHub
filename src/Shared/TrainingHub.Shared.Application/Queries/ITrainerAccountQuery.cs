@@ -1,6 +1,4 @@
-using TrainingHub.Shared.Application.Queries;
-
-namespace TrainingHub.Shared.Catalog.Application.Queries;
+namespace TrainingHub.Shared.Application.Queries;
 
 /// <summary>
 /// What a notice needs in order to reach a trainer and address them by name.
@@ -26,7 +24,7 @@ public sealed record TrainerAccountDto(
     string? Language);
 
 /// <summary>
-/// Reads the account behind a trainer, for the notices a sanction produces.
+/// Reads the account behind a trainer, for the notices a sanction or a canceled session produces.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -40,6 +38,12 @@ public sealed record TrainerAccountDto(
 /// that a token can carry them. Both cross the same seam, in opposite directions, and for the same
 /// reason the third read port gives: nothing on either path changes a trainer, so nothing on either
 /// needs an aggregate.
+/// </para>
+/// <para>
+/// Declared where no context owns it since Scheduling asked it too: a session the system cancels
+/// is announced to its trainer, whom Scheduling names by the catalog's identifier (ADR 0120). The
+/// Catalog answers it, as the context that knows which account a trainer signs in with
+/// (ADR 0116, ADR 0132).
 /// </para>
 /// </remarks>
 public interface ITrainerAccountQuery

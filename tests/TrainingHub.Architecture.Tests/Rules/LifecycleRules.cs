@@ -46,18 +46,27 @@ public sealed partial class LifecycleRules
             .Where(file => file.StartsWith("src/", StringComparison.Ordinal));
 
     /// <summary>
-    /// The bounded contexts whose domain announces nothing: no domain event declared, so no reader
-    /// was ever told anything a deletion would have to take back.
+    /// The bounded contexts whose domain announces no existence: no domain event says that a thing
+    /// was created or published, so no reader was ever told anything a deletion would have to take
+    /// back.
     /// </summary>
     /// <remarks>
-    /// Derived rather than listed: the day a context declares its first domain event, its
-    /// deletions are watched like the catalog's without anyone remembering to say so (ADR 0118).
+    /// Derived rather than listed: the day a context announces that something exists, its deletions
+    /// are watched like the catalog's without anyone remembering to say so (ADR 0118). What a
+    /// context announces about things that already exist does not count: Scheduling tells the
+    /// participants of a session that it was canceled or that a day moved (ADR 0132), and a draft it
+    /// discards was still never in anyone's index.
     /// </remarks>
     private static IEnumerable<string> SilentContexts =>
         Solution.Domains
             .Where(domain => !domain.DeclaredTypes().Any(type =>
-                typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract))
+                typeof(IDomainEvent).IsAssignableFrom(type)
+                && !type.IsAbstract
+                && ExistenceAnnouncements.Any(suffix => type.Name.EndsWith(suffix, StringComparison.Ordinal))))
             .Select(domain => domain.GetName().Name!.Split('.')[^2]);
+
+    /// <summary>The endings of a domain event that tells a reader a thing now exists.</summary>
+    private static readonly string[] ExistenceAnnouncements = ["CreatedDomainEvent", "PublishedDomainEvent"];
 
     private static IEnumerable<string> MembersOf(string file) =>
         MemberBoundary.Split(SourceTree.ReadText(
@@ -111,10 +120,10 @@ public sealed partial class LifecycleRules
     /// already be waiting for it.
     /// </para>
     /// <para>
-    /// Restricted, though, to the contexts that announce something. A deletion owes a fact because
-    /// a reader was told the thing existed; Scheduling announces nothing yet, so a draft it
-    /// discards was never in anyone's index, and the sibling above already reads the catalog's
-    /// domain alone for the same reason (ADR 0118).
+    /// Restricted, though, to the contexts that announce that something exists. A deletion owes a
+    /// fact because a reader was told the thing existed; Scheduling announces no session's
+    /// existence, so a draft it discards was never in anyone's index, and the sibling above already
+    /// reads the catalog's domain alone for the same reason (ADR 0118, ADR 0132).
     /// </para>
     /// </remarks>
     [Fact]

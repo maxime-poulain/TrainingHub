@@ -26,7 +26,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
 {
     /// <summary>
     /// The migrations put every table in the <c>scheduling</c> schema and record themselves there,
-    /// in a history table no other context shares (ADR 0114).
+    /// in a history table no other context shares (ADR 0114), the outbox's two included (ADR 0132).
     /// </summary>
     [Fact]
     public async Task TheMigrations_PutTheTablesAndTheirOwnHistoryInTheSchedulingSchema()
@@ -43,6 +43,8 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.TrainingOccurrence",
             "scheduling.TrainerCalendar",
             "scheduling.Enrollment",
+            "scheduling.OutboxMessage",
+            "scheduling.OutboxMessageConsumer",
             "scheduling.__EFMigrationsHistory");
     }
 

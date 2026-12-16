@@ -5,6 +5,7 @@ using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Outbox;
+using TrainingHub.Shared.Common;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -71,6 +72,34 @@ public sealed partial class IntegrationEventRules
             .Selected("integration event")
             .Where(integrationEvent => !integrationEvent.IsSealed || !IsRecord(integrationEvent))
             .Select(integrationEvent => $"{integrationEvent.Name} is not a sealed record")
+            .ShouldHold();
+
+    /// <summary>
+    /// No fact, carries a confidential note.
+    /// </summary>
+    /// <remarks>
+    /// A trainer who cancels a session or moves a day may write a note, and the domain declares it
+    /// confidential: it may say why the trainer could not come. What participants are told reads
+    /// from the cause or the reason, a category chosen so that it cannot carry a diagnosis. A fact
+    /// leaves the transaction, crosses the outbox and lands in consumers that write to people, so
+    /// the note stays off it, and off the domain event it is translated from, whose handlers are
+    /// where a fact is written (ADR 0132). Read by name and by type, so neither a property called
+    /// <c>Note</c> nor one typed as a note gets through.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0132",
+        "a fact carries the cause or the reason of a change, never the note written about it")]
+    public void NoFact_CarriesAConfidentialNote() =>
+        IntegrationEvents
+            .Concat(Solution.Domains.DeclaredTypes()
+                .Where(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract))
+            .Selected("domain or integration event")
+            .SelectMany(fact => fact.GetProperties()
+                .Where(property => property.Name.EndsWith("Note", StringComparison.Ordinal)
+                                   || property.PropertyType.Name.EndsWith("Note", StringComparison.Ordinal))
+                .Select(property =>
+                    $"{fact.Name}.{property.Name} carries a note. The note is confidential and stays " +
+                    "on the session; a fact names the cause or the reason, which is all a notice reads"))
             .ShouldHold();
 
     /// <summary>

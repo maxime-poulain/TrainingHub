@@ -1,0 +1,226 @@
+using AwesomeAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.Notifications;
+using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Queries;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHandlers;
+
+/// <summary>
+/// Behavior covered for the three consumers that tell people about a session: its participants of
+/// a cancellation and of a moved day, its trainer of a cancellation the system decided (ADR 0132).
+/// </summary>
+/// <remarks>
+/// Two things are pinned, as for the Catalog's notices. Each participant is written to at their own
+/// address, in the language read beside it (ADR 0091). And what is written is the composer's,
+/// handed the cause or the reason and never anything else.
+/// </remarks>
+public sealed class SessionNoticeConsumerTests
+{
+    private static readonly Guid SessionId = Guid.CreateVersion7();
+    private static readonly Guid TrainingId = Guid.CreateVersion7();
+    private static readonly Guid TrainerId = Guid.CreateVersion7();
+    private static readonly DateTimeOffset StartsAt = new(2027, 3, 31, 9, 0, 0, TimeSpan.FromHours(2));
+
+    private readonly Mock<IParticipantAccountQuery> _participants = new();
+    private readonly Mock<ITrainerAccountQuery> _trainer = new();
+    private readonly Mock<ITrainingTitleQuery> _titles = new();
+    private readonly Mock<INotificationComposer> _composer = new(MockBehavior.Strict);
+    private readonly List<EmailMessage> _sent = [];
+    private readonly Mock<IEmailSender> _emailSender = new();
+
+    /// <summary>Records every message sent.</summary>
+    public SessionNoticeConsumerTests() =>
+        _emailSender
+            .Setup(sender => sender.SendAsync(It.IsAny<EmailMessage>(), It.IsAny<CancellationToken>()))
+            .Callback<EmailMessage, CancellationToken>((message, _) => _sent.Add(message))
+            .Returns(Task.CompletedTask);
+
+    /// <summary>
+    /// A cancellation, is written to every participant, in their own language and at their own address.
+    /// </summary>
+    [Fact]
+    public async Task ACancellation_IsWrittenToEveryParticipant_InTheirOwnLanguage()
+    {
+        Holding(
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"),
+            new ParticipantAccountDto("grace@example.org", null, null, null));
+        Titled("Advanced C#");
+        _composer
+            .Setup(composer => composer.SessionCanceled("fr", "Ada Lovelace", "Advanced C#", StartsAt, "BelowMinimum"))
+            .Returns(new Notification("subject fr", "body fr"));
+        _composer
+            .Setup(composer => composer.SessionCanceled(null, "grace@example.org", "Advanced C#", StartsAt, "BelowMinimum"))
+            .Returns(new Notification("subject en", "body en"));
+
+        await ParticipantsOfACancellation().HandleAsync(Canceled("BelowMinimum", byTheSystem: true), CancellationToken.None);
+
+        _sent.Should().BeEquivalentTo(
+        [
+            new EmailMessage("ada@example.org", "subject fr", "body fr"),
+            new EmailMessage("grace@example.org", "subject en", "body en")
+        ]);
+    }
+
+    /// <summary>
+    /// A cancellation of a session nobody joined, writes to nobody and asks for no title.
+    /// </summary>
+    [Fact]
+    public async Task ACancellation_NobodyJoined_WritesToNobody()
+    {
+        Holding();
+
+        await ParticipantsOfACancellation().HandleAsync(Canceled("Other", byTheSystem: false), CancellationToken.None);
+
+        _sent.Should().BeEmpty();
+        _titles.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// A cancellation of a training the Catalog no longer holds, is still written, without a title.
+    /// </summary>
+    [Fact]
+    public async Task ACancellation_OfAVanishedTraining_IsWrittenWithoutATitle()
+    {
+        Holding(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"));
+        Titled(null);
+        _composer
+            .Setup(composer => composer.SessionCanceled("en", "Ada Lovelace", null, StartsAt, "TrainingWithdrawn"))
+            .Returns(new Notification("subject", "body"));
+
+        await ParticipantsOfACancellation().HandleAsync(Canceled("TrainingWithdrawn", byTheSystem: true), CancellationToken.None);
+
+        _sent.Should().ContainSingle().Which.Recipient.Should().Be("ada@example.org");
+    }
+
+    /// <summary>
+    /// A moved day, is written to every participant with both schedules and its reason.
+    /// </summary>
+    [Fact]
+    public async Task AMovedDay_IsWrittenToEveryParticipant_WithBothSchedules()
+    {
+        Holding(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru"));
+        Titled("Advanced C#");
+        var previous = new NoticeSchedule(StartsAt, StartsAt.AddHours(3));
+        var moved = new NoticeSchedule(StartsAt.AddDays(7), StartsAt.AddDays(7).AddHours(3));
+        _composer
+            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen"))
+            .Returns(new Notification("subject ru", "body ru"));
+
+        await new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
+                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(
+                new TrainingOccurrenceRescheduledIntegrationEvent(
+                    SessionId, TrainingId, Guid.CreateVersion7(),
+                    previous.StartsAt, previous.EndsAt, moved.StartsAt, moved.EndsAt, "Unforeseen"),
+                CancellationToken.None);
+
+        _sent.Should().Equal([new EmailMessage("ada@example.org", "subject ru", "body ru")]);
+    }
+
+    /// <summary>
+    /// A moved day in a session nobody joined, writes to nobody.
+    /// </summary>
+    [Fact]
+    public async Task AMovedDay_NobodyJoined_WritesToNobody()
+    {
+        Holding();
+
+        await new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
+                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(
+                new TrainingOccurrenceRescheduledIntegrationEvent(
+                    SessionId, TrainingId, Guid.CreateVersion7(), StartsAt, StartsAt, StartsAt, StartsAt, "Planned"),
+                CancellationToken.None);
+
+        _sent.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A cancellation the system decided, is written to the trainer's account.
+    /// </summary>
+    [Fact]
+    public async Task ACancellationTheSystemDecided_IsWrittenToTheTrainersAccount()
+    {
+        _trainer
+            .Setup(query => query.GetByTrainerIdAsync(TrainerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TrainerAccountDto("trainer@account.example.org", "Alan", "Turing", "fr"));
+        Titled("Advanced C#");
+        _composer
+            .Setup(composer => composer.SessionCanceledForItsTrainer("fr", "Alan Turing", "Advanced C#", StartsAt, "BelowMinimum"))
+            .Returns(new Notification("subject", "body"));
+
+        await TrainerOfACancellation().HandleAsync(Canceled("BelowMinimum", byTheSystem: true), CancellationToken.None);
+
+        _sent.Should().Equal([new EmailMessage("trainer@account.example.org", "subject", "body")]);
+    }
+
+    /// <summary>
+    /// A cancellation the trainer decided, is not written back to them.
+    /// </summary>
+    [Fact]
+    public async Task ACancellationTheTrainerDecided_IsNotWrittenBackToThem()
+    {
+        await TrainerOfACancellation().HandleAsync(Canceled("TrainerUnavailable", byTheSystem: false), CancellationToken.None);
+
+        _sent.Should().BeEmpty();
+        _trainer.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// A trainer with no account left, is not written to, and the delivery does not fail.
+    /// </summary>
+    [Fact]
+    public async Task ATrainerWithNoAccountLeft_IsNotWrittenTo()
+    {
+        _trainer
+            .Setup(query => query.GetByTrainerIdAsync(TrainerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TrainerAccountDto?)null);
+
+        var deliver = () => TrainerOfACancellation().HandleAsync(Canceled("TrainerWithdrawn", byTheSystem: true), CancellationToken.None);
+
+        await deliver.Should().NotThrowAsync("a trainer who is gone is not a failure a retry could mend");
+        _sent.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The three consumers, own stable names.
+    /// </summary>
+    [Fact]
+    public void TheThreeConsumers_OwnStableNames()
+    {
+        ParticipantsOfACancellation().ConsumerName.Should().Be("NotifyParticipantsOfCancellation");
+        TrainerOfACancellation().ConsumerName.Should().Be("NotifyTrainerOfCancellation");
+        new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
+                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .ConsumerName.Should().Be("NotifyParticipantsOfReschedule");
+    }
+
+    private NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler ParticipantsOfACancellation() =>
+        new(_participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
+
+    private NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler TrainerOfACancellation() =>
+        new(_trainer.Object, _titles.Object, _composer.Object, _emailSender.Object,
+            NullLogger<NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>.Instance);
+
+    private static TrainingSessionCanceledIntegrationEvent Canceled(string cause, bool byTheSystem) =>
+        new(SessionId, TrainingId, TrainerId, cause, byTheSystem, StartsAt);
+
+    private void Holding(params ParticipantAccountDto[] participants) =>
+        _participants
+            .Setup(query => query.GetByTrainingSessionIdAsync(SessionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(participants);
+
+    private void Titled(string? title) =>
+        _titles
+            .Setup(query => query.FindTitlesAsync(
+                It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { TrainingId })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(title is null
+                ? []
+                : new Dictionary<Guid, string> { [TrainingId] = title });
+}

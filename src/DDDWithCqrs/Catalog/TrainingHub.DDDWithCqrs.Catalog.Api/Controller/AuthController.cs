@@ -28,7 +28,7 @@ public sealed class AuthController(
     IAccountLanguageQuery languages,
     IAccountNameStore accountNames,
     ITrainerIdentityQuery trainerIdentities,
-    IIntegrationEventPublisher integrationEventPublisher,
+    IIntegrationEventPublisher<IUnitOfWork> integrationEventPublisher,
     IUnitOfWork unitOfWork,
     ICommandDispatcher commandDispatcher)
     : AuthControllerBase(

@@ -1,6 +1,6 @@
 # 0061 — Give the poison a URL, and an operator a way back in
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0132](0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md): the one surface reads the poison of every outbox
 - **Date:** 2026-08-09
 
 ## Context

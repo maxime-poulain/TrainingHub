@@ -9,12 +9,14 @@ using TrainingHub.Shared.Application.Outbox;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.Outbox;
 using TrainingHub.Shared.Infrastructure.Tests.Outbox;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using Xunit;
 
 namespace TrainingHub.Shared.Infrastructure.Tests.Extensions;
 
 /// <summary>
-/// What <c>AddOutbox&lt;TContext&gt;</c> wires, resolved from a container that holds nothing else.
+/// What <c>AddOutbox&lt;TContext, TUnitOfWork&gt;</c> wires, resolved from a container that holds
+/// nothing else.
 /// </summary>
 /// <remarks>
 /// The outbox no longer names the context it works over; this registration is the one place that
@@ -32,9 +34,29 @@ public sealed class OutboxServiceCollectionExtensionsTests
             .AddLogging()
             .AddSingleton(TimeProvider.System)
             .AddDbContext<OutboxOnlyContext>(options => options.UseSqlite("DataSource=:memory:"))
-            .AddOutbox<OutboxOnlyContext>(configuration)
+            .AddOutbox<OutboxOnlyContext, IUnitOfWork>(configuration)
             .BuildServiceProvider(validateScopes: true);
     }
+
+    /// <summary>A second bounded context's unit of work, as Scheduling's is beside the Catalog's.</summary>
+    public interface IOtherUnitOfWork : IUnitOfWork;
+
+    /// <summary>A second bounded context's context, mapping an outbox of its own.</summary>
+    public sealed class OtherOutboxContext(DbContextOptions<OtherOutboxContext> options) : DbContext(options)
+    {
+        /// <inheritdoc />
+        protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.ApplyOutbox();
+    }
+
+    private static ServiceProvider BuildTwoOutboxes() =>
+        new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(TimeProvider.System)
+            .AddDbContext<OutboxOnlyContext>(options => options.UseSqlite("DataSource=:memory:"))
+            .AddDbContext<OtherOutboxContext>(options => options.UseSqlite("DataSource=:memory:"))
+            .AddOutbox<OutboxOnlyContext, IUnitOfWork>(new ConfigurationBuilder().Build())
+            .AddOutbox<OtherOutboxContext, IOtherUnitOfWork>(new ConfigurationBuilder().Build())
+            .BuildServiceProvider(validateScopes: true);
 
     /// <summary>
     /// The session, wraps the context the scope itself resolves.
@@ -77,13 +99,41 @@ public sealed class OutboxServiceCollectionExtensionsTests
         await using var provider = Build();
         await using var scope = provider.CreateAsyncScope();
 
-        scope.ServiceProvider.GetRequiredService<IIntegrationEventPublisher>()
-            .Should().BeOfType<OutboxIntegrationEventPublisher>();
+        scope.ServiceProvider.GetRequiredService<IIntegrationEventPublisher<IUnitOfWork>>()
+            .Should().BeOfType<OutboxIntegrationEventPublisher<IUnitOfWork>>();
         scope.ServiceProvider.GetRequiredService<IOutboxOperations>()
             .Should().BeOfType<OutboxOperations>();
         provider.GetServices<IHostedService>()
-            .Should().ContainSingle(service => service is OutboxDeliveryWorker,
+            .Should().ContainSingle(service => service is OutboxDeliveryWorker<OutboxOnlyContext>,
                 "a host that registered the outbox and no worker would commit facts nobody delivers");
+    }
+
+    /// <summary>
+    /// Two outboxes, each get a session, a publisher and a worker of their own, and share the rest.
+    /// </summary>
+    /// <remarks>
+    /// Each bounded context stages its facts in an outbox of its own (ADR 0132). A second
+    /// registration must add, never replace: a host whose second context silently took over the
+    /// first one's publisher would stage the Catalog's facts where the Catalog's save never looks.
+    /// </remarks>
+    [Fact]
+    public async Task TwoOutboxes_EachGetASessionAPublisherAndAWorkerOfTheirOwn()
+    {
+        await using var provider = BuildTwoOutboxes();
+        await using var scope = provider.CreateAsyncScope();
+
+        var sessions = scope.ServiceProvider.GetServices<OutboxSession>().ToList();
+
+        sessions.Should().HaveCount(2, "the operator surface and the health probe read every outbox of the host");
+        sessions[0].Context.Should().BeSameAs(scope.ServiceProvider.GetRequiredService<OutboxOnlyContext>());
+        sessions[1].Context.Should().BeSameAs(scope.ServiceProvider.GetRequiredService<OtherOutboxContext>());
+        scope.ServiceProvider.GetRequiredService<IIntegrationEventPublisher<IOtherUnitOfWork>>()
+            .Should().BeOfType<OutboxIntegrationEventPublisher<IOtherUnitOfWork>>();
+        provider.GetServices<IHostedService>()
+            .Should().HaveCount(2, "each outbox is drained by a worker of its own")
+            .And.ContainSingle(service => service is OutboxDeliveryWorker<OtherOutboxContext>);
+        scope.ServiceProvider.GetServices<IOutboxOperations>()
+            .Should().ContainSingle("one operator surface covers every outbox");
     }
 
     /// <summary>

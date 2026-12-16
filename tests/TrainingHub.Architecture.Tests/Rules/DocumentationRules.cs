@@ -78,7 +78,7 @@ public sealed partial class DocumentationRules
         ("README.md", @"(?<count>[\w-]+) endpoints, and not one of them",
             "endpoints one host publishes", Endpoints),
         ("README.md", @"including the (?<count>[\w-]+) that translate a domain event",
-            "handlers translating a domain event", Publishers),
+            "Catalog handlers translating a domain event", CatalogPublishers),
         ("README.md", @"(?<count>[\w-]+) post-commit consumers \|",
             "post-commit consumers", () => IntegrationEventHandlers().Count),
         ("README.md", @"runs (?<count>[\w-]+) probes",
@@ -107,7 +107,7 @@ public sealed partial class DocumentationRules
         (StrategicDesign + "event-storming.md", @"(?<count>[\w-]+) events, [\w-]+ handlers, and",
             "domain events", DomainEvents),
         (StrategicDesign + "event-storming.md", @"events, (?<count>[\w-]+) handlers, and",
-            "domain event handlers", () => DomainEventHandlers().Count),
+            "Catalog domain event handlers", () => DomainEventHandlers().Count(IsTheCatalogs)),
 
         // The closed set of subjects, in both documents that state its size. ADR 0079 grew it from
         // six to sixteen and one of the two sentences was not told, so the folder spent ten merges
@@ -219,20 +219,9 @@ public sealed partial class DocumentationRules
             "a training that is described rather than scheduled", NothingIsScheduled),
         (StrategicDesign + "bounded-contexts.md", @"\*\*It does not schedule anything\.\*\*",
             "a training that is described rather than scheduled", NothingIsScheduled),
-        (StrategicDesign + "README.md", @"Scheduling adds [\w-]+ aggregates of its own and raises no domain event yet",
-            "a Scheduling context that raises no domain event", SchedulingRaisesNoDomainEvent),
-        ("README.md", @"Scheduling raises no domain event yet: each arrives with its first handler",
-            "a Scheduling context that raises no domain event", SchedulingRaisesNoDomainEvent),
         (StrategicDesign + "context-map.md", @"`POST /Trainer`\s*does not exist",
             "a trainer who comes into being through registration or not at all",
             NoEndpointCreatesATrainer),
-
-        // The outbox is mapped by the Catalog's context, so a fact Scheduling published today would
-        // be staged in a session its own unit of work never saves. ADR 0114 left where Scheduling's
-        // facts are staged to the change that brings the first one, and this denial is what tells
-        // that change it has arrived.
-        ("README.md", @"Scheduling publishes no fact yet, and where its facts are staged is decided with the first one",
-            "a Scheduling context that publishes no fact", SchedulingPublishesNoFact),
     ];
 
     private const string StrategicDesign = "docs/strategic-design/";
@@ -592,6 +581,15 @@ public sealed partial class DocumentationRules
         DomainEventHandlers().Count(handler =>
             handler.Name.StartsWith("PublishIntegrationEventWhen", StringComparison.Ordinal));
 
+    // The translators the Catalog's application tests cover: Scheduling's are tested beside it.
+    private static int CatalogPublishers() =>
+        DomainEventHandlers().Count(handler =>
+            handler.Name.StartsWith("PublishIntegrationEventWhen", StringComparison.Ordinal)
+            && IsTheCatalogs(handler));
+
+    private static bool IsTheCatalogs(Type type) =>
+        type.Namespace!.Contains(".Catalog.", StringComparison.Ordinal);
+
     private static int DomainEvents() =>
         Solution.Domain.DeclaredTypes()
             .Count(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract);
@@ -715,19 +713,6 @@ public sealed partial class DocumentationRules
                     member.Name.Contains(word, StringComparison.OrdinalIgnoreCase)));
 
     private static readonly string[] ScheduledWords = ["Session", "Capacity", "Price", "Seat"];
-
-    /// <summary>Whether Scheduling still raises no domain event: each one arrives with its first handler.</summary>
-    private static bool SchedulingRaisesNoDomainEvent() =>
-        !Solution.SchedulingDomain.DeclaredTypes()
-            .Any(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract);
-
-    /// <summary>Whether no Scheduling code publishes an integration event yet.</summary>
-    private static bool SchedulingPublishesNoFact() =>
-        !CompiledCalls.To(
-                Solution.Backend,
-                nameof(IIntegrationEventPublisher),
-                nameof(IIntegrationEventPublisher.PublishAsync))
-            .Any(caller => caller.Owner.Contains(".Scheduling.", StringComparison.Ordinal));
 
     /// <summary>Whether a trainer still comes into being through registration or not at all.</summary>
     private static bool NoEndpointCreatesATrainer() =>

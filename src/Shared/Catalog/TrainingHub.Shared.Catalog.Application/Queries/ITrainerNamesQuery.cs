@@ -18,7 +18,8 @@ namespace TrainingHub.Shared.Catalog.Application.Queries;
 /// <see langword="null"/>.
 /// </para>
 /// <para>
-/// One of this project's read ports, beside <see cref="ITrainerAccountQuery"/>, and it is here for
+/// One of the read ports the Catalog answers, beside
+/// <see cref="TrainingHub.Shared.Application.Queries.ITrainerAccountQuery"/>, and it is here for
 /// the reason the owner question is a projection too: nothing on this path changes a trainer, so
 /// nothing on it needs an aggregate.
 /// </para>

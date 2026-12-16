@@ -13,7 +13,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// the fact carries both owners for whoever comes next — the same reason the contact-email fact
 /// carries the old address (ADR 0036).
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainingTransferredDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainingTransferredDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingTransferredDomainEvent>
 {
     /// <summary>

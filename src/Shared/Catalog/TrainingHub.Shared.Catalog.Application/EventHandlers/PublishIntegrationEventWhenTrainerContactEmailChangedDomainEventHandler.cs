@@ -18,7 +18,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// because the aggregate has already forgotten the old one.
 /// </remarks>
 public sealed class PublishIntegrationEventWhenTrainerContactEmailChangedDomainEventHandler(
-    IIntegrationEventPublisher publisher,
+    IIntegrationEventPublisher<IUnitOfWork> publisher,
     IAccountLanguageQuery languages)
     : IDomainEventHandler<TrainerContactEmailChangedDomainEvent>
 {

@@ -14,7 +14,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// index will be rebuilt from once the delivery worker exists, and it is the same fact the
 /// announced Catalog Discovery context will subscribe to: one vocabulary, however many consumers.
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainingCreatedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainingCreatedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingCreatedDomainEvent>
 {
     /// <summary>

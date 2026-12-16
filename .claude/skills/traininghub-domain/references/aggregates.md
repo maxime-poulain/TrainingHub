@@ -160,6 +160,10 @@ Around it:
 - When the event needs the former state, build it before assigning: `Training.TransferTo` raises
   the transfer with both owners, then reassigns.
 - A reaction runs inside the save and commits with it. The aggregate raises; it never dispatches.
+- An event carries what a reader may be told, never what the domain keeps confidential: a session's
+  cancellation carries its `CancellationCause`, never its `CancellationNote` (ADR 0132,
+  `NoFact_CarriesAConfidentialNote`). Raise it where every road to the change passes:
+  `TrainingSession.Cancel`, not each caller of it.
 
 ## 7. No data out
 

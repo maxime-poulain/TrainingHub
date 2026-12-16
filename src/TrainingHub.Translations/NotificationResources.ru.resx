@@ -27,6 +27,27 @@
   <data name="AccountErasedSubject" xml:space="preserve">
     <value>Ваша учетная запись TrainingHub удалена</value>
   </data>
+  <data name="CancellationCauseBelowMinimum" xml:space="preserve">
+    <value>Не набрано минимальное число участников</value>
+  </data>
+  <data name="CancellationCauseInsufficientDemand" xml:space="preserve">
+    <value>Слишком мало участников</value>
+  </data>
+  <data name="CancellationCauseOther" xml:space="preserve">
+    <value>Другая причина</value>
+  </data>
+  <data name="CancellationCauseTrainerUnavailable" xml:space="preserve">
+    <value>Преподаватель недоступен</value>
+  </data>
+  <data name="CancellationCauseTrainerWithdrawn" xml:space="preserve">
+    <value>Преподаватель отстранён от своих сессий</value>
+  </data>
+  <data name="CancellationCauseTrainingWithdrawn" xml:space="preserve">
+    <value>Курс снят</value>
+  </data>
+  <data name="CancellationCauseVenueUnavailable" xml:space="preserve">
+    <value>Место проведения недоступно</value>
+  </data>
   <data name="ContactEmailChangedBody" xml:space="preserve">
     <value>Контактный адрес в вашем профиле преподавателя изменен на {0}.</value>
   </data>
@@ -53,6 +74,27 @@
   </data>
   <data name="ContactMessageSubjectAbout" xml:space="preserve">
     <value>{0} связался(-ась) с вами по поводу «{1}»</value>
+  </data>
+  <data name="OccurrenceRescheduledBody" xml:space="preserve">
+    <value>Один из дней сессии курса «{0}» перенесён. Он должен был пройти {1} с {2} до {3}; теперь он пройдёт {4} с {5} до {6} по брюссельскому времени.</value>
+  </data>
+  <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
+    <value>Один из дней сессии, на которую вы записались, перенесён. Он должен был пройти {0} с {1} до {2}; теперь он пройдёт {3} с {4} до {5} по брюссельскому времени.</value>
+  </data>
+  <data name="OccurrenceRescheduledEnrollment" xml:space="preserve">
+    <value>Ваша запись остаётся в силе.</value>
+  </data>
+  <data name="OccurrenceRescheduledGreeting" xml:space="preserve">
+    <value>Здравствуйте, {0}!</value>
+  </data>
+  <data name="OccurrenceRescheduledPlanned" xml:space="preserve">
+    <value>Это изменение запланировано преподавателем.</value>
+  </data>
+  <data name="OccurrenceRescheduledSubject" xml:space="preserve">
+    <value>Один из дней вашей учебной сессии перенесён</value>
+  </data>
+  <data name="OccurrenceRescheduledUnforeseen" xml:space="preserve">
+    <value>Это изменение вызвано непредвиденными обстоятельствами.</value>
   </data>
   <data name="PasswordChangedBody" xml:space="preserve">
     <value>Пароль вашей учетной записи TrainingHub только что изменен.</value>
@@ -92,6 +134,39 @@
   </data>
   <data name="ReinstatementSubject" xml:space="preserve">
     <value>Ваша учетная запись преподавателя восстановлена</value>
+  </data>
+  <data name="SessionCanceledBody" xml:space="preserve">
+    <value>Сессия курса «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, отменена.</value>
+  </data>
+  <data name="SessionCanceledBodyUntitled" xml:space="preserve">
+    <value>Сессия, на которую вы записались и которая должна была начаться {0} в {1} по брюссельскому времени, отменена.</value>
+  </data>
+  <data name="SessionCanceledCause" xml:space="preserve">
+    <value>Причина: {0}.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerBody" xml:space="preserve">
+    <value>Ваша сессия курса «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, отменена платформой.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerBodyUntitled" xml:space="preserve">
+    <value>Одна из ваших сессий, которая должна была начаться {0} в {1} по брюссельскому времени, отменена платформой.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerGreeting" xml:space="preserve">
+    <value>Здравствуйте, {0}!</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerParticipants" xml:space="preserve">
+    <value>Участники уведомлены, а эти дни в вашем календаре снова свободны.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerSubject" xml:space="preserve">
+    <value>Одна из ваших сессий отменена</value>
+  </data>
+  <data name="SessionCanceledGreeting" xml:space="preserve">
+    <value>Здравствуйте, {0}!</value>
+  </data>
+  <data name="SessionCanceledNext" xml:space="preserve">
+    <value>Возможно, в каталоге есть другие сессии этого курса.</value>
+  </data>
+  <data name="SessionCanceledSubject" xml:space="preserve">
+    <value>Ваша учебная сессия отменена</value>
   </data>
   <data name="SuspensionConsequence" xml:space="preserve">
     <value>Пока действует приостановка, ваши курсы не предлагаются публично.</value>

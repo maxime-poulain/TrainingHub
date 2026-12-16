@@ -79,9 +79,9 @@ Read them in that order. Each is self-contained; together they take about fiftee
 ## An honest note on scale
 
 The catalog is a small domain: two aggregates, fourteen domain events, thirty use cases.
-Scheduling adds three aggregates of its own and raises no domain event yet. A strategic-design
-document for a system this size risks being longer than the model it describes, and risks inventing
-boundaries to fill the page.
+Scheduling adds three aggregates of its own and two domain events, both about a session that
+already exists (ADR 0132). A strategic-design document for a system this size risks being longer
+than the model it describes, and risks inventing boundaries to fill the page.
 
 Three choices keep it from doing that:
 

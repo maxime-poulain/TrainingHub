@@ -37,7 +37,7 @@ public abstract class AuthControllerBase(
     IAccountLanguageQuery languages,
     IAccountNameStore accountNames,
     ITrainerIdentityQuery trainerIdentities,
-    IIntegrationEventPublisher integrationEventPublisher,
+    IIntegrationEventPublisher<IUnitOfWork> integrationEventPublisher,
     IUnitOfWork unitOfWork) : ControllerBase
 {
     /// <summary>

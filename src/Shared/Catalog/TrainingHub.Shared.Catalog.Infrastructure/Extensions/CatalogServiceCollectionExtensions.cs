@@ -97,7 +97,7 @@ public static class CatalogServiceCollectionExtensions
             .AddScoped<IAccountLanguageQuery, AccountLanguageQuery>()
             // The outbox lives in this module's database, so this module hosts it: the publisher
             // stages a fact in the session the unit of work above saves through (ADR 0002).
-            .AddOutbox<TrainingContext>(configuration)
+            .AddOutbox<TrainingContext, IUnitOfWork>(configuration)
             // The sixteen consumers of the catalog's facts — the policies that used to run inside
             // the transaction, reattached after the commit, the six that answer a sanction
             // (ADR 0056), the one that carries a visitor's message to a trainer (ADR 0082), and

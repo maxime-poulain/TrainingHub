@@ -41,7 +41,7 @@ public sealed class OutboxIntegrationEventPublisherTests
     public async Task Publish_StagesOneEnvelopedRow_InTheAmbientUnitOfWork()
     {
         await using var context = CreateUnconnectedContext();
-        var sut = new OutboxIntegrationEventPublisher(new OutboxSession(context), new StoppedClock(Now));
+        var sut = new OutboxIntegrationEventPublisher<IUnitOfWork>(new OutboxSession(context), new StoppedClock(Now));
         var integrationEvent = new TrainerCreatedIntegrationEvent(
             Guid.NewGuid(), "John", "Doe", "john.doe@example.com", "en");
 
@@ -67,7 +67,7 @@ public sealed class OutboxIntegrationEventPublisherTests
     public async Task Publish_WritesAPayload_TheReadPathGivesBackWhole()
     {
         await using var context = CreateUnconnectedContext();
-        var sut = new OutboxIntegrationEventPublisher(new OutboxSession(context), new StoppedClock(Now));
+        var sut = new OutboxIntegrationEventPublisher<IUnitOfWork>(new OutboxSession(context), new StoppedClock(Now));
         var integrationEvent = new TrainerCreatedIntegrationEvent(
             Guid.NewGuid(), "Ada", "Lovelace", "ada.lovelace@example.com", "en");
 
@@ -85,7 +85,7 @@ public sealed class OutboxIntegrationEventPublisherTests
     public async Task Publish_MintsAFreshIdentifierPerMessage_SoConsumersCanDeduplicate()
     {
         await using var context = CreateUnconnectedContext();
-        var sut = new OutboxIntegrationEventPublisher(new OutboxSession(context), new StoppedClock(Now));
+        var sut = new OutboxIntegrationEventPublisher<IUnitOfWork>(new OutboxSession(context), new StoppedClock(Now));
         var integrationEvent = new TrainingCreatedIntegrationEvent(Guid.NewGuid(), Guid.NewGuid());
 
         await sut.PublishAsync(integrationEvent);

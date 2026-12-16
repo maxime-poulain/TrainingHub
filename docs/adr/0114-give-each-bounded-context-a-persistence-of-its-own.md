@@ -1,6 +1,6 @@
 # 0114 — Give each bounded context a persistence of its own, in the one database
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0132](0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md): Scheduling's facts are staged in an outbox of its own, in its schema
 - **Date:** 2026-12-13
 
 ## Context

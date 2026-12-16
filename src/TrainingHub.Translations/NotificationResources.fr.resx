@@ -27,6 +27,27 @@
   <data name="AccountErasedSubject" xml:space="preserve">
     <value>Votre compte TrainingHub a été effacé</value>
   </data>
+  <data name="CancellationCauseBelowMinimum" xml:space="preserve">
+    <value>Nombre minimum de participants non atteint</value>
+  </data>
+  <data name="CancellationCauseInsufficientDemand" xml:space="preserve">
+    <value>Trop peu de participants</value>
+  </data>
+  <data name="CancellationCauseOther" xml:space="preserve">
+    <value>Une autre raison</value>
+  </data>
+  <data name="CancellationCauseTrainerUnavailable" xml:space="preserve">
+    <value>Formateur indisponible</value>
+  </data>
+  <data name="CancellationCauseTrainerWithdrawn" xml:space="preserve">
+    <value>Formateur retiré de ses sessions</value>
+  </data>
+  <data name="CancellationCauseTrainingWithdrawn" xml:space="preserve">
+    <value>Formation retirée</value>
+  </data>
+  <data name="CancellationCauseVenueUnavailable" xml:space="preserve">
+    <value>Lieu indisponible</value>
+  </data>
   <data name="ContactEmailChangedBody" xml:space="preserve">
     <value>L'adresse de contact de votre profil de formateur a été remplacée par {0}.</value>
   </data>
@@ -53,6 +74,27 @@
   </data>
   <data name="ContactMessageSubjectAbout" xml:space="preserve">
     <value>{0} vous a contacté au sujet de « {1} »</value>
+  </data>
+  <data name="OccurrenceRescheduledBody" xml:space="preserve">
+    <value>Une journée de la session « {0} » a été déplacée. Elle devait avoir lieu le {1} de {2} à {3} ; elle a désormais lieu le {4} de {5} à {6}, heure de Bruxelles.</value>
+  </data>
+  <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
+    <value>Une journée d'une session pour laquelle vous avez une place a été déplacée. Elle devait avoir lieu le {0} de {1} à {2} ; elle a désormais lieu le {3} de {4} à {5}, heure de Bruxelles.</value>
+  </data>
+  <data name="OccurrenceRescheduledEnrollment" xml:space="preserve">
+    <value>Votre inscription reste inchangée.</value>
+  </data>
+  <data name="OccurrenceRescheduledGreeting" xml:space="preserve">
+    <value>Bonjour {0},</value>
+  </data>
+  <data name="OccurrenceRescheduledPlanned" xml:space="preserve">
+    <value>Ce changement a été prévu par le formateur.</value>
+  </data>
+  <data name="OccurrenceRescheduledSubject" xml:space="preserve">
+    <value>Une journée de votre session de formation a été déplacée</value>
+  </data>
+  <data name="OccurrenceRescheduledUnforeseen" xml:space="preserve">
+    <value>Un imprévu a imposé ce changement.</value>
   </data>
   <data name="PasswordChangedBody" xml:space="preserve">
     <value>Le mot de passe de votre compte TrainingHub vient d'être modifié.</value>
@@ -92,6 +134,39 @@
   </data>
   <data name="ReinstatementSubject" xml:space="preserve">
     <value>Votre compte de formateur a été rétabli</value>
+  </data>
+  <data name="SessionCanceledBody" xml:space="preserve">
+    <value>La session « {0} » qui devait commencer le {1} à {2}, heure de Bruxelles, a été annulée.</value>
+  </data>
+  <data name="SessionCanceledBodyUntitled" xml:space="preserve">
+    <value>Une session pour laquelle vous aviez une place, qui devait commencer le {0} à {1}, heure de Bruxelles, a été annulée.</value>
+  </data>
+  <data name="SessionCanceledCause" xml:space="preserve">
+    <value>Motif : {0}.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerBody" xml:space="preserve">
+    <value>Votre session « {0} » qui devait commencer le {1} à {2}, heure de Bruxelles, a été annulée par la plateforme.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerBodyUntitled" xml:space="preserve">
+    <value>Une de vos sessions, qui devait commencer le {0} à {1}, heure de Bruxelles, a été annulée par la plateforme.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerGreeting" xml:space="preserve">
+    <value>Bonjour {0},</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerParticipants" xml:space="preserve">
+    <value>Ses participants en ont été informés, et ces journées sont de nouveau libres dans votre agenda.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerSubject" xml:space="preserve">
+    <value>Une de vos sessions a été annulée</value>
+  </data>
+  <data name="SessionCanceledGreeting" xml:space="preserve">
+    <value>Bonjour {0},</value>
+  </data>
+  <data name="SessionCanceledNext" xml:space="preserve">
+    <value>D'autres sessions de cette formation sont peut-être proposées dans le catalogue.</value>
+  </data>
+  <data name="SessionCanceledSubject" xml:space="preserve">
+    <value>Votre session de formation a été annulée</value>
   </data>
   <data name="SuspensionConsequence" xml:space="preserve">
     <value>Vos formations ne sont plus proposées publiquement tant que la suspension dure.</value>

@@ -10,6 +10,8 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.DomainEvents
 using TrainingHub.Shared.Catalog.Infrastructure.Extensions;
 using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Infrastructure.Extensions;
+using TrainingHub.Shared.Scheduling.Application.EventHandlers;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,7 +66,9 @@ builder.Services.AddMediator(configuration =>
         typeof(MediatorCommandDispatcher).Assembly, // DDDWithCqrs.Catalog.Infrastructure: query handlers
         typeof(PublishIntegrationEventWhenTrainerCreatedDomainEventHandler).Assembly, // Shared.Catalog.Application: domain event handlers
         typeof(CreateTrainingSessionCommand).Assembly,      // DDDWithCqrs.Scheduling.Application: commands + command handlers
-        typeof(GetTrainingSessionByIdQueryHandler).Assembly // DDDWithCqrs.Scheduling.Infrastructure: query handlers
+        typeof(GetTrainingSessionByIdQueryHandler).Assembly, // DDDWithCqrs.Scheduling.Infrastructure: query handlers
+        typeof(TrainingSessionCanceledDomainEvent).Assembly, // Shared.Scheduling.Domain: domain events
+        typeof(PublishIntegrationEventWhenTrainingSessionCanceledDomainEventHandler).Assembly // Shared.Scheduling.Application: domain event handlers
     ];
     // Telemetry first, so its span wraps validation and a rejected command counts as a failed
     // command — the same statement ADR 0016 makes about the HTTP answer (ADR 0096).

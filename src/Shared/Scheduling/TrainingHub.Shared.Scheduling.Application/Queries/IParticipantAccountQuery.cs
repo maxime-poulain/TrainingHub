@@ -1,0 +1,54 @@
+namespace TrainingHub.Shared.Scheduling.Application.Queries;
+
+/// <summary>
+/// What a notice needs in order to reach one participant of a session and address them by name.
+/// </summary>
+/// <param name="EmailAddress">The address of the account the participant signs in with.</param>
+/// <param name="Firstname">Their first name, or <see langword="null"/> when the account states none.</param>
+/// <param name="Lastname">Their last name, or <see langword="null"/> when the account states none.</param>
+/// <param name="Language">
+/// The language the account reads in, or <see langword="null"/> when it stated none. It rides
+/// beside the address for ADR 0091's reason: whoever a notice reaches is resolved here, so the
+/// language they read is resolved here too.
+/// </param>
+public sealed record ParticipantAccountDto(
+    string EmailAddress,
+    string? Firstname,
+    string? Lastname,
+    string? Language)
+{
+    /// <summary>
+    /// Who a greeting addresses: the account holder's name, or their address when the account
+    /// states no name, which a member who registered before names were asked for may not.
+    /// </summary>
+    public string Addressee => Firstname is null || Lastname is null ? EmailAddress : $"{Firstname} {Lastname}";
+}
+
+/// <summary>
+/// Reads the accounts of the members who hold a seat in a session, for the notices a cancellation
+/// or a moved day produces.
+/// </summary>
+/// <remarks>
+/// <para>
+/// It exists because who is enrolled is not part of a fact. A cancellation is about the session;
+/// who to tell is a routing detail resolved when the notice is sent — which, behind an outbox, is
+/// not when the decision committed — exactly as the account behind a sanctioned trainer is
+/// (ADR 0056, ADR 0132).
+/// </para>
+/// <para>
+/// A read port rather than a repository question, because a consumer of a fact reads no aggregate:
+/// nothing on this path changes an enrollment (<c>NoIntegrationEventConsumer_ReadsThroughARepository</c>).
+/// </para>
+/// </remarks>
+public interface IParticipantAccountQuery
+{
+    /// <summary>
+    /// The accounts holding a seat in the session, in no promised order; an account with no
+    /// address on file is left out, since no notice can reach it.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    Task<IReadOnlyList<ParticipantAccountDto>> GetByTrainingSessionIdAsync(
+        Guid trainingSessionId,
+        CancellationToken cancellationToken = default);
+}

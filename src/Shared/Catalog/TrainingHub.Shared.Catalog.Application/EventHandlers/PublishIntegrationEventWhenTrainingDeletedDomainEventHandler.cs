@@ -13,7 +13,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// here: the row and the fact that it went commit together, so no reader can be told a training
 /// disappeared that is still there, nor be left serving one that is not.
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainingDeletedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainingDeletedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingDeletedDomainEvent>
 {
     /// <summary>

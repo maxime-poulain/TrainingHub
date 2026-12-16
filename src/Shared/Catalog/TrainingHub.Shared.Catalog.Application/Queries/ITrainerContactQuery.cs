@@ -5,7 +5,7 @@ namespace TrainingHub.Shared.Catalog.Application.Queries;
 /// </summary>
 /// <remarks>
 /// The address is <c>Trainer.ContactEmail</c>, not the account's, and that is the whole reason this
-/// port exists beside <see cref="ITrainerAccountQuery"/> rather than being folded into it. The
+/// port exists beside <see cref="TrainingHub.Shared.Application.Queries.ITrainerAccountQuery"/> rather than being folded into it. The
 /// aggregate says it plainly: the contact address is a business attribute the trainer publishes for
 /// exactly this, while the account address is the credential the person signs in with. A visitor is
 /// answering the published one; they have no business reaching the other (ADR 0082).
@@ -29,7 +29,7 @@ public sealed record TrainerContactDto(
 /// </summary>
 /// <remarks>
 /// <para>
-/// The mirror of <see cref="ITrainerAccountQuery"/>, and deliberately its opposite: a sanction is
+/// The mirror of <see cref="TrainingHub.Shared.Application.Queries.ITrainerAccountQuery"/>, and deliberately its opposite: a sanction is
 /// addressed to the person who signs in, a visitor's message to the address that person put on
 /// their profile. ADR 0056 fixed the first; ADR 0082 fixes the second, and the two ports keep the
 /// choice from being made by whichever address happened to be in scope.

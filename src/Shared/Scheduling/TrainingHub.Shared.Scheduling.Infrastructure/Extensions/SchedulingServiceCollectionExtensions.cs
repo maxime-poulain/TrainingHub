@@ -7,6 +7,7 @@ using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -72,6 +73,10 @@ public static class SchedulingServiceCollectionExtensions
             // host runs on a timer to call it (ADR 0121).
             .AddScoped<EnrollmentSettlement>()
             .AddHostedService<EnrollmentSettlementWorker>()
+            // Scheduling's own outbox, in its own schema: the publisher its handlers ask for by
+            // naming this context's unit of work stages a fact in the session that unit of work
+            // saves through, and a worker of its own drains it (ADR 0002, ADR 0132).
+            .AddOutbox<SchedulingDbContext, ISchedulingUnitOfWork>(configuration)
             // The six consumers that answer, in Scheduling's own sessions and calendars, what the
             // catalog did to a training and to a trainer. Registered here, beside
             // the repositories they commit through, as the catalog's are beside its own (ADR 0118).
@@ -90,6 +95,16 @@ public static class SchedulingServiceCollectionExtensions
             // An erased account's seats in sessions not yet begun are given back (ADR 0127).
             .AddScoped<IIntegrationEventHandler<AccountErasedIntegrationEvent>,
                 WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler>()
+            // The notices Scheduling's own facts produce: the participants of a canceled session
+            // or of a moved day, and the trainer of a session the system called off. Who to tell
+            // is read when the notice is sent, through the port below (ADR 0132).
+            .AddScoped<IParticipantAccountQuery, ParticipantAccountQuery>()
+            .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
+                NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
+                NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrenceRescheduledIntegrationEvent>,
+                NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler>()
             // Registered through the registry of migrated contexts, so the start-up step and the
             // readiness probes hear of this context without naming it (ADR 0109).
             .AddMigratedDbContext<SchedulingDbContext>((serviceProvider, options) =>

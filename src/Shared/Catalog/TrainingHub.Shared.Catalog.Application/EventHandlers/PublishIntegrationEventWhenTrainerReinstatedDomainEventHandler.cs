@@ -14,7 +14,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// the sanction the domain models as reversible would be irreversible everywhere a visitor looks
 /// (ADR 0050, ADR 0056).
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainerReinstatedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainerReinstatedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainerReinstatedDomainEvent>
 {
     /// <summary>

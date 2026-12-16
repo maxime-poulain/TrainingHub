@@ -1,0 +1,192 @@
+using AwesomeAssertions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Queries;
+
+/// <summary>
+/// Who a session's notices reach: the accounts holding a seat, each with the address, the name and
+/// the language a notice needs (ADR 0091, ADR 0132).
+/// </summary>
+/// <remarks>
+/// Against two SQLite stores through the real models, as a host would read them: Scheduling's for
+/// who holds a seat, the Identity store for the rest. Each row the port must leave out is written
+/// beside one it must keep, so a filter that went missing fails here rather than in somebody's
+/// inbox.
+/// </remarks>
+public sealed class ParticipantAccountQueryTests : IAsyncLifetime
+{
+    private readonly SqliteConnection _identityConnection = new("DataSource=:memory:");
+    private SchedulingStore _store = null!;
+    private TrainingIdentityDbContext _identity = null!;
+
+    /// <summary>Builds both databases this test runs against.</summary>
+    public async Task InitializeAsync()
+    {
+        _store = await SchedulingStore.CreateAsync();
+
+        await _identityConnection.OpenAsync();
+        _identity = new TrainingIdentityDbContext(new DbContextOptionsBuilder<TrainingIdentityDbContext>()
+            .UseSqlite(_identityConnection)
+            .Options);
+        await _identity.Database.EnsureCreatedAsync();
+    }
+
+    /// <summary>Closes both connections, and the databases with them.</summary>
+    public async Task DisposeAsync()
+    {
+        await _identity.DisposeAsync();
+        await _identityConnection.DisposeAsync();
+        await _store.DisposeAsync();
+    }
+
+    /// <summary>
+    /// The accounts holding a seat, answer with their address, name and language.
+    /// </summary>
+    [Fact]
+    public async Task TheAccountsHoldingASeat_AnswerWithTheirAddressNameAndLanguage()
+    {
+        var sessionId = await APublishedSessionAsync();
+        var named = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        var unnamed = await AnAccountAsync("grace@example.org", name: null, language: null);
+        await EnrollAsync(sessionId, named);
+        await EnrollAsync(sessionId, unnamed);
+
+        var participants = await AskAsync(sessionId);
+
+        participants.Should().BeEquivalentTo(
+        [
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"),
+            new ParticipantAccountDto("grace@example.org", null, null, null)
+        ]);
+        participants.Single(participant => participant.Firstname is null).Addressee
+            .Should().Be("grace@example.org", "a member who states no name is greeted by the address written to");
+    }
+
+    /// <summary>
+    /// A withdrawn seat, another session's participant and an account with no address, are left out.
+    /// </summary>
+    [Fact]
+    public async Task AWithdrawnSeat_AnotherSessionAndAnAccountWithNoAddress_AreLeftOut()
+    {
+        var sessionId = await APublishedSessionAsync();
+        var otherSessionId = await APublishedSessionAsync();
+        var kept = await AnAccountAsync("kept@example.org", ("Kept", "Member"), "en");
+        var withdrawn = await AnAccountAsync("withdrawn@example.org", ("Gone", "Member"), "en");
+        var elsewhere = await AnAccountAsync("elsewhere@example.org", ("Other", "Member"), "en");
+        var silent = await AnAccountAsync(email: null, ("No", "Address"), "en");
+        await EnrollAsync(sessionId, kept);
+        await WithdrawAsync(sessionId, await EnrollAsync(sessionId, withdrawn));
+        await EnrollAsync(otherSessionId, elsewhere);
+        await EnrollAsync(sessionId, silent);
+
+        var participants = await AskAsync(sessionId);
+
+        participants.Select(participant => participant.EmailAddress).Should().Equal(["kept@example.org"]);
+    }
+
+    /// <summary>
+    /// A session nobody joined, answers no account.
+    /// </summary>
+    [Fact]
+    public async Task ASessionNobodyJoined_AnswersNoAccount()
+    {
+        var sessionId = await APublishedSessionAsync();
+
+        var participants = await AskAsync(sessionId);
+
+        participants.Should().BeEmpty();
+    }
+
+    private async Task<IReadOnlyList<ParticipantAccountDto>> AskAsync(TrainingSessionId sessionId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new ParticipantAccountQuery(context, _identity).GetByTrainingSessionIdAsync(sessionId.Value);
+    }
+
+    private async Task<UserId> AnAccountAsync(string? email, (string First, string Last)? name, string? language)
+    {
+        var account = new IdentityUser<Guid>
+        {
+            Id = Guid.CreateVersion7(),
+            UserName = $"member-{Guid.NewGuid():N}",
+            Email = email,
+            SecurityStamp = Guid.NewGuid().ToString(),
+        };
+        _identity.Users.Add(account);
+
+        if (name is { } given)
+        {
+            _identity.Add(new AccountName(account.Id, given.First, given.Last));
+        }
+
+        if (language is not null)
+        {
+            _identity.Add(new AccountLanguage(account.Id, language));
+        }
+
+        await _identity.SaveChangesAsync();
+
+        return UserId.Create(account.Id);
+    }
+
+    private async Task<TrainingSessionId> APublishedSessionAsync()
+    {
+        var planned = Sessions.Published();
+        await using var context = _store.OpenSession();
+        new TrainerCalendarRepository(context).Add(planned.Calendar);
+        new TrainingSessionRepository(context).Add(planned.Session);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return planned.Session.Id;
+    }
+
+    private async Task<EnrollmentId> EnrollAsync(TrainingSessionId sessionId, UserId participant)
+    {
+        await using var context = _store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var enrollments = new EnrollmentRepository(context);
+        var session = (await sessions.GetPublishedAsync(sessionId))!;
+
+        var enrollment = (await EnrollmentDomainService.EnrollAsync(
+            session,
+            EnrollmentId.Generate(),
+            participant,
+            null,
+            DeliveryChoice.Onsite,
+            new ParticipantVerifications(),
+            enrollments,
+            Moments.Now)).ShouldBeSuccess();
+        sessions.Update(session);
+        enrollments.Add(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return enrollment.Id;
+    }
+
+    private async Task WithdrawAsync(TrainingSessionId sessionId, EnrollmentId enrollmentId)
+    {
+        await using var context = _store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var enrollments = new EnrollmentRepository(context);
+        var session = (await sessions.GetPublishedAsync(sessionId))!;
+        var enrollment = (await enrollments.GetByIdAsync(enrollmentId))!;
+
+        EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now).ShouldBeSuccess();
+        sessions.Update(session);
+        enrollments.Update(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+}

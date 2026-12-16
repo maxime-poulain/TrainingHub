@@ -27,6 +27,27 @@
   <data name="AccountErasedSubject" xml:space="preserve">
     <value>Your TrainingHub account was erased</value>
   </data>
+  <data name="CancellationCauseBelowMinimum" xml:space="preserve">
+    <value>Minimum number of participants not reached</value>
+  </data>
+  <data name="CancellationCauseInsufficientDemand" xml:space="preserve">
+    <value>Too few participants</value>
+  </data>
+  <data name="CancellationCauseOther" xml:space="preserve">
+    <value>Another reason</value>
+  </data>
+  <data name="CancellationCauseTrainerUnavailable" xml:space="preserve">
+    <value>Trainer unavailable</value>
+  </data>
+  <data name="CancellationCauseTrainerWithdrawn" xml:space="preserve">
+    <value>Trainer withdrawn from their sessions</value>
+  </data>
+  <data name="CancellationCauseTrainingWithdrawn" xml:space="preserve">
+    <value>Training withdrawn</value>
+  </data>
+  <data name="CancellationCauseVenueUnavailable" xml:space="preserve">
+    <value>Venue unavailable</value>
+  </data>
   <data name="ContactEmailChangedBody" xml:space="preserve">
     <value>The contact email address of your trainer profile was changed to {0}.</value>
   </data>
@@ -53,6 +74,27 @@
   </data>
   <data name="ContactMessageSubjectAbout" xml:space="preserve">
     <value>{0} contacted you about “{1}”</value>
+  </data>
+  <data name="OccurrenceRescheduledBody" xml:space="preserve">
+    <value>A day of the session of “{0}” has been moved. It was to take place on {1} from {2} to {3}; it now takes place on {4} from {5} to {6}, Brussels time.</value>
+  </data>
+  <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
+    <value>A day of a session you enrolled in has been moved. It was to take place on {0} from {1} to {2}; it now takes place on {3} from {4} to {5}, Brussels time.</value>
+  </data>
+  <data name="OccurrenceRescheduledEnrollment" xml:space="preserve">
+    <value>Your enrollment is unchanged.</value>
+  </data>
+  <data name="OccurrenceRescheduledGreeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="OccurrenceRescheduledPlanned" xml:space="preserve">
+    <value>The trainer planned this change.</value>
+  </data>
+  <data name="OccurrenceRescheduledSubject" xml:space="preserve">
+    <value>A day of your training session has been moved</value>
+  </data>
+  <data name="OccurrenceRescheduledUnforeseen" xml:space="preserve">
+    <value>Something unforeseen forced this change.</value>
   </data>
   <data name="PasswordChangedBody" xml:space="preserve">
     <value>The password of your TrainingHub account was just changed.</value>
@@ -92,6 +134,39 @@
   </data>
   <data name="ReinstatementSubject" xml:space="preserve">
     <value>Your trainer account has been reinstated</value>
+  </data>
+  <data name="SessionCanceledBody" xml:space="preserve">
+    <value>The session of “{0}” that was to begin on {1} at {2}, Brussels time, has been canceled.</value>
+  </data>
+  <data name="SessionCanceledBodyUntitled" xml:space="preserve">
+    <value>A session you enrolled in, which was to begin on {0} at {1}, Brussels time, has been canceled.</value>
+  </data>
+  <data name="SessionCanceledCause" xml:space="preserve">
+    <value>Reason: {0}.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerBody" xml:space="preserve">
+    <value>Your session of “{0}” that was to begin on {1} at {2}, Brussels time, has been canceled by the platform.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerBodyUntitled" xml:space="preserve">
+    <value>One of your sessions, which was to begin on {0} at {1}, Brussels time, has been canceled by the platform.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerGreeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerParticipants" xml:space="preserve">
+    <value>Its participants have been told, and those days are free again in your calendar.</value>
+  </data>
+  <data name="SessionCanceledForItsTrainerSubject" xml:space="preserve">
+    <value>One of your sessions has been canceled</value>
+  </data>
+  <data name="SessionCanceledGreeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="SessionCanceledNext" xml:space="preserve">
+    <value>Other sessions of this training may be on offer in the catalog.</value>
+  </data>
+  <data name="SessionCanceledSubject" xml:space="preserve">
+    <value>Your training session has been canceled</value>
   </data>
   <data name="SuspensionConsequence" xml:space="preserve">
     <value>Your trainings are no longer offered publicly while the suspension lasts.</value>

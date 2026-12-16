@@ -26,6 +26,7 @@ flowchart TB
     IA -- "upstream · trainer claim + ICurrentUserService" --> SC
     TC -- "outbox facts · delivery worker · withdrawn trainings" --> SC
     TC -- "outbox facts · delivery worker · EmailMessage" --> NT
+    SC -- "outbox facts · delivery worker · EmailMessage" --> NT
     TC -- "outbox facts · delivery worker · Guid, Guid" --> SI
     TC -- "port: IObjectStore, no Replace" --> MS
     SI -. "feeds the read model" .-> CD
@@ -148,16 +149,21 @@ trainers because it is never shown one.
 `TrainerSuspendedIntegrationEvent`, `TrainerReinstatedIntegrationEvent`,
 `TrainingWithheldIntegrationEvent`, `TrainerContactedIntegrationEvent`,
 `PasswordResetRequestedIntegrationEvent`, `EmailVerificationRequestedIntegrationEvent`,
-`PasswordChangedIntegrationEvent` and
-`AccountErasedIntegrationEvent`, committed to the
-outbox by ten producers — six policies in `Shared.Catalog.Application/EventHandlers/`, and four flows
-whose endpoints commit their own fact, the contact message, the account recovery, the email
-verification and the account's
-erasure (ADR 0002, ADR 0024, ADR 0056, ADR 0082, ADR 0084, ADR 0085, ADR 0090).
-A second port sits beside the sender for the three sanction notices, `ITrainerAccountQuery` —
-one of the three read ports in `Shared.Catalog.Application/Queries/`, and the only one that opens two
-stores. Those notices are addressed to the account rather than to the published contact address,
-and it answers where that is when the notice is sent rather than when the decision committed.
+`PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
+`TrainingSessionCanceledIntegrationEvent` and `TrainingOccurrenceRescheduledIntegrationEvent`, committed to the
+outbox by twelve producers — six policies in `Shared.Catalog.Application/EventHandlers/`, two in
+`Shared.Scheduling.Application/EventHandlers/`, which write to Scheduling's own outbox (ADR 0132),
+and four flows whose endpoints commit their own fact, the contact message, the account recovery,
+the email verification and the account's erasure (ADR 0002, ADR 0024, ADR 0056, ADR 0082,
+ADR 0084, ADR 0085, ADR 0090). Scheduling is the second upstream of this seam, through the same
+published language: a session's participants are told of its cancellation and of a moved day, and
+its trainer of a cancellation the system decided.
+A second port sits beside the sender for the notices to a trainer, `ITrainerAccountQuery`, among
+the ports no context owns since Scheduling asks it too, and answered by the Catalog, which opens
+two stores to do it. Those notices are addressed to the account rather than to the published
+contact address, and it answers where that is when the notice is sent rather than when the
+decision committed. Scheduling's own `IParticipantAccountQuery` answers the participants the same
+way.
 
 **State:** real, since [ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md):
 the facts land durably with the changes that justify them, the delivery worker (ADR 0025)

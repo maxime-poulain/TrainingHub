@@ -1,0 +1,74 @@
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
+
+/// <inheritdoc />
+/// <remarks>
+/// Two stores, and two contexts for it, as the trainer's account query in the Catalog takes: who
+/// holds a seat is a row of <see cref="SchedulingDbContext"/>, and the address, the name and the
+/// language are columns of <see cref="TrainingIdentityDbContext"/>, which no context owns. Neither
+/// has been taught about the other, so this costs two round-trips per notice, one of them an
+/// <c>IN</c> over the session's participants.
+/// <para>
+/// Nothing is tracked: this runs in the scope the delivery worker opened, and that change tracker
+/// has no business holding an enrollment nobody is going to change.
+/// </para>
+/// </remarks>
+public sealed class ParticipantAccountQuery(
+    SchedulingDbContext schedulingDbContext,
+    TrainingIdentityDbContext identityContext)
+    : IParticipantAccountQuery
+{
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ParticipantAccountDto>> GetByTrainingSessionIdAsync(
+        Guid trainingSessionId,
+        CancellationToken cancellationToken = default)
+    {
+        var sessionId = TrainingSessionId.Create(trainingSessionId);
+
+        var participants = await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.TrainingSessionId == sessionId
+                                 && enrollment.Status == EnrollmentStatus.Confirmed)
+            .Select(enrollment => enrollment.Participant)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (participants.Count == 0)
+        {
+            return [];
+        }
+
+        var userIds = participants.ConvertAll(participant => participant.Value);
+
+        // The address, the name and the language in one projection: a notice needs all three, and
+        // they are columns of the same store (ADR 0091). The name and the preference are outer
+        // joins, because an account that never stated either still has to be written to.
+        var accounts = await identityContext.Users
+            .AsNoTracking()
+            .Where(user => userIds.Contains(user.Id) && user.Email != null && user.Email != "")
+            .Select(user => new ParticipantAccountDto(
+                user.Email!,
+                identityContext.Set<AccountName>()
+                    .Where(name => name.UserId == user.Id)
+                    .Select(name => name.Firstname)
+                    .FirstOrDefault(),
+                identityContext.Set<AccountName>()
+                    .Where(name => name.UserId == user.Id)
+                    .Select(name => name.Lastname)
+                    .FirstOrDefault(),
+                identityContext.Set<AccountLanguage>()
+                    .Where(preference => preference.UserId == user.Id)
+                    .Select(preference => preference.Language)
+                    .FirstOrDefault()))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return accounts;
+    }
+}

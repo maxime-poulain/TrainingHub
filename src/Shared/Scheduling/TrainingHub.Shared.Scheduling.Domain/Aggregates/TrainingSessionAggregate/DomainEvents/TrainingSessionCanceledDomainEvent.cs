@@ -1,0 +1,32 @@
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
+
+/// <summary>
+/// Raised when a published <see cref="TrainingSession"/> has been called off, whoever decided it:
+/// its trainer, or the system for a cause only the system records.
+/// </summary>
+/// <remarks>
+/// Raised by <see cref="TrainingSession.Cancel"/>, the one way a session becomes canceled, so every
+/// road to a cancellation announces it: the trainer's decision, a session below its minimum when
+/// its enrollment closes (ADR 0121), and a training or a trainer leaving the catalog (ADR 0118).
+/// It travels outward as <c>TrainingSessionCanceledIntegrationEvent</c>, and the notices to the
+/// participants and to the trainer wait on it (ADR 0132).
+/// <para>
+/// It carries the cause and never the note. The cause is a category precisely so that whatever
+/// participants are told reads from it; the note may say why a trainer could not come, and stays
+/// on the session (<see cref="CancellationNote"/>).
+/// </para>
+/// </remarks>
+/// <param name="TrainingSessionId">The identifier of the canceled session.</param>
+/// <param name="TrainingId">The training the session was planned for.</param>
+/// <param name="TrainerId">The trainer who was to deliver it.</param>
+/// <param name="Cause">Why it was called off.</param>
+/// <param name="FirstOccurrence">When its first day was to take place, the date its participants know it by.</param>
+public sealed record TrainingSessionCanceledDomainEvent(
+    TrainingSessionId TrainingSessionId,
+    TrainingId TrainingId,
+    TrainerId TrainerId,
+    CancellationCause Cause,
+    OccurrenceSchedule FirstOccurrence) : IDomainEvent;

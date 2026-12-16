@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 
 namespace TrainingHub.Shared.Infrastructure.Outbox;
 
@@ -22,4 +25,27 @@ public sealed class OutboxSession(DbContext context)
     /// The session that maps the outbox tables.
     /// </summary>
     public DbContext Context { get; } = context ?? throw new ArgumentNullException(nameof(context));
+
+    /// <summary>
+    /// The envelope table of this session's outbox, schema-qualified and delimited for the one
+    /// statement written in SQL rather than LINQ: the claim.
+    /// </summary>
+    /// <remarks>
+    /// Read from the model rather than written down: each bounded context maps the outbox under its
+    /// own schema (ADR 0132), so the Catalog's table is <c>[OutboxMessage]</c> in the default schema
+    /// and Scheduling's <c>[scheduling].[OutboxMessage]</c>. The name comes from the context's own
+    /// mapping and the provider delimits it; nothing a caller sends ever reaches it.
+    /// </remarks>
+    public string MessageTable
+    {
+        get
+        {
+            var envelope = Context.Model.FindEntityType(typeof(OutboxMessage))
+                ?? throw new InvalidOperationException(
+                    $"The context '{Context.GetType().Name}' does not map the outbox; its model must call ApplyOutbox().");
+
+            return Context.GetService<ISqlGenerationHelper>()
+                .DelimitIdentifier(envelope.GetTableName()!, envelope.GetSchema());
+        }
+    }
 }

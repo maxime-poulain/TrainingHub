@@ -86,7 +86,9 @@ A specification names a business rule, or it does not exist (ADR 0028).
 - What happens in another context reaches this one as a fact after the commit, answered by a
   consumer of its own. The domain raises domain events only; turning one into an integration event
   is a handler of the application layer, such as
-  `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler`.
+  `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler`, which stages it through the
+  publisher of its own context's unit of work: `IIntegrationEventPublisher<IUnitOfWork>` in the
+  Catalog, `IIntegrationEventPublisher<ISchedulingUnitOfWork>` in Scheduling (ADR 0132).
 
 ## 6. The kernel
 

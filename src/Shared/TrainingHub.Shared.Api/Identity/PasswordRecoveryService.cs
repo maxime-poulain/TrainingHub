@@ -19,7 +19,7 @@ public sealed class PasswordRecoveryService(
     UserManager<IdentityUser<Guid>> userManager,
     IPasswordResetTokenStore resetTokens,
     IAccountLanguageQuery accountLanguages,
-    IIntegrationEventPublisher integrationEvents,
+    IIntegrationEventPublisher<IUnitOfWork> integrationEvents,
     IUnitOfWork unitOfWork) : IPasswordRecoveryService
 {
     private static readonly PasswordResetOutcome.Succeeded Succeeded = new();

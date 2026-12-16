@@ -38,6 +38,17 @@ public sealed class IntegrationEventSerializerTests
         new EmailVerificationRequestedIntegrationEvent(Guid.NewGuid()),
         new PasswordChangedIntegrationEvent(Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "en"),
         new AccountErasedIntegrationEvent(Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "en"),
+        new TrainingSessionCanceledIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "TrainerUnavailable", false, new DateTimeOffset(2027, 3, 1, 9, 0, 0, TimeSpan.FromHours(1))),
+        new TrainingOccurrenceRescheduledIntegrationEvent(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            new DateTimeOffset(2027, 3, 1, 9, 0, 0, TimeSpan.FromHours(1)),
+            new DateTimeOffset(2027, 3, 1, 12, 0, 0, TimeSpan.FromHours(1)),
+            new DateTimeOffset(2027, 3, 2, 9, 0, 0, TimeSpan.FromHours(1)),
+            new DateTimeOffset(2027, 3, 2, 12, 0, 0, TimeSpan.FromHours(1)),
+            "Unforeseen"),
     ];
 
     /// <summary>One instance of each registered integration event, as theory rows.</summary>

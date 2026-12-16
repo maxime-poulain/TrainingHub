@@ -8,7 +8,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// Announces a training's return to public view outside the bounded context: translates the domain
 /// event into <see cref="TrainingPublishedIntegrationEvent"/> and stages it in the outbox.
 /// </summary>
-public sealed class PublishIntegrationEventWhenTrainingPublishedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainingPublishedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingPublishedDomainEvent>
 {
     /// <summary>

@@ -8,7 +8,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// Announces a training's withdrawal outside the bounded context: translates the domain event into
 /// <see cref="TrainingUnpublishedIntegrationEvent"/> and stages it in the outbox.
 /// </summary>
-public sealed class PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler(IIntegrationEventPublisher publisher)
+public sealed class PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
     : IDomainEventHandler<TrainingUnpublishedDomainEvent>
 {
     /// <summary>

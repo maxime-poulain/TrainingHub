@@ -42,7 +42,8 @@ public sealed partial class LocalizationRules
     private static readonly string[] ConsumersRoots =
     [
         "src/Shared/TrainingHub.Shared.Application/IntegrationEventHandlers/",
-        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/IntegrationEventHandlers/"
+        "src/Shared/Catalog/TrainingHub.Shared.Catalog.Application/IntegrationEventHandlers/",
+        "src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Application/IntegrationEventHandlers/"
     ];
 
     /// <summary>Where the browser's half of this product lives, as the repository writes the path.</summary>
@@ -454,9 +455,9 @@ public sealed partial class LocalizationRules
     /// resolved the recipient: the fact when the address rides on the fact, the invitation when
     /// the store just minted one, the read port when a port answered who to tell. Reading it
     /// anywhere else means reading the culture of whoever triggered the action — which is right
-    /// for the five notices a person sends themselves and wrong for the four an administrator or
-    /// a visitor causes, and a rule cannot tell the two apart. Same root, both times, is what it
-    /// can tell.
+    /// for the notices a person sends themselves and wrong for those an administrator, a visitor,
+    /// a trainer or the system causes, and a rule cannot tell the two apart. Same root, both
+    /// times, is what it can tell.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0091",

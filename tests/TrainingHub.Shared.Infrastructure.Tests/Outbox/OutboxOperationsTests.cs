@@ -41,34 +41,54 @@ public sealed class OutboxOperationsTests : IAsyncLifetime
     private static readonly DateTimeOffset Requeued = new(2026, 8, 9, 18, 0, 0, TimeSpan.Zero);
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly SqliteConnection _otherConnection = new("DataSource=:memory:");
     private readonly TimeProvider _clock = new StoppedClock(Requeued);
     private OutboxOnlyContext _context = null!;
+    private OutboxOnlyContext _otherContext = null!;
     private IOutboxOperations _operations = null!;
+    private IOutboxOperations _bothOutboxes = null!;
 
-    /// <summary>Opens the connection the database lives inside, and builds the schema on it.</summary>
+    /// <summary>
+    /// Opens the connections two outboxes live inside, as two bounded contexts' would, and builds
+    /// the schema on each.
+    /// </summary>
     public async Task InitializeAsync()
     {
-        await _connection.OpenAsync();
+        _context = await OpenAsync(_connection);
+        _otherContext = await OpenAsync(_otherConnection);
 
-        _context = new OutboxOnlyContext(new DbContextOptionsBuilder<OutboxOnlyContext>()
-            .UseSqlite(_connection)
-            .Options);
-
-        await _context.Database.EnsureCreatedAsync();
-
-        _operations = new OutboxOperations(
-            new OutboxSession(_context),
-            _clock,
-            Options.Create(new OutboxOptions { MaxAttempts = MaxAttempts }),
-            NullLogger<OutboxOperations>.Instance);
+        _operations = OperationsOver(_context);
+        _bothOutboxes = OperationsOver(_context, _otherContext);
     }
 
-    /// <summary>Closes the context and, with the connection, the database itself.</summary>
+    /// <summary>Closes the contexts and, with the connections, the databases themselves.</summary>
     public async Task DisposeAsync()
     {
         await _context.DisposeAsync();
+        await _otherContext.DisposeAsync();
         await _connection.DisposeAsync();
+        await _otherConnection.DisposeAsync();
     }
+
+    private static async Task<OutboxOnlyContext> OpenAsync(SqliteConnection connection)
+    {
+        await connection.OpenAsync();
+
+        var context = new OutboxOnlyContext(new DbContextOptionsBuilder<OutboxOnlyContext>()
+            .UseSqlite(connection)
+            .Options);
+
+        await context.Database.EnsureCreatedAsync();
+
+        return context;
+    }
+
+    private OutboxOperations OperationsOver(params OutboxOnlyContext[] contexts) =>
+        new(
+            [.. contexts.Select(context => new OutboxSession(context))],
+            _clock,
+            Options.Create(new OutboxOptions { MaxAttempts = MaxAttempts }),
+            NullLogger<OutboxOperations>.Instance);
 
     /// <summary>
     /// Get poisoned async, answers the spent budgets, and nothing else.
@@ -222,6 +242,80 @@ public sealed class OutboxOperationsTests : IAsyncLifetime
         ErrorCodesOf(result).Should().Equal([OutboxErrorCodes.NotPoison]);
     }
 
+    /// <summary>
+    /// Get poisoned async, over two outboxes, answers one list in the order the worker would have
+    /// delivered them.
+    /// </summary>
+    /// <remarks>
+    /// Each bounded context stages its facts in an outbox of its own, and the operator still reads
+    /// one backlog (ADR 0132): interleaved by the moment each fact occurred, as one table would
+    /// order them.
+    /// </remarks>
+    [Fact]
+    public async Task GetPoisonedAsync_OverTwoOutboxes_AnswersOneListInDeliveryOrder()
+    {
+        var oldest = await GivenMessageAsync("TrainerCreated", Recorded, attempts: MaxAttempts);
+        var middle = await GivenMessageAsync("TrainingSessionCanceled", Recorded.AddMinutes(1), attempts: MaxAttempts, _otherContext);
+        var newest = await GivenMessageAsync("TrainingEdited", Recorded.AddMinutes(2), attempts: MaxAttempts);
+        await GivenMessageAsync("TrainingOccurrenceRescheduled", Recorded, attempts: 0, _otherContext);
+
+        var page = await _bothOutboxes.GetPoisonedAsync(new PageRequest());
+
+        page.TotalCount.Should().Be(3, "the count adds up the poison of every outbox, and only the poison");
+        page.Items.Select(message => message.Id).Should().Equal(
+            [oldest.Id, middle.Id, newest.Id],
+            "the backlog of a host is one list, whichever outbox a fact was staged in");
+    }
+
+    /// <summary>
+    /// Get poisoned async, over two outboxes, cuts a later page from their merge, ledger included.
+    /// </summary>
+    [Fact]
+    public async Task GetPoisonedAsync_OverTwoOutboxes_CutsALaterPageFromTheirMerge()
+    {
+        await GivenMessageAsync("TrainerCreated", Recorded, attempts: MaxAttempts, _otherContext);
+        await GivenMessageAsync("TrainingCreated", Recorded.AddMinutes(1), attempts: MaxAttempts);
+        var third = await GivenMessageAsync("TrainingSessionCanceled", Recorded.AddMinutes(2), attempts: MaxAttempts, _otherContext);
+        await GivenMessageAsync("TrainingEdited", Recorded.AddMinutes(3), attempts: MaxAttempts);
+        await GivenDeliveryAsync(third, "NotifyParticipants", _otherContext);
+
+        var page = await _bothOutboxes.GetPoisonedAsync(new PageRequest { Page = 2, PageSize = 2 });
+
+        page.TotalCount.Should().Be(4);
+        page.Items.Should().HaveCount(2);
+        page.Items[0].Id.Should().Be(third.Id, "the second page starts where the merged order says, not where one table's does");
+        page.Items[0].DeliveredConsumers.Should().Equal(
+            ["NotifyParticipants"],
+            "the ledger asked is the one of the outbox the message sits in");
+    }
+
+    /// <summary>
+    /// Requeue async, finds the message in whichever outbox holds it.
+    /// </summary>
+    [Fact]
+    public async Task RequeueAsync_FindsTheMessageInWhicheverOutboxHoldsIt()
+    {
+        var poisoned = await GivenMessageAsync("TrainingSessionCanceled", Recorded, attempts: MaxAttempts, _otherContext);
+
+        var result = await _bothOutboxes.RequeueAsync(poisoned.Id);
+
+        ErrorCodesOf(result).Should().BeEmpty();
+        _otherContext.ChangeTracker.Clear();
+        var stored = await _otherContext.Set<OutboxMessage>().SingleAsync(message => message.Id == poisoned.Id);
+        stored.Attempts.Should().Be(0, "the budget is given back in the outbox that held the message");
+    }
+
+    /// <summary>
+    /// Requeue async, a message neither outbox holds, is refused as not found.
+    /// </summary>
+    [Fact]
+    public async Task RequeueAsync_AMessageNeitherOutboxHolds_IsRefusedAsNotFound()
+    {
+        var result = await _bothOutboxes.RequeueAsync(Guid.CreateVersion7());
+
+        ErrorCodesOf(result).Should().Equal([ErrorCodes.NotFound]);
+    }
+
     private static IReadOnlyList<ErrorCode> ErrorCodesOf(Shared.Common.Results.Result result) =>
         result.Match(
             () => [],
@@ -231,8 +325,10 @@ public sealed class OutboxOperationsTests : IAsyncLifetime
         string name,
         DateTime occurredOnUtc,
         int attempts,
+        OutboxOnlyContext? outbox = null,
         bool delivered = false)
     {
+        var context = outbox ?? _context;
         var message = new OutboxMessage(Guid.CreateVersion7(), name, 1, "{}", occurredOnUtc);
 
         for (var attempt = 0; attempt < attempts; attempt++)
@@ -245,17 +341,19 @@ public sealed class OutboxOperationsTests : IAsyncLifetime
             message.MarkProcessed(occurredOnUtc.AddMinutes(1));
         }
 
-        _context.Set<OutboxMessage>().Add(message);
-        await _context.SaveChangesAsync();
+        context.Set<OutboxMessage>().Add(message);
+        await context.SaveChangesAsync();
 
         return message;
     }
 
-    private async Task GivenDeliveryAsync(OutboxMessage message, string consumerName)
+    private async Task GivenDeliveryAsync(OutboxMessage message, string consumerName, OutboxOnlyContext? outbox = null)
     {
-        _context.Set<OutboxMessageConsumer>().Add(
+        var context = outbox ?? _context;
+
+        context.Set<OutboxMessageConsumer>().Add(
             new OutboxMessageConsumer(message.Id, consumerName, Recorded.AddMinutes(1)));
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
     }
 }
