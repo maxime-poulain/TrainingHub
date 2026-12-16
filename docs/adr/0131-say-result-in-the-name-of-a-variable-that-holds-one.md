@@ -1,6 +1,6 @@
 # 0131 — Say Result in the name of a variable that holds one
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-16
 
 ## Context

@@ -161,6 +161,16 @@
     -->
     <PackageVersion Include="NetArchTest.eNhancedEdition" Version="1.4.5" />
     <!--
+      The C# compiler as a library, under MIT, for TrainingHub.Architecture.Tests alone: the rules
+      that need the type of a local variable, which a `var` leaves unsaid and an optimized assembly
+      does not keep, bind the sources again with it (ADR 0131). The version is not chosen here.
+      Microsoft.EntityFrameworkCore.Design already brings the compiler family in, each package
+      pinned to the exact version of the others, so any other version here would split the family
+      in every project that references the design package. That version reads the language the
+      solution is written in, closed types included, and this line moves when that package moves.
+    -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+    <!--
       The telemetry pipeline of the three hosts, under Apache 2.0: the SDK with its hosting
       integration, the OTLP exporter that carries all three signals over one wire, and the bridges
       that subscribe to what the platform already emits — the request spans and meters ASP.NET Core
