@@ -134,10 +134,10 @@ public sealed class TrainerController(
         return await result.MatchAsync<ActionResult>(
             onSuccess: async () =>
             {
-                var trainer = await trainerApplicationService.GetByIdAsync(currentUserService.TrainerId, cancellationToken);
+                var trainerResult = await trainerApplicationService.GetByIdAsync(currentUserService.TrainerId, cancellationToken);
                 var isEmailVerified = await IsCallerVerifiedAsync(cancellationToken);
 
-                return trainer.Match<ActionResult>(
+                return trainerResult.Match<ActionResult>(
                     read =>
                     {
                         this.SetETag(read.RowVersion);
@@ -228,10 +228,10 @@ public sealed class TrainerController(
         return await result.MatchAsync<ActionResult>(
             onSuccess: async () =>
             {
-                var trainer = await trainerApplicationService.GetByIdAsync(currentUserService.TrainerId, cancellationToken);
+                var trainerResult = await trainerApplicationService.GetByIdAsync(currentUserService.TrainerId, cancellationToken);
                 var isEmailVerified = await IsCallerVerifiedAsync(cancellationToken);
 
-                return trainer.Match<ActionResult>(read => Ok(read.ToHttp(isEmailVerified)), _ => NotFound());
+                return trainerResult.Match<ActionResult>(read => Ok(read.ToHttp(isEmailVerified)), _ => NotFound());
             },
             onFailure: errors => ValueTask.FromResult(this.PhotoProblem(errors)));
     }

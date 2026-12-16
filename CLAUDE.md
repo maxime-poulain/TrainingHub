@@ -7,7 +7,7 @@ outrank shipping speed. Understand the existing design before changing it.
 ## Read first, in this order
 
 1. `README.md` — the architecture, the domain model, the conventions.
-2. `docs/adr/README.md` — the index of 130 architecture decision records.
+2. `docs/adr/README.md` — the index of 131 architecture decision records.
 3. The records relevant to what you are touching.
 4. `tests/TrainingHub.Architecture.Tests/` — the same decisions as 291 executable rules. Often
    faster than reading prose: each rule names the record it defends and quotes it.
@@ -144,6 +144,9 @@ repository a named question and maps the aggregates.
   cases the code already knows is `closed` — `Result`, `PasswordResetOutcome`, `IntegrationEvent`
   — so a switch over it names every case instead of ending in a discard (ADR 0101, ADR 0102).
 - `Result` exposes no `IsSuccess` and no `Value`. Use `Match`, `MatchAsync`, `Bind`, `Switch`.
+- A local variable that holds a `Result` or a `Result<T>` is named `result`, or a name that ends in
+  `Result` and says what was asked: `erasureResult`, `changeResult`. Never a participle such as
+  `changed`, which reads as a fact where the variable may be a refusal (ADR 0131).
 - An aggregate answers whether a change was allowed; it is not a way of reading state
   (`NoAggregate_ReturnsData`). The one pinned exception is a boolean question wearing a domain
   specification (`Training.IsOwnedBy`, ADR 0028).

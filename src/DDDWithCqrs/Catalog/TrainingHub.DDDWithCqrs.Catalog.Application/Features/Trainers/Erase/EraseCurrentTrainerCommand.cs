@@ -44,9 +44,9 @@ public sealed class EraseCurrentTrainerCommandHandler(
         // The aggregate announces its own disappearance before the repository stages it: the
         // cascade that removes the trainings and the policy that publishes the portrait's
         // collection both hang off this event (ADR 0085).
-        var erasure = trainer.MarkForDeletion();
+        var erasureResult = trainer.MarkForDeletion();
 
-        return await erasure.MatchAsync(
+        return await erasureResult.MatchAsync(
             onSuccess: async () =>
             {
                 trainerRepository.Delete(trainer);

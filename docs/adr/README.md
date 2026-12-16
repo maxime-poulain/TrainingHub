@@ -158,3 +158,4 @@ simpler from the outside.
 | [0128](0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md) | Offer a training's sessions to anybody, and show a member what they enrolled in | Accepted |
 | [0129](0129-separate-commands-from-queries-in-the-layered-stack-too.md) | Separate commands from queries in the layered stack too | Accepted |
 | [0130](0130-answer-every-change-to-an-aggregate-with-a-result.md) | Answer every change to an aggregate with a Result | Accepted |
+| [0131](0131-say-result-in-the-name-of-a-variable-that-holds-one.md) | Say Result in the name of a variable that holds one | Proposed |

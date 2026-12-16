@@ -33,9 +33,9 @@ public sealed class ResultOfTTests
     {
         var result = Result<string>.Success("hello");
 
-        var bound = result.Bind(value => Result<int>.Success(value.Length));
+        var boundResult = result.Bind(value => Result<int>.Success(value.Length));
 
-        bound.Match(
+        boundResult.Match(
             value => value,
             _ => -1).Should().Be(5);
     }
@@ -82,14 +82,14 @@ public sealed class ResultOfTTests
         var result = Result<string>.Failure(errors);
         var bindCalled = false;
 
-        var bound = result.Bind(value =>
+        var boundResult = result.Bind(value =>
         {
             bindCalled = true;
             return Result<int>.Success(value.Length);
         });
 
         bindCalled.Should().BeFalse();
-        bound.Match(_ => false, propagated => propagated.SequenceEqual(errors)).Should().BeTrue();
+        boundResult.Match(_ => false, propagated => propagated.SequenceEqual(errors)).Should().BeTrue();
     }
 
     /// <summary>
@@ -218,9 +218,9 @@ public sealed class ResultOfTTests
     {
         var result = Result<string>.Success("hello");
 
-        var returned = result.Tap(_ => { });
+        var returnedResult = result.Tap(_ => { });
 
-        returned.Should().BeSameAs(result);
+        returnedResult.Should().BeSameAs(result);
     }
 
     /// <summary>
@@ -262,8 +262,8 @@ public sealed class ResultOfTTests
         var errors = new ErrorCollection([new Error(ErrorCodes.Unspecified, "test error")]);
         var result = Result<string>.Failure(errors);
 
-        var returned = result.TapError(_ => { });
+        var returnedResult = result.TapError(_ => { });
 
-        returned.Should().BeSameAs(result);
+        returnedResult.Should().BeSameAs(result);
     }
 }

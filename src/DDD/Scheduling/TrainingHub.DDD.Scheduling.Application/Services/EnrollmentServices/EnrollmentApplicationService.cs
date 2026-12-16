@@ -78,7 +78,7 @@ public sealed class EnrollmentApplicationService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var enrolled = await EnrollmentChange.EnrollAsync(
+        var enrollmentResult = await EnrollmentChange.EnrollAsync(
             trainingSessionRepository,
             enrollmentRepository,
             participantVerification,
@@ -91,7 +91,7 @@ public sealed class EnrollmentApplicationService(
             timeProvider.GetUtcNow(),
             cancellationToken);
 
-        return enrolled.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
+        return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
     }
 
     /// <inheritdoc />

@@ -331,7 +331,7 @@ public sealed class TrainingSessionApplicationService(
 
         var trainingSessionId = TrainingSessionId.Generate();
 
-        var started = await OwnTrainingSessionChange.StartDraftAsync(
+        var startResult = await OwnTrainingSessionChange.StartDraftAsync(
             trainingSessionRepository,
             trainingOwnerQuery,
             trainingIndicativePriceQuery,
@@ -341,7 +341,7 @@ public sealed class TrainingSessionApplicationService(
             request.TrainingId,
             cancellationToken);
 
-        return started.Match(() => Result<Guid>.Success(trainingSessionId.Value), Result<Guid>.Failure);
+        return startResult.Match(() => Result<Guid>.Success(trainingSessionId.Value), Result<Guid>.Failure);
     }
 
     /// <inheritdoc />
@@ -518,10 +518,10 @@ public sealed class TrainingSessionApplicationService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var cancellation = SessionCancellationFactory.ByTheTrainer(
+        var cancellationResult = SessionCancellationFactory.ByTheTrainer(
             request.Cause, request.Note, UserId.Create(currentUserService.UserId), timeProvider.GetUtcNow());
 
-        return await cancellation.MatchAsync(
+        return await cancellationResult.MatchAsync(
             async decided => await DecideAsync(
                 trainingSessionId,
                 (trainingSession, trainerCalendar) =>
@@ -598,7 +598,7 @@ public sealed class TrainingSessionApplicationService(
         Func<TrainingSession, Result> change,
         CancellationToken cancellationToken)
     {
-        var changed = await OwnTrainingSessionChange.EditAsync(
+        var changeResult = await OwnTrainingSessionChange.EditAsync(
             trainingSessionRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
@@ -607,7 +607,7 @@ public sealed class TrainingSessionApplicationService(
             change,
             cancellationToken);
 
-        return changed.Match(_ => Result.Success(), Result.Failure);
+        return changeResult.Match(_ => Result.Success(), Result.Failure);
     }
 
     private Task<Result> DecideAsync(
@@ -629,7 +629,7 @@ public sealed class TrainingSessionApplicationService(
         Func<TrainingSession, TrainerCalendar, Result> edit,
         CancellationToken cancellationToken)
     {
-        var edited = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
+        var editResult = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
             trainingSessionRepository,
             trainerCalendarRepository,
             unitOfWork,
@@ -639,7 +639,7 @@ public sealed class TrainingSessionApplicationService(
             edit,
             cancellationToken);
 
-        return edited.Match(_ => Result.Success(), Result.Failure);
+        return editResult.Match(_ => Result.Success(), Result.Failure);
     }
 
     private async Task<Result> ActAsync(
@@ -647,7 +647,7 @@ public sealed class TrainingSessionApplicationService(
         Func<TrainingSession, Task<Result>> action,
         CancellationToken cancellationToken)
     {
-        var acted = await OwnTrainingSessionChange.ActAsync(
+        var actionResult = await OwnTrainingSessionChange.ActAsync(
             trainingSessionRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
@@ -655,7 +655,7 @@ public sealed class TrainingSessionApplicationService(
             action,
             cancellationToken);
 
-        return acted.Match(_ => Result.Success(), Result.Failure);
+        return actionResult.Match(_ => Result.Success(), Result.Failure);
     }
 
     private static string SessionNotFound(Guid trainingSessionId)

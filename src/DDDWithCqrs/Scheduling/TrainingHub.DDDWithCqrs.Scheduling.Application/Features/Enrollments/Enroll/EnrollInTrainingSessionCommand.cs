@@ -54,7 +54,7 @@ public sealed class EnrollInTrainingSessionCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var enrolled = await EnrollmentChange.EnrollAsync(
+        var enrollmentResult = await EnrollmentChange.EnrollAsync(
             trainingSessionRepository,
             enrollmentRepository,
             participantVerification,
@@ -67,6 +67,6 @@ public sealed class EnrollInTrainingSessionCommandHandler(
             timeProvider.GetUtcNow(),
             cancellationToken);
 
-        return enrolled.Match(_ => Result.Success(), Result.Failure);
+        return enrollmentResult.Match(_ => Result.Success(), Result.Failure);
     }
 }

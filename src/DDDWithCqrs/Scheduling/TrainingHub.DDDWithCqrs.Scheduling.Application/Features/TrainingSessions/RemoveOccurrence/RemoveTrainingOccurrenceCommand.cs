@@ -58,7 +58,7 @@ public sealed class RemoveTrainingOccurrenceCommandHandler(
         ArgumentNullException.ThrowIfNull(request);
 
         var occurrenceId = TrainingOccurrenceId.Create(request.TrainingOccurrenceId);
-        var removed = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
+        var removalResult = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
             trainingSessionRepository,
             trainerCalendarRepository,
             unitOfWork,
@@ -69,6 +69,6 @@ public sealed class RemoveTrainingOccurrenceCommandHandler(
                 TrainingSessionPlanningDomainService.RemoveOccurrence(trainingSession, trainerCalendar, occurrenceId),
             cancellationToken);
 
-        return removed.Match(_ => Result.Success(), Result.Failure);
+        return removalResult.Match(_ => Result.Success(), Result.Failure);
     }
 }

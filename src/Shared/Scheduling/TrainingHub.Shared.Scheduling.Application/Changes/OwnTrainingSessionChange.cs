@@ -149,7 +149,7 @@ public static class OwnTrainingSessionChange
         Func<TrainingSession, TrainerCalendar, Result> decide,
         CancellationToken cancellationToken = default)
     {
-        var decided = await ActWithTheCalendarAsync(
+        var decisionResult = await ActWithTheCalendarAsync(
             trainingSessionRepository,
             trainerCalendarRepository,
             unitOfWork,
@@ -158,7 +158,7 @@ public static class OwnTrainingSessionChange
             decide,
             cancellationToken);
 
-        return decided.Match(_ => Result.Success(), Result.Failure);
+        return decisionResult.Match(_ => Result.Success(), Result.Failure);
     }
 
     /// <summary>
@@ -336,9 +336,9 @@ public static class OwnTrainingSessionChange
             return Result<TrainingSession>.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
         }
 
-        var changed = await change(trainingSession);
+        var changeResult = await change(trainingSession);
 
-        return await changed.MatchAsync(
+        return await changeResult.MatchAsync(
             async () =>
             {
                 trainingSessionRepository.Update(trainingSession);

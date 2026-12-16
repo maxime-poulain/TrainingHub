@@ -63,7 +63,7 @@ public static class EnrollmentChange
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        var askedFor = DeliveryChoice.Create(seat);
+        var choiceResult = DeliveryChoice.Create(seat);
         var trainingSession = await trainingSessionRepository.GetPublishedAsync(
             TrainingSessionId.Create(trainingSessionId), cancellationToken);
 
@@ -72,7 +72,7 @@ public static class EnrollmentChange
             return Result<Enrollment>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
         }
 
-        var enrolled = await askedFor.MatchAsync(
+        var enrollmentResult = await choiceResult.MatchAsync(
             async choice => await EnrollmentDomainService.EnrollAsync(
                 trainingSession,
                 enrollmentId,
@@ -85,7 +85,7 @@ public static class EnrollmentChange
                 cancellationToken),
             Result<Enrollment>.FailureAsync);
 
-        return await enrolled.MatchAsync(
+        return await enrollmentResult.MatchAsync(
             async enrollment =>
             {
                 trainingSessionRepository.Update(trainingSession);

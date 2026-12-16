@@ -174,8 +174,8 @@ public sealed class PlanTrainingOccurrenceCommandHandlerTests : IAsyncLifetime
     private async Task<Guid> ADraftAsync()
     {
         var command = new CreateTrainingSessionCommand { TrainingId = _fixture.ATrainingOwnedBy(_fixture.Caller) };
-        Result created = await _fixture.SendAsync(command);
-        created.ShouldBeSuccess();
+        Result creationResult = await _fixture.SendAsync(command);
+        creationResult.ShouldBeSuccess();
 
         return command.TrainingSessionId;
     }

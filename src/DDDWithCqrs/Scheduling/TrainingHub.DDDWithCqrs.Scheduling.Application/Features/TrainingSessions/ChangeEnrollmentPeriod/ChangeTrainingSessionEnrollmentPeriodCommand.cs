@@ -73,7 +73,7 @@ public sealed class ChangeTrainingSessionEnrollmentPeriodCommandHandler(
 
         var now = timeProvider.GetUtcNow();
 
-        var changed = await OwnTrainingSessionChange.EditAsync(
+        var changeResult = await OwnTrainingSessionChange.EditAsync(
             trainingSessionRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
@@ -84,6 +84,6 @@ public sealed class ChangeTrainingSessionEnrollmentPeriodCommandHandler(
                 .Match(period => trainingSession.ChangeEnrollmentPeriod(period, now), Result.Failure),
             cancellationToken);
 
-        return changed.Match(_ => Result.Success(), Result.Failure);
+        return changeResult.Match(_ => Result.Success(), Result.Failure);
     }
 }
