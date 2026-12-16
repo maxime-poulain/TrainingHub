@@ -86,7 +86,7 @@ public static class TrainingSessionPlanningDomainService
     /// <param name="trainingSession">The session the occurrence belongs to.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
     /// <param name="occurrenceId">The occurrence to remove.</param>
-    /// <returns>Success, or the rule of the session that refused it.</returns>
+    /// <returns>Success, or the rule of the session or of the calendar that refused it.</returns>
     public static Result RemoveOccurrence(
         TrainingSession trainingSession,
         TrainerCalendar trainerCalendar,
@@ -96,7 +96,7 @@ public static class TrainingSessionPlanningDomainService
         ArgumentNullException.ThrowIfNull(occurrenceId);
 
         return trainingSession.RemoveOccurrence(occurrenceId)
-            .Tap(() => trainerCalendar.Release(occurrenceId));
+            .Bind(() => trainerCalendar.Release(occurrenceId));
     }
 
     /// <summary>
@@ -139,14 +139,14 @@ public static class TrainingSessionPlanningDomainService
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
     /// <param name="cancellation">Why, when, and by whom; the session is judged at its instant.</param>
-    /// <returns>Success, or the rule of the session that refused it.</returns>
+    /// <returns>Success, or the rule of the session or of the calendar that refused it.</returns>
     public static Result Cancel(TrainingSession trainingSession, TrainerCalendar trainerCalendar, SessionCancellation cancellation)
     {
         EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
         ArgumentNullException.ThrowIfNull(cancellation);
 
         return trainingSession.Cancel(cancellation)
-            .Tap(() => trainerCalendar.ReleaseSession(trainingSession.Id));
+            .Bind(() => trainerCalendar.ReleaseSession(trainingSession.Id));
     }
 
     /// <summary>
@@ -157,13 +157,16 @@ public static class TrainingSessionPlanningDomainService
     /// </remarks>
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
-    /// <returns>Success, or a refusal when the session is not a draft.</returns>
+    /// <returns>
+    /// Success, or a refusal: the session is not a draft, or the calendar refused to free the
+    /// trainer.
+    /// </returns>
     public static Result Discard(TrainingSession trainingSession, TrainerCalendar trainerCalendar)
     {
         EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
 
         return trainingSession.Discard()
-            .Tap(() => trainerCalendar.ReleaseSession(trainingSession.Id));
+            .Bind(() => trainerCalendar.ReleaseSession(trainingSession.Id));
     }
 
     /// <summary>
@@ -171,15 +174,16 @@ public static class TrainingSessionPlanningDomainService
     /// whatever the session will no longer deliver.
     /// </summary>
     /// <remarks>
-    /// It cannot refuse. A session with participants is kept and takes nobody new; a published one
-    /// with nobody in it is canceled; a draft is discarded when the withdrawal is final, and its
-    /// repository removes it (ADR 0118).
+    /// The session cannot refuse. A session with participants is kept and takes nobody new; a
+    /// published one with nobody in it is canceled; a draft is discarded when the withdrawal is
+    /// final, and its repository removes it (ADR 0118). Nothing refuses freeing the trainer today
+    /// either, and its answer is chained all the same (ADR 0130).
     /// </remarks>
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
     /// <param name="withdrawal">Whether the trainer may ever deliver the training again.</param>
     /// <param name="now">The present instant.</param>
-    /// <returns>Success.</returns>
+    /// <returns>Success, or the calendar's refusal to free the trainer, which nothing raises today.</returns>
     public static Result WithdrawTraining(
         TrainingSession trainingSession,
         TrainerCalendar trainerCalendar,
@@ -198,15 +202,16 @@ public static class TrainingSessionPlanningDomainService
     /// longer take place.
     /// </summary>
     /// <remarks>
-    /// It cannot refuse. Nobody is left to deliver the session, so a published session is canceled
+    /// The session cannot refuse. Nobody is left to deliver it, so a published session is canceled
     /// whoever enrolled, unless it is already over; a draft is discarded when the trainer left for
-    /// good, and kept, with its hours, when they are only suspended (ADR 0118).
+    /// good, and kept, with its hours, when they are only suspended (ADR 0118). Nothing refuses
+    /// freeing the trainer today either, and its answer is chained all the same (ADR 0130).
     /// </remarks>
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
     /// <param name="withdrawal">Whether the trainer may ever deliver again.</param>
     /// <param name="now">The present instant.</param>
-    /// <returns>Success.</returns>
+    /// <returns>Success, or the calendar's refusal to free the trainer, which nothing raises today.</returns>
     public static Result WithdrawTrainer(
         TrainingSession trainingSession,
         TrainerCalendar trainerCalendar,
@@ -224,14 +229,15 @@ public static class TrainingSessionPlanningDomainService
     /// the calendar of a session that will not take place.
     /// </summary>
     /// <remarks>
-    /// It cannot refuse: a session below its minimum when its enrollment closes is canceled unless
-    /// it has already started, one that reached it is confirmed, and one that is not due is left as
-    /// it is (ADR 0121, ADR 0123).
+    /// The session cannot refuse: a session below its minimum when its enrollment closes is
+    /// canceled unless it has already started, one that reached it is confirmed, and one that is
+    /// not due is left as it is (ADR 0121, ADR 0123). Nothing refuses freeing the trainer today
+    /// either, and its answer is chained all the same (ADR 0130).
     /// </remarks>
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
     /// <param name="now">The present instant.</param>
-    /// <returns>Success.</returns>
+    /// <returns>Success, or the calendar's refusal to free the trainer, which nothing raises today.</returns>
     public static Result SettleEnrollment(TrainingSession trainingSession, TrainerCalendar trainerCalendar, DateTimeOffset now)
     {
         EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);

@@ -90,22 +90,27 @@ public sealed class EditCurrentTrainerCommandHandler(
             {
                 // The aggregate raises one domain event per attribute that actually
                 // changed; their handlers run during SaveChangesAsync, before persistence.
-                trainer.Edit(profile.Name, profile.ContactEmail, profile.Bio);
+                var edition = trainer.Edit(profile.Name, profile.ContactEmail, profile.Bio);
 
-                trainerRepository.Update(trainer);
-                try
-                {
-                    await unitOfWork.SaveChangesAsync(cancellationToken);
-                }
-                catch (ConcurrencyConflictException)
-                {
-                    // A concurrent request slipped past the version pre-check; the
-                    // concurrency token is the authoritative guard, so a lost race
-                    // is the same business failure as a detected stale version.
-                    return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
-                }
+                return await edition.MatchAsync<Result>(
+                    onSuccess: async () =>
+                    {
+                        trainerRepository.Update(trainer);
+                        try
+                        {
+                            await unitOfWork.SaveChangesAsync(cancellationToken);
+                        }
+                        catch (ConcurrencyConflictException)
+                        {
+                            // A concurrent request slipped past the version pre-check; the
+                            // concurrency token is the authoritative guard, so a lost race
+                            // is the same business failure as a detected stale version.
+                            return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
+                        }
 
-                return Result.Success();
+                        return Result.Success();
+                    },
+                    onFailure: Result.FailureAsync);
             },
             onFailure: Result.FailureAsync);
     }

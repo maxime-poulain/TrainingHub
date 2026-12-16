@@ -309,7 +309,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
             var unitOfWork = scopeB.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
             var trainer = await trainers.GetByIdAsync(trainerId);
-            trainer!.Edit(trainer.Name, Required(Email.Create("committed@example.com")), trainer.Bio);
+            Required(trainer!.Edit(trainer.Name, Required(Email.Create("committed@example.com")), trainer.Bio));
             trainers.Update(trainer);
 
             await unitOfWork.SaveChangesAsync();
@@ -318,7 +318,7 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
         // The loser edits the stale instance. The domain event is raised, the interceptor
         // dispatches it, the handler stages a second fact — and the rowversion guard fails the
         // save underneath them all.
-        staleTrainer.Edit(staleTrainer.Name, Required(Email.Create("doomed@example.com")), staleTrainer.Bio);
+        Required(staleTrainer.Edit(staleTrainer.Name, Required(Email.Create("doomed@example.com")), staleTrainer.Bio));
         staleTrainers.Update(staleTrainer);
 
         var losingSave = () => scopeA.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
@@ -454,6 +454,15 @@ public abstract class OutboxTest<TFactory>(TFactory factory) : IntegrationTest<T
         value => value,
         errors => throw new InvalidOperationException(
             $"The fixture built an invalid value: {string.Join("; ", errors)}"));
+
+    /// <summary>
+    /// Insists on a change the fixture expects the aggregate to allow. A refusal here is a broken
+    /// test, not a failing assertion, so it throws rather than reporting.
+    /// </summary>
+    private static void Required(Result result) => result.Switch(
+        () => { },
+        errors => throw new InvalidOperationException(
+            $"The aggregate refused a change the fixture relies on: {string.Join("; ", errors)}"));
 
     // The slices of Mailpit's API this proof reads — the same minimal shape EmailTest carves for
     // itself. Property names follow the wire; everything not asserted on is left out.

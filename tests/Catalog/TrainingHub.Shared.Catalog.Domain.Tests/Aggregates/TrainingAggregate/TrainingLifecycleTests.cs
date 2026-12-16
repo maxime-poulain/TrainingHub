@@ -265,7 +265,7 @@ public sealed class TrainingLifecycleTests
         var training = await new TrainingBuilder().BuildValidAsync();
         training.ClearDomainEvents();
 
-        training.MarkForDeletion();
+        training.MarkForDeletion().ShouldBeSuccess();
 
         var fact = training.DomainEvents.Should()
             .ContainSingle(e => e is TrainingDeletedDomainEvent).Which

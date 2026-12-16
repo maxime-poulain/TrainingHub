@@ -283,7 +283,7 @@ public static class DevelopmentSeedExtensions
         // suspending before the catalog exists would leave the person with an empty one (ADR 0050).
         if (seed.SuspensionReason is not null)
         {
-            trainer.Suspend(Value(SuspensionReason.Create(seed.SuspensionReason)));
+            Applied(trainer.Suspend(Value(SuspensionReason.Create(seed.SuspensionReason))));
             services.GetRequiredService<ITrainerRepository>().Update(trainer);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
@@ -332,11 +332,11 @@ public static class DevelopmentSeedExtensions
             {
                 if (planned.IsWithdrawnByOwner)
                 {
-                    training.Unpublish();
+                    Applied(training.Unpublish());
                 }
                 else if (planned.WithholdingReason is not null)
                 {
-                    training.Withhold(Value(WithholdingReason.Create(planned.WithholdingReason)));
+                    Applied(training.Withhold(Value(WithholdingReason.Create(planned.WithholdingReason))));
                 }
 
                 services.GetRequiredService<ITrainingRepository>().Add(training);
@@ -373,7 +373,7 @@ public static class DevelopmentSeedExtensions
         await services.GetRequiredService<ITrainerPhotoStore>()
             .StoreAsync(trainer.Id, photo, sanitized.Content, cancellationToken);
 
-        trainer.AttachPhoto(photo);
+        Applied(trainer.AttachPhoto(photo));
     }
 
     /// <summary>
@@ -439,5 +439,21 @@ public static class DevelopmentSeedExtensions
             value => value,
             errors => throw new InvalidOperationException(
                 "The development corpus holds a value the domain refuses: " +
+                string.Join("; ", errors.Select(error => error.ErrorMessage))));
+
+    /// <summary>
+    /// Insists on a change the corpus asks of an aggregate, or throws naming what refused it.
+    /// </summary>
+    /// <remarks>
+    /// The reason <see cref="Value{TValue}"/> throws, applied to a behavior: each change is asked of
+    /// an aggregate the seeder has just put in a state that allows it, so a refusal is a defect of
+    /// the seeder, and going on to save would hide it. A behavior's answer is never dropped, here
+    /// any more than in a use case (ADR 0130).
+    /// </remarks>
+    private static void Applied(Result result) =>
+        result.Switch(
+            () => { },
+            errors => throw new InvalidOperationException(
+                "The development corpus asks for a change the domain refuses: " +
                 string.Join("; ", errors.Select(error => error.ErrorMessage))));
 }

@@ -124,13 +124,16 @@ public sealed class Trainer : AggregateRoot<TrainerId>
     /// <remarks>
     /// The profile is edited as a whole — a single form carrying every field — so the
     /// aggregate exposes a single entry point rather than one mutator per attribute.
-    /// Every argument is already a valid value object, so the edition cannot fail and
-    /// the aggregate can never be left half-edited.
+    /// Every argument is already a valid value object and the aggregate carries no rule across
+    /// them, so nothing refuses an edition today and the aggregate can never be left half-edited.
+    /// It answers a result all the same, so that the first rule it gains reaches callers that
+    /// already handle a refusal (ADR 0130).
     /// </remarks>
     /// <param name="name">The new name of the trainer.</param>
     /// <param name="contactEmail">The new contact address of the trainer.</param>
     /// <param name="bio">The new bio, or <see langword="null"/> to clear the current one.</param>
-    public void Edit(Name name, Email contactEmail, Bio? bio)
+    /// <returns>Success: nothing refuses an edition today.</returns>
+    public Result Edit(Name name, Email contactEmail, Bio? bio)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(contactEmail);
@@ -148,6 +151,8 @@ public sealed class Trainer : AggregateRoot<TrainerId>
         Name = name;
         ContactEmail = contactEmail;
         Bio = bio;
+
+        return Result.Success();
     }
 
     /// <summary>
@@ -167,13 +172,20 @@ public sealed class Trainer : AggregateRoot<TrainerId>
     /// transaction the aggregate is being saved in — which is the worst possible place to delete a
     /// blob that a rollback would want back.
     /// </para>
+    /// <para>
+    /// Nothing refuses it today: every rule about a photo is the value object's, and was answered
+    /// before it got here.
+    /// </para>
     /// </remarks>
     /// <param name="photo">The photo to publish.</param>
-    public void AttachPhoto(TrainerPhoto photo)
+    /// <returns>Success: nothing refuses a photo today.</returns>
+    public Result AttachPhoto(TrainerPhoto photo)
     {
         ArgumentNullException.ThrowIfNull(photo);
 
         Photo = photo;
+
+        return Result.Success();
     }
 
     /// <summary>
@@ -182,9 +194,16 @@ public sealed class Trainer : AggregateRoot<TrainerId>
     /// <remarks>
     /// Calling this on a trainer without a photo changes nothing and is not an error — whether
     /// there was one to remove is a question the caller answers by reading <see cref="Photo"/>
-    /// first, which is also how it learns which bytes it will need to delete afterwards.
+    /// first, which is also how it learns which bytes it will need to delete afterwards. Nothing
+    /// refuses it today.
     /// </remarks>
-    public void RemovePhoto() => Photo = null;
+    /// <returns>Success: nothing refuses the removal today.</returns>
+    public Result RemovePhoto()
+    {
+        Photo = null;
+
+        return Result.Success();
+    }
 
     /// <summary>
     /// Marks the trainer for deletion, announcing the fact so that what depends on the trainer —
@@ -197,11 +216,14 @@ public sealed class Trainer : AggregateRoot<TrainerId>
     /// absent from the administrative commands (ADR 0085). What the aggregate states here is the
     /// rule itself — a trainer does not disappear silently, their trainings go with them — and
     /// the event carries the portrait's identity because the policy that deletes the bytes runs
-    /// after every row that could have answered it is gone.
+    /// after every row that could have answered it is gone. Nothing refuses it today.
     /// </remarks>
-    public void MarkForDeletion()
+    /// <returns>Success: nothing refuses an erasure today.</returns>
+    public Result MarkForDeletion()
     {
         AddDomainEvent(new TrainerDeletedDomainEvent(Id, Photo?.PhotoId));
+
+        return Result.Success();
     }
 
     /// <summary>

@@ -112,7 +112,7 @@ public sealed class TrainerPhotoCommandHandlerTests
         // Arrange
         var trainer = GivenTrainerWithoutPhoto();
         var previous = SomePhoto();
-        trainer.AttachPhoto(previous);
+        trainer.AttachPhoto(previous).ShouldBeSuccess();
 
         // Act
         await SetSut().Handle(SetCommand(), CancellationToken.None);
@@ -210,7 +210,7 @@ public sealed class TrainerPhotoCommandHandlerTests
     {
         // Arrange
         var trainer = GivenTrainerWithoutPhoto();
-        trainer.AttachPhoto(SomePhoto());
+        trainer.AttachPhoto(SomePhoto()).ShouldBeSuccess();
 
         // Act
         var result = await RemoveSut().Handle(new RemoveCurrentTrainerPhotoCommand(), CancellationToken.None);

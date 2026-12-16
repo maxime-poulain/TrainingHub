@@ -204,22 +204,27 @@ public sealed class TrainerApplicationService(
         {
             // The aggregate raises one domain event per attribute that actually
             // changed; their handlers run during SaveChangesAsync, before persistence.
-            trainer.Edit(profile.Name, profile.ContactEmail, profile.Bio);
+            var edition = trainer.Edit(profile.Name, profile.ContactEmail, profile.Bio);
 
-            trainerRepository.Update(trainer);
-            try
-            {
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-            }
-            catch (ConcurrencyConflictException)
-            {
-                // A concurrent request slipped past the version pre-check; the
-                // concurrency token is the authoritative guard, so a lost race is
-                // the same business failure as a detected stale version.
-                return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
-            }
+            return await edition.MatchAsync(
+                onSuccess: async () =>
+                {
+                    trainerRepository.Update(trainer);
+                    try
+                    {
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                    }
+                    catch (ConcurrencyConflictException)
+                    {
+                        // A concurrent request slipped past the version pre-check; the
+                        // concurrency token is the authoritative guard, so a lost race is
+                        // the same business failure as a detected stale version.
+                        return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
+                    }
 
-            return Result.Success();
+                    return Result.Success();
+                },
+                onFailure: Result.FailureAsync);
         }, Result.FailureAsync);
     }
 
@@ -253,12 +258,16 @@ public sealed class TrainerApplicationService(
             return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
         }
 
-        trainer.MarkForDeletion();
+        var erasure = trainer.MarkForDeletion();
 
-        trainerRepository.Delete(trainer);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return Result.Success();
+        return await erasure.MatchAsync(
+            onSuccess: async () =>
+            {
+                trainerRepository.Delete(trainer);
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                return Result.Success();
+            },
+            onFailure: Result.FailureAsync);
     }
 
     /// <inheritdoc />
@@ -314,31 +323,39 @@ public sealed class TrainerApplicationService(
         byte[] content,
         CancellationToken cancellationToken)
     {
-        // New bytes first, under a key nothing names yet…
-        await photoStore.StoreAsync(trainer.Id, photo, content, cancellationToken);
-
-        // …then the row that names them. What it displaces is read before the change rather than
-        // returned by it: the aggregate answers whether a change was allowed, nothing more.
+        // What the row displaces is read before the change rather than returned by it: the
+        // aggregate answers whether a change was allowed, nothing more. It is asked before anything
+        // is written, so a refusal leaves no bytes behind.
         var replaced = trainer.Photo;
-        trainer.AttachPhoto(photo);
-        trainerRepository.Update(trainer);
+        var attachment = trainer.AttachPhoto(photo);
 
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyConflictException)
-        {
-            return Result.Failure(ErrorCodes.ConcurrencyConflict, PhotoConcurrencyMessage);
-        }
+        return await attachment.MatchAsync(
+            onSuccess: async () =>
+            {
+                // New bytes first, under a key nothing names yet…
+                await photoStore.StoreAsync(trainer.Id, photo, content, cancellationToken);
 
-        // …and only now what it displaced.
-        if (replaced is not null)
-        {
-            await photoStore.DeleteAsync(trainer.Id, replaced.PhotoId, cancellationToken);
-        }
+                // …then the row that names them…
+                trainerRepository.Update(trainer);
 
-        return Result.Success();
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (ConcurrencyConflictException)
+                {
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict, PhotoConcurrencyMessage);
+                }
+
+                // …and only now what it displaced.
+                if (replaced is not null)
+                {
+                    await photoStore.DeleteAsync(trainer.Id, replaced.PhotoId, cancellationToken);
+                }
+
+                return Result.Success();
+            },
+            onFailure: Result.FailureAsync);
     }
 
     /// <inheritdoc />
@@ -360,22 +377,27 @@ public sealed class TrainerApplicationService(
             return Result.Failure(ErrorCodes.NotFound, "This trainer has no photo.");
         }
 
-        trainer.RemovePhoto();
+        var removal = trainer.RemovePhoto();
 
-        trainerRepository.Update(trainer);
+        return await removal.MatchAsync(
+            onSuccess: async () =>
+            {
+                trainerRepository.Update(trainer);
 
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyConflictException)
-        {
-            return Result.Failure(ErrorCodes.ConcurrencyConflict, PhotoConcurrencyMessage);
-        }
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (ConcurrencyConflictException)
+                {
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict, PhotoConcurrencyMessage);
+                }
 
-        await photoStore.DeleteAsync(trainer.Id, removed.PhotoId, cancellationToken);
+                await photoStore.DeleteAsync(trainer.Id, removed.PhotoId, cancellationToken);
 
-        return Result.Success();
+                return Result.Success();
+            },
+            onFailure: Result.FailureAsync);
     }
 
     /// <inheritdoc />

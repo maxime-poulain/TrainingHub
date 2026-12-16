@@ -40,9 +40,16 @@ public sealed class DeleteTrainingWhenTrainerDeletedDomainEventHandler(ITraining
         // drains domain events in rounds until none is left, and an entity marked Deleted stays in
         // the change tracker until the save completes — so these facts are dispatched on the next
         // round and committed by the very SaveChanges that is running.
+        //
+        // A handler answers no result, so a refusal is thrown: inside the save that dispatched
+        // this event, it takes the trainer's erasure back with it rather than leave a training
+        // behind its owner. Nothing refuses a deletion today (ADR 0130).
         foreach (var training in trainings)
         {
-            training.MarkForDeletion();
+            training.MarkForDeletion().Switch(
+                onSuccess: () => { },
+                onFailure: errors => throw new InvalidOperationException(
+                    $"A training refused to be deleted with its trainer: {string.Join(", ", errors.Select(error => error.ErrorCode))}."));
         }
 
         trainingRepository.Delete(trainings);

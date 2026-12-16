@@ -247,7 +247,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     /// <remarks>
     /// Reached through <see cref="TrainingSessionPlanningDomainService.RemoveOccurrence"/>, which
-    /// frees the trainer once the occurrence is gone: giving a slot back cannot be refused.
+    /// frees the trainer once the occurrence is gone: nothing refuses giving a slot back today.
     /// </remarks>
     /// <param name="occurrenceId">The occurrence to remove.</param>
     /// <returns>
@@ -675,14 +675,17 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </remarks>
     /// <param name="withdrawal">Whether the trainer may ever deliver the training again.</param>
     /// <param name="now">The present instant.</param>
-    /// <param name="freeTheTrainer">Frees the trainer of the session, once it will not take place.</param>
-    /// <returns>Success.</returns>
-    internal Result LoseItsTraining(TrainingWithdrawal withdrawal, DateTimeOffset now, Action freeTheTrainer)
+    /// <param name="freeTheTrainer">
+    /// Frees the trainer of the session, once it will not take place, and answers whether the
+    /// calendar allowed it.
+    /// </param>
+    /// <returns>Success, or the calendar's refusal to free the trainer, which nothing raises today.</returns>
+    internal Result LoseItsTraining(TrainingWithdrawal withdrawal, DateTimeOffset now, Func<Result> freeTheTrainer)
     {
         if (Status == TrainingSessionStatus.Draft)
         {
             return withdrawal.Equals(TrainingWithdrawal.Final)
-                ? Discard().Tap(freeTheTrainer)
+                ? Discard().Bind(freeTheTrainer)
                 : Result.Success();
         }
 
@@ -700,7 +703,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return IsOver(now)
             ? Result.Success()
-            : Cancel(SessionCancellation.ByTheSystem(CancellationCause.TrainingWithdrawn, now)).Tap(freeTheTrainer);
+            : Cancel(SessionCancellation.ByTheSystem(CancellationCause.TrainingWithdrawn, now)).Bind(freeTheTrainer);
     }
 
     /// <summary>
@@ -724,9 +727,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </para>
     /// </remarks>
     /// <param name="now">The present instant.</param>
-    /// <param name="freeTheTrainer">Frees the trainer of the session, once it will not take place.</param>
-    /// <returns>Success.</returns>
-    internal Result SettleEnrollment(DateTimeOffset now, Action freeTheTrainer)
+    /// <param name="freeTheTrainer">
+    /// Frees the trainer of the session, once it will not take place, and answers whether the
+    /// calendar allowed it.
+    /// </param>
+    /// <returns>Success, or the calendar's refusal to free the trainer, which nothing raises today.</returns>
+    internal Result SettleEnrollment(DateTimeOffset now, Func<Result> freeTheTrainer)
     {
         if (Status != TrainingSessionStatus.Published
             || EnrollmentSettled
@@ -741,7 +747,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         var belowItsMinimum = MinimumParticipants is not null && Occupancy.Total < MinimumParticipants.Count;
 
         return belowItsMinimum && !HasStarted(now)
-            ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Tap(freeTheTrainer)
+            ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Bind(freeTheTrainer)
             : Result.Success();
     }
 
@@ -759,19 +765,22 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </remarks>
     /// <param name="withdrawal">Whether the trainer may ever deliver again.</param>
     /// <param name="now">The present instant.</param>
-    /// <param name="freeTheTrainer">Frees the trainer of the session, once it will not take place.</param>
-    /// <returns>Success.</returns>
-    internal Result LoseItsTrainer(TrainerWithdrawal withdrawal, DateTimeOffset now, Action freeTheTrainer)
+    /// <param name="freeTheTrainer">
+    /// Frees the trainer of the session, once it will not take place, and answers whether the
+    /// calendar allowed it.
+    /// </param>
+    /// <returns>Success, or the calendar's refusal to free the trainer, which nothing raises today.</returns>
+    internal Result LoseItsTrainer(TrainerWithdrawal withdrawal, DateTimeOffset now, Func<Result> freeTheTrainer)
     {
         if (Status == TrainingSessionStatus.Draft)
         {
             return withdrawal.Equals(TrainerWithdrawal.Final)
-                ? Discard().Tap(freeTheTrainer)
+                ? Discard().Bind(freeTheTrainer)
                 : Result.Success();
         }
 
         return Status == TrainingSessionStatus.Published && !IsOver(now)
-            ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.TrainerWithdrawn, now)).Tap(freeTheTrainer)
+            ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.TrainerWithdrawn, now)).Bind(freeTheTrainer)
             : Result.Success();
     }
 

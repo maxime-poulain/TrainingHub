@@ -106,7 +106,7 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
         trainer.Edit(
             Name.Create("Ada", "Byron").ShouldBeSuccess(),
             trainer.ContactEmail,
-            trainer.Bio);
+            trainer.Bio).ShouldBeSuccess();
         await _context.SaveChangesAsync();
 
         var offered = await _detail.FindOfferedAsync(training.Id.Value);
@@ -676,7 +676,7 @@ public sealed class CatalogDetailQueryTests : IAsyncLifetime
             .Create(Png(), TrainerPhoto.PngContentType, new DateTime(2026, 8, 10, 9, 0, 0, DateTimeKind.Utc))
             .ShouldBeSuccess();
 
-        trainer.AttachPhoto(photo);
+        trainer.AttachPhoto(photo).ShouldBeSuccess();
 
         await _context.SaveChangesAsync();
         await _photos.StoreAsync(trainer.Id, photo, Png());

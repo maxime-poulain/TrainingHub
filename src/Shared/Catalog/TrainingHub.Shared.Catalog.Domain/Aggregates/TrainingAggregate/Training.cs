@@ -395,10 +395,16 @@ public sealed class Training : AggregateRoot<TrainingId>
     /// different need: the training created by mistake, and the trainer exercising a right to have
     /// their data removed — which a system that only ever hides things cannot honor.
     /// </para>
+    /// <para>
+    /// Nothing refuses it today.
+    /// </para>
     /// </remarks>
-    public void MarkForDeletion()
+    /// <returns>Success: nothing refuses a deletion today.</returns>
+    public Result MarkForDeletion()
     {
         AddDomainEvent(new TrainingDeletedDomainEvent(Id, TrainerId));
+
+        return Result.Success();
     }
 
     /// <summary>
@@ -409,9 +415,14 @@ public sealed class Training : AggregateRoot<TrainingId>
     /// <see cref="TrainingTransferDomainService"/>, whose signature demands the recipient-side facts,
     /// so a transfer that skipped the capacity and title questions does not compile outside the
     /// domain assembly — the same compile-time answer creation gives through its factory.
+    /// <para>
+    /// Nothing refuses it today: every rule of a transfer is asked by the service before it gets
+    /// here.
+    /// </para>
     /// </remarks>
     /// <param name="newOwner">The trainer receiving the training.</param>
-    internal void TransferTo(TrainerId newOwner)
+    /// <returns>Success: nothing refuses the reassignment today.</returns>
+    internal Result TransferTo(TrainerId newOwner)
     {
         ArgumentNullException.ThrowIfNull(newOwner);
 
@@ -419,6 +430,8 @@ public sealed class Training : AggregateRoot<TrainingId>
         // about to forget them.
         AddDomainEvent(new TrainingTransferredDomainEvent(Id, TrainerId, newOwner));
         TrainerId = newOwner;
+
+        return Result.Success();
     }
 
     /// <summary>
