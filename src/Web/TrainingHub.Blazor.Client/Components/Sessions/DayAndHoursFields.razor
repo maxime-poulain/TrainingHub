@@ -1,0 +1,57 @@
+@inject IStringLocalizer<SessionResources> L
+
+@* A day and its hours, written the way people write them — a date and two times of day — and read
+   in Brussels time by the API, which keeps them as two instants (ADR 0113, ADR 0117). Shared by
+   every dialog that places a day, so planning one and rescheduling one ask the same way. *@
+<MudDatePicker Date="Day"
+               DateChanged="DayChanged"
+               Label="@L["DayLabel"]"
+               Required="true"
+               RequiredError="@L["RequiredField"]"
+               Variant="Variant.Outlined"
+               Class="th-hours-day" />
+<MudStack Row="true" Spacing="2">
+    <MudTimePicker Time="StartsAt"
+                   TimeChanged="StartsAtChanged"
+                   Label="@L["StartsAtLabel"]"
+                   AmPm="false"
+                   Required="true"
+                   RequiredError="@L["RequiredField"]"
+                   Variant="Variant.Outlined"
+                   Class="th-hours-starts" />
+    <MudTimePicker Time="EndsAt"
+                   TimeChanged="EndsAtChanged"
+                   Label="@L["EndsAtLabel"]"
+                   AmPm="false"
+                   Required="true"
+                   RequiredError="@L["RequiredField"]"
+                   Variant="Variant.Outlined"
+                   Class="th-hours-ends" />
+</MudStack>
+<MudText Typo="Typo.caption" Color="Color.Secondary">@L["BrusselsTimeHelper"]</MudText>
+
+@code {
+    /// <summary>The calendar day, or none yet.</summary>
+    [Parameter]
+    public DateTime? Day { get; set; }
+
+    /// <summary>Raised when the day is chosen.</summary>
+    [Parameter]
+    public EventCallback<DateTime?> DayChanged { get; set; }
+
+    /// <summary>When it starts on that day, or none yet.</summary>
+    [Parameter]
+    public TimeSpan? StartsAt { get; set; }
+
+    /// <summary>Raised when the start is chosen.</summary>
+    [Parameter]
+    public EventCallback<TimeSpan?> StartsAtChanged { get; set; }
+
+    /// <summary>When it ends on that day, or none yet.</summary>
+    [Parameter]
+    public TimeSpan? EndsAt { get; set; }
+
+    /// <summary>Raised when the end is chosen.</summary>
+    [Parameter]
+    public EventCallback<TimeSpan?> EndsAtChanged { get; set; }
+}

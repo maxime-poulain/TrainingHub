@@ -1,0 +1,88 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ITrainingSessionClient SessionClient
+@inject IStringLocalizer<SessionResources> L
+
+@* Who enrolled in the session, one page at a time: the name each account gave,
+   the seat it took and the day it enrolled (ADR 0127). Only the session's own trainer reads it;
+   somebody else's session is not found (ADR 0122). *@
+<MudStack Spacing="3" Class="pt-4">
+    @if (_isLoading)
+    {
+        <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+    }
+    else if (_page is null)
+    {
+        <MudText Typo="Typo.body1" Color="Color.Error" Class="th-participants-failed">@L["ParticipantsLoadFailed"]</MudText>
+    }
+    else if (_page.TotalCount == 0)
+    {
+        <MudText Typo="Typo.body1" Color="Color.Secondary" Class="th-participants-empty">@L["NoParticipantYet"]</MudText>
+    }
+    else
+    {
+        <MudText Typo="Typo.caption" Class="th-cue-label th-participants-count">@L["ParticipantsCount", _page.TotalCount]</MudText>
+        <MudTable Items="_page.Items" Dense="true" Elevation="0" Outlined="true" Class="th-participants">
+            <HeaderContent>
+                <MudTh>@L["ParticipantHeader"]</MudTh>
+                <MudTh>@L["SeatHeader"]</MudTh>
+                <MudTh>@L["EnrolledOnHeader"]</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="@L["ParticipantHeader"]" Class="th-participant-name">@NameOf(context)</MudTd>
+                <MudTd DataLabel="@L["SeatHeader"]" Class="th-participant-seat">@SeatOf(context)</MudTd>
+                <MudTd DataLabel="@L["EnrolledOnHeader"]" Class="th-participant-enrolled">@SessionTimes.Day(context.EnrolledAt)</MudTd>
+            </RowTemplate>
+        </MudTable>
+        @if (_page.TotalPages > 1)
+        {
+            <MudPagination Count="_page.TotalPages"
+                           Selected="_page.Page"
+                           SelectedChanged="LoadAsync"
+                           Color="Color.Primary"
+                           Class="th-participants-pages" />
+        }
+    }
+</MudStack>
+
+@code {
+    private const int PageSize = 20;
+
+    private PagedHttpResponseOfSessionParticipantHttpResponse? _page;
+    private bool _isLoading = true;
+
+    /// <summary>The session whose participants are read.</summary>
+    [Parameter, EditorRequired]
+    public Guid TrainingSessionId { get; set; }
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        _isLoading = true;
+        try
+        {
+            _page = await SessionClient.GetTrainingSessionParticipantsAsync(TrainingSessionId, page, PageSize);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _page = null;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // An account with no name on record is still a participant: it reads as one rather than as a
+    // blank cell.
+    private string NameOf(SessionParticipantHttpResponse participant) =>
+        string.IsNullOrWhiteSpace(participant.Firstname) && string.IsNullOrWhiteSpace(participant.Lastname)
+            ? L["UnnamedParticipant"]
+            : $"{participant.Firstname} {participant.Lastname}".Trim();
+
+    private string SeatOf(SessionParticipantHttpResponse participant) =>
+        participant.Seat == "Remote" ? L["SeatRemote"] : L["SeatOnsite"];
+}

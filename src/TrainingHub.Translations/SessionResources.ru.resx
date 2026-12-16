@@ -33,8 +33,56 @@
   <data name="BrusselsTimeHelper" xml:space="preserve">
     <value>Дни и время указаны по брюссельскому времени.</value>
   </data>
+  <data name="CanceledBySystem" xml:space="preserve">
+    <value>TrainingHub отменил её {0}.</value>
+  </data>
+  <data name="CanceledByYou" xml:space="preserve">
+    <value>Вы отменили её {0}.</value>
+  </data>
+  <data name="CanceledMessage" xml:space="preserve">
+    <value>Сессия отменена.</value>
+  </data>
   <data name="CanceledNotice" xml:space="preserve">
     <value>Эта сессия отменена и больше не меняется.</value>
+  </data>
+  <data name="CancellationCause" xml:space="preserve">
+    <value>Причина: {0}</value>
+  </data>
+  <data name="CancelNoteHelper" xml:space="preserve">
+    <value>Эту заметку видите только вы; участники её не видят.</value>
+  </data>
+  <data name="CancelSession" xml:space="preserve">
+    <value>Отменить сессию</value>
+  </data>
+  <data name="CancelSessionExplanation" xml:space="preserve">
+    <value>Сессия не состоится, а занятые ею дни освободятся в вашем календаре. Участники увидят выбранную причину в своих записях.</value>
+  </data>
+  <data name="CancelSessionTitle" xml:space="preserve">
+    <value>Отменить эту сессию?</value>
+  </data>
+  <data name="CauseBelowMinimum" xml:space="preserve">
+    <value>Не набрано минимальное число участников</value>
+  </data>
+  <data name="CauseInsufficientDemand" xml:space="preserve">
+    <value>Слишком мало участников</value>
+  </data>
+  <data name="CauseLabel" xml:space="preserve">
+    <value>Причина</value>
+  </data>
+  <data name="CauseOther" xml:space="preserve">
+    <value>Другая причина</value>
+  </data>
+  <data name="CauseTrainerUnavailable" xml:space="preserve">
+    <value>Тренер недоступен</value>
+  </data>
+  <data name="CauseTrainerWithdrawn" xml:space="preserve">
+    <value>Тренер отстранён от своих сессий</value>
+  </data>
+  <data name="CauseTrainingWithdrawn" xml:space="preserve">
+    <value>Курс снят</value>
+  </data>
+  <data name="CauseVenueUnavailable" xml:space="preserve">
+    <value>Место проведения недоступно</value>
   </data>
   <data name="ChangedElsewhere" xml:space="preserve">
     <value>Сессия за это время изменилась. Она перезагружена: проверьте её и повторите попытку.</value>
@@ -69,6 +117,9 @@
   <data name="DayRemoved" xml:space="preserve">
     <value>День удалён.</value>
   </data>
+  <data name="DayRescheduled" xml:space="preserve">
+    <value>День перенесён.</value>
+  </data>
   <data name="DeliverySaved" xml:space="preserve">
     <value>Формат сохранён.</value>
   </data>
@@ -90,6 +141,9 @@
   <data name="EndsAtLabel" xml:space="preserve">
     <value>Окончание</value>
   </data>
+  <data name="EnrolledOnHeader" xml:space="preserve">
+    <value>Дата записи</value>
+  </data>
   <data name="EnrollmentBegunNotice" xml:space="preserve">
     <value>Кто-то уже записался: дни, формат, период записи, минимум и цена здесь больше не меняются.</value>
   </data>
@@ -98,6 +152,9 @@
   </data>
   <data name="EnrollmentPeriodTitle" xml:space="preserve">
     <value>Период записи</value>
+  </data>
+  <data name="KeepSession" xml:space="preserve">
+    <value>Оставить сессию</value>
   </data>
   <data name="ManageSession" xml:space="preserve">
     <value>Управлять</value>
@@ -141,8 +198,14 @@
   <data name="NoDeliveryYet" xml:space="preserve">
     <value>Формат ещё не описан</value>
   </data>
+  <data name="NoParticipantYet" xml:space="preserve">
+    <value>Пока никто не записался.</value>
+  </data>
   <data name="NoSessionYet" xml:space="preserve">
     <value>У этого курса пока нет сессий. Запланируйте сессию, чтобы выбрать её дни, место и цену.</value>
+  </data>
+  <data name="NoteLabel" xml:space="preserve">
+    <value>Заметка (необязательно)</value>
   </data>
   <data name="OnsiteCapacityLabel" xml:space="preserve">
     <value>Очных мест</value>
@@ -152,6 +215,15 @@
   </data>
   <data name="OpensOnLabel" xml:space="preserve">
     <value>День открытия</value>
+  </data>
+  <data name="ParticipantHeader" xml:space="preserve">
+    <value>Участник</value>
+  </data>
+  <data name="ParticipantsCount" xml:space="preserve">
+    <value>Записались: {0}</value>
+  </data>
+  <data name="ParticipantsLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить участников. Повторите попытку чуть позже.</value>
   </data>
   <data name="PlanSession" xml:space="preserve">
     <value>Запланировать сессию</value>
@@ -174,6 +246,12 @@
   <data name="PublishNeeds" xml:space="preserve">
     <value>Чтобы опубликовать сессию, нужно:</value>
   </data>
+  <data name="ReasonPlanned" xml:space="preserve">
+    <value>Плановый</value>
+  </data>
+  <data name="ReasonUnforeseen" xml:space="preserve">
+    <value>Непредвиденный</value>
+  </data>
   <data name="RemoteCapacityLabel" xml:space="preserve">
     <value>Дистанционных мест</value>
   </data>
@@ -195,6 +273,30 @@
   <data name="RequiredField" xml:space="preserve">
     <value>Обязательно</value>
   </data>
+  <data name="Reschedule" xml:space="preserve">
+    <value>Перенести</value>
+  </data>
+  <data name="RescheduledFrom" xml:space="preserve">
+    <value>Было: {0}, {1} – {2}</value>
+  </data>
+  <data name="RescheduledPlanned" xml:space="preserve">
+    <value>Плановый перенос, записан {0}</value>
+  </data>
+  <data name="RescheduledUnforeseen" xml:space="preserve">
+    <value>Непредвиденный перенос, записан {0}</value>
+  </data>
+  <data name="RescheduleExplanation" xml:space="preserve">
+    <value>Кто-то уже записался, поэтому перенос сохраняется рядом с днём. О плановом переносе сообщают не менее чем за 48 часов; непредвиденный не требует уведомления. Продолжительность дня сохраняется.</value>
+  </data>
+  <data name="RescheduleNoteHelper" xml:space="preserve">
+    <value>Эту заметку видите только вы.</value>
+  </data>
+  <data name="RescheduleReasonLabel" xml:space="preserve">
+    <value>Причина переноса</value>
+  </data>
+  <data name="RescheduleTitle" xml:space="preserve">
+    <value>Перенести этот день</value>
+  </data>
   <data name="SaveDelivery" xml:space="preserve">
     <value>Сохранить формат</value>
   </data>
@@ -206,6 +308,15 @@
   </data>
   <data name="SavePrice" xml:space="preserve">
     <value>Сохранить цену</value>
+  </data>
+  <data name="SeatHeader" xml:space="preserve">
+    <value>Место</value>
+  </data>
+  <data name="SeatOnsite" xml:space="preserve">
+    <value>Очно</value>
+  </data>
+  <data name="SeatRemote" xml:space="preserve">
+    <value>Дистанционно</value>
   </data>
   <data name="SeatsTaken" xml:space="preserve">
     <value>Занято мест: {0} из {1}</value>
@@ -246,8 +357,14 @@
   <data name="TabDescription" xml:space="preserve">
     <value>Описание</value>
   </data>
+  <data name="TabParticipants" xml:space="preserve">
+    <value>Участники</value>
+  </data>
   <data name="TabPlanning" xml:space="preserve">
     <value>Расписание</value>
+  </data>
+  <data name="UnnamedParticipant" xml:space="preserve">
+    <value>Участник без имени</value>
   </data>
   <data name="Unpublish" xml:space="preserve">
     <value>Вернуть в черновик</value>
@@ -263,5 +380,8 @@
   </data>
   <data name="VenueNameLabel" xml:space="preserve">
     <value>Название места</value>
+  </data>
+  <data name="YourNote" xml:space="preserve">
+    <value>Ваша заметка: {0}</value>
   </data>
 </root>

@@ -1,35 +1,11 @@
 @using TrainingHub.Blazor.Client.Infrastructure
-@inject IStringLocalizer<SessionResources> L
 @inject IStringLocalizer<CommonResources> Common
 
-@* A day and its hours, written the way people write them — a date and two times of day — and read
-   in Brussels time by the API, which keeps them as two instants (ADR 0113, ADR 0117). *@
+@* A day and its hours, for a day planned or moved while nobody has enrolled. *@
 <MudDialog>
     <DialogContent>
         <MudStack Spacing="3">
-            <MudDatePicker @bind-Date="_day"
-                           Label="@L["DayLabel"]"
-                           Required="true"
-                           RequiredError="@L["RequiredField"]"
-                           Variant="Variant.Outlined"
-                           Class="th-occurrence-day" />
-            <MudStack Row="true" Spacing="2">
-                <MudTimePicker @bind-Time="_startsAt"
-                               Label="@L["StartsAtLabel"]"
-                               AmPm="false"
-                               Required="true"
-                               RequiredError="@L["RequiredField"]"
-                               Variant="Variant.Outlined"
-                               Class="th-occurrence-starts" />
-                <MudTimePicker @bind-Time="_endsAt"
-                               Label="@L["EndsAtLabel"]"
-                               AmPm="false"
-                               Required="true"
-                               RequiredError="@L["RequiredField"]"
-                               Variant="Variant.Outlined"
-                               Class="th-occurrence-ends" />
-            </MudStack>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">@L["BrusselsTimeHelper"]</MudText>
+            <DayAndHoursFields @bind-Day="_day" @bind-StartsAt="_startsAt" @bind-EndsAt="_endsAt" />
         </MudStack>
     </DialogContent>
     <DialogActions>

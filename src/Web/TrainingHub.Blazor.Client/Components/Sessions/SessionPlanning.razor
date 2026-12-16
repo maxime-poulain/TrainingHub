@@ -6,8 +6,9 @@
 @inject IStringLocalizer<SessionResources> L
 @inject IStringLocalizer<CommonResources> Common
 
-@* The days a session is delivered on, the earliest first, and the ways to change them while
-   nobody has enrolled: add one, move one, remove one. Each goes through the trainer's calendar
+@* The days a session is delivered on, the earliest first, and the ways to change them: while
+   nobody has enrolled, add one, move one, remove one; once somebody has, reschedule one, which is
+   recorded beside the day rather than written over it. Each goes through the trainer's calendar
    with the session (ADR 0117), so a day already taken elsewhere is refused by name. *@
 <MudStack Spacing="3" Class="pt-4">
     @if (Session.Occurrences.Count == 0)
@@ -20,7 +21,18 @@
         <MudPaper Outlined="true" Class="pa-3 th-planning-day">
             <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
                 <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt" />
-                @if (Editable)
+                @if (Reschedulable && occurrence.EndsAt > DateTimeOffset.UtcNow)
+                {
+                    <MudButton Size="Size.Small"
+                               Variant="Variant.Text"
+                               StartIcon="@Icons.Material.Filled.EditCalendar"
+                               Disabled="_isBusy"
+                               OnClick="@(() => RescheduleAsync(occurrence))"
+                               Class="th-planning-reschedule">
+                        @L["Reschedule"]
+                    </MudButton>
+                }
+                else if (Editable)
                 {
                     <MudStack Row="true" Spacing="1">
                         <MudButton Size="Size.Small"
@@ -43,6 +55,30 @@
                     </MudStack>
                 }
             </MudStack>
+            @if (occurrence.Reschedules.Count > 0)
+            {
+                @* The day's corrections, kept like a ledger's: what was promised before, struck
+                   through rather than erased, then why it moved and when that was recorded. *@
+                <div class="th-reschedule-history">
+                    @foreach (var reschedule in occurrence.Reschedules)
+                    {
+                        <div class="th-reschedule">
+                            <MudText Typo="Typo.body2" Class="th-reschedule-previous">
+                                @L["RescheduledFrom", SessionTimes.Day(reschedule.PreviousStartsAt), SessionTimes.Time(reschedule.PreviousStartsAt), SessionTimes.Time(reschedule.PreviousEndsAt)]
+                            </MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="th-reschedule-reason-text">
+                                @SessionCauses.Reschedule(reschedule.Reason, SessionTimes.Day(reschedule.RescheduledAt), L)
+                            </MudText>
+                            @if (!string.IsNullOrWhiteSpace(reschedule.Note))
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="th-reschedule-note-text">
+                                    @L["YourNote", reschedule.Note]
+                                </MudText>
+                            }
+                        </div>
+                    }
+                </div>
+            }
         </MudPaper>
     }
 
@@ -75,6 +111,13 @@
     /// <summary>Whether the days may change from here.</summary>
     [Parameter]
     public bool Editable { get; set; }
+
+    /// <summary>
+    /// Whether a day may be rescheduled from here: the session is published and somebody has
+    /// enrolled, so its days move only with a reason that stays on record.
+    /// </summary>
+    [Parameter]
+    public bool Reschedulable { get; set; }
 
     /// <summary>Raised after every change, accepted or not, so the page reads the session again.</summary>
     [Parameter]
@@ -138,6 +181,34 @@
             await RunAsync(
                 () => SessionClient.RemoveTrainingOccurrenceAsync(Session.Id, occurrence.Id, Version),
                 L["DayRemoved"]);
+        }
+    }
+
+    private async Task RescheduleAsync(TrainingOccurrenceHttpResponse occurrence)
+    {
+        var choice = await RescheduleDialogs.AskAsync(
+            DialogService,
+            L["RescheduleTitle"],
+            new OccurrenceChoice(
+                SessionTimes.LocalDay(occurrence.StartsAt),
+                SessionTimes.LocalTime(occurrence.StartsAt),
+                SessionTimes.LocalTime(occurrence.EndsAt)));
+
+        if (choice is not null)
+        {
+            await RunAsync(
+                () => SessionClient.RescheduleTrainingOccurrenceAsync(
+                    Session.Id,
+                    occurrence.Id,
+                    new RescheduleTrainingOccurrenceHttpRequest
+                    {
+                        Day = SessionTimes.AsApiDay(choice.Day),
+                        StartsAt = choice.StartsAt,
+                        EndsAt = choice.EndsAt,
+                        Reason = choice.Reason,
+                        Note = choice.Note
+                    }),
+                L["DayRescheduled"]);
         }
     }
 
