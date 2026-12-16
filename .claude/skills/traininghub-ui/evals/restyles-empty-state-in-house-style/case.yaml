@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: restyles-empty-state-in-house-style
+expected_outcome: |
+  A reworked empty state that uses the product's own vocabulary and theme, keeps a single action leading to the catalog, adds no color literal or font, and adds its words to EnrollmentResources in en, fr and ru.

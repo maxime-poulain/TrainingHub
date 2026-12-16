@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: extends-identity-week-ahead
+expected_outcome: |
+  A new page that reads as part of TrainingHub: theme colors and the three loaded faces only, every word from a localizer in en/fr/ru, times in Brussels time through SessionTimes, and days drawn with the existing day ticket rather than a new widget.
