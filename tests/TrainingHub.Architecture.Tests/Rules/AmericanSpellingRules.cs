@@ -371,8 +371,6 @@ public sealed partial class AmericanSpellingRules
         {
             ["LICENSE"] = "the MIT license, whose words belong to whoever wrote it and cannot be edited here",
             ["LICENSE.txt"] = "a vendored skill's license text, whose words belong to its author for the same reason",
-            ["SKILL.md"] = "a vendored Claude skill's instructions, written outside this repository and kept " +
-                           "verbatim so an upstream update stays a copy rather than an edit",
             ["appsettings.Local.json"] = "a developer's private overrides, versioned by nothing (ADR 0035)",
             [".pfx"] = "a developer's private key, which is not text at all (ADR 0065)",
             [".log"] = "a rolling log a running host writes into the working tree, versioned by nothing (ADR 0026)",
@@ -475,7 +473,23 @@ public sealed partial class AmericanSpellingRules
         Unread.ContainsKey(Path.GetFileName(path))
         || Unread.ContainsKey(Path.GetExtension(path))
         || Unread.ContainsKey(CultureExtension(path))
+        || IsVendoredSkillInstructions(path)
         || SourceTree.Relative(path) == ThisRule;
+
+    /// <summary>
+    /// Whether a file is the instructions of a Claude skill written outside this repository.
+    /// </summary>
+    /// <remarks>
+    /// Every skill names its instructions <c>SKILL.md</c>, so the name alone no longer says whose
+    /// words they are: <c>traininghub-ui</c> is written here and read like any other document,
+    /// while <c>frontend-design</c> is Anthropic's, kept verbatim so that an upstream update stays a
+    /// copy rather than an edit. What tells the two apart is the license a vendored skill carries
+    /// beside its instructions, and that this repository's own skills do not — the same
+    /// <c>LICENSE.txt</c> <see cref="Unread"/> already declares.
+    /// </remarks>
+    private static bool IsVendoredSkillInstructions(string path) =>
+        Path.GetFileName(path) == "SKILL.md"
+        && File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "LICENSE.txt"));
 
     /// <summary>
     /// The two-segment extension a culture-specific resource file carries, so that a language can

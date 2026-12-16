@@ -458,7 +458,9 @@ nobody, each with its reason written beside it in that same file: the MIT licens
 `appsettings.Local.json`, their `.pfx` and the `.user` files their IDE writes beside the solution,
 the rolling `.log` a running host leaves in the tree,
 and the two files a vendored Claude skill carries — its `SKILL.md` and its `LICENSE.txt`, words
-written outside this repository and kept verbatim.
+written outside this repository and kept verbatim. A `SKILL.md` counts as vendored when a
+`LICENSE.txt` sits beside it: `frontend-design` is Anthropic's and stays a copy, while
+`traininghub-ui`, written here, carries no license and is read like any other document.
 
 **A file that is neither read nor declared unread fails the build**, which is the half worth
 remembering when adding a kind of file this repository has not held before.
