@@ -13,11 +13,13 @@ by both stacks. What is here is what only the CQRS stack has.
   directly and project onto DTOs; no repository is involved, because a repository's job is to hand
   back aggregates and a screen does not need one.
   The paged reads ride `NewestFirst` and `ToPagedResultAsync` from
-  `TrainingHub.Shared.Catalog.Infrastructure/Pagination` — shared with the layered repository since
+  `TrainingHub.Shared.Infrastructure/Pagination` — shared with the layered repository since
   [ADR 0029](../../../../docs/adr/0029-answer-a-list-the-same-way-on-both-hosts.md); the order and
   the envelope are [ADR 0001](../../../../docs/adr/0001-paginate-on-the-query-side-over-a-total-order.md)'s.
 - **`ThirdParty/Mediator/`** — the `ICommandDispatcher`/`IQueryDispatcher` implementations, and the
-  pipeline behaviors for validation and for disabling change tracking while a query runs.
+  pipeline behaviors: telemetry, first, then validation, and the one that disables change tracking
+  on `TrainingContext` while a query runs. They are the host's one set, so Scheduling's messages run
+  through them too.
 
 ## Why the query handlers are here rather than in Application
 

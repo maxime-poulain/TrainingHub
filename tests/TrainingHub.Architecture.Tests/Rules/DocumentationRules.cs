@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
-using TrainingHub.Architecture.Tests.Traceability;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
@@ -88,14 +87,6 @@ public sealed partial class DocumentationRules
         ("README.md", @", and (?<count>[\w\s-]+?) analyzer severities",
             "analyzer severities in .editorconfig", Severities),
         ("README.md", @"sets (?<count>[\w\s-]+?) analyzer rules on",
-            "analyzer severities in .editorconfig", Severities),
-
-        // CLAUDE.md — how the repository sizes itself for a reader
-        ("CLAUDE.md", @"index of (?<count>[\w-]+) architecture decision records",
-            "records", () => AdrCatalog.Records.Count),
-        ("CLAUDE.md", @"the same decisions as (?<count>[\w-]+) executable rules",
-            "rules in the suite", () => RuleIndex.AllTests.Count),
-        ("CLAUDE.md", @", and (?<count>[\w\s-]+?) analyzer severities",
             "analyzer severities in .editorconfig", Severities),
 
         // The strategic design — the same discipline ADR 0023 gave the model itself
@@ -189,6 +180,19 @@ public sealed partial class DocumentationRules
             @"The verification fact carries (?<list>.+?) and nothing else",
             "what EmailVerificationRequestedIntegrationEvent carries",
             () => MembersOf("EmailVerificationRequestedIntegrationEvent")),
+
+        // CLAUDE.md maps each context to its aggregates and its domain services, and an agent reads
+        // that map before it reads a line of the model. A row short by one would have it look for a
+        // home for an aggregate that already has one, or write a second service for a decision
+        // that already has its own.
+        ("CLAUDE.md", @"\| \*\*Catalog\*\* \| (?<list>[^|]+) \|",
+            "the Catalog's aggregates", () => AggregatesOf(Solution.Domain)),
+        ("CLAUDE.md", @"\| \*\*Catalog\*\* \| [^|]+ \| (?<list>[^|]+) \|",
+            "the Catalog's domain services", () => DomainServicesOf(Solution.Domain)),
+        ("CLAUDE.md", @"\| \*\*Scheduling\*\* \| (?<list>[^|]+) \|",
+            "the Scheduling aggregates", () => AggregatesOf(Solution.SchedulingDomain)),
+        ("CLAUDE.md", @"\| \*\*Scheduling\*\* \| [^|]+ \| (?<list>[^|]+) \|",
+            "the Scheduling domain services", () => DomainServicesOf(Solution.SchedulingDomain)),
     ];
 
     /// <summary>
@@ -217,9 +221,18 @@ public sealed partial class DocumentationRules
             "a training that is described rather than scheduled", NothingIsScheduled),
         (StrategicDesign + "README.md", @"Scheduling adds [\w-]+ aggregates of its own and raises no domain event yet",
             "a Scheduling context that raises no domain event", SchedulingRaisesNoDomainEvent),
+        ("README.md", @"Scheduling raises no domain event yet: each arrives with its first handler",
+            "a Scheduling context that raises no domain event", SchedulingRaisesNoDomainEvent),
         (StrategicDesign + "context-map.md", @"`POST /Trainer`\s*does not exist",
             "a trainer who comes into being through registration or not at all",
             NoEndpointCreatesATrainer),
+
+        // The outbox is mapped by the Catalog's context, so a fact Scheduling published today would
+        // be staged in a session its own unit of work never saves. ADR 0114 left where Scheduling's
+        // facts are staged to the change that brings the first one, and this denial is what tells
+        // that change it has arrived.
+        ("README.md", @"Scheduling publishes no fact yet, and where its facts are staged is decided with the first one",
+            "a Scheduling context that publishes no fact", SchedulingPublishesNoFact),
     ];
 
     private const string StrategicDesign = "docs/strategic-design/";
@@ -583,13 +596,23 @@ public sealed partial class DocumentationRules
         Solution.Domain.DeclaredTypes()
             .Count(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract);
 
-    private static int Aggregates() =>
-        Solution.Domain.DeclaredTypes()
-            .Count(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract);
+    private static int Aggregates() => AggregatesOf(Solution.Domain).Count;
 
-    private static int SchedulingAggregates() =>
-        Solution.SchedulingDomain.DeclaredTypes()
-            .Count(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract);
+    private static int SchedulingAggregates() => AggregatesOf(Solution.SchedulingDomain).Count;
+
+    /// <summary>The aggregate roots one context's domain declares, by name.</summary>
+    private static IReadOnlySet<string> AggregatesOf(Assembly domain) =>
+        domain.DeclaredTypes()
+            .Where(type => typeof(IAggregateRoot).IsAssignableFrom(type) && !type.IsAbstract)
+            .Select(type => type.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>The domain services one context's domain declares, by name (ADR 0036).</summary>
+    private static IReadOnlySet<string> DomainServicesOf(Assembly domain) =>
+        domain.DeclaredTypes()
+            .Where(type => type.Name.EndsWith("DomainService", StringComparison.Ordinal))
+            .Select(type => type.Name)
+            .ToHashSet(StringComparer.Ordinal);
 
     /// <summary>The CQRS stack's use-case folders — one per command or query, by ADR 0016.</summary>
     private static int UseCases() =>
@@ -697,6 +720,14 @@ public sealed partial class DocumentationRules
     private static bool SchedulingRaisesNoDomainEvent() =>
         !Solution.SchedulingDomain.DeclaredTypes()
             .Any(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract);
+
+    /// <summary>Whether no Scheduling code publishes an integration event yet.</summary>
+    private static bool SchedulingPublishesNoFact() =>
+        !CompiledCalls.To(
+                Solution.Backend,
+                nameof(IIntegrationEventPublisher),
+                nameof(IIntegrationEventPublisher.PublishAsync))
+            .Any(caller => caller.Owner.Contains(".Scheduling.", StringComparison.Ordinal));
 
     /// <summary>Whether a trainer still comes into being through registration or not at all.</summary>
     private static bool NoEndpointCreatesATrainer() =>

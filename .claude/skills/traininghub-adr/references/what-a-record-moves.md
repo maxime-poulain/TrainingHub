@@ -101,12 +101,9 @@ attribute per record the suite cannot defend, with the reason:
 ## 5. The counted sentences
 
 `DocumentationRules` derives the numbers the living documents state from the code
-(`EveryCountedClaim_AgreesWithTheCode`). A new record or a new rule moves these:
-
-| Sentence in `CLAUDE.md` | Moves when |
-|---|---|
-| "the index of N architecture decision records" | a record is added, whatever its status |
-| "the same decisions as N executable rules" | a rule is added or removed |
+(`EveryCountedClaim_AgreesWithTheCode`). No document counts the records or the whole suite: those
+numbers moved with every record and every rule, and two pull requests open at once collided on them
+for nothing a reader needed.
 
 - Some sentences of the README count the rules of one class, such as "N architecture rules keep
   those documents" for `StrategicDesignRules`. A rule added to a counted class moves its sentence.
@@ -131,8 +128,8 @@ attribute per record the suite cannot defend, with the reason:
 3. The rule; watch it fail; write the Verification sentence.
 4. The amended records' status lines.
 5. The index rows.
-6. The counted sentences in `CLAUDE.md`, then the README.
+6. The counted sentences of the README, then the line `CLAUDE.md` gains, if it gains one.
 7. The architecture suite, whole.
 
-A decision too large to land in one change is recorded as `Proposed` first: it needs its row and
-moves the count of records, and needs no rule until it becomes `Accepted` with its code.
+A decision too large to land in one change is recorded as `Proposed` first: it needs its row, and
+needs no rule until it becomes `Accepted` with its code.

@@ -11,7 +11,11 @@ stacks are compared at equal business scope.
   (`TrainingOccurrence`, each with the history of its reschedules), how it is delivered
   (`DeliveryConfiguration` — a place, a remote room, or both, each with its own capacity), when it
   can be enrolled in (`EnrollmentPeriod`), the fewest participants it needs
-  (`MinimumParticipants`) and how many seats are taken (`SeatOccupancy`). A draft is published
+  (`MinimumParticipants`), what a participant pays (`Price`, the session's own, started from the
+  price its training suggests,
+  [ADR 0124](../../../../docs/adr/0124-price-a-session-not-a-training.md),
+  [ADR 0125](../../../../docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md))
+  and how many seats are taken (`SeatOccupancy`). A draft is published
   with all of them at once, only for a training on offer, and only while its enrollment has not
   closed — nor can a published session's be moved into the past; a published session goes back to a
   draft while nobody is enrolled, and is held to its minimum once its enrollment closes: canceled
@@ -37,6 +41,17 @@ stacks are compared at equal business scope.
   ([ADR 0117](../../../../docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
   The application layer loads both aggregates, hands them the present instant and commits them in
   one transaction.
+- **`Enrollment`**, one member's commitment to follow a whole session: the seat they took, of which
+  kind, at what price, and what became of it, from confirmed to withdrawn. The session keeps the
+  count of its seats; an enrollment says who holds each one, and outlives the session's own life. A
+  member who joins again makes a new enrollment, with its own price and its own history. Only a
+  member who proved their address enrolls, which `IParticipantVerification` answers
+  ([ADR 0127](../../../../docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
+- **`EnrollmentDomainService`**, the one path by which a seat is taken or given back: it changes the
+  session's seats and the enrollment as one, because the invariant between them — the seats a
+  session counts are its active enrollments — belongs to neither. The use case saves both in one
+  commit, and the session's version settles two members racing for the last seat
+  ([ADR 0127](../../../../docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
 - **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account
@@ -44,8 +59,8 @@ stacks are compared at equal business scope.
   ([ADR 0120](../../../../docs/adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)).
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
-  session of a training or of a trainer, and
-  `ITrainerCalendarRepository`, each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
+  session of a training or of a trainer, `ITrainerCalendarRepository` and `IEnrollmentRepository`,
+  each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
   Their adapters live in `TrainingHub.Shared.Scheduling.Infrastructure`.
@@ -55,7 +70,9 @@ stacks are compared at equal business scope.
   ([ADR 0119](../../../../docs/adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)).
 
 Every behavior that depends on the present instant receives it as a parameter
-([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
+([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)), and
+every behavior that changes an aggregate answers a `Result`, even when nothing can refuse it today
+([ADR 0130](../../../../docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
 Nothing here raises a domain event yet: each one arrives with its first handler. A discarded draft
 is left in `TrainingSessionStatus.Discarded`, never stored: whoever discarded it removes it through
 its repository in the same commit.

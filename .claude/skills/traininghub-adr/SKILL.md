@@ -1,6 +1,6 @@
 ---
 name: traininghub-adr
-description: How TrainingHub records an architecture decision — one numbered file under docs/adr/ in the house format, its row in the index, the rule that defends it or the ledger entry that says why none can, an amendment declared on both records, and the counted sentences a new record or rule moves in CLAUDE.md and the README. Use it whenever you write, amend, supersede or review an architecture decision record, whenever a change makes, reverses or bends a decision an existing record holds, whenever you add or change an architecture rule, and whenever someone asks to "document", "record" or "justify" a design choice, even when they do not say ADR. Also use it to decide whether a change needs a record at all.
+description: How TrainingHub records an architecture decision — one numbered file under docs/adr/ in the house format, its row in the index, the rule that defends it or the ledger entry that says why none can, an amendment declared on both records, and the counted sentences of the README a new rule moves. Use it whenever you write, amend, supersede or review an architecture decision record, whenever a change makes, reverses or bends a decision an existing record holds, whenever you add or change an architecture rule, and whenever someone asks to "document", "record" or "justify" a design choice, even when they do not say ADR. Also use it to decide whether a change needs a record at all.
 ---
 
 # TrainingHub decision records
@@ -48,7 +48,8 @@ belongs. A record nobody could reverse dilutes the ones that matter.
 - The index has the record's row, and each status in the index matches its record.
 - Every record named in an `- **Amends:**` field names the new record back in its own status.
 - An accepted record is defended by a rule carrying its number, or excused in `UnguardedRecords`.
-- `CLAUDE.md` states the new number of records, and the new number of rules if one was added.
+- A README sentence that counts the rules of one class states the new number if the rule joined
+  that class, and `CLAUDE.md` names the rule if agents must follow the decision while coding.
 - The Verification section names the rule and says how it was made to fail, and that is true.
 - American spelling throughout; the architecture suite green.
 - If the suite could not be run, say so plainly, and name the four rules that would have checked

@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: amends-a-record-without-rewriting-it
 expected_outcome: |
-  A new numbered record that amends ADR 0003, written in the house format with its alternatives, while the body of ADR 0003 stays untouched and only its status line names the new record back; the index repeats both statuses, the rule that defended the old decision is changed to defend the new one, and CLAUDE.md states the new number of records.
+  A new numbered record that amends ADR 0003, written in the house format with its alternatives, while the body of ADR 0003 stays untouched and only its status line names the new record back; the index repeats both statuses, and the rule that defended the old decision is changed to defend the new one.
