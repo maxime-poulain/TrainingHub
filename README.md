@@ -5,10 +5,11 @@
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=maxime-poulain_BLRefactoring&metric=coverage)](https://sonarcloud.io/component_measures?id=maxime-poulain_BLRefactoring&metric=coverage)
 
 A .NET 11 reference implementation that runs **two application styles over one shared domain
-model**: a classic layered DDD stack and a CQRS stack. Both expose the same trainer/training
-business capabilities, persist through the same EF Core model against SQL Server, and react to
-the same domain events — so the two styles can be compared on identical ground rather than on
-two different problems.
+model**: a classic layered DDD stack and a CQRS stack. Both expose the same business capabilities
+(the Catalog's trainers and trainings, Scheduling's sessions and enrollments), persist through the
+same EF Core models, one per bounded context in one SQL Server database, and react to the same
+domain events — so the two styles can be compared on identical ground rather than on two different
+problems.
 
 ---
 
@@ -34,12 +35,15 @@ two different problems.
 
 ## What this project is
 
-The domain is deliberately small — trainers publish trainings — so that the architecture stays
-the subject. What the repository actually demonstrates:
+The domain is deliberately small — trainers publish trainings and plan sessions of them, members
+enroll in those sessions — so that the architecture stays the subject. What the repository actually
+demonstrates:
 
-- **One domain, two application styles.** `TrainingHub.Shared.Catalog.Domain` is consumed unchanged by
-  an application-service stack (`src/DDD`) and a command/query stack (`src/DDDWithCqrs`). Every
-  use case exists in both, which makes the trade-offs of each style directly observable.
+- **One domain, two application styles.** Each bounded context's domain model,
+  `TrainingHub.Shared.Catalog.Domain` and `TrainingHub.Shared.Scheduling.Domain`, is consumed
+  unchanged by an application-service stack (`src/DDD`) and a command/query stack
+  (`src/DDDWithCqrs`). Every use case exists in both, which makes the trade-offs of each style
+  directly observable.
 - **A domain that speaks only in business concepts.** Aggregates accept value objects and typed
   identifiers — never a `string`, a `Guid` or a parameter object shaped like an HTTP request.
   Turning raw input into those concepts is the application layer's job.
@@ -77,11 +81,12 @@ documents *list* is derived from the code as well, by
 ### The dependency rule
 
 Dependencies point inward. The domain knows nothing of persistence, HTTP or the shape of the
-messages the API receives; infrastructure depends on the domain to implement its ports.
+messages the API receives; infrastructure depends on the domain and the application layer to
+implement their ports.
 
 ```mermaid
 flowchart TB
-    A["API hosts — controllers, authentication, HTTP concerns"]
+    A["API — the hosts and each context's API library: controllers, authentication, HTTP concerns"]
     B["Application — use cases, DTOs, value-object factories"]
     C["Domain — aggregates, value objects, domain events, ports"]
     D["Shared kernel — Entity, Result, Specification, cross-cutting ports"]
@@ -90,13 +95,14 @@ flowchart TB
     A --> B
     B --> C
     C --> D
+    E --> B
     E --> C
     E --> D
     A -. composition root only .-> E
 ```
 
-`TrainingHub.Shared.Catalog.Domain` references exactly one project — the shared kernel — and nothing
-else.
+Each context's domain, `TrainingHub.Shared.Catalog.Domain` and `TrainingHub.Shared.Scheduling.Domain`,
+references exactly one project — the shared kernel — and nothing else.
 
 The two API hosts are thin, and each belongs to no bounded context: `TrainingHub.DDD.Host` and
 `TrainingHub.DDDWithCqrs.Host` start the process of their stack and assemble its modules. The API
@@ -112,27 +118,28 @@ concurrency — lives in the shared API libraries, so a rule can only be written
 one, and how it kept relying on an `IHttpContextAccessor` it never registered. Persistence stayed
 in the shared infrastructure, which carries no ASP.NET Core framework reference.
 
-**Each shared layer is two projects, and the line between them is one the compiler draws.** What
+**Each shared layer is split by owner, and the line is one the compiler draws.** What
 no bounded context owns — the outbox, the interceptors, the mail relay, the object store, the
 Identity store, the controller bases, the problem funnel, the probes — lives in
 `TrainingHub.Shared.Application`, `TrainingHub.Shared.Infrastructure` and `TrainingHub.Shared.Api`,
-beside the kernel. What the Catalog owns stays in `TrainingHub.Shared.Catalog.*`. A file belongs to
-the first group when it compiles without a type of any context, so a second context can load the
-outbox without loading the Catalog — and one context never references another
+beside the kernel. What a context owns stays in its own projects, `TrainingHub.Shared.Catalog.*` and
+`TrainingHub.Shared.Scheduling.*`. A file belongs to the first group when it compiles without a type
+of any context, so Scheduling loads the outbox without loading the Catalog — and one context never
+references another
 ([ADR 0109](docs/adr/0109-keep-what-no-context-owns-in-projects-that-name-none.md)).
 
 **HTTP is a boundary, not a window.** The contracts the API publishes — `*HttpRequest` and
 `*HttpResponse`, under the `Contracts/` folder of the API library that owns them — belong to the API and to nothing else. Commands,
-queries and application DTOs stop at that line: no controller names one, and each host maps the
-shared contracts onto its own vocabulary — the layered one to its application services, the CQRS
-one to its commands and queries. Before that, the CQRS controllers bound an `EditTrainingCommand`
+queries and application DTOs stop at that line: no controller names one, and each stack's API
+libraries map the shared contracts onto its own vocabulary — the layered one to its application
+services, the CQRS one to its commands and queries. Before that, the CQRS controllers bound an `EditTrainingCommand`
 straight from the request body and then assigned its route identifier and expected version onto
 it, which is why those commands carried `[JsonIgnore]`: a serialization concern lodged inside an
 application message. The published API and the internals can now change without each other's
 permission, and the two hosts cannot drift on it, since the contract they serve is one object.
 
 **A list leaves as one page, on either host.** `PageRequest` and `PagedResult<T>` are kernel
-vocabulary beside `Result`, and both hosts answer their list endpoint with the same envelope and
+vocabulary beside `Result`, and both hosts answer every list endpoint with the same envelope and
 its metadata. It was not always so: for a while only the CQRS host paged, deliberately — until the
 asymmetry falsified two of this repository's own promises, that the stacks are compared on
 identical ground and that the client generated from either host fits both. What the parity shows
@@ -143,8 +150,9 @@ different bill underneath.
 
 Pages also need an order no two rows can tie on, or `OFFSET`/`FETCH` lets the server put a row on
 two pages and another on none. `ToPagedResultAsync` therefore takes an `IOrderedQueryable`, which
-only `NewestFirst` produces, so nobody can page without ordering first — the mistake is
-unwritable rather than discouraged. The order, the bounds and the envelope are recorded in
+only an explicit order produces — `NewestFirst` for an aggregate's list, or an order argued in a
+record of its own, as the search index's (ADR 0071) and the sessions on offer's (ADR 0128) are — so
+nobody can page without ordering first: the mistake is unwritable rather than discouraged. The order, the bounds and the envelope are recorded in
 [ADR 0001](docs/adr/0001-paginate-on-the-query-side-over-a-total-order.md); the parity, and what
 it displaced, in [ADR 0029](docs/adr/0029-answer-a-list-the-same-way-on-both-hosts.md).
 
@@ -174,30 +182,30 @@ Fifty-three projects: thirty-four under `src/`, nineteen under `tests/`. Every o
 
 | Project | Responsibility |
 |---|---|
-| `TrainingHub.Shared` | Shared kernel: `Entity`, `AggregateRoot`, `ValueObject`, `EntityId`, `Result`/`ErrorCollection`, `Specification`, `PageRequest`/`PagedResult`, and the cross-cutting ports `IUnitOfWork` and `ICurrentUserService`, plus the CQS marker interfaces |
+| `TrainingHub.Shared` | Shared kernel: `Entity`, `AggregateRoot`, `ValueObject`, `EntityId`, `Result`/`ErrorCollection`, `Specification`, `PageRequest`/`PagedResult`, `UserId` — the identifier every context names an account with ([ADR 0112](docs/adr/0112-keep-the-identifier-of-an-account-in-the-kernel.md)) — and the cross-cutting ports `IUnitOfWork`, `ICurrentUserService` and `IObjectStore`, plus the CQS marker interfaces |
 | `TrainingHub.Shared.Catalog.Domain` | The domain model: `Trainer` and `Training` aggregates, value objects, domain events, specifications, repository interfaces, and the fact ports `IUniquenessTitleChecker`, `ITrainingCounter`, `ITrainerStanding`, `ITrainerVerification` and `ITrainerPhotoStore` |
-| `TrainingHub.Shared.Application` | What no bounded context owns of the application layer: the integration events with their stable-name registry and both ports (publisher and consumer), the account ports, the notification ports, the outbox's operator surface, and the four consumers of the account's facts |
+| `TrainingHub.Shared.Application` | What no bounded context owns of the application layer: the integration events with their stable-name registry and both ports (publisher and consumer), the account ports, the notification ports, the outbox's operator surface, the consumers of the account's facts, and under `Queries/` the questions one context asks another, each answered by exactly one adapter ([ADR 0116](docs/adr/0116-ask-another-context-through-a-port-no-context-owns.md)) |
 | `TrainingHub.Shared.Infrastructure` | What no bounded context owns of the infrastructure: the transactional outbox — publisher, delivery worker, dispatcher —, the interceptors, the mapping base and the paged-read extensions (`NewestFirst`, `ToPagedResultAsync`), the mail relay, the object store and the identity store |
 | `TrainingHub.Shared.Api` | The HTTP boundary no bounded context owns: the controller bases — the open one, `AnonymousControllerBase`, among them — the contracts for accounts, errors, pagination and the outbox, the problem funnel, CORS, Identity, JWT wiring, token issuance, concurrency helpers, the probes, logging and telemetry |
-| `TrainingHub.Shared.Catalog.Application` | Value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, and sixteen of the twenty-seven post-commit consumers — all shared by both stacks |
+| `TrainingHub.Shared.Catalog.Application` | Value-object factories, DTOs, the aggregate-to-DTO projections, the search ports, the eighteen domain event handlers, and the Catalog's share of the twenty-seven post-commit consumers — all shared by both stacks |
 | `TrainingHub.Shared.Catalog.Infrastructure` | The Catalog's persistence: EF Core `TrainingContext`, mappings, migrations, `UnitOfWork`, repositories, the read ports' adapters, the search index, the portrait store and the development dataset |
 | `TrainingHub.Shared.Catalog.Api` | The Catalog's side of the HTTP boundary: the `*HttpRequest` and `*HttpResponse` contracts both hosts publish for it, their mappings to the application layer, `CatalogControllerBase`, the `TrainingOwner` policy and the handler that decides `ActiveTrainer` — a policy named in `Shared.Api`, so Scheduling's writes can carry it ([ADR 0116](docs/adr/0116-ask-another-context-through-a-port-no-context-owns.md)) |
-| `TrainingHub.Shared.Scheduling.Domain` | The Scheduling context's domain model, written once for both stacks: the `TrainingSession` aggregate with its occurrences, and the `TrainerCalendar` aggregate that keeps a trainer out of two occurrences at once, and `TrainingSessionPlanningDomainService`, through which every change that concerns both is made ([ADR 0117](docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)); the `Enrollment` aggregate, one member's seat in one session, and `EnrollmentDomainService`, the one way a seat is taken or given back ([ADR 0127](docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)). It declares the ports its persistence answers — the three repositories and `ISchedulingUnitOfWork` — `IParticipantVerification`, and `ITrainingOffer`, through which a session asks whether its training is on offer ([ADR 0119](docs/adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)), and references the kernel alone |
-| `TrainingHub.Shared.Scheduling.Infrastructure` | The Scheduling context's persistence, written once for both stacks: EF Core `SchedulingDbContext` in the `scheduling` schema, mappings, migrations, `SchedulingUnitOfWork`, the three repositories, `ParticipantVerification`, `TrainingOffer` — the adapter that passes a session's question to the Catalog ([ADR 0119](docs/adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) — the registration of Scheduling's seven post-commit consumers, and `EnrollmentSettlementWorker`, the hosted service each host runs to settle the enrollments that have closed ([ADR 0121](docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)) ([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md), [ADR 0115](docs/adr/0115-store-a-value-object-made-of-value-objects-as-a-document.md)) |
-| `TrainingHub.Shared.Scheduling.Application` | What both stacks share of Scheduling's application layer: the `TrainingSessionDto`, its delivery, place and remote room, and the `TrainingOccurrenceDto` either stack answers, the four `*Request`s the layered service takes, `DeliveryConfigurationFactory`, which builds a delivery from the `TrainingLocationParts` and `RemoteAccessParts` both stacks hand it and gathers every refusal, `OwnTrainingSessionChange`, the one guard both stacks change a session through — the caller's own session, at the version they read for an edit of what it says, saved or refused as a conflict — the aggregate-to-DTO projections, the six post-commit consumers through which Scheduling answers what the catalog does to a training and to a trainer ([ADR 0118](docs/adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)), `EnrollmentChange`, the enrollment and the withdrawal both stacks run, the projections of an enrollment and of a roster named from the accounts, the consumer that gives back an erased account's seats ([ADR 0127](docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)), and `EnrollmentSettlement`, the batch that holds the sessions whose enrollment has closed to their minimum ([ADR 0121](docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)). It references the shared layer of its own name and never the Catalog |
+| `TrainingHub.Shared.Scheduling.Domain` | The Scheduling context's domain model, written once for both stacks: the `TrainingSession` aggregate with its occurrences, and the `TrainerCalendar` aggregate that keeps a trainer out of two occurrences at once, and `TrainingSessionPlanningDomainService`, through which every change that concerns both is made ([ADR 0117](docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)); the `Enrollment` aggregate, one member's seat in one session, and `EnrollmentDomainService`, the one way a seat is taken or given back ([ADR 0127](docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)). It declares the ports its persistence answers — a repository per aggregate and `ISchedulingUnitOfWork` — `IParticipantVerification`, and `ITrainingOffer`, through which a session asks whether its training is on offer ([ADR 0119](docs/adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)), and references the kernel alone |
+| `TrainingHub.Shared.Scheduling.Infrastructure` | The Scheduling context's persistence, written once for both stacks: EF Core `SchedulingDbContext` in the `scheduling` schema, mappings, migrations, `SchedulingUnitOfWork`, the repositories, `ParticipantVerification`, `TrainingOffer` — the adapter that passes a session's question to the Catalog ([ADR 0119](docs/adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) — `OfferedSessions`, the one definition of which sessions are on offer and in which order ([ADR 0128](docs/adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)), the registration of Scheduling's post-commit consumers, and `EnrollmentSettlementWorker`, the hosted service each host runs to settle the enrollments that have closed ([ADR 0121](docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)) ([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md), [ADR 0115](docs/adr/0115-store-a-value-object-made-of-value-objects-as-a-document.md)) |
+| `TrainingHub.Shared.Scheduling.Application` | What both stacks share of Scheduling's application layer: the `TrainingSessionDto`, its delivery, place and remote room, and the `TrainingOccurrenceDto` either stack answers, the `*Request`s the layered services take, `DeliveryConfigurationFactory`, which builds a delivery from the `TrainingLocationParts` and `RemoteAccessParts` both stacks hand it and gathers every refusal, `OwnTrainingSessionChange`, the one guard both stacks change a session through — the caller's own session, at the version they read for an edit of what it says, saved or refused as a conflict — the aggregate-to-DTO projections, the post-commit consumers through which Scheduling answers what the catalog does to a training and to a trainer ([ADR 0118](docs/adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)), `EnrollmentChange`, the enrollment and the withdrawal both stacks run, the projections of an enrollment and of a roster named from the accounts, the consumer that gives back an erased account's seats ([ADR 0127](docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)), and `EnrollmentSettlement`, the batch that holds the sessions whose enrollment has closed to their minimum ([ADR 0121](docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)). It references the shared layer of its own name and never the Catalog |
 | `TrainingHub.Shared.Scheduling.Api` | Scheduling's side of the HTTP boundary: the `*HttpRequest` and `*HttpResponse` contracts both hosts publish for a training session and an enrollment, and their mappings from the application layer |
 | `DDD.Scheduling.Domain`, `DDDWithCqrs.Scheduling.Domain` | Routing projects with no source files: each references `TrainingHub.Shared.Scheduling.Domain`, so its stack's Scheduling layers reach the shared model through it |
-| `DDD.Scheduling.Application` | The layered stack's Scheduling use cases: `TrainingSessionApplicationService` creates a session, plans an occurrence in the session and the trainer's calendar at once, through the domain service, describes a session — its delivery, its enrollment period, its minimum of participants, its price — on the version the caller read, publishes and unpublishes it, cancels it for a cause or discards a draft, moves, removes or reschedules an occurrence, each through the domain service with the trainer's calendar, and reads a session back; `EnrollmentApplicationService` enrolls the caller, withdraws them, and reads their enrollments, and the session's service reads its roster; `OfferedSessionApplicationService` reads the sessions a training is offered in |
+| `DDD.Scheduling.Application` | The layered stack's Scheduling use cases: `TrainingSessionApplicationService` creates a session, plans an occurrence in the session and the trainer's calendar at once, through the domain service, describes a session — its delivery, its enrollment period, its minimum of participants, its price — on the version the caller read, publishes and unpublishes it, cancels it for a cause or discards a draft, moves, removes or reschedules an occurrence, each through the domain service with the trainer's calendar, reads a session back, and lists the caller's sessions of one of their trainings; `EnrollmentApplicationService` enrolls the caller, withdraws them, and reads their enrollments, and the session's service reads its roster; `OfferedSessionApplicationService` reads the sessions a training is offered in |
 | `DDD.Scheduling.Api` | The layered stack's HTTP surface for Scheduling, a class library: `TrainingSessionController`, `EnrollmentController`, `OfferedSessionController`, its mappings to the application service, and `AddSchedulingModule` |
 | `DDD.Scheduling.Infrastructure` | A routing project with no source files, like the Catalog's: the persistence it stands for is `TrainingHub.Shared.Scheduling.Infrastructure` |
-| `DDDWithCqrs.Scheduling.Application` | `CreateTrainingSessionCommand`, `PlanTrainingOccurrenceCommand`, `ChangeTrainingSessionDeliveryCommand`, `ChangeTrainingSessionEnrollmentPeriodCommand`, `ChangeTrainingSessionMinimumParticipantsCommand`, `ChangeTrainingSessionPriceCommand`, `PublishTrainingSessionCommand`, `UnpublishTrainingSessionCommand`, `CancelTrainingSessionCommand`, `DiscardTrainingSessionCommand`, `ChangeTrainingOccurrenceScheduleCommand`, `RemoveTrainingOccurrenceCommand` and `RescheduleTrainingOccurrenceCommand` with their handlers and validators, and `GetTrainingSessionByIdQuery` with its validator; `EnrollInTrainingSessionCommand` and `WithdrawEnrollmentCommand`, with the enrollment queries, and `GetOfferedSessionsByTrainingIdQuery` |
-| `DDDWithCqrs.Scheduling.Infrastructure` | **The query handlers**, `GetTrainingSessionByIdQueryHandler`, `GetParticipantsByTrainingSessionIdQueryHandler`, `GetEnrollmentByIdQueryHandler`, `GetEnrollmentsByCurrentParticipantQueryHandler` and `GetOfferedSessionsByTrainingIdQueryHandler`, projecting from `SchedulingDbContext`. The dispatchers and pipeline behaviors are the host's one set, registered by the Catalog's module |
+| `DDDWithCqrs.Scheduling.Application` | `CreateTrainingSessionCommand`, `PlanTrainingOccurrenceCommand`, `ChangeTrainingSessionDeliveryCommand`, `ChangeTrainingSessionEnrollmentPeriodCommand`, `ChangeTrainingSessionMinimumParticipantsCommand`, `ChangeTrainingSessionPriceCommand`, `PublishTrainingSessionCommand`, `UnpublishTrainingSessionCommand`, `CancelTrainingSessionCommand`, `DiscardTrainingSessionCommand`, `ChangeTrainingOccurrenceScheduleCommand`, `RemoveTrainingOccurrenceCommand` and `RescheduleTrainingOccurrenceCommand` with their handlers and validators, and `GetTrainingSessionByIdQuery`, `GetTrainingSessionsByTrainingIdQuery` and `GetParticipantsByTrainingSessionIdQuery` with their validators; `EnrollInTrainingSessionCommand` and `WithdrawEnrollmentCommand`, with the enrollment queries, and `GetOfferedSessionsByTrainingIdQuery` |
+| `DDDWithCqrs.Scheduling.Infrastructure` | **The query handlers**, `GetTrainingSessionByIdQueryHandler`, `GetTrainingSessionsByTrainingIdQueryHandler`, `GetParticipantsByTrainingSessionIdQueryHandler`, `GetEnrollmentByIdQueryHandler`, `GetEnrollmentsByCurrentParticipantQueryHandler` and `GetOfferedSessionsByTrainingIdQueryHandler`, projecting from `SchedulingDbContext`. The dispatchers and pipeline behaviors are the host's one set, registered by the Catalog's module |
 | `DDDWithCqrs.Scheduling.Api` | The CQRS stack's HTTP surface for Scheduling, a class library: `TrainingSessionController`, `EnrollmentController`, `OfferedSessionController`, its mappings to commands and queries, and `AddSchedulingModule` |
 | `DDD.Catalog.Application` | Application services: `TrainerApplicationService`, `TrainingApplicationService`, `CatalogApplicationService`, `OutboxApplicationService` |
-| `DDD.Catalog.Api` | The layered stack's HTTP surface for the Catalog, a class library: controllers, their mappings to the application services, and `AddCatalogModule` |
-| `DDDWithCqrs.Catalog.Application` | Commands, command handlers, FluentValidation validators |
+| `DDD.Catalog.Api` | The layered stack's HTTP surface for the Catalog, a class library: controllers — the account's, the administrator's and the outbox's among them, which no context owns ([ADR 0110](docs/adr/0110-start-each-stack-from-a-host-that-assembles-its-modules.md)) — their mappings to the application services, and `AddCatalogModule` |
+| `DDDWithCqrs.Catalog.Application` | Commands with their handlers, the queries, and the FluentValidation validators of both |
 | `DDDWithCqrs.Catalog.Infrastructure` | **Query handlers**, Mediator dispatchers, pipeline behaviors |
-| `DDDWithCqrs.Catalog.Api` | The CQRS stack's HTTP surface for the Catalog, a class library: controllers, their mappings to commands and queries, and `AddCatalogModule` |
+| `DDDWithCqrs.Catalog.Api` | The CQRS stack's HTTP surface for the Catalog, a class library: controllers — the account's, the administrator's and the outbox's among them, which no context owns — their mappings to commands and queries, and `AddCatalogModule` |
 | `DDD.Host`, `DDDWithCqrs.Host` | The process of each stack and its composition root: `Program.cs`, the settings, the image. Each references the API library of every bounded context of its own stack and takes it in through one call ([ADR 0110](docs/adr/0110-start-each-stack-from-a-host-that-assembles-its-modules.md)) |
 | `DDD.Catalog.Domain`, `DDD.Catalog.Infrastructure`, `DDDWithCqrs.Catalog.Domain` | Routing projects with no source files; the domain and infrastructure they stand for live in the `TrainingHub.Shared.*` projects |
 | `TrainingHub.GeneratedClients` | NSwag-generated typed HTTP clients, checked in as source |
@@ -342,6 +350,8 @@ public Result Edit(Name name, Email contactEmail, Bio? bio);
 public Result AttachPhoto(TrainerPhoto photo);
 public Result RemovePhoto();
 public Result MarkForDeletion();
+public Result Suspend(SuspensionReason reason);
+public Result Reinstate();
 ```
 
 `Create` returns a `Trainer`, **not** a `Result<Trainer>`: every argument is an already-valid
@@ -380,12 +390,19 @@ public static Task<Result<Training>> CreateAsync(
     TrainingId trainingId, TrainerId trainerId,
     TrainingTitle title, TrainingDescription description,
     TrainingPrerequisites prerequisites, AcquiredSkills acquiredSkills,
-    IReadOnlyCollection<Topic> topics,
+    IReadOnlyCollection<Topic> topics, IndicativePrice? indicativePrice,
     IUniquenessTitleChecker titleChecker, ITrainingCounter trainingCounter,
-    ITrainerStanding trainerStanding,
+    ITrainerStanding trainerStanding, ITrainerVerification trainerVerification,
     CancellationToken cancellationToken = default);
 
 public Task<Result> EditAsync(/* the same, with the title checker as its only port */);
+public Task<Result> PublishAsync(
+    ITrainerStanding trainerStanding, ITrainingCounter trainingCounter,
+    CancellationToken cancellationToken = default);
+public Result Unpublish();
+public Result Withhold(WithholdingReason reason);
+public Result Release();
+public Result MarkForDeletion();
 ```
 
 Here the result **is** a `Result`, for the rules the aggregate cannot settle on its own — each
@@ -394,8 +411,10 @@ one a fact in rows it cannot see, brought to the factory through a port named af
 `IUniquenessTitleChecker`; a trainer publishes at most `Training.MaximumPerTrainer` (ten)
 trainings, asked through `ITrainingCounter` at creation and publication — editing changes a
 training, never how many there are — answering `Training.CatalogFull` when the catalog is full;
-and a suspended trainer may not grow their public footprint, asked through `ITrainerStanding`
-and answering `Training.TrainerSuspended` (ADR 0053). Creation and
+a suspended trainer may not grow their public footprint, asked through `ITrainerStanding` and
+answering `Training.TrainerSuspended` (ADR 0053); and an account that never proved its address may
+not grow the catalog either, asked through `ITrainerVerification` at creation alone and answering
+`Training.TrainerUnverified` ([ADR 0090](docs/adr/0090-prove-the-address-before-the-catalog-grows.md)). Creation and
 edition share a private `ApplyEditionAsync` that checks the title rule first and **mutates
 nothing when it fails** — so a rejected edition never leaves the aggregate half-changed. The
 uniqueness lookup only runs when the title actually changed. Topics are de-duplicated and fully
@@ -422,10 +441,46 @@ in both directions, while `Withheld` is one-way for its owner — only the admin
 what it withheld. Deleting survives and changes role: withdrawing is the everyday act, and
 `DELETE` answers the training created by mistake and a trainer's right to have their data removed.
 
+### Training session, trainer calendar and enrollment
+
+```csharp
+public static TrainingSession CreateDraft(
+    TrainingSessionId id, TrainingId trainingId, TrainerId trainerId, Price? suggestedPrice);
+public Task<Result> PublishAsync(
+    ITrainingOffer trainingOffer, DateTimeOffset now, CancellationToken cancellationToken = default);
+public Result Unpublish(DateTimeOffset now);
+
+public static TrainerCalendar OpenFor(TrainerId trainerId);
+```
+
+Scheduling's model is written once for both stacks, in `TrainingHub.Shared.Scheduling.Domain`, and
+names a trainer and a training with a `TrainerId` and a `TrainingId` of its own whose values are the
+Catalog's ([ADR 0120](docs/adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)). A
+`TrainingSession` is one planned delivery of a training: its occurrences (`TrainingOccurrence`, an
+entity that changes through its root), how it is delivered, when it can be enrolled in, the fewest
+participants it needs, its price and the count of its seats. It is born a `Draft`, is `Published`
+for enrollment, and ends `Canceled` — or `Discarded`, while still a draft. The first seat taken
+freezes its schedule, its delivery, its enrollment period, its minimum and its price; an occurrence
+then moves only by a reschedule, which keeps a trace. A `TrainerCalendar`, one per trainer, is the
+one place that refuses a trainer two occurrences at once, since a session cannot see the others of
+its trainer. Planning, moving, removing or rescheduling an occurrence, and canceling or discarding a
+session, are internal to both aggregates and reached only through
+`TrainingSessionPlanningDomainService`
+([ADR 0117](docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
+
+An `Enrollment` is one member's seat in one session, the member named by the kernel's `UserId`. It
+goes one way, from `Confirmed` to `Withdrawn`, and is born and withdrawn only through
+`EnrollmentDomainService`, which changes the session's seats in the same change, so the session's
+version settles two members racing for the last seat
+([ADR 0127](docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)). A rule that depends on the time
+takes the present instant ([ADR 0113](docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)), every
+behavior answers a `Result` (ADR 0130), and Scheduling raises no domain event yet: each arrives with
+its first handler.
+
 ### Value objects
 
 Every value object has a private constructor and a static `Create` returning `Result<T>`, so an
-invalid instance cannot exist. The three closed enumerations are the exception the rule states as a
+invalid instance cannot exist. The closed enumerations are the exception the rule states as a
 shape: their only instances are their own static fields, so there is no factory because there is
 nothing to refuse.
 
@@ -442,6 +497,13 @@ nothing to refuse.
 | `TrainingStatus` | Closed set of three: `Published`, `Unpublished`, `Withheld` | — |
 | `TrainerStatus` | Closed set of two: `Active`, `Suspended` | — |
 | `TrainerPhoto` | Non-empty, at most 5 MiB, PNG/JPEG/WebP — and the bytes must be what the content type declares | `PhotoEmpty`, `PhotoTooLarge`, `PhotoFormatNotSupported`, `PhotoContentMismatch` |
+| `IndicativePrice` | An amount excluding VAT from 0 to 100,000 euros, to the cent, with a Belgian VAT rate of 0, 6, 12 or 21; **both errors accumulate** | `InvalidIndicativePrice`, `UnknownVatRate` |
+| `SuspensionReason` | Non-empty, at most 500 characters once trimmed | `SuspensionReasonEmpty`, `SuspensionReasonTooLong` |
+| `WithholdingReason` | Non-empty, at most 500 characters once trimmed | `WithholdingReasonEmpty`, `WithholdingReasonTooLong` |
+
+Scheduling's value objects — `Price`, `EnrollmentPeriod`, `DeliveryConfiguration` and the rest of what
+describes a session — follow the same rule beside their aggregates; their codes are in the
+error-code table below.
 
 Three behaviors are worth knowing:
 
@@ -454,7 +516,7 @@ Three behaviors are worth knowing:
   Azure, Databases rather than PostgreSQL — because a closed set that admits a product has to admit
   the next one (ADR 0079). `Topic.TryFromName` resolves a name without throwing — an unrecognized
   name is a validation error produced by the application layer, never an exception.
-- **The two statuses resolve by name and throw**, unlike `Topic`, and the asymmetry is the point:
+- **The statuses resolve by name and throw**, unlike `Topic`, and the asymmetry is the point:
   a topic name arrives from a client and is reported back with everything else that was wrong,
   while a status name arrives from the column the domain wrote it to. A word the domain does not
   know there means a corrupt row, which no caller can be asked to handle and none should silently
@@ -462,7 +524,9 @@ Three behaviors are worth knowing:
 
 ### Typed identifiers
 
-`TrainerId`, `TrainingId` and `UserId` derive from `EntityId<T>`. Their constructors are private,
+Every identifier derives from `EntityId<T>`, the kernel's `UserId` among them (ADR 0112), and
+Scheduling declares a `TrainerId` and a `TrainingId` of its own, whose values are the Catalog's
+(ADR 0120). Their constructors are private,
 `Guid.Empty` is rejected at construction, and instances are built through `Create`, `Generate` or
 an explicit cast — `TrainerId id = (TrainerId)someGuid` — all three backed by a compiled expression
 cached per type. The cast is explicit, never implicit: turning a loose `Guid` into an identifier can
@@ -479,10 +543,17 @@ Events carry value objects and typed identifiers, not primitives.
 | `TrainerCreatedDomainEvent` | `TrainerId`, `Name`, `Email` | A trainer is created |
 | `TrainerNameChangedDomainEvent` | `TrainerId`, old `Name`, new `Name` | Only if the name actually changed |
 | `TrainerContactEmailChangedDomainEvent` | `TrainerId`, old `Email`, new `Email` | Only if the contact email actually changed |
+| `TrainerSuspendedDomainEvent` | `TrainerId`, `SuspensionReason` | The administration suspends a trainer (ADR 0050) |
+| `TrainerReinstatedDomainEvent` | `TrainerId` | The administration lifts the suspension |
 | `TrainerDeletedDomainEvent` | `TrainerId`, `PhotoId?` | A trainer is marked for deletion — the account erasing itself (ADR 0085). The photo's identity rides along because the post-commit collector runs after the rows are gone |
 | `TrainingCreatedDomainEvent` | `TrainingId`, `TrainerId` | A training is successfully created |
 | `TrainingEditedDomainEvent` | `TrainingId`, `TrainerId` | A training is successfully edited |
 | `TrainingTransferredDomainEvent` | `TrainingId`, former `TrainerId`, new `TrainerId` | A training changes hands — decided by `TrainingTransferDomainService` (ADR 0036) |
+| `TrainingPublishedDomainEvent` | `TrainingId`, `TrainerId` | Its owner offers an unpublished training again |
+| `TrainingUnpublishedDomainEvent` | `TrainingId`, `TrainerId` | Its owner withdraws a training from public view |
+| `TrainingWithheldDomainEvent` | `TrainingId`, `TrainerId`, `TrainingTitle`, `WithholdingReason` | The administration withholds a training (ADR 0052) |
+| `TrainingReleasedDomainEvent` | `TrainingId`, `TrainerId` | The administration lifts a withholding; the training lands `Unpublished` |
+| `TrainingDeletedDomainEvent` | `TrainingId`, `TrainerId` | A training is marked for deletion — by its owner, or with its trainer |
 
 Events carry the facts their consumers need rather than just an identifier, because they are
 dispatched **before** persistence: a handler cannot reload an aggregate that is not saved yet.
@@ -500,10 +571,20 @@ through, the same way every post-commit consumer ends in `IntegrationEventHandle
 | `PublishIntegrationEventWhenTrainerContactEmailChangedDomainEventHandler` | `TrainerContactEmailChangedDomainEvent` | Commits both addresses as `TrainerContactEmailChangedIntegrationEvent` — warning the **previous** address becomes the worker's reaction |
 | `AuditWhenTrainerNameChangedDomainEventHandler` | `TrainerNameChangedDomainEvent` | Structured audit trail |
 | `DeleteTrainingWhenTrainerDeletedDomainEventHandler` | `TrainerDeletedDomainEvent` | Deletes the trainer's trainings — cross-aggregate consistency without a database cascade |
-| `PublishIntegrationEventWhenTrainerDeletedDomainEventHandler` | `TrainerDeletedDomainEvent` | Commits `TrainerDeletedIntegrationEvent`, the photo's identity on it — collecting the portrait's bytes becomes the worker's reaction (ADR 0085) |
+| `PublishIntegrationEventWhenTrainerDeletedDomainEventHandler` | `TrainerDeletedDomainEvent` | Commits `TrainerDeletedIntegrationEvent`, the photo's identity on it — collecting the portrait's bytes and Scheduling's answer for the trainer's sessions become the workers' reactions (ADR 0085, ADR 0118) |
 | `PublishIntegrationEventWhenTrainingCreatedDomainEventHandler` | `TrainingCreatedDomainEvent` | Commits `TrainingCreatedIntegrationEvent` to the outbox — indexing becomes the worker's reaction |
 | `PublishIntegrationEventWhenTrainingEditedDomainEventHandler` | `TrainingEditedDomainEvent` | Commits `TrainingEditedIntegrationEvent`, kept apart from the created fact so consumers can tell them apart |
-| `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` | `TrainingTransferredDomainEvent` | Commits `TrainingTransferredIntegrationEvent`, both owners on it — re-indexing under the new owner becomes the worker's reaction |
+| `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` | `TrainingTransferredDomainEvent` | Commits `TrainingTransferredIntegrationEvent`, both owners on it — re-indexing under the new owner and Scheduling's answer become the workers' reactions |
+| `AuditWhenTrainerSuspendedDomainEventHandler` | `TrainerSuspendedDomainEvent` | Structured audit trail |
+| `AuditWhenTrainerReinstatedDomainEventHandler` | `TrainerReinstatedDomainEvent` | Structured audit trail |
+| `AuditWhenTrainingWithheldDomainEventHandler` | `TrainingWithheldDomainEvent` | Structured audit trail |
+| `AuditWhenTrainingReleasedDomainEventHandler` | `TrainingReleasedDomainEvent` | Structured audit trail |
+| `PublishIntegrationEventWhenTrainerSuspendedDomainEventHandler` | `TrainerSuspendedDomainEvent` | Commits `TrainerSuspendedIntegrationEvent` — hiding the trainer's catalog, the suspension notice and Scheduling's answer become the workers' reactions (ADR 0056, ADR 0118) |
+| `PublishIntegrationEventWhenTrainerReinstatedDomainEventHandler` | `TrainerReinstatedDomainEvent` | Commits `TrainerReinstatedIntegrationEvent` — the catalog shown again and the reinstatement notice |
+| `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler` | `TrainingPublishedDomainEvent` | Commits `TrainingPublishedIntegrationEvent` — indexing |
+| `PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler` | `TrainingUnpublishedDomainEvent` | Commits `TrainingUnpublishedIntegrationEvent` — removal from the index, and Scheduling's answer |
+| `PublishIntegrationEventWhenTrainingWithheldDomainEventHandler` | `TrainingWithheldDomainEvent` | Commits `TrainingWithheldIntegrationEvent` — removal from the index, the withholding notice, and Scheduling's answer |
+| `PublishIntegrationEventWhenTrainingDeletedDomainEventHandler` | `TrainingDeletedDomainEvent` | Commits `TrainingDeletedIntegrationEvent` — removal from the index, and Scheduling's answer |
 
 `Trainer.MarkForDeletion` is reached by the account erasing itself, and by nothing else: the
 administration holds no such door, deliberately (see [Security](#security)). What the aggregate
@@ -517,8 +598,10 @@ translate the domain event into an integration event and commit it to the transa
 (see [ADR 0024](docs/adr/0024-publish-facts-not-intents-and-version-them-in-the-envelope.md) and
 [the outbox section](#domain-events-and-the-unit-of-work)). After the commit, the outbox delivery
 worker hands each fact to its consumers — `IIntegrationEventHandler<TEvent>` implementations in
-the same application layer — which is where the welcome email, the address warning, the three
-sanction notices and the index updates now happen (ADR 0025, ADR 0056). The messages leave over
+the application layer of the context that reacts: the Catalog's own, and Scheduling's for the facts
+that take a training or a trainer away from its sessions (ADR 0118). That is where the welcome
+email, the address warning, the three sanction notices, the index updates and the sessions'
+withdrawal now happen (ADR 0025, ADR 0056). The messages leave over
 real SMTP: `IEmailSender` is declared beside its consumers in
 `Shared.Application/Notifications/` and implemented by a MailKit adapter
 pointed at whatever relay the `Smtp` section names — a Mailpit container locally (see
@@ -529,8 +612,8 @@ account states that language at registration, and each consumer reads it whereve
 address ([ADR 0091](docs/adr/0091-write-to-everyone-in-the-language-they-read.md)).
 `ITrainingSearchIndexer` is no longer a fake either. It moved out of the kernel to
 `Shared.Catalog.Application/Search/`, beside the query half the same record opened, and behind it sits a
-real inverted index in two tables of this database: one entry per training and one row per word of
-its title, so that a search seeks along an index instead of scanning with a leading wildcard. The
+real inverted index in tables of this database: one entry per training, one row per word of its
+title and one per topic it is filed under ([ADR 0069](docs/adr/0069-give-the-catalog-its-first-facet.md)), so that a search seeks along an index instead of scanning with a leading wildcard. The
 project still depends on no search engine, which is the point rather than a shortcut — what a
 search index *is* stays legible in this repository (see
 [ADR 0059](docs/adr/0059-give-the-search-index-a-body-and-a-query-surface.md)).
@@ -579,7 +662,8 @@ family are named questions an outer layer asks an adapter, not messages
 `EveryQuery_IsNamedForWhatItRetrieves`).
 
 One criterion is spelled on both halves even though no message ever carries it: the caller. A
-message whose handler resolves the trainer through `ICurrentUserService` and which declares no
+message whose handler resolves its caller — a trainer, or a participant — through
+`ICurrentUserService` and which declares no
 identifier of its own says `Current` — `EraseCurrentTrainerCommand`,
 `SetCurrentTrainerPhotoCommand`, `GetTrainingsByCurrentTrainerQuery` — because nothing but the
 name can say whom it acts on. A message carrying an explicit identifier never says it:
@@ -603,6 +687,23 @@ its call sites rather than the message
 | Transfer training | `TrainingApplicationService.TransferAsync` | `TransferTrainingCommand` | Application |
 | Read one own training | `TrainingApplicationService.GetByIdAsync` | `GetTrainingByIdQuery` | Infrastructure |
 | List own trainings | `TrainingApplicationService.GetByCurrentTrainerAsync` | `GetTrainingsByCurrentTrainerQuery` | Infrastructure |
+| Publish a training again | `TrainingApplicationService.PublishAsync` | `PublishTrainingCommand` | Application |
+| Withdraw a training | `TrainingApplicationService.UnpublishAsync` | `UnpublishTrainingCommand` | Application |
+| Withhold a training | `TrainingApplicationService.WithholdAsync` | `WithholdTrainingCommand` | Application |
+| Release a training | `TrainingApplicationService.ReleaseAsync` | `ReleaseTrainingCommand` | Application |
+| List trainings by status | `TrainingApplicationService.GetAdministeredPageAsync` | `GetTrainingsByStatusQuery` | Infrastructure |
+| Suspend a trainer | `TrainerApplicationService.SuspendAsync` | `SuspendTrainerCommand` | Application |
+| Reinstate a trainer | `TrainerApplicationService.ReinstateAsync` | `ReinstateTrainerCommand` | Application |
+| List trainers by status | `TrainerApplicationService.GetAdministeredPageAsync` | `GetTrainersByStatusQuery` | Infrastructure |
+| Search the catalog | `CatalogApplicationService.SearchAsync` | `SearchCatalogQuery` | Infrastructure |
+| Count the catalog's topics | `CatalogApplicationService.GetFacetsAsync` | `GetCatalogTopicsByTermQuery` | Infrastructure |
+| Read an offered training | `CatalogApplicationService.FindOfferedAsync` | `GetOfferedTrainingByIdQuery` | Infrastructure |
+| View an offered training's portrait | `CatalogApplicationService.FindOfferedPortraitAsync` | `GetOfferedPortraitByPhotoIdQuery` | Infrastructure |
+| Read a trainer's public page | `CatalogApplicationService.FindOfferedTrainerAsync` | `GetTrainerProfileByTrainerIdQuery` | Infrastructure |
+| View a trainer's public portrait | `CatalogApplicationService.FindTrainerPortraitAsync` | `GetTrainerPortraitByPhotoIdQuery` | Infrastructure |
+| Contact a trainer | `CatalogApplicationService.ContactAsync` | `ContactTrainerCommand` | Application |
+| List poisoned messages | `OutboxApplicationService.GetPoisonedAsync` | `GetPoisonedMessagesQuery` | Infrastructure |
+| Requeue a poisoned message | `OutboxApplicationService.RequeueAsync` | `RequeueOutboxMessageCommand` | Application |
 | Create a training session | `TrainingSessionApplicationService.CreateAsync` | `CreateTrainingSessionCommand` | Application |
 | Plan an occurrence | `TrainingSessionApplicationService.PlanOccurrenceAsync` | `PlanTrainingOccurrenceCommand` | Application |
 | Move an occurrence | `TrainingSessionApplicationService.ChangeOccurrenceScheduleAsync` | `ChangeTrainingOccurrenceScheduleCommand` | Application |
@@ -617,8 +718,15 @@ its call sites rather than the message
 | Cancel a session | `TrainingSessionApplicationService.CancelAsync` | `CancelTrainingSessionCommand` | Application |
 | Discard a draft | `TrainingSessionApplicationService.DiscardAsync` | `DiscardTrainingSessionCommand` | Application |
 | Read one own session | `TrainingSessionApplicationService.GetByIdAsync` | `GetTrainingSessionByIdQuery` | Infrastructure |
+| List own sessions of a training | `TrainingSessionApplicationService.GetByTrainingAsync` | `GetTrainingSessionsByTrainingIdQuery` | Infrastructure |
+| Read a session's participants | `TrainingSessionApplicationService.GetParticipantsAsync` | `GetParticipantsByTrainingSessionIdQuery` | Infrastructure |
+| Enroll in a session | `EnrollmentApplicationService.EnrollAsync` | `EnrollInTrainingSessionCommand` | Application |
+| Withdraw from a session | `EnrollmentApplicationService.WithdrawAsync` | `WithdrawEnrollmentCommand` | Application |
+| Read one own enrollment | `EnrollmentApplicationService.GetByIdAsync` | `GetEnrollmentByIdQuery` | Infrastructure |
+| List own enrollments | `EnrollmentApplicationService.GetByCurrentParticipantAsync` | `GetEnrollmentsByCurrentParticipantQuery` | Infrastructure |
+| List the sessions a training is offered in | `OfferedSessionApplicationService.GetByTrainingAsync` | `GetOfferedSessionsByTrainingIdQuery` | Infrastructure |
 
-The last eight are Scheduling's, the second bounded context. Creating a session asks the Catalog
+From *Create a training session* on, the rows are Scheduling's, the second bounded context. Creating a session asks the Catalog
 which trainer owns the training through `ITrainingOwnerQuery`, a port neither context owns
 ([ADR 0116](docs/adr/0116-ask-another-context-through-a-port-no-context-owns.md)): the owner
 becomes the session's trainer, and a training that is unknown or somebody else's is refused the
@@ -640,7 +748,7 @@ session's price is its own from then on
 ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). Publishing and unpublishing are actions on the session, as they are on a training, and
 take no `If-Match`. A session is published only for a training on offer: the session asks for
 itself through `ITrainingOffer`, a port beside it whose adapter passes the question to
-`ITrainingOfferQuery`, the second question the Catalog answers
+`ITrainingOfferQuery`, another question the Catalog answers
 ([ADR 0119](docs/adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)),
 and only while its enrollment has not closed: a period that opened already is accepted, one that
 has closed is refused there and on any later change. It is unpublished only while nobody is enrolled. Each use case reads the clock once and hands the instant to the
@@ -672,9 +780,10 @@ when — the cause the trainer chose and their note, or the one the system recor
 cancellation is never a status without a reason.
 
 The read paths differ by design: the layered stack loads aggregates through repositories and maps
-them, while the CQRS stack projects straight from `TrainingContext` into DTOs with
-`IQueryable` expressions, under a pipeline behavior that switches change tracking off for
-queries and restores it afterwards.
+them, while the CQRS stack projects straight from its context's `DbContext` — `TrainingContext` or
+`SchedulingDbContext` — into DTOs with `IQueryable` expressions. The Catalog's queries run under a
+pipeline behavior that switches `TrainingContext`'s change tracking off and restores it afterwards;
+Scheduling's, which that behavior does not reach, read without tracking on their own.
 
 A handler is also the last link of the execution it belongs to. A command handler executes the
 command it receives and never dispatches another, and a domain event handler — reacting inside the
@@ -701,10 +810,17 @@ whether a visitor may see the training, and the write model says what it is
 
 ### Results instead of exceptions
 
-`Result` and `Result<T>` expose no `IsSuccess` and no `Value`: the only way to read one is to
-`Match` or `Switch` on it, so an unchecked failure cannot slip through. Errors accumulate in an
-`ErrorCollection`, which is how a single request can report every invalid field at once rather
-than the first one.
+`Result` and `Result<T>` expose no `IsSuccess` and no `Value`: the only way to read one is through
+a member that handles the failure or carries it on — `Match` and `Switch`, their `Async` forms, and
+`Bind` to chain a step that may refuse in turn — so an unchecked failure cannot slip through. Errors
+accumulate in an `ErrorCollection`, which is how a single request can report every invalid field at
+once rather than the first one.
+
+A variable that holds one says so in its name: `result`, or a name ending in `Result` that says what
+was asked, such as `erasureResult` — never a participle such as `changed`, which reads as a fact
+where the variable may hold a refusal. A `var` leaves the name as the only place a reader learns
+what the variable holds, so the architecture suite binds the sources to check it
+([ADR 0131](docs/adr/0131-say-result-in-the-name-of-a-variable-that-holds-one.md)).
 
 Each error carries a code, and a code belongs to whoever raises it. The kernel declares only the
 four that belong to nobody; everything else is declared beside the aggregate whose invariant was
@@ -737,15 +853,18 @@ unable to branch on it (ADR 0015, ADR 0038).
 ### Turning input into domain concepts
 
 Because aggregates only accept value objects, something has to build them. That is the
-application layer's job, done once for both stacks by `TrainerProfileFactory` and
-`TrainingDetailsFactory` in `TrainingHub.Shared.Catalog.Application/Factories/`. They validate every
-field, accumulate all errors in a single pass, resolve topic names against the closed set, and
-either return the value objects or the complete list of what was wrong.
+application layer's job, done once for both stacks in each context's `Factories/` folder:
+`TrainerProfileFactory` and `TrainingDetailsFactory` in `TrainingHub.Shared.Catalog.Application`,
+`DeliveryConfigurationFactory` and `SessionCancellationFactory` in
+`TrainingHub.Shared.Scheduling.Application`. They validate every field, accumulate all errors in a
+single pass — a training's topic names resolved against the closed set — and either return the
+value objects or the complete list of what was wrong.
 
 ### Turning domain concepts back into output
 
-The reverse direction is written once too, in `TrainingHub.Shared.Catalog.Application/Projections/`.
-Each aggregate has a single `Expression<Func<TAggregate, TDto>>`, consumed two ways: the CQRS
+The reverse direction is written once too, in each context's `Projections/` folder. Each way of
+reading an aggregate is a single `Expression<Func<TAggregate, TDto>>` — a trainer read by its owner
+and by the administration has one for each — consumed two ways: the CQRS
 query handlers hand it to EF Core, which folds it into the `SELECT` list so no aggregate is ever
 materialized, while the layered application services call the same expression compiled once into
 a delegate.
@@ -803,10 +922,13 @@ A handler crossing the boundary now translates the domain event into a primitive
 `IIntegrationEventPublisher`. The outbox implementation serializes it into an `OutboxMessage` row
 staged in the **same `TrainingContext`** the save is flowing through, so the diagram above already
 tells the whole story: the fact commits with the state change that justified it, or dies with it.
+The outbox's table belongs to the Catalog's context: Scheduling publishes no fact yet, and where its
+facts are staged is decided with the first one
+([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
 The write side is proven from the change tracker up to a lost optimistic-concurrency race
 (`OutboxTests`), and each envelope carries a stable name and version resolved through an explicit
 registry, a version-7 GUID the delivery ledger dedups on, and the `Attempts`/`Error` columns
-the retry policy will use.
+the retry policy below reads.
 
 **Delivery** is the other half (ADR 0025). Each host runs `OutboxDeliveryWorker`, a hosted
 service that polls the table, claims the oldest unprocessed rows in a single
@@ -852,15 +974,20 @@ sequenceDiagram
     Hdl->>F: build value objects from primitives
     F-->>Hdl: Result — value objects or accumulated errors
     Hdl->>Agg: behavior method
-    Hdl->>Repo: Update
-    Hdl->>UoW: SaveChangesAsync
-    UoW-->>Ctrl: Result
+    Agg-->>Hdl: Result — the change, or the rule it broke
+    opt the behavior succeeded
+        Hdl->>Repo: Update
+        Hdl->>UoW: SaveChangesAsync
+    end
+    Hdl-->>Ctrl: Result
+    Ctrl->>Ctrl: on success, read back through a query
     Ctrl-->>C: 200, or a status derived from the error code
 ```
 
 The CQRS pipeline enforces one rule beyond validation itself: **every command must declare a
 validator**, even an empty one, or dispatch fails loudly rather than silently skipping checks.
-The layered stack has no request-validation layer — its only guards are the value objects and the
+The layered stack has no validation pipeline: beside the annotations of the contracts both hosts
+share, answered at model binding (ADR 0043, ADR 0046), its guards are the value objects and the
 factories above.
 
 **A rejected command answers like every other failure.** `ValidationPipelineBehavior` returns a
@@ -868,8 +995,8 @@ failed `Result` carrying `ErrorCodes.Validation` rather than throwing, so the re
 through the single place a business failure becomes a body and is published under `domainErrors`.
 It used to throw, and the same endpoint then published two error shapes depending on which rule the
 caller broke — a malformed email as a field map, a bio too long as domain codes. Queries still throw:
-they answer with the data they read and have no failed state to return, so their identifier
-guards — five validators today — remain the one path into `ValidationExceptionHandler`. See
+they answer with the data they read and have no failed state to return, so their validators — the
+identifier guards among them — remain the one path into `ValidationExceptionHandler`. See
 [ADR 0016](docs/adr/0016-let-a-rejected-command-fail-like-every-other-command.md).
 
 ### Optimistic concurrency
@@ -909,8 +1036,8 @@ sequenceDiagram
 
 Both guards are kept and layered: the comparison catches the cross-request case the store cannot
 see, and the database token settles the race two concurrent requests can still lose between that
-check and the update. `DbUpdateConcurrencyException` is translated in `UnitOfWork` into a
-storage-agnostic `ConcurrencyConflictException`, so the application layer never learns that EF
+check and the update. `DbUpdateConcurrencyException` is translated by
+`SaveChangesAsUnitOfWorkAsync`, the save every unit of work makes, into a storage-agnostic `ConcurrencyConflictException`, so the application layer never learns that EF
 Core or SQL Server are involved, and both paths surface the same `ConcurrencyConflict` error.
 
 At the HTTP edge, a missing `If-Match` answers **428 Precondition Required** — an unconditional
@@ -928,8 +1055,8 @@ it, and every edit from the front end came back 428 with nothing failing anywher
 ### Repositories, unit of work and specifications
 
 Repositories return aggregates and only stage changes; nothing is written until
-`IUnitOfWork.SaveChangesAsync` runs, which is the single commit point. `UnitOfWork` also
-translates SQL Server's duplicate-key errors into `UniqueConstraintViolationException`, letting
+`IUnitOfWork.SaveChangesAsync` runs, which is the single commit point. That save also translates
+SQL Server's duplicate-key errors into `UniqueConstraintViolationException`, letting
 the application turn a lost uniqueness race into an ordinary business failure without depending
 on the provider.
 
@@ -937,8 +1064,8 @@ on the provider.
 ([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)). A host serves
 every context, so one scope holds a session per context, and the kernel's `IUnitOfWork` is the
 Catalog's. A Scheduling use case asks for `ISchedulingUnitOfWork` — the same contract, under the
-name that says which session is saved — and for `ITrainingSessionRepository` and
-`ITrainerCalendarRepository`, declared beside their aggregates. Both units of work make the same
+name that says which session is saved — and for `ITrainingSessionRepository`,
+`ITrainerCalendarRepository` and `IEnrollmentRepository`, declared beside their aggregates. Both units of work make the same
 save, `SaveChangesAsUnitOfWorkAsync`, so a lost race and a duplicate key leave every context as the
 same two exceptions.
 
@@ -954,7 +1081,7 @@ specification-taking members, and the CQRS readers never touch one — their que
 for a screen, and four architecture rules hold each of those lines.
 
 A named question may now carry **named criteria** — the administrative listings filter by a state
-and by a term ([ADR 0055](docs/adr/0055-let-the-administration-read-what-the-catalog-may-not.md))
+and by a term (ADR 0055)
 — and that is exactly where the fourth rule sits. A status is a value the adapter interprets; an
 `Expression<Func<T, bool>>` is a query the caller wrote, and refusing the bare shape is what keeps
 the line at *named criteria* from being the line at *anything*.
@@ -968,7 +1095,9 @@ EF Core maps the model without letting persistence concerns leak into it:
 - **Each bounded context has a context, a schema and a ledger of migrations of its own, in one
   database** ([ADR 0114](docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
   `SchedulingDbContext` maps the Scheduling aggregates into the `scheduling` schema and keeps
-  `scheduling.__EFMigrationsHistory` there; `TrainingContext` is the Catalog's. Every context binds
+  `scheduling.__EFMigrationsHistory` there. `TrainingContext`, the Catalog's, keeps its tables — the
+  outbox's included — in the default schema, and its history in the default history table, beside
+  Identity's. Every context binds
   the same connection string, which is what keeps a transaction over two of them local, and no
   foreign key leaves a schema: a session names its training and its trainer by value.
 - **A value object is persisted by its shape** (ADR 0032). One scalar converts on its column
@@ -991,13 +1120,16 @@ EF Core maps the model without letting persistence concerns leak into it:
   occurrences, always, and `Update` marks the session's own row modified whatever part changed, so
   its row version is checked even when only an occurrence moved. The tracker does the rest: an
   occurrence it has never seen is inserted, one that left the session is deleted.
-- **Typed identifiers convert to `Guid`** through a converter declared once in
+- **An aggregate's own identifier converts to `Guid`** through a converter declared once in
   `AggregateRootTypeConfiguration`, alongside the key, the audit columns and the concurrency
-  token — so a new aggregate inherits all of it.
+  token — so a new aggregate inherits all of it. An identifier it holds of another aggregate is
+  converted in its own configuration.
 - **Title uniqueness is a unique index** on `(TrainerId, Title)`, declared by the model through
   the title's complex property (ADR 0099). An application-level pre-check gives a clean error
   message; only the index makes the rule hold under concurrency.
 - **The `DomainEvents` collection is ignored**, so a domain concern never reaches a column.
+
+The Catalog's migrations, applied through `TrainingContext`:
 
 | Migration | What it does |
 |---|---|
@@ -1023,10 +1155,24 @@ EF Core maps the model without letting persistence concerns leak into it:
 | `AddOutboxTraceParent` | `TraceParent` on `OutboxMessage`: the producer's trace context, carried to every delivery |
 | `DeclareTheUniqueTitleIndex` | Nothing in the schema: the model declares the unique title index the database already had |
 | `StoreTopicsAsAValueCollection` | `Topics` becomes a JSON column on `Training`, copied from `TrainingTopic` by hand-written SQL before the table is dropped |
+| `SuggestAnIndicativePrice` | `IndicativePriceExcludingVat` and `IndicativeVatRate` on `Training`, null when it suggests no price |
+| `OneTrainerPerAccount` | A unique index on `Trainer.UserId`: one trainer per account, settled by the database when two requests race |
+
+Scheduling's migrations, applied through `SchedulingDbContext` into the `scheduling` schema:
+
+| Migration | What it does |
+|---|---|
+| `CreateSchedulingSchema` | The `scheduling` schema with `TrainingSession`, `TrainingOccurrence` and `TrainerCalendar` |
+| `KeepASessionForItsParticipants` | `KeptForItsParticipants` on `TrainingSession`, and the indexes on its training and its trainer |
+| `SettleEnrollmentOnceAtItsClose` | `EnrollmentSettled` on `TrainingSession`, with the index the settlement seeks through |
+| `RecordWhyASessionWasCanceled` | `Cancellation` on `TrainingSession`: the cause, the instant, the author and the note as one document |
+| `PriceASession` | `PriceExcludingVat` and `VatRate` on `TrainingSession` |
+| `EnrollMembersInSessions` | The `Enrollment` table, with a filtered unique index: one confirmed enrollment per member and session |
 
 ASP.NET Identity lives in its own `DbContext` with its own migrations — the framework's seven
-tables, and beside them the one table this repository added to that store: the password-reset
-credential of ADR 0084, keyed by account so a second live reset link cannot exist.
+tables, and beside them the four this repository added to that store, each keyed by account: the
+password-reset credential of ADR 0084, so a second live reset link cannot exist; the verification
+credential of ADR 0090; the language of ADR 0091; and the holder's name of ADR 0126.
 
 Two interceptors run on every save: `DomainEventInterceptor` dispatches domain events before
 persistence, and `AuditableEntitiesInterceptor` stamps `CreatedOn` and `ModifiedOn`.
@@ -1035,9 +1181,10 @@ persistence, and `AuditableEntitiesInterceptor` stamps `CreatedOn` and `Modified
 
 ## Security
 
-Registration creates the Identity account and its trainer **atomically**, inside a
-`TransactionScope` that is completed only when both succeed — so a failed trainer creation leaves
-no orphan account behind.
+Registration opens a member's account **atomically**: the Identity account, its language, its
+holder's name and the invitation to prove its address commit inside one `TransactionScope` across
+the Identity store and the outbox, so a failure leaves no orphan account and mails nobody. It
+creates no trainer; a member becomes one through `POST /Auth/become-trainer` ([ADR 0126](docs/adr/0126-register-a-member-and-make-a-trainer-by-choice.md)).
 
 Sign-in goes through `SignInManager.CheckPasswordSignInAsync` with lockout enabled, and answers
 the same generic message whether the password is wrong or the account is locked, so the response
@@ -1062,29 +1209,31 @@ lockout, since whoever owns the mailbox owns the account. Already-issued JWTs su
 expire (at most `Jwt:ExpireMinutes`), which the record documents as the accepted residual of
 stateless tokens.
 
-The issued JWT carries the user's name, identifier and email, the roles the account holds, and —
-when the account is somebody's trainer — the trainer's first and last name and a **`trainer_id`**
-claim that lets the API resolve the caller's trainer without a lookup. `ICurrentUserService` reads
-it.
+The issued JWT carries the user's name, identifier and email, the roles the account holds, a
+first and last name — the trainer's public one for a trainer, the account's own otherwise
+([ADR 0126](docs/adr/0126-register-a-member-and-make-a-trainer-by-choice.md)) — and, for a trainer alone, a **`trainer_id`** claim that lets the API resolve the
+caller's trainer without a lookup. `ICurrentUserService` reads it.
 
-**An administrator is an account, not a trainer** (ADR 0051), so those three claims are absent from
-their token rather than empty. Four authorization policies follow, declared once in the shared API
+**An administrator is an account, not a trainer** (ADR 0051), so `trainer_id` is absent from their
+token rather than empty. Six authorization policies follow, declared once in the shared API
 libraries and registered by both hosts through `AddApiAuthorization` and `AddCatalogAuthorization` —
-the policies about the account in `TrainingHub.Shared.Api`, the two only the catalog can decide
-beside its contracts — so neither can end up holding two of the three:
+the four about the account in `TrainingHub.Shared.Api`, the two only the catalog can decide beside
+its contracts — so neither host can end up holding half of them:
 
 | Policy | Demands | Carried by |
 |---|---|---|
 | `TrainingOwner` | the caller owns the training the route names | five write actions |
 | `Trainer` | the caller is somebody's trainer | `ApiControllerBase`, so every trainer action |
-| `Administrator` | the `Administrator` role | `AdministrationControllerBase`, so the six administrative actions |
+| `Administrator` | the `Administrator` role | `AdministrationControllerBase`, so the eight administrative actions |
 | `Member` | any signed-in account but an administrator's | `MemberControllerBase`, so every enrollment action, and the actions on one's own account ([ADR 0126](docs/adr/0126-register-a-member-and-make-a-trainer-by-choice.md), [ADR 0127](docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)) |
+| `ActiveTrainer` | the caller is not a suspended trainer | every write of the trainer surface, named at each so a suspension takes no read away ([ADR 0053](docs/adr/0053-a-suspended-trainer-reads-and-does-not-write.md)); named in `TrainingHub.Shared.Api` so Scheduling's writes carry it, decided by the catalog |
+| `VerifiedTrainer` | the trainer's account has proven its address | `POST /Training` alone ([ADR 0090](docs/adr/0090-prove-the-address-before-the-catalog-grows.md)) |
 
 `TrainingOwner` checks ownership only: a training that does not exist lets the policy succeed so the
 action can answer `404` rather than `403` — what the caller learns is that no training of theirs
-carries that identifier, which is what they asked. It is also the only one of the three with a
-handler of its own, ownership being a question only the database can answer; a role and a claim are
-already in the token.
+carries that identifier, which is what they asked. It is one of the three with a handler of its
+own, beside `ActiveTrainer` and `VerifiedTrainer`: ownership, a suspension and a proven address are
+questions only the database can answer, while a role and a claim are already in the token.
 
 **A training session has no ownership policy, on purpose** ([ADR 0122](docs/adr/0122-decide-whose-session-it-is-in-the-use-case-and-answer-somebody-elses-as-not-found.md)).
 A session is private to its trainer, so somebody else's answers `404`, never a `403` that would say
@@ -1102,17 +1251,21 @@ why a known credential is a fixture rather than a hole.
 
 **The browser never holds that token.** The Blazor host is a backend for frontend: it signs the
 user in by calling the API itself, keeps the JWT inside an encrypted `HttpOnly` cookie, and forwards
-everything under `/api` to the API with the token attached server-side. The WebAssembly application
+everything under `/api` to the API with the token attached server-side — demanding a session for all
+of it but `/api/Catalog/**` and `/api/OfferedSession/**`, which anybody may read (ADR 0062,
+ADR 0128); the contact form's write is answered by the BFF's own endpoint at the same address, which
+judges a Turnstile challenge first (ADR 0083). The WebAssembly application
 talks only to its own origin, asks `/bff/user` who the caller is, and has no credential to leak —
 where it previously kept the JWT in `localStorage`, readable by any script on the page. The cookie
-brings request forgery back, which `SameSite=Strict` and a required `X-Requested-With` header
-answer. The reasoning, the alternatives — in-memory tokens, refresh tokens, Duende.BFF — and what
+brings request forgery back, which `SameSite=Strict` and an `X-Requested-With` header answer — the
+header demanded of every write, while a `GET` or `HEAD` the browser attests as
+`Sec-Fetch-Site: same-origin` passes without it, so the page's own images load (ADR 0063). The reasoning, the alternatives — in-memory tokens, refresh tokens, Duende.BFF — and what
 this does *not* protect against are in
 [ADR 0009](docs/adr/0009-hold-the-access-token-in-the-bff-instead-of-the-browser.md).
 
 **A form with no multi-line field is submitted by the keyboard as well as by the button.**
 `MudForm` renders a real `form` element whose implicit submission it suppresses, and offers
-`OnEnterPressed` in its place — a form-level key press that names no target. The five screens whose
+`OnEnterPressed` in its place — a form-level key press that names no target. The six screens whose
 fields are all single lines wire it to the handler the button already clicks, so Enter does what
 clicking does and both gestures name one method; the four screens with a textarea deliberately do
 not, because a callback that cannot tell which field Enter was pressed in would turn a paragraph
@@ -1127,23 +1280,26 @@ at the root, outside its guards, and a narrow `/portraits/…` pass-through so a
 fetch the face `og:image` names
 ([ADR 0073](docs/adr/0073-describe-the-catalog-to-the-machines-that-read-it.md)).
 
-The trainer endpoints need no policy of their own beyond `Trainer`, because none of them takes an
-identifier and none of them destroys anything: reading and editing one's own profile are addressed
-as `/Trainer/me` and resolve the trainer from the `trainer_id` claim. There is nothing to tamper
-with. Deletion is absent by design — a trainer never deletes themselves, and the operation waits for
-a use case the administrator can reach rather than being exposed under a weaker guard in the
-meantime.
+The trainer endpoints need no ownership policy, because none of them but the portrait's read takes
+an identifier: reading and editing one's own profile are addressed as `/Trainer/me` and resolve the
+trainer from the `trainer_id` claim. There is nothing to tamper with. Their writes carry
+`ActiveTrainer` beside `Trainer`, so a suspended trainer keeps the reads (ADR 0053). Nothing here
+deletes a trainer: the one way out is the account erasing itself, trainer and trainings with it,
+through `POST /Auth/erase-account` (ADR 0085), and the administration deletes nobody.
 
 ---
 
 ## API reference
 
 Both hosts expose the same routes. Authentication is required everywhere except registration,
-login and password recovery.
+login, password recovery, address verification, and everything under `/Catalog` and
+`/OfferedSession`.
 
 Every authenticated route answers `401` without a body when no valid token is presented, and `403`
-the same way — to a caller who is nobody's trainer, and, on the owner-only writes, to a trainer who
-is not the owner. Both are declared in the document; neither carries a problem document, because
+the same way — on the trainer surface to a caller who is nobody's trainer, on its writes to a
+suspended trainer (ADR 0053), on the owner-only writes to a trainer who is not the owner, and on
+creating a training to one whose address is unproven (ADR 0090); on the member surface to an
+administrator (ADR 0126); under `/Administration` to anybody without the role. Both are declared in the document; neither carries a problem document, because
 neither carries anything. See ADR 0011.
 
 Every error that *does* carry a body carries the same one — an RFC 7807 problem document, served as
@@ -1160,19 +1316,19 @@ broke a business rule carries this API's own codes under `domainErrors`. See ADR
 | `POST` | `/Auth/reset-password` | **Anonymous.** Redeems the emailed link against a new password. `204` on success; `400` keyed by field — one fixed sentence on `Token` for every way a link can be dead (unknown address, wrong token, expired, spent, superseded), Identity's own words on `Password` when the link was fine and the password was not, in which case the link deliberately survives |
 | `POST` | `/Auth/verify-email` | **Anonymous.** Redeems the emailed verification link, proving the address the account registered with. The token travels in the body, never in this endpoint's query — a live credential has no business in an access log. `204` on success; `400` keyed on `Token`, one fixed sentence for every way a link can be dead ([ADR 0090](docs/adr/0090-prove-the-address-before-the-catalog-grows.md)) |
 | `POST` | `/Auth/resend-verification` | Asks for the verification email again, to the caller's own address. `202` always — even for an account already verified, absorbed later in the delivery worker; `429` when the account asks more than five times in fifteen minutes, because each permit revokes the previous link. A suspension does not bar this door either (ADR 0090) |
-| `POST` | `/Auth/erase-account` | Any member. Erases the caller's account: for a trainer, the trainer, their trainings and the Identity account leave in one transaction, and the portrait's bytes follow through the outbox. The caller proves intent with their current password — a live session is not enough — and a suspension does not bar this one door. `204`; `400` keyed on `Password` when it is wrong; `401` ([ADR 0085](docs/adr/0085-let-the-account-erase-itself-trainings-and-all.md)) |
+| `POST` | `/Auth/erase-account` | Any member. Erases the caller's account: for a trainer, the trainer, their trainings and the Identity account leave in one transaction, and the portrait's bytes follow through the outbox, as do the trainer's sessions — drafts discarded, published ones canceled unless over — and the member's seats in sessions not yet begun, given back (ADR 0118, ADR 0127). The caller proves intent with their current password — a live session is not enough — and a suspension does not bar this one door. `204`; `400` keyed on `Password` when it is wrong; `401` ([ADR 0085](docs/adr/0085-let-the-account-erase-itself-trainings-and-all.md)) |
 | `PUT` | `/Auth/language` | Records the language the caller's account is written to in — every notice this platform sends goes out in it, whoever triggered the notice. Idempotent, because an account holds one preference: the language selector calls this beside the culture cookie, so a signed-in visitor changes the page and the mailbox in one gesture. `204`; `400` when the code names no supported language; `401`. A suspension does not bar this door either — the notices it produces are the ones this decides the language of ([ADR 0091](docs/adr/0091-write-to-everyone-in-the-language-they-read.md)) |
 | `GET` | `/Trainer/me` | The caller's own profile, with an `ETag`. `200`, `404` |
 | `PUT` | `/Trainer/me` | Requires `If-Match`. `200`, `400`, `404`, `412`, `428` |
 | `GET` | `/Trainer/{id}/photo` | The trainer's portrait, with a strong `ETag` and a year-long `max-age`. Not `immutable`: this address does not name the photo, so its bytes change when the owner replaces it and a stale cache has to revalidate (ADR 0063). `200`, `304`, `404` |
 | `PUT` | `/Trainer/me/photo` | `multipart/form-data`. Publishes **and** replaces. `200` with the updated profile, `400`, `404`, `409` |
 | `DELETE` | `/Trainer/me/photo` | `204`, `404`, `409` |
-| `POST` | `/Training` | The body may carry an `indicativePrice` — an `amountExcludingVat` and a `vatRate` of 0, 6, 12 or 21 — that the catalog shows and a new session starts from; without one the training suggests no price ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). `201` with the new identifier, `409` on a duplicate title, `400` when the catalog is full (`Training.CatalogFull`, at ten **published** trainings) or the content is invalid (`Training.InvalidIndicativePrice`, `Training.UnknownVatRate` among others) |
+| `POST` | `/Training` | An active trainer whose address is proven (ADR 0090). The body may carry an `indicativePrice` — an `amountExcludingVat` and a `vatRate` of 0, 6, 12 or 21 — that the catalog shows and a new session starts from; without one the training suggests no price ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). `201` with the new identifier, `409` on a duplicate title, `400` when the catalog is full (`Training.CatalogFull`, at ten **published** trainings) or the content is invalid (`Training.InvalidIndicativePrice`, `Training.UnknownVatRate` among others), `403` when the trainer is suspended or the address unproven |
 | `GET` | `/Training/my-trainings` | The caller's own trainings, newest first. Takes no identifier. One page on either host: `?page=` and `?pageSize=` (default 20, maximum 100), answered as `{ items, page, pageSize, totalCount, totalPages, hasNextPage, hasPreviousPage }` |
-| `GET` | `/Training/{id}` | Owner only. `200` with an `ETag`, `400` on a malformed identifier, or `404` — including when the training exists but belongs to somebody else |
+| `GET` | `/Training/{trainingId}` | Owner only. `200` with an `ETag`, `400` on a malformed identifier, or `404` — including when the training exists but belongs to somebody else |
 | `PUT` | `/Training/{trainingId}` | Owner only. Requires `If-Match`. The whole training, its `indicativePrice` included: an edit sending none withdraws the suggestion. `200` with the updated training and its new `ETag`, `400`, `403`, `404`, `409`, `412`, `428` |
 | `DELETE` | `/Training/{trainingId}` | Owner only. `204`, `400`, `403`, `404` |
-| `POST` | `/Training/{trainingId}/transfer` | Owner only, and an active one. Hands the training to the recipient the body names when their catalog allows it (ADR 0036). `204`, `400` (self, unknown, full or suspended **recipient** — the giver's own suspension is a `403` at the boundary), `403`, `404`, `409` on the recipient's duplicate title |
+| `POST` | `/Training/{trainingId}/transfer` | Owner only, and an active one. Hands the training to the recipient the body names when their catalog allows it (ADR 0036). `204`, `400` (self, unknown, full, suspended or unverified **recipient** — the giver's own suspension is a `403` at the boundary), `403`, `404`, `409` on the recipient's duplicate title |
 | `POST` | `/Training/{trainingId}/unpublish` | Owner only. Withdraws the training from public view; it stays in the owner's own listing (ADR 0050). No body, no `If-Match`. `204`, `400`, `403`, `404`, `409` when it was already withdrawn |
 | `POST` | `/Training/{trainingId}/publish` | Owner only, and an active one. Offers a withdrawn training again. `204`, `400` when their catalog is full, `403` (not the owner, or suspended), `404`, `409` when it was already published |
 | `POST` | `/TrainingSession` | An active trainer only. Creates a draft session for one of the caller's own trainings; the body names the training. The draft starts from the price the training suggests, if any, and keeps its own from then on ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). `201` with the new identifier and `Location: /TrainingSession/{id}`, `400` when the training is unknown or somebody else's — the same answer for both — or the body names none, `403` when suspended |
@@ -1190,7 +1346,7 @@ broke a business rule carries this API's own codes under `domainErrors`. See ADR
 | `POST` | `/TrainingSession/{trainingSessionId}/publish` | An active trainer only. Offers a draft for enrollment. No body, no `If-Match`: an action on the session, as publishing a training is. The draft is asked for everything at once — an occurrence, none started, a delivery, an enrollment period closing before the first occurrence, a minimum of participants, and a training the Catalog still offers ([ADR 0119](docs/adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)). `204`, `400` carrying every code the session refuses with at once, `403`, `404`, `409` when it was already published |
 | `POST` | `/TrainingSession/{trainingSessionId}/unpublish` | An active trainer only. Takes a published session back to a draft that keeps what it says and its trainer's hours. No body, no `If-Match`. `204`, `400` when somebody is enrolled (`TrainingSession.HasParticipants`), the session is over, or it is kept for its participants, `403`, `404`, `409` when it was not published |
 | `POST` | `/TrainingSession/{trainingSessionId}/cancel` | An active trainer only. Body: `cause` (`TrainerUnavailable`, `VenueUnavailable`, `InsufficientDemand` or `Other`) and an optional confidential `note`. Cancels a published session that is not over, participants or not, and gives its hours back; the session keeps why, when and who. No `If-Match`. `204`, `400` on a cause a trainer does not choose, a note blank or over 500 characters, a draft or a session that is over, `403`, `404`, `409` when it was already canceled |
-| `DELETE` | `/TrainingSession/{trainingSessionId}` | An active trainer only. Discards a draft, which leaves no trace, and gives its hours back. No body, no `If-Match`. `204`, `403`, `404`, `409` when the session is not a draft |
+| `DELETE` | `/TrainingSession/{trainingSessionId}` | An active trainer only. Discards a draft, which leaves no trace, and gives its hours back. No body, no `If-Match`. `204`, `400`, `403`, `404`, `409` when the session is not a draft |
 | `POST` | `/Enrollment` | Any member, trainer or not. Body: a published session's `trainingSessionId` and a `seat`, `Onsite` or `Remote`. Takes a seat at the session's price of the moment, which the enrollment keeps. `201` with the identifier and `Location: /Enrollment/{id}`, `400` carrying the code that refused it (`Enrollment.OwnSession`, `Enrollment.UnverifiedParticipant`, `TrainingSession.UnknownSeat`, `TrainingSession.SeatNotOffered`, `TrainingSession.SeatsExhausted`, `TrainingSession.EnrollmentNotOpen`, `TrainingSession.EnrollmentClosed`, or a session that is not published), `409` when the member already holds a seat (`Enrollment.AlreadyEnrolled`) or another request changed the session first ([ADR 0127](docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)) |
 | `GET` | `/Enrollment/mine` | Any member. One page of the caller's enrollments, newest first, whatever became of them, each as the single read answers it. `?page=`, `?pageSize=`. `200`, `400` |
 | `GET` | `/Enrollment/{enrollmentId}` | The enrollment's participant only. `200` with the seat, the price agreed to, when it began, its status (`Confirmed` or `Withdrawn`) and when it ended, and its `session`: the training and its title as the catalog states it now, the session's status and cancellation cause, its mode, city and occurrences ([ADR 0128](docs/adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)); `400`, `404` — including when it is somebody else's |
@@ -1203,23 +1359,26 @@ broke a business rule carries this API's own codes under `domainErrors`. See ADR
 | `GET` | `/Administration/trainers` | Administrator only. One page of trainers, newest first. `?status=` (`Active`, `Suspended`), `?search=` on the name or the contact address, `?page=`, `?pageSize=`. `200`, `400` when the status names nothing or the page is out of range |
 | `GET` | `/Administration/trainings` | Administrator only. One page of trainings across every trainer, newest first. `?status=` (`Published`, `Unpublished`, `Withheld`), `?search=` on the title, `?page=`, `?pageSize=`. The term is a `LIKE '%term%'` over the write model, which the title had to stop being a value-converted column to allow ([ADR 0060](docs/adr/0060-look-inside-the-column-a-search-has-to-read.md)); the search that seeks is the catalog's, and it cannot answer this one. `200`, `400` when the status names nothing, the term is too long, or the page is out of range |
 | `GET` | `/Catalog/trainings` | **Anonymous.** One page of the offered catalog, by title and shelf. `?term=` matched against the words of a title, each by prefix, through the search index rather than the trainings table — every word must match; `?topic=` naming a shelf and repeatable, `?topic=Design&topic=Programming` answering whatever sits on **at least one** of them, each refused when the domain does not spell it (ADR 0069, ADR 0080); `?sort=` choosing one of the two published orders — `newest`, the training's own age and the default since the catalog became the front door, or `title` (ADR 0071, ADR 0074); `?page=`, `?pageSize=`. `200`, `400` when the term is longer than a title, a topic or the sort is unknown, or the page is out of range (ADR 0059) |
-| `GET` | `/Catalog/trainings/{id:guid}` | **Anonymous.** One offered training in full: its title, its topics, its description, its prerequisites, its acquired skills, the price its trainer suggests with and without VAT when there is one, and the trainer who offers it — named for printing, identified so the name links to their page (ADR 0070). Whether it may be shown comes from the search index; what it says comes from the write model, read now rather than copied — no fact carries a trainer's rename, so an indexed name would be one nothing refreshes. `200`, `404` for a training that does not exist **and** for one that is no longer on offer, which are deliberately the same answer ([ADR 0062](docs/adr/0062-let-the-proxy-forward-one-family-of-paths-without-a-token.md)) |
-| `GET` | `/Catalog/trainings/{id:guid}/photo/{photoId:guid}` | **Anonymous.** The portrait of the trainer who offers this training. The address names a training and a photo and never a person, which is both what a visitor can have been given and what makes `immutable` true — a replacement mints a new photo identity, so these bytes never change. Four ways to answer `404` and they are one answer: no such training, none on offer, a photo that is not the owner's current one, and a portrait carrying no proof that the camera's metadata was ever stripped from it. `200`, `304`, `400`, `404` ([ADR 0063](docs/adr/0063-strip-the-metadata-before-the-bytes-are-stored.md)) |
+| `GET` | `/Catalog/trainings/{trainingId:guid}` | **Anonymous.** One offered training in full: its title, its topics, its description, its prerequisites, its acquired skills, the price its trainer suggests with and without VAT when there is one, and the trainer who offers it — named for printing, identified so the name links to their page (ADR 0070). Whether it may be shown comes from the search index; what it says comes from the write model, read now rather than copied — no fact carries a trainer's rename, so an indexed name would be one nothing refreshes. `200`, `404` for a training that does not exist **and** for one that is no longer on offer, which are deliberately the same answer ([ADR 0062](docs/adr/0062-let-the-proxy-forward-one-family-of-paths-without-a-token.md)) |
+| `GET` | `/Catalog/trainings/{trainingId:guid}/photo/{photoId:guid}` | **Anonymous.** The portrait of the trainer who offers this training. The address names a training and a photo and never a person, which is both what a visitor can have been given and what makes `immutable` true — a replacement mints a new photo identity, so these bytes never change. Four ways to answer `404` and they are one answer: no such training, none on offer, a photo that is not the owner's current one, and a portrait carrying no proof that the camera's metadata was ever stripped from it. `200`, `304`, `400`, `404` ([ADR 0063](docs/adr/0063-strip-the-metadata-before-the-bytes-are-stored.md)) |
 | `GET` | `/Administration/Outbox/poison` | Administrator only. One page of the integration events delivery gave up on, oldest fact first, each with its last error and the consumers a retry would skip. The payload is deliberately not published. `?page=`, `?pageSize=`. `200`, `400` when the page is out of range ([ADR 0061](docs/adr/0061-give-the-poison-a-url-and-an-operator-a-way-back-in.md)) |
 | `GET` | `/Catalog/topics` | **Anonymous.** The catalog's facets: each topic at least one matching training declares, with its count, alphabetically. `?term=` counts them under the search a visitor has typed, read exactly as `/Catalog/trainings` reads it — both narrow through one method, so a facet never promises a shelf the search would answer empty. It takes no topic: under a widening filter every ticked shelf would report the size of the whole selection. A topic nothing matching declares is absent rather than zero (ADR 0069, ADR 0080). `200`, `400` when the term is longer than a title |
 | `POST` | `/Administration/Outbox/poison/{messageId}/requeue` | Administrator only. No body. Hands one poison message back to the delivery worker with a fresh budget; the delivery ledger is untouched, so the retry runs only the consumers still owed (ADR 0034). `204`, `400`, `404`, `409` when the message is still owed or was already delivered |
 | `GET` | `/Catalog/trainers/{trainerId:guid}` | **Anonymous.** One offering trainer's public page: first name, last name, bio, the sanitized portrait's identity, and the offered trainings as catalog rows, alphabetically. Answers if and only if the search index holds at least one entry for this trainer — offered or invisible, so a person nobody registered, a suspended one and one with nothing published are the same `404`. `200`, `400`, `404` ([ADR 0070](docs/adr/0070-open-a-trainers-public-page.md)) |
 | `GET` | `/Catalog/trainers/{trainerId:guid}/photo/{photoId:guid}` | **Anonymous.** The same sanitized portrait as the per-training address, at the profile's own: the trainer and the photo, which is what that page has in hand. The same four refusals in one `404` and the same forever-cache — the identity in the path is what makes `immutable` true (ADR 0063, ADR 0070). `200`, `304`, `400`, `404` |
+| `POST` | `/Catalog/trainers/{trainerId:guid}/contact` | **Anonymous.** Carries a visitor's message to an offering trainer through the platform, never telling the visitor where it went: the body names the sender — `senderFirstname`, `senderLastname`, `senderEmailAddress` — the `message` and, from a training's page, the `trainingId` that prompted it. The trainer's address is read only at delivery, and the trainer answers by pressing reply. A filled honeypot is accepted and dropped; through the BFF, a configured Turnstile challenge is judged first ([ADR 0083](docs/adr/0083-ask-the-visitor-for-proof-where-their-address-is-real.md)). `202`, `400` when the message is malformed, `404` for a trainer the catalog does not show, `429` once this trainer has been written to twenty times in a minute ([ADR 0082](docs/adr/0082-let-a-visitor-reach-a-trainer-without-learning-their-address.md)) |
 
-Fifty-nine endpoints, and not one of them lets a trainer reach what another trainer owns. The eight
-under `/Administration` act on something that is not the caller's by design and are the only eight
-that do — behind a role that is granted by hand and by no endpoint at all (ADR 0051). They are
+Fifty-nine endpoints, and not one of them lets a trainer reach what another trainer owns beyond what
+that trainer offers everybody — a seat in a published session, a message through the platform. The
+eight under `/Administration` act on something that is not the caller's by authority, and are the
+only eight that do — behind a role that is granted by hand and by no endpoint at all (ADR 0051). They are
 grouped by the authority they exercise rather than by the resource they act on, which is what that
 record says an administrator is: a permission, not a context. Six of them drive `Trainer` and
 `Training`; the last two drive no aggregate at all and administer the platform's own delivery table
-(ADR 0061). One endpoint is the only one nobody has to sign in for, and it too reads no aggregate:
-the search index holds what a visitor may be shown, which is what makes an anonymous read of it a
-different thing from the catalog reads below. There used to be
+(ADR 0061). Everything under `/Catalog` and `/OfferedSession` answers anybody, as do the `/Auth`
+doors that open or recover an account; what a visitor may be shown is decided by the search index
+and by a session being open to newcomers, never by who asks (ADR 0059, ADR 0128), which is what makes
+an anonymous read a different thing from the catalog reads below. There used to be
 five more — `/Trainer/all`, `/Trainer/{id}`, `/Training/all`, `/Training/by-trainer/{id}` and
 `/Training/by-topic/{topic}` — and between them they handed out every trainer's name, contact email
 and bio to any authenticated caller, enumerable. Nothing in the application asked for them: the
@@ -1229,14 +1388,16 @@ is answered `403` anywhere else. They were removed rather than restricted, becau
 scoped to one caller is not a catalog read.
 
 **Two of them have come back, and the difference is the audience rather than the shape**
-([ADR 0055](docs/adr/0055-let-the-administration-read-what-the-catalog-may-not.md)). The two
+(ADR 0055). The two
 `/Administration` listings serve the same columns `/Trainer/all` served — a name, a contact address
 — to the one role that can act on them, and to nobody else: a trainer's token is answered `403` on
 both, which is the whole of what makes them a different read. They are paged under the same cap as
 every other list, filtered by a state the domain declares, and they exist because the four
-administrative decisions take an identifier that nothing else hands out.
+administrative decisions take an identifier the catalog hands out only for what is on offer — and a
+suspended trainer or a withheld training, which reinstating and releasing act on, never is (ADR 0059,
+ADR 0070).
 
-What could not be removed was locked instead. `GET /Training/{id}` is what the edit form loads and
+What could not be removed was locked instead. `GET /Training/{trainingId}` is what the edit form loads and
 what a creation's `Location` points at, so it stays — with the owner written into the query rather
 than checked after it. A training belonging to somebody else answers `404`, not `403`: a `403`
 would confirm that the identifier names something real, which is itself what is being withheld.
@@ -1244,10 +1405,10 @@ would confirm that the identifier names something real, which is itself what is 
 The photo is the one read addressed by identifier rather than by `me`, and deliberately so:
 publishing a portrait is self-service, but looking at one is not, and a trainer may perfectly well
 look at a colleague's. It stayed authenticated when the catalog opened, which turned out to be the
-right shape rather than a step short of one: the public portrait is a different address on a
-different controller, naming a training and a photo rather than a person
-([ADR 0063](docs/adr/0063-strip-the-metadata-before-the-bytes-are-stored.md)). Only that one says
-`immutable`, because only its address changes when the picture does; this one says `max-age` with an
+right shape rather than a step short of one: the public portraits are different addresses on a
+different controller, each naming a photo beside the training or the offering trainer a visitor
+already holds ([ADR 0063](docs/adr/0063-strip-the-metadata-before-the-bytes-are-stored.md), ADR 0070).
+Only those say `immutable`, because only their addresses change when the picture does; this one says `max-age` with an
 `ETag`, so a stale cache revalidates instead of being told a year-long lie. Writing is one verb,
 `PUT`, because there is no third thing to do to a photo and because its idempotence makes a retried
 five-megabyte upload safe.
@@ -1261,17 +1422,19 @@ and it was deleted rather than left to suggest a status the API cannot produce. 
 nothing is being edited against a version the caller read, so a lost race answers `409` rather than
 a `412` no precondition was asked for.
 
-Trainers are created only through registration — there is no `POST /Trainer` — and the one door
+Trainers are created only by a member choosing to become one, through `POST /Auth/become-trainer` —
+there is no `POST /Trainer` — and the one door
 out is the account's own: `POST /Auth/erase-account`, behind the caller's password
 ([ADR 0085](docs/adr/0085-let-the-account-erase-itself-trainings-and-all.md)). The administration
 still deletes nobody, and that is the decision rather than a gap: what it holds is suspension,
 which is reversible, and erasing a trainer is a right the account holds, not a sanction the
 administration applies. The two endpoints acting
 on a trainer's own profile are addressed as `me` rather than by identifier, which is also where
-registration's `Location` now points: the address of what was created, from its creator's side.
+becoming a trainer's `Location` points, as registration's points at `/Auth/me`: the address of what
+was created, from its creator's side.
 
-**The word changes where the thing changes.** `me` names an identity, and in this domain the
-identity *is* a trainer — `/Trainer/me` reads as the trainer who is calling. Under `/Training` it
+**The word changes where the thing changes.** `me` names an identity: `/Auth/me` reads as the
+account that is calling, and `/Trainer/me` as the trainer that account became ([ADR 0126](docs/adr/0126-register-a-member-and-make-a-trainer-by-choice.md)). Under `/Training` it
 named nothing, a caller not being a training, and the route said `me` regardless until a second one
 appeared: two endpoints ending in the same word rewarded a careless reading with the wrong one.
 Hence `GET /Training/my-trainings`. The asymmetry is the result and not an oversight — one addresses
@@ -1287,8 +1450,8 @@ body carries nothing worth one:
 - `GET /health/live` runs no checks: a `200 Healthy` means the process is up and routing, which is
   all a container restart decision should ever read.
 - `GET /health/ready` runs five probes — the database, a signed single-key read of the object
-  store, an SMTP connect-and-quit, the outbox's poison gauge, and the pending migrations of both
-  contexts — and answers `{ "status": …, "checks": [{ "name": …, "status": … }] }`. Names and
+  store, an SMTP connect-and-quit, the outbox's poison gauge, and the pending migrations of every
+  context the host registers, Identity's, the Catalog's and Scheduling's (ADR 0114) — and answers `{ "status": …, "checks": [{ "name": …, "status": … }] }`. Names and
   statuses, nothing else: no description, no exception, no duration ever leaves on this route, and
   a unit test holds the writer to that. `Degraded` means poison messages are waiting for an
   operator while the host still serves; the failure of any other probe is `Unhealthy`. The gauge says
@@ -1350,10 +1513,11 @@ is a new trace whose root span links back — never a child, because a retry min
 part of a request that has long answered. Below the delivery root, one span per consumer shows
 what the ledger settled and what a retry still owes, with the SMTP send inside.
 
-To see it: `./scripts/start-dependencies.sh`, run a host, register a trainer and create a
-training, then open the Aspire Dashboard at <http://localhost:18888>. The request trace holds the
-command span and its SQL; the linked `Deliver TrainingCreated` trace holds the consumer spans and
-`SendEmail`; the message itself is in Mailpit at <http://localhost:8025>. Stop the
+To see it: `./scripts/start-dependencies.sh`, run the CQRS host, register, open the verification
+link Mailpit received, become a trainer and create a training, then open the Aspire Dashboard at
+<http://localhost:18888>. The request trace holds the command span and its SQL; the linked
+`Deliver TrainingCreated` trace holds the consumer span that indexes it, and `Deliver TrainerCreated`
+the welcome email's `SendEmail`; the message itself is in Mailpit at <http://localhost:8025>. Stop the
 `aspire-dashboard` container and create another training to see the failure behavior: the request
 answers exactly as before — telemetry is an observer here, never a dependency.
 
@@ -1367,7 +1531,7 @@ is always whole.
 
 | Package | Role |
 |---|---|
-| `Microsoft.EntityFrameworkCore.SqlServer` | Persistence, complex properties, owned collections, value conversions, `rowversion` concurrency token |
+| `Microsoft.EntityFrameworkCore.SqlServer` | Persistence, complex properties, JSON complex collections and documents, value conversions, `rowversion` concurrency token |
 | `Mediator` (`Mediator.Abstractions` + source generator) | Source-generated dispatch for domain events, commands and queries — no reflection at runtime |
 | `FluentValidation` | Request validation in the CQRS stack, wired as a pipeline behavior |
 | `EmailValidation` | Email format checking inside the `Email` value object |
@@ -1382,6 +1546,9 @@ is always whole.
 | `Yarp.ReverseProxy` | The BFF's proxy — forwards `/api` to the REST API and attaches the access token from the session cookie |
 | `bunit` | Renders a Blazor component in-process, so the profile page's client-side decisions are tested rather than only clicked |
 | `xunit`, `AwesomeAssertions`, `Moq` | Testing — `AwesomeAssertions` is the Apache 2.0 community fork of FluentAssertions, whose 8.x line moved to a commercial license |
+| `Microsoft.CodeAnalysis.CSharp` | Binds the sources again for the architecture rules that need a local variable's type, which a `var` leaves unsaid ([ADR 0131](docs/adr/0131-say-result-in-the-name-of-a-variable-that-holds-one.md)) |
+| `Microsoft.EntityFrameworkCore.Sqlite` | A relational store without a server, for the unit-side persistence suites |
+| `SkiaSharp` | Re-encodes an uploaded portrait without its metadata ([ADR 0063](docs/adr/0063-strip-the-metadata-before-the-bytes-are-stored.md)) |
 | `NetArchTest.eNhancedEdition` | The engine of the dependency half of the architecture rules — the maintained fork of NetArchTest, which is how the records become the executable rules in `TrainingHub.Architecture.Tests` |
 | `Microsoft.EntityFrameworkCore.InMemory` | A `DbContext` without a server, for the unit-side tests that need EF's change tracker but not SQL Server — and, pinned to the EF 11 build, the provider the health dashboard's store runs on |
 | `AWSSDK.S3` | The object store photos live in — pointed at a SeaweedFS container locally, and at any S3-compatible provider by configuration |
@@ -1494,7 +1661,9 @@ its OpenAPI document at `/openapi/v1.json`, a Scalar reference UI alongside it, 
 dashboard at `/healthchecks-ui`.
 
 Everywhere else they apply nothing: the schema is brought up to date out of band, as a step of the
-release, and startup only reports whether any migration is pending. Migrating from the process that
+release, and startup names any pending migration in the log, while `/health/ready` answers
+`Unhealthy` until it is applied
+([ADR 0045](docs/adr/0045-fail-readiness-while-a-migration-is-pending.md)). Migrating from the process that
 serves requests means concurrent instances racing on DDL, standing DDL rights for the application,
 and a schema change that stopping the process cannot undo. See
 [ADR 0003](docs/adr/0003-apply-migrations-on-startup-in-development-only.md).
@@ -1532,6 +1701,7 @@ Each API expects:
 | `Outbox:*` | How eagerly each host's delivery worker drains the outbox, and how patiently it retries: `PollInterval`, `BatchSize`, `MaxAttempts`, `LeaseDuration`, `RetryDelay` — the base of the doubling schedule a failed attempt books its next try on — and `RetentionPeriod`, past which delivered rows are swept while poison stays for the operator. Every knob has a working default (5 s, 20, 5 attempts, 30 s, 30 s, 14 days) and all fail fast at startup when non-positive ([ADR 0025](docs/adr/0025-deliver-the-outbox-with-a-hosted-service-in-each-host.md), [ADR 0033](docs/adr/0033-back-off-between-retries-log-the-poison-and-sweep-the-delivered-history.md)) |
 | `EnrollmentSettlement:*` | How often each host's settlement worker holds the sessions whose enrollment has closed to their minimum, and how many it settles per batch: `PollInterval` and `BatchSize`, by default a minute and fifty, both failing fast at startup when non-positive ([ADR 0121](docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)) |
 | `Turnstile:SiteKey`, `Turnstile:SecretKey` | The BFF's Cloudflare Turnstile pair, guarding the contact form ([ADR 0083](docs/adr/0083-ask-the-visitor-for-proof-where-their-address-is-real.md)). Optional, and they travel as a pair or not at all: both absent — the default everywhere — runs the form without the challenge, and half a pair **fails fast at startup**. A deployment that wants the challenge creates its pair in a free Cloudflare account and supplies both keys together — `appsettings.Local.json` for a developer, environment variables for a container — and verification is then a real HTTPS call to `challenges.cloudflare.com` |
+| `EmailVerification:LinkBaseAddress` | The public origin the emailed verification link is built on, in a section of its own on the reset link's model ([ADR 0090](docs/adr/0090-prove-the-address-before-the-catalog-grows.md)). Required, checked whole at startup; the compose file overrides it for the containerized stack |
 | `PasswordReset:LinkBaseAddress` | The public origin the emailed reset link is built on — the BFF's address as a browser reaches it, which the API cannot derive from anything it knows about itself ([ADR 0084](docs/adr/0084-reset-a-forgotten-password-with-a-credential-the-database-cannot-leak.md)). Required, checked whole at startup: the committed Development value names the BFF run from an IDE, and the compose file overrides it for the containerized stack |
 
 #### Local overrides
@@ -1576,8 +1746,9 @@ from, is reported in the log and the host starts anyway.
 
 **`admin` is nobody's trainer** — that is the point of it, not an omission. Its token carries no
 `trainer_id`, so the trainer endpoints answer it `403`. What it can reach is its own: signing it into
-the Blazor front end shows two navigation entries nobody else sees, `/administration/trainers` and
-`/administration/trainings`. The same authority is reachable through the API, `/scalar/v1` in
+the Blazor front end lands it on `/administration`, and its menu offers four doors nobody else sees:
+`/administration`, `/administration/trainers`, `/administration/trainings` and
+`/administration/outbox`. The same authority is reachable through the API, `/scalar/v1` in
 Development being the quickest way in.
 
 #### A catalog to look at
@@ -1614,7 +1785,7 @@ Three things are worth knowing before running it
 - **It is idempotent and deletes nothing.** The accounts are named deterministically, so a trainer
   who already exists is skipped whole. A second run is a no-op; an interrupted one resumes.
 - **It builds the data with the domain.** Every trainer goes through `Trainer.Create`, every training
-  through `Training.CreateAsync` with the same three ports the application layer resolves, every
+  through `Training.CreateAsync` with the same four ports the application layer resolves, every
   portrait through the sanitizer and the object store. Nothing is inserted behind the aggregates'
   backs except the audit stamp, which the interceptor makes unreachable any other way.
 - **About a hundred and seventy welcome emails are really sent**, one SMTP connection each, once the
@@ -1659,9 +1830,9 @@ dotnet user-secrets set "Smtp:Password" "<the SMTP key>"
 ```
 
 Either way, never `appsettings.Development.json`: this repository is public and an SMTP key
-committed to a public repository is harvested within minutes. Run the host, register a trainer,
-and the welcome email arrives for real — check the junk folder, where an unknown sender's first
-message often lands. Any relay speaking SMTP works the same way; Brevo is only the example
+committed to a public repository is harvested within minutes. Run the host and register, and the
+link that proves the address arrives for real — check the junk folder, where an unknown sender's
+first message often lands. Any relay speaking SMTP works the same way; Brevo is only the example
 because its free tier asks for nothing beyond a verified sender address.
 
 The Blazor **host** expects one key of its own:
@@ -1701,7 +1872,7 @@ The two filters are exact inverses, so between them every test runs exactly once
 | `TrainingHub.DDD.Catalog.Application.Tests` | Application services, factories, mappers, domain event handlers — including the twelve that translate a domain event into an integration event — and sixteen of the twenty-seven post-commit consumers |
 | `TrainingHub.DDDWithCqrs.Catalog.Tests` | Command handlers, validators, pipeline behaviors |
 | `TrainingHub.DDD.Scheduling.Application.Tests` | The layered stack's Scheduling service against a real schema over SQLite: a session created for the caller's own training and refused for any other, an occurrence written to the session and the trainer's calendar together, and nothing written when either aggregate refuses; a session described on the version the caller read, and refused on any other; a session published only while its training is on offer, and unpublished back to a draft that keeps its hours; a session canceled for a cause or a draft discarded, its hours given back; an occurrence moved on the version read, removed, or rescheduled with its trace; a member enrolled, refused for each reason the model gives, withdrawn, and kept out of somebody else's enrollment, and the trainer's roster named from the accounts |
-| `TrainingHub.DDDWithCqrs.Scheduling.Tests` | The CQRS stack's seven Scheduling command handlers under the same treatment, and the eight validators; enrolling and withdrawing through their handlers, read back through the enrollment and roster query handlers |
+| `TrainingHub.DDDWithCqrs.Scheduling.Tests` | Every Scheduling command handler of the CQRS stack under the same treatment, and its validators; enrolling and withdrawing through their handlers, read back through the enrollment, roster and offered-session query handlers |
 | `TrainingHub.Shared.Application.Tests` | The four consumers of the account's facts: the farewell an erasure leaves, the alarm a changed password rings, and the two links — reset and verification — each mailed in the language the account reads |
 | `TrainingHub.Shared.Api.Tests` | Entity-tag encoding and parsing, the guard that keeps client generation away from a database, what the unhandled-exception handler is allowed to tell a caller, and the transformer that describes an uploaded file inline so a client generator recognizes it as one |
 | `TrainingHub.Shared.Catalog.Api.Tests` | The catalog's side of the boundary: the standing policy's handler, the two policies registered beside the account's, the search request's mapping, the closed sets its contracts refuse to leave, and the readiness probe read against the real migrations |
@@ -1709,7 +1880,7 @@ The two filters are exact inverses, so between them every test runs exactly once
 | `TrainingHub.Shared.Scheduling.Infrastructure.Tests` | Scheduling's persistence, over SQLite, always written through one session and read through another: a session with every optional part and a draft with none, an occurrence added, moved, rescheduled and removed, a calendar's commitments, the session's own row written whenever one of its occurrences changes, a stored delivery the domain refuses failing the read by naming its column, each of Scheduling's seven consumers delivered its fact against that store, an enrollment's mapping and named questions and the filtered index refusing a second seat, the settlement of closed enrollments, and the adapter that passes a session's question to the Catalog |
 | `TrainingHub.Shared.Catalog.Infrastructure.Tests` | The catalog's persistence — over SQLite rather than a substitute — the names a page of trainings asks for by identifier, the read ports' adapters, the uniqueness of a title, the search index and its terms, the portrait sanitizer and the development dataset |
 | `TrainingHub.Blazor.Bff.Tests` | The backend for frontend over HTTP: the cookie's flags and the expiry inside its ticket — unprotected and compared to the JWT's own —, the forgery guard on every method and origin attestation it distinguishes, the token attached to a forwarded call, the refusal to start without the API's address, a denial rewritten as a status code, what signing out revokes and deletes, and the recovery door: both endpoints forwarding to the API, the forgery header demanded though they are anonymous, the per-visitor window's refusal that never reaches the API, and the problem document passed through on a refused reset (ADR 0084). And the erasure door: the session's own token attached by hand to the one call this host makes as somebody, the cookie deleted with the account on the 204, the refusal passed through with the session kept, and the anonymous or forged erasure that never reaches the API (ADR 0085) |
-| `TrainingHub.Blazor.Client.Tests` | The front end, rendered in-process with bUnit: the sign-in page's refusal to redirect anywhere but a path of its own origin, the deep link a redirect to sign-in preserves, the header that makes a cookie-authenticated call unusable as a forgery, an unreachable BFF read as anonymous rather than as an exception, the per-field messages read out of a problem document, the training form's bounds tied to the ones the generated contract publishes, and — on the profile page — the size ceiling that refuses a file before it is uploaded, the image address that defeats a year-long cache, and the server's refusal shown in its own words. The administrative pages are here too: the coordinates each listing owns and the criteria it forwards unchanged, the reason a dialog collected reaching the call that carries it, the lifting that asks for no reason at all, and the training row that names its owner rather than showing an identifier. And the suspended trainer's space: the banner carrying the administrator's words, and every write control kept on screen and disabled — asserted together, because a control that is gone teaches nothing (ADR 0057), plus the withheld training its owner reads the reason for and is offered no lifecycle button on. The user menu opens onto the doors its caller owns — the trainer's by claim, the administrator's by role — names the person the token's claims name, and falls back to initials when there is no photo to show (ADR 0074); the unpublish dialog is rendered for its own copy — the one ADR 0050 rewrote — rather than only substituted. And the administrator's own path: signing in lands them on the administration rather than on a trainer's dashboard they have no standing on, a trainer's route reached from inside the application sends them there too, the administration's home reads its three counts off lists the API already publishes and shows a dash for the one it could not read, and the standing source asks the API nothing at all for an account that is nobody's trainer — which is one refused call per session that no longer happens (ADR 0078). And the recovery pages: the forgot-password page held to one generic confirmation whatever the address, the reset page that renders an explanation rather than a form when its token is missing, the token bound from the address bar and the address typed into the form, and the refusal that keeps the visitor where the retry is (ADR 0084). And the account's own exit: the danger zone a suspension does not disable, the dialog that collects the password and closes with it or with nothing, the password reaching the BFF as typed, the signed-out interface leaving for the catalog, and the wrong password said in the API's own words (ADR 0085) |
+| `TrainingHub.Blazor.Client.Tests` | The front end, rendered in-process with bUnit: the sign-in page's refusal to redirect anywhere but a path of its own origin, the deep link a redirect to sign-in preserves, the header that makes a cookie-authenticated call unusable as a forgery, an unreachable BFF read as anonymous rather than as an exception, the per-field messages read out of a problem document, the training form's bounds tied to the ones the generated contract publishes, and — on the profile page — the size ceiling that refuses a file before it is uploaded, the image address that defeats a year-long cache, and the server's refusal shown in its own words. The administrative pages are here too: the coordinates each listing owns and the criteria it forwards unchanged, the reason a dialog collected reaching the call that carries it, the lifting that asks for no reason at all, and the training row that names its owner rather than showing an identifier. And the suspended trainer's space: the banner carrying the administrator's words, and every write control kept on screen and disabled — asserted together, because a control that is gone teaches nothing (ADR 0057), plus the withheld training its owner reads the reason for and is offered no lifecycle button on. The user menu opens onto the doors its caller owns — the trainer's by claim, the administrator's by role — names the person the token's claims name, and falls back to initials when there is no photo to show (ADR 0074); the unpublish dialog is rendered for its own copy — the one ADR 0050 rewrote — rather than only substituted. And the administrator's own path: signing in lands them on the administration rather than on a trainer's dashboard they have no standing on, a trainer's route reached from inside the application sends them there too, the administration's home reads its three counts off lists the API already publishes and shows a dash for the one it could not read, and the standing source asks the API nothing at all for an account that is nobody's trainer — which is one refused call per session that no longer happens (ADR 0078). And the recovery pages: the forgot-password page held to one generic confirmation whatever the address, the reset page that renders an explanation rather than a form when its token is missing, the token bound from the address bar and the address typed into the form, and the refusal that keeps the visitor where the retry is (ADR 0084). And the account's own exit: the danger zone a suspension does not disable, the dialog that collects the password and closes with it or with nothing, the password reaching the BFF as typed, the signed-out interface leaving for the catalog, and the wrong password said in the API's own words (ADR 0085). And Scheduling's screens: a trainer's sessions of a training, a session's planning, description and day tickets, the sessions a training offers with the enrollment dialog, and a member's enrollments (ADR 0127, ADR 0128); and the member's own doors — the account page, becoming a trainer, verifying the address (ADR 0090, ADR 0126) |
 | `TrainingHub.DDD.Catalog.Api.IntegrationTests` | The layered host, HTTP end to end against a real SQL Server and a real object store — both contexts it serves, Scheduling's sessions included, down to two requests racing for one slot of a trainer's calendar |
 | `TrainingHub.DDDWithCqrs.Catalog.Api.IntegrationTests` | The CQRS host, same treatment |
 | `TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests` | Scheduling's persistence against a real SQL Server, composed by the module's own registration and its own migrations: the `scheduling` schema holding its tables and its own migrations history, a session read back with the row version the server wrote, and the two races a row version settles — two writers of one session, two reservations of one calendar |
@@ -1781,7 +1952,7 @@ session, and signing out revokes access rather than merely forgetting it.
 | `integration-tests.yml` | Push on `claude/**`, manual dispatch, nightly at 03:17 UTC | The integration tests, naming every failed test as an annotation and publishing the TRX report as an artifact |
 | `sonar.yml` | Push on `master`, pull request on `master` | Static analysis and coverage, reported to SonarQube Cloud |
 
-The whole solution is built by both — including the integration test project, so a project that
+The whole solution is built by both — including the integration test projects, so a project that
 no longer compiles fails the pipeline even when its tests are not run. `integration-tests.yml`
 declares `permissions: contents: read`; `ci.yml` needs `contents: write` for one step, and one
 only — the client commit described below.
@@ -1798,7 +1969,8 @@ and the delegation is scoped the same way, because a wider scope once let a `fea
 merge built by nobody. The other two workflows never doubled — `sonar.yml` pushes only on
 `master`, and `integration-tests.yml` has no pull-request trigger at all.
 
-**CI writes the HTTP client.** On a push it regenerates the client from the API's own OpenAPI
+**CI writes the HTTP client.** On a push, and on a pull request from a branch of this repository, it
+regenerates the client from the API's own OpenAPI
 document and commits the result, so a controller change carries its client with it. The API is the
 source of truth and consumers are expected to follow — a regenerated client can rename a type and
 break whatever calls it, which is accepted rather than prevented. See
@@ -1832,15 +2004,19 @@ covers them, so they would decide the coverage figure; and an issue raised in ei
 regenerating, never by editing. Test projects need no exclusion — the .NET scanner recognizes them
 and keeps them out of the coverage denominator on its own, architecture tests included.
 
-**One measure is narrowed rather than one family excluded.** The projects the API is written twice in — the two API libraries of
-the Catalog, `src/DDD/Catalog/TrainingHub.DDD.Catalog.Api` and `src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api`, and
-the two hosts, `src/DDD/TrainingHub.DDD.Host` and `src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host` — are named in `sonar.cpd.exclusions`, which removes them from the
+**One measure is narrowed rather than one family excluded.** The projects the API is written twice in — each context's two API
+libraries, `src/DDD/<Context>/TrainingHub.DDD.<Context>.Api` and `src/DDDWithCqrs/<Context>/TrainingHub.DDDWithCqrs.<Context>.Api`,
+for the Catalog and Scheduling alike, and the two hosts, `src/DDD/TrainingHub.DDD.Host` and
+`src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host` — are named in `sonar.cpd.exclusions`, which removes them from the
 *duplication* detector and from nothing else: their bugs, hotspots and coverage are read like any
 other code, and they are the files every request passes through. What is exempt is the repetition,
 because this repository publishes one API from two implementations and two rules require the two
 copies to declare the same operations and the same shapes — so an endpoint's routing attribute,
-`[ProducesResponseType]` run and action signature exist twice, identically, by decision. A rule
-derives that list from the hosts and fails if it grows past them, so the setting cannot become a
+`[ProducesResponseType]` run and action signature exist twice, identically, by decision. One more
+entry is a table rather than code: `DevelopmentCatalog.cs`, one record shape repeated with different
+prose, admitted by [ADR 0079](docs/adr/0079-build-the-development-catalog-with-the-domain.md) through
+a registry that carries its argument. A rule derives the list from the hosts and that registry, and
+fails if it grows past them, so the setting cannot become a
 place to file an inconvenient figure. See
 [ADR 0049](docs/adr/0049-measure-duplication-where-repetition-is-a-defect.md).
 
@@ -1923,28 +2099,42 @@ one the analysis of `master` produces.
 - **Shared MSBuild properties.** `Nullable` and `ImplicitUsings` are enabled solution-wide from
   the root `Directory.Build.props`; the target framework stays per-project, one line each and the
   same line in every one.
-- **A project names its bounded context.** Every project of a stack is
+- **A project names its bounded context.** Every project of a context is
   `TrainingHub.<Stack>.<Context>.<Layer>` — `TrainingHub.DDD.Catalog.Api`,
   `TrainingHub.Shared.Catalog.Domain` — and lives in a folder of the same name under
   `src/<Stack>/<Context>/`, its suites under `tests/<Context>/`. The host of a stack assembles
   every context of it and names none: `TrainingHub.<Stack>.Host`, at the root of its stack. The
   namespaces follow from the
-  file name, never from `RootNamespace` or `AssemblyName`, and what belongs to no context — the
-  kernel, the translations, the generated client, the Blazor pair — stays outside the context
-  folders. See [ADR 0108](docs/adr/0108-name-every-project-after-the-bounded-context-it-belongs-to.md).
+  file name, never from `RootNamespace` or `AssemblyName`, and what belongs to no context names
+  none and stays outside the context folders: the kernel and, beside it under `src/Shared/`, the
+  three layers no context owns (`TrainingHub.Shared.Application`, `.Infrastructure` and `.Api`,
+  their suites directly under `tests/`), the translations, the generated client, the Blazor pair.
+  See [ADR 0108](docs/adr/0108-name-every-project-after-the-bounded-context-it-belongs-to.md) and
+  [ADR 0109](docs/adr/0109-keep-what-no-context-owns-in-projects-that-name-none.md).
+- **An asynchronous port says so.** Every asynchronous method of a domain or kernel port ends in
+  `Async` and takes a `CancellationToken` last.
+- **American English, everywhere**: identifiers, comments, messages, documents, commits and pull
+  requests. `EveryWordThisRepositoryWrites_UsesAmericanSpelling` fails the build on a British
+  spelling, and a file neither read by that rule nor declared unread with a reason fails it too
+  ([ADR 0064](docs/adr/0064-write-this-repository-in-american-english.md),
+  [ADR 0066](docs/adr/0066-close-the-spelling-rules-selection-against-its-exemptions.md)).
 - **Code style** is described in `.editorconfig`: file-scoped namespaces, `var`, Allman braces,
-  naming conventions, and a hundred and ninety-four analyzer severities — all of them enforced at build
-  time, including the formatting ones.
+  naming conventions, and a hundred and ninety-four analyzer severities — those at warning or error
+  enforced at build time, the formatting ones included, and the rest demoted with their reason.
 - **Line endings** are normalized to LF by `.gitattributes`, in the repository and the working
   tree, whatever the contributor's platform.
-- **Commits** are imperative one-liners, squash-merged from a pull request.
+- **Commits** carry a short imperative title, never a Conventional Commits prefix, then a blank line
+  and a body saying what changed and why; they are squash-merged from a pull request.
 - **Assertions are AwesomeAssertions**, in every test project including the shared test kit.
   `subject.Should().Be(…)` rather than `Assert.Equal(…)`: a failure names the subject and the
   expectation, where xUnit's message names neither. The license question behind the choice — and
   why not Shouldly — is in [ADR 0007](docs/adr/0007-assert-with-awesomeassertions.md).
 - **Architecture decision records** live in [`docs/adr/`](docs/adr/), one numbered file per
   decision, each recording the alternatives and why they lost. A decision that changes gets a new
-  record superseding the old one; merged records are not rewritten. What that protects is the
+  record that supersedes or amends the old one. A merged record's body is never rewritten; its status
+  line is: an amending record declares `- **Amends:** NNNN`, the amended record's status names it
+  back, and `docs/adr/README.md` repeats every status (ADR 0039). Every record in force is defended
+  by an architecture rule, or excused in a ledger that says why none can be written (ADR 0013). What that protects is the
   reasoning — the options that were open and why the loser lost — and not the identifiers the
   reasoning happens to mention: when the repository was renamed, the project names inside every
   record were renamed with it, because a record pointing at a project that no longer exists cannot

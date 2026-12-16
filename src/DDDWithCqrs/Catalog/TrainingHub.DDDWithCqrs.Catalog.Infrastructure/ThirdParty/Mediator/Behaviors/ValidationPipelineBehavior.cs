@@ -68,10 +68,10 @@ public sealed class ValidationPipelineBehavior<TRequest, TResponse>(
         }
 
         // A query answers with what it read — a DTO, a page — and has no failed state to return, so
-        // its rejections still leave as an exception for ValidationExceptionHandler to answer. The
-        // query validators of this stack guard one thing: an empty identifier reaching
-        // EntityId.Create, which throws. This keeps that a 400 rather than the 500 it would
-        // otherwise be. Giving queries the same treatment as commands means giving them a Result to
+        // its rejections still leave as an exception for ValidationExceptionHandler to answer. Most
+        // query validators of this stack guard an empty identifier reaching EntityId.Create, which
+        // throws; the others bound a search term or name a known status. This keeps each of those a
+        // 400 rather than the 500 it would otherwise be. Giving queries the same treatment as commands means giving them a Result to
         // fail into, which is a change to the read side rather than to this behavior.
         throw new ValidationException(failures);
     }

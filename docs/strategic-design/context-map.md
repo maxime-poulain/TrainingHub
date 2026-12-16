@@ -182,7 +182,7 @@ identifiers."* Passing `TrainingId` would have made the index a downstream *conf
 domain model; passing `Guid` keeps the contract translatable.
 
 The language now has a read half as well, `ITrainingSearchQuery`, which
-[ADR 0055](../adr/0055-let-the-administration-read-what-the-catalog-may-not.md) refused to open
+ADR 0055 refused to open
 until there was an index behind it and
 [ADR 0059](../adr/0059-give-the-search-index-a-body-and-a-query-surface.md) opens now that there is.
 
