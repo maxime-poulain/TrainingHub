@@ -432,9 +432,9 @@ public sealed class TrainingSessionPublicationTests
             session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now),
         ];
 
-        foreach (var refusal in refusals)
+        foreach (var result in refusals)
         {
-            refusal.ShouldContainError(TrainingSessionErrorCodes.Canceled);
+            result.ShouldContainError(TrainingSessionErrorCodes.Canceled);
         }
 
         session.Status.Should().Be(TrainingSessionStatus.Canceled);

@@ -218,10 +218,10 @@ public abstract class AuthControllerBase(
             return AlreadyATrainer();
         }
 
-        Result<Guid> creation;
+        Result<Guid> creationResult;
         try
         {
-            creation = await CreateTrainerAsync(request, user.Id, cancellationToken);
+            creationResult = await CreateTrainerAsync(request, user.Id, cancellationToken);
         }
         catch (UniqueConstraintViolationException)
         {
@@ -231,7 +231,7 @@ public abstract class AuthControllerBase(
             return AlreadyATrainer();
         }
 
-        return await creation.MatchAsync<IActionResult>(
+        return await creationResult.MatchAsync<IActionResult>(
             async trainerId =>
             {
                 var token = await tokenService.GenerateTokenAsync(

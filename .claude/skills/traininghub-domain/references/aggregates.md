@@ -204,7 +204,7 @@ return await result.MatchAsync(
 - The variable that keeps the answer is named `result`, or a name that ends in `Result` and says
   what was asked: `var erasureResult = trainer.MarkForDeletion();`. Not `erasure`, and not a
   participle such as `changed`, which reads as a fact where the variable may be a refusal
-  (ADR 0131).
+  (ADR 0131, held by `EveryLocalHoldingAResult_SaysResultInItsName`).
 - Several parts that can each fail are collected with an `ErrorCollection`, so the caller gets
   every refusal at once rather than the first.
 

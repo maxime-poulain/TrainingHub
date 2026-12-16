@@ -70,9 +70,9 @@ public static class ReadyDrafts
             }),
         ];
 
-        foreach (var step in steps)
+        foreach (var result in steps)
         {
-            step.ShouldBeSuccess();
+            result.ShouldBeSuccess();
         }
 
         return create.TrainingSessionId;
