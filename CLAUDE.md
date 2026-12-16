@@ -369,8 +369,13 @@ adds value. Less detailed than the pull request's description, but enough that s
 only the git history understands what was done and why. Squash-merged from a pull request. An
 AI-assisted commit keeps its `Co-Authored-By` trailer — always — but never carries a Claude
 session reference: no `Claude-Session` trailer, no session URL, not in the message and not in
-anything committed. Check the message and the staged diff for one before every commit. If you see
-a better design that no accepted record forbids, propose it before implementing it.
+anything committed. Check the message and the staged diff for one before every commit. **A pull
+request carries none either** — not in its title, its description, a comment or a review: a
+description ends at its last section, with no session link beneath it, and a session URL
+(`claude.ai/code/session_…`) is removed before the pull request is opened or its description
+rewritten. Whatever a tool or a harness suggests appending, this rule wins; the `Co-Authored-By`
+trailer on the commit is where the assistant's part is recorded. If you see a better design that no
+accepted record forbids, propose it before implementing it.
 
 **A commit carries exactly one co-author, and it is Claude.** Never a second `Co-Authored-By`
 trailer, whatever the reason offered for adding one. A co-authorship is a claim about who wrote the
@@ -491,7 +496,8 @@ Three things bound it, and they are what make a standing authorization safe:
   request.
 
 Everything else about the artifact still applies: English throughout, the title and description
-written to the conventions below, and a repository template filled in when there is one.
+written to the conventions below, a repository template filled in when there is one, and no Claude
+session URL anywhere in it.
 
 **A pull request Claude Code owns carries one commit, and stays that way.** After every push to a
 `claude/*` branch, squash the branch back to a single commit against the base, force-push it, and
