@@ -50,7 +50,7 @@ public sealed class PublishTrainingSessionCommandHandler(
 
         var now = timeProvider.GetUtcNow();
 
-        var published = await OwnTrainingSessionChange.ActAsync(
+        var publicationResult = await OwnTrainingSessionChange.ActAsync(
             trainingSessionRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
@@ -58,6 +58,6 @@ public sealed class PublishTrainingSessionCommandHandler(
             trainingSession => trainingSession.PublishAsync(trainingOffer, now, cancellationToken),
             cancellationToken);
 
-        return published.Match(_ => Result.Success(), Result.Failure);
+        return publicationResult.Match(_ => Result.Success(), Result.Failure);
     }
 }

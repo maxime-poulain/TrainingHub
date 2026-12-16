@@ -100,9 +100,9 @@ public sealed class SetCurrentTrainerPhotoCommandHandler(
         // aggregate says whether a change was allowed, it is not a way of reading through to the
         // data.
         var replaced = trainer.Photo;
-        var attachment = trainer.AttachPhoto(photo);
+        var attachmentResult = trainer.AttachPhoto(photo);
 
-        return await attachment.MatchAsync<Result>(
+        return await attachmentResult.MatchAsync<Result>(
             onSuccess: async () =>
             {
                 //   1. Write the new bytes, under a key nothing names yet.

@@ -111,9 +111,9 @@ public sealed class EnrollmentDomainServiceTests
 
         (await EnrollAsync(session)).ShouldBeSuccess();
         (await EnrollAsync(session, participant: UserId.Create(Guid.NewGuid()))).ShouldBeSuccess();
-        var third = await EnrollAsync(session, participant: UserId.Create(Guid.NewGuid()));
+        var thirdResult = await EnrollAsync(session, participant: UserId.Create(Guid.NewGuid()));
 
-        third.ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+        thirdResult.ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
         session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(2);
     }
 

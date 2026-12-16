@@ -90,9 +90,9 @@ public sealed class EditCurrentTrainerCommandHandler(
             {
                 // The aggregate raises one domain event per attribute that actually
                 // changed; their handlers run during SaveChangesAsync, before persistence.
-                var edition = trainer.Edit(profile.Name, profile.ContactEmail, profile.Bio);
+                var editResult = trainer.Edit(profile.Name, profile.ContactEmail, profile.Bio);
 
-                return await edition.MatchAsync<Result>(
+                return await editResult.MatchAsync<Result>(
                     onSuccess: async () =>
                     {
                         trainerRepository.Update(trainer);

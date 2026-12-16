@@ -204,9 +204,9 @@ public sealed class TrainerApplicationService(
         {
             // The aggregate raises one domain event per attribute that actually
             // changed; their handlers run during SaveChangesAsync, before persistence.
-            var edition = trainer.Edit(profile.Name, profile.ContactEmail, profile.Bio);
+            var editResult = trainer.Edit(profile.Name, profile.ContactEmail, profile.Bio);
 
-            return await edition.MatchAsync(
+            return await editResult.MatchAsync(
                 onSuccess: async () =>
                 {
                     trainerRepository.Update(trainer);
@@ -258,9 +258,9 @@ public sealed class TrainerApplicationService(
             return Result.Failure(ErrorCodes.NotFound, $"Trainer with id `{id}` could not be found.");
         }
 
-        var erasure = trainer.MarkForDeletion();
+        var erasureResult = trainer.MarkForDeletion();
 
-        return await erasure.MatchAsync(
+        return await erasureResult.MatchAsync(
             onSuccess: async () =>
             {
                 trainerRepository.Delete(trainer);
@@ -327,9 +327,9 @@ public sealed class TrainerApplicationService(
         // aggregate answers whether a change was allowed, nothing more. It is asked before anything
         // is written, so a refusal leaves no bytes behind.
         var replaced = trainer.Photo;
-        var attachment = trainer.AttachPhoto(photo);
+        var attachmentResult = trainer.AttachPhoto(photo);
 
-        return await attachment.MatchAsync(
+        return await attachmentResult.MatchAsync(
             onSuccess: async () =>
             {
                 // New bytes first, under a key nothing names yet…
@@ -377,9 +377,9 @@ public sealed class TrainerApplicationService(
             return Result.Failure(ErrorCodes.NotFound, "This trainer has no photo.");
         }
 
-        var removal = trainer.RemovePhoto();
+        var removalResult = trainer.RemovePhoto();
 
-        return await removal.MatchAsync(
+        return await removalResult.MatchAsync(
             onSuccess: async () =>
             {
                 trainerRepository.Update(trainer);

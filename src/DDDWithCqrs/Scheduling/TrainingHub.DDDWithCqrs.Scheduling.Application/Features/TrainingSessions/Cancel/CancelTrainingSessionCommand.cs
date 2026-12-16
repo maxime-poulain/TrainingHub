@@ -63,10 +63,10 @@ public sealed class CancelTrainingSessionCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var cancellation = SessionCancellationFactory.ByTheTrainer(
+        var cancellationResult = SessionCancellationFactory.ByTheTrainer(
             request.Cause, request.Note, UserId.Create(currentUserService.UserId), timeProvider.GetUtcNow());
 
-        return await cancellation.MatchAsync(
+        return await cancellationResult.MatchAsync(
             async decided => await OwnTrainingSessionChange.DecideWithTheCalendarAsync(
                 trainingSessionRepository,
                 trainerCalendarRepository,

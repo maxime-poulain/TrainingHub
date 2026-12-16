@@ -51,15 +51,15 @@ public sealed class TrainingSessionPriceTests
     [InlineData(-6, false)]
     public void Price_AcceptsTheBelgianRatesAlone(int rate, bool accepted)
     {
-        var price = Price.Create(100m, rate);
+        var priceResult = Price.Create(100m, rate);
 
         if (accepted)
         {
-            price.ShouldBeSuccess().VatRate.Should().Be(rate);
+            priceResult.ShouldBeSuccess().VatRate.Should().Be(rate);
         }
         else
         {
-            price.ShouldContainError(TrainingSessionErrorCodes.UnknownVatRate);
+            priceResult.ShouldContainError(TrainingSessionErrorCodes.UnknownVatRate);
         }
     }
 

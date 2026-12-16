@@ -431,18 +431,18 @@ public sealed class TrainingTests
         var cheaper = IndicativePrice.Create(390m, 6).ShouldBeSuccess();
 
         // Act
-        var replaced = await training.EditAsync(
+        var replacementResult = await training.EditAsync(
             Title(), Description(), Prerequisites(), Skills(), Topics(Topic.Programming), cheaper,
             AvailableTitleChecker().Object);
         var afterReplacing = training.IndicativePrice;
-        var withdrawn = await training.EditAsync(
+        var withdrawalResult = await training.EditAsync(
             Title(), Description(), Prerequisites(), Skills(), Topics(Topic.Programming), null,
             AvailableTitleChecker().Object);
 
         // Assert
-        replaced.ShouldBeSuccess();
+        replacementResult.ShouldBeSuccess();
         afterReplacing.Should().Be(cheaper);
-        withdrawn.ShouldBeSuccess();
+        withdrawalResult.ShouldBeSuccess();
         training.IndicativePrice.Should().BeNull("an edit states the whole training, and this one suggests no price");
     }
 

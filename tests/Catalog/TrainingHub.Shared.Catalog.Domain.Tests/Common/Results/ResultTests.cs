@@ -34,14 +34,14 @@ public sealed class ResultTests
         var result = Result.Success();
         var bindCalled = false;
 
-        var bound = result.Bind(() =>
+        var boundResult = result.Bind(() =>
         {
             bindCalled = true;
             return Result.Success();
         });
 
         bindCalled.Should().BeTrue();
-        bound.Match(() => true, _ => false).Should().BeTrue();
+        boundResult.Match(() => true, _ => false).Should().BeTrue();
     }
 
     /// <summary>
@@ -86,14 +86,14 @@ public sealed class ResultTests
         var result = Result.Failure(errors);
         var bindCalled = false;
 
-        var bound = result.Bind(() =>
+        var boundResult = result.Bind(() =>
         {
             bindCalled = true;
             return Result.Success();
         });
 
         bindCalled.Should().BeFalse();
-        bound.Match(() => false, _ => true).Should().BeTrue();
+        boundResult.Match(() => false, _ => true).Should().BeTrue();
     }
 
     /// <summary>
@@ -257,9 +257,9 @@ public sealed class ResultTests
     {
         var result = Result.Success();
 
-        var returned = result.Tap(() => { });
+        var returnedResult = result.Tap(() => { });
 
-        returned.Should().BeSameAs(result);
+        returnedResult.Should().BeSameAs(result);
     }
 
     /// <summary>
@@ -301,8 +301,8 @@ public sealed class ResultTests
         var errors = new ErrorCollection([new Error(ErrorCodes.Unspecified, "test error")]);
         var result = Result.Failure(errors);
 
-        var returned = result.TapError(_ => { });
+        var returnedResult = result.TapError(_ => { });
 
-        returned.Should().BeSameAs(result);
+        returnedResult.Should().BeSameAs(result);
     }
 }

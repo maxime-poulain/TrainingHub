@@ -59,7 +59,7 @@ public sealed class ChangeTrainingSessionPriceCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var changed = await OwnTrainingSessionChange.EditAsync(
+        var changeResult = await OwnTrainingSessionChange.EditAsync(
             trainingSessionRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
@@ -70,6 +70,6 @@ public sealed class ChangeTrainingSessionPriceCommandHandler(
                 .Match(trainingSession.ChangePrice, Result.Failure),
             cancellationToken);
 
-        return changed.Match(_ => Result.Success(), Result.Failure);
+        return changeResult.Match(_ => Result.Success(), Result.Failure);
     }
 }

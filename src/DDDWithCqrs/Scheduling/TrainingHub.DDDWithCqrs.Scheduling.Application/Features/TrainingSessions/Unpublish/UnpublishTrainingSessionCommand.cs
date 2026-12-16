@@ -48,7 +48,7 @@ public sealed class UnpublishTrainingSessionCommandHandler(
 
         var now = timeProvider.GetUtcNow();
 
-        var unpublished = await OwnTrainingSessionChange.ActAsync(
+        var unpublishingResult = await OwnTrainingSessionChange.ActAsync(
             trainingSessionRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
@@ -56,6 +56,6 @@ public sealed class UnpublishTrainingSessionCommandHandler(
             trainingSession => Task.FromResult(trainingSession.Unpublish(now)),
             cancellationToken);
 
-        return unpublished.Match(_ => Result.Success(), Result.Failure);
+        return unpublishingResult.Match(_ => Result.Success(), Result.Failure);
     }
 }

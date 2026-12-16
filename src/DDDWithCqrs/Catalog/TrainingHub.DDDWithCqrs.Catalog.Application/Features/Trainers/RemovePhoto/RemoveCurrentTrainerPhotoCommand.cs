@@ -47,9 +47,9 @@ public sealed class RemoveCurrentTrainerPhotoCommandHandler(
             return Result.Failure(ErrorCodes.NotFound, "This trainer has no photo.");
         }
 
-        var removal = trainer.RemovePhoto();
+        var removalResult = trainer.RemovePhoto();
 
-        return await removal.MatchAsync(
+        return await removalResult.MatchAsync(
             onSuccess: async () =>
             {
                 trainerRepository.Update(trainer);

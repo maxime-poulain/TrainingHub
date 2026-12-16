@@ -654,11 +654,11 @@ public abstract class AuthControllerBase(
 
         // A member who is nobody's trainer has no trainer half to make the save, so the fact is
         // saved alone (ADR 0126).
-        var erasure = User.HasClaim(claim => claim.Type == TrainerClaims.TrainerId)
+        var erasureResult = User.HasClaim(claim => claim.Type == TrainerClaims.TrainerId)
             ? await EraseTrainerAsync(cancellationToken)
             : await SaveTheFactAloneAsync(cancellationToken);
 
-        return await erasure.MatchAsync<IActionResult>(
+        return await erasureResult.MatchAsync<IActionResult>(
             async () =>
             {
                 var deletion = await userManager.DeleteAsync(user);

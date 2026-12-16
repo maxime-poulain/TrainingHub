@@ -310,7 +310,7 @@ public static class DevelopmentSeedExtensions
         SeededTraining planned,
         CancellationToken cancellationToken)
     {
-        var creation = await Training.CreateAsync(
+        var creationResult = await Training.CreateAsync(
             TrainingId.Generate(),
             trainerId,
             Value(TrainingTitle.Create(planned.Title)),
@@ -327,7 +327,7 @@ public static class DevelopmentSeedExtensions
             services.GetRequiredService<ITrainerVerification>(),
             cancellationToken);
 
-        return creation.Match<Training?>(
+        return creationResult.Match<Training?>(
             training =>
             {
                 if (planned.IsWithdrawnByOwner)

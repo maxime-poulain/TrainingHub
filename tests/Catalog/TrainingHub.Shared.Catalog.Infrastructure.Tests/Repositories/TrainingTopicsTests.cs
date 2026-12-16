@@ -96,7 +96,7 @@ public sealed class TrainingTopicsTests : IAsyncLifetime
         await using (var context = new TrainingContext(_options))
         {
             var stored = await context.Trainings.SingleAsync();
-            var edited = await stored.EditAsync(
+            var editResult = await stored.EditAsync(
                 stored.Title,
                 stored.Description,
                 stored.Prerequisites,
@@ -105,7 +105,7 @@ public sealed class TrainingTopicsTests : IAsyncLifetime
                 stored.IndicativePrice,
                 new Mock<IUniquenessTitleChecker>().Object);
 
-            edited.ShouldBeSuccess();
+            editResult.ShouldBeSuccess();
             await context.SaveChangesAsync();
         }
 

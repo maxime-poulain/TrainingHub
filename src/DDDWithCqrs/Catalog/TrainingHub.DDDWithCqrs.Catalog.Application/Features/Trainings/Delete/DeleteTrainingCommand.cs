@@ -40,9 +40,9 @@ public sealed class DeleteTrainingCommandHandler(
         // The aggregate announces its own disappearance before the repository stages it. Deleting
         // used to raise nothing at all, which is how a training could vanish from the database and
         // stay in the search index for ever (ADR 0050).
-        var deletion = training.MarkForDeletion();
+        var deletionResult = training.MarkForDeletion();
 
-        return await deletion.MatchAsync(
+        return await deletionResult.MatchAsync(
             onSuccess: async () =>
             {
                 trainingRepository.Delete(training);
