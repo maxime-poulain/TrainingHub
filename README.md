@@ -1990,6 +1990,14 @@ Testcontainers — with one exception: pushes to an agent branch run it. The Git
 through has no `actions: write` and cannot dispatch a workflow, so without that trigger its work
 reached review having never met a database.
 
+**The test containers are pulled logged in.** Testcontainers pulls Ryuk, Mailpit and SeaweedFS
+from Docker Hub, which throttles anonymous pulls per address and once refused every pull of a run,
+failing all its integration tests before one had started. `integration-tests.yml` and `sonar.yml`,
+the two workflows that start containers, log in first with the `DOCKERHUB_USERNAME` and
+`DOCKERHUB_TOKEN` secrets, the token a read-only access token, and skip the login when they are
+absent, so a fork still pulls anonymously. The login action is a third party's and is handed the
+token, so it is pinned to a commit rather than to a tag its owner could move.
+
 ### Static analysis
 
 `sonar.yml` reports to [SonarQube Cloud](https://sonarcloud.io): coverage, security hotspots,
