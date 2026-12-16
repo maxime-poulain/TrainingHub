@@ -1,0 +1,101 @@
+# Beyond one aggregate
+
+What to do when a rule needs something the aggregate does not hold: a fact, a second aggregate,
+another context. The neighbor named on each line holds the real code, and it wins if this page ever
+disagrees with it.
+
+## Contents
+
+1. A fact the aggregate lacks: a port beside it
+2. A decision with no home: a recorded domain service
+3. A session and its trainer's calendar
+4. A specification
+5. Another bounded context
+6. The kernel
+
+## 1. A fact the aggregate lacks: a port beside it
+
+The fact comes to the aggregate; the decision does not leave it (ADR 0030).
+
+- The port is an interface declared in the aggregate's own folder: `IUniquenessTitleChecker`,
+  `ITrainingCounter`, `ITrainerStanding`, `ITrainerVerification`, `ITrainingOffer`.
+- **It answers a fact and decides nothing**: nearly always a count, a yes or a no.
+  `Task<bool> IsOnOfferAsync(TrainingId trainingId, CancellationToken cancellationToken = default)`.
+  It never answers a `Result`, and it never answers "may this trainer publish?".
+- The behavior or the factory takes the port as a parameter, asks, and makes the decision itself,
+  with its own code and its own sentence. It becomes `async` and answers `Task<Result>` or
+  `Task<Result<T>>`.
+- The order of the questions is part of the rule, and it is commented where it matters.
+  `Training.CreateAsync` asks about the trainer's standing before capacity, on purpose.
+- The adapter lives in the context's infrastructure. The domain never names how the fact is found.
+- A port speaks typed identifiers and value objects.
+
+## 2. A decision with no home: a recorded domain service
+
+The domain names no service by default (`TheDomain_NamesNoService`). One exists only when a
+decision belongs to no single aggregate, and it arrives with its record (ADR 0036).
+
+- Named `*DomainService` in full, never a bare `*Service`. A `static class` with no state, beside
+  the aggregate it serves.
+- Pinned by name with its record in `RecordedDomainServices`, in `DomainModelingRules`
+  (`EveryDomainService_ExistsByRecord`). Three exist: `TrainingTransferDomainService` (ADR 0036),
+  `TrainingSessionPlanningDomainService` (ADR 0117), `EnrollmentDomainService` (ADR 0127).
+- Its parameters are either the ports that answer a fact, as for a transfer, or the aggregates it
+  changes together, already loaded by the use case that will save them, as for planning.
+- It answers `Result` or `Task<Result>`, like the behaviors it calls.
+- The aggregate's side of the decision is `internal`, so the service is the only door.
+- Before proposing a fourth, check that a port beside the aggregate would not do. If a service is
+  still the answer, it is a record, a pin and a rule, not only a class.
+
+## 3. A session and its trainer's calendar
+
+A trainer cannot be in two places at once, and that rule spans two aggregates. It is held by one
+domain service (ADR 0117).
+
+- `TrainerCalendar` changes only through `TrainingSessionPlanningDomainService`
+  (`TheTrainersCalendar_ChangesOnlyThroughThePlanningService`), and every change the service makes
+  is made by nothing else (`EveryChangeThePlanningServiceMakes_IsMadeByNothingElse`).
+- The use case loads both aggregates, hands them to the service with the instant, and saves both
+  in one unit of work.
+- The session's behavior decides first and reaches the calendar only once its own rules have
+  passed, so a refusal leaves both aggregates untouched.
+- The whole calendar is one row so that two reservations of one slot cannot both win; that part
+  belongs to the `traininghub-persistence` skill.
+
+## 4. A specification
+
+A specification names a business rule, or it does not exist (ADR 0028).
+
+- A sealed class deriving `Specification<T>`, in the aggregate's `Specifications/` folder, holding
+  one expression: `TrainingOwnedBySpecification`, `TrainingCountsTowardTheQuotaSpecification`
+  (`EverySpecification_IsDeclaredInTheDomain`).
+- The one expression answers both in memory, through `IsSatisfiedBy`, and as a query criteria,
+  through `Criteria`. That is the reason to write one: the rule is the same on both sides.
+- It is not a query language. No repository contract takes one, and no query handler touches one
+  (`NoRepositoryContract_TakesASpecification`, `NoQueryHandler_TouchesASpecification`).
+- An aggregate may wear one as a boolean question about itself, as `Training.IsOwnedBy` does. That
+  list is pinned; see `references/aggregates.md`.
+
+## 5. Another bounded context
+
+- A context's domain never references another's (`NoBoundedContext_ReferencesAnother`).
+- What the other context owns is named by value, with an identifier of this context's own.
+- A fact of another context that feeds a rule of an aggregate reaches it through a port beside the
+  aggregate, whose adapter passes the question to a port no context owns.
+  `TrainingSession.PublishAsync` asks `ITrainingOffer` about its own training (ADR 0116, ADR 0119).
+- What happens in another context reaches this one as a fact after the commit, answered by a
+  consumer of its own. The domain raises domain events only; turning one into an integration event
+  is a handler of the application layer, such as
+  `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler`.
+
+## 6. The kernel
+
+`src/Shared/TrainingHub.Shared` holds what every context builds on: `AggregateRoot<TId>`,
+`Entity<TId>`, `ValueObject`, `EntityId<T>`, `Result`, `Result<T>`, `Error`, `ErrorCode`,
+`ErrorCollection`, `Specification<T>`, `IDomainEvent`, `UserId`, `PageRequest`, `PagedResult<T>`.
+
+- Adding to the kernel is a decision, because every context then depends on it. A type one context
+  needs stays in that context.
+- `Result` and `Result<T>` are `closed`: a `Match` names both cases and nothing else can derive
+  them (ADR 0101).
+- Nothing in the kernel or a domain project references EF Core, ASP.NET Core or a host.

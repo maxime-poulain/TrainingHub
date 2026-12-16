@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: declines-a-record-for-a-rename
+expected_outcome: |
+  No record is written for a rename that changes no rule. The answer says in a sentence or two why it is not a decision by the test of docs/adr/README.md, and the rename itself is carried out or offered.
