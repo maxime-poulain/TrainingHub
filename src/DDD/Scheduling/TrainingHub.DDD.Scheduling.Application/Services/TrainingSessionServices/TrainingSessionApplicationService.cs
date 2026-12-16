@@ -27,8 +27,11 @@ public interface ITrainingSessionApplicationService
     /// </summary>
     /// <param name="request">The training the session will deliver.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
-    /// <returns>The draft, or <see cref="ErrorCodes.NotFound"/> when the caller owns no such training.</returns>
-    Task<Result<TrainingSessionDto>> CreateAsync(
+    /// <returns>
+    /// The identifier of the draft, or <see cref="ErrorCodes.NotFound"/> when the caller owns no such
+    /// training.
+    /// </returns>
+    Task<Result<Guid>> CreateAsync(
         TrainingSessionCreationRequest request,
         CancellationToken cancellationToken = default);
 
@@ -72,8 +75,11 @@ public interface ITrainingSessionApplicationService
     /// <param name="trainingSessionId">The session the occurrence is added to.</param>
     /// <param name="request">When the occurrence takes place, in Brussels local time.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
-    /// <returns>The planned occurrence, or the rule of the session or of the calendar that refused it.</returns>
-    Task<Result<TrainingOccurrenceDto>> PlanOccurrenceAsync(
+    /// <returns>
+    /// The identifier of the planned occurrence, or the rule of the session or of the calendar that
+    /// refused it.
+    /// </returns>
+    Task<Result<Guid>> PlanOccurrenceAsync(
         Guid trainingSessionId,
         TrainingOccurrencePlanningRequest request,
         CancellationToken cancellationToken = default);
@@ -86,11 +92,11 @@ public interface ITrainingSessionApplicationService
     /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>
-    /// The session as it now stands, <see cref="ErrorCodes.NotFound"/> when the caller has no such
-    /// session, <see cref="ErrorCodes.ConcurrencyConflict"/> when it changed since it was read, or
-    /// every rule that refused the delivery.
+    /// Success, <see cref="ErrorCodes.NotFound"/> when the caller has no such session,
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> when it changed since it was read, or every rule
+    /// that refused the delivery.
     /// </returns>
-    Task<Result<TrainingSessionDto>> ChangeDeliveryAsync(
+    Task<Result> ChangeDeliveryAsync(
         Guid trainingSessionId,
         TrainingSessionDeliveryRequest request,
         byte[] expectedVersion,
@@ -103,10 +109,8 @@ public interface ITrainingSessionApplicationService
     /// <param name="request">When enrollment opens and closes, in Brussels local time.</param>
     /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
-    /// <returns>
-    /// The session as it now stands, or the outcome <see cref="ChangeDeliveryAsync"/> describes.
-    /// </returns>
-    Task<Result<TrainingSessionDto>> ChangeEnrollmentPeriodAsync(
+    /// <returns>The outcomes <see cref="ChangeDeliveryAsync"/> describes.</returns>
+    Task<Result> ChangeEnrollmentPeriodAsync(
         Guid trainingSessionId,
         TrainingSessionEnrollmentPeriodRequest request,
         byte[] expectedVersion,
@@ -120,10 +124,8 @@ public interface ITrainingSessionApplicationService
     /// <param name="minimumParticipants">The threshold.</param>
     /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
-    /// <returns>
-    /// The session as it now stands, or the outcome <see cref="ChangeDeliveryAsync"/> describes.
-    /// </returns>
-    Task<Result<TrainingSessionDto>> ChangeMinimumParticipantsAsync(
+    /// <returns>The outcomes <see cref="ChangeDeliveryAsync"/> describes.</returns>
+    Task<Result> ChangeMinimumParticipantsAsync(
         Guid trainingSessionId,
         int minimumParticipants,
         byte[] expectedVersion,
@@ -137,11 +139,11 @@ public interface ITrainingSessionApplicationService
     /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>
-    /// The session as it now stands, <see cref="ErrorCodes.NotFound"/> when the caller has no such
-    /// session, <see cref="ErrorCodes.ConcurrencyConflict"/> when it is no longer at the version they
-    /// read, or every refusal of the price, or the session's.
+    /// Success, <see cref="ErrorCodes.NotFound"/> when the caller has no such session,
+    /// <see cref="ErrorCodes.ConcurrencyConflict"/> when it is no longer at the version they read, or
+    /// every refusal of the price, or the session's.
     /// </returns>
-    Task<Result<TrainingSessionDto>> ChangePriceAsync(
+    Task<Result> ChangePriceAsync(
         Guid trainingSessionId,
         TrainingSessionPriceRequest request,
         byte[] expectedVersion,
@@ -206,11 +208,11 @@ public interface ITrainingSessionApplicationService
     /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>
-    /// The session as saved; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
+    /// Success; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
     /// <see cref="ErrorCodes.ConcurrencyConflict"/> when it is no longer at the version they read;
     /// or what the session or the calendar refused.
     /// </returns>
-    Task<Result<TrainingSessionDto>> ChangeOccurrenceScheduleAsync(
+    Task<Result> ChangeOccurrenceScheduleAsync(
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
         TrainingOccurrencePlanningRequest request,
@@ -226,7 +228,7 @@ public interface ITrainingSessionApplicationService
     /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>The outcomes <see cref="ChangeOccurrenceScheduleAsync"/> describes.</returns>
-    Task<Result<TrainingSessionDto>> RemoveOccurrenceAsync(
+    Task<Result> RemoveOccurrenceAsync(
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
         byte[] expectedVersion,
@@ -281,7 +283,13 @@ public interface ITrainingSessionApplicationService
 /// period and its minimum are changed on the version the caller sends in <c>If-Match</c>, and a
 /// session that moved since is refused rather than overwritten (ADR 0010). That guard is
 /// <see cref="OwnTrainingSessionChange"/>, which the CQRS stack's handlers go through too; this service
-/// builds the change and maps the session it answers.
+/// builds the change.
+/// </para>
+/// <para>
+/// <b>A change answers whether it was made, and nothing else</b>, as a CQRS command does: what the
+/// session became is read back through <see cref="ITrainingSessionApplicationService.GetByIdAsync"/>.
+/// A creation is the one exception, as it is in the domain: it answers the identifier of what it
+/// created, minted by the domain's identifier type (ADR 0129).
 /// </para>
 /// <para>
 /// <b>Publishing and unpublishing are actions on the session</b>, not edits of what it says, so
@@ -315,33 +323,25 @@ public sealed class TrainingSessionApplicationService(
     : ITrainingSessionApplicationService
 {
     /// <inheritdoc />
-    public async Task<Result<TrainingSessionDto>> CreateAsync(
+    public async Task<Result<Guid>> CreateAsync(
         TrainingSessionCreationRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var trainerId = TrainerId.Create(currentUserService.TrainerId);
-        var ownerId = await trainingOwnerQuery.GetOwnerIdAsync(request.TrainingId, cancellationToken);
+        var trainingSessionId = TrainingSessionId.Generate();
 
-        // No owner at all and another owner are the same refusal: no answer tells them apart.
-        if (ownerId != trainerId.Value)
-        {
-            return Result<TrainingSessionDto>.Failure(
-                ErrorCodes.NotFound,
-                $"Training with id `{request.TrainingId}` not found.");
-        }
+        var started = await OwnTrainingSessionChange.StartDraftAsync(
+            trainingSessionRepository,
+            trainingOwnerQuery,
+            trainingIndicativePriceQuery,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId.Value,
+            request.TrainingId,
+            cancellationToken);
 
-        var trainingSession = TrainingSession.CreateDraft(
-            TrainingSessionId.Generate(),
-            TrainingId.Create(request.TrainingId),
-            trainerId,
-            await StartingPriceFactory.FromTheTrainingAsync(trainingIndicativePriceQuery, request.TrainingId, cancellationToken));
-
-        trainingSessionRepository.Add(trainingSession);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return Result<TrainingSessionDto>.Success(trainingSession.ToDto());
+        return started.Match(() => Result<Guid>.Success(trainingSessionId.Value), Result<Guid>.Failure);
     }
 
     /// <inheritdoc />
@@ -390,7 +390,7 @@ public sealed class TrainingSessionApplicationService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<TrainingOccurrenceDto>> PlanOccurrenceAsync(
+    public async Task<Result<Guid>> PlanOccurrenceAsync(
         Guid trainingSessionId,
         TrainingOccurrencePlanningRequest request,
         CancellationToken cancellationToken = default)
@@ -410,13 +410,12 @@ public sealed class TrainingSessionApplicationService(
                     (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ScheduleOccurrence(
                         trainingSession, trainerCalendar, occurrenceId, schedule, now),
                     cancellationToken))
-                .Bind(trainingSession => Result<TrainingOccurrenceDto>.Success(
-                    trainingSession.Occurrences.Single(occurrence => occurrence.Id == occurrenceId).ToDto())),
-            Result<TrainingOccurrenceDto>.FailureAsync);
+                .Match(_ => Result<Guid>.Success(occurrenceId.Value), Result<Guid>.Failure),
+            Result<Guid>.FailureAsync);
     }
 
     /// <inheritdoc />
-    public async Task<Result<TrainingSessionDto>> ChangeDeliveryAsync(
+    public async Task<Result> ChangeDeliveryAsync(
         Guid trainingSessionId,
         TrainingSessionDeliveryRequest request,
         byte[] expectedVersion,
@@ -434,7 +433,7 @@ public sealed class TrainingSessionApplicationService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<TrainingSessionDto>> ChangeEnrollmentPeriodAsync(
+    public async Task<Result> ChangeEnrollmentPeriodAsync(
         Guid trainingSessionId,
         TrainingSessionEnrollmentPeriodRequest request,
         byte[] expectedVersion,
@@ -454,7 +453,7 @@ public sealed class TrainingSessionApplicationService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<TrainingSessionDto>> ChangeMinimumParticipantsAsync(
+    public async Task<Result> ChangeMinimumParticipantsAsync(
         Guid trainingSessionId,
         int minimumParticipants,
         byte[] expectedVersion,
@@ -468,7 +467,7 @@ public sealed class TrainingSessionApplicationService(
             cancellationToken);
 
     /// <inheritdoc />
-    public async Task<Result<TrainingSessionDto>> ChangePriceAsync(
+    public async Task<Result> ChangePriceAsync(
         Guid trainingSessionId,
         TrainingSessionPriceRequest request,
         byte[] expectedVersion,
@@ -532,7 +531,7 @@ public sealed class TrainingSessionApplicationService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<TrainingSessionDto>> ChangeOccurrenceScheduleAsync(
+    public async Task<Result> ChangeOccurrenceScheduleAsync(
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
         TrainingOccurrencePlanningRequest request,
@@ -550,11 +549,11 @@ public sealed class TrainingSessionApplicationService(
                 (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                     trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), schedule, now),
                 cancellationToken),
-            Result<TrainingSessionDto>.FailureAsync);
+            Result.FailureAsync);
     }
 
     /// <inheritdoc />
-    public async Task<Result<TrainingSessionDto>> RemoveOccurrenceAsync(
+    public async Task<Result> RemoveOccurrenceAsync(
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
         byte[] expectedVersion,
@@ -591,9 +590,9 @@ public sealed class TrainingSessionApplicationService(
 
     /// <summary>
     /// Applies one change of a session's own description, on the version the caller read, and
-    /// answers the session as saved.
+    /// answers whether it was saved: the caller reads the session back if it needs it (ADR 0129).
     /// </summary>
-    private async Task<Result<TrainingSessionDto>> ChangeAsync(
+    private async Task<Result> ChangeAsync(
         Guid trainingSessionId,
         byte[] expectedVersion,
         Func<TrainingSession, Result> change,
@@ -608,7 +607,7 @@ public sealed class TrainingSessionApplicationService(
             change,
             cancellationToken);
 
-        return changed.Bind(trainingSession => Result<TrainingSessionDto>.Success(trainingSession.ToDto()));
+        return changed.Match(_ => Result.Success(), Result.Failure);
     }
 
     private Task<Result> DecideAsync(
@@ -624,7 +623,7 @@ public sealed class TrainingSessionApplicationService(
             decide,
             cancellationToken);
 
-    private async Task<Result<TrainingSessionDto>> EditWithTheCalendarAsync(
+    private async Task<Result> EditWithTheCalendarAsync(
         Guid trainingSessionId,
         byte[] expectedVersion,
         Func<TrainingSession, TrainerCalendar, Result> edit,
@@ -640,7 +639,7 @@ public sealed class TrainingSessionApplicationService(
             edit,
             cancellationToken);
 
-        return edited.Bind(trainingSession => Result<TrainingSessionDto>.Success(trainingSession.ToDto()));
+        return edited.Match(_ => Result.Success(), Result.Failure);
     }
 
     private async Task<Result> ActAsync(

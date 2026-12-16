@@ -1,6 +1,8 @@
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -39,6 +41,10 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 /// rescheduling an occurrence are actions, so <see cref="DecideWithTheCalendarAsync"/> asks for
 /// no version; moving or removing an occurrence is an edit of what the session says, so
 /// <see cref="EditWithTheCalendarAsync"/> holds it to the version the caller read.
+/// </para>
+/// <para>
+/// Whose a session is starts with its draft: <see cref="StartDraftAsync"/> gives it to the trainer
+/// who owns its training, and to nobody else, under the identifier the caller chose (ADR 0129).
 /// </para>
 /// </remarks>
 public static class OwnTrainingSessionChange
@@ -352,6 +358,61 @@ public static class OwnTrainingSessionChange
                 return Result<TrainingSession>.Success(trainingSession);
             },
             Result<TrainingSession>.FailureAsync);
+    }
+
+    /// <summary>
+    /// Starts a draft for a training the caller owns, under the identifier the caller chose, and
+    /// saves it.
+    /// </summary>
+    /// <remarks>
+    /// The session's trainer is the trainer who owns the training. That fact belongs to the Training
+    /// Catalog, so it is asked through <see cref="ITrainingOwnerQuery"/> (ADR 0116, ADR 0120). A
+    /// training that does not exist and a training that is somebody else's answer the same thing,
+    /// because to this caller they are the same thing: not a training a session can be started for.
+    /// The draft starts from the price its training suggests, if any (ADR 0125).
+    /// </remarks>
+    /// <param name="trainingSessionRepository">Where the draft is staged.</param>
+    /// <param name="trainingOwnerQuery">The Catalog's answer to which trainer owns a training.</param>
+    /// <param name="trainingIndicativePriceQuery">The Catalog's answer to what a training usually costs.</param>
+    /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
+    /// <param name="trainerId">The caller, who must own the training.</param>
+    /// <param name="trainingSessionId">The identifier the draft takes.</param>
+    /// <param name="trainingId">The training the session will deliver.</param>
+    /// <param name="cancellationToken">A token to cancel the change.</param>
+    /// <returns>Success, or <see cref="ErrorCodes.NotFound"/> when the caller owns no such training.</returns>
+    public static async Task<Result> StartDraftAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ITrainingOwnerQuery trainingOwnerQuery,
+        ITrainingIndicativePriceQuery trainingIndicativePriceQuery,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        Guid trainingId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+        ArgumentNullException.ThrowIfNull(trainingOwnerQuery);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(trainerId);
+
+        var ownerId = await trainingOwnerQuery.GetOwnerIdAsync(trainingId, cancellationToken);
+
+        // No owner at all and another owner are the same refusal: no answer tells them apart.
+        if (ownerId != trainerId.Value)
+        {
+            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{trainingId}` not found.");
+        }
+
+        var trainingSession = TrainingSession.CreateDraft(
+            TrainingSessionId.Create(trainingSessionId),
+            TrainingId.Create(trainingId),
+            trainerId,
+            await StartingPriceFactory.FromTheTrainingAsync(trainingIndicativePriceQuery, trainingId, cancellationToken));
+
+        trainingSessionRepository.Add(trainingSession);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Result.Success();
     }
 
     /// <summary>

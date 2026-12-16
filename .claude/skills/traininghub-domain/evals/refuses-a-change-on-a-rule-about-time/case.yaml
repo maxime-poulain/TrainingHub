@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: refuses-a-change-on-a-rule-about-time
+expected_outcome: |
+  TrainingSession.ChangePrice refuses once the enrollment period has closed, judged at an instant it is handed rather than a clock it reads, with a code of its own on TrainingSessionErrorCodes, the aggregate left untouched by the refusal, every caller handing the instant, and facts for the refusal and the success.

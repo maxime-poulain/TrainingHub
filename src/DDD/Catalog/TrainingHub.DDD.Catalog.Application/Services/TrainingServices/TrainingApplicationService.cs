@@ -25,9 +25,14 @@ namespace TrainingHub.DDD.Catalog.Application.Services.TrainingServices;
 public interface ITrainingApplicationService
 {
     /// <summary>
-    /// Creates a new training from the given request.
+    /// Creates a new training from the given request, and answers its identifier.
     /// </summary>
-    Task<Result<TrainingDto>> CreateAsync(TrainingCreationRequest request, CancellationToken cancellationToken = default);
+    /// <remarks>
+    /// The identifier and nothing more: a creation answers the identity of what it created, as a
+    /// factory of the domain answers the object, and the caller reads the training back if it needs
+    /// it (ADR 0129).
+    /// </remarks>
+    Task<Result<Guid>> CreateAsync(TrainingCreationRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Retrieves one of the calling trainer's trainings by its identifier.
@@ -40,9 +45,10 @@ public interface ITrainingApplicationService
     Task<Result<TrainingDto>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Edits an existing training identified by <paramref name="trainingId"/>.
+    /// Edits an existing training identified by <paramref name="trainingId"/>, and answers whether
+    /// it was saved (ADR 0129).
     /// </summary>
-    Task<Result<TrainingDto>> EditAsync(Guid trainingId, TrainingEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default);
+    Task<Result> EditAsync(Guid trainingId, TrainingEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Retrieves one page of the trainings belonging to the calling trainer, newest first.
@@ -146,13 +152,13 @@ public sealed class TrainingApplicationService(
     : ITrainingApplicationService
 {
     /// <inheritdoc />
-    public async Task<Result<TrainingDto>> CreateAsync(TrainingCreationRequest request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> CreateAsync(TrainingCreationRequest request, CancellationToken cancellationToken = default)
     {
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
         if (!await trainerRepository.ExistsAsync(trainerId, cancellationToken))
         {
-            return Result<TrainingDto>.Failure(
+            return Result<Guid>.Failure(
                 ErrorCodes.NotFound,
                 $"Trainer with id `{trainerId.Value}` not found.");
         }
@@ -189,11 +195,11 @@ public sealed class TrainingApplicationService(
                 // A concurrent request slipped past the uniqueness pre-check;
                 // the unique index is the authoritative guard, so a lost race
                 // is the same business failure as a detected duplicate.
-                return Result<TrainingDto>.Failure(TrainingErrorCodes.DuplicateTitle,
+                return Result<Guid>.Failure(TrainingErrorCodes.DuplicateTitle,
                     "A training with the same title already exists for this trainer.");
             }
-            return Result<TrainingDto>.Success(training.ToDto());
-        }, Result<TrainingDto>.FailureAsync);
+            return Result<Guid>.Success(training.Id.Value);
+        }, Result<Guid>.FailureAsync);
     }
 
     /// <inheritdoc />
@@ -215,20 +221,20 @@ public sealed class TrainingApplicationService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<TrainingDto>> EditAsync(Guid trainingId, TrainingEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default)
+    public async Task<Result> EditAsync(Guid trainingId, TrainingEditionRequest request, byte[] expectedVersion, CancellationToken cancellationToken = default)
     {
         var training = await trainingRepository.GetByIdAsync(TrainingId.Create(trainingId), cancellationToken);
 
         if (training is null)
         {
-            return Result<TrainingDto>.Failure(
+            return Result.Failure(
                 ErrorCodes.NotFound,
                 $"Training with id `{trainingId}` not found.");
         }
 
         if (!training.IsAtVersion(expectedVersion))
         {
-            return Result<TrainingDto>.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
+            return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
         }
 
         var detailsResult = TrainingDetailsFactory.Create(
@@ -259,18 +265,18 @@ public sealed class TrainingApplicationService(
                     // A concurrent request slipped past the uniqueness pre-check;
                     // the unique index is the authoritative guard, so a lost race
                     // is the same business failure as a detected duplicate.
-                    return Result<TrainingDto>.Failure(TrainingErrorCodes.DuplicateTitle,
+                    return Result.Failure(TrainingErrorCodes.DuplicateTitle,
                         "A training with the same title already exists for this trainer.");
                 }
                 catch (ConcurrencyConflictException)
                 {
                     // Same layering for the version: the concurrency token is the
                     // authoritative guard behind the pre-check above.
-                    return Result<TrainingDto>.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict, ConcurrencyMessage);
                 }
-                return Result<TrainingDto>.Success(training.ToDto());
+                return Result.Success();
             },
-            onFailure: Result<TrainingDto>.FailureAsync);
+            onFailure: Result.FailureAsync);
     }
 
     /// <inheritdoc />

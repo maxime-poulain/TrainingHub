@@ -22,8 +22,8 @@ public interface IEnrollmentApplicationService
     /// </summary>
     /// <param name="request">The session and the seat.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
-    /// <returns>The enrollment, or why it was refused.</returns>
-    Task<Result<EnrollmentDto>> EnrollAsync(EnrollmentRequest request, CancellationToken cancellationToken = default);
+    /// <returns>The identifier of the enrollment, or why it was refused.</returns>
+    Task<Result<Guid>> EnrollAsync(EnrollmentRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Withdraws the caller from a session they enrolled in, before it begins.
@@ -74,7 +74,7 @@ public sealed class EnrollmentApplicationService(
     : IEnrollmentApplicationService
 {
     /// <inheritdoc />
-    public async Task<Result<EnrollmentDto>> EnrollAsync(EnrollmentRequest request, CancellationToken cancellationToken = default)
+    public async Task<Result<Guid>> EnrollAsync(EnrollmentRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -91,9 +91,7 @@ public sealed class EnrollmentApplicationService(
             timeProvider.GetUtcNow(),
             cancellationToken);
 
-        return await enrolled.MatchAsync(
-            async enrollment => Result<EnrollmentDto>.Success(await ReadAsync(enrollment, cancellationToken)),
-            errors => ValueTask.FromResult(Result<EnrollmentDto>.Failure(errors)));
+        return enrolled.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
     }
 
     /// <inheritdoc />

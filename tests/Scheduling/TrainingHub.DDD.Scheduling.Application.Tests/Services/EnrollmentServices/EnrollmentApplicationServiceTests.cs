@@ -36,7 +36,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     {
         var session = await _fixture.APublishedSessionAsync();
 
-        var enrolled = (await EnrollAsync(session.Id, "Remote")).ShouldBeSuccess();
+        var enrolled = await EnrolledAsync(session.Id, "Remote");
 
         enrolled.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
         enrolled.Seat.Should().Be("Remote");
@@ -86,7 +86,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     {
         var session = await _fixture.APublishedSessionAsync();
         _fixture.NameTraining(session.TrainingId, "Domain-Driven Design in practice");
-        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
 
         var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
         var read = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
@@ -162,7 +162,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     public async Task Withdraw_BeforeTheSessionBegins_GivesTheSeatBack()
     {
         var session = await _fixture.APublishedSessionAsync();
-        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
 
         (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id))).ShouldBeSuccess();
 
@@ -177,10 +177,10 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     public async Task Enroll_AfterWithdrawing_StartsANewEnrollment()
     {
         var session = await _fixture.APublishedSessionAsync();
-        var first = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        var first = await EnrolledAsync(session.Id, "Onsite");
         (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(first.Id))).ShouldBeSuccess();
 
-        var second = (await EnrollAsync(session.Id, "Remote")).ShouldBeSuccess();
+        var second = await EnrolledAsync(session.Id, "Remote");
 
         second.Id.Should().NotBe(first.Id);
         (await _fixture.ReadEnrollmentAsync(first.Id))!.Status.Should().Be(EnrollmentStatus.Withdrawn);
@@ -193,7 +193,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     public async Task Withdraw_OnceTheSessionHasBegun_IsRefused()
     {
         var session = await _fixture.APublishedSessionAsync();
-        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
         _fixture.Now = new DateTimeOffset(TrainingSessionServiceTestFixture.SessionDay, new TimeOnly(10, 0), TimeSpan.Zero);
 
         var result = await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id));
@@ -207,7 +207,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     public async Task Withdraw_Twice_IsRefused()
     {
         var session = await _fixture.APublishedSessionAsync();
-        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
         (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id))).ShouldBeSuccess();
 
         var result = await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id));
@@ -220,7 +220,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     public async Task SomebodyElsesEnrollment_IsNotFound()
     {
         var session = await _fixture.APublishedSessionAsync();
-        var enrolled = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
         _fixture.SignInAsAnotherMember();
 
         (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id)))
@@ -241,7 +241,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
         (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
         _fixture.SignInAsAnotherMember();
-        var left = (await EnrollAsync(session.Id, "Remote")).ShouldBeSuccess();
+        var left = await EnrolledAsync(session.Id, "Remote");
         (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(left.Id))).ShouldBeSuccess();
 
         var roster = (await _fixture.RunAsync(service => service.GetParticipantsAsync(session.Id, new PageRequest()))).ShouldBeSuccess();
@@ -266,7 +266,16 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         result.ShouldContainError(ErrorCodes.NotFound);
     }
 
-    private Task<Shared.Common.Results.Result<EnrollmentDto>> EnrollAsync(Guid trainingSessionId, string seat)
+    private Task<Shared.Common.Results.Result<Guid>> EnrollAsync(Guid trainingSessionId, string seat)
         => _fixture.RunAsMemberAsync(service => service.EnrollAsync(
             new EnrollmentRequest { TrainingSessionId = trainingSessionId, Seat = seat }));
+
+    // Enrolls, then reads the enrollment back by the identifier the enrollment answered: a creation
+    // answers the identity of what it created and nothing more (ADR 0129).
+    private async Task<EnrollmentDto> EnrolledAsync(Guid trainingSessionId, string seat)
+    {
+        var enrollmentId = (await EnrollAsync(trainingSessionId, seat)).ShouldBeSuccess();
+
+        return (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollmentId))).ShouldBeSuccess();
+    }
 }

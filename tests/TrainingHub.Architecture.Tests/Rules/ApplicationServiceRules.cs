@@ -1,11 +1,13 @@
 using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Common.Results;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// What the layered stack's services owe their readers: a name that says the layer.
+/// What the layered stack's services owe their readers: a name that says the layer, and a use case
+/// that either changes state or answers a value.
 /// </summary>
 /// <remarks>
 /// The naming vocabulary spells the layer into every service's name: <c>*DomainService</c> in the
@@ -85,6 +87,106 @@ public sealed class ApplicationServiceRules
                 "placed, and a name qualified for the transport (*HttpRequest, *HttpResponse) belongs " +
                 "to the boundary above rather than here")
             .ShouldHold();
+
+    /// <summary>
+    /// The verbs a layered use case that creates something begins with, written out so widening the
+    /// set is a visible edit.
+    /// </summary>
+    /// <remarks>
+    /// <c>Create</c> where the domain says create. <c>Enroll</c> and <c>Plan</c> because a member
+    /// enrolls and a trainer plans an occurrence: the ubiquitous language has its own word for those
+    /// two creations (ADR 0127, ADR 0117), and renaming them <c>Create…</c> would make the code say
+    /// what nobody in the business says. A verb added here is a creation the domain names otherwise,
+    /// argued where it is added (ADR 0129).
+    /// </remarks>
+    internal static readonly string[] CreationVerbs = ["Create", "Enroll", "Plan"];
+
+    /// <summary>
+    /// Every layered use case, answers what its verb says.
+    /// </summary>
+    /// <remarks>
+    /// Command–query separation without its vocabulary (ADR 0129). The layered stack has no command
+    /// and no query, so the rule cannot ask a type what it is; it reads the verb a use case begins
+    /// with, and holds what the use case answers to it, both ways:
+    /// <list type="bullet">
+    /// <item>a creation verb answers <c>Result&lt;Guid&gt;</c>, the identifier of what was created —
+    /// Meyer's one exception, which the domain's factories already take;</item>
+    /// <item>a retrieval verb answers a value — the verbs ADR 0081 gave the CQRS queries, the same list,
+    /// so the two stacks cannot disagree on what a read is;</item>
+    /// <item>every other verb answers a bare <c>Result</c>: a change says whether it was made, and the
+    /// caller reads back what it became.</item>
+    /// </list>
+    /// <para>
+    /// The verb is the check rather than the payload alone, because the payload is what a change that
+    /// handed back its state looked like: <c>Task&lt;Result&lt;TrainingSessionDto&gt;&gt;</c> on
+    /// <c>ChangeDeliveryAsync</c> is a well-formed DTO in a well-formed envelope, and only the verb
+    /// says it was not a question.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0129",
+        "a use case named by a creation verb answers the identifier of what it created, one named by a " +
+        "retrieval verb answers a value, and every other use case answers a bare Result")]
+    public void EveryLayeredUseCase_AnswersWhatItsVerbSays()
+    {
+        var useCases = Solution.LayeredApplications.DeclaredTypes()
+            .Where(type => type.Name.EndsWith("ApplicationService", StringComparison.Ordinal))
+            .SelectMany(service => service
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Select(method => (Service: service, Method: method, Answered: Answered(method.ReturnType))))
+            .Selected("layered use case")
+            .ToArray();
+
+        var creations = useCases
+            .Where(useCase => BeginsWithOneOf(useCase.Method.Name, CreationVerbs))
+            .Where(useCase => useCase.Answered != typeof(Result<Guid>))
+            .Select(useCase =>
+                $"{useCase.Service.Name}.{useCase.Method.Name} is named as a creation and answers " +
+                $"{Spelled(useCase.Answered)}. A creation answers Result<Guid>, the identifier of what it " +
+                "created and nothing more: the object itself stays with the use case, as a factory of the " +
+                "domain hands it to its caller alone (ADR 0129)");
+
+        var reads = useCases
+            .Where(useCase => BeginsWithOneOf(useCase.Method.Name, MessagingRules.RetrievalVerbs))
+            .Where(useCase => useCase.Answered == typeof(Result) || useCase.Answered == typeof(void))
+            .Select(useCase =>
+                $"{useCase.Service.Name}.{useCase.Method.Name} is named as a read and answers " +
+                $"{Spelled(useCase.Answered)}, which carries nothing to read. A read answers a value (ADR 0129)");
+
+        var changes = useCases
+            .Where(useCase => !BeginsWithOneOf(useCase.Method.Name, CreationVerbs)
+                              && !BeginsWithOneOf(useCase.Method.Name, MessagingRules.RetrievalVerbs))
+            .Where(useCase => useCase.Answered != typeof(Result))
+            .Select(useCase =>
+                $"{useCase.Service.Name}.{useCase.Method.Name} answers {Spelled(useCase.Answered)}. A use " +
+                "case that changes state answers a bare Result, as a command does, and the caller reads " +
+                $"back what changed; a creation begins with {string.Join(", ", CreationVerbs)} and a read " +
+                $"with {string.Join(", ", MessagingRules.RetrievalVerbs)} (ADR 0129)");
+
+        creations.Concat(reads).Concat(changes).ShouldHold();
+    }
+
+    /// <summary>Whether a method's name begins with one of the given verbs.</summary>
+    private static bool BeginsWithOneOf(string name, IEnumerable<string> verbs) =>
+        verbs.Any(verb => name.StartsWith(verb, StringComparison.Ordinal));
+
+    /// <summary>
+    /// What a method answers once awaited: the task's payload, <see cref="void"/> for a task that
+    /// carries none, or the type itself.
+    /// </summary>
+    private static Type Answered(Type returned) =>
+        returned == typeof(Task) || returned == typeof(ValueTask)
+            ? typeof(void)
+            : returned.IsGenericType && returned.GetGenericTypeDefinition() is var definition
+                                     && (definition == typeof(Task<>) || definition == typeof(ValueTask<>))
+                ? returned.GetGenericArguments()[0]
+                : returned;
+
+    /// <summary>A type as C# spells it, so <c>Result&lt;TrainingSessionDto&gt;</c> rather than <c>Result`1</c>.</summary>
+    private static string Spelled(Type type) =>
+        type.IsGenericType
+            ? $"{type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(", ", type.GetGenericArguments().Select(Spelled))}>"
+            : type.Name;
 
     /// <summary>The types in a sequence that this solution declares, and therefore names.</summary>
     private static IEnumerable<Type> Ours(IEnumerable<Type> types) =>

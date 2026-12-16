@@ -38,7 +38,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     {
         var trainingId = _fixture.ATrainingOwnedBy(_fixture.Caller);
 
-        var created = (await CreateAsync(trainingId)).ShouldBeSuccess();
+        var created = await CreatedAsync(trainingId);
 
         created.TrainingId.Should().Be(trainingId);
         created.Status.Should().Be(TrainingSessionStatus.Draft.Name);
@@ -58,8 +58,8 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     public async Task GetByTraining_ReadsTheCallersSessions_AndNobodyElses()
     {
         var trainingId = _fixture.ATrainingOwnedBy(_fixture.Caller);
-        var first = (await CreateAsync(trainingId)).ShouldBeSuccess();
-        var second = (await CreateAsync(trainingId)).ShouldBeSuccess();
+        var first = await CreatedAsync(trainingId);
+        var second = await CreatedAsync(trainingId);
         await ADraftAsync();
 
         var page = await _fixture.RunAsync(service => service.GetByTrainingAsync(trainingId, new PageRequest()));
@@ -79,7 +79,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         var trainingId = _fixture.ATrainingOwnedBy(_fixture.Caller);
         _fixture.SuggestsAPrice(trainingId, 450m, 21);
 
-        var created = (await CreateAsync(trainingId)).ShouldBeSuccess();
+        var created = await CreatedAsync(trainingId);
 
         created.Price!.AmountExcludingVat.Should().Be(450m);
         created.Price.AmountIncludingVat.Should().Be(544.50m);
@@ -90,7 +90,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     [Fact]
     public async Task Create_ForATrainingThatSuggestsNoPrice_StartsWithout()
     {
-        var created = (await CreateAsync(_fixture.ATrainingOwnedBy(_fixture.Caller))).ShouldBeSuccess();
+        var created = await CreatedAsync(_fixture.ATrainingOwnedBy(_fixture.Caller));
 
         created.Price.Should().BeNull();
     }
@@ -124,7 +124,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     {
         var session = await ADraftAsync();
 
-        var planned = (await PlanAsync(session.Id, new TimeOnly(9, 0), new TimeOnly(12, 0))).ShouldBeSuccess();
+        var planned = await PlannedAsync(session.Id, new TimeOnly(9, 0), new TimeOnly(12, 0));
 
         planned.StartsAt.Should().Be(new DateTimeOffset(2027, 3, 15, 8, 0, 0, TimeSpan.Zero),
             "nine in the morning in Brussels is eight UTC in winter");
@@ -263,8 +263,8 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     public async Task GetById_AnswersTheSessionWithItsOccurrencesInOrder()
     {
         var session = await ADraftAsync();
-        var afternoon = (await PlanAsync(session.Id, new TimeOnly(13, 0), new TimeOnly(16, 0))).ShouldBeSuccess();
-        var morning = (await PlanAsync(session.Id, new TimeOnly(9, 0), new TimeOnly(12, 0))).ShouldBeSuccess();
+        var afternoon = await PlannedAsync(session.Id, new TimeOnly(13, 0), new TimeOnly(16, 0));
+        var morning = await PlannedAsync(session.Id, new TimeOnly(9, 0), new TimeOnly(12, 0));
 
         var read = (await _fixture.RunAsync(service => service.GetByIdAsync(session.Id))).ShouldBeSuccess();
 
@@ -293,8 +293,9 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     {
         var session = await ADraftAsync();
 
-        var described = (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+        (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
             session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
+        var described = await _fixture.ReadBackAsync(session.Id);
 
         described.Delivery!.Mode.Should().Be(DeliveryMode.Hybrid.Name);
         described.Delivery.Place!.City.Should().Be("Brussels");
@@ -384,7 +385,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     {
         var session = await ADraftAsync();
 
-        var described = (await _fixture.RunAsync(service => service.ChangeEnrollmentPeriodAsync(
+        (await _fixture.RunAsync(service => service.ChangeEnrollmentPeriodAsync(
             session.Id,
             new TrainingSessionEnrollmentPeriodRequest
             {
@@ -394,6 +395,7 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
                 ClosesAt = new TimeOnly(18, 0)
             },
             session.RowVersion))).ShouldBeSuccess();
+        var described = await _fixture.ReadBackAsync(session.Id);
 
         described.EnrollmentOpensAt.Should().Be(new DateTimeOffset(2027, 2, 1, 8, 0, 0, TimeSpan.Zero),
             "nine in the morning in Brussels is eight UTC in winter");
@@ -457,8 +459,9 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     {
         var session = await ADraftAsync();
 
-        var described = (await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
+        (await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
             session.Id, 6, session.RowVersion))).ShouldBeSuccess();
+        var described = await _fixture.ReadBackAsync(session.Id);
 
         described.MinimumParticipants.Should().Be(6);
         (await _fixture.ReadSessionAsync(session.Id))!.MinimumParticipants!.Count.Should().Be(6);
@@ -469,8 +472,9 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     public async Task ChangeMinimumParticipants_AboveTheSeatsOffered_IsRefused()
     {
         var session = await ADraftAsync();
-        var delivered = (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
+        (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
             session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
+        var delivered = await _fixture.ReadBackAsync(session.Id);
 
         var result = await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
             session.Id, 33, delivered.RowVersion));
@@ -721,11 +725,12 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         var session = await AReadyDraftAsync();
         var occurrenceId = await OnlyOccurrenceIdAsync(session.Id);
 
-        var changed = (await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(
+        (await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(
             session.Id,
             occurrenceId,
             new TrainingOccurrencePlanningRequest { Day = Day, StartsAt = new TimeOnly(13, 0), EndsAt = new TimeOnly(16, 0) },
             session.RowVersion))).ShouldBeSuccess();
+        var changed = await _fixture.ReadBackAsync(session.Id);
 
         var occurrence = changed.Occurrences.Should().ContainSingle().Subject;
         occurrence.StartsAt.Should().Be(new DateTimeOffset(2027, 3, 15, 12, 0, 0, TimeSpan.Zero));
@@ -769,8 +774,9 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
             .ShouldContainError(TrainingSessionErrorCodes.NoOccurrence);
 
         (await _fixture.RunAsync(service => service.UnpublishAsync(session.Id))).ShouldBeSuccess();
-        var removed = (await _fixture.RunAsync(service => service.RemoveOccurrenceAsync(
+        (await _fixture.RunAsync(service => service.RemoveOccurrenceAsync(
             session.Id, occurrenceId, session.RowVersion))).ShouldBeSuccess();
+        var removed = await _fixture.ReadBackAsync(session.Id);
 
         removed.Occurrences.Should().BeEmpty();
         (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().BeEmpty();
@@ -842,13 +848,26 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         => (await _fixture.ReadSessionAsync(sessionId))!.Occurrences.Single().Id.Value;
 
     private async Task<TrainingSessionDto> ADraftAsync()
-        => (await CreateAsync(_fixture.ATrainingOwnedBy(_fixture.Caller))).ShouldBeSuccess();
+        => await CreatedAsync(_fixture.ATrainingOwnedBy(_fixture.Caller));
 
-    private Task<Shared.Common.Results.Result<TrainingSessionDto>> CreateAsync(Guid trainingId)
+    private Task<Shared.Common.Results.Result<Guid>> CreateAsync(Guid trainingId)
         => _fixture.RunAsync(service => service.CreateAsync(new TrainingSessionCreationRequest { TrainingId = trainingId }));
 
-    private Task<Shared.Common.Results.Result<TrainingOccurrenceDto>> PlanAsync(Guid sessionId, TimeOnly startsAt, TimeOnly endsAt)
+    // Creates a draft, then reads it back by the identifier the creation answered: a creation
+    // answers the identity of what it created and nothing more (ADR 0129).
+    private async Task<TrainingSessionDto> CreatedAsync(Guid trainingId)
+        => await _fixture.ReadBackAsync((await CreateAsync(trainingId)).ShouldBeSuccess());
+
+    private Task<Shared.Common.Results.Result<Guid>> PlanAsync(Guid sessionId, TimeOnly startsAt, TimeOnly endsAt)
         => _fixture.RunAsync(service => service.PlanOccurrenceAsync(sessionId, Request(startsAt, endsAt)));
+
+    // Plans an occurrence, then reads it back with its session by the identifier the planning answered.
+    private async Task<TrainingOccurrenceDto> PlannedAsync(Guid sessionId, TimeOnly startsAt, TimeOnly endsAt)
+    {
+        var occurrenceId = (await PlanAsync(sessionId, startsAt, endsAt)).ShouldBeSuccess();
+
+        return (await _fixture.ReadBackAsync(sessionId)).Occurrences.Single(occurrence => occurrence.Id == occurrenceId);
+    }
 
     private static TrainingOccurrencePlanningRequest Request(TimeOnly startsAt, TimeOnly endsAt)
         => new() { Day = Day, StartsAt = startsAt, EndsAt = endsAt };

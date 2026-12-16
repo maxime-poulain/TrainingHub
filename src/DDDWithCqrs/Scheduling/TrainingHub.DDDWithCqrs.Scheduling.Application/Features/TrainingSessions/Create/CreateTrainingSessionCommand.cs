@@ -3,7 +3,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
-using TrainingHub.Shared.Scheduling.Application.Factories;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -66,24 +66,14 @@ public sealed class CreateTrainingSessionCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var trainerId = TrainerId.Create(currentUserService.TrainerId);
-        var ownerId = await trainingOwnerQuery.GetOwnerIdAsync(request.TrainingId, cancellationToken);
-
-        // No owner at all and another owner are the same refusal: no answer tells them apart.
-        if (ownerId != trainerId.Value)
-        {
-            return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` not found.");
-        }
-
-        var trainingSession = TrainingSession.CreateDraft(
-            TrainingSessionId.Create(request.TrainingSessionId),
-            TrainingId.Create(request.TrainingId),
-            trainerId,
-            await StartingPriceFactory.FromTheTrainingAsync(trainingIndicativePriceQuery, request.TrainingId, cancellationToken));
-
-        trainingSessionRepository.Add(trainingSession);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return Result.Success();
+        return await OwnTrainingSessionChange.StartDraftAsync(
+            trainingSessionRepository,
+            trainingOwnerQuery,
+            trainingIndicativePriceQuery,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
+            request.TrainingSessionId,
+            request.TrainingId,
+            cancellationToken);
     }
 }

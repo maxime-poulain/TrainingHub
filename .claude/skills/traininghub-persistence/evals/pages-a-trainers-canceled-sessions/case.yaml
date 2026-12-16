@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pages-a-trainers-canceled-sessions
+expected_outcome: |
+  A query and its handler in the CQRS stack that answer one page of the caller's canceled sessions, newest first, projected straight into the read model from the Scheduling context, with no repository, no aggregate loaded and no clock read.

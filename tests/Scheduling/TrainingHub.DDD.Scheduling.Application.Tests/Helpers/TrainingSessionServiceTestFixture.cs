@@ -209,6 +209,15 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     }
 
     /// <summary>
+    /// Reads a session of <see cref="Caller"/> back through the use case, the way a controller does
+    /// after a change that answered nothing but its success (ADR 0129).
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <returns>The session as the caller reads it.</returns>
+    public async Task<TrainingSessionDto> ReadBackAsync(Guid trainingSessionId)
+        => (await RunAsync(service => service.GetByIdAsync(trainingSessionId))).ShouldBeSuccess();
+
+    /// <summary>
     /// A draft of <see cref="Caller"/> that says everything publication asks of the session itself.
     /// </summary>
     /// <returns>The draft, as created.</returns>
@@ -220,8 +229,8 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// </remarks>
     public async Task<TrainingSessionDto> AReadyDraftAsync()
     {
-        var session = (await RunAsync(service => service.CreateAsync(
-            new TrainingSessionCreationRequest { TrainingId = ATrainingOwnedBy(Caller) }))).ShouldBeSuccess();
+        var session = await ReadBackAsync((await RunAsync(service => service.CreateAsync(
+            new TrainingSessionCreationRequest { TrainingId = ATrainingOwnedBy(Caller) }))).ShouldBeSuccess());
         (await RunAsync(service => service.PlanOccurrenceAsync(
             session.Id,
             new TrainingOccurrencePlanningRequest { Day = SessionDay, StartsAt = new TimeOnly(9, 0), EndsAt = new TimeOnly(12, 0) })))

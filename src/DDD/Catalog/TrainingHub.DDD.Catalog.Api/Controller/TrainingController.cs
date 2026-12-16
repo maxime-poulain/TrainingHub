@@ -64,7 +64,7 @@ public sealed class TrainingController(ITrainingApplicationService trainingAppli
             request.ToApplicationRequest(), cancellationToken);
 
         return result.Match<ActionResult>(
-            training => CreatedAtAction("GetTrainingById", new { trainingId = training.Id }, training.Id),
+            trainingId => CreatedAtAction("GetTrainingById", new { trainingId }, trainingId),
             errors => errors.Any(error => error.ErrorCode == TrainingErrorCodes.DuplicateTitle)
                 ? this.Problem(StatusCodes.Status409Conflict, errors)
                 : this.Problem(StatusCodes.Status400BadRequest, errors));
@@ -160,28 +160,18 @@ public sealed class TrainingController(ITrainingApplicationService trainingAppli
         var result = await trainingApplicationService.EditAsync(
             trainingId, request.ToApplicationRequest(), expectedVersion, cancellationToken);
 
-        return result.Match<ActionResult>(
-            training =>
-            {
-                this.SetETag(training.RowVersion);
-                return Ok(training.ToHttp());
-            },
-            errors =>
-            {
-                if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
-                {
-                    return NotFound();
-                }
-
-                if (errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict))
-                {
-                    return this.Problem(StatusCodes.Status412PreconditionFailed, errors);
-                }
-
-                return errors.Any(error => error.ErrorCode == TrainingErrorCodes.DuplicateTitle)
-                    ? this.Problem(StatusCodes.Status409Conflict, errors)
-                    : this.Problem(StatusCodes.Status400BadRequest, errors);
-            });
+        // The edit answers whether it was saved; what the training became is read back the way any
+        // reader reads it, with the version the next edit must send (ADR 0129).
+        return await result.MatchAsync<ActionResult>(
+            onSuccess: async () => (await trainingApplicationService.GetByIdAsync(trainingId, cancellationToken))
+                .Match<ActionResult>(
+                    training =>
+                    {
+                        this.SetETag(training.RowVersion);
+                        return Ok(training.ToHttp());
+                    },
+                    _ => NotFound()),
+            onFailure: errors => ValueTask.FromResult(EditRefused(errors)));
     }
 
     /// <summary>
@@ -373,5 +363,25 @@ public sealed class TrainingController(ITrainingApplicationService trainingAppli
                 : errors.Any(error => error.ErrorCode == TrainingErrorCodes.AlreadyUnpublished)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
+    /// <summary>
+    /// The status a refused edit of a training deserves.
+    /// </summary>
+    private ActionResult EditRefused(IReadOnlyErrorCollection errors)
+    {
+        if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
+        {
+            return NotFound();
+        }
+
+        if (errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict))
+        {
+            return this.Problem(StatusCodes.Status412PreconditionFailed, errors);
+        }
+
+        return errors.Any(error => error.ErrorCode == TrainingErrorCodes.DuplicateTitle)
+            ? this.Problem(StatusCodes.Status409Conflict, errors)
+            : this.Problem(StatusCodes.Status400BadRequest, errors);
     }
 }

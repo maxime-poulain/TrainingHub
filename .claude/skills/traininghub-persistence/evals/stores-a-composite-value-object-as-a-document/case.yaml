@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: stores-a-composite-value-object-as-a-document
+expected_outcome: |
+  TrainingSession gains an optional OnsiteContact made of value objects, stored in one JSON document column written from private storage records and rebuilt through the domain's factories, with a migration of the Scheduling context alone and a test that writes through one session and reads through another.

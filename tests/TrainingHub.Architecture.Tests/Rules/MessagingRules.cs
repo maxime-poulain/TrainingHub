@@ -158,8 +158,12 @@ public sealed partial class MessagingRules
     /// <c>Search</c> earns its place rather than being tolerated: seeking along an inverted index is
     /// a different act from fetching by identifier, and it is the word the Search Indexing context
     /// publishes (ADR 0059). The other four are here to be available, not because each is used.
+    /// <para>
+    /// Shared with the layered stack's reads, which ADR 0129 names with the same verbs: one list,
+    /// so the two stacks cannot drift apart on what counts as a read.
+    /// </para>
     /// </remarks>
-    private static readonly string[] RetrievalVerbs = ["Get", "Search", "Retrieve", "List", "Find"];
+    internal static readonly string[] RetrievalVerbs = ["Get", "Search", "Retrieve", "List", "Find"];
 
     /// <summary>
     /// The verbs that name their own narrowing, and so are excused from naming a criterion.
