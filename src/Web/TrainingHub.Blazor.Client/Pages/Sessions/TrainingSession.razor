@@ -1,0 +1,292 @@
+@page "/sessions/{TrainingSessionId:guid}"
+@attribute [Authorize(Policy = SessionPolicies.Trainer)]
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ITrainingSessionClient SessionClient
+@inject ITrainingClient TrainingClient
+@inject ITrainerStandingSource StandingSource
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* One of the trainer's sessions: where it stands and what moves it on, above its days and what it
+   says. Every edit is made on the version read and the session is read again afterwards, so the
+   page always shows what the API holds (ADR 0010). Somebody else's session is not found
+   (ADR 0122). *@
+<PageTitle>@L["SessionOf", _title ?? string.Empty] — TrainingHub</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
+    @if (_session is not null)
+    {
+        <MudButton Variant="Variant.Text"
+                   Color="Color.Primary"
+                   Href="@($"/trainings/{_session.TrainingId}/sessions")"
+                   StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="mb-4 th-back">
+            @L["BackToTheSessions"]
+        </MudButton>
+    }
+
+    @if (_isLoading)
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="my-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" />
+        </MudStack>
+    }
+    else if (_session is null)
+    {
+        <MudPaper Elevation="0" Class="pa-8 d-flex flex-column align-center th-session-missing">
+            <MudIcon Icon="@Icons.Material.Filled.EventBusy" Style="font-size: 6rem;" Class="mb-4" />
+            <MudText Typo="Typo.h6">@(_notFound ? L["SessionNotFound"] : L["SessionLoadFailed"])</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-2">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudText Typo="Typo.h4" Class="th-session-title">@L["SessionOf", _title ?? string.Empty]</MudText>
+                <MudChip T="string" Color="@StatusColor" Class="th-session-status">@StatusName</MudChip>
+            </MudStack>
+            <MudStack Row="true" Spacing="2">
+                @if (IsDraft)
+                {
+                    <MudButton Variant="Variant.Text"
+                               Color="Color.Error"
+                               StartIcon="@Icons.Material.Filled.DeleteOutline"
+                               Disabled="@(_standing.IsSuspended || _isBusy)"
+                               OnClick="DiscardAsync"
+                               Class="th-session-discard">
+                        @L["Discard"]
+                    </MudButton>
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Publish"
+                               Disabled="@(_standing.IsSuspended || _isBusy)"
+                               OnClick="PublishAsync"
+                               Class="th-session-publish">
+                        @L["Publish"]
+                    </MudButton>
+                }
+                else if (IsPublished && !_session.EnrollmentHasBegun && !_session.KeptForItsParticipants)
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Undo"
+                               Disabled="@(_standing.IsSuspended || _isBusy)"
+                               OnClick="UnpublishAsync"
+                               Class="th-session-unpublish">
+                        @L["Unpublish"]
+                    </MudButton>
+                }
+            </MudStack>
+        </MudStack>
+
+        @if (IsCanceled)
+        {
+            <MudAlert Severity="Severity.Warning" Class="my-3 th-session-canceled">@L["CanceledNotice"]</MudAlert>
+        }
+        else if (_session.EnrollmentHasBegun)
+        {
+            <MudAlert Severity="Severity.Info" Class="my-3 th-session-frozen">@L["EnrollmentBegunNotice"]</MudAlert>
+        }
+
+        @if (_publishNeeds.Count > 0)
+        {
+            @* What publication still asks for, every rule at once (ADR 0119), where the trainer can
+               read it while filling the tabs below rather than in toasts that leave. *@
+            <MudAlert Severity="Severity.Warning" Class="my-3 th-session-publish-needs" ShowCloseIcon="true" CloseIconClicked="@(() => _publishNeeds = [])">
+                <MudText Typo="Typo.subtitle2">@L["PublishNeeds"]</MudText>
+                <ul class="mt-1 ml-4">
+                    @foreach (var need in _publishNeeds)
+                    {
+                        <li><MudText Typo="Typo.body2">@need</MudText></li>
+                    }
+                </ul>
+            </MudAlert>
+        }
+
+        <MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pt-2" Class="mt-4">
+            <MudTabPanel Text="@L["TabPlanning"]" Icon="@Icons.Material.Filled.CalendarMonth">
+                <SessionPlanning Session="_session" Version="_version" Editable="IsEditable" Changed="ReloadAsync" />
+            </MudTabPanel>
+            <MudTabPanel Text="@L["TabDescription"]" Icon="@Icons.Material.Filled.Tune">
+                <SessionDescription Session="_session" Version="_version" Editable="IsEditable" Changed="ReloadAsync" />
+            </MudTabPanel>
+        </MudTabs>
+    }
+</MudContainer>
+
+@code {
+    private const int StatusNotFound = 404;
+
+    private const string Draft = "Draft";
+    private const string Published = "Published";
+    private const string Canceled = "Canceled";
+
+    private TrainingSessionHttpResponse? _session;
+    private string? _version;
+    private string? _title;
+    private bool _isLoading = true;
+    private bool _notFound;
+    private bool _isBusy;
+    private IReadOnlyList<string> _publishNeeds = [];
+    private TrainerStanding _standing = TrainerStanding.Active;
+
+    /// <summary>The session the route names.</summary>
+    [Parameter]
+    public Guid TrainingSessionId { get; set; }
+
+    private bool IsDraft => _session?.Status == Draft;
+
+    private bool IsPublished => _session?.Status == Published;
+
+    private bool IsCanceled => _session?.Status == Canceled;
+
+    // A canceled session no longer changes, one somebody joined changes through a reschedule, and
+    // a suspended trainer keeps the read and loses the writes (ADR 0053). The API decides anyway;
+    // this spares the trainer controls that could only be refused.
+    private bool IsEditable =>
+        _session is not null && !IsCanceled && !_session.EnrollmentHasBegun && !_session.KeptForItsParticipants
+        && !_standing.IsSuspended;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _standing = await StandingSource.GetAsync();
+        await ReloadAsync();
+
+        if (_session is not null)
+        {
+            try
+            {
+                _title = (await TrainingClient.GetTrainingByIdAsync(_session.TrainingId)).Result.Title;
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine(exception);
+            }
+        }
+
+        _isLoading = false;
+    }
+
+    // Reads the session and the version the next edit is made on: an edit answers the session
+    // without the header, so reading it again is how the page stays on the API's version.
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            var read = await SessionClient.GetTrainingSessionByIdAsync(TrainingSessionId);
+            _session = read.Result;
+            _version = read.Headers.TryGetValue("ETag", out var etag) ? etag.FirstOrDefault() : null;
+        }
+        catch (ApiException exception) when (exception.StatusCode == StatusNotFound)
+        {
+            _session = null;
+            _notFound = true;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _session = null;
+        }
+    }
+
+    private async Task PublishAsync()
+    {
+        _isBusy = true;
+        _publishNeeds = [];
+        try
+        {
+            await SessionClient.PublishTrainingSessionAsync(TrainingSessionId);
+            Snackbar.Add(L["PublishedMessage"], Severity.Success);
+        }
+        catch (ApiException<ProblemDetails> exception) when (exception.StatusCode == 400)
+        {
+            _publishNeeds = [.. ProblemDetailsMessages.Read(exception.Result, L["ChangeRefused"])];
+        }
+        catch (ApiException<ProblemDetails> exception)
+        {
+            foreach (var message in ProblemDetailsMessages.Read(exception.Result, L["ChangeRefused"]))
+            {
+                Snackbar.Add(message, Severity.Error);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["ChangeFailed"], Severity.Error);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task UnpublishAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            await SessionChanges.TryAsync(
+                () => SessionClient.UnpublishTrainingSessionAsync(TrainingSessionId), Snackbar, L, L["UnpublishedMessage"]);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task DiscardAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["DiscardTitle"],
+            L["DiscardExplanation"],
+            yesText: L["Discard"],
+            cancelText: Common["Cancel"]);
+
+        if (confirmed != true || _session is null)
+        {
+            return;
+        }
+
+        var trainingId = _session.TrainingId;
+        _isBusy = true;
+        try
+        {
+            if (await SessionChanges.TryAsync(
+                    () => SessionClient.DiscardTrainingSessionAsync(TrainingSessionId), Snackbar, L, L["DiscardedMessage"]))
+            {
+                Navigation.NavigateTo($"/trainings/{trainingId}/sessions");
+                return;
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+
+        await ReloadAsync();
+    }
+
+    private string StatusName => _session?.Status switch
+    {
+        Published => L["StatusPublished"],
+        Canceled => L["StatusCanceled"],
+        _ => L["StatusDraft"]
+    };
+
+    private Color StatusColor => _session?.Status switch
+    {
+        Published => Color.Success,
+        Canceled => Color.Error,
+        _ => Color.Default
+    };
+}

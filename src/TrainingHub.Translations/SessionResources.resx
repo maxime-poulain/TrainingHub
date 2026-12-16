@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AccessInstructionsLabel" xml:space="preserve">
+    <value>How to get in</value>
+  </data>
+  <data name="AddDay" xml:space="preserve">
+    <value>Add a day</value>
+  </data>
+  <data name="AddDayTitle" xml:space="preserve">
+    <value>Add a day to the session</value>
+  </data>
+  <data name="AmountLabel" xml:space="preserve">
+    <value>Amount excluding VAT (€)</value>
+  </data>
+  <data name="BackToMyTrainings" xml:space="preserve">
+    <value>Back to my trainings</value>
+  </data>
+  <data name="BackToTheSessions" xml:space="preserve">
+    <value>Back to the sessions</value>
+  </data>
+  <data name="BrusselsTimeHelper" xml:space="preserve">
+    <value>Days and times are in Brussels time.</value>
+  </data>
+  <data name="CanceledNotice" xml:space="preserve">
+    <value>This session is canceled and no longer changes.</value>
+  </data>
+  <data name="ChangedElsewhere" xml:space="preserve">
+    <value>This session changed meanwhile. It has been reloaded: check it, then try again.</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>The change could not be sent. Try again in a moment.</value>
+  </data>
+  <data name="ChangeRefused" xml:space="preserve">
+    <value>The session refused this change.</value>
+  </data>
+  <data name="CityLabel" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="ClosesAtLabel" xml:space="preserve">
+    <value>Closing time</value>
+  </data>
+  <data name="ClosesOnLabel" xml:space="preserve">
+    <value>Closing day</value>
+  </data>
+  <data name="CurrentPrice" xml:space="preserve">
+    <value>A participant pays {0} € incl. VAT.</value>
+  </data>
+  <data name="DayAdded" xml:space="preserve">
+    <value>Day added.</value>
+  </data>
+  <data name="DayLabel" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="DayMoved" xml:space="preserve">
+    <value>Day moved.</value>
+  </data>
+  <data name="DayRemoved" xml:space="preserve">
+    <value>Day removed.</value>
+  </data>
+  <data name="DeliverySaved" xml:space="preserve">
+    <value>Delivery saved.</value>
+  </data>
+  <data name="DeliveryTitle" xml:space="preserve">
+    <value>Delivery</value>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Discard the draft</value>
+  </data>
+  <data name="DiscardedMessage" xml:space="preserve">
+    <value>Draft discarded.</value>
+  </data>
+  <data name="DiscardExplanation" xml:space="preserve">
+    <value>The draft and its planned days are removed, and their hours return to your calendar. This cannot be undone.</value>
+  </data>
+  <data name="DiscardTitle" xml:space="preserve">
+    <value>Discard this draft?</value>
+  </data>
+  <data name="EndsAtLabel" xml:space="preserve">
+    <value>Ends at</value>
+  </data>
+  <data name="EnrollmentBegunNotice" xml:space="preserve">
+    <value>Somebody has enrolled: the days, the delivery, the enrollment period, the minimum and the price no longer change here.</value>
+  </data>
+  <data name="EnrollmentPeriodSaved" xml:space="preserve">
+    <value>Enrollment period saved.</value>
+  </data>
+  <data name="EnrollmentPeriodTitle" xml:space="preserve">
+    <value>Enrollment period</value>
+  </data>
+  <data name="ManageSession" xml:space="preserve">
+    <value>Manage</value>
+  </data>
+  <data name="MinimumHelper" xml:space="preserve">
+    <value>Held to once, when enrollment closes: below it, the session is canceled.</value>
+  </data>
+  <data name="MinimumLabel" xml:space="preserve">
+    <value>Fewest participants worth delivering it to</value>
+  </data>
+  <data name="MinimumSaved" xml:space="preserve">
+    <value>Minimum saved.</value>
+  </data>
+  <data name="MinimumTitle" xml:space="preserve">
+    <value>Minimum of participants</value>
+  </data>
+  <data name="ModeHybrid" xml:space="preserve">
+    <value>Hybrid, on site and remote</value>
+  </data>
+  <data name="ModeLabel" xml:space="preserve">
+    <value>How it is delivered</value>
+  </data>
+  <data name="ModeOnsite" xml:space="preserve">
+    <value>On site</value>
+  </data>
+  <data name="ModeRemote" xml:space="preserve">
+    <value>Remote</value>
+  </data>
+  <data name="MoreDays" xml:space="preserve">
+    <value>+{0}</value>
+  </data>
+  <data name="MoveDay" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="MoveDayTitle" xml:space="preserve">
+    <value>Move this day</value>
+  </data>
+  <data name="NoDayPlanned" xml:space="preserve">
+    <value>No day planned yet</value>
+  </data>
+  <data name="NoDeliveryYet" xml:space="preserve">
+    <value>Delivery not described yet</value>
+  </data>
+  <data name="NoSessionYet" xml:space="preserve">
+    <value>No session of this training yet. Plan one to choose its days, its place and its price.</value>
+  </data>
+  <data name="OnsiteCapacityLabel" xml:space="preserve">
+    <value>Seats on site</value>
+  </data>
+  <data name="OpensAtLabel" xml:space="preserve">
+    <value>Opening time</value>
+  </data>
+  <data name="OpensOnLabel" xml:space="preserve">
+    <value>Opening day</value>
+  </data>
+  <data name="PlanSession" xml:space="preserve">
+    <value>Plan a session</value>
+  </data>
+  <data name="PostalCodeLabel" xml:space="preserve">
+    <value>Postal code</value>
+  </data>
+  <data name="PriceSaved" xml:space="preserve">
+    <value>Price saved.</value>
+  </data>
+  <data name="PriceTitle" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="PublishedMessage" xml:space="preserve">
+    <value>Session published. Members can now enroll.</value>
+  </data>
+  <data name="PublishNeeds" xml:space="preserve">
+    <value>Before it can be published, the session needs:</value>
+  </data>
+  <data name="RemoteCapacityLabel" xml:space="preserve">
+    <value>Seats remotely</value>
+  </data>
+  <data name="RemoteInstructionsLabel" xml:space="preserve">
+    <value>What to know before joining</value>
+  </data>
+  <data name="RemoteUrlLabel" xml:space="preserve">
+    <value>Remote room address</value>
+  </data>
+  <data name="RemoveDay" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RemoveDayExplanation" xml:space="preserve">
+    <value>Its hours return to your calendar.</value>
+  </data>
+  <data name="RemoveDayTitle" xml:space="preserve">
+    <value>Remove this day?</value>
+  </data>
+  <data name="RequiredField" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="SaveDelivery" xml:space="preserve">
+    <value>Save the delivery</value>
+  </data>
+  <data name="SaveEnrollmentPeriod" xml:space="preserve">
+    <value>Save the enrollment period</value>
+  </data>
+  <data name="SaveMinimum" xml:space="preserve">
+    <value>Save the minimum</value>
+  </data>
+  <data name="SavePrice" xml:space="preserve">
+    <value>Save the price</value>
+  </data>
+  <data name="SeatsTaken" xml:space="preserve">
+    <value>Seats taken: {0} of {1}</value>
+  </data>
+  <data name="SessionCreateFailed" xml:space="preserve">
+    <value>The session could not be created. Try again in a moment.</value>
+  </data>
+  <data name="SessionLoadFailed" xml:space="preserve">
+    <value>The session could not be loaded. Try again in a moment.</value>
+  </data>
+  <data name="SessionNotFound" xml:space="preserve">
+    <value>This session does not exist, or is not yours.</value>
+  </data>
+  <data name="SessionOf" xml:space="preserve">
+    <value>Session of {0}</value>
+  </data>
+  <data name="SessionsLoadFailed" xml:space="preserve">
+    <value>The sessions could not be loaded. Try again in a moment.</value>
+  </data>
+  <data name="SessionsOf" xml:space="preserve">
+    <value>Sessions of {0}</value>
+  </data>
+  <data name="StartsAtLabel" xml:space="preserve">
+    <value>Starts at</value>
+  </data>
+  <data name="StatusCanceled" xml:space="preserve">
+    <value>Canceled</value>
+  </data>
+  <data name="StatusDraft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="StatusPublished" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="StreetLabel" xml:space="preserve">
+    <value>Street and number</value>
+  </data>
+  <data name="TabDescription" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="TabPlanning" xml:space="preserve">
+    <value>Planning</value>
+  </data>
+  <data name="Unpublish" xml:space="preserve">
+    <value>Take back to draft</value>
+  </data>
+  <data name="UnpublishedMessage" xml:space="preserve">
+    <value>Session taken back to draft.</value>
+  </data>
+  <data name="VatRateLabel" xml:space="preserve">
+    <value>VAT rate</value>
+  </data>
+  <data name="VatRateOption" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="VenueNameLabel" xml:space="preserve">
+    <value>Venue name</value>
+  </data>
+</root>

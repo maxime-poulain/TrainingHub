@@ -51,6 +51,23 @@ public sealed class TrainingsTests : ComponentTest
     }
 
     /// <summary>
+    /// Every training leads to the sessions it is delivered in.
+    /// </summary>
+    [Fact]
+    public void EveryTraining_LeadsToItsSessions()
+    {
+        var training = Training("Domain-Driven Design", "Programming");
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1, training));
+
+        var page = Render<Trainings>();
+
+        page.WaitForAssertion(() => page.Find(".th-training-sessions").GetAttribute("href")
+            .Should().Be($"/trainings/{training.Id}/sessions"));
+    }
+
+    /// <summary>
     /// Renders, trainings published, shows each with its topics.
     /// </summary>
     [Fact]

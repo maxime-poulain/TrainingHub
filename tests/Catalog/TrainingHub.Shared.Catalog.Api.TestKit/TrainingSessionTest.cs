@@ -53,6 +53,28 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
     };
 
     /// <summary>
+    /// A trainer reads their sessions of a training; another trainer reads an empty page for the
+    /// same training, as if it had none.
+    /// </summary>
+    [Fact]
+    public async Task TheSessionsOfATraining_AreReadByItsTrainerAlone()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await ATrainingOfAsync(trainer, "A training planned twice");
+        var first = await (await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId })).Content.ReadFromJsonAsync<Guid>();
+        var second = await (await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId })).Content.ReadFromJsonAsync<Guid>();
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        var page = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/trainings/{trainingId}");
+
+        page.GetProperty("items").EnumerateArray().Select(session => session.GetProperty("id").GetGuid())
+            .Should().BeEquivalentTo([second, first]);
+        page.GetProperty("items")[0].GetProperty("status").GetString().Should().Be("Draft");
+        (await stranger.GetFromJsonAsync<JsonElement>($"/TrainingSession/trainings/{trainingId}"))
+            .GetProperty("totalCount").GetInt32().Should().Be(0);
+    }
+
+    /// <summary>
     /// A session is created as a draft, answers its address, and is read back with the
     /// occurrences planned in it, the earliest first.
     /// </summary>

@@ -87,6 +87,9 @@
   <data name="SelectATopic" xml:space="preserve">
     <value>Пожалуйста, выберите хотя бы одну тему</value>
   </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Сессии</value>
+  </data>
   <data name="TakenOutOfYourHands" xml:space="preserve">
     <value>Изъят из ваших рук администрацией.</value>
   </data>

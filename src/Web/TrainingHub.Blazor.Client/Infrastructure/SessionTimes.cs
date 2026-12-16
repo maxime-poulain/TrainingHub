@@ -27,6 +27,45 @@ public static class SessionTimes
     public static string Time(DateTimeOffset instant) =>
         InBrussels(instant).ToString("t", CultureInfo.CurrentCulture);
 
+    /// <summary>The weekday of an instant in Brussels, abbreviated: "Mon".</summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The weekday, in the current culture.</returns>
+    public static string Weekday(DateTimeOffset instant) =>
+        InBrussels(instant).ToString("ddd", CultureInfo.CurrentCulture);
+
+    /// <summary>The day of the month of an instant in Brussels: "15".</summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The day number.</returns>
+    public static string DayOfMonth(DateTimeOffset instant) =>
+        InBrussels(instant).Day.ToString(CultureInfo.CurrentCulture);
+
+    /// <summary>The month and year of an instant in Brussels, abbreviated: "Mar 2027".</summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The month and year, in the current culture.</returns>
+    public static string MonthAndYear(DateTimeOffset instant) =>
+        InBrussels(instant).ToString("MMM yyyy", CultureInfo.CurrentCulture);
+
+    /// <summary>
+    /// The calendar day an instant falls on in Brussels, as a date picker holds one: the wall-clock
+    /// date at midnight, with no zone.
+    /// </summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The day.</returns>
+    public static DateTime LocalDay(DateTimeOffset instant) => InBrussels(instant).Date;
+
+    /// <summary>The time of day an instant falls on in Brussels, as a time picker holds one.</summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The time of day.</returns>
+    public static TimeSpan LocalTime(DateTimeOffset instant) => InBrussels(instant).TimeOfDay;
+
+    /// <summary>
+    /// A day a picker chose, as the API's date field carries one: midnight, offset zero, so the
+    /// generated client writes the same calendar day back.
+    /// </summary>
+    /// <param name="day">The day.</param>
+    /// <returns>The value to send.</returns>
+    public static DateTimeOffset AsApiDay(DateTime day) => new(day.Date, TimeSpan.Zero);
+
     /// <summary>An amount in euros, to the cent, in the current culture: "544.50" or "544,50".</summary>
     /// <param name="amount">The amount, as the API computed it.</param>
     /// <returns>The amount, without its currency sign.</returns>

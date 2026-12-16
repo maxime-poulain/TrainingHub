@@ -57,6 +57,25 @@ public interface ITrainingSessionRepository
     Task<IReadOnlyList<TrainingSession>> GetByTrainerIdAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads one page of the sessions a trainer gives of one of their trainings, whatever their
+    /// status, with their occurrences.
+    /// </summary>
+    /// <remarks>
+    /// Both identifiers are criteria, so a training that is somebody else's answers an empty page:
+    /// the caller's sessions of it, which are none (ADR 0122).
+    /// </remarks>
+    /// <param name="trainingId">The training.</param>
+    /// <param name="trainerId">The trainer whose sessions to read.</param>
+    /// <param name="paging">The page asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The page, newest first (ADR 0001).</returns>
+    Task<PagedResult<TrainingSession>> GetPageByTrainingAndTrainerAsync(
+        TrainingId trainingId,
+        TrainerId trainerId,
+        PageRequest paging,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Finds the sessions some enrollments are for, whatever has become of them, with their
     /// occurrences, so their participants can read what they enrolled in (ADR 0128).
     /// </summary>

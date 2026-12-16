@@ -12,6 +12,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
@@ -352,6 +353,16 @@ public static class HttpToApplicationMappings
     /// <param name="trainingId">The training the route names.</param>
     /// <returns>The query.</returns>
     public static GetOfferedSessionsByTrainingIdQuery ToGetOfferedSessionsByTrainingIdQuery(
+        this PaginationHttpRequest pagination,
+        Guid trainingId) =>
+        new() { TrainingId = trainingId, Paging = pagination.ToPageRequest() };
+    /// <summary>
+    /// Builds the query that reads one page of the caller's sessions of one of their trainings.
+    /// </summary>
+    /// <param name="pagination">The page the caller asked for.</param>
+    /// <param name="trainingId">The training the route names.</param>
+    /// <returns>The query.</returns>
+    public static GetTrainingSessionsByTrainingIdQuery ToGetTrainingSessionsByTrainingIdQuery(
         this PaginationHttpRequest pagination,
         Guid trainingId) =>
         new() { TrainingId = trainingId, Paging = pagination.ToPageRequest() };

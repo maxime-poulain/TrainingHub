@@ -42,6 +42,23 @@ public sealed class OfferedSessionHandlerTests : IAsyncLifetime
         offered.Price.AmountExcludingVat.Should().Be(450m);
     }
 
+    /// <summary>
+    /// A trainer reads their sessions of a training, draft or published; another trainer reads none
+    /// (ADR 0122).
+    /// </summary>
+    [Fact]
+    public async Task TheTrainersSessionsOfATraining_AreTheirsAlone()
+    {
+        var publishedId = await _fixture.APublishedSessionAsync();
+        var trainingId = (await _fixture.ReadSessionAsync(publishedId))!.TrainingId.Value;
+
+        var page = await _fixture.GetTrainingSessionsAsync(trainingId);
+
+        page.Items.Should().ContainSingle().Which.Status.Should().Be("Published");
+        _fixture.SignInAsAnotherTrainer();
+        (await _fixture.GetTrainingSessionsAsync(trainingId)).Items.Should().BeEmpty();
+    }
+
     /// <summary>A draft is offered to nobody, however ready it is.</summary>
     [Fact]
     public async Task ADraft_IsNotOffered()

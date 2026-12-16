@@ -1,0 +1,158 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ITrainingSessionClient SessionClient
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* The days a session is delivered on, the earliest first, and the ways to change them while
+   nobody has enrolled: add one, move one, remove one. Each goes through the trainer's calendar
+   with the session (ADR 0117), so a day already taken elsewhere is refused by name. *@
+<MudStack Spacing="3" Class="pt-4">
+    @if (Session.Occurrences.Count == 0)
+    {
+        <MudText Typo="Typo.body1" Color="Color.Secondary" Class="th-planning-empty">@L["NoDayPlanned"]</MudText>
+    }
+
+    @foreach (var occurrence in Session.Occurrences)
+    {
+        <MudPaper Outlined="true" Class="pa-3 th-planning-day">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
+                <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt" />
+                @if (Editable)
+                {
+                    <MudStack Row="true" Spacing="1">
+                        <MudButton Size="Size.Small"
+                                   Variant="Variant.Text"
+                                   StartIcon="@Icons.Material.Filled.EditCalendar"
+                                   Disabled="_isBusy"
+                                   OnClick="@(() => MoveAsync(occurrence))"
+                                   Class="th-planning-move">
+                            @L["MoveDay"]
+                        </MudButton>
+                        <MudButton Size="Size.Small"
+                                   Variant="Variant.Text"
+                                   Color="Color.Error"
+                                   StartIcon="@Icons.Material.Filled.EventBusy"
+                                   Disabled="_isBusy"
+                                   OnClick="@(() => RemoveAsync(occurrence))"
+                                   Class="th-planning-remove">
+                            @L["RemoveDay"]
+                        </MudButton>
+                    </MudStack>
+                }
+            </MudStack>
+        </MudPaper>
+    }
+
+    @if (Editable)
+    {
+        <div>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       Disabled="_isBusy"
+                       OnClick="AddAsync"
+                       Class="th-planning-add">
+                @L["AddDay"]
+            </MudButton>
+        </div>
+    }
+</MudStack>
+
+@code {
+    private bool _isBusy;
+
+    /// <summary>The session, as last read.</summary>
+    [Parameter, EditorRequired]
+    public TrainingSessionHttpResponse Session { get; set; } = null!;
+
+    /// <summary>The version the session was read at, sent back with an edit.</summary>
+    [Parameter]
+    public string? Version { get; set; }
+
+    /// <summary>Whether the days may change from here.</summary>
+    [Parameter]
+    public bool Editable { get; set; }
+
+    /// <summary>Raised after every change, accepted or not, so the page reads the session again.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private async Task AddAsync()
+    {
+        var choice = await OccurrenceDialogs.AskAsync(DialogService, L["AddDayTitle"], L["AddDay"], initial: null);
+
+        if (choice is not null)
+        {
+            await RunAsync(
+                () => SessionClient.PlanTrainingOccurrenceAsync(Session.Id, new PlanTrainingOccurrenceHttpRequest
+                {
+                    Day = SessionTimes.AsApiDay(choice.Day),
+                    StartsAt = choice.StartsAt,
+                    EndsAt = choice.EndsAt
+                }),
+                L["DayAdded"]);
+        }
+    }
+
+    private async Task MoveAsync(TrainingOccurrenceHttpResponse occurrence)
+    {
+        var choice = await OccurrenceDialogs.AskAsync(
+            DialogService,
+            L["MoveDayTitle"],
+            L["MoveDay"],
+            new OccurrenceChoice(
+                SessionTimes.LocalDay(occurrence.StartsAt),
+                SessionTimes.LocalTime(occurrence.StartsAt),
+                SessionTimes.LocalTime(occurrence.EndsAt)));
+
+        if (choice is not null)
+        {
+            await RunAsync(
+                () => SessionClient.ChangeTrainingOccurrenceScheduleAsync(
+                    Session.Id,
+                    occurrence.Id,
+                    Version,
+                    new ChangeTrainingOccurrenceScheduleHttpRequest
+                    {
+                        Day = SessionTimes.AsApiDay(choice.Day),
+                        StartsAt = choice.StartsAt,
+                        EndsAt = choice.EndsAt
+                    }),
+                L["DayMoved"]);
+        }
+    }
+
+    private async Task RemoveAsync(TrainingOccurrenceHttpResponse occurrence)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["RemoveDayTitle"],
+            L["RemoveDayExplanation"],
+            yesText: L["RemoveDay"],
+            cancelText: Common["Cancel"]);
+
+        if (confirmed == true)
+        {
+            await RunAsync(
+                () => SessionClient.RemoveTrainingOccurrenceAsync(Session.Id, occurrence.Id, Version),
+                L["DayRemoved"]);
+        }
+    }
+
+    private async Task RunAsync(Func<Task> change, string accepted)
+    {
+        _isBusy = true;
+        try
+        {
+            await SessionChanges.TryAsync(change, Snackbar, L, accepted);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+
+        await Changed.InvokeAsync();
+    }
+}

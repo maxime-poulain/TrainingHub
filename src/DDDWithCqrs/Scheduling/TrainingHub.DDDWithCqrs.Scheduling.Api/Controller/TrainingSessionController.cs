@@ -105,6 +105,37 @@ public sealed class TrainingSessionController(
     }
 
     /// <summary>
+    /// Retrieves one page of the caller's sessions of one of their trainings, newest first, whatever
+    /// their status.
+    /// </summary>
+    /// <param name="trainingId">The training the route names.</param>
+    /// <param name="pagination">The page asked for.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the page, each session as its own read answers it; empty for a training that is
+    /// somebody else's.
+    /// 400 Bad Request on a malformed identifier, or a page or a size out of range.
+    /// </returns>
+    /// <remarks>
+    /// Where a trainer reaches the sessions they plan: from the training they deliver. A training of
+    /// somebody else's answers an empty page rather than 404 — the caller's sessions of it, which
+    /// are none — so the read never says whether it exists (ADR 0122).
+    /// </remarks>
+    [HttpGet("trainings/{trainingId:guid}")]
+    [ProducesResponseType(typeof(PagedHttpResponse<TrainingSessionHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedHttpResponse<TrainingSessionHttpResponse>>> GetTrainingSessionsByTrainingAsync(
+        [NotEmptyIdentifier] Guid trainingId,
+        [FromQuery] PaginationHttpRequest pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await queryDispatcher.DispatchAsync(
+            pagination.ToGetTrainingSessionsByTrainingIdQuery(trainingId), cancellationToken);
+
+        return Ok(page.ToHttp(sessions => sessions.ToHttp()));
+    }
+
+    /// <summary>
     /// Retrieves one page of the participants of one of the caller's sessions, newest first.
     /// </summary>
     /// <param name="trainingSessionId">The session the route names.</param>

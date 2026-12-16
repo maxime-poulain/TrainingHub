@@ -13,6 +13,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangePrice;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Discard;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
@@ -22,6 +23,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.U
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.OfferedSessions.GetByTrainingId;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetParticipants;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Accounts;
@@ -234,6 +236,17 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetParticipantsByTrainingSessionIdQueryHandler(
                 context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames))
             .Handle(new GetParticipantsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
+    }
+
+    /// <summary>Reads the first page of the caller's sessions of a training, as its query handler does.</summary>
+    /// <param name="trainingId">The training.</param>
+    /// <returns>The page.</returns>
+    public async Task<PagedResult<TrainingSessionDto>> GetTrainingSessionsAsync(Guid trainingId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetTrainingSessionsByTrainingIdQueryHandler(context, new SignedInUser(Caller, CallerAccount))
+            .Handle(new GetTrainingSessionsByTrainingIdQuery { TrainingId = trainingId }, CancellationToken.None);
     }
 
     /// <summary>Reads the first page of a training's offered sessions, as anybody would.</summary>

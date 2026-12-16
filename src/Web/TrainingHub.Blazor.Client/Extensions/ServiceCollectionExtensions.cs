@@ -69,6 +69,8 @@ public static class ServiceCollectionExtensions
         // proxy's second open family of paths, and the enrollments a member holds, behind a session.
         services.AddHttpClient<IOfferedSessionClient, OfferedSessionClient>(HttpClientNames.Api);
         services.AddHttpClient<IEnrollmentClient, EnrollmentClient>(HttpClientNames.Api);
+        // The trainer's session screens: planning, describing and publishing a session (ADR 0117).
+        services.AddHttpClient<ITrainingSessionClient, TrainingSessionClient>(HttpClientNames.Api);
 
         return services;
     }

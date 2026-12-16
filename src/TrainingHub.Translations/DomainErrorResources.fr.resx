@@ -51,6 +51,9 @@
   <data name="Trainer.SuspensionReasonEmpty" xml:space="preserve">
     <value>Une suspension doit dire pourquoi.</value>
   </data>
+  <data name="TrainerCalendar.Overlap" xml:space="preserve">
+    <value>Le formateur est déjà engagé sur une autre séance à ce moment-là.</value>
+  </data>
   <data name="Training.AlreadyPublished" xml:space="preserve">
     <value>Cette formation est déjà publiée.</value>
   </data>
@@ -78,16 +81,100 @@
   <data name="Training.WithholdingReasonEmpty" xml:space="preserve">
     <value>Retenir une formation doit dire pourquoi.</value>
   </data>
+  <data name="TrainingSession.AlreadyOver" xml:space="preserve">
+    <value>Toutes les séances de cette session sont passées : elle ne peut plus être annulée ni repasser en brouillon.</value>
+  </data>
+  <data name="TrainingSession.Canceled" xml:space="preserve">
+    <value>Cette session est annulée et ne change plus.</value>
+  </data>
+  <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
+    <value>Une capacité ne peut pas descendre sous les places déjà prises.</value>
+  </data>
+  <data name="TrainingSession.DeliveryFrozen" xml:space="preserve">
+    <value>Quelqu'un s'est inscrit : le mode de déroulement et le lieu ne peuvent plus changer.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentAlreadyClosed" xml:space="preserve">
+    <value>Les inscriptions à cette session sont déjà closes : personne ne pourrait la rejoindre.</value>
+  </data>
   <data name="TrainingSession.EnrollmentClosed" xml:space="preserve">
     <value>Les inscriptions sont closes.</value>
   </data>
+  <data name="TrainingSession.EnrollmentClosesAfterFirstOccurrence" xml:space="preserve">
+    <value>Les inscriptions ferment au plus tard au début de la première séance.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentClosesBeforeItOpens" xml:space="preserve">
+    <value>Les inscriptions ferment après leur ouverture.</value>
+  </data>
   <data name="TrainingSession.EnrollmentNotOpen" xml:space="preserve">
     <value>Les inscriptions ne sont pas encore ouvertes.</value>
+  </data>
+  <data name="TrainingSession.EnrollmentPeriodFrozen" xml:space="preserve">
+    <value>Quelqu'un s'est inscrit : la période d'inscription ne peut plus changer.</value>
+  </data>
+  <data name="TrainingSession.HasParticipants" xml:space="preserve">
+    <value>Quelqu'un est inscrit à cette session : elle ne peut plus repasser en brouillon.</value>
+  </data>
+  <data name="TrainingSession.InvalidCapacity" xml:space="preserve">
+    <value>Une capacité compte au moins une place.</value>
+  </data>
+  <data name="TrainingSession.InvalidMinimumParticipants" xml:space="preserve">
+    <value>Un minimum de participants vaut au moins un.</value>
+  </data>
+  <data name="TrainingSession.MinimumParticipantsFrozen" xml:space="preserve">
+    <value>Quelqu'un s'est inscrit : le minimum de participants ne peut plus changer.</value>
+  </data>
+  <data name="TrainingSession.NoDelivery" xml:space="preserve">
+    <value>Une session doit dire comment elle se déroule pour être publiée.</value>
+  </data>
+  <data name="TrainingSession.NoEnrollmentPeriod" xml:space="preserve">
+    <value>Une session a besoin d'une période d'inscription pour être publiée.</value>
+  </data>
+  <data name="TrainingSession.NoMinimumParticipants" xml:space="preserve">
+    <value>Une session a besoin d'un minimum de participants pour être publiée.</value>
+  </data>
+  <data name="TrainingSession.NoPrice" xml:space="preserve">
+    <value>Une session a besoin d'un prix pour être publiée.</value>
+  </data>
+  <data name="TrainingSession.NotPublished" xml:space="preserve">
+    <value>Cette session n'est pas publiée.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceAlreadyOver" xml:space="preserve">
+    <value>Une séance passée ne peut plus être replanifiée.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceEndsBeforeItStarts" xml:space="preserve">
+    <value>Une séance se termine après son début.</value>
+  </data>
+  <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
+    <value>Deux séances d'une même session ne peuvent pas se chevaucher.</value>
+  </data>
+  <data name="TrainingSession.PriceFrozen" xml:space="preserve">
+    <value>Quelqu'un s'est inscrit : le prix ne peut plus changer.</value>
+  </data>
+  <data name="TrainingSession.RescheduleChangesDuration" xml:space="preserve">
+    <value>Une séance replanifiée dure aussi longtemps qu'avant.</value>
+  </data>
+  <data name="TrainingSession.RescheduleMovesNothing" xml:space="preserve">
+    <value>Une replanification déplace la séance vers un autre horaire.</value>
+  </data>
+  <data name="TrainingSession.RescheduleNoticeTooShort" xml:space="preserve">
+    <value>Une replanification prévue est enregistrée au moins 48 heures avant le début de la séance.</value>
+  </data>
+  <data name="TrainingSession.ScheduleFrozen" xml:space="preserve">
+    <value>Quelqu'un s'est inscrit : une séance change désormais par une replanification, et la session se termine par une annulation.</value>
   </data>
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>Cette session ne propose aucune place de ce type.</value>
   </data>
   <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
     <value>Toutes les places de ce type sont prises.</value>
+  </data>
+  <data name="TrainingSession.TrainingNotOnOffer" xml:space="preserve">
+    <value>La formation que donne cette session n'est pas proposée : la session ne peut donc pas être publiée.</value>
+  </data>
+  <data name="TrainingSession.TrainingWithdrawn" xml:space="preserve">
+    <value>La formation que donne cette session a été retirée à son formateur : la session est maintenue pour ses participants et n'en accepte plus de nouveaux.</value>
+  </data>
+  <data name="TrainingSession.UnknownOccurrence" xml:space="preserve">
+    <value>Cette session n'a pas cette séance.</value>
   </data>
 </root>

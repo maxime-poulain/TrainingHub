@@ -124,6 +124,17 @@
                                            Color="Color.Primary"
                                            Href="@($"/trainings/edit/{training.Id}")"
                                            Disabled="@_standing.IsSuspended" />
+                            @* The way to the sessions this training is delivered in, which are
+                               planned and read from the training they deliver. Offered on every
+                               card, withheld ones included: their sessions are still the trainer's
+                               to read. *@
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Primary"
+                                       StartIcon="@Icons.Material.Filled.CalendarMonth"
+                                       Href="@($"/trainings/{training.Id}/sessions")"
+                                       Class="th-training-sessions">
+                                @L["Sessions"]
+                            </MudButton>
                             @* Withdrawing replaced deleting here, and deleting is not offered at
                                all: it is still on the API, for the training created by mistake and
                                for erasure on request, but it is no longer the button a trainer
