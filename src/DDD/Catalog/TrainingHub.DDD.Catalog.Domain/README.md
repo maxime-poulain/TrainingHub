@@ -11,7 +11,8 @@ so a rule written twice would make every comparison meaningless.
 ## Why keep an empty project at all
 
 Because the shape of a layered architecture is part of what this repository demonstrates. Deleting
-it would leave `src/DDD` with an Api and an Application layer and no visible domain, which reads as
+it would leave the layered Catalog with an Api, an Application and an Infrastructure project and no
+visible domain, which reads as
 if the layered stack had none — the opposite of what it shows. The empty project marks the slot,
 names the layer, and points here.
 

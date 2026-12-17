@@ -52,8 +52,8 @@ would be migrated by nobody and reported by no probe
 - `UseSqlServer` on the shared connection string, with
   `MigrationsHistoryTable(HistoryRepository.DefaultTableName, SchedulingDbContext.Schema)` so the
   context's ledger lives in its schema;
-- the two interceptors every context carries, `DomainEventInterceptor` and
-  `AuditableEntitiesInterceptor`;
+- the two interceptors each bounded context's session carries, `DomainEventInterceptor` and
+  `AuditableEntitiesInterceptor` (Identity's context carries neither);
 - `EnableSensitiveDataLogging` in Development only.
 
 The context itself declares `public const string Schema`, calls `HasDefaultSchema(Schema)` and
@@ -137,5 +137,5 @@ The Catalog's follows the same pattern with `--context TrainingContext` and
 A third context gets, in its own `TrainingHub.Shared.<Context>.Infrastructure` project: a
 `DbContext` with a `Schema` constant, the history table in that schema, registration through
 `AddMigratedDbContext`, a unit of work interface of its own extending `IUnitOfWork` and declared
-beside its repositories, its own `Migrations` folder, and test suites of its own that do not
+at the root of its domain project, as `ISchedulingUnitOfWork` is, its own `Migrations` folder, and test suites of its own that do not
 reference another context's test kit. Record the decision; ADR 0114 is the precedent to cite.

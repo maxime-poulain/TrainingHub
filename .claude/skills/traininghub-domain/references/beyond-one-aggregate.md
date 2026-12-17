@@ -18,7 +18,8 @@ disagrees with it.
 The fact comes to the aggregate; the decision does not leave it (ADR 0030).
 
 - The port is an interface declared in the aggregate's own folder: `IUniquenessTitleChecker`,
-  `ITrainingCounter`, `ITrainerStanding`, `ITrainerVerification`, `ITrainingOffer`.
+  `ITrainingCounter`, `ITrainerStanding`, `ITrainerVerification`, `ITrainingOffer`,
+  `IParticipantVerification`.
 - **It answers a fact and decides nothing**: nearly always a count, a yes or a no.
   `Task<bool> IsOnOfferAsync(TrainingId trainingId, CancellationToken cancellationToken = default)`.
   It never answers a `Result`, and it never answers "may this trainer publish?".
@@ -67,7 +68,8 @@ domain service (ADR 0117).
 A specification names a business rule, or it does not exist (ADR 0028).
 
 - A sealed class deriving `Specification<T>`, in the aggregate's `Specifications/` folder, holding
-  one expression: `TrainingOwnedBySpecification`, `TrainingCountsTowardTheQuotaSpecification`
+  one expression: `TrainingOwnedBySpecification`, `TrainingCountsTowardTheQuotaSpecification`,
+  `TrainingTitleExistsForTrainerSpecification`
   (`EverySpecification_IsDeclaredInTheDomain`).
 - The one expression answers both in memory, through `IsSatisfiedBy`, and as a query criteria,
   through `Criteria`. That is the reason to write one: the rule is the same on both sides.

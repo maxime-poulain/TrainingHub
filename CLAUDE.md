@@ -213,8 +213,9 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
 - **A CQRS command answers a bare `Result`**, and carries its own identifier when it creates; what
   changed is read back with a query (`EveryCommand_AnswersWithABareResult`). A query never changes
   state and answers a `*Dto`. Command handlers live in the application layer, query handlers in
-  infrastructure, with one folder and one validator per use case. A controller names no command or
-  query: `HttpToApplicationMappings` builds them.
+  infrastructure, with one folder per use case and a validator beside every message that carries
+  something to refuse. A controller names no command or query: `HttpToApplicationMappings` builds
+  them.
 - **A query is named for what it retrieves and what scopes it**, so that a reader need not open the
   file: a retrieval verb (`Get`, `Search`, `Retrieve`, `List`, `Find`), what is retrieved, then the
   criterion as `ByX`, such as `GetTrainingsByStatusQuery`, even when the caller supplies it
@@ -265,9 +266,10 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
   in the three languages from its first commit (ADR 0089). A key a source file asks for exists in its
   family (`EveryKeyAScreenAsks_ExistsInItsFamily`), and a culture file carries exactly the neutral
   file's keys (`EveryCultureResource_CarriesExactlyTheDefaultsKeys`).
-- **An email is composed by `INotificationComposer`**, in `Shared.Infrastructure/Email/`, the one
-  corner of the infrastructure that reads the translations, **in its recipient's language, read where
-  their address is read** (ADR 0090, ADR 0091, `EveryNotice_ReadsItsLanguageWhereItReadsItsAddress`).
+- **An email is composed through `INotificationComposer`**, whose adapter sits in
+  `Shared.Infrastructure/Email/`, the one corner of the infrastructure that reads the translations,
+  **in its recipient's language, read where their address is read** (ADR 0090, ADR 0091,
+  `EveryNotice_ReadsItsLanguageWhereItReadsItsAddress`).
 - **The culture is resolved once, by the BFF** — the culture cookie, then `Accept-Language`, then
   English — and restated to the API, which reads the header alone; never resolve it a second time
   (ADR 0088, ADR 0100, `BothApiHosts_ResolveTheSameCulture`).

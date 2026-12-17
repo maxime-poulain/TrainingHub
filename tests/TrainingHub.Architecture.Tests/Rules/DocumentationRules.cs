@@ -98,6 +98,8 @@ public sealed partial class DocumentationRules
             "use cases", UseCases),
         (StrategicDesign + "README.md", @"Scheduling adds (?<count>[\w-]+) aggregates of its own",
             "Scheduling aggregates", SchedulingAggregates),
+        (StrategicDesign + "README.md", @"aggregates of its own and (?<count>[\w-]+) domain events",
+            "Scheduling domain events", SchedulingDomainEvents),
         (StrategicDesign + "README.md", @"checks (?<count>[\w-]+) things on every build",
             "rules holding the strategic design", () => RulesDeclaredBy(typeof(StrategicDesignRules))),
         (StrategicDesign + "event-storming.md", @"a domain of (?<count>[\w-]+) aggregates",
@@ -108,6 +110,16 @@ public sealed partial class DocumentationRules
             "domain events", DomainEvents),
         (StrategicDesign + "event-storming.md", @"events, (?<count>[\w-]+) handlers, and",
             "Catalog domain event handlers", () => DomainEventHandlers().Count(IsTheCatalogs)),
+
+        // Scheduling's share of the boards, counted where the prose counts it. The page stated two
+        // events for four merges after the model had six, because the rows above read the
+        // Catalog's domain alone.
+        (StrategicDesign + "event-storming.md", @"Scheduling raises (?<count>[\w-]+) events",
+            "Scheduling domain events", SchedulingDomainEvents),
+        (StrategicDesign + "event-storming.md", @"Scheduling's (?<count>[\w-]+) domain events are answered by",
+            "Scheduling domain events", SchedulingDomainEvents),
+        (StrategicDesign + "event-storming.md", @"domain events are answered by (?<count>[\w-]+) handlers",
+            "Scheduling domain event handlers", () => DomainEventHandlers().Count(IsSchedulings)),
 
         // The closed set of subjects, in both documents that state its size. ADR 0079 grew it from
         // six to sixteen and one of the two sentences was not told, so the folder spent ten merges
@@ -136,9 +148,9 @@ public sealed partial class DocumentationRules
             "producers feeding Notification", () => FactsFeeding(EmailPort).Count),
         (StrategicDesign + "context-map.md", @"committed to the outbox by (?<count>[\w-]+) policies \(ADR",
             "policies feeding Search Indexing", () => FactsFeeding(IndexerPort).Count),
-        (StrategicDesign + "event-storming.md", @"\*\*(?<count>[\w-]+) events, [\w-]+ facts, one real consumer",
+        (StrategicDesign + "event-storming.md", @"\*\*(?<count>[\w-]+) events, [\w-]+ facts, one index",
             "facts feeding Search Indexing", () => FactsFeeding(IndexerPort).Count),
-        (StrategicDesign + "event-storming.md", @"events, (?<count>[\w-]+) facts, one real consumer",
+        (StrategicDesign + "event-storming.md", @"events, (?<count>[\w-]+) facts, one index",
             "facts feeding Search Indexing", () => FactsFeeding(IndexerPort).Count),
     ];
 
@@ -220,7 +232,7 @@ public sealed partial class DocumentationRules
         (StrategicDesign + "bounded-contexts.md", @"\*\*It does not schedule anything\.\*\*",
             "a training that is described rather than scheduled", NothingIsScheduled),
         (StrategicDesign + "context-map.md", @"`POST /Trainer`\s*does not exist",
-            "a trainer who comes into being through registration or not at all",
+            "a trainer who comes into being through its account's own request or not at all",
             NoEndpointCreatesATrainer),
     ];
 
@@ -589,6 +601,13 @@ public sealed partial class DocumentationRules
 
     private static bool IsTheCatalogs(Type type) =>
         type.Namespace!.Contains(".Catalog.", StringComparison.Ordinal);
+
+    private static bool IsSchedulings(Type type) =>
+        type.Namespace!.Contains(".Scheduling.", StringComparison.Ordinal);
+
+    private static int SchedulingDomainEvents() =>
+        Solution.SchedulingDomain.DeclaredTypes()
+            .Count(type => typeof(IDomainEvent).IsAssignableFrom(type) && !type.IsAbstract);
 
     private static int DomainEvents() =>
         Solution.Domain.DeclaredTypes()

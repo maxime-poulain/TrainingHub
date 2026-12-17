@@ -10,9 +10,14 @@ for the second reason, and one property of this codebase makes it unusually effe
 > **The reactions are already named as policies.** `DeleteTrainingWhenTrainerDeleted`,
 > `AuditWhenTrainerNameChanged`, `PublishIntegrationEventWhenTrainerCreated`.
 
-Those are file names in `Shared.Catalog.Application/EventHandlers/`. The *when X then Y* notation of an
+Those are the stems of file names in `Shared.Catalog.Application/EventHandlers/`, each followed by
+the event's own suffix and `Handler` (ADR 0087). The *when X then Y* notation of an
 event storming does not have to be invented for this repository — it maps one-to-one onto files that
 exist. A reader who understands the boards below can open any handler and recognize it.
+
+The counts above are the Catalog's, where this document began. Scheduling arrived later with
+aggregates and events of its own; Board 3 and the second design-level table are its share, and
+they follow the same convention in `Shared.Scheduling.Application/EventHandlers/`.
 
 What this document is **not**: exhaustive. Commands that only read are left out, and so is every
 validation failure that never reaches the domain.
@@ -23,8 +28,8 @@ validation failure that never reaches the domain.
 |---|---|---|
 | 🟠 **Domain event** | A business fact, past tense | `…/DomainEvents/*.cs` |
 | 🔵 **Command** | An intent, imperative | An application service, or a `*Command` |
-| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training` |
-| 🟣 **Policy** | *When this happened, do that* | `…/EventHandlers/*.cs` |
+| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment` on Board 3 |
+| 🟣 **Policy** | *When this happened, do that* | `…/EventHandlers/*.cs`, and `…/IntegrationEventHandlers/*.cs` for a reaction to another context's fact |
 | 🟢 **Read model** | What a screen reads | A `*Dto`, a query handler |
 | 👤 **Actor** | Who starts it | — |
 | 🔴 **Hotspot** | An open question | — |
@@ -35,7 +40,10 @@ validation failure that never reaches the domain.
 
 ```mermaid
 flowchart LR
-    A1(["👤 Visitor"]) --> C1["🔵 Register"]
+    A0(["👤 Visitor"]) --> C0["🔵 Register"]
+    C0 --> X0["Identity & Access context"]
+    C0 --> OB
+    A1(["👤 Member"]) --> C1["🔵 Become a trainer"]
     C1 --> AG1["🟡 Trainer"]
     AG1 --> E1["🟠 TrainerCreatedDomainEvent"]
     E1 --> P1["🟣 Publish TrainerCreatedIntegrationEvent"]
@@ -54,8 +62,9 @@ flowchart LR
     C3 --> AG1
     C3 --> X2["Media Storage context"]
 
-    A2 --> C6["🔵 Erase the account"]
+    A1 --> C6["🔵 Erase the account"]
     C6 --> AG1
+    C6 --> X0
     AG1 --> E6["🟠 TrainerDeletedDomainEvent"]
     E6 --> P8["🟣 Delete their trainings"]
     E6 --> P9["🟣 Publish TrainerDeletedIntegrationEvent"]
@@ -75,6 +84,7 @@ flowchart LR
     P6 --> OB
     P7 --> OB
     OB -->|"delivery worker, post-commit"| X3["Search Indexing context"]
+    OB -->|"delivery worker, post-commit"| X4["Scheduling context"]
 
     classDef event fill:#ff9d4d,stroke:#c2410c,color:#000
     classDef command fill:#7cb9ff,stroke:#1d4ed8,color:#000
@@ -84,23 +94,30 @@ flowchart LR
     classDef external fill:#e5e7eb,stroke:#6b7280,color:#000
 
     class E1,E2,E3,E4,E5,E6 event
-    class C1,C2,C3,C4,C5,C6 command
+    class C0,C1,C2,C3,C4,C5,C6 command
     class AG1 aggregate
     class P1,P2,P3,P4,P5,P6,P7,P8,P9 policy
-    class A1,A2,A3 actor
-    class X1,X2,X3,OB external
+    class A0,A1,A2,A3 actor
+    class X0,X1,X2,X3,X4,OB external
 ```
 
 ### What the board is really saying
 
-**Registration crosses a boundary.** `Register` creates an Identity account *and* a `Trainer`,
-inside one `TransactionScope`. For a long time it was the only command in the system that wrote to
-two contexts; erasure is now its mirror, in the same scope and the opposite direction — see
-[context-map.md](context-map.md).
+**Registration stays inside Identity & Access.** `Register` opens a member's account and creates no
+`Trainer`: its scope holds the account and the invitation to prove its address, written to the
+Identity store and the outbox. A member becomes a trainer afterwards, by asking: `Become a trainer`
+writes the Catalog and nothing else, and `TrainerCreatedDomainEvent` is raised then rather than at
+registration ([ADR 0126](../adr/0126-register-a-member-and-make-a-trainer-by-choice.md)). For a
+long time registration was the one command that wrote to two contexts; erasure is the one that
+still does — see [context-map.md](context-map.md).
 
-**Erasure is registration run backwards, and the fact carries what nothing can look up.** `Erase
-the account` marks the trainer for deletion — the cascade deletes the trainings in the same unit
-of work — deletes the Identity account, and commits two facts before the scope completes. The
+**Erasure crosses the boundary, and the fact carries what nothing can look up.** Any member erases
+their account. For a trainer, `Erase the account` marks the trainer for deletion — the cascade
+deletes the trainings in the same unit of work — deletes the Identity account, and commits two
+facts before the scope completes; for a member who is nobody's trainer it commits the farewell's
+fact alone. Scheduling hears both: `TrainerDeletedIntegrationEvent` withdraws the trainer from
+their sessions, and `AccountErasedIntegrationEvent` gives back the member's seats in the sessions
+that have not begun (ADR 0118, ADR 0127). The
 policy above commits `TrainerDeletedIntegrationEvent` with the portrait's identity on it, because
 its consumer, the collector that deletes the bytes, runs after the rows it could have asked are
 gone. The farewell's fact belongs to Identity & Access and is committed by the endpoint itself —
@@ -157,9 +174,10 @@ flowchart LR
     DS --> AG
 
     AG --> INV{{"⚠ A title is unique<br/>per trainer"}}
-    DS --> INV2{{"⚠ The recipient has room,<br/>is free of the title<br/>and is not suspended"}}
-    AG --> INV3{{"⚠ The owner is not suspended<br/>and has room among the published"}}
+    DS --> INV2{{"⚠ Neither side is suspended;<br/>the recipient has proved their address,<br/>has room and is free of the title"}}
+    AG --> INV3{{"⚠ The owner is not suspended,<br/>has room among the published<br/>and, to create, has proved their address"}}
     INV --> E1["🟠 TrainingCreatedDomainEvent"]
+    INV3 --> E1
     INV --> E2["🟠 TrainingEditedDomainEvent"]
     INV2 --> E4["🟠 TrainingTransferredDomainEvent"]
     INV3 --> E5["🟠 TrainingPublishedDomainEvent"]
@@ -179,8 +197,10 @@ flowchart LR
     P6 --> OB
     P7 --> OB
     OB -->|"delivery worker, post-commit"| SI["Search Indexing context"]
+    OB -->|"delivery worker, post-commit"| SCH["Scheduling context"]
+    OB -->|"delivery worker, post-commit"| NO["Notification context"]
 
-    SI -.-> RM["🟢 Future public catalog"]
+    SI --> RM["🟢 Public catalog search"]
 
     TD["🟠 TrainerDeletedDomainEvent"] --> P3["🟣 Delete the trainer's trainings"]
     P3 --> AG
@@ -205,14 +225,14 @@ flowchart LR
     classDef external fill:#e5e7eb,stroke:#6b7280,color:#000
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
-    class E1,E2,E4,E8,E9,TD event
-    class C1,C2,C3,C4,C7,C8 command
+    class E1,E2,E4,E5,E6,E7,E8,E9,TD event
+    class C1,C2,C3,C4,C5,C6,C7,C8 command
     class AG,DS aggregate
-    class P1,P2,P3,P4,P8,P9,P10 policy
+    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10 policy
     class A,B,ADM actor
     class RM readmodel
-    class SI,OB external
-    class INV,INV2 invariant
+    class SI,SCH,NO,OB external
+    class INV,INV2,INV3 invariant
 ```
 
 ### What the board is really saying
@@ -220,7 +240,8 @@ flowchart LR
 **One rule guards both writes.** Creating and editing go through the same private method, and it
 checks the same thing: a trainer may not list the same title twice. Creation is edition applied to
 an empty draft — which is why `Training.CreateAsync` is asynchronous while `Trainer.Create` is not.
-The trainer aggregate has no rule it cannot answer alone; the training aggregate has exactly one.
+The trainer aggregate has no rule it cannot answer alone; the training aggregate has several — the
+title, the quota, its trainer's standing and its trainer's proved address — and asks a port for each.
 
 **One fact behind no aggregate at all.** `TrainerContactedIntegrationEvent` is the exception this
 board could not have shown before ADR 0082: a visitor writing to a trainer changes nothing about
@@ -247,7 +268,7 @@ alarm bells, each committed in the same transaction as the
 change it announces — and the erasure's carries the address and the username on the wire, because
 by delivery time the rows that held them are gone.
 
-**Nine events, nine facts, one real consumer.** `TrainingCreatedIntegrationEvent`,
+**Nine events, nine facts, one index that hears them all.** `TrainingCreatedIntegrationEvent`,
 `TrainingEditedIntegrationEvent`, `TrainingTransferredIntegrationEvent`,
 `TrainingPublishedIntegrationEvent`, `TrainingUnpublishedIntegrationEvent`,
 `TrainingDeletedIntegrationEvent`, `TrainingWithheldIntegrationEvent`,
@@ -258,7 +279,10 @@ the wire so the reactions can diverge — an edit might one day also invalidate 
 subscribed students, a create never would, a transfer is the only one that changes which trainer
 the entry is filed under, and withdrawing is not deleting however identical the removal looks from
 the index — and a consumer that cares about the difference must not have to guess it back out of a
-merged message.
+merged message. That consumer has since arrived. Scheduling hears five of the nine, and to it a
+deletion and a transfer withdraw a training for good while an unpublication and a withholding
+withdraw it for now, which decides whether a draft session is discarded or kept (ADR 0118); the
+notices hear three more, to tell an owner what the administration decided (ADR 0056).
 
 **A training now has a life, and both directions of it are on the wire.** Publishing and
 unpublishing are the everyday pair; deleting stays for the training created by mistake and for
@@ -281,7 +305,7 @@ integration event and an eventual, compensable deletion.
 
 **The transfer is the board's first multi-actor edge — and its one domain service.** Handing a
 training over reads the *recipient's* catalog to mutate the *giver's* training, a decision no
-aggregate can own: `TrainingTransferDomainService` decides through the same two ports creation uses,
+aggregate can own: `TrainingTransferDomainService` decides through the same ports creation uses,
 and only it can reach the aggregate's internal reassignment (ADR 0036).
 
 ### 🔴 Hotspots
@@ -298,6 +322,7 @@ and only it can reach the aggregate's internal reassignment (ADR 0036).
 flowchart LR
     A(["👤 Trainer"]) --> C1["🔵 Cancel a session"]
     A --> C2["🔵 Reschedule a day"]
+    A --> C10["🔵 Plan, move or remove a day;<br/>discard a draft"]
     A --> C7["🔵 Change the remote room"]
     C7 --> AG
     M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
@@ -306,7 +331,10 @@ flowchart LR
     C5 --> ES["EnrollmentDomainService"]
     C6 --> ES
     C9 --> ES
+    AF["Identity & Access's fact:<br/>AccountErasedIntegrationEvent"] --> C11["🔵 Give back an erased account's seats"]
+    C11 --> ES
     ES --> EN["🟡 Enrollment"]
+    ES --> AG
     EN --> E3["🟠 ParticipantEnrolledDomainEvent"]
     EN --> E4["🟠 ParticipantWithdrewDomainEvent"]
     EN --> E5["🟠 ParticipantChangedSeatDomainEvent"]
@@ -323,6 +351,7 @@ flowchart LR
     CF["Catalog's facts"] --> C4["🔵 Withdraw a training or a trainer"]
     C1 --> DS["TrainingSessionPlanningDomainService"]
     C2 --> DS
+    C10 --> DS
     C3 --> DS
     C4 --> DS
     DS --> AG["🟡 TrainingSession"]
@@ -331,10 +360,12 @@ flowchart LR
     AG --> INV{{"⚠ Published and not over;<br/>a day moved keeps its length<br/>and its notice"}}
     INV --> E1["🟠 TrainingSessionCanceledDomainEvent"]
     INV --> E2["🟠 TrainingOccurrenceRescheduledDomainEvent"]
-    AG --> INV2{{"⚠ Published, and somebody<br/>holds a seat"}}
-    INV2 --> E5["🟠 RemoteAccessChangedDomainEvent"]
-    E5 --> P5["🟣 Publish TrainingSessionRemoteAccessChangedIntegrationEvent"]
-    P5 --> OB
+    AG --> INV2{{"⚠ Published, and somebody<br/>has enrolled"}}
+    INV2 --> E6["🟠 RemoteAccessChangedDomainEvent"]
+    E6 --> P7["🟣 Publish TrainingSessionRemoteAccessChangedIntegrationEvent"]
+    P7 --> OB
+    E1 --> P8["🟣 Cancel the session's enrollments,<br/>in the same transaction"]
+    P8 --> ES
 
     E1 --> P1["🟣 Publish TrainingSessionCanceledIntegrationEvent"]
     E2 --> P2["🟣 Publish TrainingOccurrenceRescheduledIntegrationEvent"]
@@ -350,12 +381,12 @@ flowchart LR
     classDef external fill:#e5e7eb,stroke:#6b7280,color:#000
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
-    class E1,E2,E3,E4,E5 event
-    class C1,C2,C3,C4,C5,C6,C7,C8 command
+    class E1,E2,E3,E4,E5,E6 event
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11 command
     class AG,CAL,DS,ES,EN aggregate
-    class P1,P2,P3,P4,P5,P6 policy
+    class P1,P2,P3,P4,P5,P6,P7,P8 policy
     class A,W,M,RW actor
-    class CF,OB,NO external
+    class CF,AF,OB,NO external
     class INV,INV2 invariant
 ```
 
@@ -375,7 +406,8 @@ seat already held raises nothing, because nothing changed. Each fact carries the
 change left them — the room's, on that day, for a change of seat — and the trainer is told and the
 member gets a confirmation (ADR 0136, ADR 0143). The
 third about a session is `RemoteAccessChangedDomainEvent`, raised by `ChangeDelivery` when the
-address or the instructions of the remote room change once a published session has a seat taken:
+address or the instructions of the remote room change once somebody has enrolled in a published
+session:
 its fact names the session and nothing of the room, and the consumer reads the room when it writes,
 to the participants who follow at least one day remotely, until the session's last day ends
 (ADR 0139, ADR 0142).
@@ -383,20 +415,26 @@ to the participants who follow at least one day remotely, until the session's la
 One fact has no domain event behind it. `TrainingOccurrenceReminderDueIntegrationEvent` is staged
 because time passed, not because an aggregate changed: a worker finds each confirmed enrollment whose
 session has an occurrence a day away, records it in a ledger and stages the fact in the same save,
-and a consumer reminds the participant (ADR 0140). A reminder is bookkeeping about a delivery, so
-no aggregate holds it. The
-design-level table and its counts below are the catalog's.
+and a consumer reminds the participant (ADR 0140). A reminder is waived, recorded and never
+staged, when the member enrolled less than a day before the occurrence and it has not moved since:
+the confirmation already said so. A reminder is bookkeeping about a delivery, so
+no aggregate holds it. The first
+design-level table and its counts below are the catalog's; Scheduling's follows it.
 
 One thing on Scheduling's side is the kind a board exists to show. Planning an occurrence changes
 two aggregates — the `TrainingSession` that holds it and the `TrainerCalendar` that keeps its
 trainer out of two rooms at once — and neither can see the other's rule.
 `TrainingSessionPlanningDomainService` is where they meet: it asks the session, then the calendar,
 and changes both or neither. Planning, moving, removing and rescheduling an occurrence, canceling
-and discarding a session all go through it, and through nothing else (ADR 0117).
+and discarding a session, withdrawing its training or its trainer and settling its enrollment all
+go through it, and through nothing else (ADR 0117).
 `EnrollmentDomainService` is the second meeting point: taking a seat or giving it back changes the
 session that counts it and the `Enrollment` that says whose it is, and neither moves without the
 other (ADR 0127). A change of seat for one occurrence goes the same way (ADR 0142), and the
-enrollment announces it once it is recorded (ADR 0143).
+enrollment announces it once it is recorded (ADR 0143). It is also what ends an enrollment when its
+session is canceled: `CancelEnrollmentsWhenTrainingSessionCanceledDomainEventHandler`, a policy
+inside the canceling transaction, asks it for each confirmed enrollment, so no participant is left
+holding a seat in a canceled session (ADR 0135).
 
 Scheduling does sit at the end of the catalog's board, as a policy that reacts to its facts.
 `TrainingDeleted` and `TrainingTransferred` withdraw a training for good, `TrainingUnpublished` and
@@ -412,25 +450,25 @@ cancels that way is announced like any other, through the board above.
 
 | Command | Aggregate | Rule it must satisfy | Event raised | Policy | Handler |
 |---|---|---|---|---|---|
-| Register | `Trainer` | Username and account email unique *(Identity)* | `TrainerCreatedDomainEvent` | Commit `TrainerCreatedIntegrationEvent` to the outbox; the worker sends the welcome email after the commit | `PublishIntegrationEventWhenTrainerCreatedDomainEventHandler` |
+| Become a trainer | `Trainer` | One trainer per account; the name and the contact address valid by construction | `TrainerCreatedDomainEvent` | Commit `TrainerCreatedIntegrationEvent` to the outbox; the worker sends the welcome email after the commit | `PublishIntegrationEventWhenTrainerCreatedDomainEventHandler` |
 | Edit own profile | `Trainer` | Name and address valid by construction | `TrainerNameChangedDomainEvent` | Record the change | `AuditWhenTrainerNameChangedDomainEventHandler` |
 | Edit own profile | `Trainer` | — | `TrainerContactEmailChangedDomainEvent` | Commit `TrainerContactEmailChangedIntegrationEvent` to the outbox; the worker warns the old address after the commit | `PublishIntegrationEventWhenTrainerContactEmailChangedDomainEventHandler` |
 | Erase the account | `Trainer` | The caller's own password is correct *(Identity)* | `TrainerDeletedDomainEvent` | Delete their trainings | `DeleteTrainingWhenTrainerDeletedDomainEventHandler` |
-| Erase the account | `Trainer` | — | `TrainerDeletedDomainEvent` | Commit `TrainerDeletedIntegrationEvent` to the outbox; the worker collects the portrait's bytes after the commit | `PublishIntegrationEventWhenTrainerDeletedDomainEventHandler` |
-| Create a training | `Training` | Title unique per trainer; the trainer publishes fewer than ten | `TrainingCreatedDomainEvent` | Commit `TrainingCreatedIntegrationEvent` to the outbox; the worker indexes after the commit | `PublishIntegrationEventWhenTrainingCreatedDomainEventHandler` |
+| Erase the account | `Trainer` | — | `TrainerDeletedDomainEvent` | Commit `TrainerDeletedIntegrationEvent` to the outbox; after the commit the worker collects the portrait's bytes and Scheduling withdraws the trainer from their sessions | `PublishIntegrationEventWhenTrainerDeletedDomainEventHandler` |
+| Create a training | `Training` | Title unique per trainer; the trainer is not suspended, has proved their address and publishes fewer than ten | `TrainingCreatedDomainEvent` | Commit `TrainingCreatedIntegrationEvent` to the outbox; the worker indexes after the commit | `PublishIntegrationEventWhenTrainingCreatedDomainEventHandler` |
 | Edit a training | `Training` | Title unique per trainer | `TrainingEditedDomainEvent` | Commit `TrainingEditedIntegrationEvent` to the outbox; the worker reindexes after the commit | `PublishIntegrationEventWhenTrainingEditedDomainEventHandler` |
-| Transfer a training | `Training`, decided by `TrainingTransferDomainService` | Recipient publishes fewer than ten; recipient free of the title | `TrainingTransferredDomainEvent` | Commit `TrainingTransferredIntegrationEvent` to the outbox; the worker reindexes under the new owner after the commit | `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` |
+| Transfer a training | `Training`, decided by `TrainingTransferDomainService` | Not to oneself; neither side suspended; the recipient has proved their address, publishes fewer than ten and is free of the title | `TrainingTransferredDomainEvent` | Commit `TrainingTransferredIntegrationEvent` to the outbox; after the commit the worker reindexes under the new owner and Scheduling withdraws the training from the former owner's sessions | `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` |
 | Publish a portrait | `Trainer` | ≤ 5 MiB, PNG/JPEG/WebP, content matches the declared type | *(none, deliberately)* | — | — |
 | Remove a portrait | `Trainer` | — | *(none, deliberately)* | — | — |
-| Delete a training | `Training` | Caller owns it | `TrainingDeletedDomainEvent` | Commit `TrainingDeletedIntegrationEvent` to the outbox; the worker removes it from the index after the commit | `PublishIntegrationEventWhenTrainingDeletedDomainEventHandler` |
-| Unpublish a training | `Training` | It is not already withdrawn | `TrainingUnpublishedDomainEvent` | Commit `TrainingUnpublishedIntegrationEvent` to the outbox; the worker removes it from the index after the commit | `PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler` |
-| Publish a training | `Training` | It is withdrawn; the owner is not suspended and publishes fewer than ten | `TrainingPublishedDomainEvent` | Commit `TrainingPublishedIntegrationEvent` to the outbox; the worker indexes it after the commit | `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler` |
+| Delete a training | `Training` | Caller owns it | `TrainingDeletedDomainEvent` | Commit `TrainingDeletedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingDeletedDomainEventHandler` |
+| Unpublish a training | `Training` | It is published: neither already withdrawn nor withheld | `TrainingUnpublishedDomainEvent` | Commit `TrainingUnpublishedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler` |
+| Publish a training | `Training` | It is withdrawn and not withheld; the owner is not suspended and publishes fewer than ten | `TrainingPublishedDomainEvent` | Commit `TrainingPublishedIntegrationEvent` to the outbox; the worker indexes it after the commit | `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler` |
 | Suspend a trainer | `Trainer` | The trainer is not already suspended | `TrainerSuspendedDomainEvent` | Record the sanction | `AuditWhenTrainerSuspendedDomainEventHandler` |
-| Suspend a trainer | `Trainer` | — | `TrainerSuspendedDomainEvent` | Commit `TrainerSuspendedIntegrationEvent` to the outbox; the worker notifies the account and hides the catalog after the commit | `PublishIntegrationEventWhenTrainerSuspendedDomainEventHandler` |
+| Suspend a trainer | `Trainer` | — | `TrainerSuspendedDomainEvent` | Commit `TrainerSuspendedIntegrationEvent` to the outbox; after the commit the worker notifies the account and hides the catalog, and Scheduling cancels the trainer's published sessions | `PublishIntegrationEventWhenTrainerSuspendedDomainEventHandler` |
 | Reinstate a trainer | `Trainer` | The trainer is suspended | `TrainerReinstatedDomainEvent` | Record the lifting | `AuditWhenTrainerReinstatedDomainEventHandler` |
 | Reinstate a trainer | `Trainer` | — | `TrainerReinstatedDomainEvent` | Commit `TrainerReinstatedIntegrationEvent` to the outbox; the worker notifies the account and shows the catalog again after the commit | `PublishIntegrationEventWhenTrainerReinstatedDomainEventHandler` |
 | Withhold a training | `Training` | It is not already withheld | `TrainingWithheldDomainEvent` | Record the decision and its reason | `AuditWhenTrainingWithheldDomainEventHandler` |
-| Withhold a training | `Training` | — | `TrainingWithheldDomainEvent` | Commit `TrainingWithheldIntegrationEvent` to the outbox; the worker notifies the owner and removes the entry after the commit | `PublishIntegrationEventWhenTrainingWithheldDomainEventHandler` |
+| Withhold a training | `Training` | — | `TrainingWithheldDomainEvent` | Commit `TrainingWithheldIntegrationEvent` to the outbox; after the commit the worker notifies the owner and removes the entry, and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingWithheldDomainEventHandler` |
 | Release a training | `Training` | It is withheld | `TrainingReleasedDomainEvent` | Record the lifting | `AuditWhenTrainingReleasedDomainEventHandler` |
 
 Fourteen events, eighteen handlers, and two commands that raise nothing — both by decision.
@@ -454,17 +492,81 @@ consumers waiting — the owner to notify, the index entry to drop. Releasing ha
 lands on `Unpublished`, where it was not indexed and where nobody was listening. Same test, opposite
 answer (ADR 0052).
 
+## Design level — Scheduling
+
+| Command | Aggregate | Rule it must satisfy | Event raised | Policy | Handler |
+|---|---|---|---|---|---|
+| Create a session | `TrainingSession` | The caller owns the training, asked of the catalog through `ITrainingOwnerQuery`; somebody else's and an unknown one are refused alike. The session starts from the price its training suggests | *(none)* | — | — |
+| Plan an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Nobody has enrolled yet; it starts in the future and overlaps no other occurrence of its session; once published, enrollment still closes no later than the first occurrence; the trainer is free | *(none)* | — | — |
+| Move an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | The same as planning one | *(none)* | — | — |
+| Remove an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Nobody has enrolled yet; a published session keeps at least one | *(none)* | — | — |
+| Say how a session is delivered | `TrainingSession` | Not canceled; once somebody has enrolled, the mode and the place no longer change; the room seats everybody already in it on its fullest day, and the minimum | *(none)* | — | — |
+| Change the remote room | `TrainingSession` | The same command, on a published session somebody has enrolled in, when the address or the instructions of the remote room differ | `RemoteAccessChangedDomainEvent` | Commit `TrainingSessionRemoteAccessChangedIntegrationEvent` to Scheduling's outbox; the worker gives the new room to the participants who follow at least one day remotely | `PublishIntegrationEventWhenRemoteAccessChangedDomainEventHandler` |
+| Say when a session can be enrolled in | `TrainingSession` | Not canceled; nobody has enrolled yet; once published, not closed already and closing no later than the first occurrence | *(none)* | — | — |
+| Set a session's minimum of participants | `TrainingSession` | Not canceled; nobody has enrolled yet; the delivery can seat it | *(none)* | — | — |
+| Set a session's price | `TrainingSession` | Not canceled; nobody has enrolled yet | *(none)* | — | — |
+| Publish a session | `TrainingSession`, which asks `ITrainingOffer` | A draft; at least one occurrence and none started; a delivery; an enrollment period not closed, closing no later than the first occurrence; a minimum; a price; a training on offer | *(none)* | — | — |
+| Unpublish a session | `TrainingSession` | Published; not kept for its participants; nobody holds a seat; not over | *(none)* | — | — |
+| Discard a session | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft; its hours are given back and it is removed in the same commit | *(none)* | — | — |
+| Cancel a session | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published and not over; a cause among those the trainer may choose | `TrainingSessionCanceledDomainEvent` | End the enrollments that still held a seat as `Canceled`, in the same save, through `EnrollmentDomainService` | `CancelEnrollmentsWhenTrainingSessionCanceledDomainEventHandler` |
+| Cancel a session | `TrainingSession` | — | `TrainingSessionCanceledDomainEvent` | Commit `TrainingSessionCanceledIntegrationEvent` to Scheduling's outbox; the worker tells the participants, and the trainer when the system decided | `PublishIntegrationEventWhenTrainingSessionCanceledDomainEventHandler` |
+| Reschedule an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published; the occurrence not over; 48 hours of notice unless unforeseen; the same duration; it fits the session and the trainer's calendar | `TrainingOccurrenceRescheduledDomainEvent` | Commit `TrainingOccurrenceRescheduledIntegrationEvent` to Scheduling's outbox; the worker tells the participants | `PublishIntegrationEventWhenTrainingOccurrenceRescheduledDomainEventHandler` |
+| Enroll in a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any day | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
+| Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room that day. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
+| Withdraw from a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment; the first occurrence has not started | `ParticipantWithdrewDomainEvent` | Commit `ParticipantWithdrewIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler` |
+| Settle a closed enrollment *(settlement worker)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published, enrollment closed, not settled yet. Below its minimum and not begun, it is canceled for `BelowMinimum`; otherwise it is confirmed | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
+| Withdraw a training *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft is discarded when the training is gone for good and kept otherwise; a published session somebody joined is kept and takes nobody new; one nobody joined, not over, is canceled for `TrainingWithdrawn` | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
+| Withdraw a trainer *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft is discarded with the account and kept through a suspension; a published session not over is canceled for `TrainerWithdrawn`, participants or not | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
+| Give back an erased account's seats *(Identity's fact)* | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment in a published session that has not begun | *(none, deliberately: the member chose nothing)* | — | — |
+| Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
+
+Scheduling's six domain events are answered by seven handlers. One acts inside the transaction: a
+canceled session ends its enrollments in the save that canceled it (ADR 0135). The others each
+commit an integration event to Scheduling's own outbox (ADR 0132), and one more fact is staged with
+no domain event behind it, by the reminders (ADR 0140).
+
+The commands in italics have no human behind them. Each is a reaction that commits, run after a
+fact or on a timer, and named for what it does:
+
+| What starts it | Handler | Asks |
+|---|---|---|
+| `TrainingDeletedIntegrationEvent` | `WithdrawSessionsWhenTrainingDeletedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for good |
+| `TrainingTransferredIntegrationEvent` | `WithdrawSessionsWhenTrainingTransferredIntegrationEventHandler` | The same, for the sessions not given by the training's current owner, read through `ITrainingOwnerQuery` |
+| `TrainingUnpublishedIntegrationEvent` | `WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
+| `TrainingWithheldIntegrationEvent` | `WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
+| `TrainerDeletedIntegrationEvent` | `WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for good |
+| `TrainerSuspendedIntegrationEvent` | `WithdrawSessionsWhenTrainerSuspendedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
+| `AccountErasedIntegrationEvent` | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | `EnrollmentDomainService` |
+| A timer, every minute unless configured otherwise | `EnrollmentSettlementWorker`, through `EnrollmentSettlement` | `TrainingSessionPlanningDomainService` |
+| A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders` | `IOccurrenceReminderLedger` |
+
+And the notices are written by consumers of Scheduling's own facts, after the commit:
+
+| Fact | Consumers |
+|---|---|
+| `TrainingSessionCanceledIntegrationEvent` | `NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler`, `NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler` |
+| `TrainingOccurrenceRescheduledIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler` |
+| `TrainingSessionRemoteAccessChangedIntegrationEvent` | `NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler` |
+| `ParticipantEnrolledIntegrationEvent` | `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
+| `ParticipantWithdrewIntegrationEvent` | `NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler`, `NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler` |
+| `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
+| `TrainingOccurrenceReminderDueIntegrationEvent` | `RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler` |
+
 ## What the boards show that the code does not
 
 Reading the aggregates tells you what is allowed. Reading the boards tells you three things the code
 never states in one place:
 
-1. **The system's cross-context writes are two, and they are mirrors.** Registration creates an
-   Identity account and a `Trainer` in one ambient transaction; erasure removes both in another
-   (ADR 0085). You would have to open several files to notice either, and nothing but these boards
-   puts the two beside each other.
+1. **One command writes to two contexts, and it used to have a mirror.** Erasing a trainer's
+   account removes the Identity account, the `Trainer` and their trainings in one ambient
+   transaction (ADR 0085). Registration once created the first two the same way (ADR 0040); since
+   ADR 0126 it writes Identity alone, and becoming a trainer writes the Catalog alone. You would
+   have to open several files to notice either, and nothing but these boards puts them beside each
+   other.
 2. **Every reaction is a side effect the domain must not know about.** Outbox rows, audit entries,
    the emails and index updates the worker delivers — none of them is a business rule, and none of
-   them lives in an aggregate.
+   them lives in an aggregate. One reaction is the exception, and it stays in the domain: a
+   canceled session ends its enrollments through `EnrollmentDomainService`, inside the transaction
+   (ADR 0135).
 3. **The events were designed for their policies.** Carrying the old *and* the new value looks like
    redundancy until you see the two policies that would be impossible without it.

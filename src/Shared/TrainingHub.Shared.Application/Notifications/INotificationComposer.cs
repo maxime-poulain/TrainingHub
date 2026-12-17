@@ -17,10 +17,10 @@ public sealed record Notification(string Subject, string Body);
 /// it never inspects. The application layer knows no language, exactly as it knows no URL and no
 /// SMTP host (ADR 0090, generalized to every notice by ADR 0091).
 /// <para>
-/// One port with thirteen methods rather than thirteen ports with one, and they are one concept: the
-/// words this system says to a person. What keeps that from becoming a bag of unrelated methods
-/// is the rule beside it — every consumer that sends an email composes through here, and none
-/// writes a subject or a body of its own.
+/// One port with twenty-one methods rather than twenty-one ports with one, and they are one
+/// concept: the words this system says to a person. What keeps that from becoming a bag of
+/// unrelated methods is the rule beside it — every consumer that sends an email composes through
+/// here, and none writes a subject or a body of its own.
 /// </para>
 /// <para>
 /// Every method takes the language first, and every caller passes the language it read where it

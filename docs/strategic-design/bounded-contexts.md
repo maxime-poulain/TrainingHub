@@ -22,7 +22,7 @@ The two core subdomains are the only ones this repository models. The other four
 through ports, which is what makes them replaceable and what keeps their vocabulary out of the
 domain.
 
-## Why two contexts, and not four
+## Why `Trainer` and `Training` share one context
 
 `Trainer` and `Training` look like candidates for a boundary each. They are not, and the model says
 so in three places:
@@ -39,8 +39,9 @@ Two aggregates that commit together, reference each other by type and cascade sy
 aggregates in **one** context. Drawing a line between them would produce a diagram that no code
 honors, which is the failure mode this document exists to avoid.
 
-The line that *is* real runs between the domain and authentication, and the code states it out loud —
-see the next two sections.
+Two lines *are* real, and the code states both out loud. One runs between the domain and
+authentication — see the next two sections. The other runs between the catalog and Scheduling, which
+share no project reference, no `DbContext` and no transaction — see *Context — Scheduling*.
 
 ---
 
@@ -70,7 +71,7 @@ name in the code; that is the point of a ubiquitous language.
 | **TrainingDescription** | What the training covers | Required, at most 500 characters |
 | **TrainingPrerequisites** | What a participant needs beforehand | Required, at most 500 characters |
 | **AcquiredSkills** | What a participant leaves with | Required, at most 500 characters |
-| **IndicativePrice** | What a training usually costs, as its trainer suggests it | Optional; an amount excluding VAT, to the cent, and a Belgian rate of 0, 6, 12 or 21 %. Never what a participant pays: a new session starts from it and keeps its own price ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
+| **IndicativePrice** | What a training usually costs, as its trainer suggests it | Optional; an amount excluding VAT, from 0 to 100,000 euros, to the cent, and a Belgian rate of 0, 6, 12 or 21 %. Never what a participant pays: a new session starts from it and keeps its own price ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | **Topic** | What a training is filed under | A **closed set of sixteen**: Programming, Design, Marketing, Business, Personal Development, Leadership, Software Architecture, Cloud Computing, DevOps, Databases, Security, Web Development, Data and Analytics, Testing and Quality, Project Management, Agile Practices — each a subject, never a product (ADR 0079) |
 | **TrainingStatus** | Whether a training is offered to the public, withdrawn by its owner, or kept back by the administration | `Published`, `Unpublished` or `Withheld`; born published, and only the owner's two states are the owner's to leave |
 | **TrainerStatus** | Whether a trainer is in good standing or under sanction | `Active` or `Suspended`; the whole of a suspension is this one field and its reason |
@@ -88,15 +89,16 @@ account's email is unique; the contact address is not. They are different concep
 have the same shape.
 
 **A title is unique per trainer, not globally.** Two trainers may both teach "Introduction to
-Domain-Driven Design"; one trainer may not list it twice. The rule is the only one the aggregate
-cannot answer alone, so it asks `IUniquenessTitleChecker` — a port, so the domain states the rule
-without knowing how uniqueness is looked up.
+Domain-Driven Design"; one trainer may not list it twice. It is one of the rules the aggregate
+cannot answer alone — the others are its trainer's quota, standing and proved address — so it asks a
+port for each: `IUniquenessTitleChecker`, `ITrainingCounter`, `ITrainerStanding` and
+`ITrainerVerification`. The domain states the rule without knowing how the fact is looked up.
 
 **A transfer belongs to neither aggregate.** Handing a training over reads the *recipient's*
 catalog in order to mutate the *giver's* training, and neither `Training` — which knows one owner
-— nor `Trainer` — which holds no training — can decide it alone. It is the model's one recorded
+— nor `Trainer` — which holds no training — can decide it alone. It is the catalog's one recorded
 domain service, and the only term in this table that is not a noun of the business:
-`TrainingTransferDomainService`, static and stateless, deciding through the same two ports creation
+`TrainingTransferDomainService`, static and stateless, deciding through the same ports creation
 uses ([ADR 0036](../adr/0036-model-the-decision-that-has-no-home-as-a-domain-service.md)).
 
 **Visibility is composed, never stored.** A training is publicly visible when it is `Published`
@@ -125,8 +127,11 @@ holds a `Trainer` instance.
   moves: unpublish one, create a replacement, publish the first back.
 - A training always belongs to a trainer; there is no orphan training.
 - A training changes hands only to a trainer who could have published it themselves: room under the
-  ten, and no training of theirs already carrying that title. A transfer that would break either
-  rule for the recipient is refused, and the giver keeps the training.
+  ten, no training of theirs already carrying that title, an address proved, and neither side
+  suspended. A trainer cannot transfer a training to themselves. A transfer that would break any of
+  these rules is refused, and the giver keeps the training.
+- A trainer whose account has not proved its address creates no training and receives none: creation
+  and transfer ask `ITrainerVerification`, and the refusal names the missing proof (ADR 0090).
 - Every value object is valid by construction — an aggregate never holds a malformed field, because
   it never accepts a raw `string`.
 - A trainer never disappears silently: deletion takes their trainings with it.
@@ -151,13 +156,14 @@ holds a `Trainer` instance.
 |---|---|---|
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
+| **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
 | **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker | Implemented — eight endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
-The third row has said three different things in three commits, and the sequence is the point. It
+The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
 only be reached from a unit test. ADR 0051 gave the actor a role, a policy and a token that needs no
-trainer, and the row said the authority existed while the use cases did not. Those use cases are the
-four endpoints now, and the one line that stayed unclaimed — removal — has since been claimed by a
+trainer, and the row said the authority existed while the use cases did not. Those use cases are
+four of the endpoints the row counts now, and the one line that stayed unclaimed — removal — has since been claimed by a
 different actor at a different door, which is what the row always predicted. An administrator
 is an **account, not a trainer**, which is why their token carries no `trainer_id`, why the trainer
 surface refuses them rather than raising on the missing claim, and why the administrative endpoints
@@ -171,11 +177,16 @@ on data it is not shown. That is the whole of what one trainer may learn about a
 
 ### Business capabilities
 
+- Become a trainer, from a member's account (ADR 0126).
 - Maintain a trainer profile (name, contact address, bio).
 - Publish and withdraw a portrait.
-- Author a training: create, edit, delete.
+- Author a training: create, edit, publish, unpublish, delete, with the price it suggests.
 - Hand a training to another trainer, when their catalog can take it.
 - Consult one's own catalog.
+- Offer the public catalog to anybody: search it, read a training and its trainer's page.
+- Receive a visitor's message at the published contact address (ADR 0082).
+- Sanction and lift: suspend and reinstate a trainer, withhold and release a training
+  (administration).
 - Erase the account — the trainer, their trainings and their portrait, in one act (ADR 0085).
 
 ### Use cases
@@ -185,7 +196,7 @@ Every one of them exists twice — once per application style. See the
 
 | Use case | Actor | Aggregate |
 |---|---|---|
-| Register as a trainer | Visitor | `Trainer` (and an Identity account) |
+| Become a trainer | Member | `Trainer` |
 | Read own profile | Trainer | `Trainer` |
 | Edit own profile | Trainer | `Trainer` |
 | Erase own account | Trainer | `Trainer` (and its Identity account) |
@@ -196,8 +207,20 @@ Every one of them exists twice — once per application style. See the
 | Edit a training | Trainer | `Training` |
 | Delete a training | Trainer | `Training` |
 | Transfer a training | Trainer | `Training` (and the recipient's catalog) |
+| Publish a training | Trainer | `Training` |
+| Unpublish a training | Trainer | `Training` |
 | Read one own training | Trainer | `Training` |
 | List own trainings | Trainer | `Training` |
+| Suspend a trainer | Administrator | `Trainer` |
+| Reinstate a trainer | Administrator | `Trainer` |
+| Withhold a training | Administrator | `Training` |
+| Release a training | Administrator | `Training` |
+| List trainers, or trainings, by state | Administrator | `Trainer`, `Training` |
+| Read the poisoned messages, and requeue one | Administrator | — (the outbox) |
+| Search the catalog, and count its topics | Visitor | — (the search index) |
+| Read an offered training, and its trainer's page | Visitor | `Training`, `Trainer`, read |
+| View a published portrait | Visitor | `Trainer` |
+| Write to a trainer | Visitor | — (a fact, `TrainerContactedIntegrationEvent`) |
 
 ### What this context deliberately does not do
 
@@ -236,24 +259,32 @@ Establish who is making a request. Nothing else.
 | **Username** | Unique. What one signs in with |
 | **Account email** | Unique. Not the same concept as a trainer's contact address |
 | **Role** | Modeled by the framework. One is granted: `Administrator`, seeded in Development and granted by hand elsewhere (ADR 0051) |
-| **Token** | A JWT, issued at sign-in, carrying the account and the trainer it maps to |
+| **Token** | A JWT, issued at sign-in and again when a member becomes a trainer, carrying the account and, for a trainer only, the trainer it maps to |
 | **Reset credential** | 256 bits mailed as a link, stored only as a digest, one per account, alive for fifteen minutes or one use — whichever ends first (ADR 0084) |
+| **Verification credential** | Mailed as a link, stored only as a digest; proves the account's address, which creating a training and enrolling in a session both require (ADR 0090) |
+| **Account language** | The language the account reads its notices in (ADR 0091) |
+| **Account name** | The first and last name the account holder gave at registration; what a roster and a notice call them |
+| **Member** | Any account that is not an administrator's, trainer or not (ADR 0126) |
 
 ### Aggregates
 
-None of this repository's own. The context is `IdentityUser<Guid>` and `IdentityRole<Guid>`, used
-unmodified — the model belongs to the framework, which is what *supporting* means here.
+None. The context is `IdentityUser<Guid>` and `IdentityRole<Guid>`, used unmodified — the model
+belongs to the framework, which is what *supporting* means here — and the tables this repository
+adds beside them without modeling anything: the reset credential, the verification credential, the
+account's language and the account holder's name.
 
 ### The boundary, and where to see it
 
-This is the one boundary the code makes explicit, in three artifacts:
+The code makes this boundary explicit, in three artifacts:
 
 1. **A separate `DbContext` with its own migration history.** `TrainingIdentityDbContext` and
    `TrainingContext` share a database and share nothing else.
-2. **A single opaque reference.** `Trainer.UserId` is a typed identifier and the *only* thing the
-   domain knows about an account. No `IdentityUser` type is reachable from the domain.
-3. **A translation service.** `ICurrentUserService` exposes `UserId` **and** `TrainerId` as separate
-   properties, and its own documentation explains why: *"authentication knows about accounts, the
+2. **A single opaque reference.** The kernel's `UserId` is a typed identifier and the *only* thing
+   either domain knows about an account: `Trainer.UserId` in the catalog, an enrollment's
+   participant and the author of a reschedule or of a cancellation in Scheduling. No `IdentityUser`
+   type is reachable from a domain.
+3. **A translation service.** `ICurrentUserService` exposes `UserId`, `IsTrainer` **and** `TrainerId`
+   as separate properties, and its own documentation explains why: *"authentication knows about accounts, the
    domain knows about trainers, and conflating them is what lets one caller edit another's work."*
 
 Together those three are an anti-corruption layer reduced to its minimum — two types and a rule.
@@ -267,8 +298,8 @@ rows from both contexts at once, ADR 0085, ADR 0126).
 
 ### Business capabilities
 
-Registration, becoming a trainer, authentication, token issuance, lockout, password recovery, account
-erasure.
+Registration, becoming a trainer, authentication, token issuance, lockout, password recovery, email
+verification, the account's language, account erasure.
 
 ---
 
@@ -306,7 +337,9 @@ erasure.
   verification link exists until its
   consumer mints it, which is what keeps the two secrets in this list off the outbox row entirely
   (ADR 0084, ADR 0090); and the farewell's address travels on its own fact, because by delivery time the
-  rows that could answer it are gone (ADR 0085).
+  rows that could answer it are gone (ADR 0085). Scheduling's notices to a trainer go the same way
+  as the sanctions', through `ITrainerAccountQuery`, and its participants are resolved through
+  `IParticipantAccountQuery`, both when the notice is written (ADR 0132).
 
 ---
 
@@ -322,12 +355,14 @@ erasure.
   the index; without it ADR 0050 would have changed nothing a visitor could observe. The pair that
   follows it says a trainer's standing in one call: public visibility is composed from two
   aggregates and stored nowhere on the write side, so the read model composes it too (ADR 0056).
-  Since ADR 0059 the language has a read half as well — `SearchAsync(term, paging)` — which is the
+  Since ADR 0059 the language has a read half as well — `SearchAsync(term, topics, order, paging)`
+  and, since ADR 0069, `FacetsAsync(term)` — which is the
   query surface ADR 0055 refused to open before there was an index to answer it.
 - **Aggregates:** none.
-- **Status:** built (ADR 0059). An inverted index in two tables of the same database: one entry per
-  training, holding the title and the two facts public visibility is composed of, and one row per
-  word of that title so that a search seeks instead of scanning. One adapter writes it, the query
+- **Status:** built (ADR 0059). An inverted index in tables of the same database: one entry per
+  training, holding the title and the two facts public visibility is composed of, one row per
+  word of that title so that a search seeks instead of scanning, and one row per topic the training
+  is filed under (ADR 0069). One adapter writes it, the query
   port reads it, and `GET /Catalog/trainings` is its first reader. Since ADR 0062 it has a second,
   `GET /Catalog/trainings/{id}`, which asks this index one question only — is this training on
   offer — and reads the write model for everything it then shows. Those two were the whole
@@ -369,9 +404,10 @@ erasure.
 trainer's profile.
 
 This context still does not exist as a context — it owns no store of its own, and what a visitor
-reads is served by Training Catalog over Search Indexing's index. What changed with ADR 0062 is
-that the reading exists at all: two anonymous endpoints and two screens above them. A reader should
-know which of the things below were built for a context that may never be extracted:
+reads is served by Training Catalog over Search Indexing's index and, under a training, by
+Scheduling's offered sessions (ADR 0128). ADR 0062 made the reading exist at all, with two anonymous
+endpoints and two screens above them; the surface has grown since, as the list below says. A reader
+should know which of the things below were built for a context that may never be extracted:
 
 - **The search index** exists and answers (ADR 0059), through `ITrainingSearchQuery`, and the facts
   that maintain it — `TrainingCreatedIntegrationEvent`, `TrainingEditedIntegrationEvent`,
@@ -382,8 +418,8 @@ know which of the things below were built for a context that may never be extrac
 - **The catalog's two reads** exist and are anonymous (ADR 0062): a paged title search over the
   index, and a reading of one offered training that takes its *visibility* from the index and its
   *content* — description, prerequisites, acquired skills, topics, and the trainer's name — from the
-  write model, live. Two screens sit above them, `/catalog` and `/catalog/{id}`, behind no
-  session at all.
+  write model, live. Screens sit above them, behind no session at all: `/catalog`, also served at
+  the root address, `/catalog/{id}` and, since ADR 0070, `/catalog/trainers/{id}`.
 - **The portrait is published**, at `GET /Catalog/trainings/{id}/photo/{photoId}` — an address
   naming a training and a photo and never a person, which is both what a visitor can have been given
   and what makes its year-long `immutable` cache true by construction. What made it publishable is
@@ -441,7 +477,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled` or `Discarded`; a draft is discarded, only a published session is canceled, and a discarded session is removed in the commit that discarded it |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
-| **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, at what instant, in which category, with what note |
+| **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, by whom, at what instant, in which category, with what note |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
 | **RescheduleNote** | What the person who moved an occurrence wrote about it | Optional; at most 500 characters |
 | **SessionCancellation** | Why and when a session was canceled, and by whom when a person did it | Recorded by every cancellation, the trainer's and the system's alike |
@@ -457,15 +493,15 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
 | **Capacity** | How many seats a room offers | At least one; a remote room has none |
 | **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the room's capacity in a session held in a room alone; held to once, when the enrollment closes |
-| **Price** | What a seat in a session costs, in euros | An amount excluding VAT, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
-| **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts; a published session's has not closed yet |
+| **Price** | What a seat in a session costs, in euros | An amount excluding VAT, from 0 to 100,000 euros, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
+| **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens; at publication and afterwards, closes no later than the first occurrence starts and has not closed yet; frozen by the first enrollment |
 | **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its day; moved by the session alone, when `EnrollmentDomainService` asks; on no day above the room's capacity for the seats in the room |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
-| **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
+| **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw or the session is canceled | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
 | **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on a day is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
 | **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, or `Canceled` with its session; only a confirmed enrollment holds a seat |
-| **EnrollmentDomainService** | The one way a seat is taken, changed for a day or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each day's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)) |
-| **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer; asks the session first, the calendar second, and changes both or neither |
+| **EnrollmentDomainService** | The one way a seat is taken, changed for a day or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each day's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
+| **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding; a session somebody joined is kept for them either way and takes nobody new |
 | **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension; a published session is canceled either way, whoever enrolled, and a draft is kept only through a suspension |
 
@@ -473,7 +509,9 @@ Three of those words are worth pausing on.
 
 **A session is not a training.** The catalog describes what is taught and changes rarely; a session
 says on which days, in which room, for how many, and changes until somebody has enrolled. The
-session names its training by an identifier of its own, `TrainingId`, and copies nothing of it.
+session names its training by an identifier of its own, `TrainingId`, and copies nothing of it but
+a starting price, taken once when the session is created and the session's own from then on
+(ADR 0125).
 
 **An occurrence is one sitting.** A two-day session has two, `TrainingOccurrence`s the session
 holds and nobody reaches except through it. Its schedule is asked for the way people write one —
@@ -483,7 +521,8 @@ wherever they are read.
 **A calendar is the trainer's, not the session's.** A session cannot see the other sessions of its
 trainer, so *a trainer is never in two occurrences at once* has no home in it. The calendar is that
 home. Every change that concerns both — planning, moving, removing or rescheduling an occurrence,
-canceling or discarding a session — is made through `TrainingSessionPlanningDomainService`, and
+canceling or discarding a session, withdrawing its training or its trainer, settling its
+enrollment — is made through `TrainingSessionPlanningDomainService`, and
 the aggregates' halves of it are reachable through nothing else
 ([ADR 0117](../adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
 The application commits the two in one transaction, and two requests taking the same slot both
@@ -492,7 +531,8 @@ onward.
 
 ### Aggregates
 
-- `TrainingSession` — the occurrences, the delivery, the enrollment period and the seats taken.
+- `TrainingSession` — the occurrences, the delivery, the enrollment period, the minimum of
+  participants, the price and the seats taken.
 - `TrainerCalendar` — the commitments still ahead of one trainer.
 - `Enrollment` — one member's seat in one session, and what became of it.
 
@@ -510,12 +550,22 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - The schedule freezes at the first enrollment, not at publication, and stays frozen even if that
   seat is released. From then on an occurrence moves only by a reschedule, which keeps its
   duration and records itself.
-- A planned reschedule gives 48 hours of notice; an unforeseen one does not.
+- The first enrollment also freezes the delivery's mode and place, the enrollment period, the
+  minimum of participants and the price, and they stay frozen even if that seat is released. The
+  room's capacity and the remote room's address and instructions still change.
+- A room's capacity never drops below the seats already taken in it on its fullest day, and a
+  minimum never exceeds what the delivery can seat.
+- A published session keeps at least one occurrence.
+- A planned reschedule gives 48 hours of notice; an unforeseen one does not. Only an occurrence of
+  a published session that is not over yet is rescheduled.
 - Only a draft is discarded. A published session is canceled instead, unless every one of its
   occurrences is already over; a session still under way may be canceled.
 - Every cancellation records why, and when: a cause the trainer chose among four, with an optional
   confidential note and the account that canceled, or a cause only the system records — a
   withdrawn training, a withdrawn trainer, a minimum not reached.
+- A canceled session ends the enrollments that still held a seat in it, in the save that canceled
+  it: each becomes `Canceled`, a withdrawn one stays withdrawn, and the seats stay counted
+  ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)).
 - A session and its trainer's calendar change together or not at all.
 - A session is published with everything at once: an occurrence, none started, a delivery, an
   enrollment period that has not closed yet and closes no later than the first occurrence, a
@@ -554,10 +604,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 
-### The boundary with the Training Catalog, and where to see it
+### The boundaries with the Training Catalog and with Identity & Access, and where to see them
 
 Scheduling references no project of the catalog, and no foreign key leaves its schema. What it
-needs from it arrives through the layers no context owns
+needs from the catalog, and of an account, arrives through the layers no context owns
 ([ADR 0116](../adr/0116-ask-another-context-through-a-port-no-context-owns.md)):
 
 | File | What it does |
@@ -568,16 +618,18 @@ needs from it arrives through the layers no context owns
 | `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` | Answers the price a training suggests, in plain numbers, or none. Asked once, when a session is created, through `StartingPriceFactory`; the session keeps its own price afterwards ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` and `TrainerId.cs` | Scheduling's own identifiers for a training and a trainer of the catalog, so the references cross the boundary as values and never as types. A trainer is never named by the account behind them ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
-| `Shared.Application/Queries/ITrainingTitleQuery.cs` | Answers what some trainings are called, in one question for a page of a member's enrollments, from the catalog's write model. Read when asked and never copied onto an enrollment ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
+| `Shared.Application/Queries/ITrainingTitleQuery.cs` | Answers what some trainings are called, in one question for a page of a member's enrollments and for every notice Scheduling writes, from the catalog's write model. Read when asked and never copied onto an enrollment ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 | `Shared.Api/Controllers/AnonymousControllerBase.cs` | The one open base, declared where no context owns it: the catalog's base narrows it, and Scheduling's offered sessions derive from it, so the proxy forwards without a token exactly what a controller deriving from it serves ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
-| `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster shows, read when it is read, and whether a member proved their address before enrolling. Neither is copied onto an enrollment |
-| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld` — and the deletion and the suspension of a trainer. Each commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)) |
+| `Shared.Application/Queries/ITrainerAccountQuery.cs` | Answers where a notice to a session's trainer goes: the account behind the catalog's trainer, its address and its language, answered by the catalog when the notice is written |
+| `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster shows, read when it is read, and whether a member proved their address before enrolling, asked through `IAccountVerificationQuery`. Neither is copied onto an enrollment |
+| `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | Where a participant's notice goes and in which language: the account's address, name and language, read from the Identity store when the notice is written and never copied onto an enrollment (ADR 0091, ADR 0132) |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Every consumer Scheduling has. Six answer the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld`, and the deletion and the suspension of a trainer — and one more answers `AccountErased`. Each of those commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md), ADR 0127). The others write Scheduling's notices and commit nothing |
 
 ### Actors
 
 | Actor | What they may do | Status |
 |---|---|---|
-| **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back and read who holds a seat | Implemented, on both stacks, with screens reached from each training's "Sessions". A session of somebody else's is not found rather than forbidden |
+| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it and take it back to a draft, discard a draft, reschedule an occurrence and cancel a published session, read it back and read who holds a seat | Implemented, on both stacks, with screens reached from each training's "Sessions". A session of somebody else's is not found rather than forbidden |
 | **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat day by day. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
@@ -589,12 +641,17 @@ Every one of them exists twice, once per application style.
 |---|---|---|
 | Create a training session | Trainer | `TrainingSession`, starting from the price its training suggests, asked of the Catalog through `ITrainingIndicativePriceQuery` |
 | Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, in one transaction |
+| Move an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, until the first enrollment |
+| Remove an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, until the first enrollment |
+| Reschedule an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`; announced to the participants |
 | Say how a session is delivered | Trainer | `TrainingSession`, on the version the caller read |
 | Say when a session can be enrolled in | Trainer | `TrainingSession`, on the version the caller read |
 | Set a session's minimum of participants | Trainer | `TrainingSession`, on the version the caller read |
 | Set a session's price | Trainer | `TrainingSession`, on the version the caller read |
 | Publish a session | Trainer | `TrainingSession`, which asks the Catalog through `ITrainingOffer` whether its training is on offer |
 | Unpublish a session | Trainer | `TrainingSession`; the calendar keeps its hours |
+| Discard a session | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`; a draft only, removed in that commit |
+| Cancel a session | Trainer | `TrainingSession`, `TrainerCalendar` and its `Enrollment`s, in one transaction; announced to the participants |
 | Read one own session | Trainer | `TrainingSession` |
 | Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
@@ -629,15 +686,36 @@ A confirmed session is not a status: its trainer reads it as a published session
 is settled, beside the seats taken, whether anybody ever enrolled, and whether it is kept for its
 participants.
 
+And one reaction inside the transaction: a canceled session ends the enrollments that still held a
+seat in it, as `Canceled`, in the save that canceled it, whoever canceled it
+([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)).
+
+And one reminder nobody asks for: a second worker finds each confirmed enrollment with an
+occurrence a day away, records it in a ledger so that it is sent once, and stages the fact a
+consumer turns into an email. A reminder is waived, recorded and not sent, when the confirmation
+sent at enrollment already announced that start
+([ADR 0140](../adr/0140-remind-each-participant-a-day-before-each-occurrence-from-a-ledger.md)).
+
+And the notices, each written by a consumer of one of Scheduling's own facts, staged in an outbox
+of its own: to the participants of a canceled session and of a day that moved, to the trainer of a
+session the system canceled, to the member and the trainer for a seat taken, changed for a day or
+given back, to the participants who follow remotely for a new room, and the reminder (ADR 0132,
+ADR 0136, ADR 0139, ADR 0140, ADR 0143).
+
 ### What this context does not do yet
 
-A trainer plans, describes, publishes, takes back, discards, reschedules and cancels a session, and
-reads who holds a seat, from the browser. A session canceled with participants tells them so
-(ADR 0132) and ends their enrollments with it (ADR 0135), and owes them a refund, which belongs to
-a payment this platform does not model yet: the seats it took stay on record for that day. A
-participant of a hybrid session changes the seat they hold for one occurrence from "My enrollments",
-until forty-eight hours before it starts (ADR 0142), and the trainer and the participant are told of
-each change (ADR 0143).
+Everything above is reachable from the browser. What is absent is listed here, and the
+[functional rules](../functional/scheduling-rules.md) carry each item's status:
+
+- **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
+  with participants owes them a refund this platform does not compute yet; the seats it took and
+  each agreed price stay on record for that day.
+- **No attendance**, and no proof that an occurrence was delivered, so no session is ever
+  `Completed`.
+- **No waiting list.** A full room refuses the seat.
+- **No recurrence.** Each occurrence is planned one by one.
+- **No replacement of a trainer.** A session keeps the trainer it was created for.
+- **No notice for an unpublication**, nor for a change of delivery other than the remote room.
 
 ---
 
@@ -652,5 +730,6 @@ in a context above, with the same evidence the others carry.
 One hypothesis is worth naming for what it is *not*. **Moderation** — a sanction with a reason, a
 duration, an author, an appeal — would be a context, because those concepts describe a judgment
 rather than a trainer or a training and nobody else owns them. The trainer standing decided above
-presupposes none of it: one reversible state, no reason recorded, no history kept. If a sanction ever
+presupposes little of it: one reversible state and its reason, kept while the sanction lasts and
+written to the log, with no duration, no author on the aggregate, no appeal and no history kept. If a sanction ever
 needs to be explained, timed or contested, that is the moment to draw the boundary — and not before.

@@ -18,7 +18,7 @@ tree faithful to the architecture it illustrates. It also holds the seam: should
 ever need persistence of its own, it has a home that does not disturb the shared one.
 
 Note the contrast with the CQRS side. `DDDWithCqrs.Catalog.Infrastructure` is *not* empty — it holds the
-query handlers, the Mediator pipeline behaviors and the paging extensions, because a read side is
+query handlers, the Mediator dispatchers and the pipeline behaviors, because a read side is
 infrastructure by nature: it projects rows onto DTOs and carries no business rule. The layered
 stack has no read side, so it has nothing to put here. That asymmetry is the point rather than an
 accident.
