@@ -293,6 +293,27 @@ public sealed class NotificationComposer(
             : (localizer["WithdrawalConfirmedSubject", seat.Title, day],
                [localizer["WithdrawalConfirmedBody", seat.Title, day, time], localizer["WithdrawalConfirmedNext"]]));
 
+    /// <inheritdoc />
+    public Notification RemoteRoomChanged(string? language, string recipient, string? title, AccessNotice room)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(room);
+
+        return Compose(language, () => new Notification(
+            title is null
+                ? localizer["RemoteRoomChangedSubjectUntitled"]
+                : localizer["RemoteRoomChangedSubject", title],
+            Paragraphs(
+            [
+                localizer["EnrollmentNoticeGreeting", recipient],
+                title is null
+                    ? localizer["RemoteRoomChangedBodyUntitled"]
+                    : localizer["RemoteRoomChangedBody", title],
+                .. AccessOf(room),
+                localizer["EnrollmentNoticeSignature"]
+            ])));
+    }
+
     // The trainer's two notices share their frame: the greeting, what happened, then the seats of
     // that kind as the change left them (ADR 0136). Each names its own words at the call, so every
     // key stays a literal the localization rule checks.

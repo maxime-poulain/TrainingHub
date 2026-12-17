@@ -53,6 +53,7 @@ public sealed class IntegrationEventSerializerTests
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Onsite", 3, 12, DateTimeOffset.UnixEpoch),
         new ParticipantWithdrewIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Remote", 0, 20, DateTimeOffset.UnixEpoch),
+        new TrainingSessionRemoteAccessChangedIntegrationEvent(Guid.NewGuid(), Guid.NewGuid()),
     ];
 
     /// <summary>One instance of each registered integration event, as theory rows.</summary>

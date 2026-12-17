@@ -321,4 +321,16 @@
   <data name="EnrollmentConfirmedBeforeJoining" xml:space="preserve">
     <value>Перед подключением: {0}</value>
   </data>
+  <data name="RemoteRoomChangedSubject" xml:space="preserve">
+    <value>Удалённый зал сессии «{0}» изменился</value>
+  </data>
+  <data name="RemoteRoomChangedSubjectUntitled" xml:space="preserve">
+    <value>Удалённый зал вашей сессии изменился</value>
+  </data>
+  <data name="RemoteRoomChangedBody" xml:space="preserve">
+    <value>Преподаватель изменил способ удалённого подключения к сессии курса «{0}». Теперь используйте этот адрес.</value>
+  </data>
+  <data name="RemoteRoomChangedBodyUntitled" xml:space="preserve">
+    <value>Преподаватель изменил способ удалённого подключения к вашей сессии. Теперь используйте этот адрес.</value>
+  </data>
 </root>

@@ -298,6 +298,8 @@ and only it can reach the aggregate's internal reassignment (ADR 0036).
 flowchart LR
     A(["👤 Trainer"]) --> C1["🔵 Cancel a session"]
     A --> C2["🔵 Reschedule a day"]
+    A --> C7["🔵 Change the remote room"]
+    C7 --> AG
     M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
     M --> C6["🔵 Withdraw from a session"]
     C5 --> ES["EnrollmentDomainService"]
@@ -321,6 +323,10 @@ flowchart LR
     AG --> INV{{"⚠ Published and not over;<br/>a day moved keeps its length<br/>and its notice"}}
     INV --> E1["🟠 TrainingSessionCanceledDomainEvent"]
     INV --> E2["🟠 TrainingOccurrenceRescheduledDomainEvent"]
+    AG --> INV2{{"⚠ Published, and somebody<br/>holds a seat"}}
+    INV2 --> E5["🟠 RemoteAccessChangedDomainEvent"]
+    E5 --> P5["🟣 Publish TrainingSessionRemoteAccessChangedIntegrationEvent"]
+    P5 --> OB
 
     E1 --> P1["🟣 Publish TrainingSessionCanceledIntegrationEvent"]
     E2 --> P2["🟣 Publish TrainingOccurrenceRescheduledIntegrationEvent"]
@@ -336,16 +342,16 @@ flowchart LR
     classDef external fill:#e5e7eb,stroke:#6b7280,color:#000
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
-    class E1,E2,E3,E4 event
-    class C1,C2,C3,C4,C5,C6 command
+    class E1,E2,E3,E4,E5 event
+    class C1,C2,C3,C4,C5,C6,C7 command
     class AG,CAL,DS,ES,EN aggregate
-    class P1,P2,P3,P4 policy
+    class P1,P2,P3,P4,P5 policy
     class A,W,M actor
     class CF,OB,NO external
-    class INV invariant
+    class INV,INV2 invariant
 ```
 
-Scheduling raises four events. Two are about sessions that already exist. A session becomes
+Scheduling raises five events. Three are about sessions that already exist. A session becomes
 canceled one way, `TrainingSession.Cancel`, whoever decides it: the trainer, the settlement of a
 session below its minimum (ADR 0121), or a training or a trainer leaving the catalog (ADR 0118).
 So `TrainingSessionCanceledDomainEvent` reaches every road at once. A day moves through
@@ -357,6 +363,10 @@ confidential, and a notice reads the category. The other two are a member's: `Pa
 `ParticipantWithdrewDomainEvent` when they give it back by their own choice. A seat given back for
 an erased account raises nothing, because the member chose nothing. Each fact carries the seats as
 the change left them, and the trainer is told and the member gets a confirmation (ADR 0136). The
+third about a session is `RemoteAccessChangedDomainEvent`, raised by `ChangeDelivery` when the
+address or the instructions of the remote room change once a published session has a seat taken:
+its fact names the session and nothing of the room, and the consumer reads the room when it writes,
+to the participants holding a remote seat, until the session's last day ends (ADR 0139). The
 design-level table and its counts below are the catalog's.
 
 One thing on Scheduling's side is the kind a board exists to show. Planning an occurrence changes

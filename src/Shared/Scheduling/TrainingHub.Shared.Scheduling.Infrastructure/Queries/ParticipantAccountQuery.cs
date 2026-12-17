@@ -3,6 +3,7 @@ using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -47,6 +48,28 @@ public sealed class ParticipantAccountQuery(
 
         return await AccountsOfAsync(participants.ConvertAll(participant => participant.Value), cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ParticipantAccountDto>> GetRemoteByTrainingSessionIdAsync(
+        Guid trainingSessionId,
+        CancellationToken cancellationToken = default)
+    {
+        var sessionId = TrainingSessionId.Create(trainingSessionId);
+
+        var participants = await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.TrainingSessionId == sessionId
+                                 && enrollment.Status == EnrollmentStatus.Confirmed
+                                 && enrollment.Seat == DeliveryChoice.Remote)
+            .Select(enrollment => enrollment.Participant)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return participants.Count == 0
+            ? []
+            : await AccountsOfAsync(participants.ConvertAll(participant => participant.Value), cancellationToken)
+                .ConfigureAwait(false);
     }
 
     /// <inheritdoc />

@@ -23,6 +23,8 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed partial class IntegrationEventRules
 {
+    private static readonly string[] RemoteRoomWords = ["Url", "Uri", "RemoteAccess", "Instructions"];
+
     private static IEnumerable<Type> IntegrationEvents =>
         Solution.Applications.DeclaredTypes()
             .Where(type => typeof(IntegrationEvent).IsAssignableFrom(type)
@@ -100,6 +102,27 @@ public sealed partial class IntegrationEventRules
                 .Select(property =>
                     $"{fact.Name}.{property.Name} carries a note. The note is confidential and stays " +
                     "on the session; a fact names the cause or the reason, which is all a notice reads"))
+            .ShouldHold();
+
+    /// <summary>
+    /// No fact, carries the address of a remote room.
+    /// </summary>
+    /// <remarks>
+    /// An address admits whoever holds it, and an outbox row is read by more than the one consumer
+    /// that writes to the room's participants. The fact names the session, and the consumer reads the
+    /// room in force when it writes (ADR 0139). Read by name, so neither a <c>Url</c>, an
+    /// <c>Uri</c>, a <c>RemoteAccess</c> nor the room's <c>Instructions</c> gets through.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0139", "the fact names the session and nothing of the room")]
+    public void NoFact_CarriesTheAddressOfARemoteRoom() =>
+        IntegrationEvents
+            .Selected("integration event")
+            .SelectMany(fact => fact.GetProperties()
+                .Where(property => RemoteRoomWords.Any(word => property.Name.Contains(word, StringComparison.Ordinal)))
+                .Select(property =>
+                    $"{fact.Name}.{property.Name} carries a remote room. Its address admits whoever holds it; " +
+                    "a fact names the session, and the consumer reads the room when it writes"))
             .ShouldHold();
 
     /// <summary>

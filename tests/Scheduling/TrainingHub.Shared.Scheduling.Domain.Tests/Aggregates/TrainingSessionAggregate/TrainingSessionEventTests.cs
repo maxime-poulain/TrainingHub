@@ -115,4 +115,64 @@ public sealed class TrainingSessionEventTests
 
         session.DomainEvents.Should().BeEmpty();
     }
+    /// <summary>
+    /// A remote room changed once somebody holds a seat, is announced with the session and its
+    /// training, and never with the room itself (ADR 0139).
+    /// </summary>
+    /// <param name="url">The room's new address.</param>
+    /// <param name="instructions">The room's new instructions, if any.</param>
+    [Theory]
+    [InlineData("https://meet.example.com/room-2", null)]
+    [InlineData("https://meet.example.com/room-1", "Code 4521.")]
+    public void ChangeDelivery_ANewRemoteRoomAfterTheFirstSeat_IsAnnounced(string url, string? instructions)
+    {
+        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
+        session.ClearDomainEvents();
+
+        session.ChangeDelivery(RemoteIn(url, instructions)).ShouldBeSuccess();
+
+        session.DomainEvents.Should().ContainSingle().Which.Should().Be(
+            new RemoteAccessChangedDomainEvent(session.Id, session.TrainingId));
+    }
+
+    /// <summary>
+    /// The same room with more seats, announces nothing: nobody has a new way in.
+    /// </summary>
+    [Fact]
+    public void ChangeDelivery_TheSameRemoteRoom_AnnouncesNothing()
+    {
+        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
+        session.ClearDomainEvents();
+
+        session.ChangeDelivery(Deliveries.Remote(seats: 20)).ShouldBeSuccess();
+
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A new room before the first seat, or on a draft, announces nothing: nobody is there to tell.
+    /// </summary>
+    /// <param name="published">Whether the session is published.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ChangeDelivery_ANewRemoteRoomBeforeTheFirstSeat_AnnouncesNothing(bool published)
+    {
+        var (session, _) = published ? Sessions.Published(Deliveries.Remote()) : Sessions.ReadyDraft(Deliveries.Remote());
+        session.ClearDomainEvents();
+
+        session.ChangeDelivery(RemoteIn("https://meet.example.com/room-2", null)).ShouldBeSuccess();
+
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    private static DeliveryConfiguration RemoteIn(string url, string? instructions)
+        => DeliveryConfiguration.Create(
+                DeliveryMode.Remote,
+                remoteAccess: RemoteAccess.Create(
+                        url,
+                        instructions is null ? null : AccessInstructions.Create(instructions).ShouldBeSuccess())
+                    .ShouldBeSuccess(),
+                remoteCapacity: Deliveries.Seats(10))
+            .ShouldBeSuccess();
 }

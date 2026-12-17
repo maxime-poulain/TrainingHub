@@ -321,4 +321,16 @@
   <data name="EnrollmentConfirmedBeforeJoining" xml:space="preserve">
     <value>Avant de vous connecter : {0}</value>
   </data>
+  <data name="RemoteRoomChangedSubject" xml:space="preserve">
+    <value>La salle à distance de « {0} » a changé</value>
+  </data>
+  <data name="RemoteRoomChangedSubjectUntitled" xml:space="preserve">
+    <value>La salle à distance de votre session a changé</value>
+  </data>
+  <data name="RemoteRoomChangedBody" xml:space="preserve">
+    <value>Le formateur a modifié la façon de rejoindre la session « {0} » à distance. Utilisez désormais cette adresse.</value>
+  </data>
+  <data name="RemoteRoomChangedBodyUntitled" xml:space="preserve">
+    <value>Le formateur a modifié la façon de rejoindre votre session à distance. Utilisez désormais cette adresse.</value>
+  </data>
 </root>

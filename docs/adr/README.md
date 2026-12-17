@@ -166,3 +166,4 @@ simpler from the outside.
 | [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md) | Tell the trainer and the member of every seat taken or given back | Accepted — amended by [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md): the member's confirmation carries how to get in from their seat |
 | [0137](0137-build-every-emailed-link-on-one-public-address.md) | Build every emailed link on one public address | Accepted |
 | [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md) | Give each participant the way in from their own seat | Accepted |
+| [0139](0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md) | Announce a changed remote room to the participants who join it | Accepted |

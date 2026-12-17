@@ -101,6 +101,8 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<IParticipantAccountQuery, ParticipantAccountQuery>()
             // How an enrollment's holder gets in, read when their confirmation is mailed (ADR 0138).
             .AddScoped<IEnrollmentAccessQuery, EnrollmentAccessQuery>()
+            // The remote room in force, read when its participants are told it changed (ADR 0139).
+            .AddScoped<IRemoteRoomQuery, RemoteRoomQuery>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
@@ -117,6 +119,9 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,
                 NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler>()
+            // A changed remote room, told to whoever joins it (ADR 0139).
+            .AddScoped<IIntegrationEventHandler<TrainingSessionRemoteAccessChangedIntegrationEvent>,
+                NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler>()
             // Registered through the registry of migrated contexts, so the start-up step and the
             // readiness probes hear of this context without naming it (ADR 0109).
             .AddMigratedDbContext<SchedulingDbContext>((serviceProvider, options) =>

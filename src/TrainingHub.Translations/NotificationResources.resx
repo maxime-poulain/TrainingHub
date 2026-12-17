@@ -321,4 +321,16 @@
   <data name="EnrollmentConfirmedBeforeJoining" xml:space="preserve">
     <value>Before you join: {0}</value>
   </data>
+  <data name="RemoteRoomChangedSubject" xml:space="preserve">
+    <value>The remote room of “{0}” has changed</value>
+  </data>
+  <data name="RemoteRoomChangedSubjectUntitled" xml:space="preserve">
+    <value>The remote room of your session has changed</value>
+  </data>
+  <data name="RemoteRoomChangedBody" xml:space="preserve">
+    <value>The trainer has changed how to join the session of “{0}” remotely. Use this address from now on.</value>
+  </data>
+  <data name="RemoteRoomChangedBodyUntitled" xml:space="preserve">
+    <value>The trainer has changed how to join your session remotely. Use this address from now on.</value>
+  </data>
 </root>

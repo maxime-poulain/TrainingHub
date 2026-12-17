@@ -151,15 +151,17 @@ trainers because it is never shown one.
 `PasswordResetRequestedIntegrationEvent`, `EmailVerificationRequestedIntegrationEvent`,
 `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
 `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
-`ParticipantEnrolledIntegrationEvent` and `ParticipantWithdrewIntegrationEvent`, committed to the
-outbox by fourteen producers — six policies in `Shared.Catalog.Application/EventHandlers/`, four in
+`ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent` and
+`TrainingSessionRemoteAccessChangedIntegrationEvent`, committed to the
+outbox by fifteen producers — six policies in `Shared.Catalog.Application/EventHandlers/`, five in
 `Shared.Scheduling.Application/EventHandlers/`, which write to Scheduling's own outbox (ADR 0132),
 and four flows whose endpoints commit their own fact, the contact message, the account recovery,
 the email verification and the account's erasure (ADR 0002, ADR 0024, ADR 0056, ADR 0082,
 ADR 0084, ADR 0085, ADR 0090). Scheduling is the second upstream of this seam, through the same
 published language: a session's participants are told of its cancellation and of a moved day, and
 its trainer of a cancellation the system decided; a trainer is told of every seat a member takes or
-gives back in one of their sessions, and the member is sent a confirmation (ADR 0136).
+gives back in one of their sessions, and the member is sent a confirmation (ADR 0136); and the
+participants in a session's remote room are given its new address when it changes (ADR 0139).
 A second port sits beside the sender for the notices to a trainer, `ITrainerAccountQuery`, among
 the ports no context owns since Scheduling asks it too, and answered by the Catalog, which opens
 two stores to do it. Those notices are addressed to the account rather than to the published
