@@ -8,12 +8,14 @@ using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Application.Reminders;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
+using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
@@ -59,6 +61,19 @@ public static class SchedulingServiceCollectionExtensions
                 $"'{EnrollmentSettlementOptions.SectionName}:{nameof(EnrollmentSettlementOptions.BatchSize)}' must be positive.")
             .ValidateOnStart();
 
+        // The same promise for the reminders: a cadence, a batch or a lead time that cannot work
+        // stops the host at start-up (ADR 0140).
+        services.AddOptions<OccurrenceReminderOptions>()
+            .Bind(configuration.GetSection(OccurrenceReminderOptions.SectionName))
+            .Validate(
+                reminder => reminder.PollInterval > TimeSpan.Zero && reminder.LeadTime > TimeSpan.Zero,
+                $"'{OccurrenceReminderOptions.SectionName}:{nameof(OccurrenceReminderOptions.PollInterval)}' and " +
+                $"'{nameof(OccurrenceReminderOptions.LeadTime)}' must be positive.")
+            .Validate(
+                reminder => reminder.BatchSize > 0,
+                $"'{OccurrenceReminderOptions.SectionName}:{nameof(OccurrenceReminderOptions.BatchSize)}' must be positive.")
+            .ValidateOnStart();
+
         return services
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
@@ -73,6 +88,12 @@ public static class SchedulingServiceCollectionExtensions
             // host runs on a timer to call it (ADR 0121).
             .AddScoped<EnrollmentSettlement>()
             .AddHostedService<EnrollmentSettlementWorker>()
+            // The reminders of the occurrences about to start: the ledger of what was settled,
+            // the batch that stages what is owed, shared by both stacks, and the worker each host
+            // runs on a timer to call it (ADR 0140).
+            .AddScoped<IOccurrenceReminderLedger, OccurrenceReminderLedger>()
+            .AddScoped<OccurrenceReminders>()
+            .AddHostedService<OccurrenceReminderWorker>()
             // Scheduling's own outbox, in its own schema: the publisher its handlers ask for by
             // naming this context's unit of work stages a fact in the session that unit of work
             // saves through, and a worker of its own drains it (ADR 0002, ADR 0132).
@@ -119,6 +140,11 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,
                 NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler>()
+            // What a reminder says of an occurrence, read when it is written, and the consumer
+            // that writes it (ADR 0140).
+            .AddScoped<IOccurrenceReminderQuery, OccurrenceReminderQuery>()
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrenceReminderDueIntegrationEvent>,
+                RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler>()
             // A changed remote room, told to whoever joins it (ADR 0139).
             .AddScoped<IIntegrationEventHandler<TrainingSessionRemoteAccessChangedIntegrationEvent>,
                 NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler>()

@@ -1,11 +1,13 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
@@ -296,6 +298,29 @@ public sealed partial class PersistenceRules
                 "migration the change needs, or — where the database already holds what the " +
                 "model now declares — an empty one that carries the snapshot, and say why in it")
             .ShouldHold();
+    }
+
+    /// <summary>
+    /// The reminder ledger, is keyed by the enrollment, the occurrence and the start.
+    /// </summary>
+    /// <remarks>
+    /// The key is the whole mechanism that keeps a reminder from being staged twice: two hosts, or
+    /// two polls, that record the same reminder meet on it, and the database refuses the second.
+    /// The start belongs to it because a moved occurrence is owed a reminder of its new start
+    /// (ADR 0140). Read from the model the migrations are generated from.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0140", "its key is the enrollment, the occurrence and the start")]
+    public void TheReminderLedger_IsKeyedByEnrollmentOccurrenceAndStart()
+    {
+        using var scheduling = SchedulingModelOnlyContext();
+
+        var key = scheduling.Model.FindEntityType(typeof(OccurrenceReminder))?.FindPrimaryKey();
+
+        key.Should().NotBeNull("the reminder ledger is a table of Scheduling's own (ADR 0140)");
+        key.Properties.Select(property => property.Name).Should().BeEquivalentTo(
+            [nameof(OccurrenceReminder.EnrollmentId), nameof(OccurrenceReminder.TrainingOccurrenceId), nameof(OccurrenceReminder.StartsAt)],
+            "a second line for the same enrollment, occurrence and start is what the database must refuse (ADR 0140)");
     }
 
     /// <summary>

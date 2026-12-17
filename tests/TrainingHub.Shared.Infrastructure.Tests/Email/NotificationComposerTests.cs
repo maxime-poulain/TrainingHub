@@ -379,6 +379,68 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// A reminder, says the day and its hours as the clocks in Brussels read them, which day of
+    /// the session it is, the way in from the seat and who gives it (ADR 0140).
+    /// </summary>
+    [Fact]
+    public void OccurrenceReminder_SaysWhenWhereAndWho()
+    {
+        var reminder = new OccurrenceReminderNotice(
+            "Advanced C#", new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Onsite", 2, 3, "Alan Turing");
+
+        var notification = _sut.OccurrenceReminder(
+            "en", Recipient, reminder, new AccessNotice("Ada Room", "Rue Royale 12", "1000", "Brussels", "Third floor", null, null));
+
+        var nine = InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", "en");
+        var noon = InBrussels(new DateTime(2027, 3, 31, 12, 0, 0), "t", "en");
+        notification.Subject.Should().Be($"Reminder: “Advanced C#” on Wednesday, March 31, 2027 at {nine}");
+        notification.Body.Should().StartWith("Hello Grace Hopper,")
+            .And.Contain($"takes place on Wednesday, March 31, 2027, from {nine} to {noon}, Brussels time.")
+            .And.Contain("This is day 2 of the 3 days of the session.")
+            .And.Contain("Your seat is in the room.")
+            .And.Contain("Where: Ada Room, Rue Royale 12, 1000 Brussels.")
+            .And.Contain("Getting in: Third floor")
+            .And.Contain("Your trainer: Alan Turing.");
+    }
+
+    /// <summary>
+    /// A reminder of a one-day remote session whose training and trainer are gone, says what is
+    /// left to say, in the reader's language, and nothing of the rest.
+    /// </summary>
+    [Fact]
+    public void OccurrenceReminder_WithLittleToSay_SaysNoMore()
+    {
+        var reminder = new OccurrenceReminderNotice(
+            null, new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Remote", 1, 1, null);
+
+        var notification = _sut.OccurrenceReminder(
+            "fr", Recipient, reminder, new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", null));
+
+        notification.Subject.Should().StartWith("Rappel : votre session le mercredi 31 mars 2027");
+        notification.Body.Should().Contain("de 09:00 à 12:00, heure de Bruxelles")
+            .And.Contain("https://meet.example.org/room")
+            .And.NotContain("jour 1")
+            .And.NotContain("Votre formateur");
+    }
+
+    /// <summary>
+    /// A reminder of an occurrence on the day the clocks go forward, reads the hour Brussels reads
+    /// that day.
+    /// </summary>
+    [Fact]
+    public void OccurrenceReminder_OnTheDayTheClocksChange_ReadsTheHourOfThatDay()
+    {
+        var start = new DateTimeOffset(2027, 3, 28, 7, 0, 0, TimeSpan.Zero);
+        var reminder = new OccurrenceReminderNotice("Advanced C#", new NoticeSchedule(start, start.AddHours(3)), "Onsite", 1, 1, null);
+
+        var notification = _sut.OccurrenceReminder("en", Recipient, reminder, null);
+
+        notification.Subject.Should().EndWith(
+            $"on Sunday, March 28, 2027 at {InBrussels(new DateTime(2027, 3, 28, 9, 0, 0), "t", "en")}",
+            "07:00 UTC is 09:00 in Brussels once the clocks have gone forward");
+    }
+
+    /// <summary>
     /// Session canceled, links to the training's public page, where its other sessions are offered
     /// (ADR 0137).
     /// </summary>

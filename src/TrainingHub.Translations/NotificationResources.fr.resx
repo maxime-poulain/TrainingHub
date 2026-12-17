@@ -333,4 +333,25 @@
   <data name="RemoteRoomChangedBodyUntitled" xml:space="preserve">
     <value>Le formateur a modifié la façon de rejoindre votre session à distance. Utilisez désormais cette adresse.</value>
   </data>
+  <data name="OccurrenceReminderSubject" xml:space="preserve">
+    <value>Rappel : « {0} » le {1} à {2}</value>
+  </data>
+  <data name="OccurrenceReminderSubjectUntitled" xml:space="preserve">
+    <value>Rappel : votre session le {0} à {1}</value>
+  </data>
+  <data name="OccurrenceReminderBody" xml:space="preserve">
+    <value>Nous vous rappelons que la session « {0} » a lieu le {1}, de {2} à {3}, heure de Bruxelles.</value>
+  </data>
+  <data name="OccurrenceReminderBodyUntitled" xml:space="preserve">
+    <value>Nous vous rappelons que votre session a lieu le {0}, de {1} à {2}, heure de Bruxelles.</value>
+  </data>
+  <data name="OccurrenceReminderDay" xml:space="preserve">
+    <value>Il s'agit du jour {0} sur les {1} jours de la session.</value>
+  </data>
+  <data name="OccurrenceReminderTrainer" xml:space="preserve">
+    <value>Votre formateur : {0}.</value>
+  </data>
+  <data name="OccurrenceReminderNext" xml:space="preserve">
+    <value>Tous les jours de la session figurent dans Mes inscriptions.</value>
+  </data>
 </root>

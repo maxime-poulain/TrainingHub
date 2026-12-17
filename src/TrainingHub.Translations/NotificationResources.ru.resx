@@ -333,4 +333,25 @@
   <data name="RemoteRoomChangedBodyUntitled" xml:space="preserve">
     <value>Преподаватель изменил способ удалённого подключения к вашей сессии. Теперь используйте этот адрес.</value>
   </data>
+  <data name="OccurrenceReminderSubject" xml:space="preserve">
+    <value>Напоминание: «{0}», {1} в {2}</value>
+  </data>
+  <data name="OccurrenceReminderSubjectUntitled" xml:space="preserve">
+    <value>Напоминание: ваша сессия {0} в {1}</value>
+  </data>
+  <data name="OccurrenceReminderBody" xml:space="preserve">
+    <value>Напоминаем, что сессия курса «{0}» состоится {1}, с {2} до {3} по брюссельскому времени.</value>
+  </data>
+  <data name="OccurrenceReminderBodyUntitled" xml:space="preserve">
+    <value>Напоминаем, что ваша сессия состоится {0}, с {1} до {2} по брюссельскому времени.</value>
+  </data>
+  <data name="OccurrenceReminderDay" xml:space="preserve">
+    <value>Это день {0} из {1} дней сессии.</value>
+  </data>
+  <data name="OccurrenceReminderTrainer" xml:space="preserve">
+    <value>Ваш преподаватель: {0}.</value>
+  </data>
+  <data name="OccurrenceReminderNext" xml:space="preserve">
+    <value>Все дни сессии перечислены в разделе «Мои записи».</value>
+  </data>
 </root>

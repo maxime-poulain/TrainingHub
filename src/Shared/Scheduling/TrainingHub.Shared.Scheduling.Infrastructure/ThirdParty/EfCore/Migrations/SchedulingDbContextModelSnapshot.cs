@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217102120_CancelEnrollmentsWithTheirSession";
+    public override string LastMigrationId => "20261217141147_RecordOccurrenceReminders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -355,6 +355,30 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Status", "EnrollmentSettled");
 
                 b.ToTable("TrainingSession", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Infrastructure.Reminders.OccurrenceReminder", b =>
+            {
+                b.Property<Guid>("EnrollmentId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("TrainingOccurrenceId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<DateTimeOffset>("RecordedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<bool>("Waived")
+                    .HasColumnType("bit");
+
+                b.HasKey("EnrollmentId", "TrainingOccurrenceId", "StartsAt");
+
+                b.ToTable("OccurrenceReminder", "scheduling");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox.OutboxMessageConsumer", b =>

@@ -167,3 +167,4 @@ simpler from the outside.
 | [0137](0137-build-every-emailed-link-on-one-public-address.md) | Build every emailed link on one public address | Accepted |
 | [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md) | Give each participant the way in from their own seat | Accepted |
 | [0139](0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md) | Announce a changed remote room to the participants who join it | Accepted |
+| [0140](0140-remind-each-participant-a-day-before-each-occurrence-from-a-ledger.md) | Remind each participant a day before each occurrence, from a ledger | Accepted |
