@@ -54,6 +54,9 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
         builder.Property(enrollment => enrollment.WithdrawnAt)
             .HasPrecision(7);
 
+        builder.Property(enrollment => enrollment.CanceledAt)
+            .HasPrecision(7);
+
         // Two scalars, so a complex property, required: an enrollment always agreed to a price
         // (ADR 0124). The amount including VAT is computed and has no column.
         builder.ComplexProperty(enrollment => enrollment.AgreedPrice, priceBuilder =>

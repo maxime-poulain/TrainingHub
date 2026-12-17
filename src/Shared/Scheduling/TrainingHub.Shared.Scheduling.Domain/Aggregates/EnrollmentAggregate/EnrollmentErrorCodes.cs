@@ -23,4 +23,7 @@ public static class EnrollmentErrorCodes
 
     /// <summary>The session's first occurrence has begun, and a participant can no longer withdraw.</summary>
     public static readonly ErrorCode SessionStarted = new("Enrollment.SessionStarted");
+
+    /// <summary>An enrollment was asked to end with its session, and the session was not canceled.</summary>
+    public static readonly ErrorCode SessionNotCanceled = new("Enrollment.SessionNotCanceled");
 }

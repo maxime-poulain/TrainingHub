@@ -126,4 +126,37 @@ public static class EnrollmentDomainService
 
         return trainingSession.ReleaseSeat(enrollment.Seat).Bind(() => enrollment.Withdraw(now));
     }
+
+    /// <summary>
+    /// Ends an enrollment with the session it is for, once the session is canceled.
+    /// </summary>
+    /// <remarks>
+    /// The seat is not given back: the session counts it still, as a record of who held a seat when
+    /// it was called off, and a canceled session takes nobody new anyway (ADR 0135). The instant is
+    /// the session's own, so every enrollment it ended agrees with it and with a later backfill.
+    /// </remarks>
+    /// <param name="trainingSession">The session the enrollment is for, already canceled.</param>
+    /// <param name="enrollment">The enrollment to end.</param>
+    /// <returns>
+    /// Success, or a refusal: the session is not canceled, or the enrollment no longer holds a seat.
+    /// </returns>
+    /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
+    public static Result CancelWithItsSession(TrainingSession trainingSession, Enrollment enrollment)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSession);
+        ArgumentNullException.ThrowIfNull(enrollment);
+
+        if (enrollment.TrainingSessionId != trainingSession.Id)
+        {
+            throw new ArgumentException("The enrollment is for another session.", nameof(enrollment));
+        }
+
+        if (trainingSession.Cancellation is not { } cancellation)
+        {
+            return Result.Failure(EnrollmentErrorCodes.SessionNotCanceled,
+                "The session is not canceled: its enrollments do not end with it.");
+        }
+
+        return enrollment.CancelWithItsSession(cancellation.CanceledAt);
+    }
 }

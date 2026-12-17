@@ -47,12 +47,28 @@ public sealed class EnrollmentsTests : ComponentTest
     [Fact]
     public void ACanceledSession_SaysWhy_AndOffersNoWithdrawal()
     {
-        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionStatus: "Canceled", cause: "BelowMinimum"));
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionStatus: "Canceled", cause: "BelowMinimum", status: "Canceled"));
 
         var page = Render<Enrollments>();
 
         page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim()
             .Should().Be("Session canceled: the minimum number of participants was not reached"));
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An enrollment canceled with its session still says so when the session could not be read,
+    /// rather than reading as the participant's own withdrawal (ADR 0135).
+    /// </summary>
+    [Fact]
+    public void AnEnrollmentCanceledWithItsSession_SaysSoEvenWithoutTheSession()
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Canceled", sessionRead: false));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim()
+            .Should().Be("Canceled with the session"));
         page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
     }
 
@@ -105,7 +121,9 @@ public sealed class EnrollmentsTests : ComponentTest
         Guid trainingId,
         string title,
         string sessionStatus = "Published",
-        string? cause = null)
+        string? cause = null,
+        string status = "Confirmed",
+        bool sessionRead = true)
     {
         var startsAt = DateTimeOffset.UtcNow.AddDays(30);
 
@@ -122,8 +140,8 @@ public sealed class EnrollmentsTests : ComponentTest
                 AmountIncludingVat = 544.5
             },
             EnrolledAt = DateTimeOffset.UtcNow.AddDays(-2),
-            Status = "Confirmed",
-            Session = new EnrollmentSessionHttpResponse
+            Status = status,
+            Session = sessionRead ? new EnrollmentSessionHttpResponse
             {
                 Id = Guid.CreateVersion7(),
                 TrainingId = trainingId,
@@ -133,7 +151,7 @@ public sealed class EnrollmentsTests : ComponentTest
                 Mode = "Onsite",
                 City = "Brussels",
                 Occurrences = [new SessionOccurrenceHttpResponse { StartsAt = startsAt, EndsAt = startsAt.AddHours(3) }]
-            }
+            } : null
         };
     }
 }

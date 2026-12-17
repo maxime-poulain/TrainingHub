@@ -41,13 +41,27 @@ public interface IEnrollmentRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads one page of the enrollments of a session that still hold a seat: its participants.
+    /// Finds every enrollment of a session that still holds a seat.
+    /// </summary>
+    /// <remarks>
+    /// Asked when the session is canceled, to end each of them with it (ADR 0135).
+    /// </remarks>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The active enrollments, in no particular order.</returns>
+    Task<IReadOnlyList<Enrollment>> GetActiveBySessionAsync(
+        TrainingSessionId trainingSessionId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads one page of a session's participants: the enrollments that hold a seat, or held one
+    /// when the session was canceled (ADR 0135).
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="paging">The page asked for.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The page, newest first, as every page of an aggregate is (ADR 0001).</returns>
-    Task<PagedResult<Enrollment>> GetActivePageBySessionAsync(
+    Task<PagedResult<Enrollment>> GetParticipantPageBySessionAsync(
         TrainingSessionId trainingSessionId,
         PageRequest paging,
         CancellationToken cancellationToken = default);

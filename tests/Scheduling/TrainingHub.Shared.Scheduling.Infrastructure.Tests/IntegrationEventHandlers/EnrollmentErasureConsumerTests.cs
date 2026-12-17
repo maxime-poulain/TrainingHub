@@ -6,7 +6,6 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
@@ -36,13 +35,13 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
     public async Task AnErasedAccount_GivesBackTheSeatsOfSessionsToCome()
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
-        var underWay = Planned(calendar, days: 25);
-        var toCome = Planned(calendar, days: 30);
+        var underWay = PublishedSessions.Planned(calendar, days: 25);
+        var toCome = PublishedSessions.Planned(calendar, days: 30);
         var erased = UserId.Create(Guid.NewGuid());
         var other = UserId.Create(Guid.NewGuid());
-        var inUnderWay = Enroll(underWay, erased);
-        var inToCome = Enroll(toCome, erased);
-        var othersSeat = Enroll(toCome, other);
+        var inUnderWay = PublishedSessions.Enroll(underWay, erased);
+        var inToCome = PublishedSessions.Enroll(toCome, erased);
+        var othersSeat = PublishedSessions.Enroll(toCome, other);
         await StoreAsync(calendar, [underWay, toCome], [inUnderWay, inToCome, othersSeat]);
 
         // An hour into the first session's only occurrence, after enrollment closed for both.
@@ -61,9 +60,9 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
     public async Task AnErasedAccount_DeliveredTwice_LeavesWhatTheFirstDeliveryLeft()
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
-        var toCome = Planned(calendar, days: 30);
+        var toCome = PublishedSessions.Planned(calendar, days: 30);
         var erased = UserId.Create(Guid.NewGuid());
-        var enrollment = Enroll(toCome, erased);
+        var enrollment = PublishedSessions.Enroll(toCome, erased);
         await StoreAsync(calendar, [toCome], [enrollment]);
         var fact = new AccountErasedIntegrationEvent(erased.Value, "erased@example.com", "erased@example.com", null);
 
@@ -73,34 +72,6 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
         (await ReadAsync(enrollment.Id))!.Status.Should().Be(EnrollmentStatus.Withdrawn);
         (await ReadSessionAsync(toCome.Id))!.Occupancy.Total.Should().Be(0);
     }
-
-    private static TrainingSession Planned(TrainerCalendar calendar, int days)
-    {
-        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
-                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
-            .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
-        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
-        session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
-        session.ChangePrice(Prices.Standard).ShouldBeSuccess();
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
-
-        return session;
-    }
-
-    private static Enrollment Enroll(TrainingSession session, UserId participant)
-        => EnrollmentDomainService.EnrollAsync(
-                session,
-                EnrollmentId.Generate(),
-                participant,
-                null,
-                DeliveryChoice.Onsite,
-                new ParticipantVerifications(),
-                new EnrollmentQuestions(),
-                Moments.Now)
-            .GetAwaiter().GetResult()
-            .ShouldBeSuccess();
 
     private async Task StoreAsync(TrainerCalendar calendar, TrainingSession[] sessions, Enrollment[] enrollments)
     {

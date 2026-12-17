@@ -41,6 +41,20 @@ public interface ITrainingSessionRepository
     Task<TrainingSession?> GetPublishedAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds a canceled session, or <see langword="null"/> when there is none.
+    /// </summary>
+    /// <remarks>
+    /// The question of the reaction that ends a canceled session's enrollments (ADR 0135), which
+    /// addresses the session named by its cancellation, not one a trainer asked for (ADR 0122). It
+    /// is asked inside the save that canceled the session, before the row says so, which is why
+    /// the status is read on the session this unit of work holds rather than in the query.
+    /// </remarks>
+    /// <param name="id">The identifier of the session.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The canceled session, or <see langword="null"/>.</returns>
+    Task<TrainingSession?> GetCanceledAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Finds every session of a training, whoever its trainer, with their occurrences.
     /// </summary>
     /// <param name="trainingId">The training.</param>

@@ -25,8 +25,8 @@ public sealed record ParticipantAccountDto(
 }
 
 /// <summary>
-/// Reads the accounts of the members who hold a seat in a session, for the notices a cancellation
-/// or a moved day produces.
+/// Reads the accounts of the members who hold a seat in a session, or held one when it was
+/// canceled, for the notices a cancellation or a moved day produces.
 /// </summary>
 /// <remarks>
 /// <para>

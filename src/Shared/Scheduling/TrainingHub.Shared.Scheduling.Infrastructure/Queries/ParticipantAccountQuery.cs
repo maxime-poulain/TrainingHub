@@ -34,7 +34,8 @@ public sealed class ParticipantAccountQuery(
         var participants = await schedulingDbContext.Enrollments
             .AsNoTracking()
             .Where(enrollment => enrollment.TrainingSessionId == sessionId
-                                 && enrollment.Status == EnrollmentStatus.Confirmed)
+                                 && (enrollment.Status == EnrollmentStatus.Confirmed
+                                     || enrollment.Status == EnrollmentStatus.Canceled))
             .Select(enrollment => enrollment.Participant)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

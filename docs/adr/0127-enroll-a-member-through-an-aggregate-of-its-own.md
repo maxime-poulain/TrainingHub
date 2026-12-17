@@ -1,6 +1,6 @@
 # 0127 — Enroll a member through an aggregate of its own, the session keeping the seats
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0135](0135-cancel-the-enrollments-with-their-session.md): a canceled session ends the enrollments that still held a seat in it, which keep it counted
 - **Date:** 2026-12-15
 - **Amends:** [0036](0036-model-the-decision-that-has-no-home-as-a-domain-service.md)
 

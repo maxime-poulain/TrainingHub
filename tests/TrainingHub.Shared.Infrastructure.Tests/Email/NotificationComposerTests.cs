@@ -257,18 +257,20 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
-    /// Session canceled, promises nothing the product does not do yet.
+    /// Session canceled, says the enrollment is canceled with it, and promises no refund.
     /// </summary>
     /// <remarks>
-    /// The decided text also says the enrollment is withdrawn automatically and the participant
-    /// refunded. Neither happens yet, so neither is written.
+    /// The decided text says both. The enrollment does end with the session (ADR 0135), so that
+    /// sentence is written; no payment exists, so the refund is not promised.
     /// </remarks>
     [Fact]
-    public void SessionCanceled_PromisesNoWithdrawalAndNoRefund()
+    public void SessionCanceled_SaysTheEnrollmentIsCanceled_AndPromisesNoRefund()
     {
         var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", SessionStart, "Other");
 
-        notification.Body.Should().NotContain("rembours").And.NotContain("annulée automatiquement");
+        notification.Body.Should().Contain(
+            "Votre inscription est annulée automatiquement : vous n'avez aucune démarche à effectuer.");
+        notification.Body.Should().NotContain("rembours");
     }
 
     /// <summary>

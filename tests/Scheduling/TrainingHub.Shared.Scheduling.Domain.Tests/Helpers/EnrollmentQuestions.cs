@@ -32,7 +32,13 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false) : IEnrollmentRe
         => throw new NotSupportedException("No test reads a page through this repository.");
 
     /// <inheritdoc />
-    public Task<PagedResult<Enrollment>> GetActivePageBySessionAsync(
+    public Task<IReadOnlyList<Enrollment>> GetActiveBySessionAsync(
+        TrainingSessionId trainingSessionId,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Enrollment>>([]);
+
+    /// <inheritdoc />
+    public Task<PagedResult<Enrollment>> GetParticipantPageBySessionAsync(
         TrainingSessionId trainingSessionId,
         PageRequest paging,
         CancellationToken cancellationToken = default)

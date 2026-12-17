@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
@@ -45,6 +46,15 @@ public sealed class SchedulingStore : IAsyncDisposable
     /// <summary>Opens a session of its own over the database, tracking nothing yet.</summary>
     /// <returns>The session.</returns>
     public SchedulingDbContext OpenSession() => new(_options);
+
+    /// <summary>
+    /// Opens a context that also runs the given interceptors, such as the one that dispatches the
+    /// domain events before a save.
+    /// </summary>
+    /// <param name="interceptors">The interceptors to add to the store's own.</param>
+    /// <returns>The context.</returns>
+    public SchedulingDbContext OpenSession(params IInterceptor[] interceptors)
+        => new(new DbContextOptionsBuilder<SchedulingDbContext>(_options).AddInterceptors(interceptors).Options);
 
     /// <summary>Changes the database behind the model's back, the way a hand edit would.</summary>
     /// <param name="sql">The statement.</param>

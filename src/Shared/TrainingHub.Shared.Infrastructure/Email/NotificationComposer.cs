@@ -212,6 +212,7 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
                     ? localizer["SessionCanceledBodyUntitled", Day(startsAt, culture), Time(startsAt, culture)]
                     : localizer["SessionCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture)],
                 BecauseOf(cause),
+                localizer["SessionCanceledEnrollment"],
                 localizer["SessionCanceledNext"],
                 localizer["SessionCanceledApology"],
                 localizer["SessionCanceledSignature"])));

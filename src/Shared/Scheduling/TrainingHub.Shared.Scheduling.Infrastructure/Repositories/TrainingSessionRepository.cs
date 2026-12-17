@@ -31,6 +31,20 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     }
 
     /// <inheritdoc />
+    public async Task<TrainingSession?> GetCanceledAsync(
+        TrainingSessionId id,
+        CancellationToken cancellationToken = default)
+    {
+        // By identifier in the query, by status in memory: the session found is the one this unit of
+        // work tracks, canceled already while its row still reads published.
+        var session = await schedulingDbContext.TrainingSessions
+            .FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken)
+            .ConfigureAwait(false);
+
+        return session?.Status == TrainingSessionStatus.Canceled ? session : null;
+    }
+
+    /// <inheritdoc />
     public async Task<TrainingSession?> GetPublishedAsync(
         TrainingSessionId id,
         CancellationToken cancellationToken = default)
