@@ -26,7 +26,8 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
 {
     /// <summary>
     /// The migrations put every table in the <c>scheduling</c> schema and record themselves there,
-    /// in a history table no other context shares (ADR 0114), the outbox's two included (ADR 0132).
+    /// in a history table no other context shares (ADR 0114), the outbox's two (ADR 0132) and the
+    /// reminder ledger (ADR 0140) included.
     /// </summary>
     [Fact]
     public async Task TheMigrations_PutTheTablesAndTheirOwnHistoryInTheSchedulingSchema()
@@ -45,6 +46,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.Enrollment",
             "scheduling.OutboxMessage",
             "scheduling.OutboxMessageConsumer",
+            "scheduling.OccurrenceReminder",
             "scheduling.__EFMigrationsHistory");
     }
 

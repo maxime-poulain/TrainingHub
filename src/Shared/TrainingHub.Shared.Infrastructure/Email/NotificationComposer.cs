@@ -281,9 +281,9 @@ public sealed class NotificationComposer(
     public Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat, AccessNotice? access)
         => ForTheMember(language, recipient, seat, (day, time) => seat.Title is null
             ? (localizer["EnrollmentConfirmedSubjectUntitled", day],
-               [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]])
+               [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]])
             : (localizer["EnrollmentConfirmedSubject", seat.Title, day],
-               [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]]));
+               [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]]));
 
     /// <inheritdoc />
     public Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat)
@@ -312,6 +312,40 @@ public sealed class NotificationComposer(
                 .. AccessOf(room),
                 localizer["EnrollmentNoticeSignature"]
             ])));
+    }
+
+    /// <inheritdoc />
+    public Notification OccurrenceReminder(string? language, string recipient, OccurrenceReminderNotice reminder, AccessNotice? access)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(reminder);
+
+        var culture = Resolve(language);
+
+        return Compose(language, () =>
+        {
+            var day = Day(reminder.Schedule.StartsAt, culture);
+            var from = Time(reminder.Schedule.StartsAt, culture);
+            var to = Time(reminder.Schedule.EndsAt, culture);
+
+            return new Notification(
+                reminder.Title is null
+                    ? localizer["OccurrenceReminderSubjectUntitled", day, from]
+                    : localizer["OccurrenceReminderSubject", reminder.Title, day, from],
+                Paragraphs(
+                [
+                    localizer["EnrollmentNoticeGreeting", recipient],
+                    reminder.Title is null
+                        ? localizer["OccurrenceReminderBodyUntitled", day, from, to]
+                        : localizer["OccurrenceReminderBody", reminder.Title, day, from, to],
+                    .. reminder.Days > 1 ? [localizer["OccurrenceReminderDay", reminder.Day, reminder.Days]] : Array.Empty<string>(),
+                    SeatOf(reminder.Seat),
+                    .. AccessOf(access),
+                    .. reminder.Trainer is { } trainer ? [localizer["OccurrenceReminderTrainer", trainer]] : Array.Empty<string>(),
+                    localizer["OccurrenceReminderNext"],
+                    localizer["EnrollmentNoticeSignature"]
+                ]));
+        });
     }
 
     // The trainer's two notices share their frame: the greeting, what happened, then the seats of
@@ -391,8 +425,8 @@ public sealed class NotificationComposer(
         ]
     };
 
-    private string SeatOf(SeatNotice seat) =>
-        seat.Seat == Remote
+    private string SeatOf(string seat) =>
+        seat == Remote
             ? localizer["EnrollmentConfirmedSeatRemote"]
             : localizer["EnrollmentConfirmedSeatOnsite"];
 

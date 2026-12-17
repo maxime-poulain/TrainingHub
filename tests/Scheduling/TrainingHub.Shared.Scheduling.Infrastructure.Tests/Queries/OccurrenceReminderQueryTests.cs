@@ -1,0 +1,130 @@
+using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Queries;
+
+/// <summary>
+/// What a reminder says of an occurrence, read through the real model when it is written: the day
+/// and its rank, the way in from the enrollment's own seat, and nothing once there is nothing to
+/// attend (ADR 0140).
+/// </summary>
+public sealed class OccurrenceReminderQueryTests : IAsyncLifetime
+{
+    private SchedulingStore _store = null!;
+
+    /// <summary>Builds the database this test runs against.</summary>
+    public async Task InitializeAsync() => _store = await SchedulingStore.CreateAsync();
+
+    /// <summary>Closes the connection, and the database with it.</summary>
+    public async Task DisposeAsync() => await _store.DisposeAsync();
+
+    /// <summary>
+    /// A confirmed seat, reads the occurrence, which day of the session it is, and the way in from
+    /// its own seat alone.
+    /// </summary>
+    [Fact]
+    public async Task AConfirmedSeat_ReadsTheDayItsRankAndItsOwnWayIn()
+    {
+        var (session, calendar) = Sessions.Published(Deliveries.Hybrid());
+        var secondDay = AddADay(session, calendar);
+        var remote = Enroll(session, DeliveryChoice.Remote);
+        var onsite = Enroll(session, DeliveryChoice.Onsite);
+        await StoreAsync(calendar, session, remote, onsite);
+
+        var forTheRemoteSeat = await AskAsync(remote.Id, secondDay);
+        var forTheSeatInTheRoom = await AskAsync(onsite.Id, session.Occurrences.First().Id);
+
+        forTheRemoteSeat.Should().BeEquivalentTo(new
+        {
+            StartsAt = Moments.Now.AddDays(31),
+            EndsAt = Moments.Now.AddDays(31).AddHours(3),
+            Day = 2,
+            Days = 2,
+            Seat = "Remote",
+        });
+        forTheRemoteSeat!.Access!.RemoteUrl.Should().Be("https://meet.example.com/room-1");
+        forTheRemoteSeat.Access.Street.Should().BeNull("a remote seat does not read the place (ADR 0138)");
+        forTheSeatInTheRoom!.Day.Should().Be(1);
+        forTheSeatInTheRoom.Access!.Street.Should().Be("Rue de la Loi 16");
+        forTheSeatInTheRoom.Access.RemoteUrl.Should().BeNull("a seat in the room does not read the remote room (ADR 0138)");
+    }
+
+    /// <summary>
+    /// A seat given back, a canceled session, an occurrence the session does not hold and an
+    /// unknown enrollment, read nothing.
+    /// </summary>
+    [Fact]
+    public async Task NothingLeftToAttend_ReadsNothing()
+    {
+        var (session, calendar) = Sessions.Published();
+        var kept = Enroll(session, DeliveryChoice.Onsite);
+        var withdrawn = Enroll(session, DeliveryChoice.Onsite);
+        EnrollmentDomainService.Withdraw(session, withdrawn, Moments.Now).ShouldBeSuccess();
+        var (canceled, itsCalendar) = Sessions.Published();
+        var heldUntilCanceled = Enroll(canceled, DeliveryChoice.Onsite);
+        TrainingSessionPlanningDomainService.Cancel(canceled, itsCalendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
+        await StoreAsync(calendar, session, kept, withdrawn);
+        await StoreAsync(itsCalendar, canceled, heldUntilCanceled);
+
+        (await AskAsync(kept.Id, session.OnlyOccurrenceId())).Should().NotBeNull();
+        (await AskAsync(withdrawn.Id, session.OnlyOccurrenceId())).Should().BeNull();
+        (await AskAsync(heldUntilCanceled.Id, canceled.OnlyOccurrenceId())).Should().BeNull();
+        (await AskAsync(kept.Id, TrainingOccurrenceId.Generate())).Should().BeNull();
+        (await AskAsync(EnrollmentId.Generate(), session.OnlyOccurrenceId())).Should().BeNull();
+    }
+
+    // A second day, planned while nobody holds a seat yet.
+    private static TrainingOccurrenceId AddADay(TrainingSession session, TrainerCalendar calendar)
+    {
+        var id = TrainingOccurrenceId.Generate();
+
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(session, calendar, id, Moments.ScheduleIn(days: 31), Moments.Now)
+            .ShouldBeSuccess();
+
+        return id;
+    }
+
+    private static Enrollment Enroll(TrainingSession session, DeliveryChoice seat)
+        => EnrollmentDomainService.EnrollAsync(
+                session,
+                EnrollmentId.Generate(),
+                UserId.Create(Guid.NewGuid()),
+                null,
+                seat,
+                new ParticipantVerifications(),
+                new EnrollmentQuestions(),
+                Moments.Now)
+            .GetAwaiter().GetResult()
+            .ShouldBeSuccess();
+
+    private async Task StoreAsync(TrainerCalendar calendar, TrainingSession session, params Enrollment[] enrollments)
+    {
+        await using var context = _store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        var repository = new EnrollmentRepository(context);
+
+        foreach (var enrollment in enrollments)
+        {
+            repository.Add(enrollment);
+        }
+
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    private async Task<OccurrenceReminderDto?> AskAsync(EnrollmentId enrollmentId, TrainingOccurrenceId occurrenceId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new OccurrenceReminderQuery(context).GetByEnrollmentIdAsync(enrollmentId.Value, occurrenceId.Value);
+    }
+}

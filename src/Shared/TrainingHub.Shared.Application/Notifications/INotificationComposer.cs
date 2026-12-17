@@ -209,6 +209,17 @@ public interface INotificationComposer
     /// <param name="room">The remote room as it is now.</param>
     Notification RemoteRoomChanged(string? language, string recipient, string? title, AccessNotice room);
 
+    /// <summary>Reminds a participant of an occurrence that starts within a day.</summary>
+    /// <remarks>
+    /// It says when the occurrence takes place, in Brussels time, which day of the session it is,
+    /// the kind of seat held and the way in from it, and who gives it (ADR 0140).
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="reminder">The occurrence, as it stands when the reminder is written.</param>
+    /// <param name="access">How to get in from the participant's seat, or <see langword="null"/> when the session says nothing of it.</param>
+    Notification OccurrenceReminder(string? language, string recipient, OccurrenceReminderNotice reminder, AccessNotice? access);
+
     /// <summary>Confirms to a member that the seat they gave back is given back.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The member's name, as the greeting should say it.</param>
@@ -222,6 +233,23 @@ public interface INotificationComposer
 /// <param name="StartsAt">When it begins.</param>
 /// <param name="EndsAt">When it ends.</param>
 public sealed record NoticeSchedule(DateTimeOffset StartsAt, DateTimeOffset EndsAt);
+
+/// <summary>
+/// What a reminder says of an occurrence about to start (ADR 0140).
+/// </summary>
+/// <param name="Title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+/// <param name="Schedule">When the occurrence starts and ends.</param>
+/// <param name="Seat">The kind of seat the participant holds, by name.</param>
+/// <param name="Day">The occurrence's rank among the session's days, from one.</param>
+/// <param name="Days">How many days the session has.</param>
+/// <param name="Trainer">The name of the trainer who gives the session, or <see langword="null"/> when their account is gone.</param>
+public sealed record OccurrenceReminderNotice(
+    string? Title,
+    NoticeSchedule Schedule,
+    string Seat,
+    int Day,
+    int Days,
+    string? Trainer);
 
 /// <summary>
 /// A seat in a session, as a notice about taking it or giving it back writes it.

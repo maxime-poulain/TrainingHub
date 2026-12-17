@@ -312,6 +312,9 @@ flowchart LR
     P3 --> OB
     P4 --> OB
     W(["⏱ Settlement worker"]) --> C3["🔵 Settle a closed enrollment"]
+    RW(["⏱ Reminder worker"]) --> C8["🔵 Stage the reminders owed"]
+    C8 --> P6["🟣 Record in the ledger, publish TrainingOccurrenceReminderDueIntegrationEvent"]
+    P6 --> OB
     CF["Catalog's facts"] --> C4["🔵 Withdraw a training or a trainer"]
     C1 --> DS["TrainingSessionPlanningDomainService"]
     C2 --> DS
@@ -343,10 +346,10 @@ flowchart LR
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
     class E1,E2,E3,E4,E5 event
-    class C1,C2,C3,C4,C5,C6,C7 command
+    class C1,C2,C3,C4,C5,C6,C7,C8 command
     class AG,CAL,DS,ES,EN aggregate
-    class P1,P2,P3,P4,P5 policy
-    class A,W,M actor
+    class P1,P2,P3,P4,P5,P6 policy
+    class A,W,M,RW actor
     class CF,OB,NO external
     class INV,INV2 invariant
 ```
@@ -366,7 +369,13 @@ the change left them, and the trainer is told and the member gets a confirmation
 third about a session is `RemoteAccessChangedDomainEvent`, raised by `ChangeDelivery` when the
 address or the instructions of the remote room change once a published session has a seat taken:
 its fact names the session and nothing of the room, and the consumer reads the room when it writes,
-to the participants holding a remote seat, until the session's last day ends (ADR 0139). The
+to the participants holding a remote seat, until the session's last day ends (ADR 0139).
+
+One fact has no domain event behind it. `TrainingOccurrenceReminderDueIntegrationEvent` is staged
+because time passed, not because an aggregate changed: a worker finds each confirmed enrollment whose
+session has an occurrence a day away, records it in a ledger and stages the fact in the same save,
+and a consumer reminds the participant (ADR 0140). A reminder is bookkeeping about a delivery, so
+no aggregate holds it. The
 design-level table and its counts below are the catalog's.
 
 One thing on Scheduling's side is the kind a board exists to show. Planning an occurrence changes

@@ -333,4 +333,25 @@
   <data name="RemoteRoomChangedBodyUntitled" xml:space="preserve">
     <value>The trainer has changed how to join your session remotely. Use this address from now on.</value>
   </data>
+  <data name="OccurrenceReminderSubject" xml:space="preserve">
+    <value>Reminder: “{0}” on {1} at {2}</value>
+  </data>
+  <data name="OccurrenceReminderSubjectUntitled" xml:space="preserve">
+    <value>Reminder: your session on {0} at {1}</value>
+  </data>
+  <data name="OccurrenceReminderBody" xml:space="preserve">
+    <value>This is a reminder that the session of “{0}” takes place on {1}, from {2} to {3}, Brussels time.</value>
+  </data>
+  <data name="OccurrenceReminderBodyUntitled" xml:space="preserve">
+    <value>This is a reminder that your session takes place on {0}, from {1} to {2}, Brussels time.</value>
+  </data>
+  <data name="OccurrenceReminderDay" xml:space="preserve">
+    <value>This is day {0} of the {1} days of the session.</value>
+  </data>
+  <data name="OccurrenceReminderTrainer" xml:space="preserve">
+    <value>Your trainer: {0}.</value>
+  </data>
+  <data name="OccurrenceReminderNext" xml:space="preserve">
+    <value>Every day of the session is listed in My enrollments.</value>
+  </data>
 </root>
