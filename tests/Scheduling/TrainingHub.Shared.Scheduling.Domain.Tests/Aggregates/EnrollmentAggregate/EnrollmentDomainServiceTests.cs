@@ -172,6 +172,33 @@ public sealed class EnrollmentDomainServiceTests
     }
 
     /// <summary>
+    /// A session has begun from the instant its first occurrence starts: a withdrawal one second
+    /// earlier is accepted, and one at that very instant is refused.
+    /// </summary>
+    /// <param name="secondsBeforeTheStart">How long before the first occurrence starts the participant withdraws.</param>
+    /// <param name="accepted">Whether the withdrawal is accepted.</param>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public async Task Withdraw_AroundTheFirstOccurrencesStart_IsAcceptedOnlyBeforeIt(int secondsBeforeTheStart, bool accepted)
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        var start = session.Occurrences.Min(occurrence => occurrence.Schedule.StartsAt);
+
+        var result = EnrollmentDomainService.Withdraw(session, enrollment, start.AddSeconds(-secondsBeforeTheStart));
+
+        if (accepted)
+        {
+            result.ShouldBeSuccess();
+        }
+        else
+        {
+            result.ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+        }
+    }
+
+    /// <summary>
     /// An enrollment handed in with another session is a defect of the caller, not a refusal.
     /// </summary>
     [Fact]

@@ -19,10 +19,11 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainerCalendarA
 public sealed class TrainerCalendarTests
 {
     /// <summary>
-    /// Open for, a trainer, is identified by the trainer's account and starts empty.
+    /// Open for, a trainer, is identified by Scheduling's trainer, not an account, and starts empty
+    /// (ADR 0120).
     /// </summary>
     [Fact]
-    public void OpenFor_ATrainer_IsIdentifiedByTheTrainersAccountAndStartsEmpty()
+    public void OpenFor_ATrainer_IsIdentifiedByTheTrainerAndStartsEmpty()
     {
         var trainerId = TrainerId.Generate();
 
