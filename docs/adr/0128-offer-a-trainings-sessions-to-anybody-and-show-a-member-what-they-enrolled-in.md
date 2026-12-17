@@ -1,6 +1,6 @@
 # 0128 — Offer a training's sessions to anybody, and show a member what they enrolled in
 
-- **Status:** Accepted — amended by [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md): whoever holds a confirmed seat reads how to get in from it, in their enrollment
+- **Status:** Accepted — amended by [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md): whoever holds a confirmed seat reads how to get in from it, in their enrollment; amended by [0141](0141-give-only-the-room-a-capacity.md): the offer publishes the seats left in the room alone, a remote room having no capacity
 - **Date:** 2026-12-15
 - **Amends:** [0062](0062-let-the-proxy-forward-one-family-of-paths-without-a-token.md)
 

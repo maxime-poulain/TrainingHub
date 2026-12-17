@@ -61,6 +61,7 @@
 @code {
     private const string Onsite = "Onsite";
     private const string Remote = "Remote";
+    private const string Hybrid = "Hybrid";
 
     private List<string> _seats = [];
     private string? _seat;
@@ -77,8 +78,8 @@
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        // Only a kind of seat the session offers and has left; the first is chosen for the member,
-        // so a session with one kind asks nothing at all.
+        // Only a kind of seat the session offers and has left, and a remote room always has one;
+        // the first is chosen for the member, so a session with one kind asks nothing at all.
         _seats = [];
 
         if (Session.OnsiteSeatsLeft is > 0)
@@ -86,7 +87,7 @@
             _seats.Add(Onsite);
         }
 
-        if (Session.RemoteSeatsLeft is > 0)
+        if (Session.Mode is Remote or Hybrid)
         {
             _seats.Add(Remote);
         }

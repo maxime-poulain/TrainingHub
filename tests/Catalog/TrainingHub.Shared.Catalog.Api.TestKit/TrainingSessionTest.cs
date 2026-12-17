@@ -37,8 +37,7 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         mode = "Hybrid",
         place = new { venueName = "Residence Palace", street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
         onsiteCapacity = 12,
-        remoteRoom = new { url = "https://meet.example.com/session" },
-        remoteCapacity = 20
+        remoteRoom = new { url = "https://meet.example.com/session" }
     };
 
     // Four hundred and fifty euros excluding VAT, at the standard Belgian rate.
@@ -312,7 +311,7 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         delivery.GetProperty("place").GetProperty("city").GetString().Should().Be("Brussels");
         delivery.GetProperty("onsiteCapacity").GetInt32().Should().Be(12);
         delivery.GetProperty("remoteRoom").GetProperty("url").GetString().Should().Be("https://meet.example.com/session");
-        delivery.GetProperty("remoteCapacity").GetInt32().Should().Be(20);
+        delivery.TryGetProperty("remoteCapacity", out _).Should().BeFalse("only the room has a capacity");
         session.GetProperty("minimumParticipants").GetInt32().Should().Be(4);
         var price = session.GetProperty("price");
         price.GetProperty("amountExcludingVat").GetDecimal().Should().Be(450m);

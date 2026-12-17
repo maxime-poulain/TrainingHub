@@ -35,7 +35,6 @@
                 {
                     <MudTextField @bind-Value="_remoteUrl" Label="@L["RemoteUrlLabel"]" Required="true" RequiredError="@L["RequiredField"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-remote-url" />
                     <MudTextField @bind-Value="_remoteInstructions" Label="@L["RemoteInstructionsLabel"]" Lines="2" Variant="Variant.Outlined" Disabled="@(!Editable)" />
-                    <MudNumericField @bind-Value="_remoteCapacity" Label="@L["RemoteCapacityLabel"]" Min="1" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-delivery-remote-capacity" />
                 }
 
                 @if (Editable)
@@ -145,7 +144,6 @@
     private int? _onsiteCapacity;
     private string? _remoteUrl;
     private string? _remoteInstructions;
-    private int? _remoteCapacity;
 
     private DateTime? _opensOn;
     private TimeSpan? _opensAt;
@@ -200,7 +198,6 @@
         _onsiteCapacity = delivery?.OnsiteCapacity;
         _remoteUrl = delivery?.RemoteRoom?.Url;
         _remoteInstructions = delivery?.RemoteRoom?.Instructions;
-        _remoteCapacity = delivery?.RemoteCapacity;
 
         _opensOn = Session.EnrollmentOpensAt is { } opens ? SessionTimes.LocalDay(opens) : null;
         _opensAt = Session.EnrollmentOpensAt is { } opensAt ? SessionTimes.LocalTime(opensAt) : null;
@@ -222,7 +219,7 @@
         _mode is not null
         && (!HasPlace || (!string.IsNullOrWhiteSpace(_street) && !string.IsNullOrWhiteSpace(_postalCode)
                           && !string.IsNullOrWhiteSpace(_city) && _onsiteCapacity is not null))
-        && (!HasRemoteRoom || (!string.IsNullOrWhiteSpace(_remoteUrl) && _remoteCapacity is not null));
+        && (!HasRemoteRoom || !string.IsNullOrWhiteSpace(_remoteUrl));
 
     private bool CanSavePeriod => _opensOn is not null && _opensAt is not null && _closesOn is not null && _closesAt is not null;
 
@@ -244,8 +241,7 @@
                 OnsiteCapacity = HasPlace ? _onsiteCapacity : null,
                 RemoteRoom = HasRemoteRoom
                     ? new TrainingSessionRemoteRoomHttpRequest { Url = _remoteUrl!, Instructions = Blank(_remoteInstructions) }
-                    : null,
-                RemoteCapacity = HasRemoteRoom ? _remoteCapacity : null
+                    : null
             }),
             L["DeliverySaved"]);
 

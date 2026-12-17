@@ -448,17 +448,17 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **CancellationNote** | What the trainer wrote about canceling a session | Optional; at most 500 characters; confidential, never told to participants |
 | **DeliveryMode** | How a session is delivered | `Onsite`, `Remote` or `Hybrid` |
 | **DeliveryChoice** | The kind of seat a participant takes | `Onsite` or `Remote`; only a choice the session's mode offers |
-| **DeliveryConfiguration** | A mode with everything it needs and nothing it does not | A place and its capacity, a remote room and its capacity, or both; a missing or superfluous part is refused |
+| **DeliveryConfiguration** | A mode with everything it needs and nothing it does not | A place and its capacity, a remote room, or both; a missing or superfluous part is refused. Only the room has a capacity |
 | **TrainingLocation** | The place where the on-site part is delivered | A venue, an address and how to get in; a value the session carries, not a reference to a catalog of places |
 | **VenueName** | What a place is called by the people who go there | Optional on a place; when given, not blank and at most 100 characters |
 | **PostalAddress** | The postal address of a place | Street, postal code and city, each required and bounded |
 | **AccessInstructions** | What a participant needs to know to get in | At most 500 characters |
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
-| **Capacity** | How many seats a room, or a remote room, offers | At least one |
-| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the capacity; held to once, when the enrollment closes |
+| **Capacity** | How many seats a room offers | At least one; a remote room has none |
+| **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the room's capacity in a session held in a room alone; held to once, when the enrollment closes |
 | **Price** | What a seat in a session costs, in euros | An amount excluding VAT, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts; a published session's has not closed yet |
-| **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone, when `EnrollmentDomainService` asks; never above the capacity of its compartment |
+| **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Moved by the session alone, when `EnrollmentDomainService` asks; never above the room's capacity for the seats in the room |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
 | **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
 | **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, or `Canceled` with its session; only a confirmed enrollment holds a seat |

@@ -145,7 +145,6 @@ public static class HttpToApplicationMappings
             Place = request.Place?.ToParts(),
             OnsiteCapacity = request.OnsiteCapacity,
             RemoteRoom = request.RemoteRoom?.ToParts(),
-            RemoteCapacity = request.RemoteCapacity,
             ExpectedVersion = expectedVersion
         };
     }

@@ -30,14 +30,12 @@ public static class DeliveryConfigurationFactory
     /// <param name="place">The place, when one was sent.</param>
     /// <param name="onsiteCapacity">The seats of the room.</param>
     /// <param name="remoteRoom">The remote room, when one was sent.</param>
-    /// <param name="remoteCapacity">The seats of the remote room.</param>
     /// <returns>The configuration, or every refusal of every part.</returns>
     public static Result<DeliveryConfiguration> Create(
         string mode,
         TrainingLocationParts? place,
         int? onsiteCapacity,
-        RemoteAccessParts? remoteRoom,
-        int? remoteCapacity)
+        RemoteAccessParts? remoteRoom)
     {
         var errors = new ErrorCollection();
 
@@ -47,11 +45,10 @@ public static class DeliveryConfigurationFactory
         var location = place is null ? null : Place(place, errors);
         var onsiteSeats = Seats(onsiteCapacity, errors);
         var remoteAccess = remoteRoom is null ? null : RemoteRoom(remoteRoom, errors);
-        var remoteSeats = Seats(remoteCapacity, errors);
 
         return errors.Any()
             ? Result<DeliveryConfiguration>.Failure(errors)
-            : DeliveryConfiguration.Create(deliveryMode!, location, onsiteSeats, remoteAccess, remoteSeats);
+            : DeliveryConfiguration.Create(deliveryMode!, location, onsiteSeats, remoteAccess);
     }
 
     private static TrainingLocation? Place(TrainingLocationParts place, ErrorCollection errors)

@@ -34,9 +34,9 @@ public sealed class OfferedSessionHttpResponse
     /// <summary>When enrollment closes.</summary>
     public required DateTimeOffset EnrollmentClosesAt { get; init; }
 
-    /// <summary>The seats left on site, or <see langword="null"/> when the session offers none.</summary>
+    /// <summary>
+    /// The seats left in the room, or <see langword="null"/> when the session has no room. A remote
+    /// seat is never counted: a session whose mode has a remote room always has one.
+    /// </summary>
     public int? OnsiteSeatsLeft { get; init; }
-
-    /// <summary>The seats left remotely, or <see langword="null"/> when the session offers none.</summary>
-    public int? RemoteSeatsLeft { get; init; }
 }

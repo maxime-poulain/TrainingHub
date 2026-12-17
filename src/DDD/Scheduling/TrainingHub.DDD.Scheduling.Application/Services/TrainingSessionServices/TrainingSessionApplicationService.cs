@@ -427,7 +427,7 @@ public sealed class TrainingSessionApplicationService(
             trainingSessionId,
             expectedVersion,
             trainingSession => DeliveryConfigurationFactory
-                .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom, request.RemoteCapacity)
+                .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom)
                 .Match(trainingSession.ChangeDelivery, Result.Failure),
             cancellationToken);
     }

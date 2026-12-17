@@ -88,7 +88,7 @@
     <value>Эта сессия отменена и больше не меняется.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
-    <value>Вместимость не может быть меньше числа уже занятых мест.</value>
+    <value>Вместимость зала не может быть меньше числа уже занятых в нём мест.</value>
   </data>
   <data name="TrainingSession.DeliveryFrozen" xml:space="preserve">
     <value>Кто-то уже записался: формат и место больше нельзя изменить.</value>
@@ -166,7 +166,7 @@
     <value>В этой сессии нет мест такого типа.</value>
   </data>
   <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
-    <value>Все места такого типа заняты.</value>
+    <value>Все места в зале заняты.</value>
   </data>
   <data name="TrainingSession.TrainingNotOnOffer" xml:space="preserve">
     <value>Курс этой сессии не предлагается, поэтому сессию нельзя опубликовать.</value>

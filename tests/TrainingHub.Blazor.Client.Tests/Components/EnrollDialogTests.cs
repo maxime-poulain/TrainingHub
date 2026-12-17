@@ -29,7 +29,7 @@ public sealed class EnrollDialogTests : ComponentTest
     [Fact]
     public async Task BothKindsOffered_TheSeatChosen_IsTheOneSent()
     {
-        var session = ASession(onsiteLeft: 2, remoteLeft: 4);
+        var session = OfferedSessionSamples.Offered("Hybrid", onsiteLeft: 2);
         var (dialog, reference) = await OpenAsync(session);
 
         dialog.FindAll(".th-enroll-seats input[type=radio]").Should().HaveCount(2);
@@ -46,7 +46,7 @@ public sealed class EnrollDialogTests : ComponentTest
     [Fact]
     public async Task OneKindOffered_AsksNothing_AndSendsIt()
     {
-        var (dialog, _) = await OpenAsync(ASession(onsiteLeft: null, remoteLeft: 4));
+        var (dialog, _) = await OpenAsync(OfferedSessionSamples.Offered("Remote", onsiteLeft: null));
 
         dialog.FindAll(".th-enroll-seats").Should().BeEmpty();
         dialog.Find(".th-enroll-seat").TextContent.Trim().Should().Be("Remote");
@@ -59,6 +59,19 @@ public sealed class EnrollDialogTests : ComponentTest
             It.Is<EnrollInTrainingSessionHttpRequest>(request => request.Seat == "Remote"))));
     }
 
+    /// <summary>
+    /// A hybrid session whose room is full still takes a remote participant, and asks nothing: the
+    /// remote room is the one kind of seat left.
+    /// </summary>
+    [Fact]
+    public async Task AFullRoomBesideARemoteRoom_OffersTheRemoteSeatAlone()
+    {
+        var (dialog, _) = await OpenAsync(OfferedSessionSamples.Offered("Hybrid", onsiteLeft: 0));
+
+        dialog.FindAll(".th-enroll-seats").Should().BeEmpty();
+        dialog.Find(".th-enroll-seat").TextContent.Trim().Should().Be("Remote");
+    }
+
     /// <summary>A refusal is read in the dialog, which stays open.</summary>
     [Fact]
     public async Task ARefusal_IsReadInTheDialog_WhichStaysOpen()
@@ -66,7 +79,7 @@ public sealed class EnrollDialogTests : ComponentTest
         _enrollments
             .Setup(client => client.EnrollInTrainingSessionAsync(It.IsAny<EnrollInTrainingSessionHttpRequest>()))
             .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "You already hold a seat in this session."));
-        var (dialog, reference) = await OpenAsync(ASession(onsiteLeft: 2, remoteLeft: null));
+        var (dialog, reference) = await OpenAsync(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 2));
 
         dialog.Find(".th-enroll-confirm").Click();
 
@@ -86,7 +99,4 @@ public sealed class EnrollDialogTests : ComponentTest
 
         return (dialog, reference);
     }
-
-    private static OfferedSessionHttpResponse ASession(int? onsiteLeft, int? remoteLeft) =>
-        OfferedSessionSamples.Hybrid(onsiteLeft, remoteLeft);
 }

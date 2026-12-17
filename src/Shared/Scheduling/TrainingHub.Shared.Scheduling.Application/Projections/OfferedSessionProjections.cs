@@ -36,8 +36,7 @@ public static class OfferedSessionProjections
             Price = PriceOf(session.Price),
             EnrollmentOpensAt = session.EnrollmentPeriod == null ? default : session.EnrollmentPeriod.OpensAt,
             EnrollmentClosesAt = session.EnrollmentPeriod == null ? default : session.EnrollmentPeriod.ClosesAt,
-            OnsiteSeatsLeft = OnsiteSeatsLeft(session.Delivery, session.Occupancy),
-            RemoteSeatsLeft = RemoteSeatsLeft(session.Delivery, session.Occupancy)
+            OnsiteSeatsLeft = OnsiteSeatsLeft(session.Delivery, session.Occupancy)
         };
 
     // Compiled once for the lifetime of the process, for the stack that maps aggregates.
@@ -58,18 +57,11 @@ public static class OfferedSessionProjections
 
     private static string? CityOf(DeliveryConfiguration? delivery) => delivery?.Location?.Address.City;
 
-    // One method per compartment rather than one taking the choice: a value object handed to a
-    // client method inside a query is a constant EF Core refuses to capture.
+    // The room's capacity less what is taken in it, or none when the session has no room. Never
+    // below zero: the capacity is never lowered under the seats taken. A remote room has no
+    // capacity, so nothing is left to count for it (ADR 0141).
     private static int? OnsiteSeatsLeft(DeliveryConfiguration? delivery, SeatOccupancy occupancy)
-        => SeatsLeft(delivery?.OnsiteCapacity, occupancy.Onsite);
-
-    private static int? RemoteSeatsLeft(DeliveryConfiguration? delivery, SeatOccupancy occupancy)
-        => SeatsLeft(delivery?.RemoteCapacity, occupancy.Remote);
-
-    // The capacity less what is taken, or none when the delivery offers no such seat. Never below
-    // zero: a capacity is never lowered under the seats taken.
-    private static int? SeatsLeft(Capacity? capacity, int taken)
-        => capacity is null ? null : Math.Max(0, capacity.Seats - taken);
+        => delivery?.OnsiteCapacity is { } capacity ? Math.Max(0, capacity.Seats - occupancy.Onsite) : null;
 
     private static InvalidOperationException Unpublished()
         => new("Only a published session is offered, and a published session has a delivery and a price.");

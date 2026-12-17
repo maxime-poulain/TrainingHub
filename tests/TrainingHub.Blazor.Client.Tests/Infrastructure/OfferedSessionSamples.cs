@@ -8,10 +8,10 @@ namespace TrainingHub.Blazor.Client.Tests.Infrastructure;
 /// </summary>
 internal static class OfferedSessionSamples
 {
-    /// <summary>A hybrid session in Brussels at 450 euros excluding 21% VAT.</summary>
-    /// <param name="onsiteLeft">The seats left on site, or none offered.</param>
-    /// <param name="remoteLeft">The seats left remotely, or none offered.</param>
-    public static OfferedSessionHttpResponse Hybrid(int? onsiteLeft, int? remoteLeft)
+    /// <summary>A session in Brussels at 450 euros excluding 21% VAT.</summary>
+    /// <param name="mode">How it is delivered: <c>Onsite</c>, <c>Remote</c> or <c>Hybrid</c>.</param>
+    /// <param name="onsiteLeft">The seats left in the room, or none when the session has no room.</param>
+    public static OfferedSessionHttpResponse Offered(string mode, int? onsiteLeft)
     {
         var startsAt = DateTimeOffset.UtcNow.AddDays(30);
 
@@ -19,7 +19,7 @@ internal static class OfferedSessionSamples
         {
             Id = Guid.CreateVersion7(),
             Occurrences = [new SessionOccurrenceHttpResponse { StartsAt = startsAt, EndsAt = startsAt.AddHours(3) }],
-            Mode = "Hybrid",
+            Mode = mode,
             VenueName = "Residence Palace",
             City = "Brussels",
             Price = new TrainingSessionPriceHttpResponse
@@ -31,8 +31,7 @@ internal static class OfferedSessionSamples
             },
             EnrollmentOpensAt = DateTimeOffset.UtcNow.AddDays(-1),
             EnrollmentClosesAt = DateTimeOffset.UtcNow.AddDays(20),
-            OnsiteSeatsLeft = onsiteLeft,
-            RemoteSeatsLeft = remoteLeft
+            OnsiteSeatsLeft = onsiteLeft
         };
     }
 }

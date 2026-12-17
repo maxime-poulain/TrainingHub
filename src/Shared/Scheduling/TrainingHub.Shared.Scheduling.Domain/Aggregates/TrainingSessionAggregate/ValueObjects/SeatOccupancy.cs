@@ -3,7 +3,7 @@ using TrainingHub.Shared.Common;
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 /// <summary>
-/// How many seats of a session are taken, counted per compartment.
+/// How many seats of a session are taken, counted in the room and in the remote room.
 /// </summary>
 /// <remarks>
 /// The session keeps the count rather than the enrollments: who enrolled is another aggregate's

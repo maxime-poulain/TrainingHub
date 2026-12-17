@@ -108,7 +108,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     public Price? Price { get; private set; }
 
     /// <summary>
-    /// The seats currently taken, per compartment.
+    /// The seats currently taken, in the room and in the remote room.
     /// </summary>
     public SeatOccupancy Occupancy { get; private set; } = SeatOccupancy.Empty;
 
@@ -264,9 +264,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// Says how the session is delivered, or changes it.
     /// </summary>
     /// <remarks>
-    /// Once somebody has enrolled, the mode and the place are frozen and a capacity can no longer
-    /// fall below the seats already taken in its compartment. What may still change is what nobody
-    /// chose a seat for: a capacity going up, or the address of the remote room.
+    /// Once somebody has enrolled, the mode and the place are frozen and the room's capacity can no
+    /// longer fall below the seats already taken in it. What may still change is what nobody chose
+    /// a seat for: the room's capacity going up, or the address of the remote room.
     /// </remarks>
     /// <param name="delivery">The delivery configuration.</param>
     /// <returns>Success, or every rule that refused the change.</returns>
@@ -287,13 +287,13 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         var errors = new ErrorCollection();
 
-        if (IsBelowOccupancy(delivery, DeliveryChoice.Onsite) || IsBelowOccupancy(delivery, DeliveryChoice.Remote))
+        if ((delivery.OnsiteCapacity?.Seats ?? 0) < Occupancy.Onsite)
         {
             errors.Add(TrainingSessionErrorCodes.CapacityBelowOccupancy,
-                "A capacity cannot fall below the seats already taken.");
+                "The room's capacity cannot fall below the seats already taken in it.");
         }
 
-        if (MinimumParticipants is not null && MinimumParticipants.Count > delivery.TotalSeats)
+        if (MinimumParticipants is not null && !delivery.CanSeat(MinimumParticipants.Count))
         {
             errors.Add(TrainingSessionErrorCodes.MinimumAboveCapacity,
                 "The session would seat fewer participants than its minimum.");
@@ -386,10 +386,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
                 "Somebody has enrolled: the minimum number of participants can no longer change.");
         }
 
-        if (Delivery is not null && minimumParticipants.Count > Delivery.TotalSeats)
+        if (Delivery is not null && !Delivery.CanSeat(minimumParticipants.Count))
         {
             return Result.Failure(TrainingSessionErrorCodes.MinimumAboveCapacity,
-                "The minimum number of participants cannot exceed the seats the session offers.");
+                "The minimum number of participants cannot exceed the seats of the room.");
         }
 
         MinimumParticipants = minimumParticipants;
@@ -828,9 +828,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// Takes one seat of a kind for an enrollment being made.
     /// </summary>
     /// <remarks>
-    /// The capacity is enforced here, inside the aggregate that owns the count, so two enrollments
-    /// racing for the last seat meet on this aggregate's version and one of them loses. The first
-    /// seat ever taken is also what freezes the schedule. Reached through
+    /// The room's capacity is enforced here, inside the aggregate that owns the count, so two
+    /// enrollments racing for its last seat meet on this aggregate's version and one of them loses.
+    /// A remote seat is never refused for want of room: only the room has a capacity (ADR 0141).
+    /// The first seat ever taken is also what freezes the schedule. Reached through
     /// <c>EnrollmentDomainService</c>, which makes the enrollment the seat is taken for in the same
     /// change; a rule holds that nothing else in the product takes one (ADR 0127).
     /// </remarks>
@@ -838,7 +839,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <param name="now">The present instant.</param>
     /// <returns>
     /// Success, or a refusal: the session is not published, it is kept for the participants it
-    /// has, enrollment is not open, the session offers no such seat, or every one of them is taken.
+    /// has, enrollment is not open, the session offers no such seat, or every seat in the room is
+    /// taken.
     /// </returns>
     public Result ReserveSeat(DeliveryChoice choice, DateTimeOffset now)
     {
@@ -1050,26 +1052,22 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         return Result.Success();
     }
 
+    // Only the room runs out of seats: a remote room takes whoever asks (ADR 0141).
     private Result EnsureASeatIsLeft(DeliveryChoice choice)
     {
-        var capacity = Delivery?.CapacityFor(choice);
-
-        if (capacity is null)
+        if (Delivery is null || !Delivery.Offers(choice))
         {
             return Result.Failure(TrainingSessionErrorCodes.SeatNotOffered,
                 "This session offers no seat of that kind.");
         }
 
-        if (Occupancy.TakenFor(choice) >= capacity.Seats)
+        if (choice == DeliveryChoice.Onsite && Occupancy.Onsite >= Delivery.OnsiteCapacity?.Seats)
         {
-            return Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat of that kind is taken.");
+            return Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat in the room is taken.");
         }
 
         return Result.Success();
     }
-
-    private bool IsBelowOccupancy(DeliveryConfiguration delivery, DeliveryChoice choice)
-        => (delivery.CapacityFor(choice)?.Seats ?? 0) < Occupancy.TakenFor(choice);
 
     private static bool ClosesAfter(EnrollmentPeriod enrollmentPeriod, IEnumerable<OccurrenceSchedule> schedules)
         => schedules.Any(schedule => enrollmentPeriod.ClosesAt > schedule.StartsAt);

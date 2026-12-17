@@ -46,11 +46,6 @@ public sealed class ChangeTrainingSessionDeliveryCommand : ICommand<Result>
     public RemoteAccessParts? RemoteRoom { get; init; }
 
     /// <summary>
-    /// The seats of the remote room.
-    /// </summary>
-    public int? RemoteCapacity { get; init; }
-
-    /// <summary>
     /// The version the caller read, from <c>If-Match</c>: the change applies to it or not at all.
     /// </summary>
     public byte[] ExpectedVersion { get; init; } = [];
@@ -84,7 +79,7 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandler(
             request.TrainingSessionId,
             request.ExpectedVersion,
             trainingSession => DeliveryConfigurationFactory
-                .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom, request.RemoteCapacity)
+                .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom)
                 .Match(trainingSession.ChangeDelivery, Result.Failure),
             cancellationToken);
 

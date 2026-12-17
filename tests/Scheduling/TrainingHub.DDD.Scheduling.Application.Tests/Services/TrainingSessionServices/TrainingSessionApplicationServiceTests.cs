@@ -301,7 +301,6 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         described.Delivery.Place!.City.Should().Be("Brussels");
         described.Delivery.RemoteRoom!.Url.Should().Be("https://meet.example.com/session");
         described.Delivery.OnsiteCapacity.Should().Be(12);
-        described.Delivery.RemoteCapacity.Should().Be(20);
 
         var stored = (await _fixture.ReadSessionAsync(session.Id))!.Delivery!;
         stored.Mode.Should().Be(DeliveryMode.Hybrid);
@@ -467,17 +466,26 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadSessionAsync(session.Id))!.MinimumParticipants!.Count.Should().Be(6);
     }
 
-    /// <summary>A minimum above the seats the delivery offers is the domain's refusal, passed through.</summary>
+    /// <summary>
+    /// A minimum above the seats of a session held in a room alone is the domain's refusal, passed
+    /// through.
+    /// </summary>
     [Fact]
     public async Task ChangeMinimumParticipants_AboveTheSeatsOffered_IsRefused()
     {
         var session = await ADraftAsync();
+        var inTheRoomAlone = new TrainingSessionDeliveryRequest
+        {
+            Mode = DeliveryMode.Onsite.Name,
+            Place = AHybridDelivery().Place,
+            OnsiteCapacity = 12
+        };
         (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(
-            session.Id, AHybridDelivery(), session.RowVersion))).ShouldBeSuccess();
+            session.Id, inTheRoomAlone, session.RowVersion))).ShouldBeSuccess();
         var delivered = await _fixture.ReadBackAsync(session.Id);
 
         var result = await _fixture.RunAsync(service => service.ChangeMinimumParticipantsAsync(
-            session.Id, 33, delivered.RowVersion));
+            session.Id, 13, delivered.RowVersion));
 
         result.ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
     }

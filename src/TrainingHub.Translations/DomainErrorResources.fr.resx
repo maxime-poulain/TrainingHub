@@ -88,7 +88,7 @@
     <value>Cette session est annulée et ne change plus.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
-    <value>Une capacité ne peut pas descendre sous les places déjà prises.</value>
+    <value>La capacité de la salle ne peut pas descendre sous les places déjà prises.</value>
   </data>
   <data name="TrainingSession.DeliveryFrozen" xml:space="preserve">
     <value>Quelqu'un s'est inscrit : le mode de déroulement et le lieu ne peuvent plus changer.</value>
@@ -166,7 +166,7 @@
     <value>Cette session ne propose aucune place de ce type.</value>
   </data>
   <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
-    <value>Toutes les places de ce type sont prises.</value>
+    <value>Toutes les places en salle sont prises.</value>
   </data>
   <data name="TrainingSession.TrainingNotOnOffer" xml:space="preserve">
     <value>La formation que donne cette session n'est pas proposée : la session ne peut donc pas être publiée.</value>

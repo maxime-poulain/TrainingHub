@@ -197,12 +197,13 @@ public sealed class TrainingSessionDraftTests
     }
 
     /// <summary>
-    /// Change minimum participants, more than the session seats, is refused.
+    /// Change minimum participants, more than the room seats in a session held in a room alone, is
+    /// refused.
     /// </summary>
     [Fact]
-    public void ChangeMinimumParticipants_MoreThanTheSessionSeats_IsRefused()
+    public void ChangeMinimumParticipants_MoreThanTheRoomSeats_IsRefused()
     {
-        var (session, _) = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats: 4, remoteSeats: 6));
+        var (session, _) = Sessions.ReadyDraft(Deliveries.Onsite(seats: 10));
 
         session.ChangeMinimumParticipants(MinimumParticipants.Create(11).ShouldBeSuccess())
             .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
@@ -210,6 +211,22 @@ public sealed class TrainingSessionDraftTests
             .ShouldBeSuccess();
 
         session.MinimumParticipants!.Count.Should().Be(10);
+    }
+
+    /// <summary>
+    /// Change minimum participants, with a remote room, is not bounded by the room: whoever finds it
+    /// full follows remotely. Taking the remote room away brings the bound back.
+    /// </summary>
+    [Fact]
+    public void ChangeMinimumParticipants_WithARemoteRoom_IsNotBoundedByTheRoom()
+    {
+        var (session, _) = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats: 4));
+
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(50).ShouldBeSuccess()).ShouldBeSuccess();
+
+        session.MinimumParticipants!.Count.Should().Be(50);
+        session.ChangeDelivery(Deliveries.Onsite(seats: 4))
+            .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
     }
 
     /// <summary>

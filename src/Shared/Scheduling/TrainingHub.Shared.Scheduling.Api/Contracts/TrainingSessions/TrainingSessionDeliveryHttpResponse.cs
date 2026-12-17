@@ -20,7 +20,4 @@ public sealed class TrainingSessionDeliveryHttpResponse
 
     /// <summary>The remote room, for a session delivered remotely.</summary>
     public TrainingSessionRemoteRoomHttpResponse? RemoteRoom { get; init; }
-
-    /// <summary>The seats of the remote room, for a session delivered remotely.</summary>
-    public int? RemoteCapacity { get; init; }
 }

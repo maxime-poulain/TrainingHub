@@ -28,8 +28,11 @@ public interface IParticipantSeatFact
     /// <summary>How many seats of that kind are taken once the change was made.</summary>
     int SeatsTaken { get; }
 
-    /// <summary>How many seats of that kind the session offers.</summary>
-    int Seats { get; }
+    /// <summary>
+    /// How many seats the room offers, or <see langword="null"/> for a remote seat, which no
+    /// capacity bounds.
+    /// </summary>
+    int? Seats { get; }
 
     /// <summary>When the session's first day begins.</summary>
     DateTimeOffset StartsAt { get; }

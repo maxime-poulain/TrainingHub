@@ -74,8 +74,7 @@ public sealed class SessionDescriptionTests : ComponentTest
                 && request.Place!.Street == "Rue de la Loi 16"
                 && request.Place.VenueName == null
                 && request.OnsiteCapacity == 12
-                && request.RemoteRoom!.Url == "https://meet.example.com/session"
-                && request.RemoteCapacity == 20))));
+                && request.RemoteRoom!.Url == "https://meet.example.com/session"))));
     }
 
     /// <summary>

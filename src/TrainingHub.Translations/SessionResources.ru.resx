@@ -252,11 +252,11 @@
   <data name="ReasonUnforeseen" xml:space="preserve">
     <value>Непредвиденный</value>
   </data>
-  <data name="RemoteCapacityLabel" xml:space="preserve">
-    <value>Дистанционных мест</value>
-  </data>
   <data name="RemoteInstructionsLabel" xml:space="preserve">
     <value>Что нужно знать перед подключением</value>
+  </data>
+  <data name="RemoteParticipants" xml:space="preserve">
+    <value>Дистанционных участников: {0}</value>
   </data>
   <data name="RemoteUrlLabel" xml:space="preserve">
     <value>Адрес онлайн-комнаты</value>
@@ -319,7 +319,7 @@
     <value>Дистанционно</value>
   </data>
   <data name="SeatsTaken" xml:space="preserve">
-    <value>Занято мест: {0} из {1}</value>
+    <value>Занято мест в зале: {0} из {1}</value>
   </data>
   <data name="SessionCreateFailed" xml:space="preserve">
     <value>Не удалось создать сессию. Повторите попытку чуть позже.</value>

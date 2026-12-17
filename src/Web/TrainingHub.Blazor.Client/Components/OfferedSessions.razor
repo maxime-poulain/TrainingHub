@@ -68,11 +68,9 @@
                                     @(onsite > 0 ? L["SeatsLeftOnsite", onsite] : $"{L["ModeOnsite"]}: {L["Full"]}")
                                 </MudText>
                             }
-                            @if (session.RemoteSeatsLeft is { } remote)
+                            @if (HasRemoteRoom(session))
                             {
-                                <MudText Typo="Typo.body2" Class="th-offered-remote">
-                                    @(remote > 0 ? L["SeatsLeftRemote", remote] : $"{L["ModeRemote"]}: {L["Full"]}")
-                                </MudText>
+                                <MudText Typo="Typo.body2" Class="th-offered-remote">@L["RemoteSeatsUnlimited"]</MudText>
                             }
                         </MudStack>
 
@@ -192,8 +190,11 @@
     // Instants compared as instants: whether enrollment has opened does not depend on the zone.
     private static bool HasOpened(OfferedSessionHttpResponse session) => session.EnrollmentOpensAt <= DateTimeOffset.UtcNow;
 
+    // Only a room fills up: a session with a remote room always takes one more participant.
     private static bool IsFull(OfferedSessionHttpResponse session) =>
-        session.OnsiteSeatsLeft is null or 0 && session.RemoteSeatsLeft is null or 0;
+        !HasRemoteRoom(session) && session.OnsiteSeatsLeft is null or 0;
+
+    private static bool HasRemoteRoom(OfferedSessionHttpResponse session) => session.Mode is Remote or Hybrid;
 
     private string ModeName(string mode) => mode switch
     {

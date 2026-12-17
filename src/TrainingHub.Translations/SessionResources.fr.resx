@@ -252,11 +252,11 @@
   <data name="ReasonUnforeseen" xml:space="preserve">
     <value>Imprévu</value>
   </data>
-  <data name="RemoteCapacityLabel" xml:space="preserve">
-    <value>Places à distance</value>
-  </data>
   <data name="RemoteInstructionsLabel" xml:space="preserve">
     <value>À savoir avant de rejoindre</value>
+  </data>
+  <data name="RemoteParticipants" xml:space="preserve">
+    <value>Participants à distance : {0}</value>
   </data>
   <data name="RemoteUrlLabel" xml:space="preserve">
     <value>Adresse de la salle à distance</value>
@@ -319,7 +319,7 @@
     <value>À distance</value>
   </data>
   <data name="SeatsTaken" xml:space="preserve">
-    <value>Places prises : {0} sur {1}</value>
+    <value>Places prises en salle : {0} sur {1}</value>
   </data>
   <data name="SessionCreateFailed" xml:space="preserve">
     <value>La session n'a pas pu être créée. Réessayez dans un instant.</value>

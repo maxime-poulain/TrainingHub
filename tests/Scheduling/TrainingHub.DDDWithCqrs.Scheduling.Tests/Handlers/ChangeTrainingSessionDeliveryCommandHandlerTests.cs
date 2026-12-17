@@ -39,7 +39,6 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandlerTests : IAsyncLif
         stored.Location!.Address.City.Should().Be("Brussels");
         stored.OnsiteCapacity!.Seats.Should().Be(12);
         stored.RemoteAccess!.Url.Should().Be(new Uri("https://meet.example.com/session"));
-        stored.RemoteCapacity!.Seats.Should().Be(20);
     }
 
     /// <summary>A mode the domain does not spell is refused by name, and nothing is written.</summary>
@@ -137,7 +136,6 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandlerTests : IAsyncLif
             },
             OnsiteCapacity = 12,
             RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" },
-            RemoteCapacity = 20,
             ExpectedVersion = expectedVersion ?? []
         };
 }

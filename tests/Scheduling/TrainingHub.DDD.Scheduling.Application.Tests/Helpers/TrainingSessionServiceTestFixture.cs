@@ -256,7 +256,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         return session;
     }
 
-    /// <summary>A hybrid delivery in Brussels: twelve seats on site, twenty remote.</summary>
+    /// <summary>A hybrid delivery in Brussels: twelve seats in the room, and a remote room.</summary>
     /// <returns>The request.</returns>
     public static TrainingSessionDeliveryRequest AHybridDelivery()
         => new()
@@ -270,8 +270,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
                 City = "Brussels"
             },
             OnsiteCapacity = 12,
-            RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" },
-            RemoteCapacity = 20
+            RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" }
         };
 
     /// <summary>A published session of <see cref="Caller"/>, as <see cref="AReadyDraftAsync"/> describes it.</summary>

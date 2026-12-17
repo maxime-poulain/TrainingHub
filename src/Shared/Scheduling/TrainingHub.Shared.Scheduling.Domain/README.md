@@ -9,7 +9,7 @@ stacks are compared at equal business scope.
 
 - **`TrainingSession`**, the aggregate of one planned delivery of a training: its occurrences
   (`TrainingOccurrence`, each with the history of its reschedules), how it is delivered
-  (`DeliveryConfiguration` — a place, a remote room, or both, each with its own capacity), when it
+  (`DeliveryConfiguration` — a place and its capacity, a remote room, or both), when it
   can be enrolled in (`EnrollmentPeriod`), the fewest participants it needs
   (`MinimumParticipants`), what a participant pays (`Price`, the session's own, started from the
   price its training suggests,

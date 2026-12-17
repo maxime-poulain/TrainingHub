@@ -23,8 +23,8 @@ public sealed class DeliveryMode : ValueObject
     public static readonly DeliveryMode Remote = new("Remote");
 
     /// <summary>
-    /// The same occurrences are followed from the place and from the remote room, each with a
-    /// capacity of its own.
+    /// The same occurrences are followed from the place, within its capacity, and from the remote
+    /// room.
     /// </summary>
     public static readonly DeliveryMode Hybrid = new("Hybrid");
 

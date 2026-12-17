@@ -294,17 +294,33 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
-    /// A seat given back, is told to the trainer, and a remote seat is counted among the remote ones.
+    /// A seat given back, is told to the trainer, and a remote seat is counted among the remote
+    /// participants, against no capacity: a remote room has none.
     /// </summary>
     [Fact]
     public void ParticipantWithdrewForTheTrainer_CountsTheSeatsOfItsKind()
     {
         var notification = _sut.ParticipantWithdrewForTheTrainer(
-            "en", "Alan Turing", "Ada Lovelace", new SeatNotice(null, SessionStart, "Remote", 0, 20));
+            "en", "Alan Turing", "Ada Lovelace", new SeatNotice(null, SessionStart, "Remote", 3, null));
 
         notification.Subject.Should().StartWith("A participant withdrew from your session on ");
         notification.Body.Should().Contain("Ada Lovelace has withdrawn from your session that begins on");
-        notification.Body.Should().Contain("0 of the 20 remote seats are now taken.");
+        notification.Body.Should().Contain("Participants following remotely: 3.");
+        notification.Body.Should().NotContain("seats in the room");
+    }
+
+    /// <summary>
+    /// A remote seat announced by a fact staged while a remote room still had a capacity, is still
+    /// counted against none.
+    /// </summary>
+    [Fact]
+    public void ParticipantEnrolledForTheTrainer_ARemoteSeatStagedWithACapacity_IsCountedAgainstNone()
+    {
+        var notification = _sut.ParticipantEnrolledForTheTrainer(
+            "en", "Alan Turing", "Ada Lovelace", new SeatNotice(null, SessionStart, "Remote", 4, 20));
+
+        notification.Body.Should().Contain("Participants following remotely: 4.");
+        notification.Body.Should().NotContain("of the 20");
     }
 
     /// <summary>
@@ -316,7 +332,7 @@ public sealed class NotificationComposerTests
         var notification = _sut.EnrollmentConfirmed(
             "en",
             Recipient,
-            new SeatNotice("Advanced C#", SessionStart, "Remote", 1, 20),
+            new SeatNotice("Advanced C#", SessionStart, "Remote", 1, null),
             new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", "Use the code shared by the trainer"));
 
         notification.Subject.Should().StartWith("Your enrollment in “Advanced C#” on ").And.EndWith(" is confirmed");
@@ -324,7 +340,7 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("Join the remote room at: https://meet.example.org/room");
         notification.Body.Should().Contain("Before you join: Use the code shared by the trainer");
         notification.Body.Should().Contain("You can withdraw until the session begins, from My enrollments.");
-        notification.Body.Should().NotContain("of the 20", "a member is not told how full the session is");
+        notification.Body.Should().NotContain("Participants following remotely", "a member is not told how full the session is");
     }
 
     /// <summary>
