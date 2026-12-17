@@ -53,6 +53,17 @@ public interface IParticipantAccountQuery
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads the accounts of the members who hold a confirmed seat in a session's remote room, for
+    /// the notice that its room changed (ADR 0139).
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The accounts, each with its address, name and language.</returns>
+    Task<IReadOnlyList<ParticipantAccountDto>> GetRemoteByTrainingSessionIdAsync(
+        Guid trainingSessionId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads the account of one member, for the notices about a seat they took or gave back
     /// (ADR 0136).
     /// </summary>

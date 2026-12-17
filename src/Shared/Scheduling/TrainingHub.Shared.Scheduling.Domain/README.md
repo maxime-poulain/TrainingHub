@@ -76,9 +76,12 @@ Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)), and
 every behavior that changes an aggregate answers a `Result`, even when nothing can refuse it today
 ([ADR 0130](../../../../docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
-A session raises two domain events, both about a session that already exists:
+A session raises three domain events, all about a session that already exists:
 `TrainingSessionCanceledDomainEvent` from `Cancel`, the one way a session becomes canceled whoever
-decides it, and `TrainingOccurrenceRescheduledDomainEvent` from a moved day. Each carries the cause or
+decides it, `TrainingOccurrenceRescheduledDomainEvent` from a moved day, and
+`RemoteAccessChangedDomainEvent` from `ChangeDelivery` when the remote room's address or
+instructions change once a published session has a seat taken, which names the session and nothing
+of the room ([ADR 0139](../../../../docs/adr/0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md)). Each carries the cause or
 the reason, never the note a trainer wrote, which stays on the session
 ([ADR 0132](../../../../docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)). A
 cancellation also ends the session's enrollments, in the save that canceled it

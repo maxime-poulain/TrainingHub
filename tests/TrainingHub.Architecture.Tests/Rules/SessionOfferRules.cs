@@ -5,6 +5,8 @@ using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Catalog.Api.Controllers;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Offer;
 using Xunit;
@@ -146,6 +148,39 @@ public sealed class SessionOfferRules
             "an enrollment that no longer takes part reads nothing (ADR 0138)");
         session.ToEnrollmentSessionDto().Access.Should().BeNull(
             "a session read before its enrollment is known gives nobody a way in (ADR 0138)");
+    }
+    /// <summary>
+    /// A changed remote room, is announced once a seat is taken.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the session itself, the one place that knows whether it is published, whether
+    /// anybody holds a seat and what the room was: a new room after the first seat raises the event,
+    /// and the same change before it, or on a draft, raises nothing (ADR 0139).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0139",
+        "a change to the remote room's address or instructions, once a published session has a seat taken, is announced")]
+    public void AChangedRemoteRoom_IsAnnouncedOnceASeatIsTaken()
+    {
+        var newRoom = DeliveryConfiguration.Create(
+                DeliveryMode.Remote,
+                remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"),
+                remoteCapacity: Deliveries.Seats(10))
+            .ShouldBeSuccess();
+        var (joined, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
+        var (empty, _) = Sessions.Published(Deliveries.Remote());
+        var (draft, _) = Sessions.ReadyDraft(Deliveries.Remote());
+
+        foreach (var session in new[] { joined, empty, draft })
+        {
+            session.ClearDomainEvents();
+            session.ChangeDelivery(newRoom).ShouldBeSuccess();
+        }
+
+        joined.DomainEvents.OfType<RemoteAccessChangedDomainEvent>().Should().ContainSingle(
+            "the participants in the room must hear that its address changed (ADR 0139)");
+        empty.DomainEvents.Should().BeEmpty("before the first seat, nobody is there to tell (ADR 0139)");
+        draft.DomainEvents.Should().BeEmpty("a draft is offered to nobody (ADR 0139)");
     }
 }
 

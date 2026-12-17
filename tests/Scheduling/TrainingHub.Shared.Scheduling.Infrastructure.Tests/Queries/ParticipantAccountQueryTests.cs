@@ -133,6 +133,28 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The remote room's participants, are those holding a confirmed seat in it: a seat on site and
+    /// a remote seat given back are left out (ADR 0139).
+    /// </summary>
+    [Fact]
+    public async Task TheRemoteRoom_IsTheConfirmedRemoteSeats()
+    {
+        var sessionId = await APublishedSessionAsync(Deliveries.Hybrid());
+        var remote = await AnAccountAsync("remote@example.org", ("Remote", "Member"), "fr");
+        var onsite = await AnAccountAsync("onsite@example.org", ("Onsite", "Member"), "en");
+        var gone = await AnAccountAsync("gone@example.org", ("Gone", "Member"), "en");
+        await EnrollAsync(sessionId, remote, DeliveryChoice.Remote);
+        await EnrollAsync(sessionId, onsite);
+        await WithdrawAsync(sessionId, await EnrollAsync(sessionId, gone, DeliveryChoice.Remote));
+        await using var context = _store.OpenSession();
+
+        var participants = await new ParticipantAccountQuery(context, _identity)
+            .GetRemoteByTrainingSessionIdAsync(sessionId.Value);
+
+        participants.Should().Equal([new ParticipantAccountDto("remote@example.org", "Remote", "Member", "fr")]);
+    }
+
+    /// <summary>
     /// A session nobody joined, answers no account.
     /// </summary>
     [Fact]
@@ -178,9 +200,9 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         return UserId.Create(account.Id);
     }
 
-    private async Task<TrainingSessionId> APublishedSessionAsync()
+    private async Task<TrainingSessionId> APublishedSessionAsync(DeliveryConfiguration? delivery = null)
     {
-        var planned = Sessions.Published();
+        var planned = Sessions.Published(delivery);
         await using var context = _store.OpenSession();
         new TrainerCalendarRepository(context).Add(planned.Calendar);
         new TrainingSessionRepository(context).Add(planned.Session);
@@ -189,7 +211,10 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         return planned.Session.Id;
     }
 
-    private async Task<EnrollmentId> EnrollAsync(TrainingSessionId sessionId, UserId participant)
+    private async Task<EnrollmentId> EnrollAsync(
+        TrainingSessionId sessionId,
+        UserId participant,
+        DeliveryChoice? seat = null)
     {
         await using var context = _store.OpenSession();
         var sessions = new TrainingSessionRepository(context);
@@ -201,7 +226,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
             EnrollmentId.Generate(),
             participant,
             null,
-            DeliveryChoice.Onsite,
+            seat ?? DeliveryChoice.Onsite,
             new ParticipantVerifications(),
             enrollments,
             Moments.Now)).ShouldBeSuccess();

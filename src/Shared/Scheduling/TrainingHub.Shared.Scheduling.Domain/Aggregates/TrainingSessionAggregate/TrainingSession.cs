@@ -300,7 +300,21 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         return errors.ToResult()
-            .Tap(() => Delivery = delivery);
+            .Tap(() =>
+            {
+                // Somebody may hold a seat in the remote room: a changed address or instructions is
+                // what they must hear of (ADR 0139). Before the first seat, nobody is there to tell.
+                var remoteRoomChanged = Status == TrainingSessionStatus.Published
+                                        && EnrollmentHasBegun
+                                        && delivery.RemoteAccess != Delivery?.RemoteAccess;
+
+                Delivery = delivery;
+
+                if (remoteRoomChanged)
+                {
+                    AddDomainEvent(new RemoteAccessChangedDomainEvent(Id, TrainingId));
+                }
+            });
     }
 
     /// <summary>

@@ -198,6 +198,17 @@ public interface INotificationComposer
     /// </param>
     Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat, AccessNotice? access);
 
+    /// <summary>Tells a participant in the remote room that the room changed, and how to join it now.</summary>
+    /// <remarks>
+    /// It gives the new address and instructions rather than sending the reader to the screen: the
+    /// change often comes at the last minute, a link broken during a day (ADR 0139).
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+    /// <param name="room">The remote room as it is now.</param>
+    Notification RemoteRoomChanged(string? language, string recipient, string? title, AccessNotice room);
+
     /// <summary>Confirms to a member that the seat they gave back is given back.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The member's name, as the greeting should say it.</param>

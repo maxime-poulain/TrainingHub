@@ -360,6 +360,25 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// A changed remote room, gives its participant the new address and instructions, in their
+    /// language, even when the training is gone (ADR 0139).
+    /// </summary>
+    [Fact]
+    public void RemoteRoomChanged_GivesTheNewWayIn()
+    {
+        var room = new AccessNotice(null, null, null, null, null, "https://meet.example.org/room-2", "Code 4521");
+
+        var titled = _sut.RemoteRoomChanged("fr", Recipient, "C# avancé", room);
+        var untitled = _sut.RemoteRoomChanged("en", Recipient, null, room with { RemoteInstructions = null });
+
+        titled.Subject.Should().Be("La salle à distance de « C# avancé » a changé");
+        titled.Body.Should().Contain("https://meet.example.org/room-2").And.Contain("Code 4521");
+        untitled.Subject.Should().Be("The remote room of your session has changed");
+        untitled.Body.Should().Contain("Join the remote room at: https://meet.example.org/room-2")
+            .And.NotContain("Before you join");
+    }
+
+    /// <summary>
     /// Session canceled, links to the training's public page, where its other sessions are offered
     /// (ADR 0137).
     /// </summary>

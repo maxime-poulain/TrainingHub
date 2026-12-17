@@ -279,13 +279,14 @@ erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its seventeen consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its eighteen consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
   line.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
-  changes, the account's erasure, a session canceled, a day moved or a seat taken or given back, and the
+  changes, the account's erasure, a session canceled, a day moved, a seat taken or given back or a
+  remote room changed, and the
   administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
   `TrainerReinstatedIntegrationEvent`, `TrainingWithheldIntegrationEvent`,
@@ -293,9 +294,9 @@ erasure.
   `EmailVerificationRequestedIntegrationEvent`,
   `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
   `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
-  `ParticipantEnrolledIntegrationEvent` and `ParticipantWithdrewIntegrationEvent` with the change
-  itself (ADR 0002, ADR 0024, ADR 0056, ADR 0082, ADR 0084, ADR 0085, ADR 0090, ADR 0132,
-  ADR 0136), and the delivery worker hands each fact to the consumer
+  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent` and
+  `TrainingSessionRemoteAccessChangedIntegrationEvent` with the change itself (ADR 0002, ADR 0024,
+  ADR 0056, ADR 0082, ADR 0084, ADR 0085, ADR 0090, ADR 0132, ADR 0136, ADR 0139), and the delivery worker hands each fact to the consumer
   that composes its `EmailMessage` — after the commit, at-least-once (ADR 0025). The three
   sanction notices go to the account's address rather than the published contact address, resolved
   through `ITrainerAccountQuery` when the notice is sent; neither the reset link nor the
