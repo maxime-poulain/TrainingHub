@@ -13,7 +13,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 
 /// <summary>
-/// What a member does with their enrollments: enroll, withdraw, and read them (ADR 0127).
+/// What a member does with their enrollments: enroll, change the seat held for one day, withdraw,
+/// and read them (ADR 0127, ADR 0142).
 /// </summary>
 public interface IEnrollmentApplicationService
 {
@@ -32,6 +33,21 @@ public interface IEnrollmentApplicationService
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>Success, or why it was refused; somebody else's enrollment is not found.</returns>
     Task<Result> WithdrawAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the seat the caller holds for one occurrence of a session they enrolled in, until
+    /// forty-eight hours before it starts (ADR 0142).
+    /// </summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the change is for.</param>
+    /// <param name="request">The seat asked for.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why it was refused; somebody else's enrollment is not found.</returns>
+    Task<Result> ChangeSeatAsync(
+        Guid enrollmentId,
+        Guid trainingOccurrenceId,
+        EnrollmentSeatRequest request,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads one of the caller's enrollments.
@@ -104,6 +120,27 @@ public sealed class EnrollmentApplicationService(
             UserId.Create(currentUserService.UserId),
             timeProvider.GetUtcNow(),
             cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> ChangeSeatAsync(
+        Guid enrollmentId,
+        Guid trainingOccurrenceId,
+        EnrollmentSeatRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return EnrollmentChange.ChangeSeatAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            trainingOccurrenceId,
+            request.Seat,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+    }
 
     /// <inheritdoc />
     public async Task<Result<EnrollmentDto>> GetByIdAsync(Guid enrollmentId, CancellationToken cancellationToken = default)

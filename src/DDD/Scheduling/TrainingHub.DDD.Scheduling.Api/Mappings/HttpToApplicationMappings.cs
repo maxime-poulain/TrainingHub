@@ -165,4 +165,16 @@ public static class HttpToApplicationMappings
 
         return new EnrollmentRequest { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat };
     }
+
+    /// <summary>
+    /// Builds the seat request for <c>IEnrollmentApplicationService.ChangeSeatAsync</c>.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static EnrollmentSeatRequest ToApplicationRequest(this ChangeEnrollmentSeatHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new EnrollmentSeatRequest { Seat = request.Seat };
+    }
 }

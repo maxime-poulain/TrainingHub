@@ -4,7 +4,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 /// <summary>
-/// One sitting of a training session: a schedule, and the history of how that schedule moved.
+/// One sitting of a training session: a schedule, the history of how that schedule moved, and the
+/// seats taken that day.
 /// </summary>
 /// <remarks>
 /// An entity inside the <see cref="TrainingSession"/> aggregate, and never reached except through
@@ -26,6 +27,16 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// Every reschedule this occurrence went through, oldest first. Read-only, and it only grows.
     /// </summary>
     public IReadOnlyCollection<OccurrenceReschedule> Reschedules => _reschedules.AsReadOnly();
+
+    /// <summary>
+    /// The seats taken for this occurrence, in the room and remotely.
+    /// </summary>
+    /// <remarks>
+    /// A participant enrolls in a kind of seat for the whole session and may then change it for
+    /// one day, so the room is not equally full every day: this count is the day's own, and it is
+    /// the one the room's capacity is held against (ADR 0142).
+    /// </remarks>
+    public SeatOccupancy Occupancy { get; private set; } = SeatOccupancy.Empty;
 
     private TrainingOccurrence(TrainingOccurrenceId id) : base(id)
     {
@@ -59,4 +70,19 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
         _reschedules.Add(reschedule);
         Schedule = reschedule.NewSchedule;
     }
+
+    /// <summary>
+    /// Counts one more seat of a kind that day, for a participant who enrolls.
+    /// </summary>
+    internal void TakeSeat(DeliveryChoice choice) => Occupancy = Occupancy.WithOneMore(choice);
+
+    /// <summary>
+    /// Counts one seat of a kind fewer that day, for a participant who gives theirs back.
+    /// </summary>
+    internal void GiveSeatBack(DeliveryChoice choice) => Occupancy = Occupancy.WithOneFewer(choice);
+
+    /// <summary>
+    /// Counts one participant in the other kind of seat that day.
+    /// </summary>
+    internal void MoveSeat(DeliveryChoice from, DeliveryChoice to) => Occupancy = Occupancy.WithOneMoved(from, to);
 }

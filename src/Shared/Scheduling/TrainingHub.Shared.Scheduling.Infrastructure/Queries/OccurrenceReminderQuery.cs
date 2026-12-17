@@ -23,9 +23,8 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
 
         var enrollment = await schedulingDbContext.Enrollments
             .AsNoTracking()
-            .Where(candidate => candidate.Id == id && candidate.Status == EnrollmentStatus.Confirmed)
-            .Select(candidate => new { candidate.TrainingSessionId, candidate.Status, candidate.Seat })
-            .SingleOrDefaultAsync(cancellationToken)
+            .SingleOrDefaultAsync(
+                candidate => candidate.Id == id && candidate.Status == EnrollmentStatus.Confirmed, cancellationToken)
             .ConfigureAwait(false);
 
         if (enrollment is null)
@@ -52,12 +51,15 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
             return null;
         }
 
+        // The seat held that day, which a participant may have changed for it alone (ADR 0142).
+        var seat = enrollment.SeatHeldOn(days[day].Id).Name;
+
         return new OccurrenceReminderDto(
             days[day].Schedule.StartsAt,
             days[day].Schedule.EndsAt,
             day + 1,
             days.Count,
-            enrollment.Seat.Name,
-            SessionAccess.For(enrollment.Status.Name, enrollment.Seat.Name, SessionAccess.Of(session.Delivery)));
+            seat,
+            SessionAccess.For(enrollment.Status.Name, [seat], SessionAccess.Of(session.Delivery)));
     }
 }

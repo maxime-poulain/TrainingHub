@@ -5,6 +5,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Documents;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
 
@@ -19,7 +20,12 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
     internal const string OneActiveEnrollmentPerParticipant = "IX_Enrollment_OneActivePerParticipant";
 
     /// <summary>
-    /// Maps the enrollment's identifiers, its seat, its agreed price and its life.
+    /// The aggregate's private field its changes of seat are stored through.
+    /// </summary>
+    internal const string SeatChangesField = "_seatChanges";
+
+    /// <summary>
+    /// Maps the enrollment's identifiers, its seat, the changes of it, its agreed price and its life.
     /// </summary>
     protected override void ConfigureAggregate(EntityTypeBuilder<Enrollment> builder)
     {
@@ -40,6 +46,19 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
         builder.Property(enrollment => enrollment.Seat)
             .HasConversion(seat => seat.Name, value => DeliveryChoice.FromName(value))
             .HasMaxLength(10)
+            .IsRequired();
+
+        // A collection of values made of value objects: one JSON document on the enrollment's own
+        // row, rebuilt through the domain's factory (ADR 0107, ADR 0115). Mapped on the field,
+        // because the aggregate exposes a read-only view of it. It is both the history of the
+        // changes and what the seat held on a day is read from (ADR 0142).
+        builder.Ignore(enrollment => enrollment.SeatChanges);
+        builder.Property<List<OccurrenceSeatChange>>(SeatChangesField)
+            .HasColumnName("SeatChanges")
+            .HasConversion(
+                changes => SeatChangesDocument.Write(changes),
+                json => SeatChangesDocument.Read(json),
+                ValueList.Comparer<OccurrenceSeatChange>())
             .IsRequired();
 
         builder.Property(enrollment => enrollment.Status)

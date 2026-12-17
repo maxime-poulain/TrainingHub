@@ -57,6 +57,13 @@ public sealed class SeatOccupancy : ValueObject
     internal SeatOccupancy WithOneFewer(DeliveryChoice choice)
         => choice == DeliveryChoice.Onsite ? new(Onsite - 1, Remote) : new(Onsite, Remote - 1);
 
+    /// <summary>The occupancy with one seat moved from one kind to the other.</summary>
+    /// <param name="from">The kind of seat left.</param>
+    /// <param name="to">The kind of seat taken.</param>
+    /// <returns>The same number of seats, counted where they now are.</returns>
+    internal SeatOccupancy WithOneMoved(DeliveryChoice from, DeliveryChoice to)
+        => WithOneFewer(from).WithOneMore(to);
+
     /// <summary>
     /// Yields the parts this value is compared by.
     /// </summary>

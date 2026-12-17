@@ -2,7 +2,6 @@ using System.Linq.Expressions;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
-using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -35,8 +34,9 @@ public static class EnrollmentSessionProjections
             EveryAccess = SessionAccess.Of(session.Delivery),
             Occurrences = session.Occurrences
                 .OrderBy(occurrence => occurrence.Schedule.StartsAt)
-                .Select(occurrence => new SessionOccurrenceDto
+                .Select(occurrence => new EnrollmentOccurrenceDto
                 {
+                    Id = occurrence.Id.Value,
                     StartsAt = occurrence.Schedule.StartsAt,
                     EndsAt = occurrence.Schedule.EndsAt
                 })
@@ -125,16 +125,33 @@ public static class EnrollmentSessionProjections
             entry => entry.Value with { TrainingTitle = found.GetValueOrDefault(entry.Value.TrainingId) });
     }
 
-    // The session as this enrollment's holder reads it: the access of their seat while they take
-    // part, and never what the session gives every seat (ADR 0138).
-    private static EnrollmentSessionDto? ReadBy(EnrollmentDto enrollment, EnrollmentSessionDto? session) =>
-        session is null
-            ? null
-            : session with
-            {
-                Access = SessionAccess.For(enrollment.Status, enrollment.Seat, session.EveryAccess),
-                EveryAccess = null
-            };
+    // The session as this enrollment's holder reads it: each day with the seat they hold for it
+    // (ADR 0142), the access of those seats while they take part, and never what the session gives
+    // every seat (ADR 0138).
+    private static EnrollmentSessionDto? ReadBy(EnrollmentDto enrollment, EnrollmentSessionDto? session)
+    {
+        if (session is null)
+        {
+            return null;
+        }
+
+        List<EnrollmentOccurrenceDto> days =
+            [.. session.Occurrences.Select(day => day with { Seat = SeatOn(enrollment, day.Id) })];
+        string[] seats = [.. days.Select(day => SeatOn(enrollment, day.Id)).Distinct()];
+
+        return session with
+        {
+            Occurrences = days,
+            Access = SessionAccess.For(enrollment.Status, seats, session.EveryAccess),
+            EveryAccess = null
+        };
+    }
+
+    // The domain's rule, read from what the enrollment's read model carries: the seat of the last
+    // change made for the day, or the seat enrolled in.
+    private static string SeatOn(EnrollmentDto enrollment, Guid trainingOccurrenceId) =>
+        enrollment.SeatChanges.LastOrDefault(change => change.TrainingOccurrenceId == trainingOccurrenceId)?.NewSeat
+        ?? enrollment.Seat;
 
     // What participants are told: the cause, never the note.
     private static string? CauseOf(SessionCancellation? cancellation) => cancellation?.Cause.Name;

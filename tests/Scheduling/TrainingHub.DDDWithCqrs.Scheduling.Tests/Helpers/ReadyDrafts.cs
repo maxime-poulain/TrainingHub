@@ -92,4 +92,47 @@ public static class ReadyDrafts
 
         return trainingSessionId;
     }
+
+    /// <summary>
+    /// A published session of the caller's over two days, 15 and 16 March 2027, delivered both
+    /// ways: the room of <see cref="AReadyDraftAsync"/> and a remote room, so that a participant
+    /// may change seat for one day (ADR 0142).
+    /// </summary>
+    /// <param name="fixture">The fixture the session is created in.</param>
+    /// <param name="onsiteCapacity">The seats of the room.</param>
+    /// <returns>The identifier of the session.</returns>
+    public static async Task<Guid> APublishedHybridSessionOverTwoDaysAsync(
+        this TrainingSessionCommandTestFixture fixture,
+        int onsiteCapacity = 12)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+
+        var trainingSessionId = await fixture.AReadyDraftAsync();
+        Result[] steps =
+        [
+            await fixture.SendAsync(new PlanTrainingOccurrenceCommand
+            {
+                TrainingSessionId = trainingSessionId,
+                Day = new DateOnly(2027, 3, 16),
+                StartsAt = new TimeOnly(9, 0),
+                EndsAt = new TimeOnly(12, 0)
+            }),
+            await fixture.SendAsync(new ChangeTrainingSessionDeliveryCommand
+            {
+                TrainingSessionId = trainingSessionId,
+                Mode = "Hybrid",
+                Place = new TrainingLocationParts { Street = "Rue de la Loi 16", PostalCode = "1000", City = "Brussels" },
+                OnsiteCapacity = onsiteCapacity,
+                RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" }
+            }),
+            await fixture.SendAsync(new PublishTrainingSessionCommand { TrainingSessionId = trainingSessionId }),
+        ];
+
+        foreach (var result in steps)
+        {
+            result.ShouldBeSuccess();
+        }
+
+        return trainingSessionId;
+    }
 }

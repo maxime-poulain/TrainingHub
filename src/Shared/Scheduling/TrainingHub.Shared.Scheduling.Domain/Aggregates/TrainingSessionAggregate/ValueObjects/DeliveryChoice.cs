@@ -27,6 +27,11 @@ public sealed class DeliveryChoice : ValueObject
     /// </summary>
     public string Name { get; private init; }
 
+    /// <summary>
+    /// The other kind of seat: the remote room for a seat in the room, and the reverse.
+    /// </summary>
+    public DeliveryChoice Other => this == Onsite ? Remote : Onsite;
+
     private DeliveryChoice(string name)
     {
         Name = name;

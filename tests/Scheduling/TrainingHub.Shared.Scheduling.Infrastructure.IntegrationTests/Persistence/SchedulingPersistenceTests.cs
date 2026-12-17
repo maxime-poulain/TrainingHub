@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -165,6 +166,82 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         var second = () => AddAsync(TrainerCalendar.OpenFor(trainer));
 
         await second.Should().ThrowAsync<UniqueConstraintViolationException>();
+    }
+
+    /// <summary>
+    /// Two remote participants read the same session and ask for the last seat of the room on the
+    /// same day. The first to commit is seated; the second loses the race on the session's version,
+    /// keeps the seat they had, and is told the room is full when they ask again (ADR 0142).
+    /// </summary>
+    [Fact]
+    public async Task TwoParticipantsChangingToTheLastSeatOfTheRoom_OnlyOneIsSeated()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
+        var day = session.Occurrences.First().Id;
+        Enroll(session, DeliveryChoice.Onsite);
+        var winner = Enroll(session, DeliveryChoice.Remote);
+        var loser = Enroll(session, DeliveryChoice.Remote);
+        await AddAsync(session, winner, loser);
+
+        await using var first = database.OpenScope();
+        await using var second = database.OpenScope();
+        var (readByFirst, winnerRead) = await ReadForAChangeAsync(first, session.Id, winner.Id);
+        var (readBySecond, loserRead) = await ReadForAChangeAsync(second, session.Id, loser.Id);
+
+        // Both saw one seat left in the room, so the domain accepts both: only the session's
+        // version can tell that the second decided on a count that was no longer true.
+        EnrollmentDomainService.ChangeSeat(readByFirst, winnerRead, day, DeliveryChoice.Onsite, Moments.Now)
+            .ShouldBeSuccess();
+        EnrollmentDomainService.ChangeSeat(readBySecond, loserRead, day, DeliveryChoice.Onsite, Moments.Now)
+            .ShouldBeSuccess();
+        await CommitAChangeAsync(first, readByFirst, winnerRead);
+        var losingCommit = () => CommitAChangeAsync(second, readBySecond, loserRead);
+
+        await losingCommit.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var again = database.OpenScope();
+        var (readAgain, loserReadAgain) = await ReadForAChangeAsync(again, session.Id, loser.Id);
+        readAgain.Occurrences.Single(occurrence => occurrence.Id == day).Occupancy.Onsite
+            .Should().Be(2, "the room seats the participant who enrolled for it and the one who won the race");
+        loserReadAgain.SeatChanges.Should().BeEmpty("a refused commit writes neither aggregate");
+        EnrollmentDomainService.ChangeSeat(readAgain, loserReadAgain, day, DeliveryChoice.Onsite, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+    }
+
+    private static Enrollment Enroll(TrainingSession session, DeliveryChoice seat)
+        => EnrollmentDomainService.EnrollAsync(
+                session,
+                EnrollmentId.Generate(),
+                UserId.Generate(),
+                null,
+                seat,
+                new ParticipantVerifications(),
+                new EnrollmentQuestions(),
+                Moments.Now)
+            .GetAwaiter().GetResult()
+            .ShouldBeSuccess();
+
+    private async Task AddAsync(TrainingSession session, params Enrollment[] enrollments)
+    {
+        await using var scope = database.OpenScope();
+        scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Add(session);
+        var repository = scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>();
+        Array.ForEach(enrollments, repository.Add);
+        await scope.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+    }
+
+    private static async Task<(TrainingSession Session, Enrollment Enrollment)> ReadForAChangeAsync(
+        AsyncServiceScope scope,
+        TrainingSessionId sessionId,
+        EnrollmentId enrollmentId)
+        => ((await scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().GetPublishedAsync(sessionId))!,
+            (await scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>().GetByIdAsync(enrollmentId))!);
+
+    private static async Task CommitAChangeAsync(AsyncServiceScope scope, TrainingSession session, Enrollment enrollment)
+    {
+        scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Update(session);
+        scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Update(enrollment);
+        await scope.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
     }
 
     private async Task AddAsync(TrainingSession session)

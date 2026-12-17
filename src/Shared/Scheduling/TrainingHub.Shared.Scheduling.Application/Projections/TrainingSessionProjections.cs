@@ -136,6 +136,8 @@ public static class TrainingSessionProjections
             Id = occurrence.Id.Value,
             StartsAt = occurrence.Schedule.StartsAt,
             EndsAt = occurrence.Schedule.EndsAt,
+            OnsiteSeatsTaken = occurrence.Occupancy.Onsite,
+            RemoteSeatsTaken = occurrence.Occupancy.Remote,
             Reschedules =
             [
                 .. occurrence.Reschedules.Select(reschedule => new OccurrenceRescheduleDto

@@ -43,22 +43,54 @@ public sealed class EnrollmentRules
     [ArchitectureRule("0127",
         "only the enrollment's domain service takes or gives back a seat, so a session's occupancy is always the count of its active enrollments")]
     public void NoCode_MovesASeatExceptTheEnrollmentsDomainService()
+        => CallsFromOutsideTheDomainService(
+                (nameof(TrainingSession), nameof(TrainingSession.ReserveSeat)),
+                (nameof(TrainingSession), nameof(TrainingSession.ReleaseSeat)))
+            .Select(call =>
+                $"{call.Caller} calls {call.Called}. A seat moved without an enrollment is a count nobody can " +
+                $"account for; go through {nameof(EnrollmentDomainService)}")
+            .ShouldHold();
+
+    /// <summary>
+    /// No code changes the seat a participant holds for one occurrence except the enrollments'
+    /// domain service.
+    /// </summary>
+    /// <remarks>
+    /// A change has two sides: the occurrence's count moves on the session, and the change is kept
+    /// on the enrollment, whose history is the seat it holds that day. Either side called alone
+    /// compiles, and leaves a day counting a seat no enrollment holds, or an enrollment holding a
+    /// seat no day counts. <c>Enrollment.ChangeSeat</c> is internal, so it is named here by its
+    /// name rather than by a symbol this assembly cannot see.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0142",
+        "each occurrence counts its own seats, and only the enrollments' domain service changes the seat of a day")]
+    public void NoCode_ChangesTheSeatOfADayExceptTheEnrollmentsDomainService()
+        => CallsFromOutsideTheDomainService(
+                (nameof(TrainingSession), nameof(TrainingSession.MoveSeat)),
+                (nameof(Enrollment), "ChangeSeat"))
+            .Select(call =>
+                $"{call.Caller} calls {call.Called}. A day's count and the enrollment's history move in one " +
+                $"step or disagree; go through {nameof(EnrollmentDomainService)}.{nameof(EnrollmentDomainService.ChangeSeat)}")
+            .ShouldHold();
+
+    // Who calls one of the named behaviors without being the enrollments' domain service, read off
+    // the compiled bodies because the question is a call rather than a dependency. Every behavior
+    // named has to be called by somebody: one that nothing calls would be checked by nothing.
+    private static IEnumerable<(string Caller, string Called)> CallsFromOutsideTheDomainService(
+        params (string Type, string Method)[] behaviors)
     {
         var service = typeof(EnrollmentDomainService).FullName;
-
-        var callers = new[] { nameof(TrainingSession.ReserveSeat), nameof(TrainingSession.ReleaseSeat) }
-            .SelectMany(method => CompiledCalls.To(Solution.Backend, nameof(TrainingSession), method)
-                .Select(caller => (caller.Owner, caller.Name, Method: method)))
+        var calls = behaviors
+            .SelectMany(behavior => CompiledCalls.To(Solution.Backend, behavior.Type, behavior.Method)
+                .Select(caller => (caller.Owner, Caller: $"{caller.Owner}.{caller.Name}", Called: $"{behavior.Type}.{behavior.Method}")))
             .ToList();
 
-        callers.Should().NotBeEmpty("the domain service itself moves seats; a rule that finds no caller checks nothing");
+        calls.Select(call => call.Called).Distinct().Should().BeEquivalentTo(
+            behaviors.Select(behavior => $"{behavior.Type}.{behavior.Method}"),
+            "the domain service itself moves seats; a rule that finds no caller checks nothing");
 
-        callers
-            .Where(caller => caller.Owner != service)
-            .Select(caller =>
-                $"{caller.Owner}.{caller.Name} calls {nameof(TrainingSession)}.{caller.Method}. A seat moved " +
-                $"without an enrollment is a count nobody can account for; go through {nameof(EnrollmentDomainService)}")
-            .ShouldHold();
+        return calls.Where(call => call.Owner != service).Select(call => (call.Caller, call.Called));
     }
 
     /// <summary>

@@ -21,6 +21,7 @@ public static class EnrollmentProjections
         Id = enrollment.Id.Value,
         TrainingSessionId = enrollment.TrainingSessionId.Value,
         Seat = enrollment.Seat.Name,
+        SeatChanges = SeatChangesOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,
@@ -35,4 +36,19 @@ public static class EnrollmentProjections
     /// <param name="enrollment">The enrollment.</param>
     /// <returns>The read model.</returns>
     public static EnrollmentDto ToDto(this Enrollment enrollment) => Compiled(enrollment);
+
+    // A method rather than an initializer inside the expression: the changes are one stored
+    // document on the enrollment's row, mapped through a field the expression cannot name, so the
+    // database hands back the enrollment whole and its parts are read here, on the client.
+    private static List<EnrollmentSeatChangeDto> SeatChangesOf(Enrollment enrollment)
+        =>
+        [
+            .. enrollment.SeatChanges.Select(change => new EnrollmentSeatChangeDto
+            {
+                TrainingOccurrenceId = change.TrainingOccurrenceId.Value,
+                PreviousSeat = change.PreviousSeat.Name,
+                NewSeat = change.NewSeat.Name,
+                ChangedAt = change.ChangedAt
+            })
+        ];
 }

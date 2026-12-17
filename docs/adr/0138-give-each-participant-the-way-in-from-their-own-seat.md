@@ -1,6 +1,6 @@
 # 0138 — Give each participant the way in from their own seat
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the way in follows the seats held over the days, so a participant who follows some days in the room and others remotely reads both halves
 - **Amends:** [0128](0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md), [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md)
 - **Date:** 2026-12-17
 

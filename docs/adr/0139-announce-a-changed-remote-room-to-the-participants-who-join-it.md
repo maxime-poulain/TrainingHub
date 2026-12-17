@@ -1,6 +1,6 @@
 # 0139 — Announce a changed remote room to the participants who join it
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): a changed remote room is announced to whoever follows at least one day remotely
 - **Date:** 2026-12-17
 
 ## Context

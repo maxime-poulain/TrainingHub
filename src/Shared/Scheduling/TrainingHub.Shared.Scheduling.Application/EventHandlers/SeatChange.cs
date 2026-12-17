@@ -15,7 +15,10 @@ namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 /// </remarks>
 /// <param name="TrainingId">The training the session is planned for.</param>
 /// <param name="TrainerId">The trainer who delivers it.</param>
-/// <param name="SeatsTaken">How many seats of the kind are taken.</param>
+/// <param name="SeatsTaken">
+/// How many seats of the kind are taken on the day that has most of them: the room is counted day
+/// by day (ADR 0142).
+/// </param>
 /// <param name="Seats">
 /// How many seats the room offers, or <see langword="null"/> for a remote seat, which no capacity
 /// bounds.
@@ -45,7 +48,7 @@ internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTake
         return new SeatChange(
             session.TrainingId.Value,
             session.TrainerId.Value,
-            session.Occupancy.TakenFor(seat),
+            session.Occurrences.Max(occurrence => occurrence.Occupancy.TakenFor(seat)),
             seat == DeliveryChoice.Onsite ? session.Delivery?.OnsiteCapacity?.Seats : null,
             session.Occurrences.Min(occurrence => occurrence.Schedule.StartsAt));
     }

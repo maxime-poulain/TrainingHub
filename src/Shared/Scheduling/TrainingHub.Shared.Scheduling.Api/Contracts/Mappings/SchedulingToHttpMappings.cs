@@ -35,6 +35,8 @@ public static class SchedulingToHttpMappings
                     Id = occurrence.Id,
                     StartsAt = occurrence.StartsAt,
                     EndsAt = occurrence.EndsAt,
+                    OnsiteSeatsTaken = occurrence.OnsiteSeatsTaken,
+                    RemoteSeatsTaken = occurrence.RemoteSeatsTaken,
                     Reschedules =
                     [
                         .. occurrence.Reschedules.Select(reschedule => new OccurrenceRescheduleHttpResponse
@@ -103,6 +105,16 @@ public static class SchedulingToHttpMappings
             Id = enrollment.Id,
             TrainingSessionId = enrollment.TrainingSessionId,
             Seat = enrollment.Seat,
+            SeatChanges =
+            [
+                .. enrollment.SeatChanges.Select(change => new EnrollmentSeatChangeHttpResponse
+                {
+                    TrainingOccurrenceId = change.TrainingOccurrenceId,
+                    PreviousSeat = change.PreviousSeat,
+                    NewSeat = change.NewSeat,
+                    ChangedAt = change.ChangedAt
+                })
+            ],
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
             EnrolledAt = enrollment.EnrolledAt,
             Status = enrollment.Status,
@@ -116,7 +128,17 @@ public static class SchedulingToHttpMappings
                 CancellationCause = enrollment.Session.CancellationCause,
                 Mode = enrollment.Session.Mode,
                 City = enrollment.Session.City,
-                Occurrences = [.. enrollment.Session.Occurrences.Select(ToHttp)],
+                Occurrences =
+                [
+                    .. enrollment.Session.Occurrences.Select(occurrence => new EnrollmentOccurrenceHttpResponse
+                    {
+                        Id = occurrence.Id,
+                        StartsAt = occurrence.StartsAt,
+                        EndsAt = occurrence.EndsAt,
+                        Seat = occurrence.Seat ?? enrollment.Seat,
+                        SeatChangesUntil = occurrence.SeatChangesUntil
+                    })
+                ],
                 Access = enrollment.Session.Access is not { } access ? null : new SessionAccessHttpResponse
                 {
                     VenueName = access.VenueName,
@@ -172,6 +194,14 @@ public static class SchedulingToHttpMappings
                 Firstname = participant.Firstname,
                 Lastname = participant.Lastname,
                 Seat = participant.Seat,
+                ChangedSeats =
+                [
+                    .. participant.ChangedSeats.Select(changed => new ParticipantSeatHttpResponse
+                    {
+                        TrainingOccurrenceId = changed.TrainingOccurrenceId,
+                        Seat = changed.Seat
+                    })
+                ],
                 EnrolledAt = participant.EnrolledAt
             })
         ];
@@ -203,7 +233,7 @@ public static class SchedulingToHttpMappings
         ];
     }
 
-    // One translation of an occurrence's times, for an offered session and an enrollment's.
+    // An occurrence's times, as a visitor reads them on an offered session.
     private static SessionOccurrenceHttpResponse ToHttp(this SessionOccurrenceDto occurrence)
         => new() { StartsAt = occurrence.StartsAt, EndsAt = occurrence.EndsAt };
 

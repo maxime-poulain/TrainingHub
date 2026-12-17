@@ -57,6 +57,44 @@ public sealed class EnrollmentAccessQueryTests : IAsyncLifetime
         (await query.GetByEnrollmentIdAsync(Guid.NewGuid())).Should().BeNull();
     }
 
+    /// <summary>
+    /// A participant who follows one day remotely and the other in the room reads both ways in;
+    /// one who moved every day to the remote room reads it alone (ADR 0142).
+    /// </summary>
+    [Fact]
+    public async Task AnEnrollmentWhoseSeatChanged_ReadsTheAccessOfTheSeatsItHoldsOverTheDays()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.Select(occurrence => occurrence.Id).ToArray();
+        var mixed = Enroll(session, DeliveryChoice.Onsite);
+        var moved = Enroll(session, DeliveryChoice.Onsite);
+        EnrollmentDomainService.ChangeSeat(session, mixed, days[0], DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        foreach (var day in days)
+        {
+            EnrollmentDomainService.ChangeSeat(session, moved, day, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        }
+
+        await using (var context = _store.OpenSession())
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+            var enrollments = new EnrollmentRepository(context);
+            enrollments.Add(mixed);
+            enrollments.Add(moved);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await using var reading = _store.OpenSession();
+        var query = new EnrollmentAccessQuery(reading);
+
+        var bothWaysIn = await query.GetByEnrollmentIdAsync(mixed.Id.Value);
+        bothWaysIn!.Street.Should().Be("Rue de la Loi 16");
+        bothWaysIn.RemoteUrl.Should().Be("https://meet.example.com/room-1");
+        var remoteAlone = await query.GetByEnrollmentIdAsync(moved.Id.Value);
+        remoteAlone!.Street.Should().BeNull();
+        remoteAlone.RemoteUrl.Should().Be("https://meet.example.com/room-1");
+    }
+
     private static Enrollment Enroll(Domain.Aggregates.TrainingSessionAggregate.TrainingSession session, DeliveryChoice seat)
         => EnrollmentDomainService.EnrollAsync(
                 session,

@@ -61,6 +61,15 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </remarks>
     public static readonly TimeSpan PlannedRescheduleNotice = TimeSpan.FromHours(48);
 
+    /// <summary>
+    /// How long before an occurrence starts a participant may still change their seat for it.
+    /// </summary>
+    /// <remarks>
+    /// A business rule: the trainer is owed two days to know who comes to the room. The last
+    /// instant a change is taken is exactly this long before the start (ADR 0142).
+    /// </remarks>
+    public static readonly TimeSpan SeatChangeNotice = TimeSpan.FromHours(48);
+
     private readonly List<TrainingOccurrence> _occurrences = [];
 
     /// <summary>
@@ -287,7 +296,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         var errors = new ErrorCollection();
 
-        if ((delivery.OnsiteCapacity?.Seats ?? 0) < Occupancy.Onsite)
+        if ((delivery.OnsiteCapacity?.Seats ?? 0) < SeatsTakenOnTheFullestDay())
         {
             errors.Add(TrainingSessionErrorCodes.CapacityBelowOccupancy,
                 "The room's capacity cannot fall below the seats already taken in it.");
@@ -839,8 +848,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <param name="now">The present instant.</param>
     /// <returns>
     /// Success, or a refusal: the session is not published, it is kept for the participants it
-    /// has, enrollment is not open, the session offers no such seat, or every seat in the room is
-    /// taken.
+    /// has, enrollment is not open, the session offers no such seat, or the room is full on one of
+    /// its days.
     /// </returns>
     public Result ReserveSeat(DeliveryChoice choice, DateTimeOffset now)
     {
@@ -849,10 +858,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         return EnsurePublished()
             .Bind(EnsureItTakesNewParticipants)
             .Bind(() => EnsureEnrollmentIsOpen(now))
-            .Bind(() => EnsureASeatIsLeft(choice))
+            .Bind(() => EnsureTheSeatIsOffered(choice))
+            .Bind(() => EnsureTheRoomSeatsEveryDay(choice))
             .Tap(() =>
             {
                 Occupancy = Occupancy.WithOneMore(choice);
+                _occurrences.ForEach(occurrence => occurrence.TakeSeat(choice));
                 EnrollmentHasBegun = true;
             });
     }
@@ -865,23 +876,91 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// may be withdrawn is the enrollment's rule, not the session's. Reached through
     /// <c>EnrollmentDomainService</c>, like <see cref="ReserveSeat"/> (ADR 0127).
     /// </remarks>
-    /// <param name="choice">The kind of seat given back.</param>
+    /// <param name="choice">The kind of seat the participant enrolled in.</param>
+    /// <param name="daysInTheOtherSeat">
+    /// The occurrences for which the participant changed to the other kind of seat, whose count
+    /// gives that one back (ADR 0142). Empty for a participant who changed nothing.
+    /// </param>
     /// <returns>
     /// Success, or a refusal: the session is not published, or no seat of that kind is taken.
     /// </returns>
-    public Result ReleaseSeat(DeliveryChoice choice)
+    public Result ReleaseSeat(DeliveryChoice choice, IReadOnlyCollection<TrainingOccurrenceId> daysInTheOtherSeat)
     {
         ArgumentNullException.ThrowIfNull(choice);
+        ArgumentNullException.ThrowIfNull(daysInTheOtherSeat);
 
-        if (Occupancy.TakenFor(choice) == 0)
+        if (Occupancy.TakenFor(choice) == 0
+            || _occurrences.Exists(occurrence => occurrence.Occupancy.TakenFor(SeatOn(occurrence)) == 0))
         {
             return Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease,
                 "No seat of that kind is taken in this session.");
         }
 
         return EnsurePublished()
-            .Tap(() => Occupancy = Occupancy.WithOneFewer(choice));
+            .Tap(() =>
+            {
+                Occupancy = Occupancy.WithOneFewer(choice);
+                _occurrences.ForEach(occurrence => occurrence.GiveSeatBack(SeatOn(occurrence)));
+            });
+
+        DeliveryChoice SeatOn(TrainingOccurrence occurrence)
+            => daysInTheOtherSeat.Contains(occurrence.Id) ? choice.Other : choice;
     }
+
+    /// <summary>
+    /// Moves one participant to the other kind of seat for one occurrence.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The participant keeps their enrollment and the session keeps its number of participants:
+    /// only the day's own count moves. A seat in the room is taken only while the room has one
+    /// left that day. A seat in the remote room is always given: leaving the room for the remote
+    /// room is never refused for want of a seat (ADR 0142).
+    /// </para>
+    /// <para>
+    /// The change is taken until <see cref="SeatChangeNotice"/> before the occurrence starts, that
+    /// instant included. Asking for the seat already held changes nothing and is not refused,
+    /// however late. Reached through <c>EnrollmentDomainService</c>, like
+    /// <see cref="ReserveSeat"/>, so that no seat moves without the enrollment that holds it.
+    /// </para>
+    /// </remarks>
+    /// <param name="occurrenceId">The occurrence the seat is for.</param>
+    /// <param name="from">The kind of seat the participant holds that day.</param>
+    /// <param name="to">The kind of seat asked for.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal: the session is not published, it has no such occurrence, it offers
+    /// no such seat, nobody holds the seat left, the occurrence has begun, it starts in less than
+    /// the notice, or the room is full that day.
+    /// </returns>
+    public Result MoveSeat(TrainingOccurrenceId occurrenceId, DeliveryChoice from, DeliveryChoice to, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(occurrenceId);
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+
+        var publishedResult = EnsurePublished();
+        var occurrence = _occurrences.Find(candidate => candidate.Id == occurrenceId);
+
+        if (occurrence is null)
+        {
+            return publishedResult.Bind(UnknownOccurrence);
+        }
+
+        return publishedResult
+            .Bind(() => EnsureTheSeatIsOffered(to))
+            .Bind(() => to == from
+                ? Result.Success()
+                : EnsureASeatIsHeld(occurrence, from)
+                    .Bind(() => EnsureTheSeatMayStillChange(occurrence, now))
+                    .Bind(() => EnsureTheRoomSeats(occurrence, to))
+                    .Tap(() => occurrence.MoveSeat(from, to)));
+    }
+
+    private static Result EnsureASeatIsHeld(TrainingOccurrence occurrence, DeliveryChoice choice)
+        => occurrence.Occupancy.TakenFor(choice) == 0
+            ? Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease, "No seat of that kind is taken that day.")
+            : Result.Success();
 
     private Result Remove(TrainingOccurrenceId occurrenceId)
     {
@@ -1052,21 +1131,44 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         return Result.Success();
     }
 
+    private Result EnsureTheSeatIsOffered(DeliveryChoice choice)
+        => Delivery is null || !Delivery.Offers(choice)
+            ? Result.Failure(TrainingSessionErrorCodes.SeatNotOffered, "This session offers no seat of that kind.")
+            : Result.Success();
+
+    // A participant enrolls for every day, so a seat in the room is one the room has every day.
     // Only the room runs out of seats: a remote room takes whoever asks (ADR 0141).
-    private Result EnsureASeatIsLeft(DeliveryChoice choice)
+    private Result EnsureTheRoomSeatsEveryDay(DeliveryChoice choice)
+        => _occurrences.Exists(occurrence => IsTheRoomFull(occurrence, choice))
+            ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted,
+                "Every seat in the room is taken on one of the days.")
+            : Result.Success();
+
+    private Result EnsureTheRoomSeats(TrainingOccurrence occurrence, DeliveryChoice choice)
+        => IsTheRoomFull(occurrence, choice)
+            ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat in the room is taken that day.")
+            : Result.Success();
+
+    private bool IsTheRoomFull(TrainingOccurrence occurrence, DeliveryChoice choice)
+        => choice == DeliveryChoice.Onsite && occurrence.Occupancy.Onsite >= (Delivery?.OnsiteCapacity?.Seats ?? 0);
+
+    // The room is counted day by day: it keeps a seat for everybody who sits in it on its fullest
+    // day, whichever seat they enrolled in (ADR 0142).
+    private int SeatsTakenOnTheFullestDay()
+        => _occurrences.Select(occurrence => occurrence.Occupancy.Onsite).DefaultIfEmpty(0).Max();
+
+    private static Result EnsureTheSeatMayStillChange(TrainingOccurrence occurrence, DateTimeOffset now)
     {
-        if (Delivery is null || !Delivery.Offers(choice))
+        if (occurrence.Schedule.StartsAt <= now)
         {
-            return Result.Failure(TrainingSessionErrorCodes.SeatNotOffered,
-                "This session offers no seat of that kind.");
+            return Result.Failure(TrainingSessionErrorCodes.OccurrenceStarted,
+                "This day has begun: the seat held for it no longer changes.");
         }
 
-        if (choice == DeliveryChoice.Onsite && Occupancy.Onsite >= Delivery.OnsiteCapacity?.Seats)
-        {
-            return Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat in the room is taken.");
-        }
-
-        return Result.Success();
+        return now > occurrence.Schedule.StartsAt - SeatChangeNotice
+            ? Result.Failure(TrainingSessionErrorCodes.SeatChangeTooLate,
+                "A seat changes until forty-eight hours before the day starts.")
+            : Result.Success();
     }
 
     private static bool ClosesAfter(EnrollmentPeriod enrollmentPeriod, IEnumerable<OccurrenceSchedule> schedules)

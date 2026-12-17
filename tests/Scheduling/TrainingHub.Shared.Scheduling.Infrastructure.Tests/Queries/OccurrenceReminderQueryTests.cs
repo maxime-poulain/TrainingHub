@@ -59,6 +59,30 @@ public sealed class OccurrenceReminderQueryTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A seat changed for one day, reads that day's seat and its way in; the other day reads the
+    /// seat enrolled in (ADR 0142).
+    /// </summary>
+    [Fact]
+    public async Task ASeatChangedForADay_ReadsThatDaysSeatAndItsWayIn()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.Select(occurrence => occurrence.Id).ToArray();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        EnrollmentDomainService.ChangeSeat(session, enrollment, days[1], DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, session, enrollment);
+
+        var forTheDayInTheRoom = await AskAsync(enrollment.Id, days[0]);
+        var forTheRemoteDay = await AskAsync(enrollment.Id, days[1]);
+
+        forTheDayInTheRoom!.Seat.Should().Be("Onsite");
+        forTheDayInTheRoom.Access!.Street.Should().Be("Rue de la Loi 16");
+        forTheDayInTheRoom.Access.RemoteUrl.Should().BeNull();
+        forTheRemoteDay!.Seat.Should().Be("Remote");
+        forTheRemoteDay.Access!.RemoteUrl.Should().Be("https://meet.example.com/room-1");
+        forTheRemoteDay.Access.Street.Should().BeNull();
+    }
+
+    /// <summary>
     /// A seat given back, a canceled session, an occurrence the session does not hold and an
     /// unknown enrollment, read nothing.
     /// </summary>

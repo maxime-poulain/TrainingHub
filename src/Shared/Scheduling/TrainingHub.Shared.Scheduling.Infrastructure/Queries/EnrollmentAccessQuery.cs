@@ -21,9 +21,7 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
 
         var enrollment = await schedulingDbContext.Enrollments
             .AsNoTracking()
-            .Where(candidate => candidate.Id == id)
-            .Select(candidate => new { candidate.TrainingSessionId, candidate.Status, candidate.Seat })
-            .SingleOrDefaultAsync(cancellationToken)
+            .SingleOrDefaultAsync(candidate => candidate.Id == id, cancellationToken)
             .ConfigureAwait(false);
 
         if (enrollment is null)
@@ -31,13 +29,21 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
             return null;
         }
 
-        var delivery = await schedulingDbContext.TrainingSessions
+        var session = await schedulingDbContext.TrainingSessions
             .AsNoTracking()
-            .Where(session => session.Id == enrollment.TrainingSessionId)
-            .Select(session => session.Delivery)
-            .SingleOrDefaultAsync(cancellationToken)
+            .SingleOrDefaultAsync(candidate => candidate.Id == enrollment.TrainingSessionId, cancellationToken)
             .ConfigureAwait(false);
 
-        return SessionAccess.For(enrollment.Status.Name, enrollment.Seat.Name, SessionAccess.Of(delivery));
+        if (session is null)
+        {
+            return null;
+        }
+
+        // Every kind of seat held over the session's days: both, for a participant who changed the
+        // seat of some of them (ADR 0142).
+        return SessionAccess.For(
+            enrollment.Status.Name,
+            enrollment.SeatsHeldOver(session.Occurrences.Select(occurrence => occurrence.Id)),
+            SessionAccess.Of(session.Delivery));
     }
 }

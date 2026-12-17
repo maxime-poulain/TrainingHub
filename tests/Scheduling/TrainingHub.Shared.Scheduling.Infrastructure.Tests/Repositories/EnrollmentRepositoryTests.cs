@@ -46,6 +46,76 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         stored.EnrolledAt.Should().Be(Moments.Now);
         stored.Status.Should().Be(EnrollmentStatus.Confirmed);
         stored.WithdrawnAt.Should().BeNull();
+        stored.SeatChanges.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A change of seat comes back with its enrollment, and the day it is for counts it, while the
+    /// other day and the session's own count stay as they were (ADR 0142).
+    /// </summary>
+    [Fact]
+    public async Task AChangeOfSeat_ComesBackWithItsEnrollment_AndIsCountedOnItsDayAlone()
+    {
+        var (session, firstDay, secondDay) = await APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrollAsync(session, UserId.Create(Guid.NewGuid()), seat: DeliveryChoice.Remote);
+        var changedAt = Moments.Now.AddDays(1);
+
+        await ChangeSeatAsync(session, enrollment.Id, firstDay, DeliveryChoice.Onsite, changedAt);
+
+        var stored = (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!;
+        stored.Seat.Should().Be(DeliveryChoice.Remote);
+        var change = stored.SeatChanges.Should().ContainSingle().Which;
+        change.TrainingOccurrenceId.Should().Be(firstDay);
+        change.PreviousSeat.Should().Be(DeliveryChoice.Remote);
+        change.NewSeat.Should().Be(DeliveryChoice.Onsite);
+        change.ChangedAt.Should().Be(changedAt);
+        var storedSession = await ReadSessionAsync(session);
+        SeatsOf(storedSession.Occupancy).Should().Be((0, 1));
+        SeatsOf(storedSession.Occurrences.Single(day => day.Id == firstDay).Occupancy).Should().Be((1, 0));
+        SeatsOf(storedSession.Occurrences.Single(day => day.Id == secondDay).Occupancy).Should().Be((0, 1));
+    }
+
+    /// <summary>
+    /// A later change is written after the earlier ones: the list an enrollment keeps for its whole
+    /// life grew, and the tracker saw it.
+    /// </summary>
+    [Fact]
+    public async Task ALaterChangeOfSeat_IsWrittenAfterTheEarlierOnes()
+    {
+        var (session, firstDay, secondDay) = await APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrollAsync(session, UserId.Create(Guid.NewGuid()));
+
+        await ChangeSeatAsync(session, enrollment.Id, firstDay, DeliveryChoice.Remote, Moments.Now.AddDays(1));
+        await ChangeSeatAsync(session, enrollment.Id, secondDay, DeliveryChoice.Remote, Moments.Now.AddDays(2));
+        await ChangeSeatAsync(session, enrollment.Id, firstDay, DeliveryChoice.Onsite, Moments.Now.AddDays(3));
+
+        var stored = (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!;
+        stored.SeatChanges.Select(change => (change.TrainingOccurrenceId, change.NewSeat)).Should().Equal(
+            (firstDay, DeliveryChoice.Remote),
+            (secondDay, DeliveryChoice.Remote),
+            (firstDay, DeliveryChoice.Onsite));
+        var storedSession = await ReadSessionAsync(session);
+        SeatsOf(storedSession.Occurrences.Single(day => day.Id == firstDay).Occupancy).Should().Be((1, 0));
+        SeatsOf(storedSession.Occurrences.Single(day => day.Id == secondDay).Occupancy).Should().Be((0, 1));
+    }
+
+    /// <summary>
+    /// A participant who withdraws after a change gives back the seat held on each day, and what
+    /// they changed stays written.
+    /// </summary>
+    [Fact]
+    public async Task AWithdrawalAfterAChangeOfSeat_EmptiesEachDayOfTheSeatHeldInIt()
+    {
+        var (session, firstDay, _) = await APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrollAsync(session, UserId.Create(Guid.NewGuid()));
+        await ChangeSeatAsync(session, enrollment.Id, firstDay, DeliveryChoice.Remote, Moments.Now);
+
+        await WithdrawAsync(session, enrollment.Id);
+
+        var storedSession = await ReadSessionAsync(session);
+        storedSession.Occupancy.Should().Be(SeatOccupancy.Empty);
+        storedSession.Occurrences.Should().OnlyContain(day => day.Occupancy == SeatOccupancy.Empty);
+        (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!.SeatChanges.Should().ContainSingle();
     }
 
     /// <summary>
@@ -87,19 +157,62 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
     }
 
     private async Task<TrainingSessionId> APublishedSessionAsync()
+        => (await StoreAsync(Sessions.Published())).Id;
+
+    private async Task<(TrainingSessionId Session, TrainingOccurrenceId FirstDay, TrainingOccurrenceId SecondDay)>
+        APublishedSessionOverTwoDaysAsync()
     {
-        var planned = Sessions.Published();
+        var session = await StoreAsync(Sessions.PublishedOverTwoDays());
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).Select(day => day.Id).ToArray();
+
+        return (session.Id, days[0], days[1]);
+    }
+
+    private async Task<TrainingSession> StoreAsync(PlannedSession planned)
+    {
         await using var context = _store.OpenSession();
         new TrainerCalendarRepository(context).Add(planned.Calendar);
         new TrainingSessionRepository(context).Add(planned.Session);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
 
-        return planned.Session.Id;
+        return planned.Session;
+    }
+
+    private async Task<TrainingSession> ReadSessionAsync(TrainingSessionId sessionId)
+    {
+        await using var context = _store.OpenSession();
+
+        return (await new TrainingSessionRepository(context).GetPublishedAsync(sessionId))!;
+    }
+
+    private static (int Onsite, int Remote) SeatsOf(SeatOccupancy occupancy) => (occupancy.Onsite, occupancy.Remote);
+
+    private async Task ChangeSeatAsync(
+        TrainingSessionId sessionId,
+        EnrollmentId enrollmentId,
+        TrainingOccurrenceId day,
+        DeliveryChoice seat,
+        DateTimeOffset now)
+    {
+        await using var context = _store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var enrollments = new EnrollmentRepository(context);
+        var session = (await sessions.GetPublishedAsync(sessionId))!;
+        var enrollment = (await enrollments.GetByIdAsync(enrollmentId))!;
+
+        EnrollmentDomainService.ChangeSeat(session, enrollment, day, seat, now).ShouldBeSuccess();
+        sessions.Update(session);
+        enrollments.Update(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }
 
     // The production path, in one session: the session and the domain service decide, and both
     // aggregates are saved together. Not asking first plays the request that loses the race.
-    private async Task<Enrollment> EnrollAsync(TrainingSessionId sessionId, UserId participant, bool askFirst = true)
+    private async Task<Enrollment> EnrollAsync(
+        TrainingSessionId sessionId,
+        UserId participant,
+        bool askFirst = true,
+        DeliveryChoice? seat = null)
     {
         await using var context = _store.OpenSession();
         var sessions = new TrainingSessionRepository(context);
@@ -111,7 +224,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
             EnrollmentId.Generate(),
             participant,
             null,
-            DeliveryChoice.Onsite,
+            seat ?? DeliveryChoice.Onsite,
             new ParticipantVerifications(),
             askFirst ? enrollments : new EnrollmentQuestions(),
             Moments.Now)).ShouldBeSuccess();
