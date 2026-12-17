@@ -26,4 +26,7 @@ public static class EnrollmentErrorCodes
 
     /// <summary>An enrollment was asked to end with its session, and the session was not canceled.</summary>
     public static readonly ErrorCode SessionNotCanceled = new("Enrollment.SessionNotCanceled");
+
+    /// <summary>A change of seat was built that takes the participant to the seat they already hold.</summary>
+    public static readonly ErrorCode SeatUnchanged = new("Enrollment.SeatUnchanged");
 }

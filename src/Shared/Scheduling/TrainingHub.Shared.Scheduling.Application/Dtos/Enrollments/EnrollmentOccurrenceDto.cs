@@ -1,0 +1,35 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+
+/// <summary>
+/// One occurrence of a session as a participant reads it: when it takes place, the seat they hold
+/// for it, and until when that seat may still change (ADR 0142).
+/// </summary>
+/// <remarks>
+/// A record, because the seat is the enrollment's and joins the occurrence after the session's own
+/// facts were read.
+/// </remarks>
+public sealed record EnrollmentOccurrenceDto
+{
+    /// <summary>The occurrence.</summary>
+    public required Guid Id { get; init; }
+
+    /// <summary>When it starts.</summary>
+    public required DateTimeOffset StartsAt { get; init; }
+
+    /// <summary>When it ends.</summary>
+    public required DateTimeOffset EndsAt { get; init; }
+
+    /// <summary>
+    /// The seat the participant holds for it, <c>Onsite</c> or <c>Remote</c>; <see langword="null"/>
+    /// only on the way, between the read of the session and the read of its enrollment.
+    /// </summary>
+    public string? Seat { get; init; }
+
+    /// <summary>
+    /// The last instant the seat held for it may change: the notice the session owes its trainer,
+    /// counted back from the start.
+    /// </summary>
+    public DateTimeOffset SeatChangesUntil => StartsAt - TrainingSession.SeatChangeNotice;
+}

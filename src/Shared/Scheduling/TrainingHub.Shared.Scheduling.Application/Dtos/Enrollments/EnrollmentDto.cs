@@ -13,8 +13,17 @@ public sealed record EnrollmentDto
     /// <summary>The session followed.</summary>
     public required Guid TrainingSessionId { get; init; }
 
-    /// <summary>The kind of seat taken: <c>Onsite</c> or <c>Remote</c>.</summary>
+    /// <summary>
+    /// The kind of seat taken when enrolling, <c>Onsite</c> or <c>Remote</c>: the seat held on every
+    /// occurrence the participant did not change it for.
+    /// </summary>
     public required string Seat { get; init; }
+
+    /// <summary>
+    /// Every change of seat the participant made for one occurrence, oldest first (ADR 0142). The
+    /// seat held on each occurrence is read on <see cref="EnrollmentSessionDto.Occurrences"/>.
+    /// </summary>
+    public IReadOnlyList<EnrollmentSeatChangeDto> SeatChanges { get; init; } = [];
 
     /// <summary>What the session cost when the participant enrolled, frozen there.</summary>
     public required TrainingSessionPriceDto AgreedPrice { get; init; }

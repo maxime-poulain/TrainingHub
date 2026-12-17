@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -57,14 +58,27 @@ public sealed class ParticipantAccountQuery(
     {
         var sessionId = TrainingSessionId.Create(trainingSessionId);
 
-        var participants = await schedulingDbContext.Enrollments
+        var days = await schedulingDbContext.TrainingSessions
             .AsNoTracking()
-            .Where(enrollment => enrollment.TrainingSessionId == sessionId
-                                 && enrollment.Status == EnrollmentStatus.Confirmed
-                                 && enrollment.Seat == DeliveryChoice.Remote)
-            .Select(enrollment => enrollment.Participant)
+            .Where(session => session.Id == sessionId)
+            .SelectMany(session => session.Occurrences.Select(occurrence => occurrence.Id))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        // Whoever follows at least one day remotely opens the remote room, whichever seat they
+        // enrolled in (ADR 0142). The seat held on a day is read from the enrollment's changes, one
+        // stored document, so the session's enrollments are read whole and judged here.
+        var enrollments = await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.TrainingSessionId == sessionId
+                                 && enrollment.Status == EnrollmentStatus.Confirmed)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var participants = enrollments
+            .Where(enrollment => enrollment.SeatsHeldOver(days).Contains(DeliveryChoice.Remote.Name))
+            .Select(enrollment => enrollment.Participant)
+            .ToList();
 
         return participants.Count == 0
             ? []

@@ -1,5 +1,3 @@
-using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
-
 namespace TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 
 /// <summary>
@@ -36,12 +34,16 @@ public sealed class EnrollmentSessionHttpResponse
     /// <summary>The city of the place, when the session has one.</summary>
     public string? City { get; init; }
 
-    /// <summary>The session's occurrences, the earliest first.</summary>
-    public required IReadOnlyList<SessionOccurrenceHttpResponse> Occurrences { get; init; }
+    /// <summary>
+    /// The session's occurrences, the earliest first, each with the seat the participant holds for
+    /// it (ADR 0142).
+    /// </summary>
+    public required IReadOnlyList<EnrollmentOccurrenceHttpResponse> Occurrences { get; init; }
 
     /// <summary>
-    /// How the enrollment's holder gets in from their seat — the place, or the remote room — or
-    /// <see langword="null"/> when they no longer take part (ADR 0138).
+    /// How the enrollment's holder gets in from the seats they hold — the place, the remote room,
+    /// or both when they hold one on some days and the other on others — or <see langword="null"/>
+    /// when they no longer take part (ADR 0138).
     /// </summary>
     public SessionAccessHttpResponse? Access { get; init; }
 }

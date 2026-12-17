@@ -322,7 +322,7 @@ public sealed class TrainingSessionPublicationTests
     public void Unpublish_OnceTheLastParticipantLeft_KeepsTheScheduleFrozen()
     {
         var (session, calendar) = Sessions.WithAnEnrollment();
-        session.ReleaseSeat(DeliveryChoice.Onsite).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
 
         session.Unpublish(Moments.Now).ShouldBeSuccess();
 
@@ -366,7 +366,7 @@ public sealed class TrainingSessionPublicationTests
         var (session, calendar) = Sessions.WithAnEnrollment();
         TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Reversible, Moments.Now)
             .ShouldBeSuccess();
-        session.ReleaseSeat(DeliveryChoice.Onsite).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
 
         session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.TrainingWithdrawn);
 

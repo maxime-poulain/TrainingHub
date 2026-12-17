@@ -20,8 +20,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// receipt reads it after the session is over.
 /// </para>
 /// <para>
-/// What it was made of never changes: the session, the participant, the seat, the agreed price and
-/// the instant. Its life goes one way, from confirmed to withdrawn by its participant or canceled
+/// What it was made of never changes: the session, the participant, the seat first taken, the agreed
+/// price and the instant. The seat held on one occurrence may change, and each such change is kept
+/// (ADR 0142). Its life goes one way, from confirmed to withdrawn by its participant or canceled
 /// with its session, and a member who joins again makes a new enrollment, so each episode keeps its
 /// own price and its own history. It changes through <see cref="EnrollmentDomainService"/> alone,
 /// which changes the session's seats in the same change, so the seats a session counts are always
@@ -31,6 +32,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </remarks>
 public sealed class Enrollment : AggregateRoot<EnrollmentId>
 {
+    private readonly List<OccurrenceSeatChange> _seatChanges = [];
+
     /// <summary>
     /// The session the participant follows, whole: an enrollment is never for one occurrence.
     /// </summary>
@@ -43,9 +46,16 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     public UserId Participant { get; private set; }
 
     /// <summary>
-    /// The kind of seat taken: one in the room, or one in the remote room.
+    /// The kind of seat taken when enrolling: one in the room, or one in the remote room. It is the
+    /// seat held on every occurrence the participant did not change (ADR 0142).
     /// </summary>
     public DeliveryChoice Seat { get; private set; } = null!;
+
+    /// <summary>
+    /// Every change of seat the participant made for one occurrence, oldest first: the history of
+    /// the changes, and what the seat held on a given occurrence is read from.
+    /// </summary>
+    public IReadOnlyCollection<OccurrenceSeatChange> SeatChanges => _seatChanges.AsReadOnly();
 
     /// <summary>
     /// What the session cost when the participant enrolled, frozen here: every refund is computed
@@ -136,6 +146,43 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// Records that the participant follows one occurrence from the other kind of seat.
+    /// </summary>
+    /// <remarks>
+    /// Internal, for <see cref="EnrollmentDomainService.ChangeSeat"/> alone, which has moved the seat
+    /// on the session's occurrence first. Asking for the seat already held records nothing.
+    /// </remarks>
+    internal Result ChangeSeat(TrainingOccurrenceId trainingOccurrenceId, DeliveryChoice seat, DateTimeOffset now)
+    {
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        var held = SeatOn(trainingOccurrenceId);
+
+        if (held == seat)
+        {
+            return Result.Success();
+        }
+
+        return OccurrenceSeatChange.Create(trainingOccurrenceId, held, seat, now).Match(
+            change =>
+            {
+                _seatChanges.Add(change);
+
+                return Result.Success();
+            },
+            Result.Failure);
+    }
+
+    /// <summary>
+    /// The seat held on one occurrence: the last one chosen for it, or the seat taken when enrolling.
+    /// </summary>
+    internal DeliveryChoice SeatOn(TrainingOccurrenceId trainingOccurrenceId)
+        => OccurrenceSeatChange.SeatOn(_seatChanges, trainingOccurrenceId, Seat);
 
     /// <summary>
     /// Records that the session was canceled while the participant held a seat in it.

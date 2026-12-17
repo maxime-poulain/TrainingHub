@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -155,6 +156,32 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The remote room's participants, are whoever follows at least one day remotely: a participant
+    /// enrolled for the room who gave one day's seat back is written to, and one enrolled remotely
+    /// who moved every day to the room is not (ADR 0142).
+    /// </summary>
+    [Fact]
+    public async Task TheRemoteRoom_IsWhoeverFollowsADayRemotely()
+    {
+        var planned = Sessions.PublishedOverTwoDays();
+        var days = planned.Session.Occurrences.Select(occurrence => occurrence.Id).ToArray();
+        var sessionId = await StoreAsync(planned);
+        var oneDayRemote = await AnAccountAsync("one-day@example.org", ("One", "Day"), "fr");
+        var everyDayInTheRoom = await AnAccountAsync("room@example.org", ("Every", "Day"), "en");
+        var fromTheRoom = await EnrollAsync(sessionId, oneDayRemote);
+        var fromTheRemoteRoom = await EnrollAsync(sessionId, everyDayInTheRoom, DeliveryChoice.Remote);
+        await ChangeSeatAsync(sessionId, fromTheRoom, days[0], DeliveryChoice.Remote);
+        await ChangeSeatAsync(sessionId, fromTheRemoteRoom, days[0], DeliveryChoice.Onsite);
+        await ChangeSeatAsync(sessionId, fromTheRemoteRoom, days[1], DeliveryChoice.Onsite);
+        await using var context = _store.OpenSession();
+
+        var participants = await new ParticipantAccountQuery(context, _identity)
+            .GetRemoteByTrainingSessionIdAsync(sessionId.Value);
+
+        participants.Should().Equal([new ParticipantAccountDto("one-day@example.org", "One", "Day", "fr")]);
+    }
+
+    /// <summary>
     /// A session nobody joined, answers no account.
     /// </summary>
     [Fact]
@@ -200,9 +227,11 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         return UserId.Create(account.Id);
     }
 
-    private async Task<TrainingSessionId> APublishedSessionAsync(DeliveryConfiguration? delivery = null)
+    private Task<TrainingSessionId> APublishedSessionAsync(DeliveryConfiguration? delivery = null)
+        => StoreAsync(Sessions.Published(delivery));
+
+    private async Task<TrainingSessionId> StoreAsync(PlannedSession planned)
     {
-        var planned = Sessions.Published(delivery);
         await using var context = _store.OpenSession();
         new TrainerCalendarRepository(context).Add(planned.Calendar);
         new TrainingSessionRepository(context).Add(planned.Session);
@@ -255,7 +284,19 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }
 
-    private async Task WithdrawAsync(TrainingSessionId sessionId, EnrollmentId enrollmentId)
+    private Task WithdrawAsync(TrainingSessionId sessionId, EnrollmentId enrollmentId)
+        => ChangeAsync(sessionId, enrollmentId, (session, enrollment) =>
+            EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now));
+
+    private Task ChangeSeatAsync(TrainingSessionId sessionId, EnrollmentId enrollmentId, TrainingOccurrenceId day, DeliveryChoice seat)
+        => ChangeAsync(sessionId, enrollmentId, (session, enrollment) =>
+            EnrollmentDomainService.ChangeSeat(session, enrollment, day, seat, Moments.Now));
+
+    // One decision of the enrollments' domain service, loaded and saved as a use case does.
+    private async Task ChangeAsync(
+        TrainingSessionId sessionId,
+        EnrollmentId enrollmentId,
+        Func<TrainingSession, Enrollment, Result> decide)
     {
         await using var context = _store.OpenSession();
         var sessions = new TrainingSessionRepository(context);
@@ -263,7 +304,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var session = (await sessions.GetPublishedAsync(sessionId))!;
         var enrollment = (await enrollments.GetByIdAsync(enrollmentId))!;
 
-        EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now).ShouldBeSuccess();
+        decide(session, enrollment).ShouldBeSuccess();
         sessions.Update(session);
         enrollments.Update(enrollment);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();

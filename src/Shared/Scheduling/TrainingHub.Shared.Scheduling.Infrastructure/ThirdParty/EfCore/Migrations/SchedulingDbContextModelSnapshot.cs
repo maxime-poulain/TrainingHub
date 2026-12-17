@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217141147_RecordOccurrenceReminders";
+    public override string LastMigrationId => "20261217172957_CountSeatsByOccurrence";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -159,6 +159,11 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7)
                     .HasColumnType("datetimeoffset(7)");
 
+                b.Property<string>("_seatChanges")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("SeatChanges");
+
                 b.ComplexProperty(typeof(Dictionary<string, object>), "AgreedPrice", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.AgreedPrice#Price", b1 =>
                     {
                         b1.IsRequired();
@@ -236,6 +241,19 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("nvarchar(max)")
                     .HasColumnName("Reschedules");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Occupancy", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingOccurrence.Occupancy#SeatOccupancy", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<int>("Onsite")
+                            .HasColumnType("int")
+                            .HasColumnName("OnsiteSeatsTaken");
+
+                        b1.Property<int>("Remote")
+                            .HasColumnType("int")
+                            .HasColumnName("RemoteSeatsTaken");
+                    });
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Schedule", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingOccurrence.Schedule#OccurrenceSchedule", b1 =>
                     {

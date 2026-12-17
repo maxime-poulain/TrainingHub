@@ -53,6 +53,24 @@ public static class Sessions
     }
 
     /// <summary>
+    /// A published session of two days, thirty and thirty-one days from <see cref="Moments.Now"/>,
+    /// which nobody has enrolled in yet.
+    /// </summary>
+    /// <param name="delivery">The delivery, hybrid when omitted.</param>
+    /// <returns>The session and its trainer's calendar.</returns>
+    public static PlannedSession PublishedOverTwoDays(DeliveryConfiguration? delivery = null)
+    {
+        var planned = ReadyDraft(delivery ?? Deliveries.Hybrid());
+
+        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                planned.Session, planned.Calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 31), Moments.Now)
+            .ShouldBeSuccess();
+        planned.Session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+
+        return planned;
+    }
+
+    /// <summary>
     /// A published session with one seat taken, so its schedule is frozen.
     /// </summary>
     public static PlannedSession WithAnEnrollment(DeliveryConfiguration? delivery = null)

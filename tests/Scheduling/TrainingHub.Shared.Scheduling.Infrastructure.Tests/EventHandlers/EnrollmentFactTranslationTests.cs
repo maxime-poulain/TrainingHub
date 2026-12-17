@@ -80,6 +80,33 @@ public sealed class EnrollmentFactTranslationTests
     }
 
     /// <summary>
+    /// A seat in the room, is published with the seats taken on the room's fullest day: a
+    /// participant who enrolled for the room and follows every day remotely is not counted in it
+    /// (ADR 0142).
+    /// </summary>
+    [Fact]
+    public async Task ASeatInTheRoom_IsPublishedWithTheSeatsOfTheRoomsFullestDay()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var elsewhere = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+        foreach (var day in session.Occurrences.Select(occurrence => occurrence.Id).ToArray())
+        {
+            EnrollmentDomainService.ChangeSeat(session, elsewhere, day, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        }
+
+        var enrollment = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+        var enrolled = enrollment.DomainEvents.OfType<ParticipantEnrolledDomainEvent>().Single();
+        Serves(session);
+
+        await new PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler(_sessions.Object, _publisher.Object)
+            .Handle(enrolled, CancellationToken.None);
+
+        session.Occupancy.Onsite.Should().Be(2, "both enrolled for the room");
+        _published.Should().BeOfType<ParticipantEnrolledIntegrationEvent>()
+            .Which.SeatsTaken.Should().Be(1, "one of them sits in it on any day");
+    }
+
+    /// <summary>
     /// A withdrawal, is published with the seats its kind has left taken once the seat went back.
     /// </summary>
     [Fact]

@@ -1,6 +1,6 @@
 # 0141 — Give only the room a capacity
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the room's capacity is judged day by day, at enrollment, for a change of seat, for the capacity's floor and for the seats on offer
 - **Amends:** [0128](0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md), [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md)
 - **Date:** 2026-12-17
 

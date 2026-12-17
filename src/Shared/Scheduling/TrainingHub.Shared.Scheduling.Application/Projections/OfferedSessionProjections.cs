@@ -36,7 +36,9 @@ public static class OfferedSessionProjections
             Price = PriceOf(session.Price),
             EnrollmentOpensAt = session.EnrollmentPeriod == null ? default : session.EnrollmentPeriod.OpensAt,
             EnrollmentClosesAt = session.EnrollmentPeriod == null ? default : session.EnrollmentPeriod.ClosesAt,
-            OnsiteSeatsLeft = OnsiteSeatsLeft(session.Delivery, session.Occupancy)
+            OnsiteSeatsLeft = OnsiteSeatsLeft(
+                session.Delivery,
+                session.Occurrences.Max(occurrence => (int?)occurrence.Occupancy.Onsite) ?? 0)
         };
 
     // Compiled once for the lifetime of the process, for the stack that maps aggregates.
@@ -57,11 +59,12 @@ public static class OfferedSessionProjections
 
     private static string? CityOf(DeliveryConfiguration? delivery) => delivery?.Location?.Address.City;
 
-    // The room's capacity less what is taken in it, or none when the session has no room. Never
-    // below zero: the capacity is never lowered under the seats taken. A remote room has no
-    // capacity, so nothing is left to count for it (ADR 0141).
-    private static int? OnsiteSeatsLeft(DeliveryConfiguration? delivery, SeatOccupancy occupancy)
-        => delivery?.OnsiteCapacity is { } capacity ? Math.Max(0, capacity.Seats - occupancy.Onsite) : null;
+    // The room's capacity less what is taken in it on its fullest day, since a member enrolls for
+    // every day (ADR 0142), or none when the session has no room. Never below zero: the capacity
+    // is never lowered under the seats taken. A remote room has no capacity, so nothing is left to
+    // count for it (ADR 0141).
+    private static int? OnsiteSeatsLeft(DeliveryConfiguration? delivery, int takenOnTheFullestDay)
+        => delivery?.OnsiteCapacity is { } capacity ? Math.Max(0, capacity.Seats - takenOnTheFullestDay) : null;
 
     private static InvalidOperationException Unpublished()
         => new("Only a published session is offered, and a published session has a delivery and a price.");

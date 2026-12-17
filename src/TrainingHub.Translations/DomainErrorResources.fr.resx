@@ -144,6 +144,9 @@
   <data name="TrainingSession.OccurrenceEndsBeforeItStarts" xml:space="preserve">
     <value>Une séance se termine après son début.</value>
   </data>
+  <data name="TrainingSession.OccurrenceStarted" xml:space="preserve">
+    <value>Cette journée a commencé : la place tenue pour elle ne change plus.</value>
+  </data>
   <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
     <value>Deux séances d'une même session ne peuvent pas se chevaucher.</value>
   </data>
@@ -161,6 +164,9 @@
   </data>
   <data name="TrainingSession.ScheduleFrozen" xml:space="preserve">
     <value>Quelqu'un s'est inscrit : une séance change désormais par une replanification, et la session se termine par une annulation.</value>
+  </data>
+  <data name="TrainingSession.SeatChangeTooLate" xml:space="preserve">
+    <value>Une place se change jusqu’à quarante-huit heures avant le début de la journée.</value>
   </data>
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>Cette session ne propose aucune place de ce type.</value>

@@ -3,6 +3,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
@@ -77,6 +78,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     /// <summary>The trainer the member also is, or <see langword="null"/> while they offer no training.</summary>
     public TrainerId? MemberAsTrainer { get; set; }
+
+    /// <summary>
+    /// The present instant of a change of seat, <see cref="Moments.Now"/> until a test moves it.
+    /// </summary>
+    public DateTimeOffset Now { get; set; } = Moments.Now;
 
     /// <summary>Whether the accounts answer that the member proved their address; they did, until a test says otherwise.</summary>
     public bool MemberIsVerified { get; set; } = true;
@@ -196,6 +202,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified), member,
                 new FixedClock(Moments.Now), unitOfWork)
                 .Handle(enroll, CancellationToken.None),
+            ChangeEnrollmentSeatCommand changeSeat => await new ChangeEnrollmentSeatCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(changeSeat, CancellationToken.None),
             WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(withdraw, CancellationToken.None),

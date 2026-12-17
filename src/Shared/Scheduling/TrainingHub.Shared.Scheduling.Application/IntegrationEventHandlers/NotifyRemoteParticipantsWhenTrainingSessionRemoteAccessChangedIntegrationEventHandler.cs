@@ -11,8 +11,9 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Only the participants holding a confirmed seat in the remote room: a seat in the room has no use
-/// for it. Each is written to in their own language, at the address read beside it (ADR 0091).
+/// Only the confirmed participants who follow at least one day remotely (ADR 0142): a participant
+/// in the room every day has no use for it. Each is written to in their own language, at the
+/// address read beside it (ADR 0091).
 /// </para>
 /// <para>
 /// The room is read when the notice is sent, not taken from the fact, so two changes made close

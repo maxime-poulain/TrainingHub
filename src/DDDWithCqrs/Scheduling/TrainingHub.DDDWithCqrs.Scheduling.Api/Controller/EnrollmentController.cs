@@ -11,6 +11,7 @@ using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Api.Controller;
 
@@ -114,6 +115,54 @@ public sealed class EnrollmentController(
             pagination.ToGetEnrollmentsByCurrentParticipantQuery(), cancellationToken);
 
         return Ok(page.ToHttp(enrollments => enrollments.ToHttp()));
+    }
+
+    /// <summary>
+    /// Changes the seat the caller holds for one occurrence of a session, from the room to the
+    /// remote room or back, until forty-eight hours before that occurrence starts.
+    /// </summary>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="request">The kind of seat asked for.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the caller holds the seat asked for, whether it changed or was theirs
+    /// already.
+    /// 400 Bad Request when the session offers no such seat, every seat in the room is taken that
+    /// day, the occurrence has begun or starts in less than forty-eight hours, or the session was
+    /// canceled.
+    /// 404 Not Found when the caller has no such enrollment, or its session no such occurrence.
+    /// 409 Conflict when the enrollment no longer holds a seat, or another request changed the
+    /// session first.
+    /// </returns>
+    /// <remarks>
+    /// Not a new enrollment: the other occurrences keep their seat and the session its number of
+    /// participants. Only the room has a capacity, so a change to the remote room is never refused
+    /// for want of a seat (ADR 0142).
+    /// </remarks>
+    [HttpPut("{enrollmentId:guid}/occurrences/{trainingOccurrenceId:guid}/seat")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ChangeEnrollmentSeatAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] ChangeEnrollmentSeatHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(enrollmentId, trainingOccurrenceId), cancellationToken);
+
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound
+                                          || error.ErrorCode == TrainingSessionErrorCodes.UnknownOccurrence)
+                ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
     }
 
     /// <summary>

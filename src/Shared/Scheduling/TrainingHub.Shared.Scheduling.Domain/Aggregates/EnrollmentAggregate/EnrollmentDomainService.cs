@@ -5,8 +5,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 
 /// <summary>
-/// Enrolls a member in a session and withdraws them from it, changing the session's seats and the
-/// enrollment as one — the decision neither aggregate can own.
+/// Enrolls a member in a session, changes the seat they hold on one of its occurrences and withdraws
+/// them from it, changing the session's seats and the enrollment as one — the decision neither aggregate can own.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -147,7 +147,61 @@ public static class EnrollmentDomainService
                 "The session has begun: a participant can no longer withdraw from it.");
         }
 
-        return trainingSession.ReleaseSeat(enrollment.Seat).Bind(() => enrollment.Withdraw(now, byItsParticipant));
+        TrainingOccurrenceId[] daysInTheOtherSeat =
+        [
+            .. trainingSession.Occurrences
+                .Select(occurrence => occurrence.Id)
+                .Where(occurrenceId => enrollment.SeatOn(occurrenceId) != enrollment.Seat)
+        ];
+
+        return trainingSession.ReleaseSeat(enrollment.Seat, daysInTheOtherSeat)
+            .Bind(() => enrollment.Withdraw(now, byItsParticipant));
+    }
+
+    /// <summary>
+    /// Changes the seat a participant holds on one occurrence, from the room to the remote room or
+    /// back, moving the seat on the session's occurrence and recording the change on the enrollment
+    /// as one (ADR 0142).
+    /// </summary>
+    /// <remarks>
+    /// Not a new enrollment: the session's count of participants and the other occurrences are left
+    /// as they are. Asking for the seat already held succeeds and changes nothing.
+    /// </remarks>
+    /// <param name="trainingSession">The session the enrollment is for.</param>
+    /// <param name="enrollment">The enrollment whose seat changes.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the change is for.</param>
+    /// <param name="seat">The kind of seat asked for.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal: the enrollment no longer holds a seat, the session is not published,
+    /// it has no such occurrence, it does not offer that kind of seat, the occurrence has begun or
+    /// begins too soon, or every seat in the room is taken that day.
+    /// </returns>
+    /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
+    public static Result ChangeSeat(
+        TrainingSession trainingSession,
+        Enrollment enrollment,
+        TrainingOccurrenceId trainingOccurrenceId,
+        DeliveryChoice seat,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSession);
+        ArgumentNullException.ThrowIfNull(enrollment);
+        ArgumentNullException.ThrowIfNull(trainingOccurrenceId);
+        ArgumentNullException.ThrowIfNull(seat);
+
+        if (enrollment.TrainingSessionId != trainingSession.Id)
+        {
+            throw new ArgumentException("The enrollment is for another session.", nameof(enrollment));
+        }
+
+        if (enrollment.Status != ValueObjects.EnrollmentStatus.Confirmed)
+        {
+            return Enrollment.NotActive();
+        }
+
+        return trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now)
+            .Bind(() => enrollment.ChangeSeat(trainingOccurrenceId, seat, now));
     }
 
     /// <summary>

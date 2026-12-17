@@ -9,7 +9,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Application.Changes;
 
 /// <summary>
-/// A member enrolling in a session or withdrawing from it, once for both stacks.
+/// A member enrolling in a session, changing the seat they hold for one day, or withdrawing from
+/// it, once for both stacks.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,7 +24,8 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 /// A race on the last seat is the session's version: the other request took it first, and the
 /// answer is a conflict to read again. A race on the member's own seat is the unique index over the
 /// active enrollments: the member enrolled from another tab, and the answer is the one the check
-/// gives.
+/// gives. A change of seat races for the last seat of the room the same way, on the session's
+/// version (ADR 0142).
 /// </para>
 /// </remarks>
 public static class EnrollmentChange
@@ -134,20 +136,85 @@ public static class EnrollmentChange
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
+        return await ChangeOwnAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            participant,
+            (trainingSession, enrollment) => EnrollmentDomainService.Withdraw(trainingSession, enrollment, now),
+            "The session or the enrollment changed while you were withdrawing. Try again.",
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Changes the seat the caller holds for one occurrence of a session they enrolled in.
+    /// </summary>
+    /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
+    /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
+    /// <param name="unitOfWork">Scheduling's unit of work.</param>
+    /// <param name="enrollmentId">The enrollment whose seat changes.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the change is for.</param>
+    /// <param name="seat">The name of the seat asked for.</param>
+    /// <param name="participant">The caller's account.</param>
+    /// <param name="now">The present instant, read once by the use case.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why the change was refused.</returns>
+    public static async Task<Result> ChangeSeatAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        Guid enrollmentId,
+        Guid trainingOccurrenceId,
+        string seat,
+        UserId participant,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+        ArgumentNullException.ThrowIfNull(enrollmentRepository);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+
+        return await DeliveryChoice.Create(seat).MatchAsync(
+            async choice => await ChangeOwnAsync(
+                trainingSessionRepository,
+                enrollmentRepository,
+                unitOfWork,
+                enrollmentId,
+                participant,
+                (trainingSession, enrollment) => EnrollmentDomainService.ChangeSeat(
+                    trainingSession, enrollment, TrainingOccurrenceId.Create(trainingOccurrenceId), choice, now),
+                "The session changed while you were changing your seat: another participant may have taken the last seat in the room. Try again.",
+                cancellationToken),
+            Result.FailureAsync);
+    }
+
+    // The caller's own enrollment and its session, changed by one decision of the domain and saved
+    // in one commit. A session that took seats was published; one no longer published was canceled
+    // since.
+    private static async Task<Result> ChangeOwnAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        Guid enrollmentId,
+        UserId participant,
+        Func<TrainingSession, Enrollment, Result> decide,
+        string lostRace,
+        CancellationToken cancellationToken)
+    {
         var enrollment = await FindOwnAsync(enrollmentRepository, participant, enrollmentId, cancellationToken);
         if (enrollment is null)
         {
             return Result.Failure(ErrorCodes.NotFound, EnrollmentNotFound(enrollmentId));
         }
 
-        // A session that took seats was published; one no longer published was canceled since.
         var trainingSession = await trainingSessionRepository.GetPublishedAsync(enrollment.TrainingSessionId, cancellationToken);
         if (trainingSession is null)
         {
             return Result.Failure(TrainingSessionErrorCodes.Canceled, "This session was canceled.");
         }
 
-        return await EnrollmentDomainService.Withdraw(trainingSession, enrollment, now).MatchAsync(
+        return await decide(trainingSession, enrollment).MatchAsync(
             async () =>
             {
                 trainingSessionRepository.Update(trainingSession);
@@ -159,8 +226,7 @@ public static class EnrollmentChange
                 }
                 catch (ConcurrencyConflictException)
                 {
-                    return Result.Failure(ErrorCodes.ConcurrencyConflict,
-                        "The session or the enrollment changed while you were withdrawing. Try again.");
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict, lostRace);
                 }
 
                 return Result.Success();

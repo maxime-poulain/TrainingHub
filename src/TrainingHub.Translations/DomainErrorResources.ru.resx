@@ -144,6 +144,9 @@
   <data name="TrainingSession.OccurrenceEndsBeforeItStarts" xml:space="preserve">
     <value>Занятие заканчивается после начала.</value>
   </data>
+  <data name="TrainingSession.OccurrenceStarted" xml:space="preserve">
+    <value>Этот день уже начался: место на него больше не меняется.</value>
+  </data>
   <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
     <value>Два занятия одной сессии не могут пересекаться.</value>
   </data>
@@ -161,6 +164,9 @@
   </data>
   <data name="TrainingSession.ScheduleFrozen" xml:space="preserve">
     <value>Кто-то уже записался: теперь занятие меняется только переносом, а сессия завершается только отменой.</value>
+  </data>
+  <data name="TrainingSession.SeatChangeTooLate" xml:space="preserve">
+    <value>Место можно изменить не позднее чем за сорок восемь часов до начала дня.</value>
   </data>
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>В этой сессии нет мест такого типа.</value>

@@ -18,8 +18,17 @@ public sealed class SessionParticipantHttpResponse
     /// <summary>The participant's last name, or <see langword="null"/> when the account has none.</summary>
     public string? Lastname { get; init; }
 
-    /// <summary>The kind of seat taken: <c>Onsite</c> or <c>Remote</c>.</summary>
+    /// <summary>
+    /// The kind of seat taken when enrolling, <c>Onsite</c> or <c>Remote</c>: the seat held on every
+    /// occurrence that <see cref="ChangedSeats"/> does not name.
+    /// </summary>
     public required string Seat { get; init; }
+
+    /// <summary>
+    /// The seat held on each occurrence the participant holds another seat for than the one they
+    /// enrolled in; empty when they follow every day from the same seat (ADR 0142).
+    /// </summary>
+    public required IReadOnlyList<ParticipantSeatHttpResponse> ChangedSeats { get; init; }
 
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }

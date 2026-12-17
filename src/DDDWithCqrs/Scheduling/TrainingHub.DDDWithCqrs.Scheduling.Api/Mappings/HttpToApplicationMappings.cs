@@ -1,3 +1,4 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
@@ -315,6 +316,28 @@ public static class HttpToApplicationMappings
         ArgumentNullException.ThrowIfNull(request);
 
         return new EnrollInTrainingSessionCommand { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat };
+    }
+
+    /// <summary>
+    /// Builds the command that changes the seat the caller holds for one occurrence.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <returns>The command.</returns>
+    public static ChangeEnrollmentSeatCommand ToCommand(
+        this ChangeEnrollmentSeatHttpRequest request,
+        Guid enrollmentId,
+        Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new ChangeEnrollmentSeatCommand
+        {
+            EnrollmentId = enrollmentId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            Seat = request.Seat
+        };
     }
 
     /// <summary>
