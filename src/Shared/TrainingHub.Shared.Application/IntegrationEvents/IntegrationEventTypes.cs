@@ -45,6 +45,7 @@ public static class IntegrationEventTypes
             [typeof(ParticipantWithdrewIntegrationEvent)] = ("ParticipantWithdrew", 1),
             [typeof(TrainingSessionRemoteAccessChangedIntegrationEvent)] = ("TrainingSessionRemoteAccessChanged", 1),
             [typeof(TrainingOccurrenceReminderDueIntegrationEvent)] = ("TrainingOccurrenceReminderDue", 1),
+            [typeof(ParticipantChangedSeatIntegrationEvent)] = ("ParticipantChangedSeat", 1),
         };
 
     /// <summary>

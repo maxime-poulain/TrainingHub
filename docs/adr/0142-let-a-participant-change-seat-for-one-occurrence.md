@@ -1,6 +1,6 @@
 # 0142 — Let a participant change seat for one occurrence
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0143](0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md): a recorded change raises an event, and the trainer and the participant are told
 - **Amends:** [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md), [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md), [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md), [0139](0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md), [0140](0140-remind-each-participant-a-day-before-each-occurrence-from-a-ledger.md), [0141](0141-give-only-the-room-a-capacity.md)
 - **Date:** 2026-12-17
 

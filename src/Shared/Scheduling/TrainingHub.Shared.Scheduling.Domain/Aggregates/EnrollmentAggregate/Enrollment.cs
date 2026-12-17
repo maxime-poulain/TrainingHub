@@ -152,7 +152,9 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// </summary>
     /// <remarks>
     /// Internal, for <see cref="EnrollmentDomainService.ChangeSeat"/> alone, which has moved the seat
-    /// on the session's occurrence first. Asking for the seat already held records nothing.
+    /// on the session's occurrence first. A recorded change is announced, so the trainer is told and
+    /// the participant is sent a confirmation (ADR 0143). Asking for the seat already held records
+    /// nothing and announces nothing.
     /// </remarks>
     internal Result ChangeSeat(TrainingOccurrenceId trainingOccurrenceId, DeliveryChoice seat, DateTimeOffset now)
     {
@@ -172,6 +174,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
             change =>
             {
                 _seatChanges.Add(change);
+                AddDomainEvent(new ParticipantChangedSeatDomainEvent(Id, TrainingSessionId, Participant, change));
 
                 return Result.Success();
             },

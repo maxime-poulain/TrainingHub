@@ -395,6 +395,86 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// A seat changed for one day, is told to the trainer with the participant, the day and its
+    /// hours as Brussels reads them, the seat held that day now and the room as it stands that day
+    /// (ADR 0143).
+    /// </summary>
+    [Fact]
+    public void ParticipantChangedSeatForTheTrainer_SaysTheDayTheSeatAndTheRoomThatDay()
+    {
+        var change = new SeatChangeNotice("C# avancé", new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Onsite", 7, 12);
+
+        var notification = _sut.ParticipantChangedSeatForTheTrainer("fr", "Alan Turing", "Ada Lovelace", change);
+
+        notification.Subject.Should().Be("Un participant a changé de place dans « C# avancé » le mercredi 31 mars 2027");
+        notification.Body.Should().StartWith("Bonjour Alan Turing,")
+            .And.Contain(
+                "Ada Lovelace a changé de place pour le jour de votre session « C# avancé » qui a lieu le mercredi 31 mars 2027, de 09:00 à 12:00, heure de Bruxelles.")
+            .And.Contain("Ce jour-là, sa place est en salle, et non plus à distance.")
+            .And.Contain("7 des 12 places en salle sont désormais occupées ce jour-là.");
+    }
+
+    /// <summary>
+    /// A seat changed to the remote room in a session whose training is gone, is told to the
+    /// trainer without a title, and still with the room of that day, which just got a seat back.
+    /// </summary>
+    [Fact]
+    public void ParticipantChangedSeatForTheTrainer_ToTheRemoteRoom_SaysSoWithoutATitle()
+    {
+        var change = new SeatChangeNotice(null, new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Remote", 6, 12);
+
+        var notification = _sut.ParticipantChangedSeatForTheTrainer("en", "Alan Turing", "Ada Lovelace", change);
+
+        notification.Subject.Should().Be("A participant changed seat in your session on Wednesday, March 31, 2027");
+        notification.Body.Should().Contain("Ada Lovelace has changed seat for the day of your session that takes place on Wednesday, March 31, 2027, from")
+            .And.Contain("That day, their seat is in the remote room, and no longer in the room.")
+            .And.Contain("6 of the 12 seats in the room are now taken that day.");
+    }
+
+    /// <summary>
+    /// A seat changed for one day, is confirmed to its participant with the day, the seat held on
+    /// it now, what becomes of the other days and until when it may change again; how full the room
+    /// is, is not theirs to read (ADR 0143).
+    /// </summary>
+    [Fact]
+    public void SeatChangeConfirmed_SaysTheDayTheSeatAndUntilWhenItMayChange()
+    {
+        var change = new SeatChangeNotice("Advanced C#", new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Remote", 6, 12);
+
+        var notification = _sut.SeatChangeConfirmed("en", Recipient, change, SessionStart.AddHours(-48));
+
+        var nine = InBrussels(new DateTime(2027, 3, 29, 9, 0, 0), "t", "en");
+        notification.Subject.Should().Be("Your seat for “Advanced C#” on Wednesday, March 31, 2027 has changed");
+        notification.Body.Should().StartWith("Hello Grace Hopper,")
+            .And.Contain("Your change of seat is recorded for the day of the session of “Advanced C#” that takes place on Wednesday, March 31, 2027, from")
+            .And.Contain("Any other day of the session keeps its seat.")
+            .And.Contain("That day, your seat is in the remote room.")
+            .And.Contain($"You can change it again until Monday, March 29, 2027 at {nine}, Brussels time, from My enrollments.")
+            .And.NotContain("seats in the room", "a participant is not told how full the room is");
+    }
+
+    /// <summary>
+    /// A seat changed to the room in a session whose training is gone, is confirmed in the reader's
+    /// language without a title.
+    /// </summary>
+    /// <param name="language">The language the participant reads in.</param>
+    /// <param name="subject">The subject in that language, around the day as that language writes it.</param>
+    /// <param name="seat">The sentence that says the seat in that language.</param>
+    [Theory]
+    [InlineData("fr", "Votre place pour la session le {0} a changé", "Ce jour-là, votre place est en salle.")]
+    [InlineData("ru", "Ваше место на сессии {0} изменено", "В этот день ваше место — в зале.")]
+    public void SeatChangeConfirmed_ToTheRoomWithoutATitle_SpeaksTheReadersLanguage(string language, string subject, string seat)
+    {
+        var change = new SeatChangeNotice(null, new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Onsite", 7, 12);
+
+        var notification = _sut.SeatChangeConfirmed(language, Recipient, change, SessionStart.AddHours(-48));
+
+        notification.Subject.Should().Be(string.Format(
+            CultureInfo.InvariantCulture, subject, InBrussels(new DateTime(2027, 3, 31), "D", language)));
+        notification.Body.Should().Contain(seat);
+    }
+
+    /// <summary>
     /// A reminder, says the day and its hours as the clocks in Brussels read them, which day of
     /// the session it is, the way in from the seat and who gives it (ADR 0140).
     /// </summary>

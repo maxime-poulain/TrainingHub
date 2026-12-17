@@ -6,7 +6,8 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// </summary>
 /// <remarks>
 /// It lets the notices read both facts the same way. Each fact stays a type of its own, with its
-/// own name on the wire and its own consumers (ADR 0102).
+/// own name on the wire and its own consumers (ADR 0102). A seat changed for one occurrence is a
+/// fact of another shape — two seats, one day and the room — and does not carry it (ADR 0143).
 /// </remarks>
 public interface IParticipantSeatFact
 {

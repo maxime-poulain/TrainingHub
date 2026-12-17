@@ -294,6 +294,42 @@ public sealed class NotificationComposer(
                [localizer["WithdrawalConfirmedBody", seat.Title, day, time], localizer["WithdrawalConfirmedNext"]]));
 
     /// <inheritdoc />
+    public Notification ParticipantChangedSeatForTheTrainer(string? language, string recipient, string participant, SeatChangeNotice change)
+        => OfASeatChange(language, recipient, change, (day, from, to) => (
+            change.Title is null
+                ? localizer["SeatChangedForTheTrainerSubjectUntitled", day]
+                : localizer["SeatChangedForTheTrainerSubject", change.Title, day],
+            [
+                change.Title is null
+                    ? localizer["SeatChangedForTheTrainerBodyUntitled", participant, day, from, to]
+                    : localizer["SeatChangedForTheTrainerBody", participant, change.Title, day, from, to],
+                change.Seat == Remote
+                    ? localizer["SeatChangedForTheTrainerNowRemote"]
+                    : localizer["SeatChangedForTheTrainerNowOnsite"],
+                localizer["SeatChangedForTheTrainerRoom", change.RoomSeatsTaken, change.RoomSeats]
+            ]));
+
+    /// <inheritdoc />
+    public Notification SeatChangeConfirmed(string? language, string recipient, SeatChangeNotice change, DateTimeOffset changesUntil)
+    {
+        var culture = Resolve(language);
+
+        return OfASeatChange(language, recipient, change, (day, from, to) => (
+            change.Title is null
+                ? localizer["SeatChangeConfirmedSubjectUntitled", day]
+                : localizer["SeatChangeConfirmedSubject", change.Title, day],
+            [
+                change.Title is null
+                    ? localizer["SeatChangeConfirmedBodyUntitled", day, from, to]
+                    : localizer["SeatChangeConfirmedBody", change.Title, day, from, to],
+                change.Seat == Remote
+                    ? localizer["SeatChangeConfirmedSeatRemote"]
+                    : localizer["SeatChangeConfirmedSeatOnsite"],
+                localizer["SeatChangeConfirmedNext", Day(changesUntil, culture), Time(changesUntil, culture)]
+            ]));
+    }
+
+    /// <inheritdoc />
     public Notification RemoteRoomChanged(string? language, string recipient, string? title, AccessNotice room)
     {
         ArgumentNullException.ThrowIfNull(recipient);
@@ -403,6 +439,36 @@ public sealed class NotificationComposer(
                 [
                     localizer["EnrollmentNoticeGreeting", recipient],
                     .. whatWasRecorded,
+                    localizer["EnrollmentNoticeSignature"]
+                ]));
+        });
+    }
+
+    // The two notices of a seat changed for one day share their frame: the greeting, what changed
+    // on the day the words are handed, and the signature (ADR 0143). Each names its own words at
+    // the call, so every key stays a literal the localization rule checks.
+    private Notification OfASeatChange(
+        string? language,
+        string recipient,
+        SeatChangeNotice change,
+        Func<string, string, string, (string Subject, string[] WhatChanged)> words)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(change);
+
+        var culture = Resolve(language);
+
+        return Compose(language, () =>
+        {
+            var (subject, whatChanged) = words(
+                Day(change.Day.StartsAt, culture), Time(change.Day.StartsAt, culture), Time(change.Day.EndsAt, culture));
+
+            return new Notification(
+                subject,
+                Paragraphs(
+                [
+                    localizer["EnrollmentNoticeGreeting", recipient],
+                    .. whatChanged,
                     localizer["EnrollmentNoticeSignature"]
                 ]));
         });

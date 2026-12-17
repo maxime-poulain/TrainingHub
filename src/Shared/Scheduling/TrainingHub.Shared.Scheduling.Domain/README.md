@@ -93,10 +93,14 @@ the reason, never the note a trainer wrote, which stays on the session
 ([ADR 0132](../../../../docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)). A
 cancellation also ends the session's enrollments, in the save that canceled it
 ([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md)). An
-enrollment raises two more: `ParticipantEnrolledDomainEvent` as it starts, and
+enrollment raises three more: `ParticipantEnrolledDomainEvent` as it starts, and
 `ParticipantWithdrewDomainEvent` when its participant withdraws, which the trainer is told of and
 the member gets a confirmation of; the seat of an erased account goes back without either
-([ADR 0136](../../../../docs/adr/0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md)). A
+([ADR 0136](../../../../docs/adr/0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md)).
+The third is `ParticipantChangedSeatDomainEvent`, raised when a change of seat for one occurrence
+is recorded and never for a request for the seat already held; it carries the change the
+enrollment keeps, and the trainer and the participant are told the same way
+([ADR 0143](../../../../docs/adr/0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md)). A
 discarded draft is left in `TrainingSessionStatus.Discarded`, never stored: whoever discarded it
 removes it through its repository in the same commit.
 

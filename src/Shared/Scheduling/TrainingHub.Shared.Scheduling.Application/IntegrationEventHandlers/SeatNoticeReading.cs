@@ -11,8 +11,9 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// the session as the fact describes it (ADR 0136).
 /// </summary>
 /// <remarks>
-/// Shared by the four consumers of a seat taken or given back. Each still composes and sends its
-/// own email, from the language and the address of the account it read here (ADR 0091).
+/// Shared by the four consumers of a seat taken or given back, and by the two of a seat changed for
+/// one occurrence (ADR 0143). Each still composes and sends its own email, from the language and
+/// the address of the account it read here (ADR 0091).
 /// </remarks>
 internal static class SeatNoticeReading
 {
@@ -27,26 +28,57 @@ internal static class SeatNoticeReading
         ITrainingTitleQuery titleQuery,
         ILogger logger,
         CancellationToken cancellationToken)
+        => await AccountsAsync(
+                (fact.EnrollmentId, fact.TrainerId, fact.ParticipantId), trainerQuery, participantQuery, logger, cancellationToken)
+            is { } accounts
+            ? new TrainerReading(
+                accounts.Trainer,
+                accounts.TrainerName,
+                accounts.Participant,
+                await SeatOfAsync(fact, titleQuery, cancellationToken))
+            : null;
+
+    /// <summary>
+    /// Reads the trainer to tell and the participant to name, or nothing when either account is
+    /// gone, which is logged rather than retried (ADR 0033).
+    /// </summary>
+    internal static async Task<TrainerAccounts?> AccountsAsync(
+        (Guid EnrollmentId, Guid TrainerId, Guid ParticipantId) parties,
+        ITrainerAccountQuery trainerQuery,
+        IParticipantAccountQuery participantQuery,
+        ILogger logger,
+        CancellationToken cancellationToken)
     {
-        var trainer = await trainerQuery.GetByTrainerIdAsync(fact.TrainerId, cancellationToken);
-        var participant = await participantQuery.GetByParticipantIdAsync(fact.ParticipantId, cancellationToken);
+        var trainer = await trainerQuery.GetByTrainerIdAsync(parties.TrainerId, cancellationToken);
+        var participant = await participantQuery.GetByParticipantIdAsync(parties.ParticipantId, cancellationToken);
 
         if (trainer is null || participant is null)
         {
             logger.LogWarning(
                 "Enrollment {EnrollmentId} changed but its trainer {TrainerId} or its participant {ParticipantId} has no account to name.",
-                fact.EnrollmentId,
-                fact.TrainerId,
-                fact.ParticipantId);
+                parties.EnrollmentId,
+                parties.TrainerId,
+                parties.ParticipantId);
             return null;
         }
 
-        return new TrainerReading(
-            trainer,
-            $"{trainer.Firstname} {trainer.Lastname}",
-            participant.Addressee,
-            await SeatOfAsync(fact, titleQuery, cancellationToken));
+        return new TrainerAccounts(trainer, $"{trainer.Firstname} {trainer.Lastname}", participant.Addressee);
     }
+
+    /// <summary>
+    /// Writes a change of seat for one occurrence as a notice says it, under the training's title
+    /// as it is now (ADR 0143).
+    /// </summary>
+    internal static async Task<SeatChangeNotice> ChangeOfAsync(
+        ParticipantChangedSeatIntegrationEvent fact,
+        ITrainingTitleQuery titleQuery,
+        CancellationToken cancellationToken)
+        => new(
+            await titleQuery.TitleOfAsync(fact.TrainingId, cancellationToken),
+            new NoticeSchedule(fact.StartsAt, fact.EndsAt),
+            fact.Seat,
+            fact.RoomSeatsTaken,
+            fact.RoomSeats);
 
     /// <summary>
     /// Reads the member to confirm the seat to, or nothing when the account is gone.
@@ -75,6 +107,12 @@ internal static class SeatNoticeReading
             fact.SeatsTaken,
             fact.Seats);
 }
+
+/// <summary>The two accounts a trainer's notice reads.</summary>
+/// <param name="Trainer">The trainer's account.</param>
+/// <param name="TrainerName">The trainer's name, as the greeting says it.</param>
+/// <param name="Participant">The participant's name, or their address when the account states none.</param>
+internal sealed record TrainerAccounts(TrainerAccountDto Trainer, string TrainerName, string Participant);
 
 /// <summary>What the trainer's notice is composed from.</summary>
 /// <param name="Trainer">The trainer's account.</param>

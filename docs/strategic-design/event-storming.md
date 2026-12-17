@@ -302,15 +302,20 @@ flowchart LR
     C7 --> AG
     M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
     M --> C6["🔵 Withdraw from a session"]
+    M --> C9["🔵 Change seat for one day"]
     C5 --> ES["EnrollmentDomainService"]
     C6 --> ES
+    C9 --> ES
     ES --> EN["🟡 Enrollment"]
     EN --> E3["🟠 ParticipantEnrolledDomainEvent"]
     EN --> E4["🟠 ParticipantWithdrewDomainEvent"]
+    EN --> E5["🟠 ParticipantChangedSeatDomainEvent"]
     E3 --> P3["🟣 Publish ParticipantEnrolledIntegrationEvent"]
     E4 --> P4["🟣 Publish ParticipantWithdrewIntegrationEvent"]
+    E5 --> P5["🟣 Publish ParticipantChangedSeatIntegrationEvent"]
     P3 --> OB
     P4 --> OB
+    P5 --> OB
     W(["⏱ Settlement worker"]) --> C3["🔵 Settle a closed enrollment"]
     RW(["⏱ Reminder worker"]) --> C8["🔵 Stage the reminders owed"]
     C8 --> P6["🟣 Record in the ledger, publish TrainingOccurrenceReminderDueIntegrationEvent"]
@@ -354,7 +359,7 @@ flowchart LR
     class INV,INV2 invariant
 ```
 
-Scheduling raises five events. Three are about sessions that already exist. A session becomes
+Scheduling raises six events. Three are about sessions that already exist. A session becomes
 canceled one way, `TrainingSession.Cancel`, whoever decides it: the trainer, the settlement of a
 session below its minimum (ADR 0121), or a training or a trainer leaving the catalog (ADR 0118).
 So `TrainingSessionCanceledDomainEvent` reaches every road at once. A day moves through
@@ -362,10 +367,13 @@ So `TrainingSessionCanceledDomainEvent` reaches every road at once. A day moves 
 translated into a fact staged in Scheduling's own outbox, written by the save that decided it, and
 the notices to the participants, and to the trainer when the system decided a cancellation, wait
 on it (ADR 0132). Both carry the cause or the reason, never the note a trainer wrote: the note is
-confidential, and a notice reads the category. The other two are a member's: `ParticipantEnrolledDomainEvent` when they take a seat, and
-`ParticipantWithdrewDomainEvent` when they give it back by their own choice. A seat given back for
-an erased account raises nothing, because the member chose nothing. Each fact carries the seats as
-the change left them, and the trainer is told and the member gets a confirmation (ADR 0136). The
+confidential, and a notice reads the category. The other three are a member's: `ParticipantEnrolledDomainEvent` when they take a seat,
+`ParticipantWithdrewDomainEvent` when they give it back by their own choice, and
+`ParticipantChangedSeatDomainEvent` when they change the seat they hold for one day. A seat given
+back for an erased account raises nothing, because the member chose nothing, and a request for the
+seat already held raises nothing, because nothing changed. Each fact carries the seats as the
+change left them — the room's, on that day, for a change of seat — and the trainer is told and the
+member gets a confirmation (ADR 0136, ADR 0143). The
 third about a session is `RemoteAccessChangedDomainEvent`, raised by `ChangeDelivery` when the
 address or the instructions of the remote room change once a published session has a seat taken:
 its fact names the session and nothing of the room, and the consumer reads the room when it writes,
@@ -387,8 +395,8 @@ and changes both or neither. Planning, moving, removing and rescheduling an occu
 and discarding a session all go through it, and through nothing else (ADR 0117).
 `EnrollmentDomainService` is the second meeting point: taking a seat or giving it back changes the
 session that counts it and the `Enrollment` that says whose it is, and neither moves without the
-other (ADR 0127). A change of seat for one occurrence goes the same way and raises no event yet:
-nobody is told of it (ADR 0142).
+other (ADR 0127). A change of seat for one occurrence goes the same way (ADR 0142), and the
+enrollment announces it once it is recorded (ADR 0143).
 
 Scheduling does sit at the end of the catalog's board, as a policy that reacts to its facts.
 `TrainingDeleted` and `TrainingTransferred` withdraw a training for good, `TrainingUnpublished` and
