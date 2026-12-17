@@ -1,5 +1,6 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -88,7 +89,8 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// </summary>
     /// <remarks>
     /// Internal, like every change that concerns a session's seats: the only public path is
-    /// <see cref="EnrollmentDomainService.EnrollAsync"/>, which takes the seat first.
+    /// <see cref="EnrollmentDomainService.EnrollAsync"/>, which takes the seat first. It announces
+    /// the new participant, whom the trainer is told of and who is sent a confirmation (ADR 0136).
     /// </remarks>
     internal static Enrollment Start(
         EnrollmentId id,
@@ -97,20 +99,27 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         DeliveryChoice seat,
         Price agreedPrice,
         DateTimeOffset now)
-        => new(id, trainingSessionId, participant, now)
+    {
+        var enrollment = new Enrollment(id, trainingSessionId, participant, now)
         {
             Seat = seat,
             AgreedPrice = agreedPrice
         };
 
+        enrollment.AddDomainEvent(new ParticipantEnrolledDomainEvent(id, trainingSessionId, participant, seat));
+
+        return enrollment;
+    }
+
     /// <summary>
     /// Records that the participant gave the seat back.
     /// </summary>
     /// <remarks>
-    /// Internal, for <see cref="EnrollmentDomainService.Withdraw"/> alone, which gives the seat back
-    /// to the session in the same change.
+    /// Internal, for <see cref="EnrollmentDomainService"/> alone, which gives the seat back to the
+    /// session in the same change. Only a participant's own choice is announced (ADR 0136): a seat
+    /// given back for an erased account is not something the participant did.
     /// </remarks>
-    internal Result Withdraw(DateTimeOffset now)
+    internal Result Withdraw(DateTimeOffset now, bool byItsParticipant)
     {
         if (Status != EnrollmentStatus.Confirmed)
         {
@@ -119,6 +128,11 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
 
         Status = EnrollmentStatus.Withdrawn;
         WithdrawnAt = now;
+
+        if (byItsParticipant)
+        {
+            AddDomainEvent(new ParticipantWithdrewDomainEvent(Id, TrainingSessionId, Participant, Seat));
+        }
 
         return Result.Success();
     }

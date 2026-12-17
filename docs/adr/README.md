@@ -154,7 +154,7 @@ simpler from the outside.
 | [0124](0124-price-a-session-not-a-training.md) | Price a session, not a training | Accepted |
 | [0125](0125-start-a-session-from-the-price-its-training-suggests.md) | Start a session from the price its training suggests | Accepted |
 | [0126](0126-register-a-member-and-make-a-trainer-by-choice.md) | Register a member, and make a trainer by choice | Accepted |
-| [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md) | Enroll a member through an aggregate of its own, the session keeping the seats | Accepted — amended by [0135](0135-cancel-the-enrollments-with-their-session.md): a canceled session ends the enrollments that still held a seat in it, which keep it counted |
+| [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md) | Enroll a member through an aggregate of its own, the session keeping the seats | Accepted — amended by [0135](0135-cancel-the-enrollments-with-their-session.md): a canceled session ends the enrollments that still held a seat in it, which keep it counted; amended by [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md): an enrollment raises events, and every seat a member takes or gives back is told to the trainer and confirmed to the member |
 | [0128](0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md) | Offer a training's sessions to anybody, and show a member what they enrolled in | Accepted |
 | [0129](0129-separate-commands-from-queries-in-the-layered-stack-too.md) | Separate commands from queries in the layered stack too | Accepted |
 | [0130](0130-answer-every-change-to-an-aggregate-with-a-result.md) | Answer every change to an aggregate with a Result | Accepted |
@@ -163,3 +163,4 @@ simpler from the outside.
 | [0133](0133-build-the-images-beside-the-tests-one-runner-per-image.md) | Build the images beside the tests, one runner per image | Accepted |
 | [0134](0134-hold-the-functional-rules-to-the-code.md) | Hold the functional rules to the code | Accepted |
 | [0135](0135-cancel-the-enrollments-with-their-session.md) | Cancel the enrollments with their session | Accepted |
+| [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md) | Tell the trainer and the member of every seat taken or given back | Accepted |

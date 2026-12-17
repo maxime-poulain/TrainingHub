@@ -231,4 +231,76 @@
   <data name="WithholdingSubject" xml:space="preserve">
     <value>One of your trainings has been withheld</value>
   </data>
+  <data name="EnrollmentNoticeGreeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="EnrollmentNoticeSignature" xml:space="preserve">
+    <value>The TrainingHub team</value>
+  </data>
+  <data name="EnrollmentNoticeSeatsOnsite" xml:space="preserve">
+    <value>{0} of the {1} seats in the room are now taken.</value>
+  </data>
+  <data name="EnrollmentNoticeSeatsRemote" xml:space="preserve">
+    <value>{0} of the {1} remote seats are now taken.</value>
+  </data>
+  <data name="EnrolledForTheTrainerSubject" xml:space="preserve">
+    <value>New participant in “{0}” on {1}</value>
+  </data>
+  <data name="EnrolledForTheTrainerSubjectUntitled" xml:space="preserve">
+    <value>New participant in your session on {0}</value>
+  </data>
+  <data name="EnrolledForTheTrainerBody" xml:space="preserve">
+    <value>{0} has enrolled in your session of “{1}”, which begins on {2} at {3}, Brussels time.</value>
+  </data>
+  <data name="EnrolledForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} has enrolled in your session that begins on {1} at {2}, Brussels time.</value>
+  </data>
+  <data name="WithdrewForTheTrainerSubject" xml:space="preserve">
+    <value>A participant withdrew from “{0}” on {1}</value>
+  </data>
+  <data name="WithdrewForTheTrainerSubjectUntitled" xml:space="preserve">
+    <value>A participant withdrew from your session on {0}</value>
+  </data>
+  <data name="WithdrewForTheTrainerBody" xml:space="preserve">
+    <value>{0} has withdrawn from your session of “{1}”, which begins on {2} at {3}, Brussels time.</value>
+  </data>
+  <data name="WithdrewForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} has withdrawn from your session that begins on {1} at {2}, Brussels time.</value>
+  </data>
+  <data name="EnrollmentConfirmedSubject" xml:space="preserve">
+    <value>Your enrollment in “{0}” on {1} is confirmed</value>
+  </data>
+  <data name="EnrollmentConfirmedSubjectUntitled" xml:space="preserve">
+    <value>Your enrollment in the session on {0} is confirmed</value>
+  </data>
+  <data name="EnrollmentConfirmedBody" xml:space="preserve">
+    <value>Your enrollment in the session of “{0}”, which begins on {1} at {2}, Brussels time, is confirmed.</value>
+  </data>
+  <data name="EnrollmentConfirmedBodyUntitled" xml:space="preserve">
+    <value>Your enrollment in the session that begins on {0} at {1}, Brussels time, is confirmed.</value>
+  </data>
+  <data name="EnrollmentConfirmedSeatOnsite" xml:space="preserve">
+    <value>Your seat is in the room.</value>
+  </data>
+  <data name="EnrollmentConfirmedSeatRemote" xml:space="preserve">
+    <value>Your seat is in the remote room.</value>
+  </data>
+  <data name="EnrollmentConfirmedNext" xml:space="preserve">
+    <value>You can withdraw until the session begins, from My enrollments.</value>
+  </data>
+  <data name="WithdrawalConfirmedSubject" xml:space="preserve">
+    <value>Your withdrawal from “{0}” on {1}</value>
+  </data>
+  <data name="WithdrawalConfirmedSubjectUntitled" xml:space="preserve">
+    <value>Your withdrawal from the session on {0}</value>
+  </data>
+  <data name="WithdrawalConfirmedBody" xml:space="preserve">
+    <value>Your withdrawal from the session of “{0}”, which was to begin on {1} at {2}, Brussels time, is recorded, and your seat is given back.</value>
+  </data>
+  <data name="WithdrawalConfirmedBodyUntitled" xml:space="preserve">
+    <value>Your withdrawal from the session that was to begin on {0} at {1}, Brussels time, is recorded, and your seat is given back.</value>
+  </data>
+  <data name="WithdrawalConfirmedNext" xml:space="preserve">
+    <value>If you change your mind, you can enroll again while seats remain and enrollment is open.</value>
+  </data>
 </root>

@@ -105,6 +105,16 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingOccurrenceRescheduledIntegrationEvent>,
                 NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler>()
+            // A seat taken or given back by its member: the trainer is told, and the member is sent
+            // a confirmation (ADR 0136).
+            .AddScoped<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>,
+                NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>,
+                NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,
+                NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,
+                NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler>()
             // Registered through the registry of migrated contexts, so the start-up step and the
             // readiness probes hear of this context without naming it (ADR 0109).
             .AddMigratedDbContext<SchedulingDbContext>((serviceProvider, options) =>

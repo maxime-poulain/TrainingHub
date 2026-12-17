@@ -298,6 +298,17 @@ and only it can reach the aggregate's internal reassignment (ADR 0036).
 flowchart LR
     A(["👤 Trainer"]) --> C1["🔵 Cancel a session"]
     A --> C2["🔵 Reschedule a day"]
+    M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
+    M --> C6["🔵 Withdraw from a session"]
+    C5 --> ES["EnrollmentDomainService"]
+    C6 --> ES
+    ES --> EN["🟡 Enrollment"]
+    EN --> E3["🟠 ParticipantEnrolledDomainEvent"]
+    EN --> E4["🟠 ParticipantWithdrewDomainEvent"]
+    E3 --> P3["🟣 Publish ParticipantEnrolledIntegrationEvent"]
+    E4 --> P4["🟣 Publish ParticipantWithdrewIntegrationEvent"]
+    P3 --> OB
+    P4 --> OB
     W(["⏱ Settlement worker"]) --> C3["🔵 Settle a closed enrollment"]
     CF["Catalog's facts"] --> C4["🔵 Withdraw a training or a trainer"]
     C1 --> DS["TrainingSessionPlanningDomainService"]
@@ -325,16 +336,16 @@ flowchart LR
     classDef external fill:#e5e7eb,stroke:#6b7280,color:#000
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
-    class E1,E2 event
-    class C1,C2,C3,C4 command
-    class AG,CAL,DS aggregate
-    class P1,P2 policy
-    class A,W actor
+    class E1,E2,E3,E4 event
+    class C1,C2,C3,C4,C5,C6 command
+    class AG,CAL,DS,ES,EN aggregate
+    class P1,P2,P3,P4 policy
+    class A,W,M actor
     class CF,OB,NO external
     class INV invariant
 ```
 
-Scheduling raises two events, and both are about sessions that already exist. A session becomes
+Scheduling raises four events. Two are about sessions that already exist. A session becomes
 canceled one way, `TrainingSession.Cancel`, whoever decides it: the trainer, the settlement of a
 session below its minimum (ADR 0121), or a training or a trainer leaving the catalog (ADR 0118).
 So `TrainingSessionCanceledDomainEvent` reaches every road at once. A day moves through
@@ -342,8 +353,11 @@ So `TrainingSessionCanceledDomainEvent` reaches every road at once. A day moves 
 translated into a fact staged in Scheduling's own outbox, written by the save that decided it, and
 the notices to the participants, and to the trainer when the system decided a cancellation, wait
 on it (ADR 0132). Both carry the cause or the reason, never the note a trainer wrote: the note is
-confidential, and a notice reads the category. The design-level table and its counts below are the
-catalog's.
+confidential, and a notice reads the category. The other two are a member's: `ParticipantEnrolledDomainEvent` when they take a seat, and
+`ParticipantWithdrewDomainEvent` when they give it back by their own choice. A seat given back for
+an erased account raises nothing, because the member chose nothing. Each fact carries the seats as
+the change left them, and the trainer is told and the member gets a confirmation (ADR 0136). The
+design-level table and its counts below are the catalog's.
 
 One thing on Scheduling's side is the kind a board exists to show. Planning an occurrence changes
 two aggregates — the `TrainingSession` that holds it and the `TrainerCalendar` that keeps its

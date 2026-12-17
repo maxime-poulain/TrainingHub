@@ -49,6 +49,10 @@ public sealed class IntegrationEventSerializerTests
             new DateTimeOffset(2027, 3, 2, 9, 0, 0, TimeSpan.FromHours(1)),
             new DateTimeOffset(2027, 3, 2, 12, 0, 0, TimeSpan.FromHours(1)),
             "Unforeseen"),
+        new ParticipantEnrolledIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Onsite", 3, 12, DateTimeOffset.UnixEpoch),
+        new ParticipantWithdrewIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Remote", 0, 20, DateTimeOffset.UnixEpoch),
     ];
 
     /// <summary>One instance of each registered integration event, as theory rows.</summary>

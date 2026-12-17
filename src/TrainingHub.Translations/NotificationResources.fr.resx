@@ -231,4 +231,76 @@
   <data name="WithholdingSubject" xml:space="preserve">
     <value>Une de vos formations a été retirée</value>
   </data>
+  <data name="EnrollmentNoticeGreeting" xml:space="preserve">
+    <value>Bonjour {0},</value>
+  </data>
+  <data name="EnrollmentNoticeSignature" xml:space="preserve">
+    <value>L'équipe TrainingHub</value>
+  </data>
+  <data name="EnrollmentNoticeSeatsOnsite" xml:space="preserve">
+    <value>{0} des {1} places en salle sont désormais occupées.</value>
+  </data>
+  <data name="EnrollmentNoticeSeatsRemote" xml:space="preserve">
+    <value>{0} des {1} places à distance sont désormais occupées.</value>
+  </data>
+  <data name="EnrolledForTheTrainerSubject" xml:space="preserve">
+    <value>Nouveau participant à « {0} » du {1}</value>
+  </data>
+  <data name="EnrolledForTheTrainerSubjectUntitled" xml:space="preserve">
+    <value>Nouveau participant à votre session du {0}</value>
+  </data>
+  <data name="EnrolledForTheTrainerBody" xml:space="preserve">
+    <value>{0} s'est inscrit à votre session « {1} », qui commence le {2} à {3}, heure de Bruxelles.</value>
+  </data>
+  <data name="EnrolledForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} s'est inscrit à votre session qui commence le {1} à {2}, heure de Bruxelles.</value>
+  </data>
+  <data name="WithdrewForTheTrainerSubject" xml:space="preserve">
+    <value>Un participant s'est désinscrit de « {0} » du {1}</value>
+  </data>
+  <data name="WithdrewForTheTrainerSubjectUntitled" xml:space="preserve">
+    <value>Un participant s'est désinscrit de votre session du {0}</value>
+  </data>
+  <data name="WithdrewForTheTrainerBody" xml:space="preserve">
+    <value>{0} s'est désinscrit de votre session « {1} », qui commence le {2} à {3}, heure de Bruxelles.</value>
+  </data>
+  <data name="WithdrewForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} s'est désinscrit de votre session qui commence le {1} à {2}, heure de Bruxelles.</value>
+  </data>
+  <data name="EnrollmentConfirmedSubject" xml:space="preserve">
+    <value>Votre inscription à « {0} » du {1} est confirmée</value>
+  </data>
+  <data name="EnrollmentConfirmedSubjectUntitled" xml:space="preserve">
+    <value>Votre inscription à la session du {0} est confirmée</value>
+  </data>
+  <data name="EnrollmentConfirmedBody" xml:space="preserve">
+    <value>Votre inscription à la session « {0} », qui commence le {1} à {2}, heure de Bruxelles, est confirmée.</value>
+  </data>
+  <data name="EnrollmentConfirmedBodyUntitled" xml:space="preserve">
+    <value>Votre inscription à la session qui commence le {0} à {1}, heure de Bruxelles, est confirmée.</value>
+  </data>
+  <data name="EnrollmentConfirmedSeatOnsite" xml:space="preserve">
+    <value>Votre place est en salle.</value>
+  </data>
+  <data name="EnrollmentConfirmedSeatRemote" xml:space="preserve">
+    <value>Votre place est à distance.</value>
+  </data>
+  <data name="EnrollmentConfirmedNext" xml:space="preserve">
+    <value>Vous pouvez vous désinscrire jusqu'au début de la session, depuis Mes inscriptions.</value>
+  </data>
+  <data name="WithdrawalConfirmedSubject" xml:space="preserve">
+    <value>Votre désinscription de « {0} » du {1}</value>
+  </data>
+  <data name="WithdrawalConfirmedSubjectUntitled" xml:space="preserve">
+    <value>Votre désinscription de la session du {0}</value>
+  </data>
+  <data name="WithdrawalConfirmedBody" xml:space="preserve">
+    <value>Votre désinscription de la session « {0} », qui devait commencer le {1} à {2}, heure de Bruxelles, est enregistrée, et votre place est libérée.</value>
+  </data>
+  <data name="WithdrawalConfirmedBodyUntitled" xml:space="preserve">
+    <value>Votre désinscription de la session qui devait commencer le {0} à {1}, heure de Bruxelles, est enregistrée, et votre place est libérée.</value>
+  </data>
+  <data name="WithdrawalConfirmedNext" xml:space="preserve">
+    <value>Si vous changez d'avis, vous pouvez vous réinscrire tant qu'il reste des places et que les inscriptions sont ouvertes.</value>
+  </data>
 </root>

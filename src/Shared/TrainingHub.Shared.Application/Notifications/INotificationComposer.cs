@@ -157,6 +157,40 @@ public interface INotificationComposer
         NoticeSchedule previous,
         NoticeSchedule moved,
         string reason);
+
+    /// <summary>Tells a trainer that a member took a seat in one of their sessions.</summary>
+    /// <remarks>
+    /// It names the participant and says how many seats of that kind are now taken: what the
+    /// trainer already reads in the list of participants, delivered when it changes (ADR 0136).
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="participant">The participant's name, or their address when the account states none.</param>
+    /// <param name="seat">The session, the kind of seat and the seats as the change left them.</param>
+    Notification ParticipantEnrolledForTheTrainer(string? language, string recipient, string participant, SeatNotice seat);
+
+    /// <summary>Tells a trainer that a participant gave their seat in one of their sessions back.</summary>
+    /// <remarks>
+    /// Only for a participant's own choice: a seat given back for an erased account is not announced
+    /// (ADR 0136).
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="participant">The participant's name, or their address when the account states none.</param>
+    /// <param name="seat">The session, the kind of seat and the seats as the change left them.</param>
+    Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat);
+
+    /// <summary>Confirms to a member that they hold a seat in a session.</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The member's name, as the greeting should say it.</param>
+    /// <param name="seat">The session and the kind of seat they took.</param>
+    Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat);
+
+    /// <summary>Confirms to a member that the seat they gave back is given back.</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The member's name, as the greeting should say it.</param>
+    /// <param name="seat">The session they withdrew from.</param>
+    Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat);
 }
 
 /// <summary>
@@ -165,3 +199,13 @@ public interface INotificationComposer
 /// <param name="StartsAt">When it begins.</param>
 /// <param name="EndsAt">When it ends.</param>
 public sealed record NoticeSchedule(DateTimeOffset StartsAt, DateTimeOffset EndsAt);
+
+/// <summary>
+/// A seat in a session, as a notice about taking it or giving it back writes it.
+/// </summary>
+/// <param name="Title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+/// <param name="StartsAt">When the session's first day begins.</param>
+/// <param name="Seat">The kind of seat, <c>Onsite</c> or <c>Remote</c>.</param>
+/// <param name="SeatsTaken">How many seats of that kind are taken once the change was made.</param>
+/// <param name="Seats">How many seats of that kind the session offers.</param>
+public sealed record SeatNotice(string? Title, DateTimeOffset StartsAt, string Seat, int SeatsTaken, int Seats);

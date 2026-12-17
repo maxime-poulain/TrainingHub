@@ -1,6 +1,6 @@
 # 0127 — Enroll a member through an aggregate of its own, the session keeping the seats
 
-- **Status:** Accepted — amended by [0135](0135-cancel-the-enrollments-with-their-session.md): a canceled session ends the enrollments that still held a seat in it, which keep it counted
+- **Status:** Accepted — amended by [0135](0135-cancel-the-enrollments-with-their-session.md): a canceled session ends the enrollments that still held a seat in it, which keep it counted; amended by [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md): an enrollment raises events, and every seat a member takes or gives back is told to the trainer and confirmed to the member
 - **Date:** 2026-12-15
 - **Amends:** [0036](0036-model-the-decision-that-has-no-home-as-a-domain-service.md)
 

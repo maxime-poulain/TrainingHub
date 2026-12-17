@@ -93,7 +93,8 @@ public static class EnrollmentDomainService
     }
 
     /// <summary>
-    /// Withdraws a participant from a session they no longer wish to follow, giving the seat back.
+    /// Withdraws a participant from a session they no longer wish to follow, giving the seat back
+    /// and announcing it, so the trainer is told and the participant gets a confirmation (ADR 0136).
     /// </summary>
     /// <param name="trainingSession">The session the enrollment is for.</param>
     /// <param name="enrollment">The enrollment to withdraw.</param>
@@ -104,6 +105,28 @@ public static class EnrollmentDomainService
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
     public static Result Withdraw(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
+        => GiveTheSeatBack(trainingSession, enrollment, now, byItsParticipant: true);
+
+    /// <summary>
+    /// Withdraws the enrollment of an account that was erased, giving the seat back without
+    /// announcing a withdrawal the participant never chose (ADR 0127, ADR 0136).
+    /// </summary>
+    /// <param name="trainingSession">The session the enrollment is for.</param>
+    /// <param name="enrollment">The enrollment to withdraw.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// Success, or a refusal: the enrollment no longer holds a seat, or the session's first
+    /// occurrence has begun.
+    /// </returns>
+    /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
+    public static Result WithdrawTheErasedAccount(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
+        => GiveTheSeatBack(trainingSession, enrollment, now, byItsParticipant: false);
+
+    private static Result GiveTheSeatBack(
+        TrainingSession trainingSession,
+        Enrollment enrollment,
+        DateTimeOffset now,
+        bool byItsParticipant)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollment);
@@ -124,7 +147,7 @@ public static class EnrollmentDomainService
                 "The session has begun: a participant can no longer withdraw from it.");
         }
 
-        return trainingSession.ReleaseSeat(enrollment.Seat).Bind(() => enrollment.Withdraw(now));
+        return trainingSession.ReleaseSeat(enrollment.Seat).Bind(() => enrollment.Withdraw(now, byItsParticipant));
     }
 
     /// <summary>

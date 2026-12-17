@@ -115,6 +115,24 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// One member's account answers with its address, name and language; an account with no
+    /// address, or none at all, answers nothing (ADR 0136).
+    /// </summary>
+    [Fact]
+    public async Task OneMember_AnswersTheirAccount_OrNothingWhenThereIsNoAddress()
+    {
+        var named = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        var silent = await AnAccountAsync(email: null, ("No", "Address"), "en");
+        await using var context = _store.OpenSession();
+        var query = new ParticipantAccountQuery(context, _identity);
+
+        (await query.GetByParticipantIdAsync(named.Value))
+            .Should().Be(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"));
+        (await query.GetByParticipantIdAsync(silent.Value)).Should().BeNull();
+        (await query.GetByParticipantIdAsync(Guid.NewGuid())).Should().BeNull();
+    }
+
+    /// <summary>
     /// A session nobody joined, answers no account.
     /// </summary>
     [Fact]
