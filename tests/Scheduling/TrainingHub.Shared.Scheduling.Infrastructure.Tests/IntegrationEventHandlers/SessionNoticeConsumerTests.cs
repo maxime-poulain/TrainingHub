@@ -67,6 +67,47 @@ public sealed class SessionNoticeConsumerTests
     }
 
     /// <summary>
+    /// A cancellation whose sending fails partway, delivered again, reaches every participant; the
+    /// ones already written to may be written to twice, since delivery is at least once (ADR 0025,
+    /// ADR 0132).
+    /// </summary>
+    [Fact]
+    public async Task ACancellation_FailingPartway_ReachesEveryoneWhenDeliveredAgain()
+    {
+        Holding(
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"),
+            new ParticipantAccountDto("grace@example.org", null, null, null));
+        Titled("Advanced C#");
+        _composer
+            .Setup(composer => composer.SessionCanceled(It.IsAny<string?>(), It.IsAny<string>(), "Advanced C#", TrainingId, StartsAt, "BelowMinimum"))
+            .Returns(new Notification("subject", "body"));
+        var relayFailedOnce = false;
+        _emailSender
+            .Setup(sender => sender.SendAsync(
+                It.Is<EmailMessage>(message => message.Recipient == "grace@example.org"), It.IsAny<CancellationToken>()))
+            .Callback<EmailMessage, CancellationToken>((message, _) =>
+            {
+                if (!relayFailedOnce)
+                {
+                    relayFailedOnce = true;
+                    throw new InvalidOperationException("The relay refused the message.");
+                }
+
+                _sent.Add(message);
+            })
+            .Returns(Task.CompletedTask);
+        var fact = Canceled("BelowMinimum", byTheSystem: true);
+
+        var firstAttempt = () => ParticipantsOfACancellation().HandleAsync(fact, CancellationToken.None);
+        await firstAttempt.Should().ThrowAsync<InvalidOperationException>("a failure is the outbox's to retry");
+        await ParticipantsOfACancellation().HandleAsync(fact, CancellationToken.None);
+
+        _sent.Select(message => message.Recipient).Should().BeEquivalentTo(
+            ["ada@example.org", "ada@example.org", "grace@example.org"],
+            "everyone is told in the end, and the first participant is told again by the second delivery");
+    }
+
+    /// <summary>
     /// A cancellation of a session nobody joined, writes to nobody and asks for no title.
     /// </summary>
     [Fact]

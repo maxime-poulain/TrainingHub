@@ -567,8 +567,10 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
 
         (await StatusOnceSettledAsync(trainer, sessionId, "Canceled")).Should().Be("Canceled",
             "nobody enrolled, and four were needed");
-        (await trainer.GetFromJsonAsync<JsonElement>(url))
-            .GetProperty("enrollmentSettled").GetBoolean().Should().BeTrue("the session was held to its minimum");
+        var settled = await trainer.GetFromJsonAsync<JsonElement>(url);
+        settled.GetProperty("enrollmentSettled").GetBoolean().Should().BeTrue("the session was held to its minimum");
+        settled.GetProperty("cancellation").GetProperty("cause").GetString().Should().Be("BelowMinimum",
+            "the trainer reads that the system canceled it for its minimum, not a cause of their own");
     }
 
     /// <summary>
