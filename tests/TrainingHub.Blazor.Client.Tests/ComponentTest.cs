@@ -63,8 +63,8 @@ public abstract class ComponentTest : BunitContext, IAsyncLifetime
 
         // The real localizer over the real satellite assemblies, because the layout and the
         // selector inject it and a mock would only prove that some indexer was called
-        // (ADR 0088). The runner's culture is English-or-invariant, so every fact that is not
-        // about language reads the neutral words it always read.
+        // (ADR 0088). The suite runs under the invariant culture, whatever the machine's own
+        // (InvariantTestCulture), so every fact that is not about language reads the neutral words.
         Services.AddLocalization();
 
         // The selector's client, inert by default: a suite that is not about language says
