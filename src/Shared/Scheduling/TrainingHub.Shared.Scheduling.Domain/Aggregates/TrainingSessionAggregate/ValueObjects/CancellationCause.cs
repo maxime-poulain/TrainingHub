@@ -15,8 +15,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// A trainer cannot claim one of those.
 /// </para>
 /// <para>
-/// A category rather than a sentence, for the reason a reschedule has one: whatever participants
-/// are one day told reads from it, and a category cannot carry a diagnosis. What the trainer wants
+/// A category rather than a sentence, for the reason a reschedule has one: what participants are
+/// told reads from it, and a category cannot carry a diagnosis. What the trainer wants
 /// to add goes into a <see cref="CancellationNote"/>, which stays confidential.
 /// </para>
 /// </remarks>

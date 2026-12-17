@@ -620,11 +620,10 @@ participants.
 
 ### What this context does not do yet
 
-A trainer plans, describes, publishes, takes back and discards a session from its training's page,
-in the browser; reading who holds a seat, rescheduling a day somebody enrolled in and canceling a
-published session are still done through the API alone. A session canceled with
-participants leaves their enrollments confirmed, and owes them a notice and a refund, which belong
-to a payment this platform does not model yet: the seats it took stay on record for that day. A
+A trainer plans, describes, publishes, takes back, discards, reschedules and cancels a session, and
+reads who holds a seat, from the browser. A session canceled with participants tells them so
+(ADR 0132) but leaves their enrollments confirmed, and owes them a refund, which belongs to a
+payment this platform does not model yet: the seats it took stay on record for that day. A
 participant of a hybrid session keeps the kind of seat they took, and moves only by withdrawing and
 enrolling again.
 

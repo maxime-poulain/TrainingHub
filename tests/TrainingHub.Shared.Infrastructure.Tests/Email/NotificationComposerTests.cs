@@ -238,65 +238,95 @@ public sealed class NotificationComposerTests
         local.ToString(format, CultureInfo.GetCultureInfo(language));
 
     /// <summary>
-    /// Session canceled, names the training, the first day as Brussels reads it, and the cause in words.
+    /// Session canceled, follows the decided text: the training and its first day in the subject
+    /// and the body, as Brussels reads them, and the cause's own sentence.
     /// </summary>
     [Fact]
-    public void SessionCanceled_NamesTheTrainingTheDayInBrusselsAndTheCause()
+    public void SessionCanceled_FollowsTheDecidedText()
     {
+        var day = InBrussels(new DateTime(2027, 3, 31), "D", "fr");
         var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", SessionStart, "BelowMinimum");
 
-        notification.Subject.Should().Be("Votre session de formation a été annulée");
+        notification.Subject.Should().Be($"Annulation de la session « C# avancé » du {day}");
         notification.Body.Should().Contain($"Bonjour {Recipient},");
-        notification.Body.Should().Contain("« C# avancé »");
         notification.Body.Should().Contain(
-            $"le {InBrussels(new DateTime(2027, 3, 31), "D", "fr")} à {InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", "fr")}",
+            $"Nous sommes au regret de vous informer que la session de la formation « C# avancé », prévue à partir du {day} à {InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", "fr")}, heure de Bruxelles, est annulée.",
             "a participant reads the time the clocks show where the session takes place, in their own language");
-        notification.Body.Should().Contain("Motif : Nombre minimum de participants non atteint.");
+        notification.Body.Should().Contain("Le nombre minimum de participants nécessaire à la tenue de cette session n'a pas été atteint.");
+        notification.Body.Should().Contain("Nous vous prions de nous excuser pour ce contretemps.");
     }
 
     /// <summary>
-    /// Session canceled, of a training the Catalog no longer holds, says a session rather than a title.
+    /// Session canceled, promises nothing the product does not do yet.
+    /// </summary>
+    /// <remarks>
+    /// The decided text also says the enrollment is withdrawn automatically and the participant
+    /// refunded. Neither happens yet, so neither is written.
+    /// </remarks>
+    [Fact]
+    public void SessionCanceled_PromisesNoWithdrawalAndNoRefund()
+    {
+        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", SessionStart, "Other");
+
+        notification.Body.Should().NotContain("rembours").And.NotContain("annulée automatiquement");
+    }
+
+    /// <summary>
+    /// Session canceled, of a training the Catalog no longer holds, says your session rather than a title.
     /// </summary>
     [Fact]
-    public void SessionCanceled_WithoutATitle_SaysASessionRatherThanATitle()
+    public void SessionCanceled_WithoutATitle_SaysYourSessionRatherThanATitle()
     {
         var notification = _sut.SessionCanceled("en", Recipient, null, SessionStart, "TrainingWithdrawn");
 
-        notification.Body.Should().Contain("A session you enrolled in, which was to begin on");
-        notification.Body.Should().Contain("Reason: Training withdrawn.");
+        notification.Subject.Should().StartWith("Your session on ");
+        notification.Body.Should().Contain("We regret to inform you that your session, scheduled to begin on");
+        notification.Body.Should().Contain("This training is no longer offered.");
         notification.Body.Should().NotContain("“");
     }
 
     /// <summary>
-    /// Every cancellation cause, is written in words, and one this list does not know reads as another reason.
+    /// Every cancellation cause, has its decided sentence, and one this list does not know reads as
+    /// circumstances beyond our control.
     /// </summary>
+    /// <remarks>
+    /// The two causes of a missing minimum share one sentence, and a withdrawn trainer is no longer
+    /// able to deliver the session: a suspension is never revealed (NOT-04).
+    /// </remarks>
     [Theory]
-    [InlineData("TrainerUnavailable", "Trainer unavailable")]
-    [InlineData("VenueUnavailable", "Venue unavailable")]
-    [InlineData("InsufficientDemand", "Too few participants")]
-    [InlineData("Other", "Another reason")]
-    [InlineData("TrainingWithdrawn", "Training withdrawn")]
-    [InlineData("TrainerWithdrawn", "Trainer withdrawn from their sessions")]
-    [InlineData("BelowMinimum", "Minimum number of participants not reached")]
-    [InlineData("ACauseNotYetTranslated", "Another reason")]
-    public void EveryCancellationCause_IsWrittenInWords(string cause, string words) =>
-        _sut.SessionCanceled("en", Recipient, "Advanced C#", SessionStart, cause)
-            .Body.Should().Contain($"Reason: {words}.");
+    [InlineData("Other", "Cette annulation est due à des circonstances indépendantes de notre volonté.")]
+    [InlineData("TrainerUnavailable", "Le formateur n'est malheureusement pas en mesure d'assurer cette session.")]
+    [InlineData("VenueUnavailable", "Le lieu ou l'outil de visioconférence prévu pour cette session n'est plus disponible.")]
+    [InlineData("InsufficientDemand", "Le nombre minimum de participants nécessaire à la tenue de cette session n'a pas été atteint.")]
+    [InlineData("BelowMinimum", "Le nombre minimum de participants nécessaire à la tenue de cette session n'a pas été atteint.")]
+    [InlineData("TrainingWithdrawn", "Cette formation n'est plus proposée.")]
+    [InlineData("TrainerWithdrawn", "Le formateur n'est plus en mesure de dispenser cette session.")]
+    [InlineData("ACauseNotYetTranslated", "Cette annulation est due à des circonstances indépendantes de notre volonté.")]
+    public void EveryCancellationCause_HasItsDecidedSentence(string cause, string sentence) =>
+        _sut.SessionCanceled("fr", Recipient, "C# avancé", SessionStart, cause)
+            .Body.Should().Contain(sentence);
 
     /// <summary>
-    /// Session canceled for its trainer, says the platform decided it and that the participants were told.
+    /// Session canceled for its trainer, says the platform decided it, and says the participants are
+    /// told only when there were any.
     /// </summary>
     [Theory]
-    [InlineData("Advanced C#", "Your session of “Advanced C#” that was to begin on")]
-    [InlineData(null, "One of your sessions, which was to begin on")]
-    public void SessionCanceledForItsTrainer_SaysThePlatformDecidedIt(string? title, string opening)
+    [InlineData("Advanced C#", "Your session of “Advanced C#” that was to begin on", true, "Its participants are told as well")]
+    [InlineData(null, "One of your sessions, which was to begin on", false, "Nobody had enrolled")]
+    public void SessionCanceledForItsTrainer_SaysThePlatformDecidedIt(
+        string? title,
+        string opening,
+        bool hadParticipants,
+        string aftermath)
     {
-        var notification = _sut.SessionCanceledForItsTrainer("en", Recipient, title, SessionStart, "TrainerWithdrawn");
+        var notification = _sut.SessionCanceledForItsTrainer(
+            "en", Recipient, title, SessionStart, "TrainerWithdrawn", hadParticipants);
 
         notification.Subject.Should().Be("One of your sessions has been canceled");
         notification.Body.Should().Contain(opening);
         notification.Body.Should().Contain("has been canceled by the platform.");
-        notification.Body.Should().Contain("Its participants have been told");
+        notification.Body.Should().Contain(aftermath);
+        notification.Body.Should().Contain("those days are free again in your calendar.");
     }
 
     /// <summary>

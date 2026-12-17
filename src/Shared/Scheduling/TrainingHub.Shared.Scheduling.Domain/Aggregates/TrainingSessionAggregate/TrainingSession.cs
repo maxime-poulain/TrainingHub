@@ -43,9 +43,10 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// occurrence and forget the calendar: there is no public way to do the first alone.
 /// </para>
 /// <para>
-/// <b>It announces nothing yet.</b> A domain event nobody handles is a decision that was never
-/// finished (ADR 0002), and nothing in this context reacts to a session today. Each event
-/// arrives with its first handler.
+/// <b>It announces two things, each with its handler.</b> A cancellation, whichever road reached
+/// it, and a moved day, each translated into a fact Scheduling publishes from an outbox of its own
+/// and told to the people it concerns (ADR 0132). A domain event nobody handles is a decision that
+/// was never finished (ADR 0002), so a third arrives with its first handler.
 /// </para>
 /// </remarks>
 public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
@@ -621,8 +622,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// the trainer of every occurrence the session held.
     /// </para>
     /// <para>
-    /// The session keeps why: the cancellation is judged at the instant it records, and stays on
-    /// the session for the notice its participants will one day receive.
+    /// The session keeps why: the cancellation is judged at the instant it records, stays on the
+    /// session, and is what the notice to its participants names.
     /// </para>
     /// <para>
     /// Every cancellation is announced, whichever road reached it, by

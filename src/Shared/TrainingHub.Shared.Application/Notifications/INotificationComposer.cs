@@ -108,9 +108,10 @@ public interface INotificationComposer
 
     /// <summary>Tells a participant that a session they enrolled in has been called off, and why.</summary>
     /// <remarks>
-    /// The cause is named, never the note a trainer may have written: participants are told the
-    /// category and nothing else (ADR 0132). The time is written as the clocks in Brussels read it,
-    /// where every session of this product takes place.
+    /// It follows the text decided for this notice (OPEN-20): one neutral sentence per cause, which
+    /// never reveals a sanction, and never the note a trainer may have written (ADR 0132). The time
+    /// is written as the clocks in Brussels read it, where every session of this product takes place.
+    /// It promises nothing the product does not do yet: no seat withdrawn automatically, no refund.
     /// </remarks>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The participant's name, as the greeting should say it.</param>
@@ -125,7 +126,17 @@ public interface INotificationComposer
     /// <param name="title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
     /// <param name="startsAt">When the session's first day was to begin.</param>
     /// <param name="cause">The name of the cancellation cause, one the system records.</param>
-    Notification SessionCanceledForItsTrainer(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause);
+    /// <param name="hadParticipants">
+    /// Whether anybody held a seat, and is therefore told as well: a notice says so only when it is
+    /// true, which a session canceled for its minimum often is not.
+    /// </param>
+    Notification SessionCanceledForItsTrainer(
+        string? language,
+        string recipient,
+        string? title,
+        DateTimeOffset startsAt,
+        string cause,
+        bool hadParticipants);
 
     /// <summary>Tells a participant that one day of a session they enrolled in has been moved.</summary>
     /// <remarks>
