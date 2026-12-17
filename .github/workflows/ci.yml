@@ -30,10 +30,9 @@ jobs:
   build-and-test:
     name: Build & Test
     runs-on: ubuntu-latest
-    # Thirty rather than twenty since this job also builds the three images (ADR 0065). They are
-    # built without a layer cache — one was tried, measured slower warm, and removed (ADR 0068) —
-    # so each pays for its own restore and publish.
-    timeout-minutes: 30
+    # Twenty again since the images left for a job of their own (ADR 0133), as before ADR 0065
+    # added them here: the fifteen minutes a delegating run may wait fit under it.
+    timeout-minutes: 20
 
     # This job used to carry a job-level `if` that skipped it outright for a same-repo `claude/**`
     # pull request, on the ground that the push trigger had already built that commit. The ground
@@ -43,11 +42,11 @@ jobs:
     # runner — measured on this repository, `runner_id: 0` after fifteen minutes in the queue — the
     # pull request wears a green `Build & Test` for a build that did not happen. See ADR 0047.
     #
-    # The optimization survives; only the assumption goes. The first step below decides whether
-    # this run must build or may stand on one that already did, and in the second case it waits for
-    # that run and adopts its verdict. Every step after it carries the same condition, which is
-    # noisier than a job-level `if` and is the point: a job that always runs is a check that can
-    # never be green for nothing.
+    # The optimization survives; only the assumption goes. The step after the checkout decides
+    # whether this run must build or may stand on one that already did, and in the second case it
+    # waits for that run and adopts its verdict. Every step after it carries the same condition,
+    # which is noisier than a job-level `if` and is the point: a job that always runs is a check
+    # that can never be green for nothing.
 
     # `contents: write` is for one step: the workflow regenerates the HTTP client and commits it
     # when the API has changed. Nothing else here writes. `actions: read` is for the delegation
@@ -58,72 +57,24 @@ jobs:
       actions: read
 
     steps:
-      # Build, or stand on a build that already happened — and never on the mere belief that one
-      # did. Only a same-repo `claude/**` pull request delegates: a push run is the primary build,
-      # a fork's pull request is the only build it will ever get, and a same-repo branch the `push`
-      # trigger does not name gets no push run at all. That last case is why the delegation is
-      # narrow: it was once written as "every same-repo pull request", and `feature/*` branches
-      # merged built by nobody — #62 did exactly that.
-      #
-      # Waiting rather than reading once, because the two events start together: at the moment this
-      # runs, the push run is normally still building. What is waited for is a conclusion, not a
-      # duration, so the answer is the push run's own verdict rather than a guess about timing.
-      - name: Was this commit already built?
-        id: delegation
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          DELEGATES: ${{ github.event_name == 'pull_request'
-            && github.event.pull_request.head.repo.full_name == github.repository
-            && startsWith(github.event.pull_request.head.ref, 'claude/') }}
-        run: |
-          set -euo pipefail
-
-          if [ "$DELEGATES" != "true" ]; then
-            echo "This run is the build for $GITHUB_SHA."
-            echo "build=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "Waiting for the push run that builds $HEAD_SHA."
-
-          # Fifteen minutes, under the job's thirty. A push run normally appears within seconds and
-          # finishes in about two minutes; the wait exists for the day it does not, and ending it
-          # red is the honest answer to "no build has concluded for this commit".
-          for _ in $(seq 1 60); do
-            verdict=$(gh api \
-              "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&head_sha=$HEAD_SHA&per_page=1" \
-              --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)
-
-            case "$verdict" in
-              "completed success")
-                echo "::notice::Built by the push run for $HEAD_SHA; not building it again."
-                echo "build=false" >> "$GITHUB_OUTPUT"
-                exit 0
-                ;;
-              "completed "*)
-                echo "::error::The push run for $HEAD_SHA ended as '${verdict#completed }'." \
-                     "This pull request has no successful build, and a skipped check would have" \
-                     "said otherwise."
-                exit 1
-                ;;
-            esac
-
-            sleep 15
-          done
-
-          echo "::error::No push run reached a conclusion for $HEAD_SHA within fifteen minutes." \
-               "Re-run this job once one has; it will adopt that verdict."
-          exit 1
-
       # On a pull request, check out the head branch itself rather than the merge commit GitHub
       # prepares. The regeneration below has to be able to commit its result, and a merge commit is
-      # not on any branch. Skipped for forks, where the token is read-only anyway.
+      # not on any branch. Skipped for forks, where the token is read-only anyway. First and
+      # unconditional, because the step after it is an action of this repository, which a job can
+      # run only once the repository is on disk.
       - uses: actions/checkout@v5
-        if: steps.delegation.outputs.build == 'true'
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref }}
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+
+      # Build, or stand on the push run that already builds this commit, waiting for its verdict and
+      # adopting it — never on the mere belief that it did (ADR 0047). The decision lives in an
+      # action both jobs of this workflow call, so neither can drift from the other.
+      - name: Was this commit already built?
+        id: delegation
+        uses: ./.github/actions/build-or-adopt
+        with:
+          token: ${{ github.token }}
 
       - name: Setup .NET
         if: steps.delegation.outputs.build == 'true'
@@ -215,31 +166,54 @@ jobs:
           dotnet test --no-build --configuration Release --verbosity normal
           --filter "FullyQualifiedName!~IntegrationTests"
 
-      # The three images, built and thrown away — nothing is pushed anywhere, because what goes
-      # wrong in a Dockerfile of this shape fails at build time or never. The one image this
-      # repository had became unbuildable exactly once, when its restore stage stopped copying two
-      # files it needs, and the README carried a warning about it for months instead. See ADR 0065.
-      #
-      # Steps of this job rather than a job of their own, for a reason ADR 0047 already settled: a
-      # separate job would need a job-level `if` to honor the delegation above, and a job skipped
-      # that way still posts a check GitHub reads as passing. `EveryImage_IsBuiltByThePipeline`
-      # reads this step, so a fourth host cannot arrive with an image nothing builds.
+  images:
+    name: Image (${{ matrix.host }})
+    runs-on: ubuntu-latest
+    # The three images, built and thrown away — nothing is pushed anywhere, because what goes wrong
+    # in a Dockerfile of this shape fails at build time or never. The one image this repository had
+    # became unbuildable exactly once, when its restore stage stopped copying two files it needs,
+    # and the README carried a warning about it for months instead. See ADR 0065.
+    #
+    # A job of their own, one runner per image, beside `Build & Test` rather than after it
+    # (ADR 0133). No test needs an image — the integration suites host the APIs in memory — yet
+    # the images made up two thirds of that job, so its verdict waited six minutes for work it never
+    # read. Each Dockerfile is multi-stage and builds from source, so nothing here depends on the
+    # other job. What ADR 0065 feared of a separate job — a job-level `if` honoring the delegation,
+    # and a skipped check GitHub reads as passing — is answered the way `Build & Test` answers it:
+    # this job always runs, and decides in a step, through the same action.
+    #
+    # No layer cache, on measurement. ADR 0067 tried one and the warm run refused it: it saved
+    # nothing over building cold and doubled the job. ADR 0068 owns the numbers, and
+    # `TheImageBuild_CarriesNoLayerCache` refuses the flags' quiet return.
+    timeout-minutes: 30
+    strategy:
+      # One broken Dockerfile should not hide whether the other two still build.
+      fail-fast: false
+      matrix:
+        include:
+          - host: DDD
+            dockerfile: src/DDD/TrainingHub.DDD.Host/Dockerfile
+          - host: DDDWithCqrs
+            dockerfile: src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/Dockerfile
+          - host: BFF
+            dockerfile: src/Web/TrainingHub.Blazor/Dockerfile
+    # Reads the repository, and the workflow runs the delegation asks about; writes nothing.
+    permissions:
+      contents: read
+      actions: read
 
-      # No layer cache, on measurement. ADR 0067 tried one — dependency-free, keyed on the right
-      # inputs, exported beside its import — and the warm run refused it: the `Images` step saved
-      # nothing over building cold and the job doubled, because the publish stages rebuild on
-      # every commit while the export overhead is paid on every run. ADR 0068 owns the numbers,
-      # and `TheImageBuild_CarriesNoLayerCache` refuses the flags' quiet return.
-      - name: Images
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+
+      - name: Was this commit already built?
+        id: delegation
+        uses: ./.github/actions/build-or-adopt
+        with:
+          token: ${{ github.token }}
+
+      - name: Image
         if: steps.delegation.outputs.build == 'true'
-        run: |
-          set -euo pipefail
-          for dockerfile in \
-            src/DDD/TrainingHub.DDD.Host/Dockerfile \
-            src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/Dockerfile \
-            src/Web/TrainingHub.Blazor/Dockerfile
-          do
-            echo "::group::$dockerfile"
-            docker build --file "$dockerfile" .
-            echo "::endgroup::"
-          done
+        run: docker build --file "${{ matrix.dockerfile }}" .

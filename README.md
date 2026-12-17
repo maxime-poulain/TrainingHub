@@ -1655,7 +1655,9 @@ inside the compose network needs. See
 
 The pipeline builds all three images on every commit — building is the whole check, since what goes
 wrong in a Dockerfile of this shape fails at build time or never — and pushes none of them: no
-registry is chosen, and neither is a deployment target.
+registry is chosen, and neither is a deployment target. They are built in a job of their own, one
+runner per image, beside the build and the tests rather than after them, since no test reads them
+([ADR 0133](docs/adr/0133-build-the-images-beside-the-tests-one-runner-per-image.md)).
 
 ### Run an API
 
@@ -2008,21 +2010,25 @@ session, and signing out revokes access rather than merely forgetting it.
 
 | Workflow | Trigger | What it runs |
 |---|---|---|
-| `ci.yml` | Push on `master` and on `claude/**`, pull request on `master` | Regenerate and commit the HTTP client, build in Release, unit tests, the three container images |
+| `ci.yml` | Push on `master` and on `claude/**`, pull request on `master` | Two jobs side by side: `Build & Test` regenerates and commits the HTTP client, builds in Release and runs the unit tests; `Image` builds the three container images, one runner each ([ADR 0133](docs/adr/0133-build-the-images-beside-the-tests-one-runner-per-image.md)) |
 | `integration-tests.yml` | Push on `claude/**`, manual dispatch, nightly at 03:17 UTC | The integration tests, naming every failed test as an annotation and publishing the TRX report as an artifact |
 | `sonar.yml` | Push on `master`, pull request on `master` | Static analysis and coverage, reported to SonarQube Cloud |
 
 The whole solution is built by both — including the integration test projects, so a project that
 no longer compiles fails the pipeline even when its tests are not run. `integration-tests.yml`
-declares `permissions: contents: read`; `ci.yml` needs `contents: write` for one step, and one
-only — the client commit described below.
+declares `permissions: contents: read`; `ci.yml` needs `contents: write` for one step of
+`Build & Test`, and one only — the client commit described below. Its `Image` job only reads.
+
+**The required checks** are `CI / Build & Test` and, since the images left that job, the three
+`CI / Image (…)` checks: branch protection must name all four, or a broken Dockerfile can be merged.
 
 **One run per commit.** A `claude/**` branch fires both `push` and `pull_request` for the same
 commit once a pull request is open, and the two land in different concurrency groups, so neither
 cancels the other: the same build was being paid for twice to answer the same question. The
-pull-request run of such a commit therefore builds nothing itself — the job always runs, looks up
-the push run for the same SHA, waits for its conclusion and adopts it as its own verdict, so the
-check is always produced by something that ran (ADR 0047). Everything else is built by its
+pull-request run of such a commit therefore builds nothing itself — each job always runs, looks up
+the push run for the same SHA through `.github/actions/build-or-adopt`, waits for its conclusion
+and adopts it as its own verdict, so every check is produced by something that ran (ADR 0047,
+ADR 0133). Everything else is built by its
 pull-request run: **a fork**, whose pushes fire nothing here, and any other branch of this
 repository, whose pushes fire nothing either — `push` triggers only on `master` and `claude/**`,
 and the delegation is scoped the same way, because a wider scope once let a `feature/*` branch
