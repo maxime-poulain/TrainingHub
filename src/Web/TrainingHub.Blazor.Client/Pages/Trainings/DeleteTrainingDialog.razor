@@ -1,0 +1,39 @@
+@using MudBlazor
+@inject IStringLocalizer<TrainingResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<MudDialog>
+    <DialogContent>
+        @* Split around the emphasized title for the reason the withdrawal's dialog gives: the title
+           is markup, and each language quotes the way it quotes. *@
+        <MudText>
+            @L["DeleteTitleStart"]<strong>@TrainingTitle</strong>@L["DeleteTitleEnd"]
+        </MudText>
+        @* The sentence the withdrawal's dialog was written to stop saying, back where it is true:
+           a deletion is the one act on this page nothing undoes (ADR 0144). *@
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2 th-delete-irreversible">
+            @L["DeleteExplanation"]
+        </MudText>
+        @* What the deletion takes with it in Scheduling, said before rather than discovered after:
+           the answer every session of the training receives from the committed fact (ADR 0118). *@
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2 th-delete-sessions">
+            @L["DeleteSessionsExplanation"]
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Variant="Variant.Text">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="Confirm" Class="th-delete-confirm">@L["Delete"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public string TrainingTitle { get; set; } = string.Empty;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Confirm() => MudDialog.Close(DialogResult.Ok(true));
+}

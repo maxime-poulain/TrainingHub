@@ -448,6 +448,9 @@ separates this from a soft delete wearing an enum; a rule holds that part. The o
 in both directions, while `Withheld` is one-way for its owner — only the administration releases
 what it withheld. Deleting survives and changes role: withdrawing is the everyday act, and
 `DELETE` answers the training created by mistake and a trainer's right to have their data removed.
+The list of a trainer's own trainings offers it only for a training already withdrawn, behind a
+dialog that says the deletion is final and what becomes of the training's sessions
+([ADR 0144](docs/adr/0144-offer-the-deletion-of-a-training-only-once-it-is-withdrawn.md)).
 
 ### Training session, trainer calendar and enrollment
 

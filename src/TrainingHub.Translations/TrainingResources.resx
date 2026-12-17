@@ -192,4 +192,34 @@
   <data name="WithheldExplanation" xml:space="preserve">
     <value>You cannot offer this training again yourself. Reply to the email we sent you if you believe this is a mistake.</value>
   </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteTraining" xml:space="preserve">
+    <value>Delete this training</value>
+  </data>
+  <data name="DeleteTrainingTitle" xml:space="preserve">
+    <value>Delete Training</value>
+  </data>
+  <data name="DeleteTitleStart" xml:space="preserve">
+    <value>Delete "</value>
+  </data>
+  <data name="DeleteTitleEnd" xml:space="preserve">
+    <value>" for good?</value>
+  </data>
+  <data name="DeleteExplanation" xml:space="preserve">
+    <value>This cannot be undone: the training leaves your list and cannot be published again.</value>
+  </data>
+  <data name="DeleteSessionsExplanation" xml:space="preserve">
+    <value>Its draft sessions are discarded and its published sessions nobody joined are canceled. A session with participants is still delivered, and takes nobody new.</value>
+  </data>
+  <data name="TrainingDeleted" xml:space="preserve">
+    <value>Training deleted.</value>
+  </data>
+  <data name="TrainingNotDeletedRetry" xml:space="preserve">
+    <value>The training could not be deleted. Try again in a moment.</value>
+  </data>
+  <data name="TrainingNotDeletedWrong" xml:space="preserve">
+    <value>Something went wrong; the training was not deleted.</value>
+  </data>
 </root>

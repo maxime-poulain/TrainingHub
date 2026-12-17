@@ -135,10 +135,10 @@
                                        Class="th-training-sessions">
                                 @L["Sessions"]
                             </MudButton>
-                            @* Withdrawing replaced deleting here, and deleting is not offered at
-                               all: it is still on the API, for the training created by mistake and
-                               for erasure on request, but it is no longer the button a trainer
-                               reaches for to stop offering a course. See ADR 0050. *@
+                            @* Withdrawing is the everyday act (ADR 0050), and deleting is not
+                               the button a trainer reaches for to stop offering a course: it is
+                               offered further down, only for a training already withdrawn, and
+                               only behind a dialog that says what it takes away (ADR 0144). *@
                             @* A withheld training is offered no lifecycle button at all. Both doors
                                are shut on the aggregate — PublishAsync and Unpublish each refuse it
                                by name (ADR 0052) — so a button here could only ever answer 400.
@@ -155,6 +155,7 @@
                                 <MudIconButton Icon="@Icons.Material.Filled.VisibilityOff"
                                                Disabled="@_standing.IsSuspended"
                                                Color="Color.Warning"
+                                               Class="th-training-unpublish"
                                                OnClick="@(() => OpenUnpublishDialog(training))" />
                             }
                             else
@@ -162,7 +163,19 @@
                                 <MudIconButton Icon="@Icons.Material.Filled.Visibility"
                                                Disabled="@_standing.IsSuspended"
                                                Color="Color.Success"
+                                               Class="th-training-publish"
                                                OnClick="@(() => PublishTraining(training.Id))" />
+                                @* The second step of two: a training on offer is withdrawn first,
+                                   so nothing a visitor can see is one click from gone, and the
+                                   irreversible button sits apart from the everyday ones, at the far
+                                   end of the card (ADR 0144). *@
+                                <MudSpacer />
+                                <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline"
+                                               Disabled="@_standing.IsSuspended"
+                                               Color="Color.Error"
+                                               Class="th-training-delete"
+                                               aria-label="@L["DeleteTraining"]"
+                                               OnClick="@(() => OpenDeleteDialog(training))" />
                             }
                         </MudCardActions>
                     </MudCard>
@@ -291,6 +304,39 @@
             { x => x.TrainingTitle, training.Title }
         };
 
+        if (await ConfirmedAsync(L["UnpublishTrainingTitle"], parameters))
+        {
+            await UnpublishTraining(training.Id);
+        }
+    }
+
+    private async Task OpenDeleteDialog(TrainingHttpResponse training)
+    {
+        var parameters = new DialogParameters<DeleteTrainingDialog>
+        {
+            { x => x.TrainingTitle, training.Title }
+        };
+
+        if (await ConfirmedAsync(L["DeleteTrainingTitle"], parameters))
+        {
+            // The one transition here nothing undoes, so the one that never runs unasked. A
+            // training somebody else deleted meanwhile answers 404, which the shared body below
+            // already reads as "gone" and not as a failure.
+            await RunTransition(
+                () => TrainingClient.DeleteTrainingAsync(training.Id),
+                L["TrainingDeleted"],
+                L["TrainingNotDeletedRetry"],
+                L["TrainingNotDeletedWrong"]);
+        }
+    }
+
+    /// <remarks>
+    /// Both dialogs of this page ask one question about one training and answer yes or no, so they
+    /// are raised the same way and read the same way: anything but a confirmation is a no.
+    /// </remarks>
+    private async Task<bool> ConfirmedAsync<TDialog>(string title, DialogParameters<TDialog> parameters)
+        where TDialog : IComponent
+    {
         var options = new DialogOptions
         {
             CloseButton = true,
@@ -302,14 +348,10 @@
             FullWidth = true
         };
 
-        var dialog = await DialogService.ShowAsync<UnpublishTrainingDialog>(
-            L["UnpublishTrainingTitle"], parameters, options);
+        var dialog = await DialogService.ShowAsync<TDialog>(title, parameters, options);
         var result = await dialog.Result;
 
-        if (result is { Canceled: false })
-        {
-            await UnpublishTraining(training.Id);
-        }
+        return result is { Canceled: false };
     }
 
     private async Task UnpublishTraining(Guid trainingId)
@@ -332,8 +374,8 @@
             L["TrainingNotPublishedWrong"]);
 
     /// <remarks>
-    /// One error-handling body for both transitions. They fail the same ways and would otherwise
-    /// be two copies of the same six catch blocks — with the two that matter, the 404 and the 403,
+    /// One error-handling body for every transition. They fail the same ways and would otherwise
+    /// be as many copies of the same six catch blocks — with the two that matter, the 404 and the 403,
     /// free to drift apart. The closing sentences are parameters because they are the only thing
     /// that genuinely differs, and each caller hands them over as whole localized sentences —
     /// a verb slot spliced into a template survives no language but this one.

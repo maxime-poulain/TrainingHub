@@ -192,4 +192,34 @@
   <data name="WithheldExplanation" xml:space="preserve">
     <value>Вы не можете снова предложить этот тренинг самостоятельно. Ответьте на письмо, которое мы вам отправили, если считаете, что это ошибка.</value>
   </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="DeleteTraining" xml:space="preserve">
+    <value>Удалить этот тренинг</value>
+  </data>
+  <data name="DeleteTrainingTitle" xml:space="preserve">
+    <value>Удалить тренинг</value>
+  </data>
+  <data name="DeleteTitleStart" xml:space="preserve">
+    <value>Удалить «</value>
+  </data>
+  <data name="DeleteTitleEnd" xml:space="preserve">
+    <value>» навсегда?</value>
+  </data>
+  <data name="DeleteExplanation" xml:space="preserve">
+    <value>Это действие необратимо: тренинг исчезнет из вашего списка, и опубликовать его снова будет нельзя.</value>
+  </data>
+  <data name="DeleteSessionsExplanation" xml:space="preserve">
+    <value>Его черновики сессий будут удалены, а опубликованные сессии без участников отменены. Сессия с участниками состоится, но новых участников не принимает.</value>
+  </data>
+  <data name="TrainingDeleted" xml:space="preserve">
+    <value>Тренинг удален.</value>
+  </data>
+  <data name="TrainingNotDeletedRetry" xml:space="preserve">
+    <value>Не удалось удалить тренинг. Повторите попытку чуть позже.</value>
+  </data>
+  <data name="TrainingNotDeletedWrong" xml:space="preserve">
+    <value>Что-то пошло не так; тренинг не был удален.</value>
+  </data>
 </root>

@@ -171,3 +171,4 @@ simpler from the outside.
 | [0141](0141-give-only-the-room-a-capacity.md) | Give only the room a capacity | Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the room's capacity is judged day by day, at enrollment, for a change of seat, for the capacity's floor and for the seats on offer |
 | [0142](0142-let-a-participant-change-seat-for-one-occurrence.md) | Let a participant change seat for one occurrence | Accepted — amended by [0143](0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md): a recorded change raises an event, and the trainer and the participant are told |
 | [0143](0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md) | Tell the trainer and the participant of a seat changed for one occurrence | Accepted |
+| [0144](0144-offer-the-deletion-of-a-training-only-once-it-is-withdrawn.md) | Offer the deletion of a training only once it is withdrawn | Accepted |

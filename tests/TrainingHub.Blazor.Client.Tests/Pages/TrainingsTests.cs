@@ -217,15 +217,15 @@ public sealed class TrainingsTests : ComponentTest
     }
 
     /// <summary>
-    /// Renders, offers no way to delete a training.
+    /// Renders, a published training, offers no way to delete it.
     /// </summary>
     /// <remarks>
-    /// Deleting stays on the API — for the training created by mistake, and for erasure on request
-    /// — and leaves the interface entirely. Withdrawing is the everyday act now, and a button that
-    /// destroys a catalog entry should not sit where the everyday one used to (ADR 0050).
+    /// Withdrawing is the everyday act, and a button that destroys a catalog entry does not sit
+    /// beside it (ADR 0050): a training on offer is withdrawn first, so nothing a visitor can see is
+    /// one click from gone (ADR 0144).
     /// </remarks>
     [Fact]
-    public void Renders_OffersNoWayToDeleteATraining()
+    public void Renders_APublishedTraining_OffersNoWayToDeleteIt()
     {
         // Arrange
         _trainings
@@ -237,7 +237,192 @@ public sealed class TrainingsTests : ComponentTest
         var page = Render<Trainings>();
 
         // Assert
-        page.Markup.Should().NotContain(Icons.Material.Filled.Delete);
+        page.FindAll(".th-training-unpublish").Should().ContainSingle();
+        page.FindAll(".th-training-delete").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Renders, a withdrawn training, offers to delete it, by a button that says what it does.
+    /// </summary>
+    /// <remarks>
+    /// The training created by mistake had no way out of its owner's list short of calling the API
+    /// by hand. The button is an icon, so its name is its label: a reader who cannot see the bin
+    /// still hears what it deletes (ADR 0144).
+    /// </remarks>
+    [Fact]
+    public void Renders_AWithdrawnTraining_OffersToDeleteIt()
+    {
+        // Arrange
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1,
+                WithdrawnTraining("Public speaking", "Leadership")));
+
+        // Act
+        var page = Render<Trainings>();
+
+        // Assert
+        page.Find(".th-training-delete").GetAttribute("aria-label").Should().Be("Delete this training");
+        page.Find(".th-training-delete").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Renders, a suspended trainer, cannot reach the deletion of a withdrawn training.
+    /// </summary>
+    /// <remarks>
+    /// A suspended trainer loses every write (ADR 0053), and the API would answer the click with a
+    /// 403: the button says so before it is pressed, as the other buttons of the card do.
+    /// </remarks>
+    [Fact]
+    public void Renders_ASuspendedTrainer_CannotReachTheDeletion()
+    {
+        // Arrange
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1, WithdrawnTraining("Public speaking")));
+        Standing
+            .Setup(source => source.GetAsync())
+            .ReturnsAsync(new TrainerStanding(IsSuspended: true, "Repeated breaches."));
+
+        // Act
+        var page = Render<Trainings>();
+
+        // Assert
+        page.WaitForAssertion(() => page.Find(".th-training-delete").HasAttribute("disabled").Should().BeTrue());
+    }
+
+    /// <summary>
+    /// Deleting, asks first and deletes nothing when the dialog is backed out of.
+    /// </summary>
+    /// <remarks>
+    /// The order is the fact worth holding: the dialog is raised with the training's title, and
+    /// the API hears nothing unless it comes back confirmed. Its options say Escape closes it
+    /// (ADR 0093).
+    /// </remarks>
+    [Fact]
+    public void Deleting_AsksFirst_AndDeletesNothingWhenBackedOutOf()
+    {
+        // Arrange
+        var dialogs = DialogAnswering(DialogResult.Cancel());
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1, WithdrawnTraining("Created by mistake")));
+
+        var page = Render<Trainings>();
+
+        // Act
+        page.Find(".th-training-delete").Click();
+
+        // Assert
+        page.WaitForAssertion(() => dialogs.Verify(
+            service => service.ShowAsync<DeleteTrainingDialog>(
+                "Delete Training",
+                It.Is<DialogParameters>(parameters =>
+                    (string)parameters[nameof(DeleteTrainingDialog.TrainingTitle)]! == "Created by mistake"),
+                It.Is<DialogOptions>(options => options.CloseOnEscapeKey == true)),
+            Times.Once));
+        _trainings.Verify(
+            client => client.DeleteTrainingAsync(It.IsAny<Guid>()),
+            Times.Never,
+            "the training stays until somebody confirms in the dialog");
+        Shown().Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Deleting, confirmed, deletes that training, says so and reads the list again.
+    /// </summary>
+    [Fact]
+    public void Deleting_Confirmed_DeletesThatTraining_SaysSo_AndReadsTheListAgain()
+    {
+        // Arrange
+        DialogAnswering(DialogResult.Ok(true));
+        var mistake = WithdrawnTraining("Created by mistake");
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1, mistake));
+
+        var page = Render<Trainings>();
+
+        // Act
+        page.Find(".th-training-delete").Click();
+
+        // Assert
+        page.WaitForAssertion(() => Shown().Should().ContainSingle()
+            .Which.Should().Match<Snackbar>(snackbar =>
+                snackbar.Message == "Training deleted." && snackbar.Severity == Severity.Success));
+        _trainings.Verify(client => client.DeleteTrainingAsync(mistake.Id), Times.Once);
+        _trainings.Verify(
+            client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()),
+            Times.AtLeast(2));
+    }
+
+    /// <summary>
+    /// Deleting, the training was already gone, says so gently rather than as a failure.
+    /// </summary>
+    [Fact]
+    public void Deleting_TheTrainingWasAlreadyGone_SaysSoGently()
+    {
+        // Arrange
+        DialogAnswering(DialogResult.Ok(true));
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1, WithdrawnTraining("Created by mistake")));
+        _trainings
+            .Setup(client => client.DeleteTrainingAsync(It.IsAny<Guid>()))
+            .ThrowsAsync(ApiExceptions.Refused(404, "The training was not found."));
+
+        var page = Render<Trainings>();
+
+        // Act
+        page.Find(".th-training-delete").Click();
+
+        // Assert
+        page.WaitForAssertion(() => Shown().Should().ContainSingle()
+            .Which.Should().Match<Snackbar>(snackbar =>
+                snackbar.Message == "That training no longer exists." && snackbar.Severity == Severity.Info));
+    }
+
+    /// <summary>
+    /// Deleting, the API was unreachable or something else broke, says which in a sentence of ours.
+    /// </summary>
+    /// <param name="unreachable">Whether the API could not be reached, rather than the page failing.</param>
+    /// <param name="sentence">What the trainer reads.</param>
+    [Theory]
+    [InlineData(true, "The training could not be deleted. Try again in a moment.")]
+    [InlineData(false, "Something went wrong; the training was not deleted.")]
+    public void Deleting_Failed_SaysSoInASentenceOfOurs(bool unreachable, string sentence)
+    {
+        // Arrange
+        DialogAnswering(DialogResult.Ok(true));
+        _trainings
+            .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(Page(page: 1, totalPages: 1, totalCount: 1, WithdrawnTraining("Created by mistake")));
+        _trainings
+            .Setup(client => client.DeleteTrainingAsync(It.IsAny<Guid>()))
+            .ThrowsAsync(unreachable ? ApiExceptions.Unreachable() : new InvalidOperationException("Object reference not set."));
+
+        var page = Render<Trainings>();
+
+        // Act
+        page.Find(".th-training-delete").Click();
+
+        // Assert
+        page.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(sentence));
+    }
+
+    // The dialog service the page raises its questions through, answering each with one result.
+    private Mock<IDialogService> DialogAnswering(DialogResult answer)
+    {
+        var reference = new Mock<IDialogReference>();
+        reference.Setup(dialog => dialog.Result).Returns(Task.FromResult<DialogResult?>(answer));
+        var dialogs = new Mock<IDialogService>();
+        dialogs
+            .Setup(service => service.ShowAsync<DeleteTrainingDialog>(
+                It.IsAny<string>(), It.IsAny<DialogParameters>(), It.IsAny<DialogOptions>()))
+            .ReturnsAsync(reference.Object);
+        Services.AddSingleton(dialogs.Object);
+
+        return dialogs;
     }
 
     /// <summary>
@@ -510,12 +695,9 @@ public sealed class TrainingsTests : ComponentTest
             .Which.Message.Should().Be("Something went wrong; the training was not published."));
     }
 
-    /// <summary>The publish button — the last on a withdrawn training's card.</summary>
-    private static void ClickPublish(IRenderedComponent<Trainings> page)
-    {
-        var buttons = page.FindAll("button");
-        buttons[buttons.Count - 1].Click();
-    }
+    /// <summary>The publish button, which only a withdrawn training's card carries.</summary>
+    private static void ClickPublish(IRenderedComponent<Trainings> page) =>
+        page.Find(".th-training-publish").Click();
 
     /// <summary>
     /// Withdrawing, asks first and takes nothing away until the dialog answers.
@@ -538,10 +720,7 @@ public sealed class TrainingsTests : ComponentTest
         var page = Render<Trainings>();
 
         // Act
-        // The withdraw button — the last on a published training's card, like the publish one on a
-        // withdrawn training's.
-        var buttons = page.FindAll("button");
-        buttons[buttons.Count - 1].Click();
+        page.Find(".th-training-unpublish").Click();
 
         // Assert
         _trainings.Verify(
@@ -597,8 +776,7 @@ public sealed class TrainingsTests : ComponentTest
         var page = Render<Trainings>();
 
         // Act
-        var buttons = page.FindAll("button");
-        buttons[buttons.Count - 1].Click();
+        ClickPublish(page);
 
         // Assert
         page.WaitForAssertion(() => Shown().Should().ContainSingle()
