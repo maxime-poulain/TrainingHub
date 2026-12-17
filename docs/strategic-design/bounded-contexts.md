@@ -445,7 +445,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **DeliveryChoice** | The kind of seat a participant takes | `Onsite` or `Remote`; only a choice the session's mode offers |
 | **DeliveryConfiguration** | A mode with everything it needs and nothing it does not | A place and its capacity, a remote room and its capacity, or both; a missing or superfluous part is refused |
 | **TrainingLocation** | The place where the on-site part is delivered | A venue, an address and how to get in; a value the session carries, not a reference to a catalog of places |
-| **VenueName** | What a place is called by the people who go there | Required, at most 100 characters |
+| **VenueName** | What a place is called by the people who go there | Optional on a place; when given, not blank and at most 100 characters |
 | **PostalAddress** | The postal address of a place | Street, postal code and city, each required and bounded |
 | **AccessInstructions** | What a participant needs to know to get in | At most 500 characters |
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |

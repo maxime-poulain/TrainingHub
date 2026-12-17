@@ -74,6 +74,13 @@ does a term the document and the code spell differently. See
 documents *list* is derived from the code as well, by
 [ADR 0041](docs/adr/0041-derive-every-named-list-from-the-code.md).
 
+What the business asked of each context, rule by rule, is in
+**[`docs/functional/`](docs/functional/scheduling-rules.md)**, starting with Scheduling. Each rule has
+an identifier, a status that says what master does, the records that decided it and the tests that
+prove it; the open business questions sit beside the rules they hold back. A cited test or record
+that no longer exists fails the build
+([ADR 0134](docs/adr/0134-hold-the-functional-rules-to-the-code.md)).
+
 ---
 
 ## Architecture

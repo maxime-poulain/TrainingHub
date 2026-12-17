@@ -11,10 +11,12 @@ that no accepted record forbids, propose it before implementing it.
 2. `docs/adr/README.md` — the index of the architecture decision records, then the records relevant
    to what you are touching. They are the source of truth: an implementation that contradicts an
    accepted record is a defect, unless a later record amends or supersedes it.
-3. `tests/TrainingHub.Architecture.Tests/` — the same decisions as executable rules. Each rule names
+3. `docs/functional/` — the business rules of a context, each with its status, the records that
+   decided it and the tests that prove it. A change to a business rule changes its row (ADR 0134).
+4. `tests/TrainingHub.Architecture.Tests/` — the records' decisions as executable rules. Each rule names
    the record it defends and quotes it, which is often faster than the prose.
-4. The skill for the area you are touching, below.
-5. The existing implementation.
+5. The skill for the area you are touching, below.
+6. The existing implementation.
 
 ## Skills
 
@@ -324,6 +326,10 @@ The build enforces the style, so match what is there rather than normalizing it.
 - **A merged record is never rewritten**; only its status line changes. A changed decision is a new
   record that amends or supersedes it, and both records say so (ADR 0039,
   `EveryAmendment_IsDeclaredByBothRecords`).
+- **A business rule lives in `docs/functional/`**, with an identifier it keeps for life, a status
+  that says what master does, and the records and tests that back it. A change to the rule changes
+  its row in the same commit; a cited test or record that no longer exists fails the build
+  (ADR 0134, `EveryTestTheFunctionalRulesCite_Exists`).
 - **The README changes with a convention, a workflow or the project graph**, and a module's README
   changes with its module.
 - **A sentence that counts, enumerates or denies something about the code is a row of a ledger** in

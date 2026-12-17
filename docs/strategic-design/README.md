@@ -5,7 +5,8 @@ events, specifications, repositories. The strategic side is not — it is the se
 **where the lines are and why**, and those leave no trace in a class.
 
 These four documents hold that half. Everything in them is read off the model as it stands; nothing
-is aspirational unless it says so.
+is aspirational unless it says so. The business rules a context answers to, one by one and each
+with its proof, are in the [functional rules](../functional/scheduling-rules.md).
 
 ## The domain, in one page
 
