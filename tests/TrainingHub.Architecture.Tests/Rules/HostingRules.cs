@@ -140,6 +140,43 @@ public sealed class HostingRules
     }
 
     /// <summary>
+    /// The images, are built beside the tests, not after them.
+    /// </summary>
+    /// <remarks>
+    /// No test needs an image, yet the three builds made up two thirds of <c>Build &amp; Test</c>, so
+    /// its verdict waited for work it never read (ADR 0133). The rule holds the split from both
+    /// sides: the build job runs no <c>docker build</c>, and the image job is a matrix, one runner
+    /// per image, rather than the old sequence moved somewhere else. That the image job decides
+    /// whether to build like every other job is <c>NoDelegatedBuild_IsTakenOnTrust</c>'s to hold.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0133",
+        "the images are built in a job of their own, one runner per image, beside the build and the tests rather than after them")]
+    public void TheImages_AreBuiltBesideTheTests_NotAfterThem()
+    {
+        var workflow = SourceTree.ReadText(ContinuousIntegration);
+        var split = workflow.IndexOf("\n  images:", StringComparison.Ordinal);
+        var buildJob = split < 0 ? workflow : workflow[..split];
+        var imageJob = split < 0 ? string.Empty : workflow[split..];
+
+        new[]
+        {
+            (Broken: buildJob.Contains("docker build", StringComparison.Ordinal),
+             Wrong: "builds an image inside `Build & Test`, so the unit tests' verdict waits for a " +
+                    "build none of them reads"),
+            (Broken: !imageJob.Contains("matrix:", StringComparison.Ordinal)
+                     || !imageJob.Contains("docker build --file \"${{ matrix.dockerfile }}\"", StringComparison.Ordinal),
+             Wrong: "has no `images` job building one image per runner from a matrix: the three " +
+                    "builds would run one after another again, the longest of them no longer " +
+                    "bounding the job")
+        }
+            .Selected("half of the split between the tests and the images")
+            .Where(assertion => assertion.Broken)
+            .Select(assertion => $"'.github/workflows/ci.yml' {assertion.Wrong} (ADR 0133)")
+            .ShouldHold();
+    }
+
+    /// <summary>
     /// Every image, compiles under this repository's ruleset.
     /// </summary>
     /// <remarks>

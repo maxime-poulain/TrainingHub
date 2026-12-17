@@ -1,0 +1,78 @@
+name: Build, or adopt the push run's build
+description: >-
+  Decides whether this job builds the commit or stands on the push run that already does, and in
+  the second case waits for that run and adopts its verdict (ADR 0047). Every job of ci.yml calls
+  it first, so each of their checks is green only for a build that happened.
+
+inputs:
+  token:
+    description: "A token allowed to read the repository's workflow runs (`actions: read`)."
+    required: true
+
+outputs:
+  build:
+    description: "'true' when this job must build the commit itself, 'false' when the push run built it."
+    value: ${{ steps.decide.outputs.build }}
+
+runs:
+  using: composite
+  steps:
+    # Build, or stand on a build that already happened — and never on the mere belief that one did.
+    # Only a same-repo `claude/**` pull request delegates: a push run is the primary build, a fork's
+    # pull request is the only build it will ever get, and a same-repo branch the `push` trigger does
+    # not name gets no push run at all. That last case is why the delegation is narrow: it was once
+    # written as "every same-repo pull request", and `feature/*` branches merged built by nobody —
+    # #62 did exactly that.
+    #
+    # Waiting rather than reading once, because the two events start together: at the moment this
+    # runs, the push run is normally still building. What is waited for is a conclusion, not a
+    # duration, so the answer is the push run's own verdict rather than a guess about timing. The
+    # verdict is the whole run's, so a job that adopts it adopts every job the push run ran — the
+    # images included.
+    - id: decide
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        DELEGATES: ${{ github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && startsWith(github.event.pull_request.head.ref, 'claude/') }}
+      run: |
+        set -euo pipefail
+
+        if [ "$DELEGATES" != "true" ]; then
+          echo "This run is the build for $GITHUB_SHA."
+          echo "build=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        echo "Waiting for the push run that builds $HEAD_SHA."
+
+        # Fifteen minutes, under each job's own budget. A push run normally appears within seconds
+        # and finishes in a few minutes; the wait exists for the day it does not, and ending it red
+        # is the honest answer to "no build has concluded for this commit".
+        for _ in $(seq 1 60); do
+          verdict=$(gh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&head_sha=$HEAD_SHA&per_page=1" \
+            --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)
+
+          case "$verdict" in
+            "completed success")
+              echo "::notice::Built by the push run for $HEAD_SHA; not building it again."
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+            "completed "*)
+              echo "::error::The push run for $HEAD_SHA ended as '${verdict#completed }'." \
+                   "This pull request has no successful build, and a skipped check would have" \
+                   "said otherwise."
+              exit 1
+              ;;
+          esac
+
+          sleep 15
+        done
+
+        echo "::error::No push run reached a conclusion for $HEAD_SHA within fifteen minutes." \
+             "Re-run this job once one has; it will adopt that verdict."
+        exit 1

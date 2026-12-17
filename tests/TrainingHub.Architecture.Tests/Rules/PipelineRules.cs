@@ -25,6 +25,12 @@ public sealed partial class PipelineRules
         Path.Combine(SourceTree.RepositoryRoot, ".github", "workflows", "ci.yml");
 
     /// <summary>
+    /// The action every job of the CI workflow asks whether to build or to adopt the push run's build.
+    /// </summary>
+    private static readonly string Delegation =
+        Path.Combine(SourceTree.RepositoryRoot, ".github", "actions", "build-or-adopt", "action.yml");
+
+    /// <summary>
     /// Every test project, collects coverage.
     /// </summary>
     [Fact]
@@ -89,11 +95,13 @@ public sealed partial class PipelineRules
     /// being true whenever the push run is canceled without reaching a runner, which this
     /// repository has measured on its own default branch.
     /// <para>
-    /// So the job must run in every case, and where it delegates it must read the other run's
-    /// conclusion. Two things are asserted, and the second is the one that matters: any
-    /// <c>if:</c> at the job's own level would bring the skipped check back, and the delegation must
-    /// consult <c>conclusion</c> rather than merely observe that a run exists. A run that exists and
-    /// failed is exactly the case ADR 0047 was written for.
+    /// So every job must run in every case, and where it delegates it must read the other run's
+    /// conclusion. The reading lives in one action, and every job of the workflow calls it
+    /// (ADR 0133). Three things are asserted, and the last is the one that matters: any
+    /// <c>if:</c> at a job's own level would bring the skipped check back, a job that does not call
+    /// the action decides nothing, and the delegation must consult <c>conclusion</c> rather than
+    /// merely observe that a run exists. A run that exists and failed is exactly the case ADR 0047
+    /// was written for.
     /// </para>
     /// </remarks>
     [Fact]
@@ -103,27 +111,38 @@ public sealed partial class PipelineRules
     public void NoDelegatedBuild_IsTakenOnTrust()
     {
         var text = SourceTree.ReadText(ContinuousIntegration);
+        var delegation = SourceTree.ReadText(Delegation);
 
-        // The job's own condition sits at four spaces; a step's sits at eight. Matching the indent
+        // A job's own condition sits at four spaces; a step's sits at eight. Matching the indent
         // is what tells "this job may be skipped entirely" apart from "this step may be".
-        var skipsTheJob = text.Contains("\n    if:", StringComparison.Ordinal);
+        var skipsAJob = text.Contains("\n    if:", StringComparison.Ordinal);
+
+        // Every job decides for itself: since the images left `Build & Test` for a job of their own
+        // (ADR 0133), a job that skipped the action would be a second check green for nothing.
+        var jobs = text.Split("\n    runs-on:").Length - 1;
+        var decidingJobs = text.Split("uses: ./.github/actions/build-or-adopt").Length - 1;
 
         new[]
         {
-            (Broken: skipsTheJob,
-             Wrong: "carries a job-level `if:` on the build. A job skipped that way still posts its " +
-                    "check, and GitHub reads a skipped check as a passing one — which is a green " +
-                    "answer for a build that never ran"),
-            (Broken: !text.Contains("head_sha=$HEAD_SHA", StringComparison.Ordinal),
-             Wrong: "does not look the delegated build up by the commit under review, so whatever it " +
-                    "reads is about some other commit"),
-            (Broken: !text.Contains("completed success", StringComparison.Ordinal),
-             Wrong: "does not require the delegated build to have concluded successfully. A run that " +
-                    "exists and failed would pass for one that worked")
+            (Broken: skipsAJob,
+             Wrong: "'.github/workflows/ci.yml' carries a job-level `if:`. A job skipped that way " +
+                    "still posts its check, and GitHub reads a skipped check as a passing one — " +
+                    "which is a green answer for a build that never ran"),
+            (Broken: decidingJobs != jobs,
+             Wrong: $"'.github/workflows/ci.yml' has {jobs} jobs and {decidingJobs} of them ask " +
+                    "./.github/actions/build-or-adopt whether to build. A job that does not ask " +
+                    "builds twice, or reports for a build it never looked at"),
+            (Broken: !delegation.Contains("head_sha=$HEAD_SHA", StringComparison.Ordinal),
+             Wrong: $"'{SourceTree.Relative(Delegation)}' does not look the delegated build up by the " +
+                    "commit under review, so whatever it reads is about some other commit"),
+            (Broken: !delegation.Contains("completed success", StringComparison.Ordinal),
+             Wrong: $"'{SourceTree.Relative(Delegation)}' does not require the delegated build to " +
+                    "have concluded successfully. A run that exists and failed would pass for one " +
+                    "that worked")
         }
             .Selected("condition on the delegated build")
             .Where(assertion => assertion.Broken)
-            .Select(assertion => $"'.github/workflows/ci.yml' {assertion.Wrong} (ADR 0047)")
+            .Select(assertion => $"{assertion.Wrong} (ADR 0047)")
             .ShouldHold();
     }
 
