@@ -188,11 +188,15 @@ public interface INotificationComposer
     /// <param name="seat">The session, the kind of seat and the seats as the change left them.</param>
     Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat);
 
-    /// <summary>Confirms to a member that they hold a seat in a session.</summary>
+    /// <summary>Confirms to a member that they hold a seat in a session, and how to get in.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The member's name, as the greeting should say it.</param>
     /// <param name="seat">The session and the kind of seat they took.</param>
-    Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat);
+    /// <param name="access">
+    /// How to get in from that seat, or <see langword="null"/> when there is nothing to say: the
+    /// place, or the remote room (ADR 0138).
+    /// </param>
+    Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat, AccessNotice? access);
 
     /// <summary>Confirms to a member that the seat they gave back is given back.</summary>
     /// <param name="language">The language its reader reads in.</param>
@@ -217,3 +221,22 @@ public sealed record NoticeSchedule(DateTimeOffset StartsAt, DateTimeOffset Ends
 /// <param name="SeatsTaken">How many seats of that kind are taken once the change was made.</param>
 /// <param name="Seats">How many seats of that kind the session offers.</param>
 public sealed record SeatNotice(string? Title, DateTimeOffset StartsAt, string Seat, int SeatsTaken, int Seats);
+
+/// <summary>
+/// How a participant gets into a session from their seat, as a notice writes it (ADR 0138).
+/// </summary>
+/// <param name="VenueName">What the place is called, when it has a name.</param>
+/// <param name="Street">The place's street and number.</param>
+/// <param name="PostalCode">The place's postal code.</param>
+/// <param name="City">The place's city.</param>
+/// <param name="OnsiteInstructions">What to know to get into the place.</param>
+/// <param name="RemoteUrl">The remote room's address; when present, the seat is in the remote room.</param>
+/// <param name="RemoteInstructions">What to know before opening the remote room.</param>
+public sealed record AccessNotice(
+    string? VenueName,
+    string? Street,
+    string? PostalCode,
+    string? City,
+    string? OnsiteInstructions,
+    string? RemoteUrl,
+    string? RemoteInstructions);

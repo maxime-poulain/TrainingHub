@@ -10722,6 +10722,9 @@ namespace TrainingHub.GeneratedClients
         [System.ComponentModel.DataAnnotations.Required]
         public System.Collections.Generic.List<SessionOccurrenceHttpResponse> Occurrences { get; set; } = new System.Collections.Generic.List<SessionOccurrenceHttpResponse>();
 
+        [System.Text.Json.Serialization.JsonPropertyName("access")]
+        public SessionAccessHttpResponse? Access { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]
@@ -11982,6 +11985,67 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("confirmPassword")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string ConfirmPassword { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// How a participant gets into the session from their seat: the place for a seat in the room, the
+    /// <br/>remote room for a seat in the remote room (ADR 0138).
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class SessionAccessHttpResponse
+    {
+
+        /// <summary>
+        /// What the place is called, when it has a name.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("venueName")]
+        public string? VenueName { get; set; } = default!;
+
+        /// <summary>
+        /// The place's street and number.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("street")]
+        public string? Street { get; set; } = default!;
+
+        /// <summary>
+        /// The place's postal code.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("postalCode")]
+        public string? PostalCode { get; set; } = default!;
+
+        /// <summary>
+        /// The place's city.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("city")]
+        public string? City { get; set; } = default!;
+
+        /// <summary>
+        /// What to know to get into the place.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("onsiteInstructions")]
+        public string? OnsiteInstructions { get; set; } = default!;
+
+        /// <summary>
+        /// The remote room's address.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("remoteUrl")]
+        public string? RemoteUrl { get; set; } = default!;
+
+        /// <summary>
+        /// What to know before opening the remote room.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("remoteInstructions")]
+        public string? RemoteInstructions { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

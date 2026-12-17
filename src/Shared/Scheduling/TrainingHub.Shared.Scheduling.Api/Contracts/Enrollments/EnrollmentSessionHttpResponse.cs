@@ -38,4 +38,10 @@ public sealed class EnrollmentSessionHttpResponse
 
     /// <summary>The session's occurrences, the earliest first.</summary>
     public required IReadOnlyList<SessionOccurrenceHttpResponse> Occurrences { get; init; }
+
+    /// <summary>
+    /// How the enrollment's holder gets in from their seat — the place, or the remote room — or
+    /// <see langword="null"/> when they no longer take part (ADR 0138).
+    /// </summary>
+    public SessionAccessHttpResponse? Access { get; init; }
 }

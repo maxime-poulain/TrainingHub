@@ -32,6 +32,7 @@ public static class EnrollmentSessionProjections
             CancellationCause = CauseOf(session.Cancellation),
             Mode = ModeOf(session.Delivery),
             City = CityOf(session.Delivery),
+            EveryAccess = SessionAccess.Of(session.Delivery),
             Occurrences = session.Occurrences
                 .OrderBy(occurrence => occurrence.Schedule.StartsAt)
                 .Select(occurrence => new SessionOccurrenceDto
@@ -73,7 +74,7 @@ public static class EnrollmentSessionProjections
 
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
-        return page.Map(enrollment => enrollment with { Session = titled.GetValueOrDefault(enrollment.TrainingSessionId) });
+        return page.Map(enrollment => enrollment with { Session = ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId)) });
     }
 
     /// <summary>
@@ -102,7 +103,7 @@ public static class EnrollmentSessionProjections
 
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
-        return enrollment with { Session = titled.GetValueOrDefault(enrollment.TrainingSessionId) };
+        return enrollment with { Session = ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId)) };
     }
 
     // One question to the Catalog for every training the sessions deliver.
@@ -123,6 +124,17 @@ public static class EnrollmentSessionProjections
             entry => entry.Key,
             entry => entry.Value with { TrainingTitle = found.GetValueOrDefault(entry.Value.TrainingId) });
     }
+
+    // The session as this enrollment's holder reads it: the access of their seat while they take
+    // part, and never what the session gives every seat (ADR 0138).
+    private static EnrollmentSessionDto? ReadBy(EnrollmentDto enrollment, EnrollmentSessionDto? session) =>
+        session is null
+            ? null
+            : session with
+            {
+                Access = SessionAccess.For(enrollment.Status, enrollment.Seat, session.EveryAccess),
+                EveryAccess = null
+            };
 
     // What participants are told: the cause, never the note.
     private static string? CauseOf(SessionCancellation? cancellation) => cancellation?.Cause.Name;

@@ -89,6 +89,11 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         session.GetProperty("trainingTitle").GetString().Should().Be("A training to enroll in");
         session.GetProperty("status").GetString().Should().Be("Published");
         session.GetProperty("occurrences").GetArrayLength().Should().Be(1);
+        var access = session.GetProperty("access");
+        access.GetProperty("street").GetString().Should().Be("Rue de la Loi 16",
+            "a seat in the room reads where to go (ADR 0138)");
+        (access.TryGetProperty("remoteUrl", out var remoteUrl) && remoteUrl.ValueKind != JsonValueKind.Null)
+            .Should().BeFalse("a seat in the room has no use for the remote room");
     }
 
     /// <summary>

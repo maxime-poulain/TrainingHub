@@ -278,12 +278,12 @@ public sealed class NotificationComposer(
                localizer["WithdrewForTheTrainerBody", participant, seat.Title, day, time]));
 
     /// <inheritdoc />
-    public Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat)
+    public Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat, AccessNotice? access)
         => ForTheMember(language, recipient, seat, (day, time) => seat.Title is null
             ? (localizer["EnrollmentConfirmedSubjectUntitled", day],
-               [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat), localizer["EnrollmentConfirmedNext"]])
+               [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]])
             : (localizer["EnrollmentConfirmedSubject", seat.Title, day],
-               [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat), localizer["EnrollmentConfirmedNext"]]));
+               [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]]));
 
     /// <inheritdoc />
     public Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat)
@@ -350,6 +350,25 @@ public sealed class NotificationComposer(
                 ]));
         });
     }
+
+    // How to get in from the seat: the remote room when the seat is there, the place otherwise,
+    // each with what to know first (ADR 0138).
+    private string[] AccessOf(AccessNotice? access) => access switch
+    {
+        null => [],
+        { RemoteUrl: { } url } =>
+        [
+            localizer["EnrollmentConfirmedRemoteRoom", url],
+            .. access.RemoteInstructions is { } before ? [localizer["EnrollmentConfirmedBeforeJoining", before]] : Array.Empty<string>()
+        ],
+        _ =>
+        [
+            access.VenueName is { } venue
+                ? localizer["EnrollmentConfirmedPlace", venue, access.Street ?? string.Empty, access.PostalCode ?? string.Empty, access.City ?? string.Empty]
+                : localizer["EnrollmentConfirmedPlaceUnnamed", access.Street ?? string.Empty, access.PostalCode ?? string.Empty, access.City ?? string.Empty],
+            .. access.OnsiteInstructions is { } getIn ? [localizer["EnrollmentConfirmedGettingIn", getIn]] : Array.Empty<string>()
+        ]
+    };
 
     private string SeatOf(SeatNotice seat) =>
         seat.Seat == Remote

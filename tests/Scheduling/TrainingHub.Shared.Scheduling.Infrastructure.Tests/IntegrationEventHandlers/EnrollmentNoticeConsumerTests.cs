@@ -4,6 +4,7 @@ using Moq;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using Xunit;
@@ -103,19 +104,26 @@ public sealed class EnrollmentNoticeConsumerTests
     }
 
     /// <summary>
-    /// An enrollment, is confirmed to its member in their language, at their address.
+    /// An enrollment, is confirmed to its member in their language, at their address, with how to
+    /// get in from their seat as it is read when the notice is sent (ADR 0138).
     /// </summary>
     [Fact]
     public async Task AnEnrollment_IsConfirmedToItsMember()
     {
         ParticipantHasAnAccount();
+        var enrolled = Enrolled();
+        var access = new Mock<IEnrollmentAccessQuery>();
+        access
+            .Setup(query => query.GetByEnrollmentIdAsync(enrolled.EnrollmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SessionAccessDto { RemoteUrl = "https://meet.example.org/room" });
         _composer
-            .Setup(composer => composer.EnrollmentConfirmed("en", "Ada Lovelace", Seat))
+            .Setup(composer => composer.EnrollmentConfirmed(
+                "en", "Ada Lovelace", Seat, new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", null)))
             .Returns(new Notification("subject", "body"));
 
         await new NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler(
-                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
-            .HandleAsync(Enrolled(), CancellationToken.None);
+                _participants.Object, access.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(enrolled, CancellationToken.None);
 
         _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
     }

@@ -99,6 +99,8 @@ public static class SchedulingServiceCollectionExtensions
             // or of a moved day, and the trainer of a session the system called off. Who to tell
             // is read when the notice is sent, through the port below (ADR 0132).
             .AddScoped<IParticipantAccountQuery, ParticipantAccountQuery>()
+            // How an enrollment's holder gets in, read when their confirmation is mailed (ADR 0138).
+            .AddScoped<IEnrollmentAccessQuery, EnrollmentAccessQuery>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,

@@ -159,4 +159,13 @@
   <data name="WithdrawTitle" xml:space="preserve">
     <value>Withdraw from this session?</value>
   </data>
+  <data name="JoinRemoteRoom" xml:space="preserve">
+    <value>Join the remote room</value>
+  </data>
+  <data name="PlaceLine" xml:space="preserve">
+    <value>{0} — {1}, {2} {3}</value>
+  </data>
+  <data name="PlaceLineUnnamed" xml:space="preserve">
+    <value>{0}, {1} {2}</value>
+  </data>
 </root>

@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Catalog.Api.Controllers;
+using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Offer;
 using Xunit;
 
@@ -116,4 +118,34 @@ public sealed class SessionOfferRules
             Walk(property.PropertyType, found);
         }
     }
+
+    /// <summary>
+    /// A participant, reads the access of their own seat alone.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the one definition both stacks and the confirmation use, over a hybrid session that
+    /// has both a place and a remote room: a seat reads its own half, a withdrawn enrollment reads
+    /// nothing, and the session read before any enrollment is known publishes nothing (ADR 0138).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0138",
+        "the holder of a confirmed enrollment reads how to get in from their own seat, and nobody else reads it")]
+    public void AParticipant_ReadsTheAccessOfTheirOwnSeatAlone()
+    {
+        var (session, _) = Sessions.Published(Deliveries.Hybrid());
+        var everything = SessionAccess.Of(session.Delivery);
+
+        var onsite = SessionAccess.For("Confirmed", "Onsite", everything);
+        var remote = SessionAccess.For("Confirmed", "Remote", everything);
+
+        onsite!.RemoteUrl.Should().BeNull("a seat in the room reads the place, not the remote room (ADR 0138)");
+        onsite.Street.Should().NotBeNull("a seat in the room reads where to go");
+        remote!.Street.Should().BeNull("a seat in the remote room reads the remote room, not the street (ADR 0138)");
+        remote.RemoteUrl.Should().NotBeNull("a seat in the remote room reads how to join");
+        SessionAccess.For("Withdrawn", "Onsite", everything).Should().BeNull(
+            "an enrollment that no longer takes part reads nothing (ADR 0138)");
+        session.ToEnrollmentSessionDto().Access.Should().BeNull(
+            "a session read before its enrollment is known gives nobody a way in (ADR 0138)");
+    }
 }
+
