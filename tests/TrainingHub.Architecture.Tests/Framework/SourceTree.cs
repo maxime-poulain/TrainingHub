@@ -46,7 +46,7 @@ internal static class SourceTree
     ];
 
     /// <summary>
-    /// Directories a tool writes into the working tree, and that no commit ever contains.
+    /// Files and directories a tool writes into the working tree, and that no commit ever contains.
     /// </summary>
     /// <remarks>
     /// Git's own store, the test runner's reports, the editor's cache — and <c>.sonarqube/</c>,
@@ -55,13 +55,18 @@ internal static class SourceTree
     /// reported this repository as still carrying a name only SonarCloud carries. A file under any
     /// of these describes the state of a tool, not anything the repository says.
     /// <para>
+    /// <c>.DS_Store</c> and <c>.idea/</c> were learned on a Mac: the Finder leaves the first in
+    /// every folder it opens, Rider writes the second at the root, and neither exists on the CI
+    /// runner, so the spelling rule failed on that machine alone.
+    /// </para>
+    /// <para>
     /// Declared above the property that reads it, and not below with the other helpers: static
     /// field initializers run in declaration order, and a set declared afterwards is null by the
     /// time <see cref="AllFiles"/> filters with it.
     /// </para>
     /// </remarks>
     private static readonly IReadOnlySet<string> WorkspaceArtifacts =
-        new HashSet<string>(StringComparer.Ordinal) { ".git", ".sonarqube", ".vs", "TestResults" };
+        new HashSet<string>(StringComparer.Ordinal) { ".DS_Store", ".git", ".idea", ".sonarqube", ".vs", "TestResults" };
 
     /// <summary>Every file the repository itself contains, workspace artifacts excluded.</summary>
     /// <remarks>
