@@ -764,3 +764,8 @@ docker/https/*.pfx
 # perfectly on the machine that wrote them. Re-included by exact path rather than by wildcard, so
 # the exception stays as narrow as the collision that caused it.
 !src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Application/Features/Trainings/Release/
+
+# The Finder writes a .DS_Store into every folder it opens on a Mac. It holds the window's view
+# settings, never anything this repository says, and the generated template above did not include
+# macOS.
+.DS_Store
