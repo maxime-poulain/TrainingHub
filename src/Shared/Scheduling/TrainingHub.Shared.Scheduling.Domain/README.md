@@ -42,7 +42,8 @@ stacks are compared at equal business scope.
   The application layer loads both aggregates, hands them the present instant and commits them in
   one transaction.
 - **`Enrollment`**, one member's commitment to follow a whole session: the seat they took, of which
-  kind, at what price, and what became of it, from confirmed to withdrawn. The session keeps the
+  kind, at what price, and what became of it, from confirmed to withdrawn by its member or canceled
+  with its session. The session keeps the
   count of its seats; an enrollment says who holds each one, and outlives the session's own life. A
   member who joins again makes a new enrollment, with its own price and its own history. Only a
   member who proved their address enrolls, which `IParticipantVerification` answers
@@ -51,7 +52,9 @@ stacks are compared at equal business scope.
   session's seats and the enrollment as one, because the invariant between them — the seats a
   session counts are its active enrollments — belongs to neither. The use case saves both in one
   commit, and the session's version settles two members racing for the last seat
-  ([ADR 0127](../../../../docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
+  ([ADR 0127](../../../../docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)). It
+  also ends an enrollment with its canceled session, the seat kept counted as a record
+  ([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md)).
 - **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account
@@ -78,6 +81,8 @@ A session raises two domain events, both about a session that already exists:
 decides it, and `TrainingOccurrenceRescheduledDomainEvent` from a moved day. Each carries the cause or
 the reason, never the note a trainer wrote, which stays on the session
 ([ADR 0132](../../../../docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)). A
+cancellation also ends the session's enrollments, in the save that canceled it
+([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md)). A
 discarded draft is left in `TrainingSessionStatus.Discarded`, never stored: whoever discarded it
 removes it through its repository in the same commit.
 

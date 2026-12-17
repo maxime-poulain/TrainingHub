@@ -456,7 +456,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **SeatOccupancy** | How many seats are taken, counted per compartment | Moved by the session alone, when `EnrollmentDomainService` asks; never above the capacity of its compartment |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
 | **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
-| **EnrollmentStatus** | Where an enrollment stands | `Confirmed` or `Withdrawn`; only a confirmed enrollment holds a seat |
+| **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, or `Canceled` with its session; only a confirmed enrollment holds a seat |
 | **EnrollmentDomainService** | The one way a seat is taken or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; withdraws only before the first occurrence starts, and gives the seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding; a session somebody joined is kept for them either way and takes nobody new |
@@ -622,8 +622,8 @@ participants.
 
 A trainer plans, describes, publishes, takes back, discards, reschedules and cancels a session, and
 reads who holds a seat, from the browser. A session canceled with participants tells them so
-(ADR 0132) but leaves their enrollments confirmed, and owes them a refund, which belongs to a
-payment this platform does not model yet: the seats it took stay on record for that day. A
+(ADR 0132) and ends their enrollments with it (ADR 0135), and owes them a refund, which belongs to
+a payment this platform does not model yet: the seats it took stay on record for that day. A
 participant of a hybrid session keeps the kind of seat they took, and moves only by withdrawing and
 enrolling again.
 

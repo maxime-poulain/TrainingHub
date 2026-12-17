@@ -9,8 +9,9 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.EnrollmentAggregate;
 
 /// <summary>
-/// Behavior covered for <see cref="EnrollmentDomainService"/>: a member enrolls and withdraws, and
-/// the seats a session counts stay its active enrollments (ADR 0127).
+/// Behavior covered for <see cref="EnrollmentDomainService"/>: a member enrolls and withdraws, the
+/// seats a session counts stay its active enrollments (ADR 0127), and a canceled session ends the
+/// enrollments it still held (ADR 0135).
 /// </summary>
 public sealed class EnrollmentDomainServiceTests
 {
@@ -180,6 +181,79 @@ public sealed class EnrollmentDomainServiceTests
         var (another, _) = Sessions.Published();
 
         var act = () => EnrollmentDomainService.Withdraw(another, enrollment, Moments.Now);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    /// <summary>
+    /// A session canceled under its participants ends their enrollments at its own instant, and keeps
+    /// counting their seats as a record of who held one (ADR 0135).
+    /// </summary>
+    [Fact]
+    public async Task CancelWithItsSession_ACanceledSession_EndsTheEnrollmentAndKeepsTheSeatCounted()
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        var canceledAt = Moments.Now.AddDays(2);
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(canceledAt))
+            .ShouldBeSuccess();
+
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Canceled);
+        enrollment.CanceledAt.Should().Be(canceledAt, "every enrollment the session ended says when it was called off");
+        enrollment.WithdrawnAt.Should().BeNull("the participant chose nothing");
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1, "the seat is not given back to a canceled session");
+    }
+
+    /// <summary>
+    /// A session that is still on does not end its enrollments.
+    /// </summary>
+    [Fact]
+    public async Task CancelWithItsSession_ASessionStillOn_IsRefused()
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment)
+            .ShouldContainError(EnrollmentErrorCodes.SessionNotCanceled);
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+    }
+
+    /// <summary>
+    /// An enrollment its participant already withdrew stays withdrawn: the cancellation found no
+    /// seat of theirs to end.
+    /// </summary>
+    [Fact]
+    public async Task CancelWithItsSession_AWithdrawnEnrollment_IsRefusedAndStaysWithdrawn()
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now))
+            .ShouldBeSuccess();
+
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment)
+            .ShouldContainError(EnrollmentErrorCodes.NotActive);
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        enrollment.CanceledAt.Should().BeNull();
+    }
+
+    /// <summary>
+    /// An enrollment handed in with another session is a defect of the caller, not a refusal.
+    /// </summary>
+    [Fact]
+    public async Task CancelWithItsSession_AnotherSession_Throws()
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        var (another, calendar) = Sessions.Published();
+        TrainingSessionPlanningDomainService.Cancel(another, calendar, Cancellations.ByTheTrainer(Moments.Now))
+            .ShouldBeSuccess();
+
+        var act = () => EnrollmentDomainService.CancelWithItsSession(another, enrollment);
 
         act.Should().Throw<ArgumentException>();
     }

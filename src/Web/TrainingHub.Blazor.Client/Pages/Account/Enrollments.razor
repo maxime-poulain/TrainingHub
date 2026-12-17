@@ -189,15 +189,23 @@
 
     private string SeatName(string seat) => seat == Remote ? L["ModeRemote"] : L["ModeOnsite"];
 
-    private string StatusText(EnrollmentHttpResponse enrollment) =>
-        enrollment.Session is { Status: Canceled } session
-            ? L["SessionCanceled", CauseText(session.CancellationCause)]
-            : enrollment.Status == Confirmed ? L["StatusConfirmed"] : L["StatusWithdrawn"];
+    // An enrollment ends with its canceled session (ADR 0135); the session's cause says why, and
+    // when the session could not be read the enrollment's own status still says it was not the
+    // participant's doing.
+    private string StatusText(EnrollmentHttpResponse enrollment) => enrollment switch
+    {
+        { Session: { Status: Canceled } session } => L["SessionCanceled", CauseText(session.CancellationCause)],
+        { Status: Canceled } => L["StatusCanceled"],
+        { Status: Confirmed } => L["StatusConfirmed"],
+        _ => L["StatusWithdrawn"]
+    };
 
-    private static Color StatusColor(EnrollmentHttpResponse enrollment) =>
-        enrollment.Session is { Status: Canceled }
-            ? Color.Error
-            : enrollment.Status == Confirmed ? Color.Success : Color.Default;
+    private static Color StatusColor(EnrollmentHttpResponse enrollment) => enrollment switch
+    {
+        { Session.Status: Canceled } or { Status: Canceled } => Color.Error,
+        { Status: Confirmed } => Color.Success,
+        _ => Color.Default
+    };
 
     // What participants are told, never the trainer's note (ADR 0127).
     private string CauseText(string? cause) => cause switch

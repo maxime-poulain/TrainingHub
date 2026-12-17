@@ -22,7 +22,7 @@ public sealed class EnrollmentHttpResponse
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 
-    /// <summary>Where the enrollment stands: <c>Confirmed</c> or <c>Withdrawn</c>.</summary>
+    /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, or <c>Canceled</c> with its session.</summary>
     public required string Status { get; init; }
 
     /// <summary>When the participant withdrew, or <see langword="null"/> while they have not.</summary>

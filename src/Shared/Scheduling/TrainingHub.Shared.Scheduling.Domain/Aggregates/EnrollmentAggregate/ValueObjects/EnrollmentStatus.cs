@@ -3,13 +3,14 @@ using TrainingHub.Shared.Common;
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
 /// <summary>
-/// Where an enrollment stands: holding a seat, or given up by its participant.
+/// Where an enrollment stands: holding a seat, given up by its participant, or ended with its
+/// session.
 /// </summary>
 /// <remarks>
-/// A class rather than an <see langword="enum"/>, like <c>TrainingSessionStatus</c>. Two states,
-/// because two are all anything can enter yet: waiting for a payment and being canceled with the
-/// session arrive with the changes that move an enrollment there (ADR 0127). A withdrawn
-/// enrollment is never active again; joining anew is a new enrollment.
+/// A class rather than an <see langword="enum"/>, like <c>TrainingSessionStatus</c>. Waiting for a
+/// payment arrives with the change that moves an enrollment there (ADR 0127); being canceled with
+/// the session arrived with the cancellation reaching the enrollments (ADR 0135). A withdrawn or a
+/// canceled enrollment is never active again; joining anew is a new enrollment.
 /// </remarks>
 public sealed class EnrollmentStatus : ValueObject
 {
@@ -24,6 +25,13 @@ public sealed class EnrollmentStatus : ValueObject
     public static readonly EnrollmentStatus Withdrawn = new("Withdrawn");
 
     /// <summary>
+    /// The session was canceled while the participant held a seat in it, so the enrollment ended
+    /// with it. Final. Kept apart from <see cref="Withdrawn"/>, which is the participant's own
+    /// choice, because what is owed to them depends on which one it was.
+    /// </summary>
+    public static readonly EnrollmentStatus Canceled = new("Canceled");
+
+    /// <summary>
     /// The status's name, as the domain spells it.
     /// </summary>
     public string Name { get; private init; }
@@ -33,7 +41,7 @@ public sealed class EnrollmentStatus : ValueObject
         Name = name;
     }
 
-    private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn];
+    private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled];
 
     /// <summary>
     /// The statuses that hold a seat: an enrollment in one of them counts against the session's

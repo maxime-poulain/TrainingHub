@@ -162,6 +162,9 @@
   <data name="SessionCanceledGreeting" xml:space="preserve">
     <value>Hello {0},</value>
   </data>
+  <data name="SessionCanceledEnrollment" xml:space="preserve">
+    <value>Your enrollment is canceled automatically: there is nothing you need to do.</value>
+  </data>
   <data name="SessionCanceledNext" xml:space="preserve">
     <value>Other sessions of this training may be available in the catalog.</value>
   </data>

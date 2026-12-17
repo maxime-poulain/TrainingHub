@@ -1,15 +1,18 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// What keeps a session's seats and its enrollments telling the same story (ADR 0127).
+/// What keeps a session's seats and its enrollments telling the same story (ADR 0127, ADR 0135).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -76,4 +79,45 @@ public sealed class EnrollmentRules
                      && index.GetFilter() == "[Status] = 'Confirmed'",
             "a seat per member and session is settled by the database, among the enrollments that hold one");
     }
+
+    /// <summary>
+    /// A canceled session, ends its enrollments in the transaction that canceled it.
+    /// </summary>
+    /// <remarks>
+    /// The reaction is a handler of the domain event, which the unit of work dispatches before its
+    /// save, so the enrollments are written by the save that canceled the session (ADR 0002). A
+    /// consumer of the published fact would run after the commit, leaving a moment in which a
+    /// participant holds a seat in a session that no longer takes place, and the notice could be
+    /// composed in it (ADR 0135).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0135",
+        "a canceled session ends the enrollments that still held a seat in it, in the transaction that canceled it")]
+    public void ACanceledSession_EndsItsEnrollments_InTheTransactionThatCanceledIt()
+    {
+        var applicationTypes = Solution.Applications.DeclaredTypes();
+
+        var inTheTransaction = applicationTypes
+            .Where(type => typeof(IDomainEventHandler<TrainingSessionCanceledDomainEvent>).IsAssignableFrom(type))
+            .Selected("handler of a canceled session's domain event")
+            .Where(TakesTheEnrollments);
+
+        var afterTheCommit = applicationTypes
+            .Where(type => typeof(IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>).IsAssignableFrom(type))
+            .Where(TakesTheEnrollments)
+            .Select(handler => $"{handler.Name} changes enrollments after the commit, from the published fact");
+
+        (inTheTransaction.Any()
+                ? afterTheCommit
+                : afterTheCommit.Append(
+                    "no handler of TrainingSessionCanceledDomainEvent takes IEnrollmentRepository, so a canceled " +
+                    "session leaves its enrollments holding seats in it"))
+            .ShouldHold();
+    }
+
+    private static bool TakesTheEnrollments(Type handler) =>
+        handler.GetConstructors()
+            .SelectMany(constructor => constructor.GetParameters())
+            .Any(parameter => parameter.ParameterType == typeof(IEnrollmentRepository));
 }
+

@@ -123,6 +123,9 @@
   <data name="StatusHeader" xml:space="preserve">
     <value>Статус</value>
   </data>
+  <data name="StatusCanceled" xml:space="preserve">
+    <value>Отменена вместе с сессией</value>
+  </data>
   <data name="StatusWithdrawn" xml:space="preserve">
     <value>Отменена</value>
   </data>

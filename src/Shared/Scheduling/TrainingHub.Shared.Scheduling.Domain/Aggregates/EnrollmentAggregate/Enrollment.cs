@@ -20,10 +20,12 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </para>
 /// <para>
 /// What it was made of never changes: the session, the participant, the seat, the agreed price and
-/// the instant. Its life goes one way, from confirmed to withdrawn, and a member who joins again
-/// makes a new enrollment, so each episode keeps its own price and its own history. It is born and
-/// withdrawn through <see cref="EnrollmentDomainService"/> alone, which changes the session's seats
-/// in the same change, so the seats a session counts are always its active enrollments.
+/// the instant. Its life goes one way, from confirmed to withdrawn by its participant or canceled
+/// with its session, and a member who joins again makes a new enrollment, so each episode keeps its
+/// own price and its own history. It changes through <see cref="EnrollmentDomainService"/> alone,
+/// which changes the session's seats in the same change, so the seats a session counts are always
+/// its active enrollments — and, once the session is canceled, the enrollments that ended with it
+/// (ADR 0135).
 /// </para>
 /// </remarks>
 public sealed class Enrollment : AggregateRoot<EnrollmentId>
@@ -65,6 +67,13 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// <see cref="EnrollmentStatus.Withdrawn"/>.
     /// </summary>
     public DateTimeOffset? WithdrawnAt { get; private set; }
+
+    /// <summary>
+    /// When the session was canceled, present if and only if the enrollment is
+    /// <see cref="EnrollmentStatus.Canceled"/>: the session's own instant, so every enrollment it
+    /// ended says the same.
+    /// </summary>
+    public DateTimeOffset? CanceledAt { get; private set; }
 
     private Enrollment(EnrollmentId id, TrainingSessionId trainingSessionId, UserId participant, DateTimeOffset enrolledAt)
         : base(id)
@@ -110,6 +119,26 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
 
         Status = EnrollmentStatus.Withdrawn;
         WithdrawnAt = now;
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Records that the session was canceled while the participant held a seat in it.
+    /// </summary>
+    /// <remarks>
+    /// Internal, for <see cref="EnrollmentDomainService.CancelWithItsSession"/> alone, which has
+    /// checked that the session is canceled.
+    /// </remarks>
+    internal Result CancelWithItsSession(DateTimeOffset canceledAt)
+    {
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        Status = EnrollmentStatus.Canceled;
+        CanceledAt = canceledAt;
 
         return Result.Success();
     }

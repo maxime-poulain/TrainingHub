@@ -111,7 +111,8 @@ public interface INotificationComposer
     /// It follows the text decided for this notice (OPEN-20): one neutral sentence per cause, which
     /// never reveals a sanction, and never the note a trainer may have written (ADR 0132). The time
     /// is written as the clocks in Brussels read it, where every session of this product takes place.
-    /// It promises nothing the product does not do yet: no seat withdrawn automatically, no refund.
+    /// It says the enrollment is canceled with the session, which the product does (ADR 0135), and
+    /// promises nothing it does not do yet: no refund.
     /// </remarks>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The participant's name, as the greeting should say it.</param>

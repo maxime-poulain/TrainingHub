@@ -123,6 +123,9 @@
   <data name="StatusHeader" xml:space="preserve">
     <value>Statut</value>
   </data>
+  <data name="StatusCanceled" xml:space="preserve">
+    <value>Annulée avec la session</value>
+  </data>
   <data name="StatusWithdrawn" xml:space="preserve">
     <value>Retirée</value>
   </data>

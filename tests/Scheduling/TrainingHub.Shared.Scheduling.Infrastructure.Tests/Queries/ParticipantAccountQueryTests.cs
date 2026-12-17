@@ -16,8 +16,9 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Queries;
 
 /// <summary>
-/// Who a session's notices reach: the accounts holding a seat, each with the address, the name and
-/// the language a notice needs (ADR 0091, ADR 0132).
+/// Who a session's notices reach: the accounts holding a seat, or holding one when the session was
+/// canceled, each with the address, the name and the language a notice needs (ADR 0091, ADR 0132,
+/// ADR 0135).
 /// </summary>
 /// <remarks>
 /// Against two SQLite stores through the real models, as a host would read them: Scheduling's for
@@ -94,6 +95,23 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var participants = await AskAsync(sessionId);
 
         participants.Select(participant => participant.EmailAddress).Should().Equal(["kept@example.org"]);
+    }
+
+    /// <summary>
+    /// A seat ended with its canceled session is still written to: the cancellation notice is for
+    /// exactly those participants (ADR 0135).
+    /// </summary>
+    [Fact]
+    public async Task ASeatEndedWithItsCanceledSession_IsStillWrittenTo()
+    {
+        var sessionId = await APublishedSessionAsync();
+        var participant = await AnAccountAsync("told@example.org", ("Told", "Member"), "en");
+        var enrollmentId = await EnrollAsync(sessionId, participant);
+
+        await CancelAsync(sessionId, enrollmentId);
+
+        var participants = await AskAsync(sessionId);
+        participants.Select(account => account.EmailAddress).Should().Equal(["told@example.org"]);
     }
 
     /// <summary>
@@ -174,6 +192,24 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
 
         return enrollment.Id;
+    }
+
+    private async Task CancelAsync(TrainingSessionId sessionId, EnrollmentId enrollmentId)
+    {
+        await using var context = _store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var calendars = new TrainerCalendarRepository(context);
+        var enrollments = new EnrollmentRepository(context);
+        var session = (await sessions.GetByIdAsync(sessionId))!;
+        var calendar = (await calendars.GetByTrainerIdAsync(session.TrainerId))!;
+        var enrollment = (await enrollments.GetByIdAsync(enrollmentId))!;
+
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+        sessions.Update(session);
+        calendars.Update(calendar);
+        enrollments.Update(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }
 
     private async Task WithdrawAsync(TrainingSessionId sessionId, EnrollmentId enrollmentId)

@@ -1,6 +1,6 @@
 # 0132 — Stage each context's facts in an outbox of its own
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0135](0135-cancel-the-enrollments-with-their-session.md): the cancellation notice says the enrollment is canceled with the session
 - **Amends:** [0025](0025-deliver-the-outbox-with-a-hosted-service-in-each-host.md), [0061](0061-give-the-poison-a-url-and-an-operator-a-way-back-in.md), [0114](0114-give-each-bounded-context-a-persistence-of-its-own.md)
 - **Date:** 2026-12-16
 

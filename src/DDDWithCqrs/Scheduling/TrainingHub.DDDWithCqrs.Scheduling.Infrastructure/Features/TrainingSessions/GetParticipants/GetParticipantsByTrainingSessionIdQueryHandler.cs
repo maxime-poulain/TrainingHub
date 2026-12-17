@@ -57,7 +57,8 @@ public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
         var enrollments = await schedulingDbContext.Enrollments
             .AsNoTracking()
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
-                                 && enrollment.Status == EnrollmentStatus.Confirmed)
+                                 && (enrollment.Status == EnrollmentStatus.Confirmed
+                                     || enrollment.Status == EnrollmentStatus.Canceled))
             .NewestFirst<Enrollment, EnrollmentId>()
             .ToPagedResultAsync(request.Paging, cancellationToken);
 

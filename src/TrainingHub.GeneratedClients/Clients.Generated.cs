@@ -10633,7 +10633,7 @@ namespace TrainingHub.GeneratedClients
         public System.DateTimeOffset EnrolledAt { get; set; } = default!;
 
         /// <summary>
-        /// Where the enrollment stands: `Confirmed` or `Withdrawn`.
+        /// Where the enrollment stands: `Confirmed`, `Withdrawn`, or `Canceled` with its session.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("status")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
