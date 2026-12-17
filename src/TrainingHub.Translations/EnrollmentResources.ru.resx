@@ -207,4 +207,7 @@
   <data name="SeatVariesByDay" xml:space="preserve">
     <value>Зависит от дня</value>
   </data>
+  <data name="CanceledOn" xml:space="preserve">
+    <value>Отменена {0}.</value>
+  </data>
 </root>

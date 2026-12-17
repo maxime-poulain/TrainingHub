@@ -1,8 +1,11 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
@@ -78,6 +81,37 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
         participants.Items.Select(enrollment => enrollment.Id).Should().Equal(confirmed.Id);
     }
 
+    /// <summary>
+    /// The read model says when an enrollment ended with its session, the same way both stacks read
+    /// it, and says no such instant for the enrollment its participant had withdrawn from.
+    /// </summary>
+    [Fact]
+    public async Task ACanceledEnrollment_ReadsWhenItsSessionWasCanceled_InBothStacks()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = PublishedSessions.Planned(calendar, days: 30);
+        var confirmed = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+        var withdrawn = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+        EnrollmentDomainService.Withdraw(session, withdrawn, Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, session, confirmed, withdrawn);
+        var canceledAt = Moments.Now.AddDays(1);
+
+        await CancelAsync(session.Id, calendar.Id, canceledAt);
+
+        (await ReadBothWaysAsync(confirmed.Id)).Should().AllSatisfy(dto =>
+        {
+            dto.Status.Should().Be(EnrollmentStatus.Canceled.Name);
+            dto.CanceledAt.Should().Be(canceledAt);
+            dto.WithdrawnAt.Should().BeNull("its participant never withdrew");
+        });
+        (await ReadBothWaysAsync(withdrawn.Id)).Should().AllSatisfy(dto =>
+        {
+            dto.Status.Should().Be(EnrollmentStatus.Withdrawn.Name);
+            dto.CanceledAt.Should().BeNull("a withdrawn enrollment was not ended by the session");
+            dto.WithdrawnAt.Should().Be(Moments.Now);
+        });
+    }
+
     private async Task StoreAsync(TrainerCalendar calendar, TrainingSession session, params Enrollment[] enrollments)
     {
         await using var context = _store.OpenSession();
@@ -115,6 +149,22 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
         await using var context = _store.OpenSession();
 
         return await new EnrollmentRepository(context).GetByIdAsync(id);
+    }
+
+    // The layered stack's read, then the CQRS stack's, from two sessions of their own.
+    private async Task<EnrollmentDto[]> ReadBothWaysAsync(EnrollmentId id)
+    {
+        await using var loading = _store.OpenSession();
+        var mapped = (await new EnrollmentRepository(loading).GetByIdAsync(id))!.ToDto();
+
+        await using var projecting = _store.OpenSession();
+        var projected = await projecting.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.Id == id)
+            .Select(EnrollmentProjections.ToDtoExpression)
+            .SingleAsync();
+
+        return [mapped, projected];
     }
 
     private async Task<TrainingSession?> ReadSessionAsync(TrainingSessionId id)

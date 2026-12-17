@@ -10812,6 +10812,13 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("withdrawnAt")]
         public System.DateTimeOffset? WithdrawnAt { get; set; } = default!;
 
+        /// <summary>
+        /// When the enrollment was canceled with its session, the instant the session was canceled,
+        /// <br/>or `null` while it has not been.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("canceledAt")]
+        public System.DateTimeOffset? CanceledAt { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("session")]
         public EnrollmentSessionHttpResponse? Session { get; set; } = default!;
 

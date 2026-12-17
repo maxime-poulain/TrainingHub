@@ -75,6 +75,42 @@ public sealed class EnrollmentsTests : ComponentTest
     }
 
     /// <summary>
+    /// An enrollment canceled with its session reads the day that happened, from the instant the
+    /// enrollment itself keeps, so the date is there even when the session could not be read.
+    /// </summary>
+    [Fact]
+    public void AnEnrollmentCanceledWithItsSession_ReadsTheDayItWasCanceled()
+    {
+        var canceledAt = new DateTimeOffset(2027, 3, 1, 10, 0, 0, TimeSpan.Zero);
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Canceled", sessionRead: false);
+        enrollment.CanceledAt = canceledAt;
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-canceled-on").TextContent.Trim()
+            .Should().Be($"Canceled on {SessionTimes.Day(canceledAt)}."));
+    }
+
+    /// <summary>
+    /// An enrollment its session did not end says no day of cancellation: neither a confirmed one
+    /// nor one its participant withdrew from.
+    /// </summary>
+    /// <param name="status">Where the enrollment stands.</param>
+    [Theory]
+    [InlineData("Confirmed")]
+    [InlineData("Withdrawn")]
+    public void AnEnrollmentItsSessionDidNotEnd_ReadsNoDayOfCancellation(string status)
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", status: status));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-status").Should().ContainSingle());
+        page.FindAll(".th-enrollment-canceled-on").Should().BeEmpty();
+    }
+
+    /// <summary>
     /// A participant on site reads where to go and how to get in (ADR 0138).
     /// </summary>
     [Fact]
