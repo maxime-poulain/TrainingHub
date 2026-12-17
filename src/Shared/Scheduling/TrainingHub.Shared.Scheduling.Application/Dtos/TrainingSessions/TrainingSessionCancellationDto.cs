@@ -5,7 +5,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 /// </summary>
 /// <remarks>
 /// The note is the trainer's own and confidential: only that trainer reads a session, and the
-/// notice participants will one day receive reads the cause alone.
+/// notice its participants receive reads the cause alone (ADR 0132).
 /// </remarks>
 public sealed class TrainingSessionCancellationDto
 {

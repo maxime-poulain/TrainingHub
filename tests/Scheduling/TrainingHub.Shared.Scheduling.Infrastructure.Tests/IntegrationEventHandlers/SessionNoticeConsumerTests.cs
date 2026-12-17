@@ -141,17 +141,22 @@ public sealed class SessionNoticeConsumerTests
     }
 
     /// <summary>
-    /// A cancellation the system decided, is written to the trainer's account.
+    /// A cancellation the system decided, is written to the trainer's account, and says the
+    /// participants are told only when there were any.
     /// </summary>
-    [Fact]
-    public async Task ACancellationTheSystemDecided_IsWrittenToTheTrainersAccount()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACancellationTheSystemDecided_IsWrittenToTheTrainersAccount(bool hadParticipants)
     {
         _trainer
             .Setup(query => query.GetByTrainerIdAsync(TrainerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TrainerAccountDto("trainer@account.example.org", "Alan", "Turing", "fr"));
         Titled("Advanced C#");
+        Holding(hadParticipants ? [new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr")] : []);
         _composer
-            .Setup(composer => composer.SessionCanceledForItsTrainer("fr", "Alan Turing", "Advanced C#", StartsAt, "BelowMinimum"))
+            .Setup(composer => composer.SessionCanceledForItsTrainer(
+                "fr", "Alan Turing", "Advanced C#", StartsAt, "BelowMinimum", hadParticipants))
             .Returns(new Notification("subject", "body"));
 
         await TrainerOfACancellation().HandleAsync(Canceled("BelowMinimum", byTheSystem: true), CancellationToken.None);
@@ -204,7 +209,7 @@ public sealed class SessionNoticeConsumerTests
         new(_participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
 
     private NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler TrainerOfACancellation() =>
-        new(_trainer.Object, _titles.Object, _composer.Object, _emailSender.Object,
+        new(_trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
             NullLogger<NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>.Instance);
 
     private static TrainingSessionCanceledIntegrationEvent Canceled(string cause, bool byTheSystem) =>

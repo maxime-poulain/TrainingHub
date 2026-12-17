@@ -27,27 +27,6 @@
   <data name="AccountErasedSubject" xml:space="preserve">
     <value>Your TrainingHub account was erased</value>
   </data>
-  <data name="CancellationCauseBelowMinimum" xml:space="preserve">
-    <value>Minimum number of participants not reached</value>
-  </data>
-  <data name="CancellationCauseInsufficientDemand" xml:space="preserve">
-    <value>Too few participants</value>
-  </data>
-  <data name="CancellationCauseOther" xml:space="preserve">
-    <value>Another reason</value>
-  </data>
-  <data name="CancellationCauseTrainerUnavailable" xml:space="preserve">
-    <value>Trainer unavailable</value>
-  </data>
-  <data name="CancellationCauseTrainerWithdrawn" xml:space="preserve">
-    <value>Trainer withdrawn from their sessions</value>
-  </data>
-  <data name="CancellationCauseTrainingWithdrawn" xml:space="preserve">
-    <value>Training withdrawn</value>
-  </data>
-  <data name="CancellationCauseVenueUnavailable" xml:space="preserve">
-    <value>Venue unavailable</value>
-  </data>
   <data name="ContactEmailChangedBody" xml:space="preserve">
     <value>The contact email address of your trainer profile was changed to {0}.</value>
   </data>
@@ -135,14 +114,32 @@
   <data name="ReinstatementSubject" xml:space="preserve">
     <value>Your trainer account has been reinstated</value>
   </data>
+  <data name="SessionCanceledApology" xml:space="preserve">
+    <value>We apologize for the inconvenience.</value>
+  </data>
+  <data name="SessionCanceledBecauseOther" xml:space="preserve">
+    <value>This cancellation is due to circumstances beyond our control.</value>
+  </data>
+  <data name="SessionCanceledBecauseTooFewParticipants" xml:space="preserve">
+    <value>The minimum number of participants required to hold this session was not reached.</value>
+  </data>
+  <data name="SessionCanceledBecauseTrainerUnavailable" xml:space="preserve">
+    <value>Unfortunately, the trainer is unable to deliver this session.</value>
+  </data>
+  <data name="SessionCanceledBecauseTrainerWithdrawn" xml:space="preserve">
+    <value>The trainer is no longer able to deliver this session.</value>
+  </data>
+  <data name="SessionCanceledBecauseTrainingWithdrawn" xml:space="preserve">
+    <value>This training is no longer offered.</value>
+  </data>
+  <data name="SessionCanceledBecauseVenueUnavailable" xml:space="preserve">
+    <value>The venue or the video-conferencing tool planned for this session is no longer available.</value>
+  </data>
   <data name="SessionCanceledBody" xml:space="preserve">
-    <value>The session of “{0}” that was to begin on {1} at {2}, Brussels time, has been canceled.</value>
+    <value>We regret to inform you that the session of the training “{0}”, scheduled to begin on {1} at {2}, Brussels time, has been canceled.</value>
   </data>
   <data name="SessionCanceledBodyUntitled" xml:space="preserve">
-    <value>A session you enrolled in, which was to begin on {0} at {1}, Brussels time, has been canceled.</value>
-  </data>
-  <data name="SessionCanceledCause" xml:space="preserve">
-    <value>Reason: {0}.</value>
+    <value>We regret to inform you that your session, scheduled to begin on {0} at {1}, Brussels time, has been canceled.</value>
   </data>
   <data name="SessionCanceledForItsTrainerBody" xml:space="preserve">
     <value>Your session of “{0}” that was to begin on {1} at {2}, Brussels time, has been canceled by the platform.</value>
@@ -150,11 +147,14 @@
   <data name="SessionCanceledForItsTrainerBodyUntitled" xml:space="preserve">
     <value>One of your sessions, which was to begin on {0} at {1}, Brussels time, has been canceled by the platform.</value>
   </data>
+  <data name="SessionCanceledForItsTrainerCalendar" xml:space="preserve">
+    <value>Nobody had enrolled; those days are free again in your calendar.</value>
+  </data>
   <data name="SessionCanceledForItsTrainerGreeting" xml:space="preserve">
     <value>Hello {0},</value>
   </data>
   <data name="SessionCanceledForItsTrainerParticipants" xml:space="preserve">
-    <value>Its participants have been told, and those days are free again in your calendar.</value>
+    <value>Its participants are told as well, and those days are free again in your calendar.</value>
   </data>
   <data name="SessionCanceledForItsTrainerSubject" xml:space="preserve">
     <value>One of your sessions has been canceled</value>
@@ -163,10 +163,16 @@
     <value>Hello {0},</value>
   </data>
   <data name="SessionCanceledNext" xml:space="preserve">
-    <value>Other sessions of this training may be on offer in the catalog.</value>
+    <value>Other sessions of this training may be available in the catalog.</value>
+  </data>
+  <data name="SessionCanceledSignature" xml:space="preserve">
+    <value>The TrainingHub team</value>
   </data>
   <data name="SessionCanceledSubject" xml:space="preserve">
-    <value>Your training session has been canceled</value>
+    <value>Session of “{0}” on {1} canceled</value>
+  </data>
+  <data name="SessionCanceledSubjectUntitled" xml:space="preserve">
+    <value>Your session on {0} canceled</value>
   </data>
   <data name="SuspensionConsequence" xml:space="preserve">
     <value>Your trainings are no longer offered publicly while the suspension lasts.</value>

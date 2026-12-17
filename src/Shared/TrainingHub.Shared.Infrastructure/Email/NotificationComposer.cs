@@ -203,18 +203,28 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
         var culture = Resolve(language);
 
         return Compose(language, () => new Notification(
-            localizer["SessionCanceledSubject"],
+            title is null
+                ? localizer["SessionCanceledSubjectUntitled", Day(startsAt, culture)]
+                : localizer["SessionCanceledSubject", title, Day(startsAt, culture)],
             Paragraphs(
                 localizer["SessionCanceledGreeting", recipient],
                 title is null
                     ? localizer["SessionCanceledBodyUntitled", Day(startsAt, culture), Time(startsAt, culture)]
                     : localizer["SessionCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture)],
-                localizer["SessionCanceledCause", CauseOf(cause)],
-                localizer["SessionCanceledNext"])));
+                BecauseOf(cause),
+                localizer["SessionCanceledNext"],
+                localizer["SessionCanceledApology"],
+                localizer["SessionCanceledSignature"])));
     }
 
     /// <inheritdoc />
-    public Notification SessionCanceledForItsTrainer(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause)
+    public Notification SessionCanceledForItsTrainer(
+        string? language,
+        string recipient,
+        string? title,
+        DateTimeOffset startsAt,
+        string cause,
+        bool hadParticipants)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(cause);
@@ -228,8 +238,10 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
                 title is null
                     ? localizer["SessionCanceledForItsTrainerBodyUntitled", Day(startsAt, culture), Time(startsAt, culture)]
                     : localizer["SessionCanceledForItsTrainerBody", title, Day(startsAt, culture), Time(startsAt, culture)],
-                localizer["SessionCanceledCause", CauseOf(cause)],
-                localizer["SessionCanceledForItsTrainerParticipants"])));
+                BecauseOf(cause),
+                hadParticipants
+                    ? localizer["SessionCanceledForItsTrainerParticipants"]
+                    : localizer["SessionCanceledForItsTrainerCalendar"])));
     }
 
     /// <inheritdoc />
@@ -272,18 +284,20 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
         Time(moved.EndsAt, culture)
     ];
 
-    // The words for a cancellation cause, by the name the fact carries. A closed list, the
-    // domain's seven, so each key is written where the translation rules can read it; a name
-    // this list does not know yet reads as another reason rather than failing the notice.
-    private string CauseOf(string cause) => cause switch
+    // The one sentence of a cancellation notice that depends on its cause, as the decided text
+    // words it (OPEN-20): a whole sentence per cause, neutral by design, so that a trainer's
+    // suspension reads as "no longer able to deliver this session" and is never revealed. A
+    // closed list of the domain's seven causes, so each key is written where the translation rules
+    // can read it; a name this list does not know yet reads as circumstances beyond our control
+    // rather than failing the notice.
+    private string BecauseOf(string cause) => cause switch
     {
-        "TrainerUnavailable" => localizer["CancellationCauseTrainerUnavailable"],
-        "VenueUnavailable" => localizer["CancellationCauseVenueUnavailable"],
-        "InsufficientDemand" => localizer["CancellationCauseInsufficientDemand"],
-        "TrainingWithdrawn" => localizer["CancellationCauseTrainingWithdrawn"],
-        "TrainerWithdrawn" => localizer["CancellationCauseTrainerWithdrawn"],
-        "BelowMinimum" => localizer["CancellationCauseBelowMinimum"],
-        _ => localizer["CancellationCauseOther"]
+        "TrainerUnavailable" => localizer["SessionCanceledBecauseTrainerUnavailable"],
+        "VenueUnavailable" => localizer["SessionCanceledBecauseVenueUnavailable"],
+        "InsufficientDemand" or "BelowMinimum" => localizer["SessionCanceledBecauseTooFewParticipants"],
+        "TrainingWithdrawn" => localizer["SessionCanceledBecauseTrainingWithdrawn"],
+        "TrainerWithdrawn" => localizer["SessionCanceledBecauseTrainerWithdrawn"],
+        _ => localizer["SessionCanceledBecauseOther"]
     };
 
     // A day and a time as the clocks in Brussels read them, where every session takes place,

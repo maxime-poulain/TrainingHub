@@ -9,7 +9,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// <remarks>
 /// Every cancellation records one, whoever decides it: the trainer, for a cause of their choosing,
 /// or the domain itself, when a training or a trainer is withdrawn or a session falls below its
-/// minimum. The notice participants will one day receive reads its cause, and nothing else.
+/// minimum. The notice its participants receive reads its cause, and nothing else (ADR 0132).
 /// </remarks>
 public sealed class SessionCancellation : ValueObject
 {

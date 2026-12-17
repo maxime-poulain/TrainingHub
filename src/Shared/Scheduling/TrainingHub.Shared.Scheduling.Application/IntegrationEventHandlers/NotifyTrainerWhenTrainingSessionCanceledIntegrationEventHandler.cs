@@ -21,6 +21,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </remarks>
 public sealed class NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler(
     ITrainerAccountQuery accountQuery,
+    IParticipantAccountQuery participantQuery,
     ITrainingTitleQuery titleQuery,
     INotificationComposer composer,
     IEmailSender emailSender,
@@ -61,12 +62,19 @@ public sealed class NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHand
 
         var title = await titleQuery.TitleOfAsync(integrationEvent.TrainingId, cancellationToken);
 
+        // Whether anybody is told beside the trainer: a session canceled for its minimum often had
+        // nobody, and the notice says only what is true.
+        var participants = await participantQuery.GetByTrainingSessionIdAsync(
+            integrationEvent.TrainingSessionId,
+            cancellationToken);
+
         var notification = composer.SessionCanceledForItsTrainer(
             account.Language,
             $"{account.Firstname} {account.Lastname}",
             title,
             integrationEvent.StartsAt,
-            integrationEvent.Cause);
+            integrationEvent.Cause,
+            participants.Count > 0);
 
         await emailSender.SendAsync(
             new EmailMessage(account.EmailAddress, notification.Subject, notification.Body),
