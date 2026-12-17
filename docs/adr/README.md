@@ -161,3 +161,4 @@ simpler from the outside.
 | [0131](0131-say-result-in-the-name-of-a-variable-that-holds-one.md) | Say Result in the name of a variable that holds one | Accepted |
 | [0132](0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md) | Stage each context's facts in an outbox of its own | Accepted |
 | [0133](0133-build-the-images-beside-the-tests-one-runner-per-image.md) | Build the images beside the tests, one runner per image | Accepted |
+| [0134](0134-hold-the-functional-rules-to-the-code.md) | Hold the functional rules to the code | Accepted |
