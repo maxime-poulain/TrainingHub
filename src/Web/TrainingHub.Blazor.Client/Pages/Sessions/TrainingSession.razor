@@ -153,7 +153,7 @@
             {
                 @* A draft was offered to nobody, so it has nobody to list. *@
                 <MudTabPanel Text="@L["TabParticipants"]" Icon="@Icons.Material.Filled.Groups" Class="th-session-participants-tab">
-                    <SessionParticipants TrainingSessionId="TrainingSessionId" />
+                    <SessionParticipants TrainingSessionId="TrainingSessionId" Occurrences="_session.Occurrences" />
                 </MudTabPanel>
             }
         </MudTabs>

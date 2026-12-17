@@ -20,15 +20,15 @@ internal static class TrainingSessionSamples
         Occurrences = [Occurrence(StartsAt)]
     };
 
-    /// <summary>A published hybrid session, with seats taken as given.</summary>
+    /// <summary>A published hybrid session, with seats taken as given on each of its two days.</summary>
     /// <param name="trainingId">The training it delivers.</param>
-    /// <param name="seatsTaken">The seats taken on site.</param>
+    /// <param name="seatsTaken">The seats taken on site, by enrollment and on each day.</param>
     public static TrainingSessionHttpResponse Published(Guid trainingId, int seatsTaken = 0) => new()
     {
         Id = Guid.CreateVersion7(),
         TrainingId = trainingId,
         Status = "Published",
-        Occurrences = [Occurrence(StartsAt), Occurrence(StartsAt.AddDays(1))],
+        Occurrences = [Occurrence(StartsAt, seatsTaken), Occurrence(StartsAt.AddDays(1), seatsTaken)],
         Delivery = new TrainingSessionDeliveryHttpResponse
         {
             Mode = "Hybrid",
@@ -65,10 +65,11 @@ internal static class TrainingSessionSamples
             AcquiredSkills = "A sentence long enough to describe it."
         });
 
-    private static TrainingOccurrenceHttpResponse Occurrence(DateTimeOffset startsAt) => new()
+    private static TrainingOccurrenceHttpResponse Occurrence(DateTimeOffset startsAt, int seatsTaken = 0) => new()
     {
         Id = Guid.CreateVersion7(),
         StartsAt = startsAt,
-        EndsAt = startsAt.AddHours(3)
+        EndsAt = startsAt.AddHours(3),
+        OnsiteSeatsTaken = seatsTaken
     };
 }

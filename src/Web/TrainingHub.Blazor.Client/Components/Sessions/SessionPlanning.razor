@@ -20,7 +20,25 @@
     {
         <MudPaper Outlined="true" Class="pa-3 th-planning-day">
             <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
-                <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt" />
+                <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt">
+                    @if (Session.Status == Published)
+                    {
+                        @* Who follows that day from where: a participant may change seat for one
+                           day, so the room is not equally full on each (ADR 0142). *@
+                        @if (Session.Delivery?.OnsiteCapacity is { } capacity)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block th-planning-day-seats">
+                                @L["SeatsTaken", occurrence.OnsiteSeatsTaken, capacity]
+                            </MudText>
+                        }
+                        @if (Session.Delivery?.RemoteRoom is not null)
+                        {
+                            <MudText Typo="Typo.caption" Class="d-block th-planning-day-remote">
+                                @L["RemoteParticipants", occurrence.RemoteSeatsTaken]
+                            </MudText>
+                        }
+                    }
+                </DayTicket>
                 @if (Reschedulable && occurrence.EndsAt > DateTimeOffset.UtcNow)
                 {
                     <MudButton Size="Size.Small"
@@ -98,6 +116,9 @@
 </MudStack>
 
 @code {
+    // The word the API publishes for a session on offer, compared ordinally: a protocol value.
+    private const string Published = "Published";
+
     private bool _isBusy;
 
     /// <summary>The session, as last read.</summary>

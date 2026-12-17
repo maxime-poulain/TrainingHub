@@ -10,7 +10,8 @@
 
 @* A member's own enrollments, newest first, whatever became of them: the training, when and how
    it takes place, the seat and the price agreed to, where each stands, and the way out of a
-   session not yet begun (ADR 0127, ADR 0128). *@
+   session not yet begun (ADR 0127, ADR 0128). Where a session offers both seats, each day says
+   which one is held and offers the other while that day still allows it (ADR 0142). *@
 <PageTitle>@L["MyEnrollments"] — TrainingHub</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
@@ -53,52 +54,99 @@
                     }
                 </MudTd>
                 <MudTd DataLabel="@L["WhenHeader"]">
-                    @foreach (var occurrence in context.Session?.Occurrences ?? [])
-                    {
-                        <MudText Typo="Typo.body2">
-                            @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
-                        </MudText>
-                    }
-                    @if (context.Session?.Access is { } access)
-                    {
-                        @* How to get in from this seat, which only a participant reads (ADR 0138). *@
-                        <div class="th-enrollment-access mt-1">
-                            @if (access.RemoteUrl is { } remoteUrl)
-                            {
-                                <MudButton Size="Size.Small"
-                                           Variant="Variant.Outlined"
-                                           Color="Color.Primary"
-                                           Href="@remoteUrl"
-                                           Target="_blank"
-                                           Rel="noopener noreferrer"
-                                           Class="th-enrollment-join">
-                                    @L["JoinRemoteRoom"]
-                                </MudButton>
-                                @if (access.RemoteInstructions is { } remoteInstructions)
-                                {
-                                    <MudText Typo="Typo.caption" Class="d-block">@remoteInstructions</MudText>
-                                }
-                            }
-                            else
-                            {
-                                <MudText Typo="Typo.body2" Class="th-enrollment-place">
-                                    @(access.VenueName is { } venue
-                                        ? L["PlaceLine", venue, access.Street ?? string.Empty, access.PostalCode ?? string.Empty, access.City ?? string.Empty]
-                                        : L["PlaceLineUnnamed", access.Street ?? string.Empty, access.PostalCode ?? string.Empty, access.City ?? string.Empty])
+                    @* One block, so that the stacked phone layout, which lays a cell's children
+                       out in a row beside its label, keeps the days under one another. *@
+                    <div class="th-enrollment-when">
+                        @foreach (var occurrence in context.Session?.Occurrences ?? [])
+                        {
+                            <div class="th-enrollment-day mb-2">
+                                <MudText Typo="Typo.body2">
+                                    @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                                 </MudText>
-                                @if (access.OnsiteInstructions is { } onsiteInstructions)
+                                @if (ChoosesSeatByDay(context))
                                 {
-                                    <MudText Typo="Typo.caption" Class="d-block">@onsiteInstructions</MudText>
+                                    @* The seat held that day and, while the day allows it, the other one:
+                                       the deadline is the API's, written rather than computed here. *@
+                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Wrap="Wrap.Wrap">
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="th-enrollment-day-seat">
+                                            @SeatName(occurrence.Seat)
+                                        </MudChip>
+                                        @if (CanChangeSeat(occurrence))
+                                        {
+                                            <MudButton Size="Size.Small"
+                                                       Variant="Variant.Text"
+                                                       Color="Color.Primary"
+                                                       StartIcon="@Icons.Material.Filled.SwapHoriz"
+                                                       Disabled="_isBusy"
+                                                       OnClick="@(() => ChangeSeatAsync(context, occurrence))"
+                                                       Class="th-enrollment-day-change">
+                                                @(occurrence.Seat == Remote ? L["ComeToTheRoom"] : L["FollowRemotely"])
+                                            </MudButton>
+                                        }
+                                    </MudStack>
+                                    @if (CanChangeSeat(occurrence))
+                                    {
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-deadline">
+                                            @L["SeatChangesUntil", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
+                                        </MudText>
+                                    }
+                                    else if (occurrence.StartsAt > DateTimeOffset.UtcNow)
+                                    {
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-closed">
+                                            @L["SeatChangesClosed", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
+                                        </MudText>
+                                    }
+                                    @if (LastChangeOf(context, occurrence) is { } change)
+                                    {
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-changed">
+                                            @L["SeatChangedOn", SessionTimes.Day(change.ChangedAt)]
+                                        </MudText>
+                                    }
                                 }
-                            }
-                        </div>
-                    }
-                    else if (context.Session?.City is { } city)
-                    {
-                        <MudText Typo="Typo.caption">@city</MudText>
-                    }
+                            </div>
+                        }
+                        @if (context.Session?.Access is { } access)
+                        {
+                            @* How to get in from the seats held, which only a participant reads
+                               (ADR 0138): the remote room, the place, or both when the days differ. *@
+                            <div class="th-enrollment-access mt-1">
+                                @if (access.RemoteUrl is { } remoteUrl)
+                                {
+                                    <MudButton Size="Size.Small"
+                                               Variant="Variant.Outlined"
+                                               Color="Color.Primary"
+                                               Href="@remoteUrl"
+                                               Target="_blank"
+                                               Rel="noopener noreferrer"
+                                               Class="th-enrollment-join">
+                                        @L["JoinRemoteRoom"]
+                                    </MudButton>
+                                    @if (access.RemoteInstructions is { } remoteInstructions)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="d-block">@remoteInstructions</MudText>
+                                    }
+                                }
+                                @if (access.Street is { } street)
+                                {
+                                    <MudText Typo="Typo.body2" Class="th-enrollment-place">
+                                        @(access.VenueName is { } venue
+                                            ? L["PlaceLine", venue, street, access.PostalCode ?? string.Empty, access.City ?? string.Empty]
+                                            : L["PlaceLineUnnamed", street, access.PostalCode ?? string.Empty, access.City ?? string.Empty])
+                                    </MudText>
+                                    @if (access.OnsiteInstructions is { } onsiteInstructions)
+                                    {
+                                        <MudText Typo="Typo.caption" Class="d-block">@onsiteInstructions</MudText>
+                                    }
+                                }
+                            </div>
+                        }
+                        else if (context.Session?.City is { } city)
+                        {
+                            <MudText Typo="Typo.caption">@city</MudText>
+                        }
+                    </div>
                 </MudTd>
-                <MudTd DataLabel="@L["SeatHeader"]">@SeatName(context.Seat)</MudTd>
+                <MudTd DataLabel="@L["SeatHeader"]" Class="th-enrollment-seat">@SeatSummary(context)</MudTd>
                 <MudTd DataLabel="@L["PriceHeader"]">
                     @L["PriceLine", SessionTimes.Euros(context.AgreedPrice.AmountIncludingVat), SessionTimes.Euros(context.AgreedPrice.AmountExcludingVat)]
                 </MudTd>
@@ -113,7 +161,7 @@
                         <MudButton Size="Size.Small"
                                    Color="Color.Error"
                                    Variant="Variant.Text"
-                                   Disabled="@(_withdrawing == context.Id)"
+                                   Disabled="_isBusy"
                                    OnClick="@(() => WithdrawAsync(context))"
                                    Class="th-enrollment-withdraw">
                             @L["Withdraw"]
@@ -137,10 +185,12 @@
     private const string Confirmed = "Confirmed";
     private const string Canceled = "Canceled";
     private const string Remote = "Remote";
+    private const string Onsite = "Onsite";
+    private const string Hybrid = "Hybrid";
 
     private PagedHttpResponseOfEnrollmentHttpResponse? _page;
     private int _currentPage = 1;
-    private Guid? _withdrawing;
+    private bool _isBusy;
 
     /// <inheritdoc />
     protected override Task OnInitializedAsync() => LoadAsync();
@@ -188,20 +238,73 @@
             yesText: L["Withdraw"],
             cancelText: Common["Cancel"]);
 
-        if (confirmed != true)
+        if (confirmed == true)
         {
-            return;
+            await SendAsync(
+                () => EnrollmentClient.WithdrawEnrollmentAsync(enrollment.Id),
+                L["WithdrawnMessage"],
+                L["WithdrawalNotAccepted"],
+                L["WithdrawFailed"]);
         }
+    }
 
-        _withdrawing = enrollment.Id;
+    // A day's seat is a choice only where the session offers both and the enrollment still takes
+    // part; elsewhere the seat is the one enrolled in, and the column beside says it.
+    private static bool ChoosesSeatByDay(EnrollmentHttpResponse enrollment) =>
+        enrollment is { Status: Confirmed, Session: { Status: not Canceled, Mode: Hybrid } };
+
+    // Offered until the instant the API publishes for that day; the API decides either way, and
+    // this only spares the member a button that could not work.
+    private static bool CanChangeSeat(EnrollmentOccurrenceHttpResponse occurrence) =>
+        DateTimeOffset.UtcNow <= occurrence.SeatChangesUntil;
+
+    private static EnrollmentSeatChangeHttpResponse? LastChangeOf(
+        EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse occurrence) =>
+        enrollment.SeatChanges
+            .Where(change => change.TrainingOccurrenceId == occurrence.Id)
+            .MaxBy(change => change.ChangedAt);
+
+    private async Task ChangeSeatAsync(EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse occurrence)
+    {
+        var toTheRoom = occurrence.Seat == Remote;
+        var day = SessionTimes.Day(occurrence.StartsAt);
+        var untilDay = SessionTimes.Day(occurrence.SeatChangesUntil);
+        var untilTime = SessionTimes.Time(occurrence.SeatChangesUntil);
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            toTheRoom ? L["ComeToTheRoomTitle"] : L["FollowRemotelyTitle"],
+            toTheRoom
+                ? L["ComeToTheRoomExplanation", day, untilDay, untilTime]
+                : L["FollowRemotelyExplanation", day, untilDay, untilTime],
+            yesText: toTheRoom ? L["ComeToTheRoom"] : L["FollowRemotely"],
+            cancelText: Common["Cancel"]);
+
+        if (confirmed == true)
+        {
+            await SendAsync(
+                () => EnrollmentClient.ChangeEnrollmentSeatAsync(
+                    enrollment.Id,
+                    occurrence.Id,
+                    new ChangeEnrollmentSeatHttpRequest { Seat = toTheRoom ? Onsite : Remote }),
+                L["SeatChangedMessage", day],
+                L["SeatChangeNotAccepted"],
+                L["SeatChangeFailed"]);
+        }
+    }
+
+    // Sends one change and says what became of it: done, refused in the domain's own translated
+    // sentences, or not sent at all.
+    private async Task SendAsync(Func<Task> change, string done, string notAccepted, string failed)
+    {
+        _isBusy = true;
         try
         {
-            await EnrollmentClient.WithdrawEnrollmentAsync(enrollment.Id);
-            Snackbar.Add(L["WithdrawnMessage"], Severity.Success);
+            await change();
+            Snackbar.Add(done, Severity.Success);
         }
         catch (ApiException<ProblemDetails> exception)
         {
-            foreach (var message in ProblemDetailsMessages.Read(exception.Result, L["WithdrawalNotAccepted"]))
+            foreach (var message in ProblemDetailsMessages.Read(exception.Result, notAccepted))
             {
                 Snackbar.Add(message, Severity.Error);
             }
@@ -209,16 +312,30 @@
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception);
-            Snackbar.Add(L["WithdrawFailed"], Severity.Error);
+            Snackbar.Add(failed, Severity.Error);
         }
         finally
         {
-            _withdrawing = null;
+            _isBusy = false;
         }
 
-        // Read back whatever happened: a withdrawal refused because somebody else's request came
+        // Read back whatever happened: a change refused because somebody else's request came
         // first still leaves the list to show as it is now.
         await LoadAsync();
+    }
+
+    // The seat of the whole enrollment when every day shares it, and that the days differ when
+    // they do; an enrollment whose session could not be read still says the seat enrolled in.
+    private string SeatSummary(EnrollmentHttpResponse enrollment)
+    {
+        string[] seats = [.. (enrollment.Session?.Occurrences ?? []).Select(occurrence => occurrence.Seat).Distinct()];
+
+        return seats.Length switch
+        {
+            > 1 => L["SeatVariesByDay"],
+            1 => SeatName(seats[0]),
+            _ => SeatName(enrollment.Seat)
+        };
     }
 
     private string SeatName(string seat) => seat == Remote ? L["ModeRemote"] : L["ModeOnsite"];

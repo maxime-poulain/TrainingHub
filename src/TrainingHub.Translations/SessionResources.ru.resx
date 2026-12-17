@@ -384,4 +384,10 @@
   <data name="YourNote" xml:space="preserve">
     <value>Ваша заметка: {0}</value>
   </data>
+  <data name="SeatOnsiteOn" xml:space="preserve">
+    <value>Очно {0}</value>
+  </data>
+  <data name="SeatRemoteOn" xml:space="preserve">
+    <value>Дистанционно {0}</value>
+  </data>
 </root>

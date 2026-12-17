@@ -578,7 +578,7 @@ needs from it arrives through the layers no context owns
 | Actor | What they may do | Status |
 |---|---|---|
 | **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back and read who holds a seat | Implemented, on both stacks, with screens reached from each training's "Sessions". A session of somebody else's is not found rather than forbidden |
-| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments"; the change of seat has no screen yet. An enrollment of somebody else's is not found |
+| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat day by day. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Use cases
@@ -635,9 +635,9 @@ A trainer plans, describes, publishes, takes back, discards, reschedules and can
 reads who holds a seat, from the browser. A session canceled with participants tells them so
 (ADR 0132) and ends their enrollments with it (ADR 0135), and owes them a refund, which belongs to
 a payment this platform does not model yet: the seats it took stay on record for that day. A
-participant of a hybrid session changes the seat they hold for one occurrence through the API, until
-forty-eight hours before it starts (ADR 0142), and the trainer and the participant are told of each
-change (ADR 0143); no screen offers it yet.
+participant of a hybrid session changes the seat they hold for one occurrence from "My enrollments",
+until forty-eight hours before it starts (ADR 0142), and the trainer and the participant are told of
+each change (ADR 0143).
 
 ---
 

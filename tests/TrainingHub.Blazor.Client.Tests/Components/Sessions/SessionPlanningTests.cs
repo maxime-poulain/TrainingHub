@@ -204,6 +204,52 @@ public sealed class SessionPlanningTests : ComponentTest
         planning.Find(".th-reschedule-note-text").TextContent.Trim().Should().Be("Your note: Burst pipe.");
     }
 
+    /// <summary>
+    /// A published session says, day by day, how full the room is and how many follow remotely:
+    /// a seat may change for one day, so the days need not agree (ADR 0142).
+    /// </summary>
+    [Fact]
+    public void APublishedSession_SaysWhoFollowsEachDayFromWhere()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 3);
+        session.Occurrences.Last().OnsiteSeatsTaken = 2;
+        session.Occurrences.Last().RemoteSeatsTaken = 1;
+
+        var planning = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, session));
+
+        planning.FindAll(".th-planning-day-seats").Select(line => line.TextContent.Trim())
+            .Should().Equal("Seats taken in the room: 3 of 12", "Seats taken in the room: 2 of 12");
+        planning.FindAll(".th-planning-day-remote").Select(line => line.TextContent.Trim())
+            .Should().Equal("Remote participants: 0", "Remote participants: 1");
+    }
+
+    /// <summary>
+    /// A day says only the seats its session offers, and a session not on offer says none: a
+    /// draft has nobody, and a canceled session no longer seats anybody.
+    /// </summary>
+    /// <param name="status">Where the session stands.</param>
+    /// <param name="mode">How it is delivered.</param>
+    /// <param name="roomLines">How many days say how full the room is.</param>
+    /// <param name="remoteLines">How many days say how many follow remotely.</param>
+    [Theory]
+    [InlineData("Published", "Onsite", 2, 0)]
+    [InlineData("Published", "Remote", 0, 2)]
+    [InlineData("Canceled", "Hybrid", 0, 0)]
+    [InlineData("Draft", "Hybrid", 0, 0)]
+    public void ADay_SaysOnlyTheSeatsItsSessionOffers(string status, string mode, int roomLines, int remoteLines)
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        session.Status = status;
+        session.Delivery!.Mode = mode;
+        session.Delivery.OnsiteCapacity = mode == "Remote" ? null : session.Delivery.OnsiteCapacity;
+        session.Delivery.RemoteRoom = mode == "Onsite" ? null : session.Delivery.RemoteRoom;
+
+        var planning = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, session));
+
+        planning.FindAll(".th-planning-day-seats").Should().HaveCount(roomLines);
+        planning.FindAll(".th-planning-day-remote").Should().HaveCount(remoteLines);
+    }
+
     /// <summary>A session read only shows its days and offers no way to change them.</summary>
     [Fact]
     public void AFrozenSession_ShowsItsDaysOnly()
