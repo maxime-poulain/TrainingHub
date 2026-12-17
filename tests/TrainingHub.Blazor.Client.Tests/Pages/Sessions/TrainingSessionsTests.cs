@@ -50,6 +50,23 @@ public sealed class TrainingSessionsTests : ComponentTest
         page.FindAll(".th-session-manage")[1].GetAttribute("href").Should().Be($"/sessions/{published.Id}");
     }
 
+    /// <summary>
+    /// The room reads as full as its fullest day: a participant may come to the room for one day
+    /// alone, and that day is the one a new seat in the room has to fit in (ADR 0142).
+    /// </summary>
+    [Fact]
+    public void TheRoom_ReadsAsFullAsItsFullestDay()
+    {
+        var published = TrainingSessionSamples.Published(TrainingId, seatsTaken: 3);
+        published.Occurrences.Last().OnsiteSeatsTaken = 5;
+        Listing(published);
+
+        var page = RenderPage();
+
+        page.WaitForAssertion(() => page.Find(".th-session-seats").TextContent.Trim()
+            .Should().Be("Seats taken in the room: 5 of 12"));
+    }
+
     /// <summary>A training with no session yet says what planning one is for.</summary>
     [Fact]
     public void NoSession_SaysWhatPlanningOneIsFor()

@@ -3,15 +3,17 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Account;
+using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
 
 namespace TrainingHub.Blazor.Client.Tests.Pages;
 
 /// <summary>
-/// A member's own enrollments: what each is for, where it stands, and the way out of a session not
-/// yet begun (ADR 0128).
+/// A member's own enrollments: what each is for, where it stands, the way out of a session not
+/// yet begun (ADR 0128), and the seat of each day where the session offers both (ADR 0142).
 /// </summary>
 public sealed class EnrollmentsTests : ComponentTest
 {
@@ -172,6 +174,234 @@ public sealed class EnrollmentsTests : ComponentTest
         _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2));
     }
 
+    /// <summary>
+    /// Where the session offers both seats, each day says the one held and offers the other until
+    /// the instant the API publishes for that day; the enrollment's seat then reads as varying.
+    /// </summary>
+    [Fact]
+    public void AHybridSession_SaysEachDaysSeat_AndOffersTheOtherUntilItsDeadline()
+    {
+        var first = ADay(DateTimeOffset.UtcNow.AddDays(30), "Onsite");
+        var second = ADay(DateTimeOffset.UtcNow.AddDays(31), "Remote");
+        Listing(AHybridEnrollment(first, second));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-seat").Select(seat => seat.TextContent.Trim())
+            .Should().Equal("On site", "Remote"));
+        page.FindAll(".th-enrollment-day-change").Select(change => change.TextContent.Trim())
+            .Should().Equal("Follow remotely", "Come to the room");
+        page.FindAll(".th-enrollment-day-deadline").Select(deadline => deadline.TextContent.Trim()).Should().Equal(
+            $"You can change this seat until {SessionTimes.Day(first.SeatChangesUntil)} at {SessionTimes.Time(first.SeatChangesUntil)}.",
+            $"You can change this seat until {SessionTimes.Day(second.SeatChangesUntil)} at {SessionTimes.Time(second.SeatChangesUntil)}.");
+        page.FindAll(".th-enrollment-day-closed").Should().BeEmpty();
+        page.FindAll(".th-enrollment-day-changed").Should().BeEmpty();
+        page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("Varies by day");
+    }
+
+    /// <summary>
+    /// A day past its deadline and not yet begun says until when its seat could change, and offers
+    /// nothing; days that share a seat read as that seat.
+    /// </summary>
+    [Fact]
+    public void ADayPastItsDeadline_SaysUntilWhenItCouldChange_AndOffersNothing()
+    {
+        var day = ADay(DateTimeOffset.UtcNow.AddHours(24), "Remote");
+        Listing(AHybridEnrollment(day));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-day-closed").TextContent.Trim().Should().Be(
+            $"This seat could change until {SessionTimes.Day(day.SeatChangesUntil)} at {SessionTimes.Time(day.SeatChangesUntil)}."));
+        page.FindAll(".th-enrollment-day-change").Should().BeEmpty();
+        page.FindAll(".th-enrollment-day-deadline").Should().BeEmpty();
+        page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("Remote");
+    }
+
+    /// <summary>A day already begun says its seat alone: nothing about it can change anymore.</summary>
+    [Fact]
+    public void ADayAlreadyBegun_SaysItsSeatAlone()
+    {
+        Listing(AHybridEnrollment(ADay(DateTimeOffset.UtcNow.AddHours(-1), "Onsite")));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-day-seat").TextContent.Trim().Should().Be("On site"));
+        page.FindAll(".th-enrollment-day-change").Should().BeEmpty();
+        page.FindAll(".th-enrollment-day-deadline").Should().BeEmpty();
+        page.FindAll(".th-enrollment-day-closed").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A seat is a choice by day only where the session offers both and the enrollment still takes
+    /// part: a session with one kind of seat, an enrollment withdrawn and a session canceled read
+    /// the seat enrolled in, and no day offers another.
+    /// </summary>
+    /// <param name="mode">How the session is delivered.</param>
+    /// <param name="status">Where the enrollment stands.</param>
+    /// <param name="sessionStatus">Where the session stands.</param>
+    [Theory]
+    [InlineData("Onsite", "Confirmed", "Published")]
+    [InlineData("Hybrid", "Withdrawn", "Published")]
+    [InlineData("Hybrid", "Canceled", "Canceled")]
+    public void WithoutAChoiceByDay_TheSeatEnrolledInIsAllThereIs(string mode, string status, string sessionStatus)
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionStatus: sessionStatus, status: status);
+        enrollment.Session!.Mode = mode;
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("On site"));
+        page.FindAll(".th-enrollment-day-seat").Should().BeEmpty();
+        page.FindAll(".th-enrollment-day-change").Should().BeEmpty();
+    }
+
+    /// <summary>An enrollment whose session could not be read still says the seat enrolled in.</summary>
+    [Fact]
+    public void AnEnrollmentWithoutItsSession_StillSaysItsSeat()
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionRead: false));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("On site"));
+    }
+
+    /// <summary>
+    /// Changing a day's seat asks first, saying what becomes of the room's seat, then sends the
+    /// other seat for that day alone and reads the list again.
+    /// </summary>
+    /// <param name="held">The seat held for the day.</param>
+    /// <param name="question">What the member is asked.</param>
+    /// <param name="consequence">How the explanation begins once the day is named.</param>
+    /// <param name="action">The name of the change, on the day and in the dialog.</param>
+    /// <param name="sent">The seat the API is asked for.</param>
+    [Theory]
+    [InlineData("Onsite", "Follow this day remotely?", "your seat in the room is given back to the session", "Follow remotely", "Remote")]
+    [InlineData("Remote", "Come to the room on this day?", "a seat in the room is taken for you, if one is still free", "Come to the room", "Onsite")]
+    public async Task ChangingADaysSeat_AsksFirst_ThenSendsTheOtherSeat(
+        string held, string question, string consequence, string action, string sent)
+    {
+        var day = ADay(DateTimeOffset.UtcNow.AddDays(30), held);
+        var enrollment = AHybridEnrollment(day);
+        Listing(enrollment);
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.Find(".th-enrollment-day-change").TextContent.Trim().Should().Be(action));
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-day-change").Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain(question));
+        dialogs.Markup.Should().Contain($"On {SessionTimes.Day(day.StartsAt)}, {consequence}");
+        dialogs.Markup.Should().Contain($"until {SessionTimes.Day(day.SeatChangesUntil)} at {SessionTimes.Time(day.SeatChangesUntil)}");
+        dialogs.FindAll("button").Last(button => button.TextContent.Trim() == action).Click();
+
+        page.WaitForAssertion(() => _enrollments.Verify(
+            client => client.ChangeEnrollmentSeatAsync(
+                enrollment.Id, day.Id, It.Is<ChangeEnrollmentSeatHttpRequest>(request => request.Seat == sent)),
+            Times.Once));
+        page.WaitForAssertion(() => Shown().Should().Contain(
+            snackbar => snackbar.Message == $"Your seat is changed for {SessionTimes.Day(day.StartsAt)}."));
+        _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2));
+    }
+
+    /// <summary>Backing out of a change sends nothing.</summary>
+    [Fact]
+    public async Task BackingOutOfAChange_SendsNothing()
+    {
+        Listing(AHybridEnrollment(ADay(DateTimeOffset.UtcNow.AddDays(30), "Onsite")));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-change").Should().ContainSingle());
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-day-change").Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Follow this day remotely?"));
+        dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Cancel").Click();
+
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().NotContain("Follow this day remotely?"));
+        _enrollments.Verify(
+            client => client.ChangeEnrollmentSeatAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ChangeEnrollmentSeatHttpRequest>()),
+            Times.Never);
+        _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Once);
+    }
+
+    /// <summary>
+    /// A change the session refuses says why in the domain's sentence, such as a room already full
+    /// that day, and the list is read again to show what stands.
+    /// </summary>
+    [Fact]
+    public async Task AChangeTheSessionRefuses_SaysWhy_AndReadsTheListAgain()
+    {
+        Listing(AHybridEnrollment(ADay(DateTimeOffset.UtcNow.AddDays(30), "Remote")));
+        Changing().ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "The room is full on that day."));
+
+        var page = await ChangeTheOnlyDayAsync("Come to the room");
+
+        page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == "The room is full on that day."));
+        page.WaitForAssertion(() => _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2)));
+    }
+
+    /// <summary>A change that never reached the API says so in one sentence.</summary>
+    [Fact]
+    public async Task AChangeThatCouldNotBeSent_SaysSo()
+    {
+        Listing(AHybridEnrollment(ADay(DateTimeOffset.UtcNow.AddDays(30), "Onsite")));
+        Changing().ThrowsAsync(new HttpRequestException("down"));
+
+        var page = await ChangeTheOnlyDayAsync("Follow remotely");
+
+        page.WaitForAssertion(() => Shown().Should().Contain(
+            snackbar => snackbar.Message == "Your change of seat could not be sent. Try again in a moment."));
+    }
+
+    /// <summary>
+    /// A day whose seat changed says when it last did, whatever came before.
+    /// </summary>
+    [Fact]
+    public void ADayWhoseSeatChanged_SaysWhenItLastDid()
+    {
+        var day = ADay(DateTimeOffset.UtcNow.AddDays(30), "Onsite");
+        var other = ADay(DateTimeOffset.UtcNow.AddDays(31), "Onsite");
+        var enrollment = AHybridEnrollment(day, other);
+        var last = DateTimeOffset.UtcNow.AddDays(-1);
+        enrollment.SeatChanges =
+        [
+            new EnrollmentSeatChangeHttpResponse { TrainingOccurrenceId = day.Id, PreviousSeat = "Onsite", NewSeat = "Remote", ChangedAt = last.AddDays(-3) },
+            new EnrollmentSeatChangeHttpResponse { TrainingOccurrenceId = day.Id, PreviousSeat = "Remote", NewSeat = "Onsite", ChangedAt = last }
+        ];
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-changed").Select(changed => changed.TextContent.Trim())
+            .Should().Equal($"You changed this seat on {SessionTimes.Day(last)}."));
+    }
+
+    /// <summary>
+    /// A participant who follows some days in the room and others remotely reads both ways in
+    /// (ADR 0138, ADR 0142).
+    /// </summary>
+    [Fact]
+    public void SeatsOfBothKinds_ReadBothWaysIn()
+    {
+        var enrollment = AHybridEnrollment(
+            ADay(DateTimeOffset.UtcNow.AddDays(30), "Onsite"),
+            ADay(DateTimeOffset.UtcNow.AddDays(31), "Remote"));
+        enrollment.Session!.Access = new SessionAccessHttpResponse
+        {
+            Street = "Rue Royale 12",
+            PostalCode = "1000",
+            City = "Brussels",
+            RemoteUrl = "https://meet.example.org/ddd"
+        };
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-join").GetAttribute("href").Should().Be("https://meet.example.org/ddd"));
+        page.Find(".th-enrollment-place").TextContent.Trim().Should().Be("Rue Royale 12, 1000 Brussels");
+    }
+
     /// <summary>A member enrolled in nothing is sent to the catalog.</summary>
     [Fact]
     public void NoEnrollment_SendsTheMemberToTheCatalog()
@@ -194,6 +424,45 @@ public sealed class EnrollmentsTests : ComponentTest
                 TotalCount = enrollments.Length,
                 TotalPages = 1
             });
+
+    private Moq.Language.Flow.ISetup<IEnrollmentClient, Task> Changing() =>
+        _enrollments.Setup(client => client.ChangeEnrollmentSeatAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ChangeEnrollmentSeatHttpRequest>()));
+
+    // Asks for the one change the page offers and confirms it under the name the dialog gives it.
+    private async Task<IRenderedComponent<Enrollments>> ChangeTheOnlyDayAsync(string action)
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-change").Should().ContainSingle());
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-day-change").Click());
+        dialogs.WaitForAssertion(() => dialogs.FindAll("button").Should().Contain(button => button.TextContent.Trim() == action));
+        dialogs.FindAll("button").Last(button => button.TextContent.Trim() == action).Click();
+
+        return page;
+    }
+
+    // A confirmed enrollment in a session that offers both seats, delivered on the days given.
+    private static EnrollmentHttpResponse AHybridEnrollment(params EnrollmentOccurrenceHttpResponse[] days)
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming");
+        enrollment.Session!.Mode = "Hybrid";
+        enrollment.Session.Occurrences = [.. days];
+
+        return enrollment;
+    }
+
+    // A day with the seat held for it; the seat may change until 48 hours before it starts, which
+    // is the API's to say and only an instant here.
+    private static EnrollmentOccurrenceHttpResponse ADay(DateTimeOffset startsAt, string seat) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        StartsAt = startsAt,
+        EndsAt = startsAt.AddHours(3),
+        Seat = seat,
+        SeatChangesUntil = startsAt.AddHours(-48)
+    };
 
     private static EnrollmentHttpResponse AnEnrollment(
         Guid trainingId,

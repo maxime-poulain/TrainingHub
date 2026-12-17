@@ -4,14 +4,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Components.Sessions;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
 
 namespace TrainingHub.Blazor.Client.Tests.Components.Sessions;
 
 /// <summary>
-/// Who enrolled in a session, one page at a time: the name, the seat and the day of enrollment, in
-/// the trainer's words.
+/// Who enrolled in a session, one page at a time: the name, the seat, the days followed from the
+/// other seat and the day of enrollment, in the trainer's words.
 /// </summary>
 public sealed class SessionParticipantsTests : ComponentTest
 {
@@ -41,6 +42,42 @@ public sealed class SessionParticipantsTests : ComponentTest
         roster.FindAll(".th-participant-enrolled").Should().OnlyContain(cell => cell.TextContent.Contains("2027"));
         roster.Find(".th-participants-count").TextContent.Trim().Should().Be("Enrolled: 2");
         roster.FindAll(".th-participants-pages").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A participant who changed seat for a day reads the seat enrolled in, then each such day
+    /// with the seat held for it, the earliest first; a day the roster was not handed is left out
+    /// rather than written without its date (ADR 0142).
+    /// </summary>
+    [Fact]
+    public void ASeatChangedForADay_IsNamedWithItsDay()
+    {
+        var first = ADay(new DateTimeOffset(2027, 3, 15, 8, 0, 0, TimeSpan.Zero));
+        var second = ADay(new DateTimeOffset(2027, 3, 16, 8, 0, 0, TimeSpan.Zero));
+        var ada = AParticipant("Ada", "Lovelace", "Onsite");
+        ada.ChangedSeats =
+        [
+            new ParticipantSeatHttpResponse { TrainingOccurrenceId = second.Id, Seat = "Remote" },
+            new ParticipantSeatHttpResponse { TrainingOccurrenceId = Guid.CreateVersion7(), Seat = "Remote" }
+        ];
+        var grace = AParticipant("Grace", "Hopper", "Remote");
+        grace.ChangedSeats =
+        [
+            new ParticipantSeatHttpResponse { TrainingOccurrenceId = second.Id, Seat = "Onsite" },
+            new ParticipantSeatHttpResponse { TrainingOccurrenceId = first.Id, Seat = "Onsite" }
+        ];
+        Answering(page: 1, APage(1, totalCount: 2, totalPages: 1, ada, grace));
+
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.Occurrences, [second, first]));
+
+        roster.WaitForAssertion(() => roster.FindAll(".th-participant-enrolled-seat").Select(seat => seat.TextContent.Trim())
+            .Should().Equal("On site", "Remote"));
+        roster.FindAll(".th-participant-day-seat").Select(line => line.TextContent.Trim()).Should().Equal(
+            $"Remote on {SessionTimes.Day(second.StartsAt)}",
+            $"On site on {SessionTimes.Day(first.StartsAt)}",
+            $"On site on {SessionTimes.Day(second.StartsAt)}");
     }
 
     /// <summary>A roster longer than a page offers the next one, and reads it when asked.</summary>
@@ -98,6 +135,13 @@ public sealed class SessionParticipantsTests : ComponentTest
             HasNextPage = page < totalPages,
             HasPreviousPage = page > 1
         };
+
+    private static TrainingOccurrenceHttpResponse ADay(DateTimeOffset startsAt) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        StartsAt = startsAt,
+        EndsAt = startsAt.AddHours(3)
+    };
 
     private static SessionParticipantHttpResponse AParticipant(string? firstname, string? lastname, string seat) => new()
     {

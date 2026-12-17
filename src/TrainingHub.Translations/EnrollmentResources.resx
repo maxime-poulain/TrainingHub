@@ -168,4 +168,43 @@
   <data name="PlaceLineUnnamed" xml:space="preserve">
     <value>{0}, {1} {2}</value>
   </data>
+  <data name="ComeToTheRoom" xml:space="preserve">
+    <value>Come to the room</value>
+  </data>
+  <data name="ComeToTheRoomExplanation" xml:space="preserve">
+    <value>On {0}, a seat in the room is taken for you, if one is still free. You can change again until {1} at {2}.</value>
+  </data>
+  <data name="ComeToTheRoomTitle" xml:space="preserve">
+    <value>Come to the room on this day?</value>
+  </data>
+  <data name="FollowRemotely" xml:space="preserve">
+    <value>Follow remotely</value>
+  </data>
+  <data name="FollowRemotelyExplanation" xml:space="preserve">
+    <value>On {0}, your seat in the room is given back to the session. You can take one again until {1} at {2}, while one is free.</value>
+  </data>
+  <data name="FollowRemotelyTitle" xml:space="preserve">
+    <value>Follow this day remotely?</value>
+  </data>
+  <data name="SeatChangedMessage" xml:space="preserve">
+    <value>Your seat is changed for {0}.</value>
+  </data>
+  <data name="SeatChangedOn" xml:space="preserve">
+    <value>You changed this seat on {0}.</value>
+  </data>
+  <data name="SeatChangeFailed" xml:space="preserve">
+    <value>Your change of seat could not be sent. Try again in a moment.</value>
+  </data>
+  <data name="SeatChangeNotAccepted" xml:space="preserve">
+    <value>Your change of seat was not accepted.</value>
+  </data>
+  <data name="SeatChangesClosed" xml:space="preserve">
+    <value>This seat could change until {0} at {1}.</value>
+  </data>
+  <data name="SeatChangesUntil" xml:space="preserve">
+    <value>You can change this seat until {0} at {1}.</value>
+  </data>
+  <data name="SeatVariesByDay" xml:space="preserve">
+    <value>Varies by day</value>
+  </data>
 </root>

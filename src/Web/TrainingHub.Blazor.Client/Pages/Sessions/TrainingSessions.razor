@@ -86,7 +86,7 @@
                         @if (session.Delivery?.OnsiteCapacity is { } capacity)
                         {
                             <MudText Typo="Typo.body2" Class="mt-3 th-session-seats">
-                                @L["SeatsTaken", session.OnsiteSeatsTaken, capacity]
+                                @L["SeatsTaken", RoomSeatsTaken(session), capacity]
                             </MudText>
                         }
                         @if (session.Delivery?.RemoteRoom is not null)
@@ -155,6 +155,12 @@
 
         await LoadAsync();
     }
+
+    // The room on its fullest day: a participant may change seat for one day (ADR 0142), and a
+    // new seat in the room needs one on every day, so the fullest day is the one that says how
+    // close the room is to full. A session with no day yet has nobody in it.
+    private static int RoomSeatsTaken(TrainingSessionHttpResponse session) =>
+        session.Occurrences.Select(occurrence => occurrence.OnsiteSeatsTaken).DefaultIfEmpty(session.OnsiteSeatsTaken).Max();
 
     private async Task OnPageSelectedAsync(int page)
     {

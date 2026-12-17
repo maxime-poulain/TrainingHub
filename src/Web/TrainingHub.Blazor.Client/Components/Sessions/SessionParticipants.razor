@@ -4,8 +4,9 @@
 @inject IStringLocalizer<SessionResources> L
 
 @* Who enrolled in the session, one page at a time: the name each account gave,
-   the seat it took and the day it enrolled (ADR 0127). Only the session's own trainer reads it;
-   somebody else's session is not found (ADR 0122). *@
+   the seat it took, the days it follows from the other one and the day it enrolled (ADR 0127,
+   ADR 0142). Only the session's own trainer reads it; somebody else's session is not found
+   (ADR 0122). *@
 <MudStack Spacing="3" Class="pt-4">
     @if (_isLoading)
     {
@@ -30,7 +31,16 @@
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="@L["ParticipantHeader"]" Class="th-participant-name">@NameOf(context)</MudTd>
-                <MudTd DataLabel="@L["SeatHeader"]" Class="th-participant-seat">@SeatOf(context)</MudTd>
+                <MudTd DataLabel="@L["SeatHeader"]" Class="th-participant-seat">
+                    @* One block, so that the stacked phone layout keeps the days under the seat. *@
+                    <div>
+                        <span class="th-participant-enrolled-seat">@SeatOf(context)</span>
+                        @foreach (var daySeat in DaySeatsOf(context))
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-participant-day-seat">@daySeat</MudText>
+                        }
+                    </div>
+                </MudTd>
                 <MudTd DataLabel="@L["EnrolledOnHeader"]" Class="th-participant-enrolled">@SessionTimes.Day(context.EnrolledAt)</MudTd>
             </RowTemplate>
         </MudTable>
@@ -48,12 +58,21 @@
 @code {
     private const int PageSize = 20;
 
+    // The word the API publishes for a remote seat, compared ordinally: a protocol value.
+    private const string Remote = "Remote";
+
     private PagedHttpResponseOfSessionParticipantHttpResponse? _page;
     private bool _isLoading = true;
 
     /// <summary>The session whose participants are read.</summary>
     [Parameter, EditorRequired]
     public Guid TrainingSessionId { get; set; }
+
+    /// <summary>
+    /// The session's days, so that a seat changed for one of them can name it (ADR 0142).
+    /// </summary>
+    [Parameter]
+    public IEnumerable<TrainingOccurrenceHttpResponse> Occurrences { get; set; } = [];
 
     /// <inheritdoc />
     protected override Task OnInitializedAsync() => LoadAsync(1);
@@ -84,5 +103,14 @@
             : $"{participant.Firstname} {participant.Lastname}".Trim();
 
     private string SeatOf(SessionParticipantHttpResponse participant) =>
-        participant.Seat == "Remote" ? L["SeatRemote"] : L["SeatOnsite"];
+        participant.Seat == Remote ? L["SeatRemote"] : L["SeatOnsite"];
+
+    // The days this participant follows from the other seat, the earliest first. A day the page
+    // was not handed is left out rather than written without its date.
+    private IEnumerable<string> DaySeatsOf(SessionParticipantHttpResponse participant) =>
+        from occurrence in Occurrences.OrderBy(occurrence => occurrence.StartsAt)
+        join changed in participant.ChangedSeats on occurrence.Id equals changed.TrainingOccurrenceId
+        select changed.Seat == Remote
+            ? L["SeatRemoteOn", SessionTimes.Day(occurrence.StartsAt)].Value
+            : L["SeatOnsiteOn", SessionTimes.Day(occurrence.StartsAt)].Value;
 }

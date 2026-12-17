@@ -384,4 +384,10 @@
   <data name="YourNote" xml:space="preserve">
     <value>Votre note : {0}</value>
   </data>
+  <data name="SeatOnsiteOn" xml:space="preserve">
+    <value>Sur place le {0}</value>
+  </data>
+  <data name="SeatRemoteOn" xml:space="preserve">
+    <value>À distance le {0}</value>
+  </data>
 </root>
