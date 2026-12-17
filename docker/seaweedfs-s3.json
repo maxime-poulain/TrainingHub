@@ -13,11 +13,11 @@
   ],
   "identities": [
     {
-      "name": "blrefactoring",
+      "name": "traininghub",
       "credentials": [
         {
-          "accessKey": "blrefactoring",
-          "secretKey": "blrefactoring"
+          "accessKey": "traininghub",
+          "secretKey": "traininghub"
         }
       ],
       "actions": [

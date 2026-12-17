@@ -1715,18 +1715,69 @@ Each API expects:
 
 #### Local overrides
 
-Every host — both APIs and the Blazor BFF — loads an optional `appsettings.Local.json` from its
-project directory **after every other source**, environment variables included, so whatever it
-says wins ([ADR 0035](docs/adr/0035-give-every-developer-a-git-ignored-local-overrides-file.md)).
-The file is git-ignored and excluded from the Docker build context: it is the preferred place for
-anything per-developer — a local connection string, real SMTP credentials, different CORS
-origins — and the only local channel that reaches `dotnet ef` at design time, which runs with no
-environment set and therefore never reads `appsettings.Development.json`. The integration suites
-deliberately ignore it, so a local override never changes what the tests prove.
+`appsettings.Local.json` is where a developer's machine says what the repository must not: an
+optional, git-ignored file that every host — both APIs and the Blazor BFF — loads from its own
+project directory **after every other source**, so whatever it says wins
+([ADR 0035](docs/adr/0035-give-every-developer-a-git-ignored-local-overrides-file.md)). The
+committed `appsettings.Development.json` describes a machine that runs the four dependencies from
+`docker compose` and holds no secret; the local file adapts that description to one machine
+without touching anyone else's.
 
-Supply keys through `appsettings.Local.json` (preferred), user secrets, or environment
-variables — the `docker compose` service passes them as `ConnectionStrings__TrainingContext`,
-`Jwt__Key` and so on.
+It serves three purposes:
+
+- **Secrets the repository leaves empty on purpose.** This repository is public, and a key
+  committed to it is harvested within minutes. So the committed files carry no credential worth
+  stealing: `Smtp:Username` and `Smtp:Password` are absent, because Mailpit asks for none, and
+  `Turnstile:SiteKey` and `Turnstile:SecretKey` are `null`. A developer who sends mail through a
+  real relay, or turns the contact form's challenge on, writes those values here (see
+  [Sending real email](#sending-real-email) and the Turnstile row above).
+- **Values that differ from one machine to the next.** Another SQL Server instance, port or
+  database, an object store or a mail server installed without Docker, another origin for the BFF
+  or the APIs, another username for the default administrator. Here the file replaces a committed
+  value rather than filling an empty one.
+- **Design time.** `dotnet ef` boots the host passed as `--startup-project` in the Development
+  environment, so it reads `appsettings.Development.json` and then this file: a connection string
+  declared here is the one the migrations are applied to.
+
+The order the hosts read their configuration in, the last one winning:
+
+1. `appsettings.json`
+2. `appsettings.{Environment}.json`
+3. user secrets, in Development
+4. environment variables
+5. the command line
+6. `appsettings.Local.json`
+
+A local file can therefore hold one key or a whole section; whatever it leaves out keeps its
+committed value. One file per host, beside that host's `appsettings.json`: a key only the BFF reads
+goes in `src/Web/TrainingHub.Blazor/appsettings.Local.json`, and one both APIs read goes in each of
+their two project directories. The name is exact, a capital `L` included: the file is looked up
+case-sensitively on Linux.
+
+```jsonc
+// src/DDD/TrainingHub.DDD.Host/appsettings.Local.json — never committed
+{
+  "ConnectionStrings": {
+    "TrainingContext": "Server=localhost,1434;Database=TrainingHub;User Id=sa;Password=<yours>;TrustServerCertificate=True;MultipleActiveResultSets=True"
+  },
+  "Smtp": {
+    "Host": "smtp-relay.brevo.com",
+    "Port": 587,
+    "UseStartTls": true,
+    "SenderAddress": "the-address-you-verified",
+    "Username": "your-relay-login",
+    "Password": "<the SMTP key>"
+  }
+}
+```
+
+What it never reaches is deliberate. The file is git-ignored and excluded from the Docker build
+context, so a container never sees it: the compose services take their values as environment
+variables instead, `ConnectionStrings__TrainingContext`, `Smtp__Password` and so on. The
+integration suites remove it before they start, so a local override never changes what the tests
+prove. And a value every developer needs belongs in `appsettings.Development.json`, where the next
+person finds it, not in a file only one machine holds. User secrets remain an alternative for a
+secret that should live outside the working tree altogether.
 
 #### The default administrator
 

@@ -181,7 +181,7 @@ public abstract class ApiFactory<TEntryPoint>
     /// <summary>
     /// The bucket the suite writes to.
     /// </summary>
-    protected const string BucketName = "blrefactoring-tests";
+    protected const string BucketName = "traininghub-tests";
 
     private readonly ConcurrentQueue<string> _serverErrors = new();
 

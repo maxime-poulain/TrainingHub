@@ -1,6 +1,6 @@
 # 0035 — Give every developer a git-ignored local overrides file
 
-- **Status:** Accepted
+- **Status:** Accepted — its premise that `dotnet ef` runs as Production does not hold for the tools this repository runs: they boot the host as Development and read `appsettings.Development.json`, checked with `dotnet ef dbcontext info` on 2026-12-17; the file still loads in every environment, and remains the place for a value no committed file may hold
 - **Date:** 2026-08-05
 
 ## Context
