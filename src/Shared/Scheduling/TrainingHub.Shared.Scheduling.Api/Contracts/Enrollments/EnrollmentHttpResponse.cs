@@ -38,6 +38,12 @@ public sealed class EnrollmentHttpResponse
     public DateTimeOffset? WithdrawnAt { get; init; }
 
     /// <summary>
+    /// When the enrollment was canceled with its session, the instant the session was canceled,
+    /// or <see langword="null"/> while it has not been.
+    /// </summary>
+    public DateTimeOffset? CanceledAt { get; init; }
+
+    /// <summary>
     /// The session the enrollment is for — which training, when, how, where, and whether it still
     /// takes place — or <see langword="null"/> if it could not be read.
     /// </summary>

@@ -25,7 +25,8 @@ public static class EnrollmentProjections
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,
-        WithdrawnAt = enrollment.WithdrawnAt
+        WithdrawnAt = enrollment.WithdrawnAt,
+        CanceledAt = enrollment.CanceledAt
     };
 
     private static readonly Func<Enrollment, EnrollmentDto> Compiled = ToDtoExpression.Compile();

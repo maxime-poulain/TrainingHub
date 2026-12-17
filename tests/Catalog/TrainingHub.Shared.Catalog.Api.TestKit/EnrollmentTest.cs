@@ -154,6 +154,35 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// A member whose session is canceled reads their enrollment canceled with it, and when: the
+    /// instant the session itself reads (ADR 0135). Until then the enrollment says no such instant.
+    /// </summary>
+    [Fact]
+    public async Task AMember_ReadsWhenTheirEnrollmentWasCanceledWithItsSession()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        var confirmed = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        (confirmed.TryGetProperty("canceledAt", out var notYet) && notYet.ValueKind != JsonValueKind.Null)
+            .Should().BeFalse("its session still stands");
+
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var canceled = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        canceled.GetProperty("status").GetString().Should().Be("Canceled");
+        var session = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
+        canceled.GetProperty("canceledAt").GetDateTimeOffset()
+            .Should().Be(session.GetProperty("cancellation").GetProperty("canceledAt").GetDateTimeOffset());
+        (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("canceledAt").GetDateTimeOffset()
+            .Should().Be(canceled.GetProperty("canceledAt").GetDateTimeOffset());
+    }
+
+    /// <summary>
     /// A member changes the seat they hold for one day and reads it back: the day's seat, the
     /// change kept, both ways in, and the trainer reads the day's counts and the roster. A seat the
     /// domain does not know is refused, a day the session does not have and somebody else's

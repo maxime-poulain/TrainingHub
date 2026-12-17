@@ -154,6 +154,14 @@
                     <MudChip T="string" Size="Size.Small" Color="@StatusColor(context)" Class="th-enrollment-status">
                         @StatusText(context)
                     </MudChip>
+                    @if (context.CanceledAt is { } canceledAt)
+                    {
+                        @* The instant its session was canceled, which the enrollment keeps
+                           (ADR 0135), so the date reads even when the session could not be. *@
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-canceled-on">
+                            @L["CanceledOn", SessionTimes.Day(canceledAt)]
+                        </MudText>
+                    }
                 </MudTd>
                 <MudTd>
                     @if (CanWithdraw(context))

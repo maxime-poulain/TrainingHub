@@ -38,6 +38,12 @@ public sealed record EnrollmentDto
     public DateTimeOffset? WithdrawnAt { get; init; }
 
     /// <summary>
+    /// When the enrollment ended with its canceled session, the instant of that cancellation
+    /// (ADR 0135), or <see langword="null"/>.
+    /// </summary>
+    public DateTimeOffset? CanceledAt { get; init; }
+
+    /// <summary>
     /// The session the enrollment is for, as its participant reads it; <see langword="null"/> only
     /// on the way, between the read of the enrollment and the read of its session.
     /// </summary>

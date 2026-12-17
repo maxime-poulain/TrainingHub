@@ -119,6 +119,7 @@ public static class SchedulingToHttpMappings
             EnrolledAt = enrollment.EnrolledAt,
             Status = enrollment.Status,
             WithdrawnAt = enrollment.WithdrawnAt,
+            CanceledAt = enrollment.CanceledAt,
             Session = enrollment.Session is null ? null : new EnrollmentSessionHttpResponse
             {
                 Id = enrollment.Session.Id,
