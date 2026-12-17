@@ -41,6 +41,8 @@ public static class IntegrationEventTypes
             [typeof(AccountErasedIntegrationEvent)] = ("AccountErased", 1),
             [typeof(TrainingSessionCanceledIntegrationEvent)] = ("TrainingSessionCanceled", 1),
             [typeof(TrainingOccurrenceRescheduledIntegrationEvent)] = ("TrainingOccurrenceRescheduled", 1),
+            [typeof(ParticipantEnrolledIntegrationEvent)] = ("ParticipantEnrolled", 1),
+            [typeof(ParticipantWithdrewIntegrationEvent)] = ("ParticipantWithdrew", 1),
         };
 
     /// <summary>

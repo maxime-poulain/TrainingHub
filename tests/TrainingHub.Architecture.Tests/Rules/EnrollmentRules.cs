@@ -1,18 +1,25 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared;
 using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// What keeps a session's seats and its enrollments telling the same story (ADR 0127, ADR 0135).
+/// What keeps a session's seats and its enrollments telling the same story, and who hears of them
+/// (ADR 0127, ADR 0135, ADR 0136).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -119,5 +126,87 @@ public sealed class EnrollmentRules
         handler.GetConstructors()
             .SelectMany(constructor => constructor.GetParameters())
             .Any(parameter => parameter.ParameterType == typeof(IEnrollmentRepository));
+
+    /// <summary>
+    /// An erased account's seat, is announced to nobody.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the domain itself, the way the settlement's rule asks it (ADR 0123): the decision is
+    /// which door raises the event, and only the domain can answer that. The participant's own
+    /// withdrawal is asked beside it, so the rule cannot pass by nothing being raised at all.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0136",
+        "a seat given back because the account was erased is announced to nobody")]
+    public async Task AnErasedAccountsSeat_IsAnnouncedToNobody()
+    {
+        var (session, _) = Sessions.Published();
+        var erased = await EnrollAsync(session);
+        var withdrawn = await EnrollAsync(session);
+        erased.ClearDomainEvents();
+        withdrawn.ClearDomainEvents();
+
+        EnrollmentDomainService.WithdrawTheErasedAccount(session, erased, Moments.Now).ShouldBeSuccess();
+        EnrollmentDomainService.Withdraw(session, withdrawn, Moments.Now).ShouldBeSuccess();
+
+        erased.DomainEvents.Should().BeEmpty(
+            "the participant of an erased account chose nothing, and the erasure is a fact of its own (ADR 0136)");
+        withdrawn.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ParticipantWithdrewDomainEvent>(
+            "a participant's own withdrawal is announced, which is what makes the silence above a decision");
+    }
+
+    /// <summary>
+    /// Every seat change, is told to the trainer and confirmed to the member.
+    /// </summary>
+    /// <remarks>
+    /// For each fact about a seat, one consumer reads the trainer's account and another reads the
+    /// member's alone: the trainer's notice and the member's confirmation are two readers, and
+    /// neither stands in for the other (ADR 0136).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0136",
+        "every seat a member takes or gives back by their own choice is told to the session's trainer and confirmed to the member")]
+    public void EverySeatChange_IsToldToTheTrainerAndConfirmedToTheMember()
+    {
+        var consumers = Solution.Applications.DeclaredTypes()
+            .Where(type => !type.IsAbstract)
+            .ToArray();
+
+        new[] { typeof(ParticipantEnrolledIntegrationEvent), typeof(ParticipantWithdrewIntegrationEvent) }
+            .SelectMany(fact =>
+            {
+                var ofTheFact = consumers
+                    .Where(type => typeof(IIntegrationEventHandler<>).MakeGenericType(fact).IsAssignableFrom(type))
+                    .ToArray();
+
+                return new[]
+                {
+                    ofTheFact.Any(consumer => Takes(consumer, typeof(ITrainerAccountQuery)))
+                        ? null
+                        : $"no consumer of {fact.Name} reads the trainer's account, so the trainer is not told",
+                    ofTheFact.Any(consumer => Takes(consumer, typeof(IParticipantAccountQuery))
+                                              && !Takes(consumer, typeof(ITrainerAccountQuery)))
+                        ? null
+                        : $"no consumer of {fact.Name} reads the member's account alone, so the member is not sent a confirmation"
+                }.OfType<string>();
+            })
+            .ShouldHold();
+    }
+
+    private static bool Takes(Type consumer, Type dependency) =>
+        consumer.GetConstructors()
+            .SelectMany(constructor => constructor.GetParameters())
+            .Any(parameter => parameter.ParameterType == dependency);
+
+    private static async Task<Enrollment> EnrollAsync(TrainingSession session) =>
+        (await EnrollmentDomainService.EnrollAsync(
+            session,
+            EnrollmentId.Generate(),
+            UserId.Create(Guid.NewGuid()),
+            null,
+            DeliveryChoice.Onsite,
+            new ParticipantVerifications(),
+            new EnrollmentQuestions(),
+            Moments.Now)).ShouldBeSuccess();
 }
 

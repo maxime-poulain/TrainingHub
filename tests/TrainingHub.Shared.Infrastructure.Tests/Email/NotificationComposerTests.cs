@@ -274,6 +274,62 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// A seat taken, is told to the trainer with the participant and the seats of that kind now taken.
+    /// </summary>
+    [Fact]
+    public void ParticipantEnrolledForTheTrainer_NamesTheParticipantAndTheSeats()
+    {
+        var day = InBrussels(new DateTime(2027, 3, 31), "D", "fr");
+        var notification = _sut.ParticipantEnrolledForTheTrainer(
+            "fr", "Alan Turing", "Ada Lovelace", new SeatNotice("C# avancé", SessionStart, "Onsite", 3, 12));
+
+        notification.Subject.Should().Be($"Nouveau participant à « C# avancé » du {day}");
+        notification.Body.Should().Contain("Bonjour Alan Turing,");
+        notification.Body.Should().Contain("Ada Lovelace s'est inscrit à votre session « C# avancé », qui commence le");
+        notification.Body.Should().Contain("3 des 12 places en salle sont désormais occupées.");
+    }
+
+    /// <summary>
+    /// A seat given back, is told to the trainer, and a remote seat is counted among the remote ones.
+    /// </summary>
+    [Fact]
+    public void ParticipantWithdrewForTheTrainer_CountsTheSeatsOfItsKind()
+    {
+        var notification = _sut.ParticipantWithdrewForTheTrainer(
+            "en", "Alan Turing", "Ada Lovelace", new SeatNotice(null, SessionStart, "Remote", 0, 20));
+
+        notification.Subject.Should().StartWith("A participant withdrew from your session on ");
+        notification.Body.Should().Contain("Ada Lovelace has withdrawn from your session that begins on");
+        notification.Body.Should().Contain("0 of the 20 remote seats are now taken.");
+    }
+
+    /// <summary>
+    /// An enrollment, is confirmed to its member with the kind of seat, and how to withdraw.
+    /// </summary>
+    [Fact]
+    public void EnrollmentConfirmed_SaysTheSeatAndHowToWithdraw()
+    {
+        var notification = _sut.EnrollmentConfirmed("en", Recipient, new SeatNotice("Advanced C#", SessionStart, "Remote", 1, 20));
+
+        notification.Subject.Should().StartWith("Your enrollment in “Advanced C#” on ").And.EndWith(" is confirmed");
+        notification.Body.Should().Contain("Your seat is in the remote room.");
+        notification.Body.Should().Contain("You can withdraw until the session begins, from My enrollments.");
+        notification.Body.Should().NotContain("of the 20", "a member is not told how full the session is");
+    }
+
+    /// <summary>
+    /// A withdrawal, is confirmed to its member, even when the training is gone.
+    /// </summary>
+    [Fact]
+    public void WithdrawalConfirmed_WithoutATitle_SaysTheSession()
+    {
+        var notification = _sut.WithdrawalConfirmed("ru", Recipient, new SeatNotice(null, SessionStart, "Onsite", 0, 12));
+
+        notification.Subject.Should().StartWith("Ваш отказ от сессии ");
+        notification.Body.Should().Contain("ваше место освобождено");
+    }
+
+    /// <summary>
     /// Session canceled, of a training the Catalog no longer holds, says your session rather than a title.
     /// </summary>
     [Fact]

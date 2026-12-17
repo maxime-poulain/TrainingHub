@@ -45,8 +45,20 @@ public sealed class ParticipantAccountQuery(
             return [];
         }
 
-        var userIds = participants.ConvertAll(participant => participant.Value);
+        return await AccountsOfAsync(participants.ConvertAll(participant => participant.Value), cancellationToken)
+            .ConfigureAwait(false);
+    }
 
+    /// <inheritdoc />
+    public async Task<ParticipantAccountDto?> GetByParticipantIdAsync(
+        Guid participantId,
+        CancellationToken cancellationToken = default)
+        => (await AccountsOfAsync([participantId], cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+
+    private async Task<IReadOnlyList<ParticipantAccountDto>> AccountsOfAsync(
+        List<Guid> userIds,
+        CancellationToken cancellationToken)
+    {
         // The address, the name and the language in one projection: a notice needs all three, and
         // they are columns of the same store (ADR 0091). The name and the preference are outer
         // joins, because an account that never stated either still has to be written to.

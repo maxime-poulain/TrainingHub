@@ -53,7 +53,7 @@ public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
             // A refusal here is a session under way: that seat is history, not a seat to give back.
             if (session is not null)
             {
-                EnrollmentDomainService.Withdraw(session, enrollment, now).Switch(
+                EnrollmentDomainService.WithdrawTheErasedAccount(session, enrollment, now).Switch(
                     () =>
                     {
                         sessionRepository.Update(session);

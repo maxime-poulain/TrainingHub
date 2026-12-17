@@ -51,4 +51,15 @@ public interface IParticipantAccountQuery
     Task<IReadOnlyList<ParticipantAccountDto>> GetByTrainingSessionIdAsync(
         Guid trainingSessionId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the account of one member, for the notices about a seat they took or gave back
+    /// (ADR 0136).
+    /// </summary>
+    /// <param name="participantId">The member's account.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>The account, or <see langword="null"/> when it is gone or has no address to write to.</returns>
+    Task<ParticipantAccountDto?> GetByParticipantIdAsync(
+        Guid participantId,
+        CancellationToken cancellationToken = default);
 }

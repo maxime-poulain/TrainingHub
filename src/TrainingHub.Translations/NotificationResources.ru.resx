@@ -231,4 +231,76 @@
   <data name="WithholdingSubject" xml:space="preserve">
     <value>Один из ваших курсов снят с публикации</value>
   </data>
+  <data name="EnrollmentNoticeGreeting" xml:space="preserve">
+    <value>Здравствуйте, {0}!</value>
+  </data>
+  <data name="EnrollmentNoticeSignature" xml:space="preserve">
+    <value>Команда TrainingHub</value>
+  </data>
+  <data name="EnrollmentNoticeSeatsOnsite" xml:space="preserve">
+    <value>Занято мест в зале: {0} из {1}.</value>
+  </data>
+  <data name="EnrollmentNoticeSeatsRemote" xml:space="preserve">
+    <value>Занято удалённых мест: {0} из {1}.</value>
+  </data>
+  <data name="EnrolledForTheTrainerSubject" xml:space="preserve">
+    <value>Новый участник сессии «{0}» {1}</value>
+  </data>
+  <data name="EnrolledForTheTrainerSubjectUntitled" xml:space="preserve">
+    <value>Новый участник вашей сессии {0}</value>
+  </data>
+  <data name="EnrolledForTheTrainerBody" xml:space="preserve">
+    <value>{0} записывается на вашу сессию курса «{1}», которая начинается {2} в {3} по брюссельскому времени.</value>
+  </data>
+  <data name="EnrolledForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} записывается на вашу сессию, которая начинается {1} в {2} по брюссельскому времени.</value>
+  </data>
+  <data name="WithdrewForTheTrainerSubject" xml:space="preserve">
+    <value>Участник отказался от сессии «{0}» {1}</value>
+  </data>
+  <data name="WithdrewForTheTrainerSubjectUntitled" xml:space="preserve">
+    <value>Участник отказался от вашей сессии {0}</value>
+  </data>
+  <data name="WithdrewForTheTrainerBody" xml:space="preserve">
+    <value>{0} отказывается от участия в вашей сессии курса «{1}», которая начинается {2} в {3} по брюссельскому времени.</value>
+  </data>
+  <data name="WithdrewForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} отказывается от участия в вашей сессии, которая начинается {1} в {2} по брюссельскому времени.</value>
+  </data>
+  <data name="EnrollmentConfirmedSubject" xml:space="preserve">
+    <value>Ваша запись на сессию «{0}» {1} подтверждена</value>
+  </data>
+  <data name="EnrollmentConfirmedSubjectUntitled" xml:space="preserve">
+    <value>Ваша запись на сессию {0} подтверждена</value>
+  </data>
+  <data name="EnrollmentConfirmedBody" xml:space="preserve">
+    <value>Ваша запись на сессию курса «{0}», которая начинается {1} в {2} по брюссельскому времени, подтверждена.</value>
+  </data>
+  <data name="EnrollmentConfirmedBodyUntitled" xml:space="preserve">
+    <value>Ваша запись на сессию, которая начинается {0} в {1} по брюссельскому времени, подтверждена.</value>
+  </data>
+  <data name="EnrollmentConfirmedSeatOnsite" xml:space="preserve">
+    <value>Ваше место — в зале.</value>
+  </data>
+  <data name="EnrollmentConfirmedSeatRemote" xml:space="preserve">
+    <value>Ваше место — дистанционное.</value>
+  </data>
+  <data name="EnrollmentConfirmedNext" xml:space="preserve">
+    <value>Вы можете отказаться от участия до начала сессии в разделе «Мои записи».</value>
+  </data>
+  <data name="WithdrawalConfirmedSubject" xml:space="preserve">
+    <value>Ваш отказ от сессии «{0}» {1}</value>
+  </data>
+  <data name="WithdrawalConfirmedSubjectUntitled" xml:space="preserve">
+    <value>Ваш отказ от сессии {0}</value>
+  </data>
+  <data name="WithdrawalConfirmedBody" xml:space="preserve">
+    <value>Ваш отказ от сессии курса «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, принят, и ваше место освобождено.</value>
+  </data>
+  <data name="WithdrawalConfirmedBodyUntitled" xml:space="preserve">
+    <value>Ваш отказ от сессии, которая должна была начаться {0} в {1} по брюссельскому времени, принят, и ваше место освобождено.</value>
+  </data>
+  <data name="WithdrawalConfirmedNext" xml:space="preserve">
+    <value>Если вы передумаете, вы можете записаться снова, пока есть свободные места и открыта запись.</value>
+  </data>
 </root>

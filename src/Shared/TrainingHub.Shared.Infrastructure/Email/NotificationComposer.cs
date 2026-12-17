@@ -34,6 +34,9 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
     /// <summary>What separates two paragraphs of a plain-text body.</summary>
     private const string Break = "\n\n";
 
+    // The name the domain gives the seat in the remote room, as a fact carries it.
+    private const string Remote = "Remote";
+
     private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
 
     /// <inheritdoc />
@@ -244,6 +247,101 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
                     ? localizer["SessionCanceledForItsTrainerParticipants"]
                     : localizer["SessionCanceledForItsTrainerCalendar"])));
     }
+
+    /// <inheritdoc />
+    public Notification ParticipantEnrolledForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
+        => ForTheTrainer(language, recipient, seat, (day, time) => seat.Title is null
+            ? (localizer["EnrolledForTheTrainerSubjectUntitled", day],
+               localizer["EnrolledForTheTrainerBodyUntitled", participant, day, time])
+            : (localizer["EnrolledForTheTrainerSubject", seat.Title, day],
+               localizer["EnrolledForTheTrainerBody", participant, seat.Title, day, time]));
+
+    /// <inheritdoc />
+    public Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
+        => ForTheTrainer(language, recipient, seat, (day, time) => seat.Title is null
+            ? (localizer["WithdrewForTheTrainerSubjectUntitled", day],
+               localizer["WithdrewForTheTrainerBodyUntitled", participant, day, time])
+            : (localizer["WithdrewForTheTrainerSubject", seat.Title, day],
+               localizer["WithdrewForTheTrainerBody", participant, seat.Title, day, time]));
+
+    /// <inheritdoc />
+    public Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat)
+        => ForTheMember(language, recipient, seat, (day, time) => seat.Title is null
+            ? (localizer["EnrollmentConfirmedSubjectUntitled", day],
+               [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat), localizer["EnrollmentConfirmedNext"]])
+            : (localizer["EnrollmentConfirmedSubject", seat.Title, day],
+               [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat), localizer["EnrollmentConfirmedNext"]]));
+
+    /// <inheritdoc />
+    public Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat)
+        => ForTheMember(language, recipient, seat, (day, time) => seat.Title is null
+            ? (localizer["WithdrawalConfirmedSubjectUntitled", day],
+               [localizer["WithdrawalConfirmedBodyUntitled", day, time], localizer["WithdrawalConfirmedNext"]])
+            : (localizer["WithdrawalConfirmedSubject", seat.Title, day],
+               [localizer["WithdrawalConfirmedBody", seat.Title, day, time], localizer["WithdrawalConfirmedNext"]]));
+
+    // The trainer's two notices share their frame: the greeting, what happened, then the seats of
+    // that kind as the change left them (ADR 0136). Each names its own words at the call, so every
+    // key stays a literal the localization rule checks.
+    private Notification ForTheTrainer(
+        string? language,
+        string recipient,
+        SeatNotice seat,
+        Func<string, string, (string Subject, string WhatHappened)> words)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(seat);
+
+        var culture = Resolve(language);
+
+        return Compose(language, () =>
+        {
+            var (subject, whatHappened) = words(Day(seat.StartsAt, culture), Time(seat.StartsAt, culture));
+
+            return new Notification(
+                subject,
+                Paragraphs(
+                    localizer["EnrollmentNoticeGreeting", recipient],
+                    whatHappened,
+                    seat.Seat == Remote
+                        ? localizer["EnrollmentNoticeSeatsRemote", seat.SeatsTaken, seat.Seats]
+                        : localizer["EnrollmentNoticeSeatsOnsite", seat.SeatsTaken, seat.Seats],
+                    localizer["EnrollmentNoticeSignature"]));
+        });
+    }
+
+    // The member's two confirmations share theirs: the greeting, what was recorded and what to
+    // know next, and the signature.
+    private Notification ForTheMember(
+        string? language,
+        string recipient,
+        SeatNotice seat,
+        Func<string, string, (string Subject, string[] WhatWasRecorded)> words)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(seat);
+
+        var culture = Resolve(language);
+
+        return Compose(language, () =>
+        {
+            var (subject, whatWasRecorded) = words(Day(seat.StartsAt, culture), Time(seat.StartsAt, culture));
+
+            return new Notification(
+                subject,
+                Paragraphs(
+                [
+                    localizer["EnrollmentNoticeGreeting", recipient],
+                    .. whatWasRecorded,
+                    localizer["EnrollmentNoticeSignature"]
+                ]));
+        });
+    }
+
+    private string SeatOf(SeatNotice seat) =>
+        seat.Seat == Remote
+            ? localizer["EnrollmentConfirmedSeatRemote"]
+            : localizer["EnrollmentConfirmedSeatOnsite"];
 
     /// <inheritdoc />
     public Notification OccurrenceRescheduled(

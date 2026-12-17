@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -256,6 +257,83 @@ public sealed class EnrollmentDomainServiceTests
         var act = () => EnrollmentDomainService.CancelWithItsSession(another, enrollment);
 
         act.Should().Throw<ArgumentException>();
+    }
+
+    /// <summary>
+    /// An enrollment announces its participant and the seat they took (ADR 0136).
+    /// </summary>
+    [Fact]
+    public async Task EnrollAsync_AnnouncesTheParticipantAndTheirSeat()
+    {
+        var (session, _) = Sessions.Published();
+
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+
+        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(
+            new ParticipantEnrolledDomainEvent(enrollment.Id, session.Id, _member, DeliveryChoice.Onsite));
+    }
+
+    /// <summary>
+    /// A refused enrollment announces nothing, because there is no enrollment to announce.
+    /// </summary>
+    [Fact]
+    public async Task EnrollAsync_Refused_AnnouncesNothing()
+    {
+        var (session, _) = Sessions.Published();
+
+        (await EnrollAsync(session, verified: false)).ShouldContainError(EnrollmentErrorCodes.UnverifiedParticipant);
+
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A participant who withdraws is announced, with the seat they gave back (ADR 0136).
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_AnnouncesTheParticipantsChoice()
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        enrollment.ClearDomainEvents();
+
+        EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now).ShouldBeSuccess();
+
+        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(
+            new ParticipantWithdrewDomainEvent(enrollment.Id, session.Id, _member, DeliveryChoice.Onsite));
+    }
+
+    /// <summary>
+    /// The seat of an erased account goes back silently: the participant chose nothing (ADR 0136).
+    /// </summary>
+    [Fact]
+    public async Task WithdrawTheErasedAccount_GivesTheSeatBackAndAnnouncesNothing()
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        enrollment.ClearDomainEvents();
+
+        EnrollmentDomainService.WithdrawTheErasedAccount(session, enrollment, Moments.Now).ShouldBeSuccess();
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        session.Occupancy.Should().Be(SeatOccupancy.Empty);
+        enrollment.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A refused withdrawal announces nothing.
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_Refused_AnnouncesNothing()
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        enrollment.ClearDomainEvents();
+        var duringTheFirstOccurrence = session.Occurrences.Min(occurrence => occurrence.Schedule.StartsAt).AddMinutes(30);
+
+        EnrollmentDomainService.Withdraw(session, enrollment, duringTheFirstOccurrence)
+            .ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+
+        enrollment.DomainEvents.Should().BeEmpty();
     }
 
     /// <summary>

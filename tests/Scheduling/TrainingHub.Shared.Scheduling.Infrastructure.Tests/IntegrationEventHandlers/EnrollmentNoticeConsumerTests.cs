@@ -1,0 +1,167 @@
+using AwesomeAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.Notifications;
+using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Queries;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHandlers;
+
+/// <summary>
+/// Behavior covered for the four consumers of a seat taken or given back: the trainer is told, with
+/// the participant's name and the seats as the change left them, and the member is sent a
+/// confirmation, each in their own language at their own address (ADR 0136).
+/// </summary>
+public sealed class EnrollmentNoticeConsumerTests
+{
+    private static readonly Guid TrainingId = Guid.CreateVersion7();
+    private static readonly Guid TrainerId = Guid.CreateVersion7();
+    private static readonly Guid ParticipantId = Guid.CreateVersion7();
+    private static readonly DateTimeOffset StartsAt = new(2027, 3, 31, 9, 0, 0, TimeSpan.FromHours(2));
+    private static readonly SeatNotice Seat = new("Advanced C#", StartsAt, "Onsite", 3, 12);
+
+    private readonly Mock<IParticipantAccountQuery> _participants = new();
+    private readonly Mock<ITrainerAccountQuery> _trainer = new();
+    private readonly Mock<ITrainingTitleQuery> _titles = new();
+    private readonly Mock<INotificationComposer> _composer = new(MockBehavior.Strict);
+    private readonly List<EmailMessage> _sent = [];
+    private readonly Mock<IEmailSender> _emailSender = new();
+
+    /// <summary>Records every message sent, and answers the title every test reads.</summary>
+    public EnrollmentNoticeConsumerTests()
+    {
+        _emailSender
+            .Setup(sender => sender.SendAsync(It.IsAny<EmailMessage>(), It.IsAny<CancellationToken>()))
+            .Callback<EmailMessage, CancellationToken>((message, _) => _sent.Add(message))
+            .Returns(Task.CompletedTask);
+        _titles
+            .Setup(query => query.FindTitlesAsync(
+                It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { TrainingId })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string> { [TrainingId] = "Advanced C#" });
+    }
+
+    /// <summary>
+    /// An enrollment, is written to the trainer in their language, naming the participant and the
+    /// seats now taken.
+    /// </summary>
+    [Fact]
+    public async Task AnEnrollment_IsWrittenToTheTrainer_NamingTheParticipantAndTheSeats()
+    {
+        TrainerHasAnAccount();
+        ParticipantHasAnAccount();
+        _composer
+            .Setup(composer => composer.ParticipantEnrolledForTheTrainer("fr", "Alan Turing", "Ada Lovelace", Seat))
+            .Returns(new Notification("subject", "body"));
+
+        await TrainerOfAnEnrollment().HandleAsync(Enrolled(), CancellationToken.None);
+
+        _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("trainer@account.example.org", "subject", "body"));
+    }
+
+    /// <summary>
+    /// A withdrawal, is written to the trainer the same way.
+    /// </summary>
+    [Fact]
+    public async Task AWithdrawal_IsWrittenToTheTrainer_NamingTheParticipantAndTheSeats()
+    {
+        TrainerHasAnAccount();
+        ParticipantHasAnAccount();
+        _composer
+            .Setup(composer => composer.ParticipantWithdrewForTheTrainer("fr", "Alan Turing", "Ada Lovelace", Seat))
+            .Returns(new Notification("subject", "body"));
+
+        await new NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler(
+                _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+                NullLogger<NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>.Instance)
+            .HandleAsync(Withdrew(), CancellationToken.None);
+
+        _sent.Should().ContainSingle().Which.Recipient.Should().Be("trainer@account.example.org");
+    }
+
+    /// <summary>
+    /// A trainer with no account left, or a participant with none, is not written to, and nothing
+    /// is retried.
+    /// </summary>
+    /// <param name="trainerHasOne">Whether the trainer still has an account.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAccountGone_WritesNothing(bool trainerHasOne)
+    {
+        if (trainerHasOne)
+        {
+            TrainerHasAnAccount();
+        }
+
+        await TrainerOfAnEnrollment().HandleAsync(Enrolled(), CancellationToken.None);
+
+        _sent.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An enrollment, is confirmed to its member in their language, at their address.
+    /// </summary>
+    [Fact]
+    public async Task AnEnrollment_IsConfirmedToItsMember()
+    {
+        ParticipantHasAnAccount();
+        _composer
+            .Setup(composer => composer.EnrollmentConfirmed("en", "Ada Lovelace", Seat))
+            .Returns(new Notification("subject", "body"));
+
+        await new NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler(
+                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(Enrolled(), CancellationToken.None);
+
+        _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
+    }
+
+    /// <summary>
+    /// A withdrawal, is confirmed to its member; a member whose account is gone is sent nothing.
+    /// </summary>
+    /// <param name="accountLeft">Whether the member still has an account.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AWithdrawal_IsConfirmedToItsMember_WhileTheyHaveAnAccount(bool accountLeft)
+    {
+        if (accountLeft)
+        {
+            ParticipantHasAnAccount();
+        }
+
+        _composer
+            .Setup(composer => composer.WithdrawalConfirmed("en", "Ada Lovelace", Seat))
+            .Returns(new Notification("subject", "body"));
+
+        await new NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler(
+                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(Withdrew(), CancellationToken.None);
+
+        _sent.Should().HaveCount(accountLeft ? 1 : 0);
+    }
+
+    private NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler TrainerOfAnEnrollment() =>
+        new(_trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+            NullLogger<NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler>.Instance);
+
+    private static ParticipantEnrolledIntegrationEvent Enrolled() =>
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId, "Onsite", 3, 12, StartsAt);
+
+    private static ParticipantWithdrewIntegrationEvent Withdrew() =>
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId, "Onsite", 3, 12, StartsAt);
+
+    private void TrainerHasAnAccount() =>
+        _trainer
+            .Setup(query => query.GetByTrainerIdAsync(TrainerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TrainerAccountDto("trainer@account.example.org", "Alan", "Turing", "fr"));
+
+    private void ParticipantHasAnAccount() =>
+        _participants
+            .Setup(query => query.GetByParticipantIdAsync(ParticipantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"));
+}
