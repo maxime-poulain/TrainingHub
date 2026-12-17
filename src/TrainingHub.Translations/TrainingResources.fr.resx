@@ -192,4 +192,34 @@
   <data name="WithheldExplanation" xml:space="preserve">
     <value>Vous ne pouvez pas proposer cette formation à nouveau vous-même. Répondez à l'e-mail que nous vous avons envoyé si vous pensez qu'il s'agit d'une erreur.</value>
   </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="DeleteTraining" xml:space="preserve">
+    <value>Supprimer cette formation</value>
+  </data>
+  <data name="DeleteTrainingTitle" xml:space="preserve">
+    <value>Supprimer la formation</value>
+  </data>
+  <data name="DeleteTitleStart" xml:space="preserve">
+    <value>Supprimer définitivement « </value>
+  </data>
+  <data name="DeleteTitleEnd" xml:space="preserve">
+    <value> » ?</value>
+  </data>
+  <data name="DeleteExplanation" xml:space="preserve">
+    <value>Cette action est irréversible : la formation quitte votre liste et ne pourra plus être publiée.</value>
+  </data>
+  <data name="DeleteSessionsExplanation" xml:space="preserve">
+    <value>Ses sessions en brouillon sont abandonnées et ses sessions publiées sans participant sont annulées. Une session qui a des participants est maintenue, et n'accepte plus personne.</value>
+  </data>
+  <data name="TrainingDeleted" xml:space="preserve">
+    <value>Formation supprimée.</value>
+  </data>
+  <data name="TrainingNotDeletedRetry" xml:space="preserve">
+    <value>La formation n'a pas pu être supprimée. Réessayez dans un instant.</value>
+  </data>
+  <data name="TrainingNotDeletedWrong" xml:space="preserve">
+    <value>Un problème est survenu ; la formation n'a pas été supprimée.</value>
+  </data>
 </root>

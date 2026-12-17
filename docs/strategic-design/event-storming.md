@@ -286,7 +286,7 @@ notices hear three more, to tell an owner what the administration decided (ADR 0
 
 **A training now has a life, and both directions of it are on the wire.** Publishing and
 unpublishing are the everyday pair; deleting stays for the training created by mistake and for
-erasure. The three arrived together with ADR 0050, and it is the removal half that made the record
+erasure, and the trainer's own list offers it only for a training already withdrawn (ADR 0144). The three arrived together with ADR 0050, and it is the removal half that made the record
 worth building: an index that keeps serving a withdrawn training turns the status into a field the
 write side respects and every reader ignores.
 
