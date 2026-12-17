@@ -306,4 +306,19 @@
   <data name="WithdrawalConfirmedNext" xml:space="preserve">
     <value>Если вы передумаете, вы можете записаться снова, пока есть свободные места и открыта запись.</value>
   </data>
+  <data name="EnrollmentConfirmedPlace" xml:space="preserve">
+    <value>Где: {0}, {1}, {2} {3}.</value>
+  </data>
+  <data name="EnrollmentConfirmedPlaceUnnamed" xml:space="preserve">
+    <value>Где: {0}, {1} {2}.</value>
+  </data>
+  <data name="EnrollmentConfirmedGettingIn" xml:space="preserve">
+    <value>Как пройти: {0}</value>
+  </data>
+  <data name="EnrollmentConfirmedRemoteRoom" xml:space="preserve">
+    <value>Подключайтесь к удалённому залу по адресу: {0}</value>
+  </data>
+  <data name="EnrollmentConfirmedBeforeJoining" xml:space="preserve">
+    <value>Перед подключением: {0}</value>
+  </data>
 </root>

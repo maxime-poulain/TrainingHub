@@ -8,8 +8,9 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// </summary>
 /// <remarks>
 /// A record, because the title is the Catalog's and joins it after the session's own facts were
-/// read. Nothing only the trainer reads, and nothing only a confirmed participant needs on the day
-/// — the street and how to get in come with the confirmation, not with the list.
+/// read. Nothing only the trainer reads. How to get in is read too, and only by the holder of a
+/// confirmed enrollment, for their own seat (ADR 0138): the join that sets <see cref="Access"/>
+/// is the one place that decides it.
 /// </remarks>
 public sealed record EnrollmentSessionDto
 {
@@ -42,4 +43,19 @@ public sealed record EnrollmentSessionDto
 
     /// <summary>The session's occurrences, the earliest first.</summary>
     public required IReadOnlyList<SessionOccurrenceDto> Occurrences { get; init; }
+
+    /// <summary>
+    /// How the enrollment's holder gets in from their seat, or <see langword="null"/> when they no
+    /// longer take part (ADR 0138).
+    /// </summary>
+    public SessionAccessDto? Access { get; init; }
+
+    /// <summary>
+    /// What the session gives every kind of seat, as read before the enrollment is known.
+    /// </summary>
+    /// <remarks>
+    /// Internal, so that no stack can publish it: the join narrows it to <see cref="Access"/> for
+    /// the enrollment it reads, then drops it.
+    /// </remarks>
+    internal SessionAccessDto? EveryAccess { get; init; }
 }

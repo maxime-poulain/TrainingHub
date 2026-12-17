@@ -59,7 +59,41 @@
                             @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                         </MudText>
                     }
-                    @if (context.Session?.City is { } city)
+                    @if (context.Session?.Access is { } access)
+                    {
+                        @* How to get in from this seat, which only a participant reads (ADR 0138). *@
+                        <div class="th-enrollment-access mt-1">
+                            @if (access.RemoteUrl is { } remoteUrl)
+                            {
+                                <MudButton Size="Size.Small"
+                                           Variant="Variant.Outlined"
+                                           Color="Color.Primary"
+                                           Href="@remoteUrl"
+                                           Target="_blank"
+                                           Rel="noopener noreferrer"
+                                           Class="th-enrollment-join">
+                                    @L["JoinRemoteRoom"]
+                                </MudButton>
+                                @if (access.RemoteInstructions is { } remoteInstructions)
+                                {
+                                    <MudText Typo="Typo.caption" Class="d-block">@remoteInstructions</MudText>
+                                }
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body2" Class="th-enrollment-place">
+                                    @(access.VenueName is { } venue
+                                        ? L["PlaceLine", venue, access.Street ?? string.Empty, access.PostalCode ?? string.Empty, access.City ?? string.Empty]
+                                        : L["PlaceLineUnnamed", access.Street ?? string.Empty, access.PostalCode ?? string.Empty, access.City ?? string.Empty])
+                                </MudText>
+                                @if (access.OnsiteInstructions is { } onsiteInstructions)
+                                {
+                                    <MudText Typo="Typo.caption" Class="d-block">@onsiteInstructions</MudText>
+                                }
+                            }
+                        </div>
+                    }
+                    else if (context.Session?.City is { } city)
                     {
                         <MudText Typo="Typo.caption">@city</MudText>
                     }

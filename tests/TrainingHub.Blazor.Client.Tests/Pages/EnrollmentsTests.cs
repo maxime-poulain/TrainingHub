@@ -73,6 +73,84 @@ public sealed class EnrollmentsTests : ComponentTest
     }
 
     /// <summary>
+    /// A participant on site reads where to go and how to get in (ADR 0138).
+    /// </summary>
+    [Fact]
+    public void AnOnsiteSeat_ReadsThePlaceAndHowToGetIn()
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", access: new SessionAccessHttpResponse
+        {
+            VenueName = "Salle Ada",
+            Street = "Rue Royale 12",
+            PostalCode = "1000",
+            City = "Brussels",
+            OnsiteInstructions = "Third floor, badge at the desk"
+        }));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-place").TextContent.Trim()
+            .Should().Be("Salle Ada — Rue Royale 12, 1000 Brussels"));
+        page.Find(".th-enrollment-access").TextContent.Should().Contain("Third floor, badge at the desk");
+        page.FindAll(".th-enrollment-join").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A place with no name is written from its street alone.
+    /// </summary>
+    [Fact]
+    public void APlaceWithNoName_IsWrittenFromItsStreet()
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", access: new SessionAccessHttpResponse
+        {
+            Street = "Rue Royale 12",
+            PostalCode = "1000",
+            City = "Brussels"
+        }));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-place").TextContent.Trim()
+            .Should().Be("Rue Royale 12, 1000 Brussels"));
+    }
+
+    /// <summary>
+    /// A remote participant is offered the remote room, opened in a tab of its own, with what to
+    /// know first (ADR 0138).
+    /// </summary>
+    [Fact]
+    public void ARemoteSeat_OffersTheRemoteRoom()
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", access: new SessionAccessHttpResponse
+        {
+            RemoteUrl = "https://meet.example.org/ddd",
+            RemoteInstructions = "Use the code shared by the trainer"
+        }));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-join").GetAttribute("href")
+            .Should().Be("https://meet.example.org/ddd"));
+        page.Find(".th-enrollment-join").GetAttribute("target").Should().Be("_blank");
+        page.Find(".th-enrollment-access").TextContent.Should().Contain("Use the code shared by the trainer");
+        page.FindAll(".th-enrollment-place").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An enrollment that no longer takes part reads no access, only the city.
+    /// </summary>
+    [Fact]
+    public void NoAccess_ShowsTheCityAlone()
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Withdrawn"));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Markup.Should().Contain("Brussels"));
+        page.FindAll(".th-enrollment-access").Should().BeEmpty();
+    }
+
+    /// <summary>
     /// Withdrawing asks first, then gives the seat back and reads the list again; backing out sends
     /// nothing.
     /// </summary>
@@ -123,7 +201,8 @@ public sealed class EnrollmentsTests : ComponentTest
         string sessionStatus = "Published",
         string? cause = null,
         string status = "Confirmed",
-        bool sessionRead = true)
+        bool sessionRead = true,
+        SessionAccessHttpResponse? access = null)
     {
         var startsAt = DateTimeOffset.UtcNow.AddDays(30);
 
@@ -150,7 +229,8 @@ public sealed class EnrollmentsTests : ComponentTest
                 CancellationCause = cause,
                 Mode = "Onsite",
                 City = "Brussels",
-                Occurrences = [new SessionOccurrenceHttpResponse { StartsAt = startsAt, EndsAt = startsAt.AddHours(3) }]
+                Occurrences = [new SessionOccurrenceHttpResponse { StartsAt = startsAt, EndsAt = startsAt.AddHours(3) }],
+                Access = access
             } : null
         };
     }

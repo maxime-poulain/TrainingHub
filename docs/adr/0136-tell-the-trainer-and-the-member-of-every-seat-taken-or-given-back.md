@@ -1,6 +1,6 @@
 # 0136 — Tell the trainer and the member of every seat taken or given back
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md): the member's confirmation carries how to get in from their seat
 - **Amends:** [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md)
 - **Date:** 2026-12-17
 

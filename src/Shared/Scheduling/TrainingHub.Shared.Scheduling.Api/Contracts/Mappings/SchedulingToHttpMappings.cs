@@ -117,7 +117,17 @@ public static class SchedulingToHttpMappings
                 CancellationCause = enrollment.Session.CancellationCause,
                 Mode = enrollment.Session.Mode,
                 City = enrollment.Session.City,
-                Occurrences = [.. enrollment.Session.Occurrences.Select(ToHttp)]
+                Occurrences = [.. enrollment.Session.Occurrences.Select(ToHttp)],
+                Access = enrollment.Session.Access is not { } access ? null : new SessionAccessHttpResponse
+                {
+                    VenueName = access.VenueName,
+                    Street = access.Street,
+                    PostalCode = access.PostalCode,
+                    City = access.City,
+                    OnsiteInstructions = access.OnsiteInstructions,
+                    RemoteUrl = access.RemoteUrl,
+                    RemoteInstructions = access.RemoteInstructions
+                }
             }
         };
     }

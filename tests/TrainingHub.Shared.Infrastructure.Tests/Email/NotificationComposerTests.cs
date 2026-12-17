@@ -313,12 +313,38 @@ public sealed class NotificationComposerTests
     [Fact]
     public void EnrollmentConfirmed_SaysTheSeatAndHowToWithdraw()
     {
-        var notification = _sut.EnrollmentConfirmed("en", Recipient, new SeatNotice("Advanced C#", SessionStart, "Remote", 1, 20));
+        var notification = _sut.EnrollmentConfirmed(
+            "en",
+            Recipient,
+            new SeatNotice("Advanced C#", SessionStart, "Remote", 1, 20),
+            new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", "Use the code shared by the trainer"));
 
         notification.Subject.Should().StartWith("Your enrollment in “Advanced C#” on ").And.EndWith(" is confirmed");
         notification.Body.Should().Contain("Your seat is in the remote room.");
+        notification.Body.Should().Contain("Join the remote room at: https://meet.example.org/room");
+        notification.Body.Should().Contain("Before you join: Use the code shared by the trainer");
         notification.Body.Should().Contain("You can withdraw until the session begins, from My enrollments.");
         notification.Body.Should().NotContain("of the 20", "a member is not told how full the session is");
+    }
+
+    /// <summary>
+    /// An enrollment on site, is confirmed with where to go and how to get in; with nothing to say,
+    /// the confirmation says nothing of it (ADR 0138).
+    /// </summary>
+    [Fact]
+    public void EnrollmentConfirmed_OnSite_SaysWhereToGo()
+    {
+        var seat = new SeatNotice(null, SessionStart, "Onsite", 1, 12);
+
+        var named = _sut.EnrollmentConfirmed(
+            "fr", Recipient, seat, new AccessNotice("Salle Ada", "Rue Royale 12", "1000", "Bruxelles", "3e étage", null, null));
+        var unnamed = _sut.EnrollmentConfirmed(
+            "en", Recipient, seat, new AccessNotice(null, "Rue Royale 12", "1000", "Brussels", null, null, null));
+        var silent = _sut.EnrollmentConfirmed("en", Recipient, seat, null);
+
+        named.Body.Should().Contain("Où : Salle Ada, Rue Royale 12, 1000 Bruxelles.").And.Contain("Pour entrer : 3e étage");
+        unnamed.Body.Should().Contain("Where: Rue Royale 12, 1000 Brussels.").And.NotContain("Getting in");
+        silent.Body.Should().NotContain("Where:").And.NotContain("remote room at");
     }
 
     /// <summary>
