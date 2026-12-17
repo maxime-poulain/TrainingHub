@@ -165,7 +165,9 @@ public static class EnrollmentDomainService
     /// </summary>
     /// <remarks>
     /// Not a new enrollment: the session's count of participants and the other occurrences are left
-    /// as they are. Asking for the seat already held succeeds and changes nothing.
+    /// as they are. A recorded change is announced, so the trainer is told and the participant gets
+    /// a confirmation (ADR 0143). Asking for the seat already held succeeds, changes nothing and
+    /// announces nothing.
     /// </remarks>
     /// <param name="trainingSession">The session the enrollment is for.</param>
     /// <param name="enrollment">The enrollment whose seat changes.</param>

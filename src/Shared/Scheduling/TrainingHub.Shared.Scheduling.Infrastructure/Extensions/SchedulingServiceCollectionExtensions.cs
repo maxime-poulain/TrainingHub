@@ -140,6 +140,12 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,
                 NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler>()
+            // A seat changed for one occurrence: the trainer is told, and the participant is sent a
+            // confirmation (ADR 0143).
+            .AddScoped<IIntegrationEventHandler<ParticipantChangedSeatIntegrationEvent>,
+                NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<ParticipantChangedSeatIntegrationEvent>,
+                NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler>()
             // What a reminder says of an occurrence, read when it is written, and the consumer
             // that writes it (ADR 0140).
             .AddScoped<IOccurrenceReminderQuery, OccurrenceReminderQuery>()

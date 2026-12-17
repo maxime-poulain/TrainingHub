@@ -56,6 +56,20 @@ public sealed class IntegrationEventSerializerTests
         new TrainingSessionRemoteAccessChangedIntegrationEvent(Guid.NewGuid(), Guid.NewGuid()),
         new TrainingOccurrenceReminderDueIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
+        new ParticipantChangedSeatIntegrationEvent(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "Remote",
+            "Onsite",
+            7,
+            12,
+            DateTimeOffset.UnixEpoch.AddDays(3),
+            DateTimeOffset.UnixEpoch.AddDays(3).AddHours(8),
+            DateTimeOffset.UnixEpoch),
     ];
 
     /// <summary>One instance of each registered integration event, as theory rows.</summary>

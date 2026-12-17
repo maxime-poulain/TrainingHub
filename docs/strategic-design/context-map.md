@@ -152,9 +152,10 @@ trainers because it is never shown one.
 `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
 `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
 `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`,
+`ParticipantChangedSeatIntegrationEvent`,
 `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by sixteen producers — six policies in `Shared.Catalog.Application/EventHandlers/`, five in
+outbox by seventeen producers — six policies in `Shared.Catalog.Application/EventHandlers/`, six in
 `Shared.Scheduling.Application/EventHandlers/`, which write to Scheduling's own outbox (ADR 0132),
 the batch that stages the reminders owed a day before an occurrence (ADR 0140),
 and four flows whose endpoints commit their own fact, the contact message, the account recovery,
@@ -162,7 +163,8 @@ the email verification and the account's erasure (ADR 0002, ADR 0024, ADR 0056, 
 ADR 0084, ADR 0085, ADR 0090). Scheduling is the second upstream of this seam, through the same
 published language: a session's participants are told of its cancellation and of a moved day, and
 its trainer of a cancellation the system decided; a trainer is told of every seat a member takes or
-gives back in one of their sessions, and the member is sent a confirmation (ADR 0136); and the
+gives back in one of their sessions, and the member is sent a confirmation (ADR 0136), and the
+same two are written when a participant changes seat for one day (ADR 0143); and the
 participants in a session's remote room are given its new address when it changes (ADR 0139), and
 every participant is reminded a day before each occurrence (ADR 0140).
 A second port sits beside the sender for the notices to a trainer, `ITrainerAccountQuery`, among

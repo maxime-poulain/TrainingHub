@@ -20,7 +20,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
 /// What keeps a session's seats and its enrollments telling the same story, and who hears of them
-/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141).
+/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -239,30 +239,75 @@ public sealed class EnrollmentRules
     [ArchitectureRule("0136",
         "every seat a member takes or gives back by their own choice is told to the session's trainer and confirmed to the member")]
     public void EverySeatChange_IsToldToTheTrainerAndConfirmedToTheMember()
+        => FactsNotToldToBoth(typeof(ParticipantEnrolledIntegrationEvent), typeof(ParticipantWithdrewIntegrationEvent))
+            .ShouldHold();
+
+    /// <summary>
+    /// Every change of seat for a day, is told to the trainer and confirmed to the participant.
+    /// </summary>
+    /// <remarks>
+    /// The third fact about a seat is held to what the first two are: one consumer reads the
+    /// trainer's account, and another reads the participant's alone (ADR 0143).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0143",
+        "a change of seat for one occurrence is told to the session's trainer and confirmed to the participant")]
+    public void EveryChangeOfSeatForADay_IsToldToTheTrainerAndConfirmedToTheParticipant()
+        => FactsNotToldToBoth(typeof(ParticipantChangedSeatIntegrationEvent)).ShouldHold();
+
+    /// <summary>
+    /// A seat already held, is announced to nobody.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the domain itself, as the erased account's silence is: the decision is which request
+    /// raises the event. The recorded change is asked beside it, so the rule cannot pass by nothing
+    /// being raised at all.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0143", "asking for the seat already held announces nothing")]
+    public async Task ASeatAlreadyHeld_IsAnnouncedToNobody()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var day = session.Occurrences.First().Id;
+        var enrollment = await EnrollAsync(session);
+        enrollment.ClearDomainEvents();
+
+        EnrollmentDomainService.ChangeSeat(session, enrollment, day, DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+
+        enrollment.DomainEvents.Should().BeEmpty(
+            "a participant who asks for the seat they hold changed nothing, and nobody is written to about nothing (ADR 0143)");
+
+        EnrollmentDomainService.ChangeSeat(session, enrollment, day, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+
+        enrollment.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ParticipantChangedSeatDomainEvent>(
+            "a recorded change is announced, which is what makes the silence above a decision");
+    }
+
+    // For each fact about a seat, what is missing between the trainer's notice and the member's
+    // confirmation: two readers, neither standing in for the other.
+    private static IEnumerable<string> FactsNotToldToBoth(params Type[] facts)
     {
         var consumers = Solution.Applications.DeclaredTypes()
             .Where(type => !type.IsAbstract)
             .ToArray();
 
-        new[] { typeof(ParticipantEnrolledIntegrationEvent), typeof(ParticipantWithdrewIntegrationEvent) }
-            .SelectMany(fact =>
-            {
-                var ofTheFact = consumers
-                    .Where(type => typeof(IIntegrationEventHandler<>).MakeGenericType(fact).IsAssignableFrom(type))
-                    .ToArray();
+        return facts.SelectMany(fact =>
+        {
+            var ofTheFact = consumers
+                .Where(type => typeof(IIntegrationEventHandler<>).MakeGenericType(fact).IsAssignableFrom(type))
+                .ToArray();
 
-                return new[]
-                {
-                    ofTheFact.Any(consumer => Takes(consumer, typeof(ITrainerAccountQuery)))
-                        ? null
-                        : $"no consumer of {fact.Name} reads the trainer's account, so the trainer is not told",
-                    ofTheFact.Any(consumer => Takes(consumer, typeof(IParticipantAccountQuery))
-                                              && !Takes(consumer, typeof(ITrainerAccountQuery)))
-                        ? null
-                        : $"no consumer of {fact.Name} reads the member's account alone, so the member is not sent a confirmation"
-                }.OfType<string>();
-            })
-            .ShouldHold();
+            return new[]
+            {
+                ofTheFact.Any(consumer => Takes(consumer, typeof(ITrainerAccountQuery)))
+                    ? null
+                    : $"no consumer of {fact.Name} reads the trainer's account, so the trainer is not told",
+                ofTheFact.Any(consumer => Takes(consumer, typeof(IParticipantAccountQuery))
+                                          && !Takes(consumer, typeof(ITrainerAccountQuery)))
+                    ? null
+                    : $"no consumer of {fact.Name} reads the member's account alone, so the member is not sent a confirmation"
+            }.OfType<string>();
+        });
     }
 
     private static bool Takes(Type consumer, Type dependency) =>

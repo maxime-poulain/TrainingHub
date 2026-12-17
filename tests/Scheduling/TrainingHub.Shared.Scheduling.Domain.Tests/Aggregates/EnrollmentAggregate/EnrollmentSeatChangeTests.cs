@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -49,6 +50,54 @@ public sealed class EnrollmentSeatChangeTests
         change.ChangedAt.Should().Be(changedAt);
         SeatOn(enrollment, firstDay).Should().Be(DeliveryChoice.Onsite);
         SeatOn(enrollment, secondDay).Should().Be(DeliveryChoice.Remote);
+    }
+
+    /// <summary>
+    /// A recorded change is announced once, with the day, both seats and the instant, so the trainer
+    /// can be told and the participant sent a confirmation (ADR 0143). The session announces nothing:
+    /// the change is the enrollment's.
+    /// </summary>
+    [Fact]
+    public async Task ChangeSeat_ThatIsRecorded_IsAnnouncedWithTheDayAndBothSeats()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var (_, secondDay) = Days(session);
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        enrollment.ClearDomainEvents();
+        session.ClearDomainEvents();
+        var changedAt = Moments.Now.AddDays(1);
+
+        EnrollmentDomainService.ChangeSeat(session, enrollment, secondDay.Id, DeliveryChoice.Remote, changedAt)
+            .ShouldBeSuccess();
+
+        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(
+            new ParticipantChangedSeatDomainEvent(
+                enrollment.Id,
+                session.Id,
+                enrollment.Participant,
+                OccurrenceSeatChange.Create(secondDay.Id, DeliveryChoice.Onsite, DeliveryChoice.Remote, changedAt).ShouldBeSuccess()));
+        enrollment.SeatChanges.Should().ContainSingle().Which.Should().Be(
+            enrollment.DomainEvents.OfType<ParticipantChangedSeatDomainEvent>().Single().Change,
+            "what is announced is the change the enrollment keeps");
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A refused change is announced to nobody.
+    /// </summary>
+    [Fact]
+    public async Task ChangeSeat_ThatIsRefused_AnnouncesNothing()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var (firstDay, _) = Days(session);
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        enrollment.ClearDomainEvents();
+
+        EnrollmentDomainService.ChangeSeat(
+                session, enrollment, firstDay.Id, DeliveryChoice.Remote, FirstDayStart.AddHours(-47))
+            .ShouldContainError(TrainingSessionErrorCodes.SeatChangeTooLate);
+
+        enrollment.DomainEvents.Should().BeEmpty();
     }
 
     /// <summary>
@@ -256,7 +305,8 @@ public sealed class EnrollmentSeatChangeTests
     }
 
     /// <summary>
-    /// Asking for the seat already held succeeds and leaves no trace, however late it is asked.
+    /// Asking for the seat already held succeeds and leaves no trace, however late it is asked:
+    /// nothing is recorded, and nothing is announced.
     /// </summary>
     [Theory]
     [InlineData(-720)]

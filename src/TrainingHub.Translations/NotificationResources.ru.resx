@@ -354,4 +354,46 @@
   <data name="OccurrenceReminderNext" xml:space="preserve">
     <value>Все дни сессии перечислены в разделе «Мои записи».</value>
   </data>
+  <data name="SeatChangedForTheTrainerSubject" xml:space="preserve">
+    <value>Участник сменил место на сессии «{0}» {1}</value>
+  </data>
+  <data name="SeatChangedForTheTrainerSubjectUntitled" xml:space="preserve">
+    <value>Участник сменил место на вашей сессии {0}</value>
+  </data>
+  <data name="SeatChangedForTheTrainerBody" xml:space="preserve">
+    <value>{0} меняет место на день вашей сессии курса «{1}», который состоится {2}, с {3} до {4} по брюссельскому времени.</value>
+  </data>
+  <data name="SeatChangedForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} меняет место на день вашей сессии, который состоится {1}, с {2} до {3} по брюссельскому времени.</value>
+  </data>
+  <data name="SeatChangedForTheTrainerNowOnsite" xml:space="preserve">
+    <value>В этот день место участника — в зале, а не дистанционное.</value>
+  </data>
+  <data name="SeatChangedForTheTrainerNowRemote" xml:space="preserve">
+    <value>В этот день место участника — дистанционное, а не в зале.</value>
+  </data>
+  <data name="SeatChangedForTheTrainerRoom" xml:space="preserve">
+    <value>Занято мест в зале в этот день: {0} из {1}.</value>
+  </data>
+  <data name="SeatChangeConfirmedSubject" xml:space="preserve">
+    <value>Ваше место на сессии «{0}» {1} изменено</value>
+  </data>
+  <data name="SeatChangeConfirmedSubjectUntitled" xml:space="preserve">
+    <value>Ваше место на сессии {0} изменено</value>
+  </data>
+  <data name="SeatChangeConfirmedBody" xml:space="preserve">
+    <value>Смена места принята для дня сессии курса «{0}», который состоится {1}, с {2} до {3} по брюссельскому времени. В остальные дни сессии место остаётся прежним.</value>
+  </data>
+  <data name="SeatChangeConfirmedBodyUntitled" xml:space="preserve">
+    <value>Смена места принята для дня вашей сессии, который состоится {0}, с {1} до {2} по брюссельскому времени. В остальные дни сессии место остаётся прежним.</value>
+  </data>
+  <data name="SeatChangeConfirmedSeatOnsite" xml:space="preserve">
+    <value>В этот день ваше место — в зале.</value>
+  </data>
+  <data name="SeatChangeConfirmedSeatRemote" xml:space="preserve">
+    <value>В этот день ваше место — дистанционное.</value>
+  </data>
+  <data name="SeatChangeConfirmedNext" xml:space="preserve">
+    <value>Вы можете изменить его снова до {0}, {1} по брюссельскому времени, в разделе «Мои записи». Как попасть на занятие, мы сообщим в напоминании за день до него.</value>
+  </data>
 </root>

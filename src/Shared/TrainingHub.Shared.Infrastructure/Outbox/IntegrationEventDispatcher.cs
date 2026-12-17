@@ -48,7 +48,8 @@ public sealed class IntegrationEventDispatcher(
     IEnumerable<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>> participantEnrolledConsumers,
     IEnumerable<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>> participantWithdrewConsumers,
     IEnumerable<IIntegrationEventHandler<TrainingSessionRemoteAccessChangedIntegrationEvent>> remoteAccessChangedConsumers,
-    IEnumerable<IIntegrationEventHandler<TrainingOccurrenceReminderDueIntegrationEvent>> occurrenceReminderDueConsumers)
+    IEnumerable<IIntegrationEventHandler<TrainingOccurrenceReminderDueIntegrationEvent>> occurrenceReminderDueConsumers,
+    IEnumerable<IIntegrationEventHandler<ParticipantChangedSeatIntegrationEvent>> participantChangedSeatConsumers)
 {
     /// <summary>
     /// Hands the fact to each of its registered consumers, in registration order, skipping the
@@ -89,6 +90,7 @@ public sealed class IntegrationEventDispatcher(
             ParticipantWithdrewIntegrationEvent fact => HandleAllAsync(participantWithdrewConsumers, fact, alreadyDelivered, cancellationToken),
             TrainingSessionRemoteAccessChangedIntegrationEvent fact => HandleAllAsync(remoteAccessChangedConsumers, fact, alreadyDelivered, cancellationToken),
             TrainingOccurrenceReminderDueIntegrationEvent fact => HandleAllAsync(occurrenceReminderDueConsumers, fact, alreadyDelivered, cancellationToken),
+            ParticipantChangedSeatIntegrationEvent fact => HandleAllAsync(participantChangedSeatConsumers, fact, alreadyDelivered, cancellationToken),
         };
 
     private static async Task<DispatchOutcome> HandleAllAsync<TEvent>(

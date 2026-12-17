@@ -354,4 +354,46 @@
   <data name="OccurrenceReminderNext" xml:space="preserve">
     <value>Every day of the session is listed in My enrollments.</value>
   </data>
+  <data name="SeatChangedForTheTrainerSubject" xml:space="preserve">
+    <value>A participant changed seat in “{0}” on {1}</value>
+  </data>
+  <data name="SeatChangedForTheTrainerSubjectUntitled" xml:space="preserve">
+    <value>A participant changed seat in your session on {0}</value>
+  </data>
+  <data name="SeatChangedForTheTrainerBody" xml:space="preserve">
+    <value>{0} has changed seat for the day of your session of “{1}” that takes place on {2}, from {3} to {4}, Brussels time.</value>
+  </data>
+  <data name="SeatChangedForTheTrainerBodyUntitled" xml:space="preserve">
+    <value>{0} has changed seat for the day of your session that takes place on {1}, from {2} to {3}, Brussels time.</value>
+  </data>
+  <data name="SeatChangedForTheTrainerNowOnsite" xml:space="preserve">
+    <value>That day, their seat is in the room, and no longer in the remote room.</value>
+  </data>
+  <data name="SeatChangedForTheTrainerNowRemote" xml:space="preserve">
+    <value>That day, their seat is in the remote room, and no longer in the room.</value>
+  </data>
+  <data name="SeatChangedForTheTrainerRoom" xml:space="preserve">
+    <value>{0} of the {1} seats in the room are now taken that day.</value>
+  </data>
+  <data name="SeatChangeConfirmedSubject" xml:space="preserve">
+    <value>Your seat for “{0}” on {1} has changed</value>
+  </data>
+  <data name="SeatChangeConfirmedSubjectUntitled" xml:space="preserve">
+    <value>Your seat for the session on {0} has changed</value>
+  </data>
+  <data name="SeatChangeConfirmedBody" xml:space="preserve">
+    <value>Your change of seat is recorded for the day of the session of “{0}” that takes place on {1}, from {2} to {3}, Brussels time. Any other day of the session keeps its seat.</value>
+  </data>
+  <data name="SeatChangeConfirmedBodyUntitled" xml:space="preserve">
+    <value>Your change of seat is recorded for the day of your session that takes place on {0}, from {1} to {2}, Brussels time. Any other day of the session keeps its seat.</value>
+  </data>
+  <data name="SeatChangeConfirmedSeatOnsite" xml:space="preserve">
+    <value>That day, your seat is in the room.</value>
+  </data>
+  <data name="SeatChangeConfirmedSeatRemote" xml:space="preserve">
+    <value>That day, your seat is in the remote room.</value>
+  </data>
+  <data name="SeatChangeConfirmedNext" xml:space="preserve">
+    <value>You can change it again until {0} at {1}, Brussels time, from My enrollments. How to get in is sent with the reminder, a day before.</value>
+  </data>
 </root>

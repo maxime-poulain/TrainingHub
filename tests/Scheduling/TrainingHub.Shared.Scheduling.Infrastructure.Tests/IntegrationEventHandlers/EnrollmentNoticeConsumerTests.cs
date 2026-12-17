@@ -12,9 +12,10 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHandlers;
 
 /// <summary>
-/// Behavior covered for the four consumers of a seat taken or given back: the trainer is told, with
-/// the participant's name and the seats as the change left them, and the member is sent a
-/// confirmation, each in their own language at their own address (ADR 0136).
+/// Behavior covered for the four consumers of a seat taken or given back, and the two of a seat
+/// changed for one day: the trainer is told, with the participant's name and the seats as the
+/// change left them, and the member is sent a confirmation, each in their own language at their own
+/// address (ADR 0136, ADR 0143).
 /// </summary>
 public sealed class EnrollmentNoticeConsumerTests
 {
@@ -23,6 +24,8 @@ public sealed class EnrollmentNoticeConsumerTests
     private static readonly Guid ParticipantId = Guid.CreateVersion7();
     private static readonly DateTimeOffset StartsAt = new(2027, 3, 31, 9, 0, 0, TimeSpan.FromHours(2));
     private static readonly SeatNotice Seat = new("Advanced C#", StartsAt, "Onsite", 3, 12);
+    private static readonly SeatChangeNotice Change =
+        new("Advanced C#", new NoticeSchedule(StartsAt, StartsAt.AddHours(8)), "Remote", 6, 12);
 
     private readonly Mock<IParticipantAccountQuery> _participants = new();
     private readonly Mock<ITrainerAccountQuery> _trainer = new();
@@ -152,6 +155,81 @@ public sealed class EnrollmentNoticeConsumerTests
 
         _sent.Should().HaveCount(accountLeft ? 1 : 0);
     }
+
+    /// <summary>
+    /// A change of seat for one day, is written to the trainer in their language, naming the
+    /// participant, the day, the seat held on it now and the room as the change left it; a trainer
+    /// or a participant whose account is gone is written nothing (ADR 0143).
+    /// </summary>
+    /// <param name="participantHasAnAccount">Whether the participant still has an account to name.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AChangeOfSeat_IsWrittenToTheTrainer_WhileBothHaveAnAccount(bool participantHasAnAccount)
+    {
+        TrainerHasAnAccount();
+        if (participantHasAnAccount)
+        {
+            ParticipantHasAnAccount();
+        }
+
+        _composer
+            .Setup(composer => composer.ParticipantChangedSeatForTheTrainer("fr", "Alan Turing", "Ada Lovelace", Change))
+            .Returns(new Notification("subject", "body"));
+
+        await new NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler(
+                _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+                NullLogger<NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler>.Instance)
+            .HandleAsync(ChangedSeat(), CancellationToken.None);
+
+        _sent.Should().BeEquivalentTo(participantHasAnAccount
+            ? [new EmailMessage("trainer@account.example.org", "subject", "body")]
+            : Array.Empty<EmailMessage>());
+    }
+
+    /// <summary>
+    /// A change of seat for one day, is confirmed to its participant in their language, at their
+    /// address, with the instant until which the seat of that day may change again: forty-eight
+    /// hours before the day begins (ADR 0143). A participant whose account is gone is sent nothing.
+    /// </summary>
+    /// <param name="accountLeft">Whether the participant still has an account.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AChangeOfSeat_IsConfirmedToItsParticipant_WhileTheyHaveAnAccount(bool accountLeft)
+    {
+        if (accountLeft)
+        {
+            ParticipantHasAnAccount();
+        }
+
+        _composer
+            .Setup(composer => composer.SeatChangeConfirmed("en", "Ada Lovelace", Change, StartsAt.AddHours(-48)))
+            .Returns(new Notification("subject", "body"));
+
+        await new NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler(
+                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(ChangedSeat(), CancellationToken.None);
+
+        _sent.Should().BeEquivalentTo(accountLeft
+            ? [new EmailMessage("ada@example.org", "subject", "body")]
+            : Array.Empty<EmailMessage>());
+    }
+
+    private static ParticipantChangedSeatIntegrationEvent ChangedSeat() =>
+        new(Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            TrainingId,
+            TrainerId,
+            ParticipantId,
+            "Onsite",
+            "Remote",
+            6,
+            12,
+            StartsAt,
+            StartsAt.AddHours(8),
+            StartsAt.AddDays(-10));
 
     private NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler TrainerOfAnEnrollment() =>
         new(_trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,

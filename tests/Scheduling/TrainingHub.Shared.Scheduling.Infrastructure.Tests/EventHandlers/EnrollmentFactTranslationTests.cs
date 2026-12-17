@@ -5,6 +5,7 @@ using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -14,8 +15,8 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.EventHandlers;
 
 /// <summary>
-/// How a seat taken or given back becomes the fact Scheduling publishes: the enrollment's event,
-/// with the session read as the change left it (ADR 0136).
+/// How a seat taken, given back or changed for one day becomes the fact Scheduling publishes: the
+/// enrollment's event, with the session read as the change left it (ADR 0136, ADR 0143).
 /// </summary>
 public sealed class EnrollmentFactTranslationTests
 {
@@ -137,6 +138,70 @@ public sealed class EnrollmentFactTranslationTests
 
         var act = () => new PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler(_sessions.Object, _publisher.Object)
             .Handle(enrolled, CancellationToken.None).AsTask();
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _published.Should().BeNull();
+    }
+
+    /// <summary>
+    /// A change of seat for one day, is published with that day, both seats and the room as the
+    /// change left it on that day, whatever the other days hold (ADR 0143).
+    /// </summary>
+    [Fact]
+    public async Task AChangeOfSeat_IsPublishedWithItsDayAndTheRoomOfThatDay()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).ToArray();
+        var participant = UserId.Create(Guid.NewGuid());
+        var enrollment = PublishedSessions.Enroll(session, participant);
+        PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+        var changedAt = Moments.Now.AddHours(1);
+        EnrollmentDomainService.ChangeSeat(session, enrollment, days[1].Id, DeliveryChoice.Remote, changedAt).ShouldBeSuccess();
+        var changed = enrollment.DomainEvents.OfType<ParticipantChangedSeatDomainEvent>().Single();
+        Serves(session);
+
+        await new PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler(_sessions.Object, _publisher.Object)
+            .Handle(changed, CancellationToken.None);
+
+        _published.Should().Be(new ParticipantChangedSeatIntegrationEvent(
+            enrollment.Id.Value,
+            session.Id.Value,
+            days[1].Id.Value,
+            session.TrainingId.Value,
+            session.TrainerId.Value,
+            participant.Value,
+            "Onsite",
+            "Remote",
+            1,
+            session.Delivery!.OnsiteCapacity!.Seats,
+            days[1].Schedule.StartsAt,
+            days[1].Schedule.EndsAt,
+            changedAt));
+        days[0].Occupancy.Onsite.Should().Be(2, "the other day still seats both in the room, and is not what the fact counts");
+    }
+
+    /// <summary>
+    /// A seat that changed in a session that is not published, or for a day the session does not
+    /// have, is a defect, and it aborts the save.
+    /// </summary>
+    /// <param name="sessionIsPublished">Whether the session the event names is a published one.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AChangeOfSeat_NowhereItCanHaveHappened_AbortsTheSave(bool sessionIsPublished)
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        Serves(session);
+
+        var changed = new ParticipantChangedSeatDomainEvent(
+            EnrollmentId.Generate(),
+            sessionIsPublished ? session.Id : TrainingSessionId.Generate(),
+            UserId.Create(Guid.NewGuid()),
+            OccurrenceSeatChange.Create(TrainingOccurrenceId.Generate(), DeliveryChoice.Onsite, DeliveryChoice.Remote, Moments.Now)
+                .ShouldBeSuccess());
+
+        var act = () => new PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler(_sessions.Object, _publisher.Object)
+            .Handle(changed, CancellationToken.None).AsTask();
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         _published.Should().BeNull();

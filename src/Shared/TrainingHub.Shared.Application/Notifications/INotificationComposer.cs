@@ -225,6 +225,32 @@ public interface INotificationComposer
     /// <param name="recipient">The member's name, as the greeting should say it.</param>
     /// <param name="seat">The session they withdrew from.</param>
     Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat);
+
+    /// <summary>
+    /// Tells a trainer that a participant changed the seat they hold for one day of one of their
+    /// sessions.
+    /// </summary>
+    /// <remarks>
+    /// It names the participant, says which seat they hold that day now, and how full the room is
+    /// on it: what the trainer already reads in the list of participants, delivered when it
+    /// changes (ADR 0143).
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The trainer's name, as the greeting should say it.</param>
+    /// <param name="participant">The participant's name, or their address when the account states none.</param>
+    /// <param name="change">The day, the seat held on it now and the room as the change left it.</param>
+    Notification ParticipantChangedSeatForTheTrainer(string? language, string recipient, string participant, SeatChangeNotice change);
+
+    /// <summary>Confirms to a participant the seat they now hold for one day of a session.</summary>
+    /// <remarks>
+    /// It says that the other days keep their seat, and until when the seat of that day may change
+    /// again (ADR 0143).
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="change">The day and the seat held on it now.</param>
+    /// <param name="changesUntil">Until when the seat of that day may still change.</param>
+    Notification SeatChangeConfirmed(string? language, string recipient, SeatChangeNotice change, DateTimeOffset changesUntil);
 }
 
 /// <summary>
@@ -263,6 +289,16 @@ public sealed record OccurrenceReminderNotice(
 /// bounds.
 /// </param>
 public sealed record SeatNotice(string? Title, DateTimeOffset StartsAt, string Seat, int SeatsTaken, int? Seats);
+
+/// <summary>
+/// A seat changed for one day of a session, as a notice about the change writes it (ADR 0143).
+/// </summary>
+/// <param name="Title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+/// <param name="Day">When that day begins and ends.</param>
+/// <param name="Seat">The kind of seat held that day since the change, <c>Onsite</c> or <c>Remote</c>.</param>
+/// <param name="RoomSeatsTaken">How many seats of the room are taken that day once the change was made.</param>
+/// <param name="RoomSeats">How many seats the room offers.</param>
+public sealed record SeatChangeNotice(string? Title, NoticeSchedule Day, string Seat, int RoomSeatsTaken, int RoomSeats);
 
 /// <summary>
 /// How a participant gets into a session from their seat, as a notice writes it (ADR 0138).
