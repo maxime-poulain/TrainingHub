@@ -1,6 +1,6 @@
 # 0140 — Remind each participant a day before each occurrence, from a ledger
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the reminder of an occurrence states the seat held that day and its way in
 - **Date:** 2026-12-17
 
 ## Context

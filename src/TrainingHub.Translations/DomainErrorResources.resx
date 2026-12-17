@@ -144,6 +144,9 @@
   <data name="TrainingSession.OccurrenceEndsBeforeItStarts" xml:space="preserve">
     <value>An occurrence ends after it starts.</value>
   </data>
+  <data name="TrainingSession.OccurrenceStarted" xml:space="preserve">
+    <value>This day has begun: the seat held for it no longer changes.</value>
+  </data>
   <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
     <value>Two occurrences of the same session cannot overlap.</value>
   </data>
@@ -161,6 +164,9 @@
   </data>
   <data name="TrainingSession.ScheduleFrozen" xml:space="preserve">
     <value>Somebody has enrolled: an occurrence now changes through a reschedule, and the session ends through a cancellation.</value>
+  </data>
+  <data name="TrainingSession.SeatChangeTooLate" xml:space="preserve">
+    <value>A seat changes until forty-eight hours before the day starts.</value>
   </data>
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>This session offers no seat of that kind.</value>

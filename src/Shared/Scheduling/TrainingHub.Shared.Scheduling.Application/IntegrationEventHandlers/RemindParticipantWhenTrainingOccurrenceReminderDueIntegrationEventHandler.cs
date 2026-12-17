@@ -8,7 +8,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Reminds a participant of an occurrence that starts within a day: when, where or how to join
-/// from their own seat, and who gives it (ADR 0140).
+/// from the seat they hold that day, and who gives it (ADR 0140, ADR 0142).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -19,7 +19,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </para>
 /// <para>
 /// The participant is written to in their own language, at the address read beside it (ADR 0091),
-/// and reads the way in of their own seat alone (ADR 0138).
+/// and reads the way in of the seat they hold that day alone (ADR 0138, ADR 0142).
 /// </para>
 /// </remarks>
 public sealed class RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler(

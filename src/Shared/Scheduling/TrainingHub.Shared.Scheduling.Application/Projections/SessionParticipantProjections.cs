@@ -44,8 +44,25 @@ public static class SessionParticipantProjections
                 Firstname = name?.Firstname,
                 Lastname = name?.Lastname,
                 Seat = enrollment.Seat.Name,
+                ChangedSeats = ChangedSeatsOf(enrollment),
                 EnrolledAt = enrollment.EnrolledAt
             };
         });
     }
+
+    // The days held in another seat than the one enrolled in: the last change made for each day,
+    // kept only where it did not bring the participant back.
+    private static List<ParticipantSeatDto> ChangedSeatsOf(Enrollment enrollment)
+        =>
+        [
+            .. enrollment.SeatChanges
+                .Select(change => change.TrainingOccurrenceId)
+                .Distinct()
+                .Where(day => enrollment.SeatHeldOn(day) != enrollment.Seat)
+                .Select(day => new ParticipantSeatDto
+                {
+                    TrainingOccurrenceId = day.Value,
+                    Seat = enrollment.SeatHeldOn(day).Name
+                })
+        ];
 }

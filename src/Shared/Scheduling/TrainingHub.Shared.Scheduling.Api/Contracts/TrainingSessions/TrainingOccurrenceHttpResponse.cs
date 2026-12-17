@@ -26,6 +26,17 @@ public sealed class TrainingOccurrenceHttpResponse
     public required DateTimeOffset EndsAt { get; init; }
 
     /// <summary>
+    /// The seats taken in the room that day, the count the room's capacity is held against
+    /// (ADR 0142).
+    /// </summary>
+    public required int OnsiteSeatsTaken { get; init; }
+
+    /// <summary>
+    /// The participants following that day remotely.
+    /// </summary>
+    public required int RemoteSeatsTaken { get; init; }
+
+    /// <summary>
     /// The moves the occurrence went through, oldest first; empty when it never moved after
     /// somebody enrolled.
     /// </summary>

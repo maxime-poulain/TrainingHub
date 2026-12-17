@@ -53,8 +53,8 @@ public interface IParticipantAccountQuery
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads the accounts of the members who hold a confirmed seat in a session's remote room, for
-    /// the notice that its room changed (ADR 0139).
+    /// Reads the accounts of the members who hold a confirmed seat in a session's remote room on at
+    /// least one of its days (ADR 0142), for the notice that its room changed (ADR 0139).
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>

@@ -256,9 +256,10 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         return session;
     }
 
-    /// <summary>A hybrid delivery in Brussels: twelve seats in the room, and a remote room.</summary>
+    /// <summary>A hybrid delivery in Brussels: twelve seats in the room unless told otherwise, and a remote room.</summary>
+    /// <param name="onsiteCapacity">The seats of the room.</param>
     /// <returns>The request.</returns>
-    public static TrainingSessionDeliveryRequest AHybridDelivery()
+    public static TrainingSessionDeliveryRequest AHybridDelivery(int onsiteCapacity = 12)
         => new()
         {
             Mode = DeliveryMode.Hybrid.Name,
@@ -269,7 +270,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
                 PostalCode = "1000",
                 City = "Brussels"
             },
-            OnsiteCapacity = 12,
+            OnsiteCapacity = onsiteCapacity,
             RemoteRoom = new RemoteAccessParts { Url = "https://meet.example.com/session" }
         };
 
@@ -278,6 +279,26 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     public async Task<TrainingSessionDto> APublishedSessionAsync()
     {
         var session = await AReadyDraftAsync();
+        (await RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
+
+        return session;
+    }
+
+    /// <summary>
+    /// A published session of <see cref="Caller"/> over two days, <see cref="SessionDay"/> and the
+    /// day after, so that a participant may change seat for one of them (ADR 0142).
+    /// </summary>
+    /// <param name="onsiteCapacity">The seats of the room.</param>
+    /// <returns>The session, as created.</returns>
+    public async Task<TrainingSessionDto> APublishedSessionOverTwoDaysAsync(int onsiteCapacity = 12)
+    {
+        var session = await AReadyDraftAsync();
+        (await RunAsync(service => service.PlanOccurrenceAsync(
+            session.Id,
+            new TrainingOccurrencePlanningRequest { Day = SessionDay.AddDays(1), StartsAt = new TimeOnly(9, 0), EndsAt = new TimeOnly(12, 0) })))
+            .ShouldBeSuccess();
+        (await RunAsync(service => service.ChangeDeliveryAsync(
+            session.Id, AHybridDelivery(onsiteCapacity), session.RowVersion))).ShouldBeSuccess();
         (await RunAsync(service => service.PublishAsync(session.Id))).ShouldBeSuccess();
 
         return session;

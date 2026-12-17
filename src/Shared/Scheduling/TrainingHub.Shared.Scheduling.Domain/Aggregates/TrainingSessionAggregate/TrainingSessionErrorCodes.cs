@@ -183,4 +183,10 @@ public static class TrainingSessionErrorCodes
 
     /// <summary>No seat of that kind is taken, so none can be given back.</summary>
     public static readonly ErrorCode NoSeatToRelease = new("TrainingSession.NoSeatToRelease");
+
+    /// <summary>The occurrence has begun, and the seat a participant holds for it no longer changes.</summary>
+    public static readonly ErrorCode OccurrenceStarted = new("TrainingSession.OccurrenceStarted");
+
+    /// <summary>A change of seat was asked for less than forty-eight hours before the occurrence.</summary>
+    public static readonly ErrorCode SeatChangeTooLate = new("TrainingSession.SeatChangeTooLate");
 }

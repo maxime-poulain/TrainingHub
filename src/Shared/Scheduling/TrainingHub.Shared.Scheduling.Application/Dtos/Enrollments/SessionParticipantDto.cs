@@ -19,8 +19,17 @@ public sealed class SessionParticipantDto
     /// <summary>The participant's last name, or <see langword="null"/>.</summary>
     public string? Lastname { get; init; }
 
-    /// <summary>The kind of seat taken: <c>Onsite</c> or <c>Remote</c>.</summary>
+    /// <summary>
+    /// The kind of seat taken when enrolling, <c>Onsite</c> or <c>Remote</c>: the seat held on every
+    /// occurrence that <see cref="ChangedSeats"/> does not name.
+    /// </summary>
     public required string Seat { get; init; }
+
+    /// <summary>
+    /// The seat held on each occurrence the participant holds another seat for than the one they
+    /// enrolled in (ADR 0142). Empty for a participant who follows every day from the same seat.
+    /// </summary>
+    public IReadOnlyList<ParticipantSeatDto> ChangedSeats { get; init; } = [];
 
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }

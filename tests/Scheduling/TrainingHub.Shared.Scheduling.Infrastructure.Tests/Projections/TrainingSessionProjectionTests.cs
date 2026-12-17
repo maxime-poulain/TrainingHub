@@ -66,7 +66,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
-        session.ReleaseSeat(DeliveryChoice.Onsite).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
         TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, Moments.Now.AddDays(21))
             .ShouldBeSuccess();
         await StoreAsync(calendar, session);

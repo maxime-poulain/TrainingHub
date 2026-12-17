@@ -369,7 +369,8 @@ the change left them, and the trainer is told and the member gets a confirmation
 third about a session is `RemoteAccessChangedDomainEvent`, raised by `ChangeDelivery` when the
 address or the instructions of the remote room change once a published session has a seat taken:
 its fact names the session and nothing of the room, and the consumer reads the room when it writes,
-to the participants holding a remote seat, until the session's last day ends (ADR 0139).
+to the participants who follow at least one day remotely, until the session's last day ends
+(ADR 0139, ADR 0142).
 
 One fact has no domain event behind it. `TrainingOccurrenceReminderDueIntegrationEvent` is staged
 because time passed, not because an aggregate changed: a worker finds each confirmed enrollment whose
@@ -386,7 +387,8 @@ and changes both or neither. Planning, moving, removing and rescheduling an occu
 and discarding a session all go through it, and through nothing else (ADR 0117).
 `EnrollmentDomainService` is the second meeting point: taking a seat or giving it back changes the
 session that counts it and the `Enrollment` that says whose it is, and neither moves without the
-other (ADR 0127).
+other (ADR 0127). A change of seat for one occurrence goes the same way and raises no event yet:
+nobody is told of it (ADR 0142).
 
 Scheduling does sit at the end of the catalog's board, as a policy that reacts to its facts.
 `TrainingDeleted` and `TrainingTransferred` withdraw a training for good, `TrainingUnpublished` and

@@ -23,7 +23,7 @@ public sealed class SessionAccessTests
     [Fact]
     public void AnOnsiteSeat_ReadsThePlaceAlone()
     {
-        var access = SessionAccess.For("Confirmed", "Onsite", Everything)!;
+        var access = SessionAccess.For("Confirmed", ["Onsite"], Everything)!;
 
         access.Street.Should().Be("Rue de la Loi 16");
         access.City.Should().NotBeNull();
@@ -37,12 +37,24 @@ public sealed class SessionAccessTests
     [Fact]
     public void ARemoteSeat_ReadsTheRemoteRoomAlone()
     {
-        var access = SessionAccess.For("Confirmed", "Remote", Everything)!;
+        var access = SessionAccess.For("Confirmed", ["Remote"], Everything)!;
 
         access.RemoteUrl.Should().Be("https://meet.example.com/room-1");
         access.Street.Should().BeNull("a seat in the remote room has no use for the street");
         access.VenueName.Should().BeNull();
         access.OnsiteInstructions.Should().BeNull();
+    }
+
+    /// <summary>
+    /// A participant who holds a seat in the room on some days and one in the remote room on others
+    /// reads both ways in (ADR 0142).
+    /// </summary>
+    [Fact]
+    public void BothSeatsHeldOverTheDays_ReadThePlaceAndTheRemoteRoom()
+    {
+        var access = SessionAccess.For("Confirmed", ["Remote", "Onsite"], Everything);
+
+        access.Should().BeEquivalentTo(Everything);
     }
 
     /// <summary>
@@ -53,7 +65,7 @@ public sealed class SessionAccessTests
     [InlineData("Withdrawn")]
     [InlineData("Canceled")]
     public void AnEnrollmentThatNoLongerTakesPart_ReadsNothing(string status) =>
-        SessionAccess.For(status, "Onsite", Everything).Should().BeNull();
+        SessionAccess.For(status, ["Onsite"], Everything).Should().BeNull();
 
     /// <summary>
     /// A session with no delivery yet gives no access to anybody.
@@ -62,7 +74,7 @@ public sealed class SessionAccessTests
     public void ASessionWithNoDelivery_GivesNoAccess()
     {
         SessionAccess.Of(null).Should().BeNull();
-        SessionAccess.For("Confirmed", "Onsite", null).Should().BeNull();
+        SessionAccess.For("Confirmed", ["Onsite"], null).Should().BeNull();
     }
 
     /// <summary>

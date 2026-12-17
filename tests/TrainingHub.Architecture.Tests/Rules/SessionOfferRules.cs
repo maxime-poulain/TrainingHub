@@ -137,14 +137,14 @@ public sealed class SessionOfferRules
         var (session, _) = Sessions.Published(Deliveries.Hybrid());
         var everything = SessionAccess.Of(session.Delivery);
 
-        var onsite = SessionAccess.For("Confirmed", "Onsite", everything);
-        var remote = SessionAccess.For("Confirmed", "Remote", everything);
+        var onsite = SessionAccess.For("Confirmed", ["Onsite"], everything);
+        var remote = SessionAccess.For("Confirmed", ["Remote"], everything);
 
         onsite!.RemoteUrl.Should().BeNull("a seat in the room reads the place, not the remote room (ADR 0138)");
         onsite.Street.Should().NotBeNull("a seat in the room reads where to go");
         remote!.Street.Should().BeNull("a seat in the remote room reads the remote room, not the street (ADR 0138)");
         remote.RemoteUrl.Should().NotBeNull("a seat in the remote room reads how to join");
-        SessionAccess.For("Withdrawn", "Onsite", everything).Should().BeNull(
+        SessionAccess.For("Withdrawn", ["Onsite"], everything).Should().BeNull(
             "an enrollment that no longer takes part reads nothing (ADR 0138)");
         session.ToEnrollmentSessionDto().Access.Should().BeNull(
             "a session read before its enrollment is known gives nobody a way in (ADR 0138)");

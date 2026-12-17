@@ -108,7 +108,7 @@ public sealed class TrainingSessionSeatTests
     {
         var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.ReleaseSeat(DeliveryChoice.Onsite).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
 
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
         session.EnrollmentHasBegun.Should().BeTrue();
@@ -125,7 +125,7 @@ public sealed class TrainingSessionSeatTests
     {
         var (session, _) = Sessions.WithAnEnrollment(Deliveries.Hybrid());
 
-        session.ReleaseSeat(DeliveryChoice.Remote)
+        session.ReleaseSeat(DeliveryChoice.Remote, [])
             .ShouldContainError(TrainingSessionErrorCodes.NoSeatToRelease);
     }
 
@@ -221,5 +221,66 @@ public sealed class TrainingSessionSeatTests
         session.ChangeDelivery(moved).ShouldBeSuccess();
 
         session.Delivery!.RemoteAccess!.Url.Should().Be(new Uri("https://meet.example.com/room-2"));
+    }
+
+    /// <summary>
+    /// A seat taken is taken for every day of the session, and given back for every one of them.
+    /// </summary>
+    [Fact]
+    public void ReserveSeat_ThenReleaseSeat_CountsTheSeatOnEveryDay()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+
+        session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+
+        session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy.Remote == 1);
+        session.ReleaseSeat(DeliveryChoice.Remote, []).ShouldBeSuccess();
+        session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy == SeatOccupancy.Empty);
+    }
+
+    /// <summary>
+    /// A seat nobody holds that day is not moved: no count ever falls below zero.
+    /// </summary>
+    [Fact]
+    public void MoveSeat_FromASeatNobodyHoldsThatDay_IsRefused()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        var day = session.Occurrences.First();
+
+        session.MoveSeat(day.Id, DeliveryChoice.Remote, DeliveryChoice.Onsite, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.NoSeatToRelease);
+
+        day.Occupancy.Onsite.Should().Be(1);
+        day.Occupancy.Remote.Should().Be(0);
+    }
+
+    /// <summary>
+    /// A seat given back for a day it was never held in is refused whole: the session's own count
+    /// stays as it was.
+    /// </summary>
+    [Fact]
+    public void ReleaseSeat_ForADayHeldInASeatNobodyHolds_IsRefusedWhole()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+
+        session.ReleaseSeat(DeliveryChoice.Onsite, [session.Occurrences.First().Id])
+            .ShouldContainError(TrainingSessionErrorCodes.NoSeatToRelease);
+
+        session.Occupancy.Onsite.Should().Be(1);
+        session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy.Onsite == 1);
+    }
+
+    /// <summary>
+    /// A draft holds no seat to move.
+    /// </summary>
+    [Fact]
+    public void MoveSeat_OfADraft_IsRefused()
+    {
+        var (session, _) = Sessions.ReadyDraft(Deliveries.Hybrid());
+
+        session.MoveSeat(session.OnlyOccurrenceId(), DeliveryChoice.Onsite, DeliveryChoice.Remote, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.NotPublished);
     }
 }

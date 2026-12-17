@@ -458,11 +458,12 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the room's capacity in a session held in a room alone; held to once, when the enrollment closes |
 | **Price** | What a seat in a session costs, in euros | An amount excluding VAT, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens, and before the first occurrence starts; a published session's has not closed yet |
-| **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Moved by the session alone, when `EnrollmentDomainService` asks; never above the room's capacity for the seats in the room |
+| **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its day; moved by the session alone, when `EnrollmentDomainService` asks; on no day above the room's capacity for the seats in the room |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
 | **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
+| **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on a day is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
 | **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, or `Canceled` with its session; only a confirmed enrollment holds a seat |
-| **EnrollmentDomainService** | The one way a seat is taken or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; withdraws only before the first occurrence starts, and gives the seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)) |
+| **EnrollmentDomainService** | The one way a seat is taken, changed for a day or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each day's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding; a session somebody joined is kept for them either way and takes nobody new |
 | **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension; a published session is canceled either way, whoever enrolled, and a draft is kept only through a suspension |
@@ -540,7 +541,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   so — is never canceled for its minimum: it is finished rather than cut short
   ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
 - A session's occupancy is the count of its confirmed enrollments: a seat is taken or given back
-  by `EnrollmentDomainService` alone, with the enrollment it belongs to. A member holds one seat
+  by `EnrollmentDomainService` alone, with the enrollment it belongs to. Each occurrence counts the
+  seats held that day, and the room's capacity is judged day by day: a participant changes seat for
+  one occurrence, toward the room only while it has a seat left that day
+  ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)). A member holds one seat
   per session, which a filtered unique index settles when two requests race; they do not enroll in
   a session of their own, nor before proving their address, and withdraw only before the first
   occurrence starts. An erased account gives back its seats in sessions not begun, and its
@@ -573,7 +577,7 @@ needs from it arrives through the layers no context owns
 | Actor | What they may do | Status |
 |---|---|---|
 | **Trainer** | Create a session for one of their own trainings, plan its occurrences, describe how it is delivered, when it can be enrolled in and the fewest participants it needs, publish it and take it back to a draft, read it back and read who holds a seat | Implemented, on both stacks, with screens reached from each training's "Sessions". A session of somebody else's is not found rather than forbidden |
-| **Member** | Enroll in a published session of somebody else's, in a seat it offers; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments". An enrollment of somebody else's is not found |
+| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments"; the change of seat has no screen yet. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Use cases
@@ -594,6 +598,7 @@ Every one of them exists twice, once per application style.
 | Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
+| Change the seat held for one occurrence | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the session's version settles the last seat of the room |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
 | Read one own enrollment, or a page of them | Member | `Enrollment`, with its session, and its training's title asked of the Catalog through `ITrainingTitleQuery` |
 | Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |
@@ -629,8 +634,9 @@ A trainer plans, describes, publishes, takes back, discards, reschedules and can
 reads who holds a seat, from the browser. A session canceled with participants tells them so
 (ADR 0132) and ends their enrollments with it (ADR 0135), and owes them a refund, which belongs to
 a payment this platform does not model yet: the seats it took stay on record for that day. A
-participant of a hybrid session keeps the kind of seat they took, and moves only by withdrawing and
-enrolling again.
+participant of a hybrid session changes the seat they hold for one occurrence through the API, until
+forty-eight hours before it starts (ADR 0142); no screen offers it yet, and nobody is told of the
+change.
 
 ---
 

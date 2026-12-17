@@ -229,7 +229,17 @@ public sealed class EnrollmentsTests : ComponentTest
                 CancellationCause = cause,
                 Mode = "Onsite",
                 City = "Brussels",
-                Occurrences = [new SessionOccurrenceHttpResponse { StartsAt = startsAt, EndsAt = startsAt.AddHours(3) }],
+                Occurrences =
+                [
+                    new EnrollmentOccurrenceHttpResponse
+                    {
+                        Id = Guid.CreateVersion7(),
+                        StartsAt = startsAt,
+                        EndsAt = startsAt.AddHours(3),
+                        Seat = "Onsite",
+                        SeatChangesUntil = startsAt.AddHours(-48)
+                    }
+                ],
                 Access = access
             } : null
         };

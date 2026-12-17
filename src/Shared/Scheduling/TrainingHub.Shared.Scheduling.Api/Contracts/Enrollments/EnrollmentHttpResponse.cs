@@ -13,8 +13,17 @@ public sealed class EnrollmentHttpResponse
     /// <summary>The session followed.</summary>
     public required Guid TrainingSessionId { get; init; }
 
-    /// <summary>The kind of seat taken: <c>Onsite</c> or <c>Remote</c>.</summary>
+    /// <summary>
+    /// The kind of seat taken when enrolling, <c>Onsite</c> or <c>Remote</c>: the seat held on every
+    /// occurrence the participant did not change it for.
+    /// </summary>
     public required string Seat { get; init; }
+
+    /// <summary>
+    /// Every change of seat the participant made for one occurrence, oldest first; empty when they
+    /// changed none (ADR 0142).
+    /// </summary>
+    public required IReadOnlyList<EnrollmentSeatChangeHttpResponse> SeatChanges { get; init; }
 
     /// <summary>The price agreed to when enrolling, which the session's later price does not move.</summary>
     public required TrainingSessionPriceHttpResponse AgreedPrice { get; init; }

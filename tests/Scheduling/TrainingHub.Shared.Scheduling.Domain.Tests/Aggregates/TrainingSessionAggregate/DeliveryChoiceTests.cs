@@ -32,4 +32,14 @@ public sealed class DeliveryChoiceTests
         DeliveryChoice.FromName("Remote").Should().Be(DeliveryChoice.Remote);
         ((Action)(() => DeliveryChoice.FromName("Balcony"))).Should().Throw<ArgumentOutOfRangeException>();
     }
+
+    /// <summary>
+    /// Each seat names the other one, the seat a participant changes to.
+    /// </summary>
+    [Fact]
+    public void Other_IsTheOtherOfTheTwoSeats()
+    {
+        DeliveryChoice.Onsite.Other.Should().Be(DeliveryChoice.Remote);
+        DeliveryChoice.Remote.Other.Should().Be(DeliveryChoice.Onsite);
+    }
 }

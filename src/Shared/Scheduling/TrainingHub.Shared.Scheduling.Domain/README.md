@@ -15,7 +15,7 @@ stacks are compared at equal business scope.
   price its training suggests,
   [ADR 0124](../../../../docs/adr/0124-price-a-session-not-a-training.md),
   [ADR 0125](../../../../docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md))
-  and how many seats are taken (`SeatOccupancy`). A draft is published
+  and how many seats are taken (`SeatOccupancy`), for the session and on each occurrence. A draft is published
   with all of them at once, only for a training on offer, and only while its enrollment has not
   closed — nor can a published session's be moved into the past; a published session goes back to a
   draft while nobody is enrolled, and is held to its minimum once its enrollment closes: canceled
@@ -48,13 +48,20 @@ stacks are compared at equal business scope.
   member who joins again makes a new enrollment, with its own price and its own history. Only a
   member who proved their address enrolls, which `IParticipantVerification` answers
   ([ADR 0127](../../../../docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
-- **`EnrollmentDomainService`**, the one path by which a seat is taken or given back: it changes the
+  It keeps the seat enrolled in and every change of seat made for one occurrence
+  (`OccurrenceSeatChange`): the seat held on a day is the seat of the last change made for it, and
+  nothing stores it a second time
+  ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
+- **`EnrollmentDomainService`**, the one path by which a seat is taken, changed for a day or given back: it changes the
   session's seats and the enrollment as one, because the invariant between them — the seats a
   session counts are its active enrollments — belongs to neither. The use case saves both in one
   commit, and the session's version settles two members racing for the last seat
   ([ADR 0127](../../../../docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)). It
   also ends an enrollment with its canceled session, the seat kept counted as a record
-  ([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md)).
+  ([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md)). A change
+  of seat moves one seat on one occurrence, until forty-eight hours before it starts and, toward
+  the room, only while the room has a seat left that day: the room's capacity is judged day by day
+  ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
 - **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account
