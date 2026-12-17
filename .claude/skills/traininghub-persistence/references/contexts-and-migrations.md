@@ -93,9 +93,9 @@ dotnet ef migrations add <Name> --context SchedulingDbContext --project src/Shar
 The Catalog's follows the same pattern with `--context TrainingContext` and
 `--project src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure`.
 
-- `dotnet ef` runs at design time with no environment set, so it never reads
-  `appsettings.Development.json`. A local connection string reaches it through the host's
-  git-ignored `appsettings.Local.json` (ADR 0035).
+- `dotnet ef` boots the host in the Development environment, so it reads the host's
+  `appsettings.Development.json`, then its git-ignored `appsettings.Local.json`, which wins: a
+  local connection string other than the committed one goes there (ADR 0035).
 - Name the migration for what it does in the domain's words, as its siblings are named:
   `PriceASession`, `RecordWhyASessionWasCanceled`, `StoreTopicsAsAValueCollection`.
 - The files land in the context's own `ThirdParty/EfCore/Migrations/`. A Scheduling change touches

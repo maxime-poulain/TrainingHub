@@ -136,9 +136,9 @@ services:
       # are checked — they have to match an identity in docker/seaweedfs-s3.json, which is what
       # makes the store accept a signed request at all.
       - ObjectStorage__ServiceUrl=http://seaweedfs:8333
-      - ObjectStorage__BucketName=blrefactoring
-      - ObjectStorage__AccessKey=blrefactoring
-      - ObjectStorage__SecretKey=blrefactoring
+      - ObjectStorage__BucketName=traininghub
+      - ObjectStorage__AccessKey=traininghub
+      - ObjectStorage__SecretKey=traininghub
       - ObjectStorage__CreateBucketOnStartup=true
       - Smtp__Host=mailpit
       - Smtp__Port=1025
@@ -193,9 +193,9 @@ services:
       - Jwt__Audience=TrainingHub.Web
       - Jwt__ExpireMinutes=60
       - ObjectStorage__ServiceUrl=http://seaweedfs:8333
-      - ObjectStorage__BucketName=blrefactoring
-      - ObjectStorage__AccessKey=blrefactoring
-      - ObjectStorage__SecretKey=blrefactoring
+      - ObjectStorage__BucketName=traininghub
+      - ObjectStorage__AccessKey=traininghub
+      - ObjectStorage__SecretKey=traininghub
       - ObjectStorage__CreateBucketOnStartup=true
       - Smtp__Host=mailpit
       - Smtp__Port=1025

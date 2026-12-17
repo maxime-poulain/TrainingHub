@@ -106,8 +106,13 @@ public sealed partial class RepositoryConventionRules
     /// immutable: changing it means deleting the project and importing another, which discards every
     /// measurement taken against the old one. It is correct where it stands and it is not this
     /// repository's to rename. The GitHub repository was renamed and needs no such exception.
+    /// <para>
+    /// Read in any case. The name survived the rename in lowercase, as the local object store's
+    /// bucket and keys, because a case-sensitive scan looked for <c>BLRefactoring</c> alone and
+    /// a configuration value is written the way a bucket must be: in lowercase.
+    /// </para>
     /// </remarks>
-    [GeneratedRegex($"(?<!maxime-poulain_){FormerName}")]
+    [GeneratedRegex($"(?<!maxime-poulain_){FormerName}", RegexOptions.IgnoreCase)]
     private static partial Regex FormerNameClaimedByThisRepository { get; }
 
     /// <summary>
