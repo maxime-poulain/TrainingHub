@@ -20,10 +20,11 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// <para>
 /// <b>What freezes, and when.</b> A draft changes freely. A published session still changes freely
 /// for as long as nobody has enrolled. The first seat reserved freezes the schedule, the delivery
-/// mode, the place, the enrollment period and the minimum number of participants, and it stays
-/// frozen even if that seat is later given back: somebody was promised these dates. From then on
-/// an occurrence moves only through <see cref="RescheduleOccurrence"/>, which keeps a trace, and
-/// the session ends only through <see cref="Cancel"/>.
+/// mode, the place, the enrollment period, the minimum number of participants and the price, and
+/// it stays frozen even if that seat is later given back: somebody was promised these dates. The
+/// room's capacity may still rise and the remote room's address may still change. From then on an
+/// occurrence moves only through <see cref="RescheduleOccurrence"/>, which keeps a trace, and the
+/// session ends only through <see cref="Cancel"/>.
 /// </para>
 /// <para>
 /// <b>Time is a parameter.</b> A rule that depends on the present instant receives it: the
@@ -43,10 +44,11 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// occurrence and forget the calendar: there is no public way to do the first alone.
 /// </para>
 /// <para>
-/// <b>It announces two things, each with its handler.</b> A cancellation, whichever road reached
-/// it, and a moved day, each translated into a fact Scheduling publishes from an outbox of its own
-/// and told to the people it concerns (ADR 0132). A domain event nobody handles is a decision that
-/// was never finished (ADR 0002), so a third arrives with its first handler.
+/// <b>It announces three things, each with its handler.</b> A cancellation, whichever road reached
+/// it, a moved day, and a remote room changed once somebody holds a seat (ADR 0139), each
+/// translated into a fact Scheduling publishes from an outbox of its own and told to the people it
+/// concerns (ADR 0132). A domain event nobody handles is a decision that was never finished
+/// (ADR 0002), so a fourth arrives with its first handler.
 /// </para>
 /// </remarks>
 public sealed class TrainingSession : AggregateRoot<TrainingSessionId>

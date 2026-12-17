@@ -10,17 +10,22 @@ with its proof, are in the [functional rules](../functional/scheduling-rules.md)
 
 ## The domain, in one page
 
-A **trainer** signs up, keeps a professional profile — a name, a contact address, a bio, a portrait
-— and publishes the **trainings** they teach. A training has a title, a description, what a
+A **member** signs up and, by choice, becomes a **trainer**
+([ADR 0126](../adr/0126-register-a-member-and-make-a-trainer-by-choice.md)): they keep a
+professional profile — a name, a contact address, a bio, a portrait — and publish the **trainings**
+they teach. A training has a title, a description, what a
 participant needs beforehand, what they leave with, and one or more **topics** drawn from a closed
 set of sixteen.
 
 A trainer then plans a **training session** for one of those trainings — the occurrences it is
 made of, each on its day — and a **calendar** per trainer refuses to commit them to two at once.
 The trainer says how the session is delivered, on site, remotely or both, when it can be enrolled
-in, and the fewest participants worth delivering it to, then publishes it. That is a second
-context, Scheduling. It answers on its own what the catalog does to a training or a trainer, and it
-cancels a session still below its minimum once its enrollment closes.
+in, the fewest participants worth delivering it to and what a seat costs, then publishes it. That is
+a second context, Scheduling. It answers on its own what the catalog does to a training or a
+trainer, and it cancels a session still below its minimum once its enrollment closes. A canceled
+session ends the enrollments that still held a seat in it, and Scheduling tells its participants and
+its trainer what changed: a cancellation, a day that moved, a seat taken, changed or given back, a
+new remote room, and a reminder a day before each occurrence.
 
 Two facts about the catalog are worth stating immediately, because they explain most of the
 design:
@@ -29,8 +34,9 @@ design:
 and no seat price: those belong to a session, in a context of its own. It may suggest a price, which
 a new session starts from and then owns. A session counts the seats it
 has given away, and an `Enrollment` of Scheduling says who took each one: a member enrolls in a
-published session and withdraws before it begins
-([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
+published session, changes the seat they hold for one day, and withdraws before it begins
+([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md),
+[ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
 
 **Every write is scoped to its owner, and the reading is not.** A trainer edits their own profile
 and their own trainings, and nothing else. What a visitor may *read* is a different question, and
@@ -52,6 +58,8 @@ flowchart LR
     IA --> SC["<b>Scheduling</b><br/><i>core domain</i>"]
     TC --> SC
     TC --> NT["Notification<br/><i>generic</i>"]
+    SC --> NT
+    IA --> NT
     TC --> SI["Search Indexing<br/><i>generic</i>"]
     TC --> MS["Media Storage<br/><i>generic</i>"]
     SI -.-> CD["Catalog Discovery<br/><i>announced</i>"]
@@ -71,17 +79,18 @@ ports, and one context that does not exist yet but has already shaped three deci
 
 | Document | Answers |
 |---|---|
-| [bounded-contexts.md](bounded-contexts.md) | What each context owns, in whose language, with which aggregates, actors, capabilities and use cases — and why there are two contexts rather than four |
+| [bounded-contexts.md](bounded-contexts.md) | What each context owns, in whose language, with which aggregates, actors, capabilities and use cases — and why `Trainer` and `Training` share one context while Scheduling has its own |
 | [context-map.md](context-map.md) | Who depends on whom, under which DDD pattern, and **where the seam is visible in the code** |
-| [event-storming.md](event-storming.md) | The two main flows as commands, events, policies and invariants — with the open questions marked |
+| [event-storming.md](event-storming.md) | The three main flows as commands, events, policies and invariants, each event in a design-level table — with the open questions marked |
 
 Read them in that order. Each is self-contained; together they take about fifteen minutes.
 
 ## An honest note on scale
 
 The catalog is a small domain: two aggregates, fourteen domain events, thirty use cases.
-Scheduling adds three aggregates of its own and two domain events, both about a session that
-already exists (ADR 0132). A strategic-design document for a system this size risks being longer
+Scheduling adds three aggregates of its own and six domain events: three about a session that
+already exists and three about a member's seat (ADR 0132, ADR 0136, ADR 0139, ADR 0143). A
+strategic-design document for a system this size risks being longer
 than the model it describes, and risks inventing boundaries to fill the page.
 
 Three choices keep it from doing that:
@@ -112,18 +121,22 @@ The same treatment applies here. `StrategicDesignRules` checks six things on eve
 
 | Rule | What it prevents |
 |---|---|
-| `EveryAggregate_IsPlacedInExactlyOneBoundedContext` | A third aggregate arriving and belonging, on paper, to nothing |
+| `EveryAggregate_IsPlacedInExactlyOneBoundedContext` | A new aggregate arriving and belonging, on paper, to nothing |
 | `EveryDomainEvent_AppearsInTheEventStorming` | A new business fact that the boards never mention |
 | `EveryDomainService_AppearsInTheEventStorming` | A decision no aggregate could own, drawn nowhere |
 | `EveryTermInTheUbiquitousLanguage_IsATypeInTheDomain` | The document and the code calling the same thing by different names |
 | `EveryContextOnTheMap_HasItsOwnSection` | The map and the descriptions drifting apart |
 | `EveryContextOnTheMap_AgreesWithItsSectionsStatus` | The map calling a context built while its own section still calls it a port |
 
-Two more hold what these documents *enumerate* rather than what they name:
+Others hold what these documents *enumerate* or *deny* rather than what they name:
 `EveryNamedList_AgreesWithTheCode` derives each list of facts from the consumers that read them
-([ADR 0041](../adr/0041-derive-every-named-list-from-the-code.md)), and
+([ADR 0041](../adr/0041-derive-every-named-list-from-the-code.md)),
 `EveryCountedClaim_AgreesWithTheCode` does the same for every number on this page
-([ADR 0038](../adr/0038-derive-every-counted-claim-from-the-code.md)).
+([ADR 0038](../adr/0038-derive-every-counted-claim-from-the-code.md)),
+`EveryClaimOfAbsence_AgreesWithTheCode` holds each sentence that says something does not exist
+([ADR 0092](../adr/0092-hold-a-documents-claims-of-absence-to-the-code.md)), and
+`EveryIntegrationEvent_AppearsInTheStrategicDesign` holds that every fact on the wire is named on
+the boards.
 
 The reasoning behind this documentation — why it lives here rather than among the records, and what
 it deliberately leaves open — is in

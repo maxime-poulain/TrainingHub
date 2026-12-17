@@ -26,11 +26,12 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Extensions;
 /// Registers the Scheduling module's infrastructure.
 /// </summary>
 /// <remarks>
-/// Everything that persists a session or a calendar — the context, its unit of work and the two
-/// repositories — the adapter through which a session asks whether its training is on offer, the
-/// six consumers through which Scheduling answers the facts of another context, and the worker
-/// that settles the enrollments that have closed. Written once for both stacks, like the model it
-/// stores (ADR 0111, ADR 0118, ADR 0121).
+/// Everything that persists a session, a calendar or an enrollment — the context, its unit of
+/// work and the repositories — the adapters through which a session asks whether its training is
+/// on offer and a notice reads whom to tell, Scheduling's own outbox, the consumers through which
+/// it answers the facts of another context and writes its notices, and the two workers, which
+/// settle the enrollments that have closed and stage the reminders owed. Written once for both
+/// stacks, like the model it stores (ADR 0111, ADR 0118, ADR 0121, ADR 0132, ADR 0140).
 /// </remarks>
 public static class SchedulingServiceCollectionExtensions
 {

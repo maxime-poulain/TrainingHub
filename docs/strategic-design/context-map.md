@@ -10,7 +10,7 @@ keeping.
 flowchart TB
     subgraph built ["Built"]
         TC["<b>Training Catalog</b><br/>core domain<br/>Trainer · Training"]
-        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar"]
+        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment"]
         IA["<b>Identity &amp; Access</b><br/>supporting · off the shelf"]
         MS["<b>Media Storage</b><br/>generic · S3 protocol"]
         NT["<b>Notification</b><br/>generic · SMTP"]
@@ -22,10 +22,12 @@ flowchart TB
     end
 
     IA -- "upstream · ACL: UserId + ICurrentUserService" --> TC
-    TC -- "upstream · ports: ITrainingOwnerQuery, ITrainingOfferQuery · policy: ActiveTrainer" --> SC
-    IA -- "upstream · trainer claim + ICurrentUserService" --> SC
-    TC -- "outbox facts · delivery worker · withdrawn trainings" --> SC
+    TC -- "upstream · ports: owner, offer, indicative price, title, trainer's account · policy: ActiveTrainer" --> SC
+    IA -- "upstream · UserId, member and trainer claims · verification, name, address, language" --> SC
+    IA -- "outbox fact · delivery worker · erased account" --> SC
+    TC -- "outbox facts · delivery worker · withdrawn trainings and trainers" --> SC
     TC -- "outbox facts · delivery worker · EmailMessage" --> NT
+    IA -- "outbox facts · delivery worker · EmailMessage" --> NT
     SC -- "outbox facts · delivery worker · EmailMessage" --> NT
     TC -- "outbox facts · delivery worker · Guid, Guid" --> SI
     TC -- "port: IObjectStore, no Replace" --> MS
@@ -61,13 +63,16 @@ it does not let a controller pass an account identifier where a trainer is expec
 would have been less code and would have produced the bug the code names out loud: *"conflating them
 is what lets one caller edit another's work."*
 
-**The seam, in three files:**
+**The seam, in three files, and the questions asked across it:**
 
 | File | What it does |
 |---|---|
 | `Shared/UserId.cs` | The only account-shaped thing the model names — an opaque typed identifier, in the kernel because an account belongs to no bounded context (ADR 0112) |
-| `Shared/ICurrentUserService.cs` | Translates a request into **both** `UserId` and `TrainerId`, as separate properties |
+| `Shared/ICurrentUserService.cs` | Translates a request into `UserId`, `IsTrainer` and `TrainerId`, as separate properties |
 | `Shared.Infrastructure/ThirdParty/Identity/TrainingIdentityDbContext.cs` | A `DbContext` of its own, with its own migration history |
+| `Shared.Application/Queries/ITrainerIdentityQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainerIdentityQuery.cs` | The token asks the catalog which trainer an account is, if any, when it is issued (ADR 0126) |
+| `Shared.Application/Queries/IAccountVerificationQuery.cs`, behind `Shared.Catalog.Infrastructure/Repositories/TrainerVerification.cs` | The catalog asks whether the account behind a trainer proved its address, before a training is created or received (ADR 0090) |
+| `Shared.Application/Queries/ITrainerAccountQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainerAccountQuery.cs` | Where a notice to a trainer goes: the account's address and language, read when the notice is written (ADR 0056, ADR 0091) |
 
 **What it costs.** Two identifiers for one person, and a mapping to maintain. Bought in exchange for
 being able to replace the authentication scheme without touching an aggregate.
@@ -107,7 +112,7 @@ through the database. So the question is declared where no context owns it and a
 context that knows
 ([ADR 0116](../adr/0116-ask-another-context-through-a-port-no-context-owns.md)).
 
-**The seam, in seven places:**
+**The seam, file by file:**
 
 | File | What it does |
 |---|---|
@@ -116,11 +121,14 @@ context that knows
 | `Shared.Application/Queries/ITrainingOfferQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingOfferQuery.cs` | The second question: is this training on offer? Answered from the catalog's write model rather than its search index, because a publication commits at once |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingIndicativePriceQuery.cs` | The third question: what does this training suggest a session costs? Plain numbers, which `Shared.Scheduling.Application/Factories/StartingPriceFactory.cs` judges with the session's own rules when a session is created, and never again ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
+| `Shared.Application/Queries/ITrainingTitleQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingTitleQuery.cs` | The fourth question: what are these trainings called? Asked for a member's enrollments and for every notice Scheduling writes, never copied ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
+| `Shared.Application/Queries/ITrainerAccountQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainerAccountQuery.cs` | The fifth question: which account stands behind this trainer, at which address and in which language? Asked when a notice to a session's trainer is written |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
-| `Shared.Scheduling.Application/IntegrationEventHandlers/` | Scheduling's six consumers: the catalog's `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, `TrainerDeleted` and `TrainerSuspended` |
+| `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog: `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, `TrainerDeleted` and `TrainerSuspended`. The folder also holds the consumer of an erased account and the consumers that write Scheduling's notices |
 
 **What the ports answer, and what they do not.** Facts: the owning trainer, or nothing; whether
-the training is on offer; the price it suggests, or none. Whether a suggestion is a price a session
+the training is on offer; the price it suggests, or none; what it is called; where its trainer's
+account is written to. Whether a suggestion is a price a session
 may carry is the session's to judge, and a session keeps its own price once created. That the caller must be that owner is Scheduling's rule, and an unknown
 training and somebody else's are refused alike, so the refusal says nothing about what exists. That
 a session is published only for a training on offer is the session's rule, and the session asks the
@@ -136,11 +144,32 @@ seconds may still lose the sessions nobody had joined.
 
 ---
 
+## Identity & Access → Scheduling
+
+**Pattern:** customer/supplier, behind the same anti-corruption layer the catalog uses. Identity
+decides what an account is; Scheduling names one by the kernel's `UserId` and stores nothing else
+of it.
+
+| File | What it does |
+|---|---|
+| `Shared/UserId.cs` and `Shared/ICurrentUserService.cs` | The participant of an enrollment, and the author of a reschedule or of a cancellation, are accounts named by `UserId`. A trainer is never named that way ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
+| `Shared.Api/Controllers/MemberControllerBase.cs` | The base Scheduling's enrollment endpoints derive from: any account but an administrator's (ADR 0126) |
+| `Shared.Application/Queries/IAccountVerificationQuery.cs`, behind `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | Whether a member proved their address, asked when they enroll (ADR 0090, ADR 0127) |
+| `Shared.Application/Accounts/IAccountNameStore.cs` | The name a roster shows, read when the roster is read |
+| `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | The address, the name and the language a notice needs, read from the Identity store when the notice is written (ADR 0091, ADR 0132) |
+| `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | Scheduling's consumer of `AccountErasedIntegrationEvent`: the erased account's seats in sessions not begun are given back, its enrollments stay as history, and nobody is told (ADR 0127, ADR 0136) |
+
+**What it costs.** Nothing of an account is copied onto an enrollment, so a roster and a notice
+read the account when they are written, and an erased account's past enrollments name nobody.
+
+---
+
 ## Training Catalog → Notification
 
 **Pattern:** open host service with a **published language**, in miniature.
 
-The catalog publishes facts; the notifier consumes them. The contract is `EmailMessage(Recipient,
+The catalog publishes facts; the notifier consumes them. Identity & Access and Scheduling are
+upstream of the same seam, each with facts of its own, as the list below says. The contract is `EmailMessage(Recipient,
 Subject, Body)` — three strings, no domain type. The notifier cannot develop an opinion about
 trainers because it is never shown one.
 
@@ -213,19 +242,21 @@ to leave a deleted training in the index for ever (ADR 0050); `HideTrainerCatalo
 `ShowTrainerCatalogAsync` are what a sanction calls, one call about a trainer rather than one per
 training, because a suspension writes to none of them.
 
-**State:** built (ADR 0059). Two tables of this database — one entry per training, one row per word
-of its title — written by a single adapter and read through the port's query half. The write side is
+**State:** built (ADR 0059). Tables of this database — one entry per training, one row per word
+of its title, one row per topic it is filed under (ADR 0069) — written by a single adapter and read through the port's query half. The write side is
 unchanged: the delivery worker (ADR 0025) replays the committed facts into this port after each
 commit, so the index only ever learns of trainings the database accepted, and it learns of them
 eventually rather than at once. The port carries no document, so the adapter reads back the one
 training a fact spoke about; a public visibility composed from two aggregates and stored nowhere on
 the write side (ADR 0050, ADR 0056) is stored here, which is what a read model is for.
 
-Its readers are the three anonymous endpoints of this API — `GET /Catalog/trainings`,
-`GET /Catalog/trainings/{id}` and `GET /Catalog/topics` — with a screen above the first two since
-ADR 0062, and the catalog's facet chips over the third since ADR 0069. The second reads this
-index for one thing only — whether the training is on offer — and reads the write model for what it
-says, which is the shape a title-only index leaves: a description copied here would go stale on the
+Its readers are the catalog's anonymous endpoints — `GET /Catalog/trainings`,
+`GET /Catalog/trainings/{id}` and `GET /Catalog/topics`, then the trainer's page and the two
+portrait addresses — with a screen above the first two since
+ADR 0062, and the catalog's facet chips over the third since ADR 0069. All but the search and the
+topics read this
+index for one thing only — whether something is on offer — and read the write model for what they
+say, which is the shape a title-only index leaves: a description copied here would go stale on the
 next edit, and a trainer's name copied here would go stale on a rename no fact carries. Catalog
 Discovery as a *context* — a store of its own, a language of its own — still does not exist,
 though its first word now runs: the facets ADR 0069 counts from this index.
@@ -264,21 +295,22 @@ overwrite, and would put that ordering out of reach of everyone who called it. S
 | `IObjectStore` | Keys and bytes |
 | `S3ObjectStore` | Buckets and endpoints |
 
-The key layout — `trainers/{trainerId}/{photoId}` — belongs to the third layer and to nothing above
-it. An architecture rule holds the claim that exactly one project in the solution has ever heard of
+The key layout — `trainers/{trainerId}/{photoId}` — belongs to the second layer, in the adapter of
+`ITrainerPhotoStore`, and to nothing above or below it. An architecture rule holds the claim that exactly one project in the solution has ever heard of
 the AWS SDK.
 
 The port's newest caller is the only post-commit one: the erasure's collector. Its fact,
 `TrainerDeletedIntegrationEvent`, carries the photo's identity precisely because the rows that
 could answer it are gone by delivery time, and the delivery worker deletes the bytes *after* the
 transaction that removed the trainer has committed — the outbox retries what a cleanup between
-commit and crash would orphan forever (ADR 0085).
+commit and crash would orphan forever (ADR 0085). The same fact reaches Scheduling, which
+withdraws the trainer from their sessions (ADR 0118).
 
 ---
 
 ## Training Catalog → Catalog Discovery *(announced)*
 
-**Expected pattern:** downstream read model, fed by domain events, with its own storage and its own
+**Expected pattern:** downstream read model, fed by integration events, with its own storage and its own
 language.
 
 **Why it is on the map before it exists:** because three pieces of the current model were shaped for
@@ -319,6 +351,10 @@ Upstream is whoever can change without asking. In this map:
   the ACL absorbs it.
 - **The catalog is upstream of Scheduling** — a session is planned for a training the catalog
   describes, and never the other way round.
-- **The catalog is upstream of everything else** — it publishes facts, and the consumers adapt.
+- **Identity is upstream of Scheduling** — a participant is an account, and Scheduling reads what
+  it needs of it without storing any.
+- **Scheduling is upstream of Notification, beside the catalog and Identity** — each publishes
+  facts, and the notifier adapts.
+- **The catalog is upstream of everything else it touches** — it publishes facts, and the consumers adapt.
   That is why every port it owns speaks the smallest possible vocabulary: a published language is
   only cheap to keep if there is little of it.

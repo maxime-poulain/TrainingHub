@@ -23,8 +23,8 @@ stacks are compared at equal business scope.
   ([ADR 0121](../../../../docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md),
   [ADR 0123](../../../../docs/adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
   A draft changes freely; so does a published session until somebody enrolls. The first enrollment freezes
-  the schedule, the delivery mode, the place, the enrollment period and the minimum number of
-  participants. From then on an occurrence moves through a reschedule: planned, at least
+  the schedule, the delivery mode, the place, the enrollment period, the minimum number of
+  participants and the price. From then on an occurrence moves through a reschedule: planned, at least
   forty-eight hours ahead, or unforeseen, with no notice owed.
 - **`TrainerCalendar`**, one per trainer and identified by the trainer: the commitments
   of that trainer, and the rule that no two of them overlap. A session cannot see the other
@@ -32,7 +32,7 @@ stacks are compared at equal business scope.
   beside the occurrence a commitment answers to.
 - **`TrainingSessionPlanningDomainService`**, the one path to every change that concerns a session
   and its trainer's calendar: planning, moving, removing or rescheduling an occurrence, canceling or
-  discarding a session, and withdrawing its training (`TrainingWithdrawal`, final or reversible) or
+  discarding a session, settling its enrollment at the close, and withdrawing its training (`TrainingWithdrawal`, final or reversible) or
   its trainer (`TrainerWithdrawal`, deleted or suspended). A session somebody joined is kept for its participants through any withdrawal of
   its training, and takes nobody new
   ([ADR 0118](../../../../docs/adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
@@ -65,7 +65,8 @@ stacks are compared at equal business scope.
 - **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account
-  behind it: the kernel's `UserId` appears only where an account acts, on a reschedule
+  behind it: the kernel's `UserId` appears only where an account acts — whoever
+  reschedules an occurrence or cancels a session, and the participant of an enrollment
   ([ADR 0120](../../../../docs/adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)).
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
@@ -87,7 +88,7 @@ A session raises three domain events, all about a session that already exists:
 `TrainingSessionCanceledDomainEvent` from `Cancel`, the one way a session becomes canceled whoever
 decides it, `TrainingOccurrenceRescheduledDomainEvent` from a moved day, and
 `RemoteAccessChangedDomainEvent` from `ChangeDelivery` when the remote room's address or
-instructions change once a published session has a seat taken, which names the session and nothing
+instructions change once somebody has enrolled in a published session, which names the session and nothing
 of the room ([ADR 0139](../../../../docs/adr/0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md)). Each carries the cause or
 the reason, never the note a trainer wrote, which stays on the session
 ([ADR 0132](../../../../docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)). A

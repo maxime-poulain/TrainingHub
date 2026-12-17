@@ -12,7 +12,7 @@ namespace TrainingHub.Shared.Infrastructure.Tests.Email;
 
 /// <summary>
 /// Behavior covered for the presenter that turns a language and a handful of facts into the
-/// thirteen notices this application sends (ADR 0090, ADR 0091).
+/// twenty-one notices this application sends (ADR 0090, ADR 0091).
 /// </summary>
 /// <remarks>
 /// Through the real localizer over the real resource files, because the property under test is
