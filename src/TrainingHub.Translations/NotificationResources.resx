@@ -244,7 +244,7 @@
     <value>{0} of the {1} seats in the room are now taken.</value>
   </data>
   <data name="EnrollmentNoticeSeatsRemote" xml:space="preserve">
-    <value>{0} of the {1} remote seats are now taken.</value>
+    <value>Participants following remotely: {0}.</value>
   </data>
   <data name="EnrolledForTheTrainerSubject" xml:space="preserve">
     <value>New participant in “{0}” on {1}</value>

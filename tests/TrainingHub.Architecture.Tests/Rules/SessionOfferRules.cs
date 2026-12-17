@@ -164,8 +164,7 @@ public sealed class SessionOfferRules
     {
         var newRoom = DeliveryConfiguration.Create(
                 DeliveryMode.Remote,
-                remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"),
-                remoteCapacity: Deliveries.Seats(10))
+                remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"))
             .ShouldBeSuccess();
         var (joined, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
         var (empty, _) = Sessions.Published(Deliveries.Remote());

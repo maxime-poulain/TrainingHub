@@ -62,8 +62,7 @@ public static class HttpToApplicationMappings
             Mode = request.Mode,
             Place = request.Place?.ToParts(),
             OnsiteCapacity = request.OnsiteCapacity,
-            RemoteRoom = request.RemoteRoom?.ToParts(),
-            RemoteCapacity = request.RemoteCapacity
+            RemoteRoom = request.RemoteRoom?.ToParts()
         };
     }
 

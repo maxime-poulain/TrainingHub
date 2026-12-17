@@ -60,8 +60,8 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
             Deliveries.Seats(12),
             RemoteAccess.Create(
                 "https://meet.example.com/room-1?pwd=a%20b",
-                AccessInstructions.Create("The room opens ten minutes early.").ShouldBeSuccess()).ShouldBeSuccess(),
-            Deliveries.Seats(30)).ShouldBeSuccess();
+                AccessInstructions.Create("The room opens ten minutes early.").ShouldBeSuccess()).ShouldBeSuccess())
+            .ShouldBeSuccess();
 
         var (session, _) = Sessions.ReadyDraft(delivery);
         session.ChangeMinimumParticipants(MinimumParticipants.Create(4).ShouldBeSuccess()).ShouldBeSuccess();
@@ -269,13 +269,31 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         // A complete document, and one no factory would build: a remote session with a capacity
         // for a room it does not have, and no remote room.
         const string refused =
-            """{"Mode":"Remote","Location":null,"OnsiteCapacity":5,"RemoteAccess":null,"RemoteCapacity":null}""";
+            """{"Mode":"Remote","Location":null,"OnsiteCapacity":5,"RemoteAccess":null}""";
         await _store.ExecuteAsync($"""UPDATE "TrainingSession" SET "Delivery" = {refused}""");
 
         var read = () => ReadAsync(session.Id);
 
         (await read.Should().ThrowAsync<InvalidOperationException>())
             .WithMessage("The stored Delivery is one the domain refuses*");
+    }
+
+    /// <summary>
+    /// A delivery stored while a remote room still had a capacity reads as the same delivery
+    /// without one: the part is left aside, and no row needs rewriting (ADR 0141).
+    /// </summary>
+    [Fact]
+    public async Task ADeliveryStoredWithARemoteCapacity_StillReads_WithoutIt()
+    {
+        var (session, _) = Sessions.ReadyDraft();
+        await AddAsync(session);
+        const string earlier =
+            """{"Mode":"Remote","Location":null,"OnsiteCapacity":null,"RemoteAccess":{"Url":"https://meet.example.com/room-1","Instructions":null},"RemoteCapacity":30}""";
+        await _store.ExecuteAsync($"""UPDATE "TrainingSession" SET "Delivery" = {earlier}""");
+
+        var stored = await ReadAsync(session.Id);
+
+        stored.Delivery.Should().Be(Deliveries.Remote());
     }
 
     /// <summary>A column that no longer holds a document fails the read and names its column.</summary>

@@ -6,7 +6,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 
 /// <summary>
 /// How a session is delivered, with everything that mode needs and nothing it does not: a place
-/// and its capacity, a remote room and its capacity, or both.
+/// and its capacity, a remote room, or both.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -15,8 +15,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// one that still carries a room's capacity, never reaches a session.
 /// </para>
 /// <para>
-/// A hybrid session keeps two capacities and they are never added into one pool: a seat in the
-/// room does not become a remote seat because the room is full.
+/// Only the room has a capacity: it holds so many chairs, and a remote room holds whoever joins
+/// it. So a remote session seats everybody who asks, and a hybrid one refuses a seat in the room
+/// once the room is full while it still takes remote participants (ADR 0141).
 /// </para>
 /// </remarks>
 public sealed class DeliveryConfiguration : ValueObject
@@ -41,32 +42,16 @@ public sealed class DeliveryConfiguration : ValueObject
     /// </summary>
     public RemoteAccess? RemoteAccess { get; private init; }
 
-    /// <summary>
-    /// The seats of the remote room, or <see langword="null"/> when the session is on-site only.
-    /// </summary>
-    public Capacity? RemoteCapacity { get; private init; }
-
-    /// <summary>
-    /// Every seat the session offers, both compartments together.
-    /// </summary>
-    /// <remarks>
-    /// What a minimum number of participants is measured against, and nothing else: an enrollment
-    /// is always counted against the compartment it chose.
-    /// </remarks>
-    public int TotalSeats => (OnsiteCapacity?.Seats ?? 0) + (RemoteCapacity?.Seats ?? 0);
-
     private DeliveryConfiguration(
         DeliveryMode mode,
         TrainingLocation? location,
         Capacity? onsiteCapacity,
-        RemoteAccess? remoteAccess,
-        Capacity? remoteCapacity)
+        RemoteAccess? remoteAccess)
     {
         Mode = mode;
         Location = location;
         OnsiteCapacity = onsiteCapacity;
         RemoteAccess = remoteAccess;
-        RemoteCapacity = remoteCapacity;
     }
 
     /// <summary>
@@ -82,14 +67,12 @@ public sealed class DeliveryConfiguration : ValueObject
     /// <param name="location">The place, for an on-site or hybrid session.</param>
     /// <param name="onsiteCapacity">The seats of the room, for an on-site or hybrid session.</param>
     /// <param name="remoteAccess">The remote room, for a remote or hybrid session.</param>
-    /// <param name="remoteCapacity">The seats of the remote room, for a remote or hybrid session.</param>
     /// <returns>The value, or every part that is missing or out of place.</returns>
     public static Result<DeliveryConfiguration> Create(
         DeliveryMode mode,
         TrainingLocation? location = null,
         Capacity? onsiteCapacity = null,
-        RemoteAccess? remoteAccess = null,
-        Capacity? remoteCapacity = null)
+        RemoteAccess? remoteAccess = null)
     {
         ArgumentNullException.ThrowIfNull(mode);
 
@@ -100,22 +83,31 @@ public sealed class DeliveryConfiguration : ValueObject
         Check(location, onsite, "a place", mode, errors);
         Check(onsiteCapacity, onsite, "a capacity for the room", mode, errors);
         Check(remoteAccess, remote, "a remote room", mode, errors);
-        Check(remoteCapacity, remote, "a capacity for the remote room", mode, errors);
 
-        return errors.ToResult(new DeliveryConfiguration(mode, location, onsiteCapacity, remoteAccess, remoteCapacity));
+        return errors.ToResult(new DeliveryConfiguration(mode, location, onsiteCapacity, remoteAccess));
     }
 
     /// <summary>
-    /// The capacity of the compartment a kind of seat belongs to.
+    /// Whether the session offers a kind of seat: one in the room when it has a room, a remote one
+    /// when it has a remote room.
     /// </summary>
     /// <param name="choice">The kind of seat.</param>
-    /// <returns>The capacity, or <see langword="null"/> when this session offers no such seat.</returns>
-    public Capacity? CapacityFor(DeliveryChoice choice)
+    /// <returns><see langword="true"/> when a participant may ask for that kind of seat.</returns>
+    public bool Offers(DeliveryChoice choice)
     {
         ArgumentNullException.ThrowIfNull(choice);
 
-        return choice == DeliveryChoice.Onsite ? OnsiteCapacity : RemoteCapacity;
+        return choice == DeliveryChoice.Onsite ? OnsiteCapacity is not null : RemoteAccess is not null;
     }
+
+    /// <summary>
+    /// Whether the session can seat a number of participants: always when it has a remote room,
+    /// which has no capacity, and within the room's seats otherwise.
+    /// </summary>
+    /// <param name="participants">How many participants.</param>
+    /// <returns><see langword="true"/> when that many participants can each hold a seat.</returns>
+    public bool CanSeat(int participants)
+        => RemoteAccess is not null || participants <= (OnsiteCapacity?.Seats ?? 0);
 
     private static void Check(object? part, bool needed, string name, DeliveryMode mode, ErrorCollection errors)
     {
@@ -139,6 +131,5 @@ public sealed class DeliveryConfiguration : ValueObject
         yield return Location;
         yield return OnsiteCapacity;
         yield return RemoteAccess;
-        yield return RemoteCapacity;
     }
 }

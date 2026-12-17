@@ -38,7 +38,6 @@ public sealed class OfferedSessionHandlerTests : IAsyncLifetime
         offered.Mode.Should().Be("Onsite");
         offered.City.Should().Be("Brussels");
         offered.OnsiteSeatsLeft.Should().Be(11);
-        offered.RemoteSeatsLeft.Should().BeNull("the session offers no remote seat");
         offered.Price.AmountExcludingVat.Should().Be(450m);
     }
 

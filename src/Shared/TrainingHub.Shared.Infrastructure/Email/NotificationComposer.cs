@@ -371,9 +371,11 @@ public sealed class NotificationComposer(
                 Paragraphs(
                     localizer["EnrollmentNoticeGreeting", recipient],
                     whatHappened,
-                    seat.Seat == Remote
-                        ? localizer["EnrollmentNoticeSeatsRemote", seat.SeatsTaken, seat.Seats]
-                        : localizer["EnrollmentNoticeSeatsOnsite", seat.SeatsTaken, seat.Seats],
+                    // A remote seat is counted against no capacity (ADR 0141), even in a fact staged
+                    // while a remote room still had one.
+                    seat.Seat != Remote && seat.Seats is { } seats
+                        ? localizer["EnrollmentNoticeSeatsOnsite", seat.SeatsTaken, seats]
+                        : localizer["EnrollmentNoticeSeatsRemote", seat.SeatsTaken],
                     localizer["EnrollmentNoticeSignature"]));
         });
     }

@@ -34,8 +34,7 @@ internal static class TrainingSessionSamples
             Mode = "Hybrid",
             Place = new TrainingSessionPlaceHttpResponse { Street = "Rue de la Loi 16", PostalCode = "1000", City = "Brussels" },
             OnsiteCapacity = 12,
-            RemoteRoom = new TrainingSessionRemoteRoomHttpResponse { Url = "https://meet.example.com/session" },
-            RemoteCapacity = 20
+            RemoteRoom = new TrainingSessionRemoteRoomHttpResponse { Url = "https://meet.example.com/session" }
         },
         EnrollmentOpensAt = StartsAt.AddDays(-30),
         EnrollmentClosesAt = StartsAt.AddDays(-5),

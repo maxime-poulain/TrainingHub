@@ -206,8 +206,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
                          mode = "Hybrid",
                          place = new { street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
                          onsiteCapacity = 12,
-                         remoteRoom = new { url = "https://meet.example.com/enrollment" },
-                         remoteCapacity = 20
+                         remoteRoom = new { url = "https://meet.example.com/enrollment" }
                      }),
                      ("minimum-participants", new { minimumParticipants = 2 }),
                      ("price", new { amountExcludingVat = 450m, vatRate = 21 }),

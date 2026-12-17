@@ -31,16 +31,15 @@ public static class Deliveries
         => DeliveryConfiguration.Create(DeliveryMode.Onsite, Location(), Seats(seats)).ShouldBeSuccess();
 
     /// <summary>
-    /// A remote configuration.
+    /// A remote configuration, which has no capacity.
     /// </summary>
-    public static DeliveryConfiguration Remote(int seats = 10)
-        => DeliveryConfiguration.Create(DeliveryMode.Remote, remoteAccess: RemoteRoom(), remoteCapacity: Seats(seats))
-            .ShouldBeSuccess();
+    public static DeliveryConfiguration Remote()
+        => DeliveryConfiguration.Create(DeliveryMode.Remote, remoteAccess: RemoteRoom()).ShouldBeSuccess();
 
     /// <summary>
-    /// A hybrid configuration.
+    /// A hybrid configuration, whose room alone has a capacity.
     /// </summary>
-    public static DeliveryConfiguration Hybrid(int onsiteSeats = 10, int remoteSeats = 10)
-        => DeliveryConfiguration.Create(DeliveryMode.Hybrid, Location(), Seats(onsiteSeats), RemoteRoom(), Seats(remoteSeats))
+    public static DeliveryConfiguration Hybrid(int onsiteSeats = 10)
+        => DeliveryConfiguration.Create(DeliveryMode.Hybrid, Location(), Seats(onsiteSeats), RemoteRoom())
             .ShouldBeSuccess();
 }

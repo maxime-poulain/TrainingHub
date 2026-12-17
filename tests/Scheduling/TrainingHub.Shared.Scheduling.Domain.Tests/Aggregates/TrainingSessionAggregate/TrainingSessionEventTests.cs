@@ -136,15 +136,15 @@ public sealed class TrainingSessionEventTests
     }
 
     /// <summary>
-    /// The same room with more seats, announces nothing: nobody has a new way in.
+    /// The same remote room beside a bigger room, announces nothing: nobody has a new way in.
     /// </summary>
     [Fact]
     public void ChangeDelivery_TheSameRemoteRoom_AnnouncesNothing()
     {
-        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
+        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Hybrid());
         session.ClearDomainEvents();
 
-        session.ChangeDelivery(Deliveries.Remote(seats: 20)).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 20)).ShouldBeSuccess();
 
         session.DomainEvents.Should().BeEmpty();
     }
@@ -172,7 +172,6 @@ public sealed class TrainingSessionEventTests
                 remoteAccess: RemoteAccess.Create(
                         url,
                         instructions is null ? null : AccessInstructions.Create(instructions).ShouldBeSuccess())
-                    .ShouldBeSuccess(),
-                remoteCapacity: Deliveries.Seats(10))
+                    .ShouldBeSuccess())
             .ShouldBeSuccess();
 }

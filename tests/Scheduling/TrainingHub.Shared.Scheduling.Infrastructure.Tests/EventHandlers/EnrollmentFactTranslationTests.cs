@@ -54,8 +54,29 @@ public sealed class EnrollmentFactTranslationTests
             participant.Value,
             "Onsite",
             1,
-            session.Delivery!.CapacityFor(DeliveryChoice.Onsite)!.Seats,
+            session.Delivery!.OnsiteCapacity!.Seats,
             session.Occurrences.Single().Schedule.StartsAt));
+    }
+
+    /// <summary>
+    /// A remote seat, is published with how many follow remotely and no capacity: a remote room has
+    /// none.
+    /// </summary>
+    [Fact]
+    public async Task ARemoteSeat_IsPublishedWithNoCapacity()
+    {
+        var (session, _) = Sessions.Published(Deliveries.Hybrid());
+        session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        var enrolled = new ParticipantEnrolledDomainEvent(
+            EnrollmentId.Generate(), session.Id, UserId.Create(Guid.NewGuid()), DeliveryChoice.Remote);
+        Serves(session);
+
+        await new PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler(_sessions.Object, _publisher.Object)
+            .Handle(enrolled, CancellationToken.None);
+
+        var fact = _published.Should().BeOfType<ParticipantEnrolledIntegrationEvent>().Subject;
+        fact.SeatsTaken.Should().Be(1);
+        fact.Seats.Should().BeNull();
     }
 
     /// <summary>

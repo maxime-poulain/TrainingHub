@@ -83,10 +83,16 @@
                             </div>
                         }
 
-                        @if (Capacity(session) is { } capacity)
+                        @if (session.Delivery?.OnsiteCapacity is { } capacity)
                         {
                             <MudText Typo="Typo.body2" Class="mt-3 th-session-seats">
-                                @L["SeatsTaken", session.OnsiteSeatsTaken + session.RemoteSeatsTaken, capacity]
+                                @L["SeatsTaken", session.OnsiteSeatsTaken, capacity]
+                            </MudText>
+                        }
+                        @if (session.Delivery?.RemoteRoom is not null)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-session-remote">
+                                @L["RemoteParticipants", session.RemoteSeatsTaken]
                             </MudText>
                         }
                     </MudCardContent>
@@ -196,9 +202,6 @@
             _isCreating = false;
         }
     }
-
-    private static int? Capacity(TrainingSessionHttpResponse session) =>
-        session.Delivery is { } delivery ? (delivery.OnsiteCapacity ?? 0) + (delivery.RemoteCapacity ?? 0) : null;
 
     private string StatusName(string status) => status switch
     {

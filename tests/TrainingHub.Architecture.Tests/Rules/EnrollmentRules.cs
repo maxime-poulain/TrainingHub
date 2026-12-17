@@ -1,3 +1,4 @@
+using System.Reflection;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Architecture.Tests.Framework;
@@ -19,7 +20,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
 /// What keeps a session's seats and its enrollments telling the same story, and who hears of them
-/// (ADR 0127, ADR 0135, ADR 0136).
+/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -57,6 +58,45 @@ public sealed class EnrollmentRules
             .Select(caller =>
                 $"{caller.Owner}.{caller.Name} calls {nameof(TrainingSession)}.{caller.Method}. A seat moved " +
                 $"without an enrollment is a count nobody can account for; go through {nameof(EnrollmentDomainService)}")
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// Only the room has a capacity: nothing Scheduling models, asks or answers counts the seats of
+    /// a remote room.
+    /// </summary>
+    /// <remarks>
+    /// Read off the types: the domain declares one property of type <see cref="Capacity"/>, the
+    /// room's, and no property of the backend names a capacity or seats left for a remote room. A
+    /// remote capacity brought back as a field would compile, and would refuse a member a seat for a
+    /// limit nothing imposes (ADR 0141).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0141", "only the room has a capacity. A remote room holds whoever joins it, and nothing counts its seats")]
+    public void OnlyTheRoom_HasACapacity()
+    {
+        const BindingFlags declared =
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+
+        var capacities = Solution.SchedulingDomain.DeclaredTypes()
+            .SelectMany(type => type.GetProperties(declared)
+                .Where(property => property.PropertyType == typeof(Capacity))
+                .Select(property => $"{type.Name}.{property.Name}"))
+            .ToList();
+
+        capacities.Should().Equal(
+            [$"{nameof(DeliveryConfiguration)}.{nameof(DeliveryConfiguration.OnsiteCapacity)}"],
+            "the room's capacity is the only one a session has (ADR 0141)");
+
+        Solution.Backend.DeclaredTypes()
+            .SelectMany(type => type.GetProperties(declared).Select(property => (Type: type, Property: property)))
+            .Selected("property the backend declares")
+            .Where(entry => entry.Property.Name.Contains("Remote", StringComparison.Ordinal)
+                            && (entry.Property.Name.Contains("Capacity", StringComparison.Ordinal)
+                                || entry.Property.Name.Contains("SeatsLeft", StringComparison.Ordinal)))
+            .Select(entry =>
+                $"{entry.Type.FullName}.{entry.Property.Name} counts the seats of a remote room. A remote room " +
+                "holds whoever joins it: only the room has a capacity (ADR 0141)")
             .ShouldHold();
     }
 

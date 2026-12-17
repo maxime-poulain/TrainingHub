@@ -31,9 +31,4 @@ public sealed class TrainingSessionDeliveryRequest
     /// The remote room, for a session delivered remotely.
     /// </summary>
     public RemoteAccessParts? RemoteRoom { get; init; }
-
-    /// <summary>
-    /// The seats of the remote room.
-    /// </summary>
-    public int? RemoteCapacity { get; init; }
 }

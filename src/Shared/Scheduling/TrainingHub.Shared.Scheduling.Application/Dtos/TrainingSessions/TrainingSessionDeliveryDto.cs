@@ -28,9 +28,4 @@ public sealed class TrainingSessionDeliveryDto
     /// The remote room, for a session delivered remotely.
     /// </summary>
     public TrainingSessionRemoteRoomDto? RemoteRoom { get; init; }
-
-    /// <summary>
-    /// The seats of the remote room, for a session delivered remotely.
-    /// </summary>
-    public int? RemoteCapacity { get; init; }
 }

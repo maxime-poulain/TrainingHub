@@ -244,7 +244,7 @@
     <value>Занято мест в зале: {0} из {1}.</value>
   </data>
   <data name="EnrollmentNoticeSeatsRemote" xml:space="preserve">
-    <value>Занято удалённых мест: {0} из {1}.</value>
+    <value>Участников дистанционно: {0}.</value>
   </data>
   <data name="EnrolledForTheTrainerSubject" xml:space="preserve">
     <value>Новый участник сессии «{0}» {1}</value>

@@ -22,39 +22,43 @@ public sealed class DeliveryConfigurationTests
         delivery.Mode.Should().Be(DeliveryMode.Onsite);
         delivery.Location.Should().NotBeNull();
         delivery.RemoteAccess.Should().BeNull();
-        delivery.CapacityFor(DeliveryChoice.Onsite)!.Seats.Should().Be(12);
-        delivery.CapacityFor(DeliveryChoice.Remote).Should().BeNull();
-        delivery.TotalSeats.Should().Be(12);
+        delivery.OnsiteCapacity!.Seats.Should().Be(12);
+        delivery.Offers(DeliveryChoice.Onsite).Should().BeTrue();
+        delivery.Offers(DeliveryChoice.Remote).Should().BeFalse();
+        delivery.CanSeat(12).Should().BeTrue();
+        delivery.CanSeat(13).Should().BeFalse("a session held in a room alone seats no more than the room");
     }
 
     /// <summary>
-    /// Remote, carries a remote room and its capacity, and offers no seat in a room.
+    /// Remote, carries a remote room and no capacity, and offers no seat in a room.
     /// </summary>
     [Fact]
-    public void Remote_CarriesARemoteRoomAndItsCapacity_AndOffersNoSeatInARoom()
+    public void Remote_CarriesARemoteRoomAndNoCapacity_AndOffersNoSeatInARoom()
     {
-        var delivery = Deliveries.Remote(seats: 40);
+        var delivery = Deliveries.Remote();
 
         delivery.Mode.Should().Be(DeliveryMode.Remote);
         delivery.Location.Should().BeNull();
         delivery.RemoteAccess.Should().NotBeNull();
-        delivery.CapacityFor(DeliveryChoice.Onsite).Should().BeNull();
-        delivery.CapacityFor(DeliveryChoice.Remote)!.Seats.Should().Be(40);
-        delivery.TotalSeats.Should().Be(40);
+        delivery.OnsiteCapacity.Should().BeNull();
+        delivery.Offers(DeliveryChoice.Onsite).Should().BeFalse();
+        delivery.Offers(DeliveryChoice.Remote).Should().BeTrue();
+        delivery.CanSeat(10_000).Should().BeTrue("a remote room holds whoever joins it");
     }
 
     /// <summary>
-    /// Hybrid, keeps two capacities, and adds them only to say how many the session seats.
+    /// Hybrid, bounds the room alone, and seats whoever follows remotely.
     /// </summary>
     [Fact]
-    public void Hybrid_KeepsTwoCapacities_AndAddsThemOnlyToSayHowManyTheSessionSeats()
+    public void Hybrid_BoundsTheRoomAlone_AndSeatsWhoeverFollowsRemotely()
     {
-        var delivery = Deliveries.Hybrid(onsiteSeats: 8, remoteSeats: 20);
+        var delivery = Deliveries.Hybrid(onsiteSeats: 8);
 
         delivery.Mode.Should().Be(DeliveryMode.Hybrid);
-        delivery.CapacityFor(DeliveryChoice.Onsite)!.Seats.Should().Be(8);
-        delivery.CapacityFor(DeliveryChoice.Remote)!.Seats.Should().Be(20);
-        delivery.TotalSeats.Should().Be(28);
+        delivery.OnsiteCapacity!.Seats.Should().Be(8);
+        delivery.Offers(DeliveryChoice.Onsite).Should().BeTrue();
+        delivery.Offers(DeliveryChoice.Remote).Should().BeTrue();
+        delivery.CanSeat(10_000).Should().BeTrue("whoever finds the room full may follow remotely");
     }
 
     /// <summary>
@@ -63,10 +67,9 @@ public sealed class DeliveryConfigurationTests
     [Fact]
     public void Create_APartTheModeNeedsAndDoesNotGet_IsRefusedOncePerMissingPart()
     {
-        var errors = DeliveryConfiguration.Create(DeliveryMode.Hybrid, Deliveries.Location(), Deliveries.Seats(8))
-            .ShouldBeFailure();
+        var errors = DeliveryConfiguration.Create(DeliveryMode.Hybrid).ShouldBeFailure();
 
-        errors.Should().HaveCount(2)
+        errors.Should().HaveCount(3, "a place, the room's capacity and a remote room are missing")
             .And.OnlyContain(error => error.ErrorCode == TrainingSessionErrorCodes.InvalidDelivery);
     }
 
@@ -77,10 +80,10 @@ public sealed class DeliveryConfigurationTests
     public void Create_APartTheModeHasNoUseFor_IsRefusedRatherThanIgnored()
     {
         DeliveryConfiguration
-            .Create(DeliveryMode.Remote, Deliveries.Location(), null, Deliveries.RemoteRoom(), Deliveries.Seats(8))
+            .Create(DeliveryMode.Remote, Deliveries.Location(), null, Deliveries.RemoteRoom())
             .ShouldContainError(TrainingSessionErrorCodes.InvalidDelivery);
         DeliveryConfiguration
-            .Create(DeliveryMode.Onsite, Deliveries.Location(), Deliveries.Seats(8), remoteCapacity: Deliveries.Seats(8))
+            .Create(DeliveryMode.Onsite, Deliveries.Location(), Deliveries.Seats(8), Deliveries.RemoteRoom())
             .ShouldContainError(TrainingSessionErrorCodes.InvalidDelivery);
     }
 

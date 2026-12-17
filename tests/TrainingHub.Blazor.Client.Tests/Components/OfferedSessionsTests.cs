@@ -35,7 +35,7 @@ public sealed class OfferedSessionsTests : ComponentTest
     public void AVisitor_ReadsTheSession_AndIsSentToSignIn()
     {
         AddAuthorization();
-        Offering(ASession(onsiteLeft: 3, remoteLeft: 0));
+        Offering(OfferedSessionSamples.Offered("Hybrid", onsiteLeft: 3));
 
         var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
 
@@ -43,7 +43,7 @@ public sealed class OfferedSessionsTests : ComponentTest
         list.Find(".th-offered-mode").TextContent.Trim().Should().Be("On site or remote");
         list.Find(".th-offered-price").TextContent.Trim().Should().Be("544.50 € incl. VAT (450.00 € excl. VAT)");
         list.Find(".th-offered-onsite").TextContent.Trim().Should().Be("Seats left on site: 3");
-        list.Find(".th-offered-remote").TextContent.Trim().Should().Be("Remote: Full");
+        list.Find(".th-offered-remote").TextContent.Trim().Should().Be("Remote: no limit on seats");
         list.Find(".th-offered-sign-in").GetAttribute("href")
             .Should().Be($"/login?returnUrl=%2Fcatalog%2F{TrainingId}");
         list.FindAll(".th-offered-enroll").Should().BeEmpty();
@@ -56,7 +56,7 @@ public sealed class OfferedSessionsTests : ComponentTest
         var authorization = AddAuthorization();
         authorization.SetAuthorized("grace");
         authorization.SetPolicies(SessionPolicies.Member);
-        Offering(ASession(onsiteLeft: 3, remoteLeft: 5));
+        Offering(OfferedSessionSamples.Offered("Hybrid", onsiteLeft: 3));
 
         var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
 
@@ -64,17 +64,38 @@ public sealed class OfferedSessionsTests : ComponentTest
         list.FindAll(".th-offered-sign-in").Should().BeEmpty();
     }
 
-    /// <summary>A session with every seat taken says so, and offers nobody a way in.</summary>
+    /// <summary>
+    /// A session held in a room alone, with every seat taken, says so and offers nobody a way in.
+    /// </summary>
     [Fact]
     public void AFullSession_SaysSo_AndOffersNoWayIn()
     {
         AddAuthorization();
-        Offering(ASession(onsiteLeft: 0, remoteLeft: null));
+        Offering(OfferedSessionSamples.Offered("Onsite", onsiteLeft: 0));
 
         var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
 
         list.WaitForAssertion(() => list.Find(".th-offered-full").TextContent.Trim().Should().Be("Full"));
         list.FindAll(".th-offered-sign-in").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A full room beside a remote room does not close the session: it says the room is full, and
+    /// still offers a way in.
+    /// </summary>
+    [Fact]
+    public void AFullRoomBesideARemoteRoom_StillOffersAWayIn()
+    {
+        var authorization = AddAuthorization();
+        authorization.SetAuthorized("grace");
+        authorization.SetPolicies(SessionPolicies.Member);
+        Offering(OfferedSessionSamples.Offered("Hybrid", onsiteLeft: 0));
+
+        var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+        list.WaitForAssertion(() => list.Find(".th-offered-enroll").HasAttribute("disabled").Should().BeFalse());
+        list.Find(".th-offered-onsite").TextContent.Trim().Should().Be("On site: Full");
+        list.FindAll(".th-offered-full").Should().BeEmpty();
     }
 
     /// <summary>A training offered in no session says so, and an unreachable offer says that instead.</summary>
@@ -99,7 +120,4 @@ public sealed class OfferedSessionsTests : ComponentTest
         _sessions
             .Setup(client => client.GetOfferedSessionsByTrainingAsync(TrainingId, 1, It.IsAny<int?>()))
             .ReturnsAsync(new PagedHttpResponseOfOfferedSessionHttpResponse { Items = [.. sessions], TotalCount = sessions.Length });
-
-    private static OfferedSessionHttpResponse ASession(int? onsiteLeft, int? remoteLeft) =>
-        OfferedSessionSamples.Hybrid(onsiteLeft, remoteLeft);
 }

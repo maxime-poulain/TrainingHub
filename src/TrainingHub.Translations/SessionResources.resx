@@ -252,11 +252,11 @@
   <data name="ReasonUnforeseen" xml:space="preserve">
     <value>Unforeseen</value>
   </data>
-  <data name="RemoteCapacityLabel" xml:space="preserve">
-    <value>Seats remotely</value>
-  </data>
   <data name="RemoteInstructionsLabel" xml:space="preserve">
     <value>What to know before joining</value>
+  </data>
+  <data name="RemoteParticipants" xml:space="preserve">
+    <value>Remote participants: {0}</value>
   </data>
   <data name="RemoteUrlLabel" xml:space="preserve">
     <value>Remote room address</value>
@@ -319,7 +319,7 @@
     <value>Remote</value>
   </data>
   <data name="SeatsTaken" xml:space="preserve">
-    <value>Seats taken: {0} of {1}</value>
+    <value>Seats taken in the room: {0} of {1}</value>
   </data>
   <data name="SessionCreateFailed" xml:space="preserve">
     <value>The session could not be created. Try again in a moment.</value>

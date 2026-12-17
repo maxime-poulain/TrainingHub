@@ -38,12 +38,24 @@ public sealed class OfferedSessionApplicationServiceTests : IAsyncLifetime
         offered.Price.AmountIncludingVat.Should().Be(544.5m);
         offered.Occurrences.Should().ContainSingle();
         offered.OnsiteSeatsLeft.Should().Be(12);
-        offered.RemoteSeatsLeft.Should().Be(20);
     }
 
-    /// <summary>A seat taken is a seat less on offer, in its own compartment.</summary>
+    /// <summary>A seat taken in the room is a seat less on offer there.</summary>
     [Fact]
     public async Task ASeatTaken_IsASeatLessOnOffer()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(
+            new EnrollmentRequest { TrainingSessionId = session.Id, Seat = "Onsite" }))).ShouldBeSuccess();
+
+        var page = await _fixture.RunAsVisitorAsync(service => service.GetByTrainingAsync(session.TrainingId, new PageRequest()));
+
+        page.Items.Single().OnsiteSeatsLeft.Should().Be(11);
+    }
+
+    /// <summary>A remote participant takes no seat from the room: only the room is counted.</summary>
+    [Fact]
+    public async Task ARemoteParticipant_LeavesTheRoomsSeatsAsTheyWere()
     {
         var session = await _fixture.APublishedSessionAsync();
         (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(
@@ -51,7 +63,6 @@ public sealed class OfferedSessionApplicationServiceTests : IAsyncLifetime
 
         var page = await _fixture.RunAsVisitorAsync(service => service.GetByTrainingAsync(session.TrainingId, new PageRequest()));
 
-        page.Items.Single().RemoteSeatsLeft.Should().Be(19);
         page.Items.Single().OnsiteSeatsLeft.Should().Be(12);
     }
 

@@ -45,7 +45,8 @@ public sealed class TrainingSessionsTests : ComponentTest
         page.Find(".th-sessions-title").TextContent.Trim().Should().Be("Sessions of Domain-Driven Design");
         page.FindAll(".th-session-status").Select(chip => chip.TextContent.Trim()).Should().Equal("Draft", "Published");
         page.FindAll(".th-day").Should().HaveCount(3);
-        page.Find(".th-session-seats").TextContent.Trim().Should().Be("Seats taken: 3 of 32");
+        page.Find(".th-session-seats").TextContent.Trim().Should().Be("Seats taken in the room: 3 of 12");
+        page.Find(".th-session-remote").TextContent.Trim().Should().Be("Remote participants: 0");
         page.FindAll(".th-session-manage")[1].GetAttribute("href").Should().Be($"/sessions/{published.Id}");
     }
 

@@ -64,16 +64,16 @@ public sealed class TrainingSessionSeatTests
     }
 
     /// <summary>
-    /// Reserve seat, a full compartment, is refused while the other one still seats.
+    /// Reserve seat, a full room, is refused while the remote room still seats.
     /// </summary>
     /// <remarks>
-    /// The two capacities of a hybrid session are never pooled: the room being full does not make
-    /// the remote room full, and a free remote seat does not seat anybody in the room.
+    /// The room being full does not close a hybrid session: the remote room takes whoever asks, and
+    /// a remote participant does not seat anybody in the room.
     /// </remarks>
     [Fact]
-    public void ReserveSeat_AFullCompartment_IsRefusedWhileTheOtherOneStillSeats()
+    public void ReserveSeat_AFullRoom_IsRefusedWhileTheRemoteRoomStillSeats()
     {
-        var (session, _) = Sessions.Published(Deliveries.Hybrid(onsiteSeats: 1, remoteSeats: 2));
+        var (session, _) = Sessions.Published(Deliveries.Hybrid(onsiteSeats: 1));
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
 
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
@@ -82,6 +82,22 @@ public sealed class TrainingSessionSeatTests
 
         session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1);
         session.Occupancy.TakenFor(DeliveryChoice.Remote).Should().Be(1);
+    }
+
+    /// <summary>
+    /// Reserve seat, a remote one, is never refused for want of room: only the room has a capacity.
+    /// </summary>
+    [Fact]
+    public void ReserveSeat_ARemoteSeat_IsNeverRefusedForWantOfRoom()
+    {
+        var (session, _) = Sessions.Published(Deliveries.Remote());
+
+        for (var participant = 0; participant < 250; participant++)
+        {
+            session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        }
+
+        session.Occupancy.Remote.Should().Be(250);
     }
 
     /// <summary>
@@ -199,8 +215,7 @@ public sealed class TrainingSessionSeatTests
         var moved = DeliveryConfiguration
             .Create(
                 DeliveryMode.Remote,
-                remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"),
-                remoteCapacity: Deliveries.Seats(10))
+                remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"))
             .ShouldBeSuccess();
 
         session.ChangeDelivery(moved).ShouldBeSuccess();

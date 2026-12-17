@@ -16,9 +16,12 @@ namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 /// <param name="TrainingId">The training the session is planned for.</param>
 /// <param name="TrainerId">The trainer who delivers it.</param>
 /// <param name="SeatsTaken">How many seats of the kind are taken.</param>
-/// <param name="Seats">How many seats of the kind the session offers.</param>
+/// <param name="Seats">
+/// How many seats the room offers, or <see langword="null"/> for a remote seat, which no capacity
+/// bounds.
+/// </param>
 /// <param name="StartsAt">When its first day begins.</param>
-internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTaken, int Seats, DateTimeOffset StartsAt)
+internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTaken, int? Seats, DateTimeOffset StartsAt)
 {
     /// <summary>
     /// Reads the session a seat was taken in or given back to.
@@ -43,7 +46,7 @@ internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTake
             session.TrainingId.Value,
             session.TrainerId.Value,
             session.Occupancy.TakenFor(seat),
-            session.Delivery?.CapacityFor(seat)?.Seats ?? 0,
+            seat == DeliveryChoice.Onsite ? session.Delivery?.OnsiteCapacity?.Seats : null,
             session.Occurrences.Min(occurrence => occurrence.Schedule.StartsAt));
     }
 

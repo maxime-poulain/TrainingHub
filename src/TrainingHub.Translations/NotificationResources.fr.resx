@@ -244,7 +244,7 @@
     <value>{0} des {1} places en salle sont désormais occupées.</value>
   </data>
   <data name="EnrollmentNoticeSeatsRemote" xml:space="preserve">
-    <value>{0} des {1} places à distance sont désormais occupées.</value>
+    <value>Participants à distance : {0}.</value>
   </data>
   <data name="EnrolledForTheTrainerSubject" xml:space="preserve">
     <value>Nouveau participant à « {0} » du {1}</value>

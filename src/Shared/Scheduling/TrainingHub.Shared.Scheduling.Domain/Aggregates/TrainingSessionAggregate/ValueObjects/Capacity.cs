@@ -4,11 +4,12 @@ using TrainingHub.Shared.Common.Results;
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 /// <summary>
-/// How many seats a room, or a remote room, offers.
+/// How many seats a room offers.
 /// </summary>
 /// <remarks>
-/// At least one: a compartment nobody can sit in is not offered at all, and a session says that
-/// with its <see cref="DeliveryMode"/> rather than with a capacity of zero.
+/// At least one: a room nobody can sit in is not offered at all, and a session says that with its
+/// <see cref="DeliveryMode"/> rather than with a capacity of zero. A remote room has none: it holds
+/// whoever joins it (ADR 0141).
 /// </remarks>
 public sealed class Capacity : ValueObject
 {

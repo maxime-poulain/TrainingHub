@@ -87,8 +87,7 @@ public static class SchedulingToHttpMappings
             {
                 Url = delivery.RemoteRoom.Url,
                 Instructions = delivery.RemoteRoom.Instructions
-            },
-            RemoteCapacity = delivery.RemoteCapacity
+            }
         };
     /// <summary>
     /// Publishes an enrollment read model, as its participant reads it.
@@ -199,8 +198,7 @@ public static class SchedulingToHttpMappings
                 Price = session.Price.ToHttp(),
                 EnrollmentOpensAt = session.EnrollmentOpensAt,
                 EnrollmentClosesAt = session.EnrollmentClosesAt,
-                OnsiteSeatsLeft = session.OnsiteSeatsLeft,
-                RemoteSeatsLeft = session.RemoteSeatsLeft
+                OnsiteSeatsLeft = session.OnsiteSeatsLeft
             })
         ];
     }

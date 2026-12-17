@@ -99,14 +99,14 @@
   <data name="PriceLine" xml:space="preserve">
     <value>{0} € TVAC ({1} € HTVA)</value>
   </data>
+  <data name="RemoteSeatsUnlimited" xml:space="preserve">
+    <value>À distance : sans limite de places</value>
+  </data>
   <data name="SeatHeader" xml:space="preserve">
     <value>Place</value>
   </data>
   <data name="SeatsLeftOnsite" xml:space="preserve">
     <value>Places restantes en présentiel : {0}</value>
-  </data>
-  <data name="SeatsLeftRemote" xml:space="preserve">
-    <value>Places restantes à distance : {0}</value>
   </data>
   <data name="SessionCanceled" xml:space="preserve">
     <value>Session annulée : {0}</value>

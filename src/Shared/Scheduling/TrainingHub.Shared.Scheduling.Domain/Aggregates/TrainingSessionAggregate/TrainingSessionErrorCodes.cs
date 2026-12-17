@@ -77,7 +77,7 @@ public static class TrainingSessionErrorCodes
     /// <summary>A minimum number of participants is not a positive number.</summary>
     public static readonly ErrorCode InvalidMinimumParticipants = new("TrainingSession.InvalidMinimumParticipants");
 
-    /// <summary>The minimum number of participants exceeds what the session can seat.</summary>
+    /// <summary>The minimum number of participants exceeds the seats of a session held in a room alone.</summary>
     public static readonly ErrorCode MinimumAboveCapacity = new("TrainingSession.MinimumAboveCapacity");
 
     /// <summary>A part of a postal address is missing or too long.</summary>
@@ -151,7 +151,7 @@ public static class TrainingSessionErrorCodes
     /// <summary>Somebody has enrolled, so the minimum number of participants no longer changes.</summary>
     public static readonly ErrorCode MinimumParticipantsFrozen = new("TrainingSession.MinimumParticipantsFrozen");
 
-    /// <summary>A capacity would fall below the seats already taken in that compartment.</summary>
+    /// <summary>The room's capacity would fall below the seats already taken in it.</summary>
     public static readonly ErrorCode CapacityBelowOccupancy = new("TrainingSession.CapacityBelowOccupancy");
 
     /// <summary>A planned reschedule was asked for less than forty-eight hours before the occurrence.</summary>
@@ -178,7 +178,7 @@ public static class TrainingSessionErrorCodes
     /// <summary>The session offers no seat of the kind asked for.</summary>
     public static readonly ErrorCode SeatNotOffered = new("TrainingSession.SeatNotOffered");
 
-    /// <summary>Every seat of the kind asked for is taken.</summary>
+    /// <summary>Every seat in the room is taken.</summary>
     public static readonly ErrorCode SeatsExhausted = new("TrainingSession.SeatsExhausted");
 
     /// <summary>No seat of that kind is taken, so none can be given back.</summary>

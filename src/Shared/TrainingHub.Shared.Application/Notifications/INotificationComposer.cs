@@ -258,8 +258,11 @@ public sealed record OccurrenceReminderNotice(
 /// <param name="StartsAt">When the session's first day begins.</param>
 /// <param name="Seat">The kind of seat, <c>Onsite</c> or <c>Remote</c>.</param>
 /// <param name="SeatsTaken">How many seats of that kind are taken once the change was made.</param>
-/// <param name="Seats">How many seats of that kind the session offers.</param>
-public sealed record SeatNotice(string? Title, DateTimeOffset StartsAt, string Seat, int SeatsTaken, int Seats);
+/// <param name="Seats">
+/// How many seats the room offers, or <see langword="null"/> for a remote seat, which no capacity
+/// bounds.
+/// </param>
+public sealed record SeatNotice(string? Title, DateTimeOffset StartsAt, string Seat, int SeatsTaken, int? Seats);
 
 /// <summary>
 /// How a participant gets into a session from their seat, as a notice writes it (ADR 0138).

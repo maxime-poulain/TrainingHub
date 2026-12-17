@@ -99,14 +99,14 @@
   <data name="PriceLine" xml:space="preserve">
     <value>{0} € с НДС ({1} € без НДС)</value>
   </data>
+  <data name="RemoteSeatsUnlimited" xml:space="preserve">
+    <value>Дистанционно: без ограничения мест</value>
+  </data>
   <data name="SeatHeader" xml:space="preserve">
     <value>Место</value>
   </data>
   <data name="SeatsLeftOnsite" xml:space="preserve">
     <value>Осталось очных мест: {0}</value>
-  </data>
-  <data name="SeatsLeftRemote" xml:space="preserve">
-    <value>Осталось дистанционных мест: {0}</value>
   </data>
   <data name="SessionCanceled" xml:space="preserve">
     <value>Сессия отменена: {0}</value>

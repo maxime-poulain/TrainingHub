@@ -10177,13 +10177,6 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("remoteRoom")]
         public TrainingSessionRemoteRoomHttpRequest? RemoteRoom { get; set; } = default!;
 
-        /// <summary>
-        /// The seats of the remote room.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("remoteCapacity")]
-        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
-        public int? RemoteCapacity { get; set; } = default!;
-
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]
@@ -11048,18 +11041,12 @@ namespace TrainingHub.GeneratedClients
         public System.DateTimeOffset EnrollmentClosesAt { get; set; } = default!;
 
         /// <summary>
-        /// The seats left on site, or `null` when the session offers none.
+        /// The seats left in the room, or `null` when the session has no room. A remote
+        /// <br/>seat is never counted: a session whose mode has a remote room always has one.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("onsiteSeatsLeft")]
         [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
         public int? OnsiteSeatsLeft { get; set; } = default!;
-
-        /// <summary>
-        /// The seats left remotely, or `null` when the session offers none.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("remoteSeatsLeft")]
-        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
-        public int? RemoteSeatsLeft { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -12474,13 +12461,6 @@ namespace TrainingHub.GeneratedClients
 
         [System.Text.Json.Serialization.JsonPropertyName("remoteRoom")]
         public TrainingSessionRemoteRoomHttpResponse? RemoteRoom { get; set; } = default!;
-
-        /// <summary>
-        /// The seats of the remote room, for a session delivered remotely.
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("remoteCapacity")]
-        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
-        public int? RemoteCapacity { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

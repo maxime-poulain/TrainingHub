@@ -88,7 +88,7 @@
     <value>This session is canceled and no longer changes.</value>
   </data>
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
-    <value>A capacity cannot fall below the seats already taken.</value>
+    <value>The room's capacity cannot fall below the seats already taken in it.</value>
   </data>
   <data name="TrainingSession.DeliveryFrozen" xml:space="preserve">
     <value>Somebody has enrolled: the delivery mode and the place can no longer change.</value>
@@ -166,7 +166,7 @@
     <value>This session offers no seat of that kind.</value>
   </data>
   <data name="TrainingSession.SeatsExhausted" xml:space="preserve">
-    <value>Every seat of that kind is taken.</value>
+    <value>Every seat in the room is taken.</value>
   </data>
   <data name="TrainingSession.TrainingNotOnOffer" xml:space="preserve">
     <value>The training this session delivers is not on offer, so the session cannot be published.</value>

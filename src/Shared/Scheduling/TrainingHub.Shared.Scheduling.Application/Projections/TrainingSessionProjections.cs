@@ -77,8 +77,7 @@ public static class TrainingSessionProjections
                 {
                     Url = delivery.RemoteAccess.Url.AbsoluteUri,
                     Instructions = delivery.RemoteAccess.Instructions?.Value
-                },
-                RemoteCapacity = delivery.RemoteCapacity?.Seats
+                }
             };
 
     private static int? CountOf(MinimumParticipants? minimumParticipants) => minimumParticipants?.Count;
