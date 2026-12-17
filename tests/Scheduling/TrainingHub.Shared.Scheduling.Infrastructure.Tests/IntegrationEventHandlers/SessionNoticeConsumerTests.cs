@@ -51,10 +51,10 @@ public sealed class SessionNoticeConsumerTests
             new ParticipantAccountDto("grace@example.org", null, null, null));
         Titled("Advanced C#");
         _composer
-            .Setup(composer => composer.SessionCanceled("fr", "Ada Lovelace", "Advanced C#", StartsAt, "BelowMinimum"))
+            .Setup(composer => composer.SessionCanceled("fr", "Ada Lovelace", "Advanced C#", TrainingId, StartsAt, "BelowMinimum"))
             .Returns(new Notification("subject fr", "body fr"));
         _composer
-            .Setup(composer => composer.SessionCanceled(null, "grace@example.org", "Advanced C#", StartsAt, "BelowMinimum"))
+            .Setup(composer => composer.SessionCanceled(null, "grace@example.org", "Advanced C#", TrainingId, StartsAt, "BelowMinimum"))
             .Returns(new Notification("subject en", "body en"));
 
         await ParticipantsOfACancellation().HandleAsync(Canceled("BelowMinimum", byTheSystem: true), CancellationToken.None);
@@ -89,7 +89,7 @@ public sealed class SessionNoticeConsumerTests
         Holding(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"));
         Titled(null);
         _composer
-            .Setup(composer => composer.SessionCanceled("en", "Ada Lovelace", null, StartsAt, "TrainingWithdrawn"))
+            .Setup(composer => composer.SessionCanceled("en", "Ada Lovelace", null, TrainingId, StartsAt, "TrainingWithdrawn"))
             .Returns(new Notification("subject", "body"));
 
         await ParticipantsOfACancellation().HandleAsync(Canceled("TrainingWithdrawn", byTheSystem: true), CancellationToken.None);

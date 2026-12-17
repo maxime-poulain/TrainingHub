@@ -165,8 +165,11 @@
   <data name="SessionCanceledEnrollment" xml:space="preserve">
     <value>Ваша запись отменена автоматически: вам ничего не нужно делать.</value>
   </data>
+  <data name="SessionCanceledNextCatalog" xml:space="preserve">
+    <value>Возможно, в каталоге вас ждут другие курсы: {0}</value>
+  </data>
   <data name="SessionCanceledNext" xml:space="preserve">
-    <value>Возможно, в каталоге есть другие сессии этого курса.</value>
+    <value>Возможно, доступны другие сессии этого курса: {0}</value>
   </data>
   <data name="SessionCanceledSignature" xml:space="preserve">
     <value>Команда TrainingHub</value>

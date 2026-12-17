@@ -1,13 +1,14 @@
-using TrainingHub.Shared.Application.Accounts;
-using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common;
-using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
-using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.IntegrationEventHandlers;
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Infrastructure.Email;
 using TrainingHub.Shared.Infrastructure.Queries;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 
 namespace TrainingHub.Shared.Infrastructure.Extensions;
 
@@ -30,30 +31,18 @@ public static class ServiceCollectionExtensions
     /// <returns>The same collection, so the call chains.</returns>
     public static IServiceCollection AddSharedInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        // The reset link's base address is required and checked whole at start-up, in the mold of
+        // The public origin every emailed link is built on — the reset link, the verification link
+        // and the training a notice names — required and checked whole at start-up, in the mold of
         // SmtpOptions and ObjectStorageOptions: a host that cannot say where its web front door is
-        // would mail visitors a link into nowhere (ADR 0084).
-        services.AddOptions<PasswordResetOptions>()
-            .Bind(configuration.GetSection(PasswordResetOptions.SectionName))
+        // would mail people links into nowhere (ADR 0084, ADR 0137).
+        services.AddOptions<PublicSiteOptions>()
+            .Bind(configuration.GetSection(PublicSiteOptions.SectionName))
             .Validate(
-                reset => !string.IsNullOrWhiteSpace(reset.LinkBaseAddress),
-                $"Missing configuration value '{PasswordResetOptions.SectionName}:{nameof(PasswordResetOptions.LinkBaseAddress)}'.")
+                site => !string.IsNullOrWhiteSpace(site.BaseAddress),
+                $"Missing configuration value '{PublicSiteOptions.SectionName}:{nameof(PublicSiteOptions.BaseAddress)}'.")
             .Validate(
-                reset => Uri.TryCreate(reset.LinkBaseAddress, UriKind.Absolute, out _),
-                $"'{PasswordResetOptions.SectionName}:{nameof(PasswordResetOptions.LinkBaseAddress)}' must be an absolute URL.")
-            .ValidateOnStart();
-
-        // The verification link's base address, in the reset link's exact mold and deliberately
-        // its own section: the two credentials are separate concepts end to end, and a
-        // deployment that moves one page keeps the other's address (ADR 0090).
-        services.AddOptions<EmailVerificationOptions>()
-            .Bind(configuration.GetSection(EmailVerificationOptions.SectionName))
-            .Validate(
-                verification => !string.IsNullOrWhiteSpace(verification.LinkBaseAddress),
-                $"Missing configuration value '{EmailVerificationOptions.SectionName}:{nameof(EmailVerificationOptions.LinkBaseAddress)}'.")
-            .Validate(
-                verification => Uri.TryCreate(verification.LinkBaseAddress, UriKind.Absolute, out _),
-                $"'{EmailVerificationOptions.SectionName}:{nameof(EmailVerificationOptions.LinkBaseAddress)}' must be an absolute URL.")
+                site => Uri.TryCreate(site.BaseAddress, UriKind.Absolute, out _),
+                $"'{PublicSiteOptions.SectionName}:{nameof(PublicSiteOptions.BaseAddress)}' must be an absolute URL.")
             .ValidateOnStart();
 
         return services

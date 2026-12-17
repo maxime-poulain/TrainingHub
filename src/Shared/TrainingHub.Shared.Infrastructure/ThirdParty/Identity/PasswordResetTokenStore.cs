@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Infrastructure.Email;
 using TrainingHub.Shared.Application.Accounts;
 
 namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
@@ -24,7 +25,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 public sealed class PasswordResetTokenStore(
     UserManager<IdentityUser<Guid>> userManager,
     TrainingIdentityDbContext identityContext,
-    IOptions<PasswordResetOptions> options,
+    IOptions<PublicSiteOptions> options,
     TimeProvider timeProvider) : IPasswordResetTokenStore
 {
     /// <summary>
@@ -67,7 +68,7 @@ public sealed class PasswordResetTokenStore(
         // either way, and the loser's email is simply the one that arrives second (ADR 0084).
         await identityContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        var link = $"{options.Value.LinkBaseAddress.TrimEnd('/')}/reset-password?token={Uri.EscapeDataString(token)}";
+        var link = options.Value.LinkTo($"/reset-password?token={Uri.EscapeDataString(token)}");
 
         // The account's own address rather than the one the visitor typed, and the language beside
         // it: the mint has the row in hand, and ADR 0091 reads both facts about a recipient at the

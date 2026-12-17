@@ -1,6 +1,6 @@
 # 0084 — Reset a forgotten password with a credential the database cannot leak
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0137](0137-build-every-emailed-link-on-one-public-address.md): the link's base address is `PublicSite:BaseAddress`, the one origin every emailed link is built on
 - **Date:** 2026-08-16
 
 ## Context

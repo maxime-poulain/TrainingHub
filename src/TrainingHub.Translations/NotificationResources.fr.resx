@@ -165,8 +165,11 @@
   <data name="SessionCanceledEnrollment" xml:space="preserve">
     <value>Votre inscription est annulée automatiquement : vous n'avez aucune démarche à effectuer.</value>
   </data>
+  <data name="SessionCanceledNextCatalog" xml:space="preserve">
+    <value>D'autres formations vous attendent peut-être dans le catalogue : {0}</value>
+  </data>
   <data name="SessionCanceledNext" xml:space="preserve">
-    <value>D'autres sessions de cette formation sont peut-être disponibles dans le catalogue.</value>
+    <value>D'autres sessions de cette formation sont peut-être disponibles : {0}</value>
   </data>
   <data name="SessionCanceledSignature" xml:space="preserve">
     <value>L'équipe TrainingHub</value>

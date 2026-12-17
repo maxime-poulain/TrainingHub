@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Translations;
 
@@ -28,7 +29,9 @@ namespace TrainingHub.Shared.Infrastructure.Email;
 /// <c>EveryCultureResource_CarriesExactlyTheDefaultsKeys</c> report a missing one by name.
 /// </para>
 /// </remarks>
-public sealed class NotificationComposer(IStringLocalizer<NotificationResources> localizer)
+public sealed class NotificationComposer(
+    IStringLocalizer<NotificationResources> localizer,
+    IOptions<PublicSiteOptions> publicSite)
     : INotificationComposer
 {
     /// <summary>What separates two paragraphs of a plain-text body.</summary>
@@ -198,7 +201,13 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
     }
 
     /// <inheritdoc />
-    public Notification SessionCanceled(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause)
+    public Notification SessionCanceled(
+        string? language,
+        string recipient,
+        string? title,
+        Guid trainingId,
+        DateTimeOffset startsAt,
+        string cause)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(cause);
@@ -216,7 +225,11 @@ public sealed class NotificationComposer(IStringLocalizer<NotificationResources>
                     : localizer["SessionCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture)],
                 BecauseOf(cause),
                 localizer["SessionCanceledEnrollment"],
-                localizer["SessionCanceledNext"],
+                // The training's own page, where its other sessions are offered; the catalog when
+                // the training is withdrawn or gone, whose page offers nothing (ADR 0137).
+                title is null || cause == "TrainingWithdrawn"
+                    ? localizer["SessionCanceledNextCatalog", publicSite.Value.LinkTo("/catalog")]
+                    : localizer["SessionCanceledNext", publicSite.Value.LinkTo($"/catalog/{trainingId}")],
                 localizer["SessionCanceledApology"],
                 localizer["SessionCanceledSignature"])));
     }

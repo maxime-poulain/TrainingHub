@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Infrastructure.Email;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using Xunit;
 
@@ -65,7 +66,7 @@ public sealed class EmailVerificationTokenStoreTests : IAsyncLifetime
         _store = new EmailVerificationTokenStore(
             _userManager,
             _context,
-            Options.Create(new EmailVerificationOptions { LinkBaseAddress = LinkBase }),
+            Options.Create(new PublicSiteOptions { BaseAddress = LinkBase }),
             TimeProvider.System);
     }
 

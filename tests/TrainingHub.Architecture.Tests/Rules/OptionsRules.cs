@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Infrastructure.Email;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -74,4 +75,29 @@ public sealed partial class OptionsRules
                 statement);
         }
     }
+
+    /// <summary>
+    /// Only the public site, names the origin emailed links are built on.
+    /// </summary>
+    /// <remarks>
+    /// The reset link, the verification link and a notice's link to a training are pages of one
+    /// site. Two settings held its address once, and a third was about to: an options class that
+    /// declares a base address of its own is the way a deployment ends up mailing links into two
+    /// different places (ADR 0137).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0137",
+        "one address, PublicSite:BaseAddress, is the origin of every link an email carries")]
+    public void OnlyThePublicSite_NamesTheOriginOfEmailedLinks() =>
+        new[] { Solution.SharedInfrastructure, Solution.CatalogInfrastructure, Solution.SchedulingInfrastructure }
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => type.Name.EndsWith("Options", StringComparison.Ordinal))
+            .Selected("options class")
+            .Where(type => type != typeof(PublicSiteOptions))
+            .SelectMany(type => type.GetProperties()
+                .Where(property => property.Name.Contains("BaseAddress", StringComparison.Ordinal))
+                .Select(property =>
+                    $"{type.Name}.{property.Name} names an origin for links of its own; every emailed link is " +
+                    $"built on {PublicSiteOptions.SectionName}:{nameof(PublicSiteOptions.BaseAddress)} (ADR 0137)"))
+            .ShouldHold();
 }
