@@ -56,6 +56,7 @@ public sealed class NotifyParticipantsWhenTrainingSessionCanceledIntegrationEven
                 participant.Language,
                 participant.Addressee,
                 title,
+                integrationEvent.TrainingId,
                 integrationEvent.StartsAt,
                 integrationEvent.Cause);
 

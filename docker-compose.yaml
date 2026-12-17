@@ -144,11 +144,9 @@ services:
       - Smtp__Port=1025
       - Smtp__SenderAddress=no-reply@traininghub.local
       - Smtp__SenderName=TrainingHub
-      # The address a browser on the host opens, not a service name: the reset link this key
-      # anchors travels by email and is clicked outside the compose network (ADR 0084).
-      - PasswordReset__LinkBaseAddress=https://localhost:7068
-      # Same reasoning for the verification link (ADR 0090).
-      - EmailVerification__LinkBaseAddress=https://localhost:7068
+      # The address a browser on the host opens, not a service name: every link this key anchors
+      # travels by email and is clicked outside the compose network (ADR 0084, ADR 0137).
+      - PublicSite__BaseAddress=https://localhost:7068
       # Service name and container port, not the host mapping: inside the network the dashboard
       # is another host. Blank it to run this container with telemetry off (ADR 0095).
       - Telemetry__OtlpEndpoint=http://aspire-dashboard:18889
@@ -201,8 +199,7 @@ services:
       - Smtp__Port=1025
       - Smtp__SenderAddress=no-reply@traininghub.local
       - Smtp__SenderName=TrainingHub
-      - PasswordReset__LinkBaseAddress=https://localhost:7068
-      - EmailVerification__LinkBaseAddress=https://localhost:7068
+      - PublicSite__BaseAddress=https://localhost:7068
       - Telemetry__OtlpEndpoint=http://aspire-dashboard:18889
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/live"]

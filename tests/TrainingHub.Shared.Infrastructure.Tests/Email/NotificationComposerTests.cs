@@ -2,6 +2,7 @@ using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Infrastructure.Email;
 using TrainingHub.Translations;
@@ -30,7 +31,10 @@ public sealed class NotificationComposerTests
             .AddLogging()
             .AddLocalization()
             .BuildServiceProvider()
-            .GetRequiredService<IStringLocalizer<NotificationResources>>());
+            .GetRequiredService<IStringLocalizer<NotificationResources>>(),
+        Options.Create(new PublicSiteOptions { BaseAddress = "https://web.test/" }));
+
+    private static readonly Guid TrainingId = Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e");
 
     /// <summary>
     /// Verification link, the default culture, writes the english subject and body around the link.
@@ -245,7 +249,7 @@ public sealed class NotificationComposerTests
     public void SessionCanceled_FollowsTheDecidedText()
     {
         var day = InBrussels(new DateTime(2027, 3, 31), "D", "fr");
-        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", SessionStart, "BelowMinimum");
+        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", TrainingId, SessionStart, "BelowMinimum");
 
         notification.Subject.Should().Be($"Annulation de la session « C# avancé » du {day}");
         notification.Body.Should().Contain($"Bonjour {Recipient},");
@@ -266,7 +270,7 @@ public sealed class NotificationComposerTests
     [Fact]
     public void SessionCanceled_SaysTheEnrollmentIsCanceled_AndPromisesNoRefund()
     {
-        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", SessionStart, "Other");
+        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", TrainingId, SessionStart, "Other");
 
         notification.Body.Should().Contain(
             "Votre inscription est annulée automatiquement : vous n'avez aucune démarche à effectuer.");
@@ -330,12 +334,42 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// Session canceled, links to the training's public page, where its other sessions are offered
+    /// (ADR 0137).
+    /// </summary>
+    [Fact]
+    public void SessionCanceled_LinksToTheTrainingsPage()
+    {
+        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", TrainingId, SessionStart, "TrainerUnavailable");
+
+        notification.Body.Should().Contain(
+            $"D'autres sessions de cette formation sont peut-être disponibles : https://web.test/catalog/{TrainingId}");
+    }
+
+    /// <summary>
+    /// Session canceled, of a withdrawn training or of one the Catalog no longer holds, links to the
+    /// catalog instead, since the training's page offers nothing (ADR 0137).
+    /// </summary>
+    /// <param name="title">The title, or none when the training is gone.</param>
+    /// <param name="cause">Why the session was called off.</param>
+    [Theory]
+    [InlineData("Advanced C#", "TrainingWithdrawn")]
+    [InlineData(null, "TrainerUnavailable")]
+    public void SessionCanceled_OfATrainingNoLongerOffered_LinksToTheCatalog(string? title, string cause)
+    {
+        var notification = _sut.SessionCanceled("en", Recipient, title, TrainingId, SessionStart, cause);
+
+        notification.Body.Should().Contain("Other trainings may be waiting for you in the catalog: https://web.test/catalog")
+            .And.NotContain(TrainingId.ToString());
+    }
+
+    /// <summary>
     /// Session canceled, of a training the Catalog no longer holds, says your session rather than a title.
     /// </summary>
     [Fact]
     public void SessionCanceled_WithoutATitle_SaysYourSessionRatherThanATitle()
     {
-        var notification = _sut.SessionCanceled("en", Recipient, null, SessionStart, "TrainingWithdrawn");
+        var notification = _sut.SessionCanceled("en", Recipient, null, TrainingId, SessionStart, "TrainingWithdrawn");
 
         notification.Subject.Should().StartWith("Your session on ");
         notification.Body.Should().Contain("We regret to inform you that your session, scheduled to begin on");
@@ -361,7 +395,7 @@ public sealed class NotificationComposerTests
     [InlineData("TrainerWithdrawn", "Le formateur n'est plus en mesure de dispenser cette session.")]
     [InlineData("ACauseNotYetTranslated", "Cette annulation est due à des circonstances indépendantes de notre volonté.")]
     public void EveryCancellationCause_HasItsDecidedSentence(string cause, string sentence) =>
-        _sut.SessionCanceled("fr", Recipient, "C# avancé", SessionStart, cause)
+        _sut.SessionCanceled("fr", Recipient, "C# avancé", TrainingId, SessionStart, cause)
             .Body.Should().Contain(sentence);
 
     /// <summary>

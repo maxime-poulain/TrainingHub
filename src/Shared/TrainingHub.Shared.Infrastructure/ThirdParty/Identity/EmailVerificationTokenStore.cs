@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Infrastructure.Email;
 using TrainingHub.Shared.Application.Accounts;
 
 namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
@@ -25,7 +26,7 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 public sealed class EmailVerificationTokenStore(
     UserManager<IdentityUser<Guid>> userManager,
     TrainingIdentityDbContext identityContext,
-    IOptions<EmailVerificationOptions> options,
+    IOptions<PublicSiteOptions> options,
     TimeProvider timeProvider) : IEmailVerificationTokenStore
 {
     /// <summary>
@@ -70,7 +71,7 @@ public sealed class EmailVerificationTokenStore(
         // either way, and the loser's email is simply the one that arrives second (ADR 0084).
         await identityContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        var link = $"{options.Value.LinkBaseAddress.TrimEnd('/')}/verify-email?token={Uri.EscapeDataString(token)}";
+        var link = options.Value.LinkTo($"/verify-email?token={Uri.EscapeDataString(token)}");
 
         // Read from the same account the mint just loaded, so the invitation answers who to write
         // to and in what language in one breath (ADR 0091). A null here means the account stated

@@ -112,14 +112,22 @@ public interface INotificationComposer
     /// never reveals a sanction, and never the note a trainer may have written (ADR 0132). The time
     /// is written as the clocks in Brussels read it, where every session of this product takes place.
     /// It says the enrollment is canceled with the session, which the product does (ADR 0135), and
-    /// promises nothing it does not do yet: no refund.
+    /// promises nothing it does not do yet: no refund. It links to the training's public page, or to
+    /// the catalog when the training is withdrawn or gone (ADR 0137).
     /// </remarks>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The participant's name, as the greeting should say it.</param>
     /// <param name="title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+    /// <param name="trainingId">The session's training, whose public page the notice links to (ADR 0137).</param>
     /// <param name="startsAt">When the session's first day was to begin.</param>
     /// <param name="cause">The name of the cancellation cause, such as <c>TrainerUnavailable</c>.</param>
-    Notification SessionCanceled(string? language, string recipient, string? title, DateTimeOffset startsAt, string cause);
+    Notification SessionCanceled(
+        string? language,
+        string recipient,
+        string? title,
+        Guid trainingId,
+        DateTimeOffset startsAt,
+        string cause);
 
     /// <summary>Tells a trainer that the system has called off one of their sessions, and why.</summary>
     /// <param name="language">The language its reader reads in.</param>
