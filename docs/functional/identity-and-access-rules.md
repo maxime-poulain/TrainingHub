@@ -83,7 +83,7 @@ Each item below was checked in the code.
 
 - No change of email address, username or account name. `AccountName` is written only at registration. The trainer's public name is the trainer's, edited on the profile.
   - [ADR 0090](../adr/0090-prove-the-address-before-the-catalog-grows.md) records that an email-change flow which un-verifies accounts would reopen the verification checks it declined to write.
-- No change of password while signed in. The only way to change a password is the emailed reset link.
+- No change of address, username or name while signed in. A password can be changed (PWD-10).
 - No refresh token and no revocation. A token lives until it expires: 60 minutes in the committed configuration. A new one is issued only at sign-in and when a member becomes a trainer.
 - No sign-out from other devices, and no list of active sessions.
 - No going back from trainer to member. Erasing the account is the only way out.
@@ -190,7 +190,7 @@ Each item below was checked in the code.
 | VER-12 | Every account that existed when verification was introduced was marked verified ("verified or predates verification"). The seeded administrator and the Development fixture accounts are created verified. | Implemented | ADR 0090 | — |
 | VER-13 | The browser's verification page redeems nothing until the person presses its button, because mail scanners open every link. On success, a signed-in session refreshes its standing at once. An unverified account sees a banner that offers the resend. | Implemented | ADR 0090, ADR 0057 | `VerifyEmailTests.ThePage_ReachedWithAToken_RedeemsNothingUntilTheButtonIsPressed`, `VerifyEmailTests.TheClick_ALiveLink_ProvesTheAddressAndRefreshesTheStanding`, `VerificationBannerTests.TheBanner_AnUnverifiedAccount_AsksForTheClickAndOffersTheResend` |
 
-### 5. Password recovery
+### 5. Password recovery and change
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
@@ -203,6 +203,10 @@ Each item below was checked in the code.
 | PWD-07 | A successful reset answers `204`. The old password stops working and the link is spent. Any lockout is lifted and the failure count reset. The "password changed" notice is committed with the change, in the same transaction. | Implemented | ADR 0084 | `PasswordRecoveryTest.ForgettingAPassword_DeliversALinkThatChangesIt_ThroughRealSmtp`, `PasswordResetTokenStoreTests.TryRedeemAsync_TheCurrentCredential_ConsumesItExactlyOnce` |
 | PWD-08 | A reset does not sign anybody out: tokens already issued stay valid until they expire (AUTH-10). | Implemented | ADR 0084 | — |
 | PWD-09 | A link is never burned by a failure. If Identity refuses the change after the link was consumed, everything rolls back and the link still works. | Implemented | ADR 0084 | — |
+| PWD-10 | A member changes their password while signed in with `POST /Auth/change-password`: the current password, the new one and its confirmation. A suspended trainer may too. A confirmation that differs answers `400` on `ConfirmNewPassword`. | Implemented | ADR 0159 | `PasswordChangeTest.ANewPasswordThePolicyRefuses_OrMistyped_ChangesNothing`, `PasswordChangeTest.AnAnonymousCaller_IsRefused` |
+| PWD-11 | The current password is asked as sign-in asks it: a wrong one answers `400` on `CurrentPassword` and counts toward the lockout (AUTH-03), and a locked-out account is refused even the right one. | Implemented | ADR 0156, ADR 0159 | `PasswordChangeTest.AWrongCurrentPassword_ChangesNothing`, `PasswordChangeTest.WrongCurrentPasswords_LockTheAccountAsSignInDoes`, `TransactionRules.TheChangeOfAPassword_DemandsTheCurrentOne_AndRingsTheAlarm` |
+| PWD-12 | A new password the policy refuses (ACC-07) answers `400` on `NewPassword`, in the caller's language, and changes nothing. A change that goes through answers `204`; the old password stops working, the change and the password-changed notice commit together (NTC-03), and tokens already issued stay valid until they expire. | Implemented | ADR 0159 | `PasswordChangeTest.AChangedPassword_SignsInAlone_AndRingsTheAlarm` |
+| PWD-13 | The account page offers the change, at `/account/password`. | Implemented | ADR 0159 | `AccountTests.EveryAccount_OffersToChangeItsPassword`, `ChangePasswordTests.AChange_ReachesTheApi_AndLeadsBackToTheAccount`, `ChangePasswordTests.ARefusal_ShowsTheApisOwnSentence` |
 
 ### 6. Erasing one's account
 
@@ -256,7 +260,7 @@ Policy table for the document:
 |---|---|---|---|---|
 | SUS-01 | A suspended trainer keeps every read of their surface, including their standing and the administrator's reason. | Implemented | ADR 0053, ADR 0057 | `SuspendedTrainerTest.ASuspendedTrainer_KeepsEveryRead`, `SuspendedTrainerTest.ASuspendedTrainer_ReadsTheirStandingAndItsReason`, `AuthorizationRules.NoReadOrAdministrativeAction_IsBehindTheStandingPolicy` |
 | SUS-02 | A suspended trainer loses every write of the trainer surface, in the Catalog and in Scheduling (sessions, attendance): an empty `403`. | Implemented | ADR 0053 | `SuspendedTrainerTest.ASuspendedTrainer_IsRefusedEveryWriteOfTheirOwnSurface`, `AuthorizationRules.EveryWriteOfTheTrainerSurface_IsRefusedToASuspendedTrainer` |
-| SUS-03 | A suspension takes away none of three writes on one's own account: erasing the account, asking for the verification email, and choosing the language. | Implemented | ADR 0085, ADR 0090, ADR 0091 | `AccountErasureTest.ASuspendedTrainer_MayStillEraseTheirAccount`, `AuthorizationRules.EveryWriteOfTheTrainerSurface_IsRefusedToASuspendedTrainer` |
+| SUS-03 | A suspension takes away none of four writes on one's own account: erasing the account, changing the password, asking for the verification email, and choosing the language. | Implemented | ADR 0085, ADR 0090, ADR 0091, ADR 0159 | `AccountErasureTest.ASuspendedTrainer_MayStillEraseTheirAccount`, `AuthorizationRules.EveryWriteOfTheTrainerSurface_IsRefusedToASuspendedTrainer` |
 | SUS-04 | The standing is read on every guarded write, so a suspension and a reinstatement both take effect on the very next request, without signing in again. | Implemented | ADR 0053 | `SuspendedTrainerTest.AReinstatedTrainer_WritesAgainWithoutSigningInAgain` |
 | SUS-05 | A suspension takes away the trainer surface and nothing a member does. A suspended trainer can still enroll in another trainer's session, withdraw and change their seat. | Implemented | ADR 0157 | `AuthorizationRules.NoMemberAction_IsBehindTheStandingPolicy` |
 | SUS-06 | The browser shows the write controls of a suspended trainer disabled, beside a banner giving the reason. This is a courtesy; the API is what refuses. | Implemented | ADR 0057 | `SuspendedTrainerTests.TheProfile_ASuspensionInForce_KeepsItsWriteControlsAndDisablesThem`, `SuspendedTrainerTests.TheBanner_ASuspensionInForce_SaysTheReasonInTheAdministratorsOwnWords` |
@@ -326,7 +330,7 @@ Policy table for the document:
 |---|---|---|---|---|
 | Verification link | registration, and each resend while unverified | the account's address | the account's | "Verify your TrainingHub email address" |
 | Password reset link | each forgotten-password request for a known address | the account's address | the account's | "Reset your TrainingHub password" |
-| Password changed | each successful reset | the account's address | the account's | "Your TrainingHub password was changed" |
+| Password changed | each successful reset or change | the account's address | the account's | "Your TrainingHub password was changed" |
 | Account erased | each erasure | the erased address, carried on the fact | the account's, read before deletion | "Your TrainingHub account was erased" |
 | Welcome | becoming a trainer | the trainer's contact address | the account's (LNG-08) | "Welcome aboard!" |
 | Contact address changed (the Catalog's) | a trainer changes their contact address | the previous contact address | — | "Your contact email address was changed" |
@@ -338,7 +342,7 @@ The language of "Contact address changed" is not checked here; the Catalog's han
 |---|---|---|---|---|
 | NTC-01 | The verification link is mailed after registration and after each resend. Nothing is mailed to an account that is gone or already verified. The email says only the newest link works. | Implemented | ADR 0090, ADR 0091 | `EmailVerificationTest.Registering_DeliversALinkThatOpensTheCatalogDoor_ThroughRealSmtp`, `SendVerificationLinkWhenEmailVerificationRequestedIntegrationEventHandlerTests.Handle_AnAccountThatIsGoneOrAlreadyVerified_SendsNothing`, `SendVerificationLinkWhenEmailVerificationRequestedIntegrationEventHandlerTests.Handle_AMintedInvitation_MailsTheComposersWordsToTheAccountsAddress` |
 | NTC-02 | The reset link email states its 15 minutes and its single use. | Implemented | ADR 0084 | `PasswordRecoveryTest.ForgettingAPassword_DeliversALinkThatChangesIt_ThroughRealSmtp`, `NotificationComposerTests.PasswordResetLink_TheAnnouncedWindow_IsTheOneTheStoreStamped` |
-| NTC-03 | Every successful reset is announced to the account's own address. An owner who did not ask is told to ask for a reset at once, which kills every earlier link. | Implemented | ADR 0084 | `PasswordRecoveryTest.ForgettingAPassword_DeliversALinkThatChangesIt_ThroughRealSmtp`, `SendPasswordChangedNoticeWhenPasswordChangedIntegrationEventHandlerTests.Handle_TellsTheAccountsOwnAddress_InTheLanguageItRead` |
+| NTC-03 | Every successful reset or change of password is announced to the account's own address. An owner who did not ask is told to ask for a reset at once, which kills every earlier link. | Implemented | ADR 0084, ADR 0159 | `PasswordRecoveryTest.ForgettingAPassword_DeliversALinkThatChangesIt_ThroughRealSmtp`, `SendPasswordChangedNoticeWhenPasswordChangedIntegrationEventHandlerTests.Handle_TellsTheAccountsOwnAddress_InTheLanguageItRead`, `PasswordChangeTest.AChangedPassword_SignsInAlone_AndRingsTheAlarm` |
 | NTC-04 | Every erasure is announced to the erased address. The email confirms the erasure to an owner who asked for it, alerts one who did not, and says that registering anew is open to them. | Implemented | ADR 0085 | `AccountErasureTest.TheFarewell_ArrivesAtTheAccountsAddress`, `SendErasureNoticeWhenAccountErasedIntegrationEventHandlerTests.Handle_TellsTheErasedAddress_InTheLanguageTheAccountRead` |
 | NTC-05 | Becoming a trainer sends the welcome to the contact address. Registering sends no welcome, and neither does the seeded administrator. | Implemented | ADR 0002, ADR 0090, ADR 0126 | `EmailTest.RegisteringATrainer_DeliversTheWelcomeEmail_ThroughRealSmtp` |
 | NTC-06 | Signing in, being locked out, choosing a language and proving one's address send no email. | Observed | — | — |
@@ -355,7 +359,7 @@ The language of "Contact address changed" is not checked here; the Catalog's han
 | ~~OPEN-30~~ | Should a suspended trainer keep enrolling, withdrawing and changing seats as a member? | ADR 0157: yes, on purpose. | SUS-05 |
 | ~~OPEN-31~~ | Should sign-in, registration and verification be rate-limited, should the recovery window also hold at the API, and is a repeatable five-minute lockout by a stranger acceptable? | ADR 0156: one BFF window for the three; none at the API; the lockout residual is accepted. | ABU-05, AUTH-03 |
 | ~~OPEN-32~~ | Should the welcome use the account's recorded language rather than the request's? | ADR 0158: yes. | LNG-08 |
-| OPEN-33 | Should an account be able to change its address, username, name or password while signed in? Changing the address would reopen ADR 0090's skipped checks. | None of these exist. | ACC-13, VER-01 |
+| ~~OPEN-33~~ | Should an account be able to change its address, username, name or password while signed in? Changing the address would reopen ADR 0090's skipped checks. | ADR 0159: the password, yes; the address, the username and the name wait for a need. | ACC-13, VER-01 |
 | ~~OPEN-34~~ | Is the password policy (4 characters, one lowercase letter by framework default) the business's decision, and should the account address meet the trainer's address rule? | ADR 0156: 12 characters, no composition rule. The account address keeps Identity's check (ACC-06). | ACC-06, ACC-07, ACC-08 |
 | ~~OPEN-35~~ | Should the API's own account sentences and Identity's refusals be translated? | ADR 0158: yes, from `AccountResources`. | LNG-09 |
 
