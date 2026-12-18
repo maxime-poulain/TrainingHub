@@ -10,7 +10,7 @@ using Xunit;
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// Who may prove a day and who may open its sheet (ADR 0145, ADR 0149).
+/// Who may prove a day, who may open its sheet and what moves it (ADR 0145, ADR 0149, ADR 0150).
 /// </summary>
 /// <remarks>
 /// A day is proven by the sheet its trainer closes, or presumed by a worker once nobody has said
@@ -74,6 +74,21 @@ public sealed class AttendanceRules
             allowed, "each of the three opens a sheet; a rule that finds one of them silent checks nothing");
     }
 
+    /// <summary>
+    /// A sheet moves only with its day, through the handler of the day's reschedule.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0150",
+        "A sheet keeps the schedule of its day: when a day is rescheduled after its sheet was opened, the sheet moves with it in the save that moved the day, and the marks already taken stay")]
+    public void NoCode_MovesASheetExceptTheRescheduleOfItsDay()
+        => CallsOutside(
+                typeof(RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler).FullName,
+                (nameof(AttendanceSheet), nameof(AttendanceSheet.Reschedule)))
+            .Select(call =>
+                $"{call.Caller} calls {call.Called}. A sheet follows its day and nothing else: only " +
+                $"{nameof(RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler)} moves it (ADR 0150)")
+            .ShouldHold();
+
     // Who calls one of the named behaviors without being the named owner. Every behavior has to be
     // called by somebody: one that nothing calls would be checked by nothing.
     private static IEnumerable<(string Caller, string Called)> CallsOutside(
@@ -86,7 +101,7 @@ public sealed class AttendanceRules
 
         calls.Select(call => call.Called).Distinct().Should().BeEquivalentTo(
             behaviors.Select(behavior => $"{behavior.Type}.{behavior.Method}"),
-            "the settlement itself calls each; a rule that finds no caller checks nothing");
+            "the named owner calls each; a rule that finds no caller checks nothing");
 
         return calls.Where(call => call.Owner != owner).Select(call => (call.Caller, call.Called));
     }
