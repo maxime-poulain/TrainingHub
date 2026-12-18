@@ -263,7 +263,7 @@ Establish who is making a request. Nothing else.
 | **Reset credential** | 256 bits mailed as a link, stored only as a digest, one per account, alive for fifteen minutes or one use — whichever ends first (ADR 0084) |
 | **Verification credential** | Mailed as a link, stored only as a digest; proves the account's address, which creating a training and enrolling in a session both require (ADR 0090) |
 | **Account language** | The language the account reads its notices in (ADR 0091) |
-| **Account name** | The first and last name the account holder gave at registration; what a roster and a notice call them |
+| **Account name** | The first and last name the account holder gave at registration; what a roster, an attendance sheet and a notice call them |
 | **Member** | Any account that is not an administrator's, trainer or not (ADR 0126) |
 
 ### Aggregates
@@ -475,7 +475,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 |---|---|---|
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
-| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`; a draft is discarded, only a published session is canceled or completed, a completed session is final, and a discarded session is removed in the commit that discarded it |
+| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`; a draft is discarded, only a published session is canceled or completed, a completed session refuses every change, as a canceled one does, and a discarded session is removed in the commit that discarded it |
 | **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session that held the day, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day, taken only once the day has begun, and closed only once it has ended; its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
 | **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
@@ -611,8 +611,8 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   begun, and the sheet is closed only once it has ended; a day nobody attests is presumed given
   seven days after it ended, by a worker; and a published session whose every day has an outcome is
   `Completed`, by the same worker, once. A person attests a day and never a session. A canceled
-  session never completes, but each day it held has a sheet, opened by its cancellation, and so an
-  outcome
+  session never completes, but each day it held has a sheet, the trainer's or one its cancellation
+  opens, and so an outcome; a session canceled before the attendance sheet existed has none
   ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
   [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
 - The domain is handed the present instant and never reads a clock
@@ -635,7 +635,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 | `Shared.Application/Queries/ITrainingTitleQuery.cs` | Answers what some trainings are called, in one question for a page of a member's enrollments and for every notice Scheduling writes, from the catalog's write model. Read when asked and never copied onto an enrollment ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 | `Shared.Api/Controllers/AnonymousControllerBase.cs` | The one open base, declared where no context owns it: the catalog's base narrows it, and Scheduling's offered sessions derive from it, so the proxy forwards without a token exactly what a controller deriving from it serves ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 | `Shared.Application/Queries/ITrainerAccountQuery.cs` | Answers where a notice to a session's trainer goes: the account behind the catalog's trainer, its address and its language, answered by the catalog when the notice is written |
-| `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster shows, read when it is read, and whether a member proved their address before enrolling, asked through `IAccountVerificationQuery`. Neither is copied onto an enrollment |
+| `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster and an attendance sheet show, read when either is read, and whether a member proved their address before enrolling, asked through `IAccountVerificationQuery`. Neither is copied onto an enrollment |
 | `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | Where a participant's notice goes and in which language: the account's address, name and language, read from the Identity store when the notice is written and never copied onto an enrollment (ADR 0091, ADR 0132) |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | Every consumer Scheduling has. Six answer the catalog's facts — `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished`, `TrainingWithheld`, and the deletion and the suspension of a trainer — and one more answers `AccountErased`. Each of those commits through `ISchedulingUnitOfWork`, the one kind of consumer allowed to commit, and only by name ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md), ADR 0127). The others write Scheduling's notices and commit nothing |
 
@@ -643,9 +643,22 @@ needs from the catalog, and of an account, arrives through the layers no context
 
 | Actor | What they may do | Status |
 |---|---|---|
-| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it and take it back to a draft, discard a draft, reschedule an occurrence and cancel a published session, read it back and read who holds a seat | Implemented, on both stacks, with screens reached from each training's "Sessions". A session of somebody else's is not found rather than forbidden |
+| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it and take it back to a draft, discard a draft, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of a day of their own session, take each participant's mark, close it or declare the day not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet through the API only, with no screen yet (ADR 0145). A session of somebody else's is not found rather than forbidden |
 | **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat day by day. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
+
+### Business capabilities
+
+- Plan a session of one's own training: its days, its delivery, its enrollment period, its minimum
+  and its price, then publish it, take it back to a draft, discard or cancel it.
+- Move a day before anybody enrolls, and reschedule it afterwards, with notice.
+- Enroll in a session, change the seat held for one day, withdraw before it starts.
+- Hold each session to its minimum once its enrollment closes (ADR 0121).
+- Answer what the Catalog does to a training or a trainer, and give back an erased account's seats.
+- Take the attendance sheet of each day, attest it or declare it not given, presume the days nobody
+  attested and complete the sessions whose every day has an outcome (ADR 0145, ADR 0149).
+- Tell the participants and the trainer what changed, and remind each participant a day before
+  each occurrence.
 
 ### Use cases
 
@@ -743,14 +756,17 @@ serves. What is absent is listed here, and the
   each agreed price stay on record for that day.
 - **No screen for the attendance sheet.** Both hosts publish its use cases and the generated client
   carries them, but the trainer's page that takes the marks is not built (ADR 0145).
-- **No correction by an administrator, no evaluation of a participant and no refusal of an
-  enrollment.** All three are decided and not built (ADR 0146, ADR 0148, ADR 0147), and which marks a
+- **No correction by an administrator, no evaluation of a participant, no history of a member and
+  no refusal of an enrollment.** All are proposed and not built (the administrator's half of
+  ADR 0146, ADR 0148, ADR 0147), and so is the warning a trainer would get of a participant's
+  negative record; which marks a
   trainer may still correct, and until when, is not decided (OPEN-08). A session canceled before the
   attendance sheet existed has no sheet for the days it held (ADR 0149).
 - **No waiting list.** A full room refuses the seat.
 - **No recurrence.** Each occurrence is planned one by one.
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
-- **No notice for an unpublication**, nor for a change of delivery other than the remote room.
+- **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor
+  for a day's outcome or a completed session: nothing reads a mark or an outcome yet.
 
 ---
 

@@ -19,7 +19,8 @@ simpler from the outside.
   argument, so a later decision annotates it. A record that amends another declares it in an
   `- **Amends:** NNNN` field, and the amended record's status names it back (ADR 0039).
 - Status is one of `Proposed`, `Accepted`, `Superseded by NNNN`, optionally followed by ` — ` and
-  what later records did to the decision. It is written in the record; the table below repeats it,
+  what later records did to the decision, or by `:` and the reason after a supersession. Two
+  records written before the convention keep their own wording (ADR 0011, ADR 0067). It is written in the record; the table below repeats it,
   and a rule holds the two to each other.
 - Record the alternatives and why they lost. A record without them documents an outcome, not a
   decision, and cannot be revisited.
@@ -176,4 +177,5 @@ simpler from the outside.
 | [0146](0146-let-only-the-trainer-take-the-attendance-sheet.md) | Let only the trainer take the attendance sheet | Proposed — its trainer's half is built with ADR 0145, behind the ownership guard of ADR 0122; the administrator's correction is not built |
 | [0147](0147-let-a-trainer-refuse-an-enrollment-for-a-motive.md) | Let a trainer refuse an enrollment for a motive | Proposed |
 | [0148](0148-let-a-trainer-evaluate-a-participant-during-a-session.md) | Let a trainer evaluate a participant during a session | Proposed |
-| [0149](0149-build-the-attendance-sheet-on-three-ways-to-open-it.md) | Build the attendance sheet on three ways to open it | Accepted |
+| [0149](0149-build-the-attendance-sheet-on-three-ways-to-open-it.md) | Build the attendance sheet on three ways to open it | Accepted — amended by [0150](0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md): a sheet moves with its day when the day is rescheduled after it was opened |
+| [0150](0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md) | Keep an attendance sheet on its day when the day moves | Accepted |

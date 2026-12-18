@@ -177,6 +177,25 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     }
 
     /// <summary>
+    /// Follows its day to the schedule a reschedule gave it.
+    /// </summary>
+    /// <remarks>
+    /// A day under way can still be moved for an unforeseen reason after its sheet was opened, so the
+    /// sheet keeps the schedule of its day rather than the one it was opened with: closing and the
+    /// presumption are judged on the day's new end. The marks already taken stay, and the trainer
+    /// corrects them at the new sitting if they need to (ADR 0150). A day that has its outcome is
+    /// over, and a day that is over is never moved, so the refusal only guards that rule.
+    /// </remarks>
+    /// <param name="schedule">The day's new schedule.</param>
+    /// <returns>Success, or a refusal when the day already has its outcome.</returns>
+    public Result Reschedule(OccurrenceSchedule schedule)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+
+        return EnsureNoOutcome().Tap(() => Schedule = schedule);
+    }
+
+    /// <summary>
     /// Presumes the day given, because nobody attested it within <see cref="PresumptionDelay"/>.
     /// </summary>
     /// <param name="now">The present instant.</param>

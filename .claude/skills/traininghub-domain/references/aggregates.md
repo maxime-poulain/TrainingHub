@@ -38,12 +38,16 @@ A static factory is the only way an aggregate comes to exist. What it answers fo
 can refuse:
 
 - **It can refuse, or it asks a port: `Result<T>` or `Task<Result<T>>`.** `Training.CreateAsync`
-  asks four ports and answers `Task<Result<Training>>`.
+  asks four ports and answers `Task<Result<Training>>`; `AttendanceSheet.Open` refuses without a
+  port and answers `Result<AttendanceSheet>`.
 - **It cannot refuse: the aggregate itself.** `Trainer.Create`, `TrainingSession.CreateDraft` and
   `TrainerCalendar.OpenFor` take parts that are already valid and carry no rule across them.
 
 The factory takes value objects, one parameter each, not a parameter object of primitives: the
-shape of what the application layer receives is none of the domain's business. It raises the
+shape of what the application layer receives is none of the domain's business. It may also be handed
+other aggregates the use case loaded, to read and never hold: `AttendanceSheet.Open` and
+`OpenToPresume` read the session and its enrollments to copy the day's schedule and roster, and keep
+only their identifiers. It raises the
 `*CreatedDomainEvent` where one exists.
 
 The rule of section 3 is about changing an aggregate that exists. It does not change what a factory
@@ -104,6 +108,10 @@ that has none:
 | `Trainer` | `Edit`, `AttachPhoto`, `RemovePhoto`, `MarkForDeletion` |
 | `Training` | `MarkForDeletion`, `TransferTo` |
 | `TrainerCalendar` | `Release`, `ReleaseSession` |
+
+`TrainingSession.Complete`, written later, is the same shape for a different reason: it is a
+question the settlement asks every pass, and a session that is not published, or whose days do not
+all have an outcome yet, is left as it is and answers `Result.Success()`.
 
 - **The body changes, then answers `Result.Success()`.** Its `<returns>` and its remarks say that
   nothing refuses it today, so a reader is told what the signature no longer says.
@@ -218,8 +226,9 @@ return await result.MatchAsync(
   `tests/Scheduling/TrainingHub.Shared.Scheduling.Domain.Tests`, under the same folders as the
   domain.
 - Build the starting state with what `Helpers/` already offers: `TrainingBuilder` and
-  `TrainerBuilder` in the Catalog; `Sessions`, `PlannedSession`, `Deliveries`, `Prices` and
-  `Moments` in Scheduling.
+  `TrainerBuilder` in the Catalog; `Sessions`, `PlannedSession`, `Deliveries`, `Prices`,
+  `Moments`, `Cancellations`, `EnrollmentQuestions`, `Offers` and `ParticipantVerifications` in
+  Scheduling.
 - Assert the answer with `ShouldBeSuccess()`, `ShouldBeFailure()` and `ShouldContainError(code)`
   from `ResultAssertionExtensions`, and the state with AwesomeAssertions. `Assert.*` is refused by
   a rule (ADR 0007).

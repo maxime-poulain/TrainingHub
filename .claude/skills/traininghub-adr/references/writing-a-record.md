@@ -34,7 +34,8 @@ Directly under the heading, as a list, in this order:
 ```
 
 - **Status** is one of `Proposed`, `Accepted`, `Superseded by NNNN`. It may be followed by ` — ` and
-  what later records did to the decision. A new record is `Accepted` when it lands with its code
+  what later records did to the decision, or, after a supersession, by `:` and the reason in a
+  clause. A new record is `Accepted` when it lands with its code
   and its rule, `Proposed` when it is put up for discussion first.
 - **Amends** is present only when the record changes what an earlier one decided. It links each
   amended record by its file name, separated by commas.

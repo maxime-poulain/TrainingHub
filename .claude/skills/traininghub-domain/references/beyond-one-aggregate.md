@@ -63,6 +63,21 @@ domain service (ADR 0117).
 - The whole calendar is one row so that two reservations of one slot cannot both win; that part
   belongs to the `traininghub-persistence` skill.
 
+### A fact handed as data, and a reaction in the same save
+
+Two shapes need no port and no domain service, and the attendance sheet uses both (ADR 0145,
+ADR 0149).
+
+- **A fact handed as data.** When the use case can read the fact itself, the behavior takes it as a
+  parameter: `TrainingSession.Complete(occurrencesWithAnOutcome)` is handed the days that have an
+  outcome, read by the settlement from `IAttendanceSheetRepository.GetOccurrencesWithAnOutcomeAsync`,
+  and decides whether every day has one.
+- **A factory that reads other aggregates.** `AttendanceSheet.Open` is handed the loaded session and
+  its enrollments, reads them to copy the day's schedule and roster, and keeps only identifiers.
+- **A reaction in the save that caused it.** A domain event handler may add an aggregate of another
+  kind in the same transaction: `OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler`
+  opens the sheets of the days a canceled session held. It commits nothing (ADR 0002).
+
 ## 4. A specification
 
 A specification names a business rule, or it does not exist (ADR 0028).

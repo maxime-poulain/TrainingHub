@@ -272,6 +272,41 @@ public sealed class AttendanceSheetTests
     }
 
     /// <summary>
+    /// A day moved while it was under way takes its sheet along: the sheet is closed only once the
+    /// day's new end has passed, and the marks already taken stay.
+    /// </summary>
+    [Fact]
+    public async Task Reschedule_ADayUnderWay_MovesTheSheetWithIt_AndKeepsTheMarks()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Late, FirstDayStart).ShouldBeSuccess();
+        var later = OccurrenceSchedule.Create(FirstDayStart.AddDays(2), FirstDayEnd.AddDays(2)).ShouldBeSuccess();
+
+        sheet.Reschedule(later).ShouldBeSuccess();
+
+        sheet.Schedule.Should().Be(later);
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Late);
+        sheet.Close(FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.NotOver);
+        sheet.Close(later.EndsAt).ShouldBeSuccess();
+    }
+
+    /// <summary>
+    /// A day that has its outcome is over, and its sheet does not move.
+    /// </summary>
+    [Fact]
+    public async Task Reschedule_ADayWithItsOutcome_IsRefused()
+    {
+        var (sheet, _) = await OpenAsync();
+        sheet.Close(FirstDayEnd).ShouldBeSuccess();
+        var original = sheet.Schedule;
+
+        sheet.Reschedule(OccurrenceSchedule.Create(FirstDayStart.AddDays(2), FirstDayEnd.AddDays(2)).ShouldBeSuccess())
+            .ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
+
+        sheet.Schedule.Should().Be(original);
+    }
+
+    /// <summary>
     /// What a store holds is rebuilt through the factories, and parts that make no outcome a day can
     /// have, or a mark no sheet knows, are refused.
     /// </summary>

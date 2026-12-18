@@ -22,7 +22,10 @@ made of, each on its day — and a **calendar** per trainer refuses to commit th
 The trainer says how the session is delivered, on site, remotely or both, when it can be enrolled
 in, the fewest participants worth delivering it to and what a seat costs, then publishes it. That is
 a second context, Scheduling. It answers on its own what the catalog does to a training or a
-trainer, and it cancels a session still below its minimum once its enrollment closes. A canceled
+trainer, and it cancels a session still below its minimum once its enrollment closes. Its trainer
+proves each day on an attendance sheet, closing it as given or declaring it not given; a day nobody
+attests is presumed given seven days after it ends, and a published session whose every day has an
+outcome is completed (ADR 0145, ADR 0149). A canceled
 session ends the enrollments that still held a seat in it, and Scheduling tells its participants and
 its trainer what changed: a cancellation, a day that moved, a seat taken, changed or given back, a
 new remote room, and a reminder a day before each occurrence.
@@ -108,7 +111,10 @@ Three choices keep it from doing that:
   `Proposed`: its terms were promised to be types and were not yet, so they were kept outside the
   sections the rules read. The lifecycle is built, so the section is gone and the terms sit in the
   language table where every other term does. The category was never meant to have residents for
-  long.
+  long. Decided work that is not built yet — the administrator's correction of a sheet, the
+  evaluation of a participant and the history a trainer reads, the refusal of an enrollment
+  (ADR 0146, ADR 0148, ADR 0147) — is listed under Scheduling's *What this context does not do
+  yet*, never among the terms of the language.
 - **The documents answer to a test.** See below.
 
 ## How this stays true

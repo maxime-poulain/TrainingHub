@@ -85,6 +85,12 @@ holds the rules across them.
 - It is stored and compared by its `Name`.
 - `FromName` throws `ArgumentOutOfRangeException` for a name nothing answers to: an unknown name
   comes from a stored row or from code, never from a user, so it is not a `Result`.
+- **A set a person names also has a factory that refuses**, answering `Result<T>` with the
+  aggregate's code: `NotGivenCause.Choose` (`AttendanceSheet.UnknownCause`), `AttendanceMark.Take`,
+  which also refuses the `NotRecorded` no trainer takes, `CancellationCause.ChosenByTheTrainer`,
+  `DeliveryChoice.Create`, `RescheduleReason.Create`. A set that a stored document holds inside a
+  value object made of value objects is read back through a refusing factory too, so that the read
+  fails naming its column: `AttendanceMark.Parse` accepts all four marks and has no `FromName`.
 - Not an `enum`: an aggregate compares instances (`Status == TrainingStatus.Withheld`) and the
   stored word keeps its meaning when a value is added.
 

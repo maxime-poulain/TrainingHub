@@ -116,6 +116,12 @@ public static class TrainingSessionErrorCodes
     public static readonly ErrorCode Canceled = new("TrainingSession.Canceled");
 
     /// <summary>
+    /// The session is completed, every one of its days having an outcome, and a completed session no
+    /// longer changes (ADR 0145).
+    /// </summary>
+    public static readonly ErrorCode Completed = new("TrainingSession.Completed");
+
+    /// <summary>
     /// Every occurrence of the session is over, and a session that is over is neither canceled nor
     /// taken back to a draft.
     /// </summary>

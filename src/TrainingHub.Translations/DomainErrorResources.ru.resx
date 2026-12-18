@@ -120,6 +120,9 @@
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
     <value>Вместимость зала не может быть меньше числа уже занятых в нём мест.</value>
   </data>
+  <data name="TrainingSession.Completed" xml:space="preserve">
+    <value>Эта сессия завершена и больше не меняется.</value>
+  </data>
   <data name="TrainingSession.DeliveryFrozen" xml:space="preserve">
     <value>Кто-то уже записался: формат и место больше нельзя изменить.</value>
   </data>
