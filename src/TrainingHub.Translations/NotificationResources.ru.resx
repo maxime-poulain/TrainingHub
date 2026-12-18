@@ -24,6 +24,12 @@
   <data name="AccountErasedIntrusion" xml:space="preserve">
     <value>Если это были не вы, значит учетную запись удалил кто-то, имеющий доступ к вашему сеансу. Данные восстановить нельзя, но имя и адрес снова свободны: вы можете зарегистрироваться заново, и тем самым закрыть их для того, кто это сделал.</value>
   </data>
+  <data name="AccountErasedMemberBody" xml:space="preserve">
+    <value>Ваша учетная запись TrainingHub только что удалена, а ваши места на предстоящих занятиях освобождены. Ваше имя и адрес больше нигде не отображаются на платформе.</value>
+  </data>
+  <data name="AccountErasedMemberFarewell" xml:space="preserve">
+    <value>Если это были вы — спасибо, что учились вместе с нами, и до свидания.</value>
+  </data>
   <data name="AccountErasedSubject" xml:space="preserve">
     <value>Ваша учетная запись TrainingHub удалена</value>
   </data>

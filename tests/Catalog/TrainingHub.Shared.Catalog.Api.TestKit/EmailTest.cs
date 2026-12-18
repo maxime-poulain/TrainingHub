@@ -40,6 +40,35 @@ public abstract class EmailTest<TFactory>(TFactory factory) : IntegrationTest<TF
     }
 
     /// <summary>
+    /// A member who registered in French, is welcomed in French, whatever language they become a
+    /// trainer in.
+    /// </summary>
+    /// <remarks>
+    /// The welcome reads the language the account recorded, as every other notice does, rather
+    /// than the culture of the request that made the trainer (ADR 0158).
+    /// </remarks>
+    [Fact]
+    public async Task TheWelcome_IsWrittenInTheLanguageTheAccountRecorded()
+    {
+        var client = Factory.CreateClient();
+        var request = AuthHelper.CreateUniqueRegisterRequest();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        (await AuthHelper.RegisterAsync(client, request)).EnsureSuccessStatusCode();
+
+        client.DefaultRequestHeaders.AcceptLanguage.Clear();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+        var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        await AuthHelper.BecomeTrainerAsync(client, request);
+
+        var text = await Mailbox.WaitForEmailAsync(Factory, request.Email, "Bienvenue à bord !");
+
+        text.Should().Contain(
+            $"{request.Firstname} {request.Lastname}",
+            "the language changed, never the recipient");
+    }
+
+    /// <summary>
     /// Changing the contact email, warns the address that lost it.
     /// </summary>
     [Fact]

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -263,6 +264,30 @@ public abstract partial class PasswordRecoveryTest<TFactory>(TFactory factory)
 
     private static Task<HttpResponseMessage> ForgotAsync(HttpClient client, string email) =>
         client.PostAsJsonAsync("/Auth/forgot-password", new ForgotPasswordHttpRequest { Email = email });
+
+    /// <summary>
+    /// A mistyped confirmation, is refused on its own field in the caller's language, before the
+    /// link is even read (ADR 0158).
+    /// </summary>
+    [Fact]
+    public async Task AMistypedConfirmation_IsRefusedInTheCallersLanguage()
+    {
+        var client = Factory.CreateClient();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+
+        var response = await client.PostAsJsonAsync("/Auth/reset-password", new ResetPasswordHttpRequest
+        {
+            Email = "nobody@example.com",
+            Token = "not-the-token",
+            Password = "a-new-password",
+            ConfirmPassword = "another-password"
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        problem.RootElement.GetProperty("errors").GetProperty(nameof(ResetPasswordHttpRequest.ConfirmPassword))[0]
+            .GetString().Should().Be("Le mot de passe et sa confirmation ne correspondent pas.");
+    }
 
     private static Task<HttpResponseMessage> ResetAsync(
         HttpClient client, string email, string token, string password) =>

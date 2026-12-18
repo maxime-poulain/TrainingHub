@@ -26,10 +26,10 @@ public sealed class SendErasureNoticeWhenAccountErasedIntegrationEventHandlerTes
     {
         // Arrange
         var fact = new AccountErasedIntegrationEvent(
-            Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "fr");
+            Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "fr", WasTrainer: true);
 
         _composer
-            .Setup(composer => composer.AccountErased("fr", "grace.hopper"))
+            .Setup(composer => composer.AccountErased("fr", "grace.hopper", true))
             .Returns(new Notification("the composed subject", "the composed body"));
 
         var sut = new SendErasureNoticeWhenAccountErasedIntegrationEventHandler(

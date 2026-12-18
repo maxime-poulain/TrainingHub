@@ -24,6 +24,12 @@
   <data name="AccountErasedIntrusion" xml:space="preserve">
     <value>If it was not, somebody with access to your session erased the account. The data cannot be restored, but the name and address are yours again: registering anew is open to you, and closed to whoever did this the moment you do.</value>
   </data>
+  <data name="AccountErasedMemberBody" xml:space="preserve">
+    <value>Your TrainingHub account was just erased, and your seats in sessions still to come were given back. Your name and address no longer appear anywhere on the platform.</value>
+  </data>
+  <data name="AccountErasedMemberFarewell" xml:space="preserve">
+    <value>If that was you: thank you for having learned with us, and goodbye.</value>
+  </data>
   <data name="AccountErasedSubject" xml:space="preserve">
     <value>Your TrainingHub account was erased</value>
   </data>

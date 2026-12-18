@@ -20,8 +20,15 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// it stated none. It rides the fact for the reason the address does: whoever receives this notice
 /// is resolved here and nowhere else, so their language is resolved here too (ADR 0091).
 /// </param>
+/// <param name="WasTrainer">
+/// Whether the account was somebody's trainer, as the store said at the erasure, so that the
+/// farewell speaks of trainings only to whoever offered some (ADR 0158). An additive field: a
+/// fact staged before it existed reads <see langword="false"/> and is answered with the member's
+/// farewell, which says nothing untrue to a trainer either.
+/// </param>
 public sealed record AccountErasedIntegrationEvent(
     Guid UserId,
     string Email,
     string Username,
-    string? Language) : IntegrationEvent;
+    string? Language,
+    bool WasTrainer = false) : IntegrationEvent;

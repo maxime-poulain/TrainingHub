@@ -1,6 +1,6 @@
 # 0091 — Write to everyone in the language they read
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0158](0158-speak-to-each-account-in-its-language-and-its-words.md): the welcome reads the language the account recorded, like every other notice
 - **Amends:** 0090
 - **Date:** 2026-08-18
 

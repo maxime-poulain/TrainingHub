@@ -37,6 +37,10 @@ public sealed class AccountErasureRules
             // and for this one notice that place is the fact — because the account it would
             // otherwise be read from is the one being erased.
             nameof(AccountErasedIntegrationEvent.Language),
+
+            // The fifth since ADR 0158, for the same reason again: whether the account was a
+            // trainer decides the farewell's words, and the store that knew is gone at delivery.
+            nameof(AccountErasedIntegrationEvent.WasTrainer),
         };
 
         var properties = typeof(AccountErasedIntegrationEvent).GetProperties();
@@ -45,9 +49,10 @@ public sealed class AccountErasureRules
             .Selected("property the erasure's fact declares")
             .Where(property => !expected.Contains(property.Name, StringComparer.Ordinal))
             .Select(property =>
-                $"AccountErasedIntegrationEvent.{property.Name} is not one of the four members " +
+                $"AccountErasedIntegrationEvent.{property.Name} is not one of the five members " +
                 "this fact carries — the account, the address the farewell goes to, the name it " +
-                "greets (ADR 0085), and the language it is written in (ADR 0091)")
+                "greets (ADR 0085), the language it is written in (ADR 0091), and whether it was " +
+                "a trainer's (ADR 0158)")
             .Concat(properties.Any(property => property.Name == nameof(AccountErasedIntegrationEvent.Email))
                 ? []
                 : new[]

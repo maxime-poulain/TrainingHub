@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AlreadyATrainer" xml:space="preserve">
+    <value>Ce compte propose déjà des formations.</value>
+  </data>
+  <data name="ConcurrencyFailure" xml:space="preserve">
+    <value>Le compte a été modifié entre-temps. Veuillez réessayer.</value>
+  </data>
+  <data name="DeadResetLink" xml:space="preserve">
+    <value>Ce lien de réinitialisation du mot de passe est invalide ou a expiré. Demandez-en un nouveau et utilisez l'e-mail le plus récent.</value>
+  </data>
+  <data name="DeadVerificationLink" xml:space="preserve">
+    <value>Ce lien de vérification est invalide ou a déjà été utilisé. Si vous avez déjà vérifié votre adresse, connectez-vous simplement.</value>
+  </data>
+  <data name="DefaultError" xml:space="preserve">
+    <value>Un problème est survenu avec le compte. Veuillez réessayer.</value>
+  </data>
+  <data name="DuplicateEmail" xml:space="preserve">
+    <value>L'adresse e-mail « {0} » est déjà utilisée.</value>
+  </data>
+  <data name="DuplicateUserName" xml:space="preserve">
+    <value>Le nom d'utilisateur « {0} » est déjà pris.</value>
+  </data>
+  <data name="IncorrectPassword" xml:space="preserve">
+    <value>Le mot de passe est incorrect.</value>
+  </data>
+  <data name="InvalidCredentials" xml:space="preserve">
+    <value>Nom d'utilisateur ou mot de passe invalide.</value>
+  </data>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>L'adresse e-mail « {0} » est invalide.</value>
+  </data>
+  <data name="InvalidUserName" xml:space="preserve">
+    <value>Le nom d'utilisateur « {0} » est invalide : il ne peut contenir que des lettres, des chiffres et les caractères - . _ @ +.</value>
+  </data>
+  <data name="PasswordConfirmationMismatch" xml:space="preserve">
+    <value>Le mot de passe et sa confirmation ne correspondent pas.</value>
+  </data>
+  <data name="PasswordMismatch" xml:space="preserve">
+    <value>Le mot de passe est incorrect.</value>
+  </data>
+  <data name="PasswordTooShort" xml:space="preserve">
+    <value>Un mot de passe doit compter au moins {0} caractères.</value>
+  </data>
+</root>

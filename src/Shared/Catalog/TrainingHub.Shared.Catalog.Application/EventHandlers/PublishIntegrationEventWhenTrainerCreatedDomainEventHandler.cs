@@ -1,4 +1,4 @@
-using System.Globalization;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.DomainEvents;
@@ -17,7 +17,9 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// reaction to the committed fact. The translation to primitives happens here because this is the
 /// last place the domain's value objects are in scope and the first place they must not leak.
 /// </remarks>
-public sealed class PublishIntegrationEventWhenTrainerCreatedDomainEventHandler(IIntegrationEventPublisher<IUnitOfWork> publisher)
+public sealed class PublishIntegrationEventWhenTrainerCreatedDomainEventHandler(
+    IIntegrationEventPublisher<IUnitOfWork> publisher,
+    IAccountLanguageQuery languages)
     : IDomainEventHandler<TrainerCreatedDomainEvent>
 {
     /// <summary>
@@ -25,16 +27,25 @@ public sealed class PublishIntegrationEventWhenTrainerCreatedDomainEventHandler(
     /// </summary>
     /// <param name="notification">The event that was raised.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
-    public async ValueTask Handle(TrainerCreatedDomainEvent notification, CancellationToken cancellationToken) =>
+    public async ValueTask Handle(TrainerCreatedDomainEvent notification, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(notification);
+
+        // The language the account recorded, as every other notice reads it, rather than the
+        // culture of the request that made the trainer: a member who registered in French and
+        // happens to browse in English is still written to in French (ADR 0158). Read by the
+        // account, because the trainer row is not saved yet when this handler runs.
+        var language = await languages
+            .ByUserIdAsync(notification.UserId.Value, cancellationToken)
+            .ConfigureAwait(false);
+
         await publisher.PublishAsync(
             new TrainerCreatedIntegrationEvent(
                 notification.TrainerId.Value,
                 notification.Name.Firstname,
                 notification.Name.Lastname,
                 notification.ContactEmail.FullAddress,
-                // The one notice whose language is the request's rather than the store's: this
-                // runs inside the request that makes a member a trainer, who is reading the site
-                // in the language they will be welcomed in (ADR 0091, ADR 0126).
-                CultureInfo.CurrentUICulture.Name),
+                language),
             cancellationToken);
+    }
 }

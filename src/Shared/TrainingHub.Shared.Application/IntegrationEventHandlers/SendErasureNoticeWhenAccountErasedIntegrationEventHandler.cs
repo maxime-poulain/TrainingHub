@@ -33,7 +33,10 @@ public sealed class SendErasureNoticeWhenAccountErasedIntegrationEventHandler(
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
-        var notification = composer.AccountErased(integrationEvent.Language, integrationEvent.Username);
+        var notification = composer.AccountErased(
+            integrationEvent.Language,
+            integrationEvent.Username,
+            integrationEvent.WasTrainer);
 
         var message = new EmailMessage(
             integrationEvent.Email,

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using TrainingHub.Shared.Api.Contracts.Auth;
@@ -141,6 +142,52 @@ public abstract class AuthTest<TFactory>(TFactory factory) : IntegrationTest<TFa
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    /// <summary>
+    /// A registration in French, is refused in French: Identity's refusal and the API's own
+    /// sentence alike (ADR 0158).
+    /// </summary>
+    [Fact]
+    public async Task ARegistrationInFrench_IsRefusedInFrench()
+    {
+        var client = Factory.CreateClient();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        var request = AuthHelper.CreateUniqueRegisterRequest();
+
+        var tooShort = await AuthHelper.RegisterAsync(client, new RegisterHttpRequest
+        {
+            Username = request.Username,
+            Email = request.Email,
+            Password = "court",
+            ConfirmPassword = "court",
+            Firstname = "Test",
+            Lastname = "User"
+        });
+        var mismatched = await AuthHelper.RegisterAsync(client, new RegisterHttpRequest
+        {
+            Username = request.Username,
+            Email = request.Email,
+            Password = request.Password,
+            ConfirmPassword = "something_else",
+            Firstname = "Test",
+            Lastname = "User"
+        });
+
+        (await FirstMessageAsync(tooShort, "Password"))
+            .Should().Be("Un mot de passe doit compter au moins 12 caractères.");
+        (await FirstMessageAsync(mismatched, "ConfirmPassword"))
+            .Should().Be("Le mot de passe et sa confirmation ne correspondent pas.");
+    }
+
+    /// <summary>The first message a problem document holds for a field.</summary>
+    private static async Task<string?> FirstMessageAsync(HttpResponseMessage response, string field)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        return problem.RootElement.GetProperty("errors").GetProperty(field)[0].GetString();
     }
 
     /// <summary>
