@@ -172,3 +172,7 @@ simpler from the outside.
 | [0142](0142-let-a-participant-change-seat-for-one-occurrence.md) | Let a participant change seat for one occurrence | Accepted — amended by [0143](0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md): a recorded change raises an event, and the trainer and the participant are told |
 | [0143](0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md) | Tell the trainer and the participant of a seat changed for one occurrence | Accepted |
 | [0144](0144-offer-the-deletion-of-a-training-only-once-it-is-withdrawn.md) | Offer the deletion of a training only once it is withdrawn | Accepted |
+| [0145](0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md) | Prove a day by the attendance sheet its trainer closes | Proposed |
+| [0146](0146-let-only-the-trainer-take-the-attendance-sheet.md) | Let only the trainer take the attendance sheet | Proposed |
+| [0147](0147-let-a-trainer-refuse-an-enrollment-for-a-motive.md) | Let a trainer refuse an enrollment for a motive | Proposed |
+| [0148](0148-let-a-trainer-evaluate-a-participant-during-a-session.md) | Let a trainer evaluate a participant during a session | Proposed |
