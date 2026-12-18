@@ -1009,6 +1009,17 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         return Result.Success();
     }
 
+    /// <summary>
+    /// Refuses a session that is canceled or completed, which no longer changes (ADR 0145).
+    /// </summary>
+    /// <remarks>
+    /// Asked by <c>EnrollmentDomainService</c> before anything an enrollment says, so that a
+    /// participant of a session that is over hears why it no longer changes, not what became of
+    /// their seat with it.
+    /// </remarks>
+    /// <returns>Success, or the refusal of a canceled or a completed session.</returns>
+    internal Result EnsureNotFinal() => IsFinal ? FinalSession() : Result.Success();
+
     private Result EnsurePublished()
     {
         if (IsFinal)

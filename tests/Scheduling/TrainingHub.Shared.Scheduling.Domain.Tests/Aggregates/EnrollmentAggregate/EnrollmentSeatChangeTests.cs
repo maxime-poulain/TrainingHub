@@ -279,8 +279,8 @@ public sealed class EnrollmentSeatChangeTests
     }
 
     /// <summary>
-    /// A canceled session cancels every day it had: no seat changes in it, whether its enrollments
-    /// have been ended yet or not.
+    /// A canceled session cancels every day it had: no seat changes in it, and it says so itself,
+    /// whether its enrollments have been ended yet or not (ADR 0145).
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -299,7 +299,26 @@ public sealed class EnrollmentSeatChangeTests
 
         var result = EnrollmentDomainService.ChangeSeat(session, enrollment, firstDay.Id, DeliveryChoice.Remote, Moments.Now);
 
-        result.ShouldContainError(enrollmentAlreadyEnded ? EnrollmentErrorCodes.NotActive : TrainingSessionErrorCodes.Canceled);
+        result.ShouldContainError(TrainingSessionErrorCodes.Canceled);
+        enrollment.SeatChanges.Should().BeEmpty();
+        Counted(firstDay.Occupancy).Should().Be(Seats(onsite: 1, remote: 0));
+    }
+
+    /// <summary>
+    /// A completed session no longer changes: its participant is told so, not that their day has
+    /// begun or that their enrollment holds no seat (ADR 0145).
+    /// </summary>
+    [Fact]
+    public async Task ChangeSeat_InACompletedSession_IsRefusedAsCompleted()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var (firstDay, secondDay) = Days(session);
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        session.Complete([firstDay.Id, secondDay.Id]).ShouldBeSuccess();
+
+        var result = EnrollmentDomainService.ChangeSeat(session, enrollment, firstDay.Id, DeliveryChoice.Remote, Moments.Now);
+
+        result.ShouldContainError(TrainingSessionErrorCodes.Completed);
         enrollment.SeatChanges.Should().BeEmpty();
         Counted(firstDay.Occupancy).Should().Be(Seats(onsite: 1, remote: 0));
     }
