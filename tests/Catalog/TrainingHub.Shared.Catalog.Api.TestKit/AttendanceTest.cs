@@ -101,7 +101,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     {
         using var trip = TravelToAMorningInBrussels();
         var (trainer, sessionId, dayId, enrollmentId, _) = await ADayWithAParticipantAsync();
-        Factory.Clock.Advance(TimeSpan.FromMinutes(25));
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
         var sheet = Sheet(sessionId, dayId);
 
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -145,7 +145,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         using var trip = TravelToAMorningInBrussels();
         var (trainer, sessionId, dayId, _, _) = await ADayWithAParticipantAsync();
         var sheet = Sheet(sessionId, dayId);
-        Factory.Clock.Advance(TimeSpan.FromMinutes(15));
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(15));
 
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await ShouldBeRefusedWithAsync(
@@ -174,7 +174,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         using var trip = TravelToAMorningInBrussels();
         var (trainer, sessionId, dayId, enrollmentId, _) = await ADayWithAParticipantAsync();
         var sheet = Sheet(sessionId, dayId);
-        Factory.Clock.Advance(TimeSpan.FromMinutes(12));
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(12));
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Present" })).StatusCode
             .Should().Be(HttpStatusCode.NoContent);
@@ -204,7 +204,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     {
         using var trip = TravelToAMorningInBrussels();
         var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
-        Factory.Clock.Advance(TimeSpan.FromMinutes(25));
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
         var sheet = Sheet(sessionId, dayId);
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
@@ -259,6 +259,40 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
 
         return (trainer, sessionId, session.GetProperty("occurrences")[0].GetProperty("id").GetGuid(),
             await enrolled.Content.ReadFromJsonAsync<Guid>(), member);
+    }
+
+    /// <summary>
+    /// Moves the clock past the enrollment's close, and waits for the settlement worker to settle
+    /// the session before the test writes to it again.
+    /// </summary>
+    /// <remarks>
+    /// The worker polls on a real timer, so a clock that jumps past the close makes the session due
+    /// at a moment the test does not choose. Its save and the test's next write then race on the
+    /// session's row version: the loser answers 409, and a fact failed now and then. Waiting until
+    /// the session reads as settled puts the worker's one write first; a settled session is never
+    /// settled again, so nothing but the test writes to it afterward, save the completion the last
+    /// fact waits for.
+    /// </remarks>
+    /// <param name="trainer">The trainer's client, who may read the session.</param>
+    /// <param name="sessionId">The session whose enrollment closes.</param>
+    /// <param name="duration">How far to move the clock, past the close.</param>
+    private async Task AdvancePastTheEnrollmentsCloseAsync(HttpClient trainer, Guid sessionId, TimeSpan duration)
+    {
+        Factory.Clock.Advance(duration);
+
+        var url = $"/TrainingSession/{sessionId}";
+        var settled = false;
+        for (var attempt = 0; attempt < 40 && !settled; attempt++)
+        {
+            settled = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("enrollmentSettled").GetBoolean();
+
+            if (!settled)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+            }
+        }
+
+        settled.Should().BeTrue("the settlement worker settles a session once its enrollment has closed");
     }
 
     private static async Task ShouldBeRefusedWithAsync(HttpResponseMessage response, HttpStatusCode status, string errorCode)
