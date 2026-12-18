@@ -1,6 +1,6 @@
 # 0031 — Send email over SMTP, and prove it against a real server
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0082](0082-let-a-visitor-reach-a-trainer-without-learning-their-address.md): `EmailMessage` gains a `Reply-To`, set to the visitor who writes to a trainer, and the `From` does not move
 - **Date:** 2026-08-04
 
 ## Context

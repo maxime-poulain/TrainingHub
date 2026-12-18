@@ -1,7 +1,7 @@
 # TrainingHub.Shared.Scheduling.Domain — the Scheduling domain model, written once
 
 This project is the home of the Scheduling context's domain model: its aggregates, entities, value
-objects, domain events and ports. Both application styles build on it — the layered one under
+objects, domain services, domain events and ports. Both application styles build on it — the layered one under
 `src/DDD` and the CQRS one under `src/DDDWithCqrs` — so a business rule is written once and the two
 stacks are compared at equal business scope.
 
@@ -42,8 +42,8 @@ stacks are compared at equal business scope.
   The application layer loads both aggregates, hands them the present instant and commits them in
   one transaction.
 - **`Enrollment`**, one member's commitment to follow a whole session: the seat they took, of which
-  kind, at what price, and what became of it, from confirmed to withdrawn by its member or canceled
-  with its session. The session keeps the
+  kind, at what price, and what became of it, from confirmed to withdrawn, by its member or with an erased
+  account, or canceled with its session. The session keeps the
   count of its seats; an enrollment says who holds each one, and outlives the session's own life. A
   member who joins again makes a new enrollment, with its own price and its own history. Only a
   member who proved their address enrolls, which `IParticipantVerification` answers
@@ -63,8 +63,8 @@ stacks are compared at equal business scope.
   the room, only while the room has a seat left that day: the room's capacity is judged day by day
   ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
 - **`AttendanceSheet`**, what was recorded of one day of a session, one per occurrence: it names
-  the session, the occurrence and the session's trainer, keeps the day's schedule as it was when the
-  sheet was opened, and lists the enrollments that held a seat that day, each with an `AttendanceEntry` and its `AttendanceMark`
+  the session, the occurrence and the session's trainer, keeps the schedule of its day, which follows the day
+  if it is rescheduled after the sheet was opened, and lists the enrollments that held a seat that day, each with an `AttendanceEntry` and its `AttendanceMark`
   (`NotRecorded`, `Present`, `Late` or `Absent`), and the day's `DayOutcome`, which is recorded once
   and never changes: `Given` when the trainer closes the sheet once the day has ended, `NotGiven`
   with a `NotGivenCause` and an optional confidential note, or `PresumedGiven` when nobody said
@@ -85,8 +85,8 @@ stacks are compared at equal business scope.
   ([ADR 0120](../../../../docs/adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)).
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
-  session of a training or of a trainer and those the attendance settlement owes a sheet or a
-  completion, `ITrainerCalendarRepository`, `IEnrollmentRepository` and `IAttendanceSheetRepository`,
+  session of a training or of a trainer, the session an enrollment is for whatever became of it
+  since, and those the attendance settlement owes a sheet or a completion, `ITrainerCalendarRepository`, `IEnrollmentRepository` and `IAttendanceSheetRepository`,
   each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
@@ -105,7 +105,7 @@ A session raises four domain events, all about a session that already exists, th
 decides it, `TrainingOccurrenceRescheduledDomainEvent` from a moved day, and
 `RemoteAccessChangedDomainEvent` from `ChangeDelivery` when the remote room's address or
 instructions change once somebody has enrolled in a published session, which names the session and nothing
-of the room ([ADR 0139](../../../../docs/adr/0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md)). Each carries the cause or
+of the room ([ADR 0139](../../../../docs/adr/0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md)). The cancellation and the reschedule carry the cause or
 the reason, never the note a trainer wrote, which stays on the session
 ([ADR 0132](../../../../docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)). A
 cancellation also ends the session's enrollments and opens the sheet of each day it held, in the

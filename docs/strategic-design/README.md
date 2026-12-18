@@ -6,7 +6,7 @@ events, specifications, repositories. The strategic side is not — it is the se
 
 These four documents hold that half. Everything in them is read off the model as it stands; nothing
 is aspirational unless it says so. The business rules a context answers to, one by one and each
-with its proof, are in the [functional rules](../functional/scheduling-rules.md).
+with its proof, are in the [functional rules](../functional/README.md), one page per context and one for accounts.
 
 ## The domain, in one page
 

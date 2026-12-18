@@ -599,14 +599,16 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   session that has already begun when it is judged — only an outage of the settlement can make it
   so — is never canceled for its minimum: it is finished rather than cut short
   ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
-- A session's occupancy is the count of its confirmed enrollments: a seat is taken or given back
+- A session's occupancy is the count of the enrollments that hold a seat in it, and of those its
+  cancellation ended: a seat is taken or given back
   by `EnrollmentDomainService` alone, with the enrollment it belongs to. Each occurrence counts the
   seats held that day, and the room's capacity is judged day by day: a participant changes seat for
   one occurrence, toward the room only while it has a seat left that day
   ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)). A member holds one seat
   per session, which a filtered unique index settles when two requests race; they do not enroll in
   a session of their own, nor before proving their address, and withdraw only before the first
-  occurrence starts. An erased account gives back its seats in sessions not begun, and its
+  occurrence starts. A canceled or a completed session refuses a withdrawal or a change of seat
+  before anything the enrollment says (ENR-40). An erased account gives back its seats in sessions not begun, and its
   enrollments stay as history
   ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
 - A day is proven by the attendance sheet its trainer closes. No mark is taken before the day has
@@ -616,7 +618,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   session never completes, but each day it held has a sheet, the trainer's or one its cancellation
   opens, and so an outcome; a session canceled before the attendance sheet existed has none
   ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
-  [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
+  [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)). A sheet keeps the
+  schedule of its day: a day rescheduled after its sheet was opened takes the sheet with it, in the
+  same save, and its marks stay
+  ([ADR 0150](../adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 
@@ -705,7 +710,7 @@ back, through `TrainingSessionPlanningDomainService`.
 | `TrainingTransferred` | The same, for every session not given by the training's current owner, who plans their own |
 | `TrainingUnpublished` | Kept if somebody joined, canceled otherwise; drafts left as they are |
 | `TrainingWithheld` | The same as an unpublication |
-| `TrainerDeleted` | Every session the trainer gave canceled, participants or not; drafts discarded. Only an erased account deletes a trainer |
+| `TrainerDeleted` | Every published session the trainer gave that is not over canceled, participants or not; drafts discarded. Only an erased account deletes a trainer |
 | `TrainerSuspended` | Every published session the trainer gave canceled, participants or not; drafts kept, with their hours. A reinstatement brings none back |
 
 And one reaction to a fact no context owns: `AccountErased` gives back the account's seats in the
@@ -734,6 +739,10 @@ it and no notice is sent
 And one reaction inside the transaction beside the enrollments': a canceled session opens, in the
 save that canceled it, the sheet of each day it had held, so that the day keeps an outcome
 ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
+
+And one more reaction inside the transaction: a rescheduled day moves its sheet, if one was opened,
+to the new schedule, in the save that moved it, and its marks stay
+([ADR 0150](../adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
 
 And one reminder nobody asks for: a second worker finds each confirmed enrollment with an
 occurrence a day away, records it in a ledger so that it is sent once, and stages the fact a
@@ -768,7 +777,7 @@ serves. What is absent is listed here, and the
 - **No recurrence.** Each occurrence is planned one by one.
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor
-  for a day's outcome or a completed session: nothing reads a mark or an outcome yet.
+  for a day's outcome or a completed session: no notice and no refund reads a mark or an outcome yet.
 
 ---
 

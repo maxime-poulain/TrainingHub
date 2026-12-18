@@ -128,7 +128,8 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
   The one exception is `AddMediator`, which a source generator keeps where the process starts
   (ADR 0110, `OnlyTheHostOfAStack_StartsAProcess`, `NoHost_RegistersAServiceItself`).
 - **A service is registered by the project that declares it**, in one `Add<Context><Layer>` method in
-  that layer's `Extensions/` folder. The module calls each layer's method and registers only what the
+  that layer's `Extensions/` folder (the CQRS Catalog's infrastructure publishes `AddCatalogDispatchers`,
+  because the shared one already holds `AddCatalogInfrastructure`). The module calls each layer's method and registers only what the
   API layer declares; a layer with nothing to register publishes no empty method (ADR 0111,
   `NoModule_RegistersAServiceOfAnotherLayer`).
 - **`UserId` is the kernel's**, and no context declares an account identifier of its own (ADR 0112,

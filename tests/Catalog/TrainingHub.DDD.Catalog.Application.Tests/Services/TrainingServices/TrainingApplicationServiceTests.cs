@@ -99,6 +99,26 @@ public sealed class TrainingApplicationServiceTests
     }
 
     /// <summary>
+    /// Create async, a lost uniqueness race at save, answers duplicate title: the index is the
+    /// authoritative guard, and losing to it reads as a duplicate detected first (ADR 0099).
+    /// </summary>
+    [Fact]
+    public async Task CreateAsync_ALostUniquenessRaceAtSave_AnswersDuplicateTitle()
+    {
+        SetupCurrentUser();
+        SetupTrainerExists();
+        SetupTitleUnique();
+        _fixture.UnitOfWork
+            .Setup(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UniqueConstraintViolationException("duplicate", new InvalidOperationException()));
+        var sut = _fixture.CreateSut();
+
+        var result = await sut.CreateAsync(ValidCreationRequest());
+
+        result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
+    }
+
+    /// <summary>
     /// Create async, trainer not found, returns not found failure.
     /// </summary>
     [Fact]
@@ -393,6 +413,36 @@ public sealed class TrainingApplicationServiceTests
         var result = await sut.EditAsync(training.Id.Value, request, training.RowVersion);
 
         result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+    }
+
+    /// <summary>
+    /// Edit async, a lost uniqueness race at save, answers duplicate title, as a creation does
+    /// (ADR 0099).
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_ALostUniquenessRaceAtSave_AnswersDuplicateTitle()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        _fixture.TrainingRepository
+            .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(training);
+        _fixture.UnitOfWork
+            .Setup(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UniqueConstraintViolationException("duplicate", new InvalidOperationException()));
+        var sut = _fixture.CreateSut();
+
+        var request = new TrainingEditionRequest
+        {
+            Title = "Updated Title Here",
+            Description = "Updated description content here",
+            Prerequisites = "Updated prerequisites content",
+            AcquiredSkills = "Updated acquired skills content",
+            Topics = ["Design"]
+        };
+
+        var result = await sut.EditAsync(training.Id.Value, request, training.RowVersion);
+
+        result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
     }
 
     /// <summary>

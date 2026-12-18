@@ -222,6 +222,53 @@ public sealed class TrainingTransferDomainServiceTests
     }
 
     /// <summary>
+    /// Transfer async, a suspended giver, answers TrainerSuspended and leaves the training where it
+    /// is (ADR 0050, ADR 0053).
+    /// </summary>
+    [Fact]
+    public async Task TransferAsync_ASuspendedGiver_AnswersTrainerSuspended()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        var giver = training.TrainerId;
+        var standing = new Mock<ITrainerStanding>();
+        standing.Setup(s => s.IsSuspendedAsync(giver, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var result = await TrainingTransferDomainService.TransferAsync(
+            training, Recipient, CounterAnswering(0).Object, TitleCheckerAnswering(false).Object,
+            standing.Object,
+            VerificationAnswering(true).Object);
+
+        result.ShouldBeFailure().Should().ContainSingle()
+            .Which.ErrorCode.Should().Be(TrainingErrorCodes.TrainerSuspended);
+        training.TrainerId.Should().Be(giver);
+    }
+
+    /// <summary>
+    /// Transfer async, a suspended recipient, answers RecipientSuspended before asking whether
+    /// they proved their address: a sanction freezes the catalog it would grow (ADR 0050).
+    /// </summary>
+    [Fact]
+    public async Task TransferAsync_ASuspendedRecipient_AnswersRecipientSuspended()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        var giver = training.TrainerId;
+        var standing = new Mock<ITrainerStanding>();
+        standing.Setup(s => s.IsSuspendedAsync(Recipient, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var verification = VerificationAnswering(true);
+
+        var result = await TrainingTransferDomainService.TransferAsync(
+            training, Recipient, CounterAnswering(0).Object, TitleCheckerAnswering(false).Object,
+            standing.Object,
+            verification.Object);
+
+        result.ShouldBeFailure().Should().ContainSingle()
+            .Which.ErrorCode.Should().Be(TrainingErrorCodes.RecipientSuspended);
+        verification.Verify(v => v.IsVerifiedAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()),
+            Times.Never, "a suspended recipient is refused before anything else about them is asked");
+        training.TrainerId.Should().Be(giver);
+    }
+
+    /// <summary>
     /// Transfer async, null arguments, throw.
     /// </summary>
     [Fact]

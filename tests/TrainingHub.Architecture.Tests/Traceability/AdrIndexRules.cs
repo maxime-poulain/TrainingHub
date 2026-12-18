@@ -122,14 +122,45 @@ public sealed partial class AdrIndexRules
 
     /// <summary>The amendments the records declare, as (amender, target) pairs.</summary>
     private static IEnumerable<(string Amender, string Target)> Amendments() =>
-        AdrCatalog.Records.SelectMany(record => SourceTree
-            .ReadLines(Path.Combine(SourceTree.RepositoryRoot, record.RelativePath.Replace('/', Path.DirectorySeparatorChar)))
-            .Select(line => AmendsField.Match(line))
-            .Where(field => field.Success)
-            .SelectMany(field => RecordLink.Matches(field.Groups["targets"].Value)
+        AdrCatalog.Records.SelectMany(record => AmendsTargets(SourceTree
+                .ReadLines(Path.Combine(SourceTree.RepositoryRoot, record.RelativePath.Replace('/', Path.DirectorySeparatorChar))))
+            .SelectMany(targets => RecordLink.Matches(targets)
                 .Select(link => link.Groups["number"].Value)
-                .DefaultIfEmpty(field.Groups["targets"].Value.Trim()))
+                .DefaultIfEmpty(targets.Trim()))
             .Select(target => (record.Number, target)));
+
+    /// <summary>
+    /// What each <c>Amends:</c> field of a record names, its continuation lines included.
+    /// </summary>
+    /// <remarks>
+    /// A field that names several records wraps, and a record named on its second line is as
+    /// declared as one on its first. Read line by line, ADR 0082's field named 0070 alone, and
+    /// neither 0024 nor 0031 was asked to name it back.
+    /// </remarks>
+    private static IEnumerable<string> AmendsTargets(string[] lines)
+    {
+        for (var index = 0; index < lines.Length; index++)
+        {
+            var field = AmendsField.Match(lines[index]);
+
+            if (!field.Success)
+            {
+                continue;
+            }
+
+            var targets = field.Groups["targets"].Value;
+
+            while (index + 1 < lines.Length
+                && lines[index + 1].StartsWith(" ", StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(lines[index + 1]))
+            {
+                index++;
+                targets += " " + lines[index].Trim();
+            }
+
+            yield return targets;
+        }
+    }
 
     /// <summary>
     /// A status as it reads without markup: a cited record is its number, wherever it is cited.

@@ -32,7 +32,7 @@
       -->
       <PackageReference Include="MailKit" />
       <!--
-        IStringLocalizer, for VerificationEmailComposer. The hosts register the localization
+        IStringLocalizer, for NotificationComposer. The hosts register the localization
         services; this project only needs the abstraction the composer injects, and the resource
         lookup machinery rides along with it. See ADR 0090.
       -->
@@ -49,7 +49,7 @@
     <ItemGroup>
       <ProjectReference Include="..\TrainingHub.Shared.Application\TrainingHub.Shared.Application.csproj" />
       <!--
-        Translations, for the one presenter this ring holds: VerificationEmailComposer reads
+        Translations, for the one presenter this ring holds: NotificationComposer reads
         NotificationResources to put finished words into an email. A rule fences the reference to
         the Email namespace — the domain and the application stay clean of it, and no repository,
         interceptor or outbox plumbing composes prose. See ADR 0090.

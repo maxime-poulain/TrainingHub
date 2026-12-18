@@ -26,7 +26,7 @@ database every context shares.
 | Scheduling | `SchedulingDbContext` | `scheduling` | `ISchedulingUnitOfWork` | `Scheduling/TrainingHub.Shared.Scheduling.Infrastructure` |
 | Identity | `TrainingIdentityDbContext` | default | Identity's own stores | `TrainingHub.Shared.Infrastructure/ThirdParty/Identity` |
 
-- Each context holds an outbox of its own (`modelBuilder.ApplyOutbox()`), in its own schema, and is
+- Each bounded context holds an outbox of its own (`modelBuilder.ApplyOutbox()`), in its own schema, and is
   registered with `AddOutbox<TContext, TUnitOfWork>`; a handler stages a fact through
   `IIntegrationEventPublisher<TUnitOfWork>`, naming the unit of work whose save commits it
   (ADR 0132, `EveryBoundedContext_MapsAnOutboxOfItsOwn`, `EveryPublisher_NamesTheUnitOfWorkOfItsContext`).
@@ -76,8 +76,9 @@ The context itself declares `public const string Schema`, calls `HasDefaultSchem
 ## 4. Across two contexts
 
 One scope holds two sessions. Committing both atomically takes an ambient transaction, as
-registration does across the Catalog and Identity (ADR 0040,
-`Registration_RunsInOneAmbientTransaction`). It stays a local transaction only because every
+registration does across the Identity account and the outbox in the Catalog's context (ADR 0040,
+ADR 0126, `Registration_RunsInOneAmbientTransaction`), and as an account's erasure does across the
+trainer, their trainings and the account (ADR 0085, `TheErasure_RunsInOneAmbientTransaction`). It stays a local transaction only because every
 context shares one database. The other way two contexts stay consistent is a fact delivered
 through the outbox and answered by a consumer in the context that reacts, as Scheduling does for
 what happens to a training or a trainer (ADR 0118).

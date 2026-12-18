@@ -29,7 +29,8 @@ Read them in this order: each stops where the next begins.
 - **A status that says what master does**, never what was hoped: *Implemented* (the code does it and
   a use case reaches it), *Domain only*, *Decided* (agreed, nothing builds it yet), *Observed* (what
   the code does with no business decision behind it), *Known gap* (the product differs from a
-  decided rule), *Open* (waits for a decision) and *Withdrawn*.
+  decided rule), *Open* (waits for a decision) and *Withdrawn*. A status may carry a qualifier in
+  parentheses that narrows it, such as *Implemented (screen only)* or *Open (OPEN-30)*.
 - **Evidence.** *Source* names the records (`ADR 0127`) and pull requests (`#179`); *Tests* names
   the tests that prove the rule, as `ClassName.MethodName`. A test of the TestKit runs against both
   hosts.
@@ -75,7 +76,7 @@ Read them in this order: each stops where the next begins.
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
     is told. A suspended
-    trainer keeps every read and loses every write, and their published sessions are canceled.
+    trainer keeps every read and loses every write of the trainer surface, and their published sessions are canceled.
 11. **An account erases itself**, with its password: a trainer leaves with their trainings and
     portrait, their sessions are withdrawn, and a member's seats in sessions not yet begun are given
     back.
