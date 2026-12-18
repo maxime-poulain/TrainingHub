@@ -100,7 +100,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task ADayItsTrainerTakes_IsMarkedThenClosed_AndKeepsItsOutcome()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, enrollmentId) = await ADayWithAParticipantAsync();
+        var (trainer, sessionId, dayId, enrollmentId, _) = await ADayWithAParticipantAsync();
         Factory.Clock.Advance(TimeSpan.FromMinutes(25));
         var sheet = Sheet(sessionId, dayId);
 
@@ -143,7 +143,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task ADayNotGiven_KeepsItsCauseAndItsNote_AndIsNotClosedBeforeItEnds()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, _) = await ADayWithAParticipantAsync();
+        var (trainer, sessionId, dayId, _, _) = await ADayWithAParticipantAsync();
         var sheet = Sheet(sessionId, dayId);
         Factory.Clock.Advance(TimeSpan.FromMinutes(15));
 
@@ -172,7 +172,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task ADayMovedWhileUnderWay_TakesItsSheetAlong()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, enrollmentId) = await ADayWithAParticipantAsync();
+        var (trainer, sessionId, dayId, enrollmentId, _) = await ADayWithAParticipantAsync();
         var sheet = Sheet(sessionId, dayId);
         Factory.Clock.Advance(TimeSpan.FromMinutes(12));
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -196,13 +196,14 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
 
     /// <summary>
     /// Once its only day is attested, the worker completes the session, and a completed session
-    /// refuses every change, as a canceled one does (ADR 0145).
+    /// refuses every change, as a canceled one does, the trainer's and its participant's alike, each
+    /// told that it is completed (ADR 0145).
     /// </summary>
     [Fact]
     public async Task ASessionWhoseEveryDayIsAttested_IsCompleted_AndRefusesAnyChange()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, _) = await ADayWithAParticipantAsync();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
         Factory.Clock.Advance(TimeSpan.FromMinutes(25));
         var sheet = Sheet(sessionId, dayId);
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -221,6 +222,12 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         await ShouldBeRefusedWithAsync(
             await trainer.PutWithIfMatchAsync($"{url}/price", new { amountExcludingVat = 500m, vatRate = 21 }, await trainer.GetETagAsync(url)),
             HttpStatusCode.BadRequest, "TrainingSession.Completed");
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null),
+            HttpStatusCode.BadRequest, "TrainingSession.Completed");
+        await ShouldBeRefusedWithAsync(
+            await member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{dayId}/seat", new { seat = "Onsite" }),
+            HttpStatusCode.BadRequest, "TrainingSession.Completed");
     }
 
     // Eight o'clock tomorrow morning in Brussels: far enough from midnight for a short day to fit in
@@ -236,7 +243,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     // A session published at eight, whose one day runs from 08:10 to 08:20, Brussels time, with one
     // verified member following it remotely. Enrollment closes at 08:05, and one participant is the
     // minimum, so the settlement of enrollments confirms the session rather than canceling it.
-    private async Task<(HttpClient Trainer, Guid SessionId, Guid DayId, Guid EnrollmentId)> ADayWithAParticipantAsync()
+    private async Task<(HttpClient Trainer, Guid SessionId, Guid DayId, Guid EnrollmentId, HttpClient Member)> ADayWithAParticipantAsync()
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
         var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
@@ -251,7 +258,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         var session = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
 
         return (trainer, sessionId, session.GetProperty("occurrences")[0].GetProperty("id").GetGuid(),
-            await enrolled.Content.ReadFromJsonAsync<Guid>());
+            await enrolled.Content.ReadFromJsonAsync<Guid>(), member);
     }
 
     private static async Task ShouldBeRefusedWithAsync(HttpResponseMessage response, HttpStatusCode status, string errorCode)

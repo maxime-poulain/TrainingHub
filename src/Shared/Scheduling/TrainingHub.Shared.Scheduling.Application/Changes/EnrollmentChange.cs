@@ -190,8 +190,8 @@ public static class EnrollmentChange
     }
 
     // The caller's own enrollment and its session, changed by one decision of the domain and saved
-    // in one commit. A session that took seats was published; one no longer published was canceled
-    // since.
+    // in one commit. The session is found whatever became of it since, so that a canceled or a
+    // completed one answers for itself (ADR 0145); only a session gone since answers not found.
     private static async Task<Result> ChangeOwnAsync(
         ITrainingSessionRepository trainingSessionRepository,
         IEnrollmentRepository enrollmentRepository,
@@ -208,10 +208,10 @@ public static class EnrollmentChange
             return Result.Failure(ErrorCodes.NotFound, EnrollmentNotFound(enrollmentId));
         }
 
-        var trainingSession = await trainingSessionRepository.GetPublishedAsync(enrollment.TrainingSessionId, cancellationToken);
+        var trainingSession = await trainingSessionRepository.GetEnrolledInAsync(enrollment.TrainingSessionId, cancellationToken);
         if (trainingSession is null)
         {
-            return Result.Failure(TrainingSessionErrorCodes.Canceled, "This session was canceled.");
+            return Result.Failure(ErrorCodes.NotFound, $"The session of enrollment `{enrollmentId}` no longer exists.");
         }
 
         return await decide(trainingSession, enrollment).MatchAsync(

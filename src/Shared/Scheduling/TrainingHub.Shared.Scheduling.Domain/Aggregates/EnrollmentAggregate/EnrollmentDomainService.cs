@@ -100,8 +100,8 @@ public static class EnrollmentDomainService
     /// <param name="enrollment">The enrollment to withdraw.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal: the enrollment no longer holds a seat, or the session's first
-    /// occurrence has begun.
+    /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
+    /// a seat, or the session's first occurrence has begun.
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
     public static Result Withdraw(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
@@ -115,8 +115,8 @@ public static class EnrollmentDomainService
     /// <param name="enrollment">The enrollment to withdraw.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal: the enrollment no longer holds a seat, or the session's first
-    /// occurrence has begun.
+    /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
+    /// a seat, or the session's first occurrence has begun.
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
     public static Result WithdrawTheErasedAccount(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
@@ -136,26 +136,33 @@ public static class EnrollmentDomainService
             throw new ArgumentException("The enrollment is for another session.", nameof(enrollment));
         }
 
-        if (enrollment.Status != ValueObjects.EnrollmentStatus.Confirmed)
+        // A session canceled or completed answers first: what became of the seat with it is no
+        // longer the participant's to change (ADR 0145).
+        return trainingSession.EnsureNotFinal().Bind(GiveItBack);
+
+        Result GiveItBack()
         {
-            return Enrollment.NotActive();
+            if (enrollment.Status != ValueObjects.EnrollmentStatus.Confirmed)
+            {
+                return Enrollment.NotActive();
+            }
+
+            if (trainingSession.HasStarted(now))
+            {
+                return Result.Failure(EnrollmentErrorCodes.SessionStarted,
+                    "The session has begun: a participant can no longer withdraw from it.");
+            }
+
+            TrainingOccurrenceId[] daysInTheOtherSeat =
+            [
+                .. trainingSession.Occurrences
+                    .Select(occurrence => occurrence.Id)
+                    .Where(occurrenceId => enrollment.SeatOn(occurrenceId) != enrollment.Seat)
+            ];
+
+            return trainingSession.ReleaseSeat(enrollment.Seat, daysInTheOtherSeat)
+                .Bind(() => enrollment.Withdraw(now, byItsParticipant));
         }
-
-        if (trainingSession.HasStarted(now))
-        {
-            return Result.Failure(EnrollmentErrorCodes.SessionStarted,
-                "The session has begun: a participant can no longer withdraw from it.");
-        }
-
-        TrainingOccurrenceId[] daysInTheOtherSeat =
-        [
-            .. trainingSession.Occurrences
-                .Select(occurrence => occurrence.Id)
-                .Where(occurrenceId => enrollment.SeatOn(occurrenceId) != enrollment.Seat)
-        ];
-
-        return trainingSession.ReleaseSeat(enrollment.Seat, daysInTheOtherSeat)
-            .Bind(() => enrollment.Withdraw(now, byItsParticipant));
     }
 
     /// <summary>
@@ -175,8 +182,8 @@ public static class EnrollmentDomainService
     /// <param name="seat">The kind of seat asked for.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal: the enrollment no longer holds a seat, the session is not published,
-    /// it has no such occurrence, it does not offer that kind of seat, the occurrence has begun or
+    /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
+    /// a seat, the session is not published, it has no such occurrence, it does not offer that kind of seat, the occurrence has begun or
     /// begins too soon, or every seat in the room is taken that day.
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
@@ -197,12 +204,11 @@ public static class EnrollmentDomainService
             throw new ArgumentException("The enrollment is for another session.", nameof(enrollment));
         }
 
-        if (enrollment.Status != ValueObjects.EnrollmentStatus.Confirmed)
-        {
-            return Enrollment.NotActive();
-        }
-
-        return trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now)
+        // As for a withdrawal, a session canceled or completed answers first (ADR 0145).
+        return trainingSession.EnsureNotFinal()
+            .Bind(() => enrollment.Status != ValueObjects.EnrollmentStatus.Confirmed
+                ? Enrollment.NotActive()
+                : trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now))
             .Bind(() => enrollment.ChangeSeat(trainingOccurrenceId, seat, now));
     }
 

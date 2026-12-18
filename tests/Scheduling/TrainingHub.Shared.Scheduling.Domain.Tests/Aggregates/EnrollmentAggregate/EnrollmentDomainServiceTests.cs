@@ -199,6 +199,51 @@ public sealed class EnrollmentDomainServiceTests
     }
 
     /// <summary>
+    /// A canceled session answers a withdrawal itself, whether its enrollments have been ended yet or
+    /// not: the participant hears that it is canceled, not that their enrollment holds no seat
+    /// (ADR 0145).
+    /// </summary>
+    /// <param name="enrollmentAlreadyEnded">Whether the cancellation already ended the enrollment.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Withdraw_FromACanceledSession_IsRefusedAsCanceled(bool enrollmentAlreadyEnded)
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now))
+            .ShouldBeSuccess();
+        if (enrollmentAlreadyEnded)
+        {
+            EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+        }
+
+        var result = EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now);
+
+        result.ShouldContainError(TrainingSessionErrorCodes.Canceled);
+        enrollment.WithdrawnAt.Should().BeNull();
+    }
+
+    /// <summary>
+    /// A completed session answers a withdrawal itself, however late it is asked: the participant
+    /// hears that it is completed, not that it has begun (ADR 0145).
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_FromACompletedSession_IsRefusedAsCompleted()
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        session.Complete([session.OnlyOccurrenceId()]).ShouldBeSuccess();
+        var afterTheDay = session.Occurrences.Max(occurrence => occurrence.Schedule.EndsAt).AddDays(1);
+
+        var result = EnrollmentDomainService.Withdraw(session, enrollment, afterTheDay);
+
+        result.ShouldContainError(TrainingSessionErrorCodes.Completed);
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1, "a completed session keeps who held a seat");
+    }
+
+    /// <summary>
     /// An enrollment handed in with another session is a defect of the caller, not a refusal.
     /// </summary>
     [Fact]
