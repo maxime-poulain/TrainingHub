@@ -30,7 +30,7 @@ Read them in this order: each stops where the next begins.
   a use case reaches it), *Domain only*, *Decided* (agreed, nothing builds it yet), *Observed* (what
   the code does with no business decision behind it), *Known gap* (the product differs from a
   decided rule), *Open* (waits for a decision) and *Withdrawn*. A status may carry a qualifier in
-  parentheses that narrows it, such as *Implemented (screen only)* or *Open (OPEN-30)*.
+  parentheses that narrows it, such as *Implemented (screen only)* or *Open (OPEN-nn)*.
 - **Evidence.** *Source* names the records (`ADR 0127`) and pull requests (`#179`); *Tests* names
   the tests that prove the rule, as `ClassName.MethodName`. A test of the TestKit runs against both
   hosts.

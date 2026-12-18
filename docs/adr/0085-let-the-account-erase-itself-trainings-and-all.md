@@ -1,6 +1,6 @@
 # 0085 — Let the account erase itself, trainings and all
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0156](0156-hold-the-accounts-doors-by-length-lockout-and-a-window-per-visitor.md): the password is asked as sign-in asks it, with the lockout on, and the store decides whether there is a trainer half
 - **Amends:** [0053](0053-a-suspended-trainer-reads-and-does-not-write.md)
 - **Date:** 2026-08-16
 

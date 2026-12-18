@@ -63,11 +63,11 @@ public sealed class DevelopmentSeedExtensionsTests
     /// </summary>
     /// <remarks>
     /// The same one <c>appsettings.Development.json</c> carries, rather than an invented fixture:
-    /// this is what would notice the day <c>toto</c> stopped satisfying the configured policy and
+    /// this is what would notice the day <c>traininghub-dev</c> stopped satisfying the configured policy and
     /// the seeder started creating nobody. <c>TheSeededPassword_SatisfiesTheProductionPolicy</c>
     /// asks the same question of the shipped file itself.
     /// </remarks>
-    private const string ConfiguredPassword = "toto";
+    private const string ConfiguredPassword = "traininghub-dev";
 
     /// <summary>The instant this world's clock answers, and the anchor the dataset is placed around.</summary>
     private static readonly DateTime Anchor = new(2026, 8, 14, 9, 0, 0, DateTimeKind.Utc);
@@ -220,7 +220,7 @@ public sealed class DevelopmentSeedExtensionsTests
     /// The promise this seeder makes in its own log line, and the first one a developer acts on.
     /// Asserted through <see cref="UserManager{TUser}.CheckPasswordAsync"/> against the production
     /// hasher, so it is the credential that is proven rather than a string being passed along: the
-    /// day <c>toto</c> stops satisfying the configured policy (ADR 0051), Identity refuses it, the
+    /// day <c>traininghub-dev</c> stops satisfying the configured policy (ADR 0156), Identity refuses it, the
     /// seeder logs a warning and creates nobody, and this is what notices.
     /// </remarks>
     [Fact]
@@ -495,14 +495,16 @@ public sealed class DevelopmentSeedExtensionsTests
                 .ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.AmbientTransactionWarning)));
 
             services
-                // The product's own password rules, mirrored from AddApiIdentity. Left at Identity's
-                // defaults this world would refuse `toto`, the seeder would create nobody, and every
-                // count here would be zero for a reason having nothing to do with the seeder.
+                // The product's own password rules, mirrored from AddApiIdentity (ADR 0156). Left at
+                // Identity's defaults this world would refuse `traininghub-dev`, the seeder would
+                // create nobody, and every count here would be zero for a reason having nothing to
+                // do with the seeder.
                 .AddIdentityCore<IdentityUser<Guid>>(options =>
                 {
+                    options.Password.RequiredLength = 12;
+                    options.Password.RequireLowercase = false;
                     options.Password.RequireUppercase = false;
                     options.Password.RequireDigit = false;
-                    options.Password.RequiredLength = 4;
                     options.Password.RequireNonAlphanumeric = false;
                 })
                 .AddEntityFrameworkStores<TrainingIdentityDbContext>();

@@ -55,9 +55,15 @@ public static class BffEndpoints
 
         var bff = endpoints.MapGroup("/bff").AddEndpointFilter(RejectCrossSiteRequests);
 
-        bff.MapPost("/login", LoginAsync).AllowAnonymous();
+        // Sign-in and registration share one per-visitor window: the lockout bounds the guesses at
+        // one account, and this bounds how many accounts one visitor can try or open (ADR 0156).
+        bff.MapPost("/login", LoginAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting(BffExtensions.AccountWindowPolicy);
 
-        bff.MapPost("/register", RegisterAsync).AllowAnonymous();
+        bff.MapPost("/register", RegisterAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting(BffExtensions.AccountWindowPolicy);
 
         // The recovery pair shares one per-visitor window: asking for a link costs the platform
         // an email, and redeeming one is the other half of the same conversation (ADR 0084).
@@ -71,9 +77,11 @@ public static class BffEndpoints
 
         // Anonymous like the reset redemption, and for the same arrival: the visitor comes from
         // their inbox, and the session cookie is SameSite=Strict, so even a signed-in trainer
-        // lands here bare. No window: a redemption costs the API one indexed read, and guessing
-        // 256 bits is not a plan a window needs an answer for (ADR 0090).
-        bff.MapPost("/verify-email", VerifyEmailAsync).AllowAnonymous();
+        // lands here bare. It shares the account doors' window: guessing 256 bits is no plan, but
+        // no anonymous door of an account is left unbounded (ADR 0156).
+        bff.MapPost("/verify-email", VerifyEmailAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting(BffExtensions.AccountWindowPolicy);
 
         // The cast is load-bearing. LogoutAsync takes one HttpContext and returns a Task, which is
         // RequestDelegate's shape exactly, and that overload wins over the route-handler one: the

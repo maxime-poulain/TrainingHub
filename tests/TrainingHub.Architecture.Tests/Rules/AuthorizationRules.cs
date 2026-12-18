@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Xunit;
 using TrainingHub.Shared.Api.Authorization;
+using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Extensions;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -201,6 +202,34 @@ public sealed class AuthorizationRules
 
         return null;
     }
+
+    /// <summary>
+    /// No member action, is behind the standing policy.
+    /// </summary>
+    /// <remarks>
+    /// A suspension takes away the trainer surface's writes and nothing a member does: a suspended
+    /// trainer still enrolls, withdraws and changes seat in another trainer's session, and still
+    /// acts on their own account (ADR 0053, ADR 0157). <c>ActiveTrainerPolicy</c> on a member action
+    /// would take that away one endpoint at a time, so the rule reads every action of a controller
+    /// deriving from <c>MemberControllerBase</c>.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0157",
+        "a suspension takes away the trainer surface and nothing a member does")]
+    public void NoMemberAction_IsBehindTheStandingPolicy() =>
+        Solution.Hosts
+            .SelectMany(host => host.DeclaredTypes())
+            .Where(type => typeof(MemberControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
+            .SelectMany(controller => controller
+                .GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                .Where(action => action.GetCustomAttributes<HttpMethodAttribute>(inherit: true).Any())
+                .Select(action => (Controller: controller, Action: action)))
+            .Selected("member action")
+            .Where(entry => PoliciesInForce(entry.Controller, entry.Action).Contains(ActiveTrainerPolicy.Name))
+            .Select(entry =>
+                $"{entry.Controller.Name}.{entry.Action.Name} is a member action behind ActiveTrainerPolicy: a " +
+                "suspension would take it from a suspended trainer, who keeps everything a member does (ADR 0157)")
+            .ShouldHold();
 
     /// <summary>
     /// The verbs that change something. Everything else is a read, and a suspended trainer keeps it.

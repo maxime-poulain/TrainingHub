@@ -96,8 +96,8 @@ public static class DevelopmentSeedExtensions
     /// What it buys beyond the consistency: the word is where a developer can change it without
     /// touching source, and a released build carries no credential at all in its assemblies.
     /// Nothing about Identity is relaxed to accommodate the shipped one — it satisfies the
-    /// configured policy as written, four characters with no digit, uppercase or symbol required
-    /// (ADR 0051), and an architecture rule holds the committed file to that.
+    /// configured policy as written, twelve characters of anything (ADR 0156), and an architecture
+    /// rule holds the committed file to that.
     /// </para>
     /// </remarks>
     public const string PasswordConfigurationKey = "DevelopmentData:Password";

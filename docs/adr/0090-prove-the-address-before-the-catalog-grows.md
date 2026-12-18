@@ -1,6 +1,6 @@
 # 0090 — Prove the address before the catalog grows
 
-- **Status:** Accepted — amended by [0091](0091-write-to-everyone-in-the-language-they-read.md): the deferral it recorded is lifted, `IVerificationEmailComposer` is folded into `INotificationComposer`, and the verification fact no longer carries a culture
+- **Status:** Accepted — amended by [0091](0091-write-to-everyone-in-the-language-they-read.md): the deferral it recorded is lifted, `IVerificationEmailComposer` is folded into `INotificationComposer`, and the verification fact no longer carries a culture; amended by [0156](0156-hold-the-accounts-doors-by-length-lockout-and-a-window-per-visitor.md): the verification link shares the account doors' window per visitor
 - **Date:** 2026-08-18
 
 ## Context

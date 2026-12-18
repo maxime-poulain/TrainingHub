@@ -107,6 +107,22 @@ public static class BffExtensions
 
     private static readonly TimeSpan RecoveryWindow = TimeSpan.FromMinutes(15);
 
+    /// <summary>
+    /// The per-visitor window on signing in, registering and redeeming a verification link (ADR 0156).
+    /// </summary>
+    /// <remarks>
+    /// The lockout bounds the guesses at one account; this bounds how many accounts one visitor
+    /// can try, how many one visitor can open, and how many verification links one visitor can
+    /// try. It sits here for the contact window's reason:
+    /// this host sees the visitor's own address, and the API behind it sees only this host's.
+    /// </remarks>
+    public const string AccountWindowPolicy = "account-doors-per-visitor";
+
+    /// <summary>How many sign-ins, registrations and redemptions one visitor may attempt in a window.</summary>
+    public const int AccountPermitsPerWindow = 10;
+
+    private static readonly TimeSpan AccountWindow = TimeSpan.FromMinutes(15);
+
     // YARP's own AuthorizationConstants are internal, so the policies are named by their literals
     // here — as the authenticated route has always done. The comparison is case-insensitive.
     private const string DefaultPolicy = "default";
@@ -178,6 +194,16 @@ public static class BffExtensions
                     {
                         PermitLimit = ContactPermitsPerWindow,
                         Window = ContactWindow,
+                        QueueLimit = 0
+                    }));
+
+            options.AddPolicy(AccountWindowPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = AccountPermitsPerWindow,
+                        Window = AccountWindow,
                         QueueLimit = 0
                     }));
 

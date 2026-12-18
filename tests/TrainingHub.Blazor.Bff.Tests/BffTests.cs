@@ -1745,6 +1745,47 @@ public sealed class BffTests : IDisposable
     }
 
     /// <summary>
+    /// A visitor's eleventh sign-in in fifteen minutes is refused at this door, and never reaches
+    /// the API: the lockout bounds the guesses at one account, this window how many accounts one
+    /// visitor can try (ADR 0156).
+    /// </summary>
+    [Fact]
+    public async Task A_visitors_eleventh_sign_in_is_refused_at_this_door()
+    {
+        for (var attempt = 0; attempt < BffExtensions.AccountPermitsPerWindow; attempt++)
+        {
+            (await SignInAsync()).StatusCode.Should().NotBe(
+                HttpStatusCode.TooManyRequests, "ten attempts in fifteen minutes is a person mistyping");
+        }
+
+        var refused = await SignInAsync();
+
+        refused.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        _factory.LoginApi.Requests.Should().HaveCount(
+            BffExtensions.AccountPermitsPerWindow, "a sign-in refused at the door must never reach the API");
+    }
+
+    /// <summary>
+    /// The account doors share one window: a visitor who spent it signing in cannot go on trying
+    /// verification links (ADR 0156).
+    /// </summary>
+    [Fact]
+    public async Task A_verification_link_is_counted_in_the_same_window_as_sign_in()
+    {
+        for (var attempt = 0; attempt < BffExtensions.AccountPermitsPerWindow; attempt++)
+        {
+            await SignInAsync();
+        }
+
+        var refused = await VerifyEmailAsync();
+
+        refused.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        _factory.LoginApi.Requests.Should().NotContain(
+            request => request.Uri!.AbsolutePath == "/Auth/verify-email",
+            "a redemption refused at the door must never reach the API");
+    }
+
+    /// <summary>
     /// The catalogs reads never pay the contact windows toll.
     /// </summary>
     /// <remarks>
