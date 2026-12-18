@@ -168,23 +168,96 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
 
 ## Domain
 
-- **Business rules live in the domain.** An aggregate accepts value objects and typed identifiers,
-  never a `string`, a `Guid` or an object shaped like an HTTP request (ADR 0044).
-- **Constructors are private.** A value object is built through a factory that can refuse, answering
-  `Result<T>`.
+The domain is a rich model: business concepts, rules and state transitions belong in the
+domain objects responsible for them. Prefer explicit domain semantics over primitive values
+and anemic objects, without introducing abstractions that have no business meaning.
+
+### Modeling concepts and avoiding Primitive Obsession
+
+- **Model business concepts explicitly.** Before using `string`, `int`, `decimal`, `Guid`,
+  `DateTimeOffset` or `bool` for a domain property or parameter, consider whether the value
+  represents a distinct business concept with its own meaning, constraints, equality or behavior.
+  When it does, model it as a Value Object or a typed identifier rather than passing the primitive
+  throughout the domain.
+- **Aggregates accept Value Objects and typed identifiers**, never a `string`, a `Guid` or an
+  object shaped like an HTTP request (ADR 0044). Apply this at the domain boundary; do not
+  mechanically wrap every primitive or override an explicit architectural decision that requires
+  a primitive at an integration or infrastructure boundary.
+- A Value Object must earn its abstraction: it should express domain meaning, protect an invariant,
+  provide domain behavior, or give a meaningful value-based equality contract. Do not create
+  wrappers that merely rename a primitive without adding semantics.
+- Prefer existing shared or context-specific Value Objects and typed identifiers when they already
+  express the concept. Do not create competing types for the same concept without a deliberate
+  domain distinction.
+- Keep transport contracts, persistence representations and external integration formats at their
+  respective boundaries. Convert them to domain concepts at the boundary rather than allowing
+  HTTP or persistence-shaped objects into the domain.
+
+### Value Objects and validation
+
+- **Constructors are private.** A Value Object is built through a factory that can refuse,
+  answering `Result<T>`. Follow the existing domain result conventions; do not introduce a
+  second validation or error-handling pattern.
+- A Value Object owns the rules that determine whether its own value is valid. Validate once,
+  at creation, and make invalid instances impossible to obtain through its public API.
+- Value Objects are immutable after creation. Expose the value through read-only members and do
+  not provide public setters or mutation methods.
+- Use value-based equality. Choose the C# representation and equality implementation that fit
+  the existing codebase and EF Core mapping decisions; do not assume that every Value Object
+  must be a `record`.
+- Put behavior on a Value Object when that behavior naturally belongs to the represented value
+  (for example, a meaningful comparison, calculation or transformation). Do not turn it into a
+  dumping ground for rules that belong to an Entity or Aggregate.
+- Do not repeat a Value Object's validation in an Aggregate, application service, controller or
+  validator. Boundary validation may provide useful feedback, but the domain remains authoritative
+  and must protect its own invariants.
+
+### Entity and Aggregate creation and encapsulation
+
+- Entity and Aggregate creation must be controlled so that mandatory invariants hold before the
+  object becomes observable. Follow the repository's private-constructor and factory conventions.
+- A factory that can refuse answers `Result<T>`. A factory answers the Aggregate itself when it
+  cannot refuse, and an entity answers through its root (ADR 0130, `NoBehaviorOfAnAggregate_AnswersNothing`).
+- Avoid public setters and unrestricted mutation. Expose explicit methods that express business
+  intent and enforce the rules for each state transition.
+- Keep mutable collections private. Expose read-only views and provide Aggregate methods for
+  adding, removing or changing their contents; callers must not be able to bypass invariants by
+  mutating a collection directly.
+- Do not duplicate initialization or business validation across constructors, factories,
+  application services or multiple aggregates. Give each invariant one clear owner.
+- Do not introduce a factory, builder or generic abstraction when the existing factory or
+  Aggregate method already provides controlled creation.
+
+### Where business invariants belong
+
+- **Value Objects** enforce constraints on the value they represent.
+- **Entities** enforce rules about their own identity, state and lifecycle.
+- **Aggregate Roots** enforce invariants that must hold across the Aggregate and guard all
+  changes to its internal Entities and collections.
+- **Domain Services** hold domain operations that genuinely do not belong to one Entity or
+  Aggregate, following the recorded conventions below.
+- Do not move an Aggregate-wide rule into a Value Object merely to make the Value Object appear
+  richer. Conversely, do not make an Aggregate repeat a value-level rule already guaranteed by
+  a Value Object.
+- Business rules must not be scattered across controllers, HTTP validators, application services
+  or infrastructure. Application and boundary layers may orchestrate, translate and provide
+  early feedback; the domain owns the authoritative business decision.
+
+### Rich domain behavior and existing conventions
+
+- Prefer behavior-rich domain objects over anemic models. A business operation should be expressed
+  as a method on the domain object that owns the rule, rather than external code manipulating its
+  state.
+- A behavior that changes an aggregate answers `Result`, or `Task<Result>` when it asks a port,
+  even when nothing can refuse it today; never `void`. Every caller matches on the answer and saves on
+  success; inside the domain a second change is chained with `Bind`, never `Tap`. A factory answers
+  the aggregate itself when it cannot refuse, and an entity answers through its root (ADR 0130,
+  `NoBehaviorOfAnAggregate_AnswersNothing`).
 - **A class is sealed unless inheritance is a decision** (ADR 0014), and a base whose cases the code
   already knows is `closed` — `Result`, `IntegrationEvent` — so a switch over it names every case
   instead of ending in a discard (ADR 0101).
 - **`Result` exposes no `IsSuccess` and no `Value`**: use `Match`, `MatchAsync`, `Bind`, `Switch`
   (`Result_OffersNoUncheckedWayIn`).
-- **A behavior that changes an aggregate answers `Result`**, or `Task<Result>` when it asks a port,
-  even when nothing can refuse it today; never `void`. Every caller matches on the answer and saves on
-  success; inside the domain a second change is chained with `Bind`, never `Tap`. A factory answers
-  the aggregate itself when it cannot refuse, and an entity answers through its root (ADR 0130,
-  `NoBehaviorOfAnAggregate_AnswersNothing`).
-- **A local variable that holds a `Result` is named `result`, or a name that ends in `Result`** and
-  says what was asked, such as `erasureResult`; never a participle such as `changed`, which reads as a
-  fact where the variable may hold a refusal (ADR 0131, `EveryLocalHoldingAResult_SaysResultInItsName`).
 - **An aggregate answers whether a change was allowed; it is not a way of reading state**
   (`NoAggregate_ReturnsData`). The one pinned exception is a boolean question wearing a domain
   specification, `Training.IsOwnedBy` (ADR 0028).
@@ -202,6 +275,29 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
 - **Each aggregate owns the error codes it raises**, prefixed with its own name, such as
   `Trainer.PhotoTooLarge` (ADR 0015); `ErrorCodes.Validation` belongs to the FluentValidation pipeline
   alone (ADR 0016).
+- **A local variable that holds a `Result` is named `result`, or a name that ends in `Result`** and
+  says what was asked, such as `erasureResult`; never a participle such as `changed`, which reads as
+  a fact where the variable may hold a refusal (ADR 0131, `EveryLocalHoldingAResult_SaysResultInItsName`).
+
+### Domain modeling checklist
+
+When creating or changing domain code:
+
+1. Read the relevant functional rules, ADRs, architecture tests and `traininghub-domain` Skill.
+2. Identify the business concepts, their constraints, lifecycle and invariants before choosing types.
+3. Evaluate whether each meaningful primitive should be a Value Object or typed identifier; record
+   why a primitive remains when the choice is not obvious.
+4. Assign each invariant to the Value Object, Entity, Aggregate Root or Domain Service that owns it.
+5. Design controlled creation and explicit state transitions using the established `Result<T>` pattern.
+6. Check that validation and initialization are not duplicated across layers or domain objects.
+7. Test valid creation, refused creation, boundary values and every important state transition.
+8. Verify that callers cannot bypass invariants through setters, constructors or exposed collections.
+9. Preserve the context boundaries, persistence mapping rules and all accepted ADRs.
+
+Do not apply these guidelines mechanically. Prefer the smallest model that expresses the business
+language clearly and makes invalid states difficult or impossible to represent. Where an existing
+ADR prescribes a specific representation or boundary contract, that decision takes precedence until
+a new ADR changes it.
 
 ## Use cases, in both stacks
 
