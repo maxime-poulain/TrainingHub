@@ -62,8 +62,9 @@ stacks are compared at equal business scope.
   of seat moves one seat on one occurrence, until forty-eight hours before it starts and, toward
   the room, only while the room has a seat left that day: the room's capacity is judged day by day
   ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
-- **`AttendanceSheet`**, what was recorded of one day of a session, one per occurrence: the
-  enrollments that held a seat that day, each with an `AttendanceEntry` and its `AttendanceMark`
+- **`AttendanceSheet`**, what was recorded of one day of a session, one per occurrence: it names
+  the session, the occurrence and the session's trainer, keeps the day's schedule as it was when the
+  sheet was opened, and lists the enrollments that held a seat that day, each with an `AttendanceEntry` and its `AttendanceMark`
   (`NotRecorded`, `Present`, `Late` or `Absent`), and the day's `DayOutcome`, which is recorded once
   and never changes: `Given` when the trainer closes the sheet once the day has ended, `NotGiven`
   with a `NotGivenCause` and an optional confidential note, or `PresumedGiven` when nobody said
@@ -81,7 +82,8 @@ stacks are compared at equal business scope.
   ([ADR 0120](../../../../docs/adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)).
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
-  session of a training or of a trainer, `ITrainerCalendarRepository`, `IEnrollmentRepository` and `IAttendanceSheetRepository`,
+  session of a training or of a trainer and those the attendance settlement owes a sheet or a
+  completion, `ITrainerCalendarRepository`, `IEnrollmentRepository` and `IAttendanceSheetRepository`,
   each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
@@ -103,8 +105,9 @@ instructions change once somebody has enrolled in a published session, which nam
 of the room ([ADR 0139](../../../../docs/adr/0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md)). Each carries the cause or
 the reason, never the note a trainer wrote, which stays on the session
 ([ADR 0132](../../../../docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)). A
-cancellation also ends the session's enrollments, in the save that canceled it
-([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md)). An
+cancellation also ends the session's enrollments and opens the sheet of each day it held, in the
+save that canceled it
+([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md), ADR 0149). An
 enrollment raises three more: `ParticipantEnrolledDomainEvent` as it starts, and
 `ParticipantWithdrewDomainEvent` when its participant withdraws, which the trainer is told of and
 the member gets a confirmation of; the seat of an erased account goes back without either

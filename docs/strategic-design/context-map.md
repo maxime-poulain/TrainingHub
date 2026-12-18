@@ -10,7 +10,7 @@ keeping.
 flowchart TB
     subgraph built ["Built"]
         TC["<b>Training Catalog</b><br/>core domain<br/>Trainer · Training"]
-        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment"]
+        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet"]
         IA["<b>Identity &amp; Access</b><br/>supporting · off the shelf"]
         MS["<b>Media Storage</b><br/>generic · S3 protocol"]
         NT["<b>Notification</b><br/>generic · SMTP"]
@@ -155,7 +155,7 @@ of it.
 | `Shared/UserId.cs` and `Shared/ICurrentUserService.cs` | The participant of an enrollment, and the author of a reschedule or of a cancellation, are accounts named by `UserId`. A trainer is never named that way ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
 | `Shared.Api/Controllers/MemberControllerBase.cs` | The base Scheduling's enrollment endpoints derive from: any account but an administrator's (ADR 0126) |
 | `Shared.Application/Queries/IAccountVerificationQuery.cs`, behind `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | Whether a member proved their address, asked when they enroll (ADR 0090, ADR 0127) |
-| `Shared.Application/Accounts/IAccountNameStore.cs` | The name a roster shows, read when the roster is read |
+| `Shared.Application/Accounts/IAccountNameStore.cs` | The name a roster and an attendance sheet show, read when either is read |
 | `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | The address, the name and the language a notice needs, read from the Identity store when the notice is written (ADR 0091, ADR 0132) |
 | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | Scheduling's consumer of `AccountErasedIntegrationEvent`: the erased account's seats in sessions not begun are given back, its enrollments stay as history, and nobody is told (ADR 0127, ADR 0136) |
 
@@ -184,18 +184,20 @@ trainers because it is never shown one.
 `ParticipantChangedSeatIntegrationEvent`,
 `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by seventeen producers — six policies in `Shared.Catalog.Application/EventHandlers/`, six in
+outbox by seventeen producers — five policies in `Shared.Catalog.Application/EventHandlers/`, six in
 `Shared.Scheduling.Application/EventHandlers/`, which write to Scheduling's own outbox (ADR 0132),
 the batch that stages the reminders owed a day before an occurrence (ADR 0140),
-and four flows whose endpoints commit their own fact, the contact message, the account recovery,
-the email verification and the account's erasure (ADR 0002, ADR 0024, ADR 0056, ADR 0082,
+and four flows whose endpoints commit the five other facts themselves, the contact message, the
+account recovery (two: the reset asked for and the password changed), the email verification and
+the account's erasure (ADR 0002, ADR 0024, ADR 0056, ADR 0082,
 ADR 0084, ADR 0085, ADR 0090). Scheduling is the second upstream of this seam, through the same
 published language: a session's participants are told of its cancellation and of a moved day, and
 its trainer of a cancellation the system decided; a trainer is told of every seat a member takes or
 gives back in one of their sessions, and the member is sent a confirmation (ADR 0136), and the
 same two are written when a participant changes seat for one day (ADR 0143); and the
 participants in a session's remote room are given its new address when it changes (ADR 0139), and
-every participant is reminded a day before each occurrence (ADR 0140).
+every participant is reminded a day before each occurrence (ADR 0140). A day's outcome and a
+completed session leave Scheduling as no fact: a completion is only logged (ADR 0145).
 A second port sits beside the sender for the notices to a trainer, `ITrainerAccountQuery`, among
 the ports no context owns since Scheduling asks it too, and answered by the Catalog, which opens
 two stores to do it. Those notices are addressed to the account rather than to the published

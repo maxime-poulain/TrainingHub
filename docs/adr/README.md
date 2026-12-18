@@ -19,7 +19,8 @@ simpler from the outside.
   argument, so a later decision annotates it. A record that amends another declares it in an
   `- **Amends:** NNNN` field, and the amended record's status names it back (ADR 0039).
 - Status is one of `Proposed`, `Accepted`, `Superseded by NNNN`, optionally followed by ` — ` and
-  what later records did to the decision. It is written in the record; the table below repeats it,
+  what later records did to the decision, or by `:` and the reason after a supersession. Two
+  records written before the convention keep their own wording (ADR 0011, ADR 0067). It is written in the record; the table below repeats it,
   and a rule holds the two to each other.
 - Record the alternatives and why they lost. A record without them documents an outcome, not a
   decision, and cannot be revisited.

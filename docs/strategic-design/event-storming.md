@@ -28,7 +28,7 @@ validation failure that never reaches the domain.
 |---|---|---|
 | 🟠 **Domain event** | A business fact, past tense | `…/DomainEvents/*.cs` |
 | 🔵 **Command** | An intent, imperative | An application service, or a `*Command` |
-| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment` on Board 3 |
+| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet` on Board 3 |
 | 🟣 **Policy** | *When this happened, do that* | `…/EventHandlers/*.cs`, and `…/IntegrationEventHandlers/*.cs` for a reaction to another context's fact |
 | 🟢 **Read model** | What a screen reads | A `*Dto`, a query handler |
 | 👤 **Actor** | Who starts it | — |
@@ -93,7 +93,7 @@ flowchart LR
     classDef actor fill:#fff3bf,stroke:#a16207,color:#000
     classDef external fill:#e5e7eb,stroke:#6b7280,color:#000
 
-    class E1,E2,E3,E4,E5,E6 event
+    class E1,E2,E3,E4,E5,E6,E7 event
     class C0,C1,C2,C3,C4,C5,C6 command
     class AG1 aggregate
     class P1,P2,P3,P4,P5,P6,P7,P8,P9 policy
@@ -325,6 +325,11 @@ flowchart LR
     A --> C10["🔵 Plan, move or remove a day;<br/>discard a draft"]
     A --> C7["🔵 Change the remote room"]
     C7 --> AG
+    A --> C12["🔵 Open, mark and close a day;<br/>declare it not given"]
+    C12 --> SH["🟡 AttendanceSheet"]
+    AW(["⏱ Attendance worker"]) --> C13["🔵 Presume the days nobody attested;<br/>complete a settled session"]
+    C13 --> SH
+    C13 --> AG
     M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
     M --> C6["🔵 Withdraw from a session"]
     M --> C9["🔵 Change seat for one day"]
@@ -366,6 +371,10 @@ flowchart LR
     P7 --> OB
     E1 --> P8["🟣 Cancel the session's enrollments,<br/>in the same transaction"]
     P8 --> ES
+    E1 --> P10["🟣 Open the sheets of the days held,<br/>in the same transaction"]
+    P10 --> SH
+    AG --> E7["🟠 TrainingSessionCompletedDomainEvent"]
+    E7 --> P9["🟣 Write an audit entry;<br/>nothing leaves Scheduling"]
 
     E1 --> P1["🟣 Publish TrainingSessionCanceledIntegrationEvent"]
     E2 --> P2["🟣 Publish TrainingOccurrenceRescheduledIntegrationEvent"]
@@ -382,10 +391,10 @@ flowchart LR
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
     class E1,E2,E3,E4,E5,E6 event
-    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11 command
-    class AG,CAL,DS,ES,EN aggregate
-    class P1,P2,P3,P4,P5,P6,P7,P8 policy
-    class A,W,M,RW actor
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13 command
+    class AG,CAL,DS,ES,EN,SH aggregate
+    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10 policy
+    class A,W,M,RW,AW actor
     class CF,AF,OB,NO external
     class INV,INV2 invariant
 ```
@@ -521,13 +530,13 @@ answer (ADR 0052).
 | Withdraw a training *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft is discarded when the training is gone for good and kept otherwise; a published session somebody joined is kept and takes nobody new; one nobody joined, not over, is canceled for `TrainingWithdrawn` | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Withdraw a trainer *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft is discarded with the account and kept through a suspension; a published session not over is canceled for `TrainerWithdrawn`, participants or not | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Give back an erased account's seats *(Identity's fact)* | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment in a published session that has not begun | *(none, deliberately: the member chose nothing)* | — | — |
-| Open an attendance sheet | `AttendanceSheet` | The occurrence belongs to the session and has begun; the session was published; the trainer is the session's, and somebody else's is not found. Idempotent | *(none)* | — | — |
+| Open an attendance sheet | `AttendanceSheet` | The occurrence belongs to the session and has begun; the session held that day: published, completed, or canceled after the day ended; the trainer is the session's, and somebody else's is not found. Idempotent | *(none)* | — | — |
 | Take a mark | `AttendanceSheet` | The occurrence has begun; the enrollment held a seat that day; a mark among `Present`, `Late` and `Absent` | *(none)* | — | — |
 | Close the sheet | `AttendanceSheet` | The occurrence has ended and the day has no outcome; the day is `Given` | *(none)* | — | — |
 | Declare a day not given | `AttendanceSheet` | The occurrence has ended and the day has no outcome; a cause among `TrainerUnavailable`, `VenueUnavailable` and `Other`, and an optional confidential note | *(none)* | — | — |
-| Open the sheets of the days a canceled session held | `AttendanceSheet` | A day is held when it ended before the cancellation; a day whose sheet already exists keeps it | `TrainingSessionCanceledDomainEvent` | Open the sheet of each day held, in the same save | `OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler` |
-| Presume the days nobody attested *(attendance worker)* | `AttendanceSheet` | A day that ended seven days ago and has no outcome, whatever the status of its session; its marks stay as they were | *(none)* | — | — |
-| Complete a session *(attendance worker)* | `TrainingSession` | Published, and every one of its days has an outcome; final | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
+| Cancel a session | `AttendanceSheet` | A day is held when it ended before the cancellation | `TrainingSessionCanceledDomainEvent` | Open the sheet of each day it held, in the same save; a day whose sheet exists keeps it | `OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler` |
+| Presume the days nobody attested *(attendance worker)* | `AttendanceSheet` | A day that ended seven days ago and has no outcome: an open sheet whatever its session's status, and a day nobody opened only in a published session; its marks stay as they were | *(none)* | — | — |
+| Complete a session *(attendance worker)* | `TrainingSession` | Published, and every one of its days has an outcome; never canceled, rescheduled or completed again | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 
 Scheduling's seven domain events are answered by nine handlers. Three act inside the transaction: a
@@ -550,7 +559,7 @@ fact or on a timer, and named for what it does:
 | `AccountErasedIntegrationEvent` | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | `EnrollmentDomainService` |
 | A timer, every minute unless configured otherwise | `EnrollmentSettlementWorker`, through `EnrollmentSettlement` | `TrainingSessionPlanningDomainService` |
 | A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders` | `IOccurrenceReminderLedger` |
-| A timer, every minute unless configured otherwise | `AttendanceSettlementWorker`, through `AttendanceSettlement` | `IAttendanceSheetRepository`, and `TrainingSession.Complete` |
+| A timer, every minute unless configured otherwise | `AttendanceSettlementWorker`, through `AttendanceSettlement` | `AttendanceSheet.OpenToPresume` and `PresumeGiven`, and `TrainingSession.Complete` |
 
 And the notices are written by consumers of Scheduling's own facts, after the commit:
 
@@ -577,8 +586,9 @@ never states in one place:
    other.
 2. **Every reaction is a side effect the domain must not know about.** Outbox rows, audit entries,
    the emails and index updates the worker delivers — none of them is a business rule, and none of
-   them lives in an aggregate. One reaction is the exception, and it stays in the domain: a
-   canceled session ends its enrollments through `EnrollmentDomainService`, inside the transaction
-   (ADR 0135).
+   them lives in an aggregate. Two reactions are the exception, and they stay in the domain: a
+   canceled session ends its enrollments through `EnrollmentDomainService`, and opens the sheet of
+   each day it held through `AttendanceSheet.Open`, both inside the transaction (ADR 0135,
+   ADR 0149).
 3. **The events were designed for their policies.** Carrying the old *and* the new value looks like
    redundancy until you see the two policies that would be impossible without it.

@@ -87,7 +87,8 @@ Every list is one page of a total order (ADR 0001, ADR 0029, `NoAction_AnswersAB
 - **A uniqueness rule is checked upfront for fast feedback and held by a unique index for
   correctness.** The check-then-act race is settled by the index; the unit of work turns the
   duplicate key into `UniqueConstraintViolationException`, and the application layer catches that
-  and answers the same domain error the upfront check gives. Both halves are needed.
+  and answers the same domain error the upfront check gives, or, where the use case is idempotent,
+  success, as opening an attendance sheet does (`AttendanceChange.OpenAsync`). Both halves are needed.
 
 ## 5. Time
 

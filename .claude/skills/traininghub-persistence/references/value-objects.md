@@ -25,10 +25,10 @@ Go down the table and stop at the first row that fits. Paths are under `src/Shar
 | A value of a closed set (a status, a mode) | One column holding the word, never an ordinal | `Status` in `TrainingConfiguration` |
 | One scalar | One converted column, rebuilt through the factory | `Description` in `TrainingConfiguration`, `MinimumParticipants` in `TrainingSessionConfiguration` |
 | One scalar a query must look inside | A complex property of one member | `Title` in `TrainingConfiguration` |
-| Several scalars | A complex property, one column per member | `Name`, `Bio`, `Photo` in `TrainerConfiguration`; `EnrollmentPeriod`, `Price` in `TrainingSessionConfiguration` |
+| Several scalars | A complex property, one column per member | `Name`, `Bio`, `Photo` in `TrainerConfiguration`; `EnrollmentPeriod`, `Price` in `TrainingSessionConfiguration`; `Schedule` in `AttendanceSheetConfiguration` |
 | A collection of flat values | A JSON complex collection on the owner's row | `Topics` in `TrainingConfiguration` |
-| A value object made of value objects | One JSON document in one converted column | `Delivery` with `DeliveryDocument`, `Cancellation` with `CancellationDocument` |
-| A collection of values made of value objects | One JSON document on the aggregate's field | `Commitments` with `CommitmentsDocument`, `Reschedules` with `ReschedulesDocument` |
+| A value object made of value objects | One JSON document in one converted column | `Delivery` with `DeliveryDocument`, `Cancellation` with `CancellationDocument`, the nullable `Outcome` with `DayOutcomeDocument` |
+| A collection of values made of value objects | One JSON document on the aggregate's field | `Commitments` with `CommitmentsDocument`, `SeatChanges` with `SeatChangesDocument`, `Entries` with `AttendanceEntriesDocument` (the field `_entries`, compared with `ValueList.Comparer`); `Reschedules` with `ReschedulesDocument` sits on the entity `TrainingOccurrence`'s field |
 | An entity inside an aggregate | A table of its own, reached only through its root | `TrainingOccurrenceConfiguration` |
 
 Where things live: an aggregate's configuration derives `AggregateRootTypeConfiguration` and sits
@@ -61,7 +61,10 @@ builder.Property(training => training.Description)
   why an optional converted value writes `minimum!.Count` and declares nothing else.
 - A closed set is stored as its `Name` and read with `FromName`, with a `HasMaxLength`: a column a
   reader can interpret without a lookup table, and one that keeps its meaning when a value is
-  added in the middle of the set.
+  added in the middle of the set. Inside a document, a set whose stored name the domain should
+  refuse is read through a refusing factory within `StoredValue.Read`, so that a bad name fails the
+  read and names its column: the marks of `AttendanceEntriesDocument` are read through
+  `AttendanceEntry.Create`, which calls `AttendanceMark.Parse`.
 - **The one exception** is a column a search has to look inside. A converted column can only be
   compared for equality: `Title.Value.Contains(term)` does not translate on a conversion and does
   on a complex property of one member (ADR 0060). EF Core 11 can index a scalar nested in a complex
@@ -139,7 +142,7 @@ builder.Property(session => session.Delivery)
     .HasConversion(delivery => DeliveryDocument.Write(delivery!), json => DeliveryDocument.Read(json));
 ```
 
-The document is an `internal static class` named for the column, declared beside the mapping:
+The document is an `internal static class` named for what it stores, usually its column, declared beside the mapping (`AttendanceEntriesDocument` writes the column `Entries`, `DayOutcomeDocument` the column `Outcome`):
 
 - `Write` builds private `sealed record Stored*` types and hands them to `StoredDocument.Write`.
 - `Read` calls `StoredDocument.Read<Stored*>(json, Column)`, then every factory of every part, each
