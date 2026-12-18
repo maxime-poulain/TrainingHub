@@ -10,8 +10,10 @@ context. What is here is what only the CQRS stack has.
 
 ## What it holds
 
-- **`Features/**/…QueryHandler`** — one handler per query. They read through the `DbContext`
-  directly and project onto DTOs; no repository is involved, because a repository's job is to hand
+- **`Features/**/…QueryHandler`** — one handler per query. The trainers' and trainings' handlers
+  read through the `DbContext` directly and project onto DTOs; the catalog's public pages ask
+  `ICatalogDetailQuery`, the search and its topics ask `ITrainingSearchQuery`, and the poisoned
+  messages ask `IOutboxOperations`. No repository is involved, because a repository's job is to hand
   back aggregates and a screen does not need one.
   The paged reads ride `NewestFirst` and `ToPagedResultAsync` from
   `TrainingHub.Shared.Infrastructure/Pagination` — shared with the layered repository since
@@ -21,6 +23,9 @@ context. What is here is what only the CQRS stack has.
   pipeline behaviors: telemetry, first, then validation, and the one that disables change tracking
   on `TrainingContext` while a query runs. They are the host's one set, so Scheduling's messages run
   through them too.
+- **`Extensions/`** — `AddCatalogDispatchers`, which registers the two dispatchers this project
+  declares; the persistence both stacks share registers itself through `AddCatalogInfrastructure`
+  ([ADR 0111](../../../../docs/adr/0111-let-each-layer-register-what-it-declares.md)).
 
 ## Why the query handlers are here rather than in Application
 

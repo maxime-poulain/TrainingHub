@@ -1,5 +1,6 @@
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Edit;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
@@ -126,6 +127,37 @@ public sealed class EditTrainingCommandHandlerTests
         _unitOfWork.Verify(
             uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    /// <summary>
+    /// Handle, a lost uniqueness race at save, answers duplicate title, as a creation does
+    /// (ADR 0099).
+    /// </summary>
+    [Fact]
+    public async Task Handle_ALostUniquenessRaceAtSave_AnswersDuplicateTitle()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        _trainingRepository
+            .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(training);
+        _unitOfWork
+            .Setup(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UniqueConstraintViolationException("duplicate", new InvalidOperationException()));
+        var sut = CreateSut();
+
+        var command = new EditTrainingCommand
+        {
+            TrainingId = training.Id.Value,
+            Title = "Updated Training Title",
+            Description = "Updated description",
+            Prerequisites = "Updated prerequisites",
+            AcquiredSkills = "Updated acquired skills",
+            Topics = ["Programming"]
+        };
+
+        var result = await sut.Handle(command, CancellationToken.None);
+
+        result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Create;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
@@ -84,6 +85,38 @@ public sealed class CreateTrainingCommandHandlerTests
         _unitOfWork.Verify(
             uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    /// <summary>
+    /// Handle, a lost uniqueness race at save, answers duplicate title: the index is the
+    /// authoritative guard, and losing to it reads as a duplicate detected first (ADR 0099).
+    /// </summary>
+    [Fact]
+    public async Task Handle_ALostUniquenessRaceAtSave_AnswersDuplicateTitle()
+    {
+        var trainer = new TrainerBuilder().Build();
+        _trainerRepository
+            .Setup(r => r.ExistsAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _currentUserService.Setup(s => s.TrainerId).Returns(trainer.Id.Value);
+        _currentUserService.Setup(s => s.UserId).Returns(Guid.NewGuid());
+        _unitOfWork
+            .Setup(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UniqueConstraintViolationException("duplicate", new InvalidOperationException()));
+        var sut = CreateSut();
+
+        var command = new CreateTrainingCommand
+        {
+            Title = "Advanced C# Patterns",
+            Description = "A deep dive into design patterns",
+            Prerequisites = "Basic C# knowledge",
+            AcquiredSkills = "Design pattern mastery",
+            Topics = ["Programming"]
+        };
+
+        var result = await sut.Handle(command, CancellationToken.None);
+
+        result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
     }
 
     /// <summary>

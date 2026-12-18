@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
@@ -207,6 +208,29 @@ public sealed class EnrollmentSeatHandlerTests : IAsyncLifetime
         changeSeatResult.ShouldContainError(TrainingSessionErrorCodes.Completed);
         withdrawalResult.ShouldContainError(TrainingSessionErrorCodes.Completed);
         (await _fixture.ReadEnrollmentAsync(enrollmentId))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+    }
+
+    /// <summary>
+    /// A canceled session takes no change of seat and no withdrawal, and says so itself, whatever
+    /// its cancellation did to the enrollment (ADR 0135, ENR-40).
+    /// </summary>
+    [Fact]
+    public async Task ChangeSeatOrWithdraw_InACanceledSession_IsRefusedAsCanceled()
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var days = await DaysAsync(trainingSessionId);
+        var enrollmentId = await EnrolledAsync(trainingSessionId, "Onsite");
+        (await _fixture.SendAsync(new CancelTrainingSessionCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            Cause = "VenueUnavailable"
+        })).ShouldBeSuccess();
+
+        var changeSeatResult = await ChangeSeatAsync(enrollmentId, days[0], "Remote");
+        var withdrawalResult = await _fixture.SendAsync(new WithdrawEnrollmentCommand(enrollmentId));
+
+        changeSeatResult.ShouldContainError(TrainingSessionErrorCodes.Canceled);
+        withdrawalResult.ShouldContainError(TrainingSessionErrorCodes.Canceled);
     }
 
     /// <summary>

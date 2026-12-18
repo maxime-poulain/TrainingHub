@@ -135,7 +135,7 @@ In this order:
 2. **Check every rule and answer the first refusal**, with a code from the aggregate's own holder
    and a sentence: `Result.Failure(TrainingSessionErrorCodes.PriceFrozen, "Somebody has enrolled:
    the price can no longer change.")`. A refusal several behaviors share is a private method, as
-   `CanceledSession()` is.
+   `FinalSession()` is.
 3. **Only then change the state.** Nothing is assigned before the last check has passed, so a
    refused behavior leaves the aggregate exactly as it was.
 4. **Raise the fact**, if the change is one somebody reacts to.

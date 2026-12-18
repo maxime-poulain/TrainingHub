@@ -43,7 +43,9 @@ decision belongs to no single aggregate, and it arrives with its record (ADR 003
   `TrainingSessionPlanningDomainService` (ADR 0117), `EnrollmentDomainService` (ADR 0127).
 - Its parameters are either the ports that answer a fact, as for a transfer, or the aggregates it
   changes together, already loaded by the use case that will save them, as for planning.
-- It answers `Result` or `Task<Result>`, like the behaviors it calls.
+- It answers `Result` or `Task<Result>`, like the behaviors it calls, or `Result<T>` or
+  `Task<Result<T>>` when its decision starts an aggregate, as `EnrollmentDomainService.EnrollAsync`
+  answers the enrollment (ADR 0127).
 - The aggregate's side of the decision is `internal`, so the service is the only door.
 - Before proposing a fourth, check that a port beside the aggregate would not do. If a service is
   still the answer, it is a record, a pin and a rule, not only a class.
@@ -63,9 +65,9 @@ domain service (ADR 0117).
 - The whole calendar is one row so that two reservations of one slot cannot both win; that part
   belongs to the `traininghub-persistence` skill.
 
-### A fact handed as data, and a reaction in the same save
+### A fact handed as data, a factory that reads other aggregates, and a reaction in the same save
 
-Two shapes need no port and no domain service, and the attendance sheet uses both (ADR 0145,
+Three shapes need no port and no domain service, and the attendance sheet uses all three (ADR 0145,
 ADR 0149).
 
 - **A fact handed as data.** When the use case can read the fact itself, the behavior takes it as a

@@ -1,7 +1,7 @@
 # TrainingHub.Shared.Catalog.Domain — the Catalog domain model, written once
 
 This project is the home of the Catalog context's domain model: its aggregates, value objects,
-domain events, specifications and ports. Both application styles build on it — the layered one under
+domain service, domain events, specifications and ports. Both application styles build on it — the layered one under
 `src/DDD` and the CQRS one under `src/DDDWithCqrs` — so a business rule is written once and the two
 stacks are compared at equal business scope.
 
