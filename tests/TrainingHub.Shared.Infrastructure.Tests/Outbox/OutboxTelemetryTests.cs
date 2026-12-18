@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using AwesomeAssertions;
 using TrainingHub.Shared.Infrastructure.Outbox;
@@ -11,18 +12,7 @@ namespace TrainingHub.Shared.Infrastructure.Tests.Outbox;
 /// </summary>
 public sealed class OutboxTelemetryTests
 {
-    private static ActivityListener Listening(List<Activity> stopped)
-    {
-        var listener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name == "TrainingHub.Outbox",
-            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = stopped.Add,
-        };
-
-        ActivitySource.AddActivityListener(listener);
-        return listener;
-    }
+    private const string Name = "Deliver TrainerCreated";
 
     /// <summary>
     /// Start delivery activity, with a stored context, links the delivery to it.
@@ -30,18 +20,14 @@ public sealed class OutboxTelemetryTests
     [Fact]
     public void StartDeliveryActivity_WithAStoredContext_LinksTheDeliveryToIt()
     {
-        var stopped = new List<Activity>();
-        using var listener = Listening(stopped);
-
         const string traceParent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
 
-        OutboxTelemetry.StartDeliveryActivity("Deliver TrainerCreated", traceParent)?.Dispose();
+        var activity = Deliver(traceParent);
 
         // Its own trace, pointing at its origin: a root span carrying one link, never a child —
         // the request that committed the fact has long answered, and a retry minutes later cannot
         // honestly claim to still be part of it.
-        var activity = stopped.Should().ContainSingle().Subject;
-        activity.DisplayName.Should().Be("Deliver TrainerCreated");
+        activity.DisplayName.Should().Be(Name);
         activity.Parent.Should().BeNull();
         activity.ParentId.Should().BeNull();
 
@@ -56,13 +42,9 @@ public sealed class OutboxTelemetryTests
     [Fact]
     public void StartDeliveryActivity_WithNoStoredContext_StartsAPlainRoot()
     {
-        var stopped = new List<Activity>();
-        using var listener = Listening(stopped);
-
-        OutboxTelemetry.StartDeliveryActivity("Deliver TrainerCreated", traceParent: null)?.Dispose();
+        var activity = Deliver(traceParent: null);
 
         // The delivery is worth watching even when its origin was never traced.
-        var activity = stopped.Should().ContainSingle().Subject;
         activity.ParentId.Should().BeNull();
         activity.Links.Should().BeEmpty();
     }
@@ -73,12 +55,8 @@ public sealed class OutboxTelemetryTests
     [Fact]
     public void StartDeliveryActivity_WithAContextThatDoesNotParse_IgnoresIt()
     {
-        var stopped = new List<Activity>();
-        using var listener = Listening(stopped);
+        var activity = Deliver("not-a-traceparent");
 
-        OutboxTelemetry.StartDeliveryActivity("Deliver TrainerCreated", "not-a-traceparent")?.Dispose();
-
-        var activity = stopped.Should().ContainSingle().Subject;
         activity.Links.Should().BeEmpty();
     }
 
@@ -88,16 +66,37 @@ public sealed class OutboxTelemetryTests
     [Fact]
     public void StartDeliveryActivity_InsideAnAmbientActivity_StillStartsARoot()
     {
-        var stopped = new List<Activity>();
-        using var listener = Listening(stopped);
-
         // Whatever the worker's poll happens to run under must not adopt the delivery: the root
         // claim has to survive an ambient activity somebody adds around the loop later.
         using var ambient = new Activity("ambient").Start();
 
-        OutboxTelemetry.StartDeliveryActivity("Deliver TrainerCreated", traceParent: null)?.Dispose();
+        var activity = Deliver(traceParent: null);
 
-        var activity = stopped.Should().ContainSingle().Subject;
         activity.ParentId.Should().BeNull();
+    }
+
+    // Starts and stops one delivery under a listener, and answers the activity this fact started.
+    // The listener hears the whole outbox source, and the dispatcher's tests, which run beside
+    // these, start activities on it too: a fact that counted what the listener heard failed
+    // whenever one of theirs stopped in between. So each fact reads the activity it started, and
+    // checks only that the listener heard that one, from a queue other threads may write to.
+    private static Activity Deliver(string? traceParent)
+    {
+        var stopped = new ConcurrentQueue<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "TrainingHub.Outbox",
+            Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = stopped.Enqueue,
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        var activity = OutboxTelemetry.StartDeliveryActivity(Name, traceParent);
+        activity?.Dispose();
+
+        activity.Should().NotBeNull("a listener samples the outbox's source, so a delivery starts an activity");
+        stopped.Should().Contain(activity, "the delivery's activity is the one the listener heard stop");
+
+        return activity;
     }
 }
