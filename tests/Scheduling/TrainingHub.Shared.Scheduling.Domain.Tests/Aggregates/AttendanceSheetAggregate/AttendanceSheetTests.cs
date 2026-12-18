@@ -1,0 +1,316 @@
+using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.AttendanceSheetAggregate;
+
+/// <summary>
+/// Behavior covered for <see cref="AttendanceSheet"/>: the proof that a day of a session was
+/// given, by the sheet its trainer closes or by the presumption that follows a week of silence
+/// (ADR 0145).
+/// </summary>
+/// <remarks>
+/// Every session here lasts two days of three hours, thirty and thirty-one days after
+/// <see cref="Moments.Now"/>, and everybody enrolls at <see cref="Moments.Now"/>.
+/// </remarks>
+public sealed class AttendanceSheetTests
+{
+    private static readonly DateTimeOffset FirstDayStart = Moments.Now.AddDays(30);
+    private static readonly DateTimeOffset FirstDayEnd = FirstDayStart.AddHours(3);
+
+    /// <summary>
+    /// A sheet opened once the day has started lists the enrollments that hold a seat that day,
+    /// each with the seat held that day and no mark yet.
+    /// </summary>
+    [Fact]
+    public async Task Open_OnceTheDayStarted_ListsTheEnrollmentsHoldingASeatWithTheSeatOfThatDay()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var firstDay = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).First();
+        var inTheRoom = await EnrollAsync(session, DeliveryChoice.Onsite);
+        var movedAway = await EnrollAsync(session, DeliveryChoice.Onsite);
+        EnrollmentDomainService.ChangeSeat(session, movedAway, firstDay.Id, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        var withdrawn = await EnrollAsync(session, DeliveryChoice.Onsite);
+        EnrollmentDomainService.Withdraw(session, withdrawn, Moments.Now).ShouldBeSuccess();
+
+        var sheet = AttendanceSheet.Open(session, firstDay.Id, [inTheRoom, movedAway, withdrawn], FirstDayStart).ShouldBeSuccess();
+
+        sheet.TrainingSessionId.Should().Be(session.Id);
+        sheet.TrainingOccurrenceId.Should().Be(firstDay.Id);
+        sheet.TrainerId.Should().Be(session.TrainerId);
+        sheet.Outcome.Should().BeNull();
+        sheet.Entries.Should().BeEquivalentTo(
+        [
+            AttendanceEntry.Begin(inTheRoom.Id, DeliveryChoice.Onsite),
+            AttendanceEntry.Begin(movedAway.Id, DeliveryChoice.Remote),
+        ]);
+    }
+
+    /// <summary>
+    /// No sheet is opened before the day starts.
+    /// </summary>
+    [Fact]
+    public void Open_BeforeTheDayStarted_IsRefused()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+
+        AttendanceSheet.Open(session, session.Occurrences.First().Id, [], FirstDayStart.AddMinutes(-1))
+            .ShouldContainError(AttendanceSheetErrorCodes.NotStarted);
+    }
+
+    /// <summary>
+    /// An occurrence the session does not hold has no sheet.
+    /// </summary>
+    [Fact]
+    public void Open_ForAnOccurrenceTheSessionDoesNotHold_IsRefused()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+
+        AttendanceSheet.Open(session, TrainingOccurrenceId.Generate(), [], FirstDayStart)
+            .ShouldContainError(AttendanceSheetErrorCodes.UnknownOccurrence);
+    }
+
+    /// <summary>
+    /// A draft was never held, so no day of it has a sheet.
+    /// </summary>
+    [Fact]
+    public void Open_ForADraft_IsRefused()
+    {
+        var (session, _) = Sessions.ReadyDraft();
+
+        AttendanceSheet.Open(session, session.Occurrences.Single().Id, [], FirstDayStart)
+            .ShouldContainError(AttendanceSheetErrorCodes.DayNotHeld);
+    }
+
+    /// <summary>
+    /// A session canceled while its first day was running was not held that day, and so no sheet is
+    /// opened for it; the days that ended before the cancellation were held.
+    /// </summary>
+    [Fact]
+    public void Open_ForADayThatEndedAfterTheCancellation_IsRefusedWhileEarlierDaysAreHeld()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).ToList();
+        var canceledAt = days[0].Schedule.EndsAt.AddHours(1);
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(canceledAt)).ShouldBeSuccess();
+
+        AttendanceSheet.Open(session, days[0].Id, [], canceledAt).ShouldBeSuccess();
+        AttendanceSheet.Open(session, days[1].Id, [], days[1].Schedule.StartsAt)
+            .ShouldContainError(AttendanceSheetErrorCodes.DayNotHeld);
+    }
+
+    /// <summary>
+    /// A mark is taken from the start of the day, and taking it again replaces the first one.
+    /// </summary>
+    [Fact]
+    public async Task RecordMark_OnceTheDayStarted_ReplacesWhatWasRecorded()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, FirstDayStart).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Late, FirstDayStart.AddMinutes(20)).ShouldBeSuccess();
+
+        sheet.Entries.Should().ContainSingle().Which.Mark.Should().Be(AttendanceMark.Late);
+    }
+
+    /// <summary>
+    /// An enrollment that held no seat that day is not on the sheet.
+    /// </summary>
+    [Fact]
+    public async Task RecordMark_ForAnEnrollmentNotOnTheSheet_IsRefused()
+    {
+        var (sheet, _) = await OpenAsync();
+
+        sheet.RecordMark(EnrollmentId.Generate(), AttendanceMark.Absent, FirstDayStart)
+            .ShouldContainError(AttendanceSheetErrorCodes.UnknownParticipant);
+    }
+
+    /// <summary>
+    /// The marks may be corrected after the outcome: a mistake is corrected through the marks and
+    /// never through the outcome (ADR 0145).
+    /// </summary>
+    [Fact]
+    public async Task RecordMark_AfterTheOutcome_StillCorrectsTheMarkAndLeavesTheOutcomeAlone()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        sheet.Close(FirstDayEnd).ShouldBeSuccess();
+        var outcome = sheet.Outcome;
+
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, FirstDayEnd.AddHours(1)).ShouldBeSuccess();
+
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Absent);
+        sheet.Outcome.Should().Be(outcome);
+    }
+
+    /// <summary>
+    /// Closing the sheet once the day has ended attests it, whatever the marks say.
+    /// </summary>
+    [Fact]
+    public async Task Close_OnceTheDayEnded_AttestsTheDay()
+    {
+        var (sheet, _) = await OpenAsync();
+
+        sheet.Close(FirstDayEnd).ShouldBeSuccess();
+
+        sheet.Outcome.Should().Be(DayOutcome.Given(FirstDayEnd));
+        sheet.Outcome.SaysTheDayWasGiven.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// A sheet is not closed while its day is running.
+    /// </summary>
+    [Fact]
+    public async Task Close_BeforeTheDayEnded_IsRefused()
+    {
+        var (sheet, _) = await OpenAsync();
+
+        sheet.Close(FirstDayEnd.AddMinutes(-1)).ShouldContainError(AttendanceSheetErrorCodes.NotOver);
+        sheet.Outcome.Should().BeNull();
+    }
+
+    /// <summary>
+    /// The outcome of a day never changes.
+    /// </summary>
+    [Fact]
+    public async Task Close_ADayThatHasItsOutcome_IsRefused()
+    {
+        var (sheet, _) = await OpenAsync();
+        sheet.Close(FirstDayEnd).ShouldBeSuccess();
+
+        sheet.Close(FirstDayEnd.AddHours(1)).ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
+        sheet.DeclareNotGiven(NotGivenCause.Other, null, FirstDayEnd.AddHours(1))
+            .ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
+        sheet.PresumeGiven(FirstDayEnd.AddDays(8)).ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
+    }
+
+    /// <summary>
+    /// A trainer who did not give the day says so, with a cause and a note that stays confidential.
+    /// </summary>
+    [Fact]
+    public async Task DeclareNotGiven_OnceTheDayEnded_RecordsTheCauseAndTheNote()
+    {
+        var (sheet, _) = await OpenAsync();
+        var note = CancellationNote.Create("The projector broke.").ShouldBeSuccess();
+
+        sheet.DeclareNotGiven(NotGivenCause.VenueUnavailable, note, FirstDayEnd).ShouldBeSuccess();
+
+        sheet.Outcome.Should().Be(DayOutcome.NotGiven(NotGivenCause.VenueUnavailable, note, FirstDayEnd));
+        sheet.Outcome.SaysTheDayWasGiven.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// A day nobody attested is presumed given seven days after it ends, never sooner.
+    /// </summary>
+    [Fact]
+    public async Task PresumeGiven_SevenDaysAfterTheDayEnded_RecordsAPresumedOutcomeAndLeavesTheMarks()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, FirstDayStart).ShouldBeSuccess();
+
+        sheet.PresumeGiven(FirstDayEnd.AddDays(7).AddMinutes(-1)).ShouldContainError(AttendanceSheetErrorCodes.NotYetPresumable);
+        sheet.PresumeGiven(FirstDayEnd.AddDays(7)).ShouldBeSuccess();
+
+        sheet.Outcome.Should().Be(DayOutcome.PresumedGiven(FirstDayEnd.AddDays(7)));
+        sheet.Outcome.Kind.Should().Be(DayOutcome.PresumedGivenName, "a presumed day says it was presumed, never attested");
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
+    }
+
+    /// <summary>
+    /// The sheet of a day nobody opened is built after the fact, once the delay has passed.
+    /// </summary>
+    [Fact]
+    public async Task OpenToPresume_OnceTheDelayPassed_ListsWhoHeldASeatWithNothingRecorded()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var firstDay = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).First();
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Remote);
+
+        AttendanceSheet.OpenToPresume(session, firstDay.Id, [enrollment], FirstDayEnd.AddDays(7).AddMinutes(-1))
+            .ShouldContainError(AttendanceSheetErrorCodes.NotYetPresumable);
+        var sheet = AttendanceSheet.OpenToPresume(session, firstDay.Id, [enrollment], FirstDayEnd.AddDays(7)).ShouldBeSuccess();
+
+        sheet.Outcome.Should().BeNull("the worker records the presumption through PresumeGiven");
+        sheet.Entries.Should().ContainSingle().Which.Should().Be(AttendanceEntry.Begin(enrollment.Id, DeliveryChoice.Remote));
+    }
+
+    /// <summary>
+    /// The marks a trainer can take are three; nothing takes a mark back to not recorded.
+    /// </summary>
+    [Theory]
+    [InlineData("Present", true)]
+    [InlineData("Late", true)]
+    [InlineData("Absent", true)]
+    [InlineData("NotRecorded", false)]
+    [InlineData("Excused", false)]
+    public void AttendanceMark_Take_AcceptsOnlyTheThreeMarksATrainerTakes(string name, bool accepted)
+    {
+        var result = AttendanceMark.Take(name);
+
+        if (accepted)
+        {
+            result.ShouldBeSuccess().Name.Should().Be(name);
+        }
+        else
+        {
+            result.ShouldContainError(AttendanceSheetErrorCodes.UnknownMark);
+        }
+    }
+
+    /// <summary>
+    /// A cause the trainer sends is one of three.
+    /// </summary>
+    [Fact]
+    public void NotGivenCause_Choose_RefusesWhatIsNotACause()
+    {
+        NotGivenCause.Choose("Other").ShouldBeSuccess().Should().Be(NotGivenCause.Other);
+        NotGivenCause.Choose("BelowMinimum").ShouldContainError(AttendanceSheetErrorCodes.UnknownCause);
+    }
+
+    /// <summary>
+    /// What a store holds is rebuilt through the factories, and parts that make no outcome a day can
+    /// have, or a mark no sheet knows, are refused.
+    /// </summary>
+    [Fact]
+    public void WhatAStoreHolds_IsRebuiltThroughFactories_ThatRefuseTheImpossible()
+    {
+        var recordedAt = FirstDayEnd;
+
+        DayOutcome.Create(DayOutcome.GivenName, recordedAt, null, null).ShouldBeSuccess().SaysTheDayWasGiven.Should().BeTrue();
+        DayOutcome.Create(DayOutcome.NotGivenName, recordedAt, NotGivenCause.Other, null).ShouldBeSuccess()
+            .SaysTheDayWasGiven.Should().BeFalse();
+        DayOutcome.Create(DayOutcome.NotGivenName, recordedAt, null, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
+        DayOutcome.Create(DayOutcome.GivenName, recordedAt, NotGivenCause.Other, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
+        DayOutcome.Create("Forgotten", recordedAt, null, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
+
+        var enrollmentId = EnrollmentId.Generate();
+        AttendanceEntry.Create(enrollmentId, DeliveryChoice.Remote, AttendanceMark.NotRecorded.Name).ShouldBeSuccess()
+            .Mark.Should().Be(AttendanceMark.NotRecorded);
+        AttendanceEntry.Create(enrollmentId, DeliveryChoice.Remote, "Asleep").ShouldContainError(AttendanceSheetErrorCodes.UnknownMark);
+    }
+
+    private static async Task<(AttendanceSheet Sheet, Enrollment Enrollment)> OpenAsync()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var firstDay = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).First();
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        var sheet = AttendanceSheet.Open(session, firstDay.Id, [enrollment], FirstDayStart).ShouldBeSuccess();
+
+        return (sheet, enrollment);
+    }
+
+    private static async Task<Enrollment> EnrollAsync(TrainingSession session, DeliveryChoice seat)
+        => (await EnrollmentDomainService.EnrollAsync(
+            session,
+            EnrollmentId.Generate(),
+            UserId.Create(Guid.NewGuid()),
+            participantAsTrainer: null,
+            seat,
+            new ParticipantVerifications(),
+            new EnrollmentQuestions(),
+            Moments.Now)).ShouldBeSuccess();
+}

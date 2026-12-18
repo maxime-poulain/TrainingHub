@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -39,6 +40,11 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     /// The enrollments table.
     /// </summary>
     public DbSet<Enrollment> Enrollments { get; set; } = null!;
+
+    /// <summary>
+    /// The attendance sheets table: one per occurrence (ADR 0145).
+    /// </summary>
+    public DbSet<AttendanceSheet> AttendanceSheets { get; set; } = null!;
 
     /// <summary>
     /// The reminder ledger: one line per enrollment, occurrence and start settled (ADR 0140).

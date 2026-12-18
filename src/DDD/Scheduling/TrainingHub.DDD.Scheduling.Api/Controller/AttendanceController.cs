@@ -1,0 +1,175 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using TrainingHub.DDD.Scheduling.Api.Mappings;
+using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
+using TrainingHub.Shared.Api.Authorization;
+using TrainingHub.Shared.Api.Contracts;
+using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Http;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+
+namespace TrainingHub.DDD.Scheduling.Api.Controller;
+
+/// <summary>
+/// The attendance sheet a trainer takes for one day of their own session (ADR 0145).
+/// </summary>
+/// <remarks>
+/// <see cref="ApiControllerBase"/> carries the trainer policy, and each write adds
+/// <see cref="ActiveTrainerPolicy"/>: a suspended trainer keeps the read and loses the writes
+/// (ADR 0053). Whose session it is is part of each use case: a session that is somebody else's, an
+/// occurrence it does not have and a sheet nobody opened all answer 404 (ADR 0122).
+/// </remarks>
+/// <param name="attendanceApplicationService">Application service for the attendance sheet's use cases.</param>
+public sealed class AttendanceController(IAttendanceApplicationService attendanceApplicationService)
+    : ApiControllerBase
+{
+    /// <summary>
+    /// Opens the sheet of one day of one of the caller's sessions, for the caller to take.
+    /// </summary>
+    /// <remarks>
+    /// Idempotent: opening a sheet that is open answers the same 204. The day must have started.
+    /// </remarks>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the sheet is open.
+    /// 400 Bad Request when the day has not started, or the session was never held that day.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no such session, or it no such occurrence.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> OpenAttendanceSheetAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default)
+        => Acted(await attendanceApplicationService.OpenSheetAsync(trainingSessionId, trainingOccurrenceId, cancellationToken));
+
+    /// <summary>
+    /// Reads the sheet of one day of one of the caller's sessions.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the sheet: who held a seat that day, the mark of each, and the outcome of the
+    /// day once there is one.
+    /// 404 Not Found when the caller has no sheet for that day, whether it is open yet or not.
+    /// </returns>
+    [HttpGet("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}")]
+    [ProducesResponseType(typeof(AttendanceSheetHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetAttendanceSheetAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await attendanceApplicationService.GetSheetAsync(trainingSessionId, trainingOccurrenceId, cancellationToken);
+
+        return result.Match<ActionResult>(sheet => Ok(sheet.ToHttp()), _ => NotFound());
+    }
+
+    /// <summary>
+    /// Takes, or takes again, the mark of one participant.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <param name="request">The mark.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the mark is taken.
+    /// 400 Bad Request on an unknown mark, a participant who held no seat that day, or a day that
+    /// has not started.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no open sheet for that day.
+    /// 409 Conflict when another request changed the sheet first.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/marks/{enrollmentId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RecordAttendanceMarkAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] RecordAttendanceMarkHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => Acted(await attendanceApplicationService.RecordMarkAsync(
+            trainingSessionId, trainingOccurrenceId, enrollmentId, request.ToApplicationRequest(), cancellationToken));
+
+    /// <summary>
+    /// Closes the sheet, which attests that the day was given.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the day is attested.
+    /// 400 Bad Request when the day has not ended.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no open sheet for that day.
+    /// 409 Conflict when the day already has its outcome, or another request changed the sheet first.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/close")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CloseAttendanceSheetAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default)
+        => Acted(await attendanceApplicationService.CloseSheetAsync(trainingSessionId, trainingOccurrenceId, cancellationToken));
+
+    /// <summary>
+    /// Declares that the day was not given.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="request">Why, and what the trainer adds.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 204 No Content when the day is declared not given.
+    /// 400 Bad Request on an unknown cause, a note blank or too long, or a day that has not ended.
+    /// 403 Forbidden when the caller is suspended.
+    /// 404 Not Found when the caller has no open sheet for that day.
+    /// 409 Conflict when the day already has its outcome, or another request changed the sheet first.
+    /// </returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/not-given")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DeclareDayNotGivenAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] DeclareDayNotGivenHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => Acted(await attendanceApplicationService.DeclareDayNotGivenAsync(
+            trainingSessionId, trainingOccurrenceId, request.ToApplicationRequest(), cancellationToken));
+
+    // No content, or the status the refusal deserves. A day that already has its outcome, or a
+    // sheet another request changed first, is a conflict; a sheet the caller has none of is not found.
+    private ActionResult Acted(Result result)
+        => result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == AttendanceSheetErrorCodes.AlreadyHasOutcome
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+}

@@ -683,6 +683,32 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
+    /// Completes the session once every one of its days has an outcome (ADR 0145).
+    /// </summary>
+    /// <remarks>
+    /// It judges only what is due: a session that is not published, or one of whose days has no outcome
+    /// yet, is left as it is, so the same facts can be offered at any time. The outcomes are a fact
+    /// the attendance sheets answer, and the session decides what they mean for it.
+    /// </remarks>
+    /// <param name="occurrencesWithAnOutcome">The occurrences of this session whose day has an outcome.</param>
+    /// <returns>Success, whether or not the session became completed.</returns>
+    public Result Complete(IReadOnlyCollection<TrainingOccurrenceId> occurrencesWithAnOutcome)
+    {
+        ArgumentNullException.ThrowIfNull(occurrencesWithAnOutcome);
+
+        if (Status != TrainingSessionStatus.Published
+            || !_occurrences.TrueForAll(occurrence => occurrencesWithAnOutcome.Contains(occurrence.Id)))
+        {
+            return Result.Success();
+        }
+
+        Status = TrainingSessionStatus.Completed;
+        AddDomainEvent(new TrainingSessionCompletedDomainEvent(Id));
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Discards the session, which only a draft can be.
     /// </summary>
     /// <remarks>

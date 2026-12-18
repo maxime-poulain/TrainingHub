@@ -1,0 +1,58 @@
+using AwesomeAssertions;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using Xunit;
+
+namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Validators;
+
+/// <summary>
+/// Every message about an attendance sheet refuses each identifier it carries when empty, and says
+/// nothing of a mark, a cause or a note, which the domain parses (ADR 0043, ADR 0046).
+/// </summary>
+public sealed class AttendanceSheetValidatorTests
+{
+    /// <summary>A message naming its session and its day is valid.</summary>
+    [Fact]
+    public async Task Messages_NamingTheirSessionAndTheirDay_AreValid()
+    {
+        var session = Guid.NewGuid();
+        var day = Guid.NewGuid();
+
+        (await new OpenAttendanceSheetCommandValidator().ValidateAsync(
+            new OpenAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day })).IsValid.Should().BeTrue();
+        (await new CloseAttendanceSheetCommandValidator().ValidateAsync(
+            new CloseAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day })).IsValid.Should().BeTrue();
+        (await new DeclareDayNotGivenCommandValidator().ValidateAsync(
+            new DeclareDayNotGivenCommand { TrainingSessionId = session, TrainingOccurrenceId = day, Cause = "Anything" })).IsValid.Should().BeTrue();
+        (await new RecordAttendanceMarkCommandValidator().ValidateAsync(
+            new RecordAttendanceMarkCommand
+            {
+                TrainingSessionId = session,
+                TrainingOccurrenceId = day,
+                EnrollmentId = Guid.NewGuid(),
+                Mark = "Anything"
+            })).IsValid.Should().BeTrue();
+        (await new GetAttendanceSheetByTrainingOccurrenceIdQueryValidator().ValidateAsync(
+            new GetAttendanceSheetByTrainingOccurrenceIdQuery { TrainingSessionId = session, TrainingOccurrenceId = day })).IsValid.Should().BeTrue();
+    }
+
+    /// <summary>An empty identifier is refused, each by its own error.</summary>
+    [Fact]
+    public async Task Messages_WithEmptyIdentifiers_HaveAnErrorForEach()
+    {
+        var result = await new RecordAttendanceMarkCommandValidator().ValidateAsync(new RecordAttendanceMarkCommand { Mark = "Present" });
+
+        result.Errors.Select(error => error.PropertyName).Should().BeEquivalentTo(
+            nameof(RecordAttendanceMarkCommand.TrainingSessionId),
+            nameof(RecordAttendanceMarkCommand.TrainingOccurrenceId),
+            nameof(RecordAttendanceMarkCommand.EnrollmentId));
+        (await new OpenAttendanceSheetCommandValidator().ValidateAsync(new OpenAttendanceSheetCommand())).Errors.Should().HaveCount(2);
+        (await new CloseAttendanceSheetCommandValidator().ValidateAsync(new CloseAttendanceSheetCommand())).Errors.Should().HaveCount(2);
+        (await new DeclareDayNotGivenCommandValidator().ValidateAsync(new DeclareDayNotGivenCommand { Cause = "Other" })).Errors.Should().HaveCount(2);
+        (await new GetAttendanceSheetByTrainingOccurrenceIdQueryValidator().ValidateAsync(
+            new GetAttendanceSheetByTrainingOccurrenceIdQuery())).Errors.Should().HaveCount(2);
+    }
+}

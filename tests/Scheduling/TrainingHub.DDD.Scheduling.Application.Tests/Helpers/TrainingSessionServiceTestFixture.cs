@@ -1,3 +1,4 @@
+using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
@@ -181,6 +182,34 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new FixedClock(Now),
             unitOfWork,
             new TrainingTitles(_trainingTitles));
+
+        return await useCase(service);
+    }
+
+    /// <summary>Runs one attendance use case as <see cref="Caller"/>, in a scope of its own.</summary>
+    /// <typeparam name="TResult">What the use case answers.</typeparam>
+    /// <param name="useCase">The use case.</param>
+    /// <param name="saveFails">The exception the save throws, to play a lost race.</param>
+    /// <returns>What the use case answered.</returns>
+    public async Task<TResult> RunAttendanceAsync<TResult>(
+        Func<IAttendanceApplicationService, Task<TResult>> useCase,
+        Exception? saveFails = null)
+    {
+        ArgumentNullException.ThrowIfNull(useCase);
+
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+
+        var service = new AttendanceApplicationService(
+            new TrainingSessionRepository(context),
+            new EnrollmentRepository(context),
+            new AttendanceSheetRepository(context),
+            new SignedInUser(Caller, CallerAccount),
+            new FixedClock(Now),
+            unitOfWork,
+            new AccountNames(_accountNames));
 
         return await useCase(service);
     }

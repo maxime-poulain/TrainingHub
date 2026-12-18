@@ -1,6 +1,6 @@
 # 0145 — Prove a day by the attendance sheet its trainer closes
 
-- **Status:** Proposed
+- **Status:** Accepted — amended by [0149](0149-build-the-attendance-sheet-on-three-ways-to-open-it.md): the sheet is built on three ways to open it, the causes of a day not given are closed, and a cancellation opens the sheet of each day its session held; no screen, no administrator's correction (ADR 0146) and no evaluation (ADR 0148) is built yet
 - **Date:** 2026-12-18
 
 ## Context

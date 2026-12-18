@@ -463,7 +463,7 @@ words from the write side, because a search result is not a `Training`.
 
 Own everything that is true about one planned delivery of a training: the occurrences it is made
 of, how and where it is delivered, when it can be enrolled in, how many seats are taken and by whom,
-and what its trainer is already committed to. What the training *is* stays the Training Catalog's.
+what its trainer is already committed to, and whether each day of it was given. What the training *is* stays the Training Catalog's.
 
 
 ### Ubiquitous language
@@ -475,7 +475,12 @@ name in the document *is* the name in the code, as it is for the catalog.
 |---|---|---|
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
-| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled` or `Discarded`; a draft is discarded, only a published session is canceled, and a discarded session is removed in the commit that discarded it |
+| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`; a draft is discarded, only a published session is canceled or completed, a completed session is final, and a discarded session is removed in the commit that discarded it |
+| **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session that held the day, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day, taken only once the day has begun, and closed only once it has ended; its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
+| **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
+| **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
+| **DayOutcome** | What became of a day | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `PresumedGiven`, when nobody attested the day for seven days after it ended; recorded once |
+| **NotGivenCause** | Why a trainer says a day was not given | `TrainerUnavailable`, `VenueUnavailable` or `Other` |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, by whom, at what instant, in which category, with what note |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
@@ -535,6 +540,7 @@ onward.
   participants, the price and the seats taken.
 - `TrainerCalendar` — the commitments still ahead of one trainer.
 - `Enrollment` — one member's seat in one session, and what became of it.
+- `AttendanceSheet` — what was recorded of one day of a session, and whether it was given.
 
 Each is its own consistency boundary, and they name each other by identifier only. They commit
 together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `scheduling` schema
@@ -601,6 +607,14 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   occurrence starts. An erased account gives back its seats in sessions not begun, and its
   enrollments stay as history
   ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
+- A day is proven by the attendance sheet its trainer closes. No mark is taken before the day has
+  begun, and the sheet is closed only once it has ended; a day nobody attests is presumed given
+  seven days after it ended, by a worker; and a published session whose every day has an outcome is
+  `Completed`, by the same worker, once. A person attests a day and never a session. A canceled
+  session never completes, but each day it held has a sheet, opened by its cancellation, and so an
+  outcome
+  ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
+  [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
 - The domain is handed the present instant and never reads a clock
   ([ADR 0113](../adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)).
 
@@ -655,6 +669,11 @@ Every one of them exists twice, once per application style.
 | Read one own session | Trainer | `TrainingSession` |
 | Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
+| Open the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has begun; asking again changes nothing |
+| Read the attendance sheet of one own day | Trainer | `AttendanceSheet`, each participant named by their account |
+| Take the mark of one participant | Trainer | `AttendanceSheet`, once the day has begun; no window ends it yet (OPEN-08) |
+| Close the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has ended; the day is `Given` |
+| Declare a day not given | Trainer | `AttendanceSheet`, once the day has ended, with a cause and an optional note |
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
 | Change the seat held for one occurrence | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the session's version settles the last seat of the room |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
@@ -690,6 +709,17 @@ And one reaction inside the transaction: a canceled session ends the enrollments
 seat in it, as `Canceled`, in the save that canceled it, whoever canceled it
 ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)).
 
+And one settlement nobody asks for, due seven days after a day ends: the attendance worker, run by
+each host on a timer, presumes every day nobody attested, opens the sheet of one nobody opened to
+do so, and completes each published session whose every day has an outcome. Completing raises
+`TrainingSessionCompletedDomainEvent`, which only a log line answers: no fact leaves Scheduling for
+it and no notice is sent
+([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)).
+
+And one reaction inside the transaction beside the enrollments': a canceled session opens, in the
+save that canceled it, the sheet of each day it had held, so that the day keeps an outcome
+([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
+
 And one reminder nobody asks for: a second worker finds each confirmed enrollment with an
 occurrence a day away, records it in a ledger so that it is sent once, and stages the fact a
 consumer turns into an email. A reminder is waived, recorded and not sent, when the confirmation
@@ -704,15 +734,19 @@ ADR 0136, ADR 0139, ADR 0140, ADR 0143).
 
 ### What this context does not do yet
 
-Everything above is reachable from the browser. What is absent is listed here, and the
+Everything above is reachable from the browser, except the attendance sheet, which only the API
+serves. What is absent is listed here, and the
 [functional rules](../functional/scheduling-rules.md) carry each item's status:
 
 - **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.
-- **No attendance**, and no proof that an occurrence was delivered, so no session is ever
-  `Completed`. The attendance sheet that would prove a day, and who takes it, are decided and not
-  built (ADR 0145, ADR 0146).
+- **No screen for the attendance sheet.** Both hosts publish its use cases and the generated client
+  carries them, but the trainer's page that takes the marks is not built (ADR 0145).
+- **No correction by an administrator, no evaluation of a participant and no refusal of an
+  enrollment.** All three are decided and not built (ADR 0146, ADR 0148, ADR 0147), and which marks a
+  trainer may still correct, and until when, is not decided (OPEN-08). A session canceled before the
+  attendance sheet existed has no sheet for the days it held (ADR 0149).
 - **No waiting list.** A full room refuses the seat.
 - **No recurrence.** Each occurrence is planned one by one.
 - **No replacement of a trainer.** A session keeps the trainer it was created for.

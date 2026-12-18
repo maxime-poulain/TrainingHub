@@ -1,5 +1,7 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 
@@ -14,6 +16,44 @@ namespace TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 /// </remarks>
 public static class SchedulingToHttpMappings
 {
+    /// <summary>
+    /// Publishes the attendance sheet of a day.
+    /// </summary>
+    /// <param name="sheet">The read model.</param>
+    /// <returns>The contract.</returns>
+    public static AttendanceSheetHttpResponse ToHttp(this AttendanceSheetDto sheet)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+
+        return new AttendanceSheetHttpResponse
+        {
+            TrainingSessionId = sheet.TrainingSessionId,
+            TrainingOccurrenceId = sheet.TrainingOccurrenceId,
+            StartsAt = sheet.StartsAt,
+            EndsAt = sheet.EndsAt,
+            Entries =
+            [
+                .. sheet.Entries.Select(entry => new AttendanceEntryHttpResponse
+                {
+                    EnrollmentId = entry.EnrollmentId,
+                    Firstname = entry.Firstname,
+                    Lastname = entry.Lastname,
+                    Seat = entry.Seat,
+                    Mark = entry.Mark
+                })
+            ],
+            Outcome = sheet.Outcome is null
+                ? null
+                : new DayOutcomeHttpResponse
+                {
+                    Kind = sheet.Outcome.Kind,
+                    RecordedAt = sheet.Outcome.RecordedAt,
+                    Cause = sheet.Outcome.Cause,
+                    Note = sheet.Outcome.Note
+                }
+        };
+    }
+
     /// <summary>
     /// Publishes a training session read model.
     /// </summary>

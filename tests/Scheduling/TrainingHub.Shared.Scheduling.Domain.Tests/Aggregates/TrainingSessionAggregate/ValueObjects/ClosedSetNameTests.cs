@@ -16,7 +16,10 @@ public sealed class ClosedSetNameTests
     public void EveryStatus_IsResolvedFromItsName()
     {
         TrainingSessionStatus[] all =
-            [TrainingSessionStatus.Draft, TrainingSessionStatus.Published, TrainingSessionStatus.Canceled];
+            [
+                TrainingSessionStatus.Draft, TrainingSessionStatus.Published, TrainingSessionStatus.Canceled,
+                TrainingSessionStatus.Completed, TrainingSessionStatus.Discarded,
+            ];
 
         all.Select(status => TrainingSessionStatus.FromName(status.Name)).Should().Equal(all);
     }

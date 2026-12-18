@@ -1,0 +1,93 @@
+using AwesomeAssertions;
+using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Scheduling.Application.EventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Settlements;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using Xunit;
+
+namespace TrainingHub.Architecture.Tests.Rules;
+
+/// <summary>
+/// Who may prove a day and who may open its sheet (ADR 0145, ADR 0149).
+/// </summary>
+/// <remarks>
+/// A day is proven by the sheet its trainer closes, or presumed by a worker once nobody has said
+/// anything for seven days, and a session is completed by the same worker once every day has an
+/// outcome. Each of those behaviors is public, because the application layer has to reach it, so
+/// nothing in the compiler keeps a use case from calling one: a use case that completed a session,
+/// or presumed a day, would compile and would make a person the author of what ADR 0145 gives to
+/// nobody. Read off the compiled bodies, because the question is a call and not a dependency.
+/// </remarks>
+public sealed class AttendanceRules
+{
+    /// <summary>
+    /// No code completes a session or presumes a day except the settlement of the attendance.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0145",
+        "A day of a session is proven by the attendance sheet its trainer closes, a day nobody attests is presumed given seven days after it ends, and a session is `Completed` once every one of its days has an outcome")]
+    public void NoCode_CompletesASessionOrPresumesADayExceptTheAttendanceSettlement()
+    {
+        var settlement = typeof(AttendanceSettlement).FullName;
+
+        CallsOutside(
+                settlement,
+                (nameof(TrainingSession), nameof(TrainingSession.Complete)),
+                (nameof(AttendanceSheet), nameof(AttendanceSheet.PresumeGiven)))
+            .Select(call =>
+                $"{call.Caller} calls {call.Called}. A person attests a day, and never a session: only " +
+                $"{nameof(AttendanceSettlement)} presumes a day or completes a session (ADR 0145)")
+            .ShouldHold();
+
+        AttendanceSheet.PresumptionDelay.Should().Be(TimeSpan.FromDays(7), "a day nobody attests is presumed given seven days after it ends");
+        TrainingSessionStatus.FromName("Completed").Should().Be(TrainingSessionStatus.Completed);
+    }
+
+    /// <summary>
+    /// A sheet is opened by three things only: the trainer's first gesture, a cancellation, and the
+    /// settlement.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0149",
+        "A sheet is opened by its trainer's first gesture on a day that has begun, by the cancellation of a session for each day it held, or by the settlement for a day it presumes")]
+    public void NoCode_OpensASheetExceptTheTrainersGestureTheCancellationAndTheSettlement()
+    {
+        var allowed = new[]
+        {
+            "TrainingHub.Shared.Scheduling.Application.Changes.AttendanceChange",
+            typeof(OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler).FullName,
+            typeof(AttendanceSettlement).FullName,
+        };
+
+        var calls = new[] { nameof(AttendanceSheet.Open), nameof(AttendanceSheet.OpenToPresume) }
+            .SelectMany(method => CompiledCalls.To(Solution.Backend, nameof(AttendanceSheet), method)
+                .Select(caller => (caller.Owner, Caller: $"{caller.Owner}.{caller.Name}", Called: $"{nameof(AttendanceSheet)}.{method}")))
+            .ToList();
+
+        calls.Where(call => !allowed.Contains(call.Owner))
+            .Select(call => $"{call.Caller} calls {call.Called}. Only the trainer's gesture, a cancellation and the settlement open a sheet (ADR 0149)")
+            .ShouldHold();
+
+        calls.Select(call => call.Owner).Distinct().Should().BeEquivalentTo(
+            allowed, "each of the three opens a sheet; a rule that finds one of them silent checks nothing");
+    }
+
+    // Who calls one of the named behaviors without being the named owner. Every behavior has to be
+    // called by somebody: one that nothing calls would be checked by nothing.
+    private static IEnumerable<(string Caller, string Called)> CallsOutside(
+        string? owner, params (string Type, string Method)[] behaviors)
+    {
+        var calls = behaviors
+            .SelectMany(behavior => CompiledCalls.To(Solution.Backend, behavior.Type, behavior.Method)
+                .Select(caller => (caller.Owner, Caller: $"{caller.Owner}.{caller.Name}", Called: $"{behavior.Type}.{behavior.Method}")))
+            .ToList();
+
+        calls.Select(call => call.Called).Distinct().Should().BeEquivalentTo(
+            behaviors.Select(behavior => $"{behavior.Type}.{behavior.Method}"),
+            "the settlement itself calls each; a rule that finds no caller checks nothing");
+
+        return calls.Where(call => call.Owner != owner).Select(call => (call.Caller, call.Called));
+    }
+}

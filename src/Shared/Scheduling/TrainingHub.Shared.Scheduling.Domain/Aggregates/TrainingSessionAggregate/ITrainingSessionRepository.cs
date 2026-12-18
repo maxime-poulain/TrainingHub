@@ -55,6 +55,36 @@ public interface ITrainingSessionRepository
     Task<TrainingSession?> GetCanceledAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds the published sessions that hold a day which ended before a given instant and has no
+    /// attendance sheet.
+    /// </summary>
+    /// <remarks>
+    /// Asked by the worker that presumes a day nobody attested (ADR 0145). A session leaves the set
+    /// once a sheet is opened for each of those days, so a batch never comes back.
+    /// </remarks>
+    /// <param name="endedBefore">Only days that ended at or before this instant.</param>
+    /// <param name="count">How many sessions at most.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The sessions, the one whose day ended first earliest.</returns>
+    Task<IReadOnlyList<TrainingSession>> GetWithDaysWithoutASheetEndedBeforeAsync(
+        DateTimeOffset endedBefore,
+        int count,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the published sessions every one of whose days has an outcome.
+    /// </summary>
+    /// <remarks>
+    /// Asked by the worker that completes sessions (ADR 0145). The session decides whether it is
+    /// completed; the question only narrows the sessions it is asked of, and a session leaves the
+    /// set once it is completed.
+    /// </remarks>
+    /// <param name="count">How many sessions at most.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The sessions, in no particular order.</returns>
+    Task<IReadOnlyList<TrainingSession>> GetWithEveryDaySettledAsync(int count, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Finds every session of a training, whoever its trainer, with their occurrences.
     /// </summary>
     /// <param name="trainingId">The training.</param>

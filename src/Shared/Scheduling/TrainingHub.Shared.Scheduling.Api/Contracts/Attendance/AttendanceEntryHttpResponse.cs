@@ -1,0 +1,26 @@
+namespace TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
+
+/// <summary>
+/// One participant on the attendance sheet of a day.
+/// </summary>
+/// <remarks>
+/// A name, a seat and a mark, and nothing that reaches the account (ADR 0145). The name is the
+/// account's, read when the sheet is; an account erased since has none.
+/// </remarks>
+public sealed class AttendanceEntryHttpResponse
+{
+    /// <summary>The enrollment that holds the seat.</summary>
+    public required Guid EnrollmentId { get; init; }
+
+    /// <summary>The participant's first name, or <see langword="null"/> when the account has none.</summary>
+    public string? Firstname { get; init; }
+
+    /// <summary>The participant's last name, or <see langword="null"/> when the account has none.</summary>
+    public string? Lastname { get; init; }
+
+    /// <summary>The seat held that day, <c>Onsite</c> or <c>Remote</c>.</summary>
+    public required string Seat { get; init; }
+
+    /// <summary>The mark taken: <c>NotRecorded</c>, <c>Present</c>, <c>Late</c> or <c>Absent</c>.</summary>
+    public required string Mark { get; init; }
+}

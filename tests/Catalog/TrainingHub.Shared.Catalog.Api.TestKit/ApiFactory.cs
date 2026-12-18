@@ -15,6 +15,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Respawn;
 using Respawn.Graph;
@@ -31,9 +32,12 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </summary>
 public abstract class ApiFactory<TEntryPoint>
     : WebApplicationFactory<TEntryPoint>, IAsyncLifetime, IResettableDatabase, IServiceScopeSource,
-      IHttpClientSource, IServerErrorSource, ILogFileSource, IMailboxSource
+      IHttpClientSource, IServerErrorSource, ILogFileSource, IMailboxSource, IClockSource
     where TEntryPoint : class
 {
+    /// <inheritdoc />
+    public TravelingClock Clock { get; } = new();
+
     /// <inheritdoc />
     /// <remarks>
     /// Owned by this fixture and deleted with it, which is what makes pointing the file sink at a
@@ -219,6 +223,12 @@ public abstract class ApiFactory<TEntryPoint>
             // survives the worker's per-batch scopes; it acts only on marked registrations.
             services.AddSingleton<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>,
                 FailOnceWhenTrainerCreatedIntegrationEventHandler>();
+
+            // The host's one clock, at the system's time until a test sends it elsewhere. Every
+            // reader of the time — the use cases, the workers, the audit columns, the tokens — asks
+            // this registration, so a trip moves all of them at once.
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
         });
 
         // The suites must behave the same on every machine, and a developer's

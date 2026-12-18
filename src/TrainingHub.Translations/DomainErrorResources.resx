@@ -12,6 +12,36 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AttendanceSheet.AlreadyHasOutcome" xml:space="preserve">
+    <value>This day already has its outcome, which never changes.</value>
+  </data>
+  <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
+    <value>This session was not held that day: it is not published, or it was canceled before the day ended.</value>
+  </data>
+  <data name="AttendanceSheet.NotOver" xml:space="preserve">
+    <value>This occurrence has not ended: its sheet cannot be closed before.</value>
+  </data>
+  <data name="AttendanceSheet.NotStarted" xml:space="preserve">
+    <value>This occurrence has not started: its sheet is not opened and no mark is taken before.</value>
+  </data>
+  <data name="AttendanceSheet.NotYetPresumable" xml:space="preserve">
+    <value>A day nobody attested is presumed given seven days after it ends.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
+    <value>These parts do not make an outcome a day can have.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
+    <value>This is not a cause for a day not given: TrainerUnavailable, VenueUnavailable or Other.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownMark" xml:space="preserve">
+    <value>This is not a mark a trainer takes: Present, Late or Absent.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownOccurrence" xml:space="preserve">
+    <value>This session has no such occurrence.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownParticipant" xml:space="preserve">
+    <value>This enrollment held no seat on that day.</value>
+  </data>
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>You already hold a seat in this session.</value>
   </data>

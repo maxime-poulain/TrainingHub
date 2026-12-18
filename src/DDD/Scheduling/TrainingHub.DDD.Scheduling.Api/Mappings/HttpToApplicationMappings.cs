@@ -1,6 +1,8 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 
@@ -176,5 +178,29 @@ public static class HttpToApplicationMappings
         ArgumentNullException.ThrowIfNull(request);
 
         return new EnrollmentSeatRequest { Seat = request.Seat };
+    }
+
+    /// <summary>
+    /// Builds the mark request for <c>IAttendanceApplicationService.RecordMarkAsync</c>.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static AttendanceMarkRequest ToApplicationRequest(this RecordAttendanceMarkHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new AttendanceMarkRequest { Mark = request.Mark };
+    }
+
+    /// <summary>
+    /// Builds the request for <c>IAttendanceApplicationService.DeclareDayNotGivenAsync</c>.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <returns>The application request.</returns>
+    public static DayNotGivenRequest ToApplicationRequest(this DeclareDayNotGivenHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new DayNotGivenRequest { Cause = request.Cause, Note = request.Note };
     }
 }

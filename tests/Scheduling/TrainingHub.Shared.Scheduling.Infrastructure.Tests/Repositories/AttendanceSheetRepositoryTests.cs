@@ -1,0 +1,172 @@
+using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories;
+
+/// <summary>
+/// The attendance sheet is written through one session and read back through another, so the
+/// answers come from the mapping and not from the objects a test still holds (ADR 0145).
+/// </summary>
+public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
+{
+    private static readonly DateTimeOffset AfterTheDay = Moments.Now.AddDays(30).AddHours(4);
+
+    private SchedulingStore _store = null!;
+
+    /// <summary>Builds the database this test runs against.</summary>
+    public async Task InitializeAsync() => _store = await SchedulingStore.CreateAsync();
+
+    /// <summary>Closes the connection, and the database with it.</summary>
+    public async Task DisposeAsync() => await _store.DisposeAsync();
+
+    /// <summary>
+    /// A sheet comes back with its day, its roster, its marks and no outcome, and keeps a mark a
+    /// trainer changed.
+    /// </summary>
+    [Fact]
+    public async Task ASheet_ComesBackWithItsDay_ItsRoster_AndItsMarks()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Late, AfterTheDay).ShouldBeSuccess();
+        await AddAsync(sheet);
+
+        var read = (await ReadAsync(day.Id))!;
+
+        read.TrainingSessionId.Should().Be(session.Id);
+        read.TrainerId.Should().Be(session.TrainerId);
+        read.Schedule.Should().Be(day.Schedule);
+        read.Outcome.Should().BeNull();
+        read.Entries.Should().ContainSingle()
+            .Which.Should().Be(AttendanceEntry.Create(enrollment.Id, DeliveryChoice.Onsite, AttendanceMark.Late.Name).ShouldBeSuccess());
+    }
+
+    /// <summary>
+    /// What a trainer declares comes back whole: the outcome, its cause and its note.
+    /// </summary>
+    [Fact]
+    public async Task ADayNotGiven_ComesBackWithItsCause_AndItsNote()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
+        var note = CancellationNote.Create("The room flooded.").ShouldBeSuccess();
+        sheet.DeclareNotGiven(NotGivenCause.VenueUnavailable, note, AfterTheDay).ShouldBeSuccess();
+        await AddAsync(sheet);
+
+        var outcome = (await ReadAsync(day.Id))!.Outcome!;
+
+        outcome.Kind.Should().Be(DayOutcome.NotGivenName);
+        outcome.Cause.Should().Be(NotGivenCause.VenueUnavailable);
+        outcome.Note.Should().Be(note);
+        outcome.RecordedAt.Should().Be(AfterTheDay);
+        outcome.SaysTheDayWasGiven.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// An update writes the outcome a later session gives the sheet.
+    /// </summary>
+    [Fact]
+    public async Task AnUpdate_WritesTheOutcomeOfTheDay()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        await AddAsync(AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess());
+
+        await using (var context = _store.OpenSession())
+        {
+            var repository = new AttendanceSheetRepository(context);
+            var sheet = (await repository.GetByOccurrenceAsync(day.Id))!;
+            sheet.Close(AfterTheDay).ShouldBeSuccess();
+            repository.Update(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await ReadAsync(day.Id))!.Outcome!.Kind.Should().Be(DayOutcome.GivenName);
+    }
+
+    /// <summary>
+    /// A day has one sheet, whatever two hosts try.
+    /// </summary>
+    [Fact]
+    public async Task ADay_HasOneSheetOnly()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        await AddAsync(AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess());
+
+        var second = async () => await AddAsync(AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess());
+
+        await second.Should().ThrowAsync<DbUpdateException>();
+    }
+
+    /// <summary>
+    /// Asked which days of a session have an outcome, the repository names the days that do.
+    /// </summary>
+    [Fact]
+    public async Task TheDaysWithAnOutcome_AreTheOnesAnOutcomeWasWrittenFor()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
+        await AddAsync(sheet);
+
+        await using (var context = _store.OpenSession())
+        {
+            (await new AttendanceSheetRepository(context).GetOccurrencesWithAnOutcomeAsync([day.Id])).Should().BeEmpty();
+        }
+
+        await using (var context = _store.OpenSession())
+        {
+            var repository = new AttendanceSheetRepository(context);
+            var open = (await repository.GetByOccurrenceAsync(day.Id))!;
+            open.Close(AfterTheDay).ShouldBeSuccess();
+            repository.Update(open);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await using var reading = _store.OpenSession();
+        (await new AttendanceSheetRepository(reading).GetOccurrencesWithAnOutcomeAsync([day.Id])).Should().Equal(day.Id);
+    }
+
+    private async Task<(TrainingSession Session, Enrollment Enrollment)> StoreASessionAsync()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = PublishedSessions.Planned(calendar, days: 30);
+        var enrollment = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+
+        await using var context = _store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        new EnrollmentRepository(context).Add(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return (session, enrollment);
+    }
+
+    private async Task AddAsync(AttendanceSheet sheet)
+    {
+        await using var context = _store.OpenSession();
+        new AttendanceSheetRepository(context).Add(sheet);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    private async Task<AttendanceSheet?> ReadAsync(TrainingOccurrenceId day)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new AttendanceSheetRepository(context).GetByOccurrenceAsync(day);
+    }
+}

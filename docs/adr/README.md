@@ -172,7 +172,8 @@ simpler from the outside.
 | [0142](0142-let-a-participant-change-seat-for-one-occurrence.md) | Let a participant change seat for one occurrence | Accepted — amended by [0143](0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md): a recorded change raises an event, and the trainer and the participant are told |
 | [0143](0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md) | Tell the trainer and the participant of a seat changed for one occurrence | Accepted |
 | [0144](0144-offer-the-deletion-of-a-training-only-once-it-is-withdrawn.md) | Offer the deletion of a training only once it is withdrawn | Accepted |
-| [0145](0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md) | Prove a day by the attendance sheet its trainer closes | Proposed |
-| [0146](0146-let-only-the-trainer-take-the-attendance-sheet.md) | Let only the trainer take the attendance sheet | Proposed |
+| [0145](0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md) | Prove a day by the attendance sheet its trainer closes | Accepted — amended by [0149](0149-build-the-attendance-sheet-on-three-ways-to-open-it.md): the sheet is built on three ways to open it, the causes of a day not given are closed, and a cancellation opens the sheet of each day its session held; no screen, no administrator's correction (ADR 0146) and no evaluation (ADR 0148) is built yet |
+| [0146](0146-let-only-the-trainer-take-the-attendance-sheet.md) | Let only the trainer take the attendance sheet | Proposed — its trainer's half is built with ADR 0145, behind the ownership guard of ADR 0122; the administrator's correction is not built |
 | [0147](0147-let-a-trainer-refuse-an-enrollment-for-a-motive.md) | Let a trainer refuse an enrollment for a motive | Proposed |
 | [0148](0148-let-a-trainer-evaluate-a-participant-during-a-session.md) | Let a trainer evaluate a participant during a session | Proposed |
+| [0149](0149-build-the-attendance-sheet-on-three-ways-to-open-it.md) | Build the attendance sheet on three ways to open it | Accepted |

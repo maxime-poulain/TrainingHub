@@ -44,7 +44,7 @@ Scheduling's tables sit in the `scheduling` schema, the Catalog's in the default
 | Context | Aggregates | Domain services | Persists through |
 |---|---|---|---|
 | **Catalog** | `Trainer`, `Training` | `TrainingTransferDomainService` | `TrainingContext`, `IUnitOfWork` |
-| **Scheduling** | `TrainingSession`, `TrainerCalendar`, `Enrollment` | `TrainingSessionPlanningDomainService`, `EnrollmentDomainService` | `SchedulingDbContext`, `ISchedulingUnitOfWork` |
+| **Scheduling** | `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet` | `TrainingSessionPlanningDomainService`, `EnrollmentDomainService` | `SchedulingDbContext`, `ISchedulingUnitOfWork` |
 
 - A session holds its occurrences, `TrainingOccurrence`, an entity that changes through its root.
 - An account belongs to no context: ASP.NET Core Identity lives in `TrainingHub.Shared.Infrastructure`,

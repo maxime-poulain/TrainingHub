@@ -12,6 +12,36 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AttendanceSheet.AlreadyHasOutcome" xml:space="preserve">
+    <value>У этого дня уже есть итог, и он больше не меняется.</value>
+  </data>
+  <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
+    <value>В этот день сессия не проводилась: она не опубликована или была отменена до конца дня.</value>
+  </data>
+  <data name="AttendanceSheet.NotOver" xml:space="preserve">
+    <value>Это занятие ещё не закончилось: его лист посещаемости нельзя закрыть раньше.</value>
+  </data>
+  <data name="AttendanceSheet.NotStarted" xml:space="preserve">
+    <value>Это занятие ещё не началось: лист посещаемости не открывается, и отметки не ставятся раньше.</value>
+  </data>
+  <data name="AttendanceSheet.NotYetPresumable" xml:space="preserve">
+    <value>День, который никто не подтвердил, считается проведённым через семь дней после его окончания.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
+    <value>Эти части не образуют результат, который может иметь день.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
+    <value>Это не причина для непроведённого дня: TrainerUnavailable, VenueUnavailable или Other.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownMark" xml:space="preserve">
+    <value>Такую отметку тренер не ставит: Present, Late или Absent.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownOccurrence" xml:space="preserve">
+    <value>В этой сессии нет такого занятия.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownParticipant" xml:space="preserve">
+    <value>Эта запись не занимала место в тот день.</value>
+  </data>
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>У вас уже есть место в этой сессии.</value>
   </data>

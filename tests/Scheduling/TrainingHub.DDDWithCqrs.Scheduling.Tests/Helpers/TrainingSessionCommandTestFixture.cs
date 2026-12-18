@@ -1,4 +1,11 @@
 using TrainingHub.Shared.CQS;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetByOccurrence;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
@@ -205,6 +212,19 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             ChangeEnrollmentSeatCommand changeSeat => await new ChangeEnrollmentSeatCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(changeSeat, CancellationToken.None),
+            OpenAttendanceSheetCommand open => await new OpenAttendanceSheetCommandHandler(
+                sessions, new EnrollmentRepository(context), new AttendanceSheetRepository(context), caller,
+                new FixedClock(Now), unitOfWork)
+                .Handle(open, CancellationToken.None),
+            RecordAttendanceMarkCommand mark => await new RecordAttendanceMarkCommandHandler(
+                sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(mark, CancellationToken.None),
+            CloseAttendanceSheetCommand close => await new CloseAttendanceSheetCommandHandler(
+                sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(close, CancellationToken.None),
+            DeclareDayNotGivenCommand notGiven => await new DeclareDayNotGivenCommandHandler(
+                sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(notGiven, CancellationToken.None),
             WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(withdraw, CancellationToken.None),
@@ -245,6 +265,25 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetParticipantsByTrainingSessionIdQueryHandler(
                 context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames))
             .Handle(new GetParticipantsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
+    }
+
+    /// <summary>Reads the attendance sheet of one day of the caller's sessions, as its query handler does.</summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <returns>The sheet, or <see langword="null"/> when the caller has none for that day.</returns>
+    public async Task<AttendanceSheetDto?> GetAttendanceSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
+                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames))
+            .Handle(
+                new GetAttendanceSheetByTrainingOccurrenceIdQuery
+                {
+                    TrainingSessionId = trainingSessionId,
+                    TrainingOccurrenceId = trainingOccurrenceId
+                },
+                CancellationToken.None);
     }
 
     /// <summary>Reads the first page of the caller's sessions of a training, as its query handler does.</summary>

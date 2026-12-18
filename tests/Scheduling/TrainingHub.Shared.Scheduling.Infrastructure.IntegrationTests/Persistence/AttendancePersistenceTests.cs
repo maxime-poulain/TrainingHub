@@ -1,0 +1,163 @@
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Scheduling.Application.Settlements;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Persistence;
+
+/// <summary>
+/// What only a SQL Server can say about the attendance sheets: that a day has one sheet, that two
+/// writers of one sheet do not both win, and that the settlement's questions translate (ADR 0145,
+/// ADR 0149).
+/// </summary>
+/// <remarks>
+/// The round trips and the settlement's decisions are proven over SQLite, in the unit suite beside
+/// this one. SQLite translates the same LINQ differently: a subquery over the sheets inside a
+/// question about the sessions, a comparison of <c>datetimeoffset</c> columns and a null JSON
+/// document are each the server's own answer, so the settlement runs here once, whole.
+/// </remarks>
+public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IClassFixture<SchedulingDatabase>
+{
+    private static readonly DateTimeOffset TheDayStarts = Moments.Now.AddDays(30);
+
+    /// <summary>
+    /// A second sheet for one day is refused by the index, as the violation the use case that opens
+    /// a sheet answers by reading the first one back.
+    /// </summary>
+    [Fact]
+    public async Task ASecondSheetForOneDay_IsRefusedAsAUniquenessViolation()
+    {
+        var (session, enrollment) = AnEnrolledSession();
+        var day = session.OnlyOccurrenceId();
+        await AddAsync(AttendanceSheet.Open(session, day, [enrollment], TheDayStarts).ShouldBeSuccess());
+
+        var second = () => AddAsync(AttendanceSheet.Open(session, day, [enrollment], TheDayStarts).ShouldBeSuccess());
+
+        await second.Should().ThrowAsync<UniqueConstraintViolationException>();
+    }
+
+    /// <summary>
+    /// Two writers read the same sheet; the second to commit is refused on the sheet's version, and
+    /// the mark the first took is the one kept.
+    /// </summary>
+    [Fact]
+    public async Task TwoWritersOfOneSheet_TheSecondLosesTheRace()
+    {
+        var (session, enrollment) = AnEnrolledSession();
+        var day = session.OnlyOccurrenceId();
+        await AddAsync(AttendanceSheet.Open(session, day, [enrollment], TheDayStarts).ShouldBeSuccess());
+
+        await using var first = database.OpenScope();
+        await using var second = database.OpenScope();
+        var readByFirst = (await first.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
+        var readBySecond = (await second.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
+
+        readByFirst.RecordMark(enrollment.Id, AttendanceMark.Present, TheDayStarts).ShouldBeSuccess();
+        await CommitAsync(first, readByFirst);
+        readBySecond.RecordMark(enrollment.Id, AttendanceMark.Absent, TheDayStarts).ShouldBeSuccess();
+        var commit = () => CommitAsync(second, readBySecond);
+
+        await commit.Should().ThrowAsync<ConcurrencyConflictException>();
+        (await ReadSheetAsync(day))!.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
+    }
+
+    /// <summary>
+    /// A week after its only day ended, a session nobody attested is presumed given and completed,
+    /// through the three questions the settlement asks the server.
+    /// </summary>
+    [Fact]
+    public async Task TheSettlement_PresumesADayNobodyOpened_AndCompletesItsSession_OnTheServer()
+    {
+        var (session, enrollment) = AnEnrolledSession();
+        var day = session.Occurrences.Single();
+        await using (var scope = database.OpenScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Add(session);
+            scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Add(enrollment);
+            await scope.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        }
+
+        var presumable = day.Schedule.EndsAt + AttendanceSheet.PresumptionDelay;
+
+        // Every sheet and session left by the other facts of this class is settled too; the
+        // batch is run until nothing more is due, and only this session is looked at.
+        var settled = int.MaxValue;
+        while (settled > 0)
+        {
+            settled = await SettleAsync(presumable);
+        }
+
+        var sheet = (await ReadSheetAsync(day.Id))!;
+        sheet.Outcome!.Kind.Should().Be(DayOutcome.PresumedGivenName);
+        sheet.Entries.Should().ContainSingle().Which.EnrollmentId.Should().Be(enrollment.Id);
+        await using var reader = database.OpenScope();
+        (await reader.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().GetByIdAsync(session.Id))!
+            .Status.Should().Be(TrainingSessionStatus.Completed);
+    }
+
+    private static (TrainingSession Session, Enrollment Enrollment) AnEnrolledSession()
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = EnrollmentDomainService.EnrollAsync(
+                session,
+                EnrollmentId.Generate(),
+                UserId.Generate(),
+                null,
+                DeliveryChoice.Onsite,
+                new ParticipantVerifications(),
+                new EnrollmentQuestions(),
+                Moments.Now)
+            .GetAwaiter().GetResult()
+            .ShouldBeSuccess();
+
+        return (session, enrollment);
+    }
+
+    private async Task<int> SettleAsync(DateTimeOffset now)
+    {
+        await using var scope = database.OpenScope();
+        var services = scope.ServiceProvider;
+
+        return await new AttendanceSettlement(
+                services.GetRequiredService<ITrainingSessionRepository>(),
+                services.GetRequiredService<IEnrollmentRepository>(),
+                services.GetRequiredService<IAttendanceSheetRepository>(),
+                services.GetRequiredService<ISchedulingUnitOfWork>(),
+                new FixedClock(now))
+            .SettleDueAsync(batchSize: 50);
+    }
+
+    private async Task AddAsync(AttendanceSheet sheet)
+    {
+        await using var scope = database.OpenScope();
+        scope.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().Add(sheet);
+        await scope.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+    }
+
+    private static async Task CommitAsync(AsyncServiceScope scope, AttendanceSheet sheet)
+    {
+        scope.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().Update(sheet);
+        await scope.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+    }
+
+    private async Task<AttendanceSheet?> ReadSheetAsync(TrainingOccurrenceId day)
+    {
+        await using var scope = database.OpenScope();
+
+        return await scope.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+}

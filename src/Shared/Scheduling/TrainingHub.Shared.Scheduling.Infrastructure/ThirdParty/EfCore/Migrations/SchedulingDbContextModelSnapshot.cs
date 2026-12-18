@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217172957_CountSeatsByOccurrence";
+    public override string LastMigrationId => "20261218061322_AttendSessionDays";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -109,6 +109,69 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("MessageId", "ConsumerName");
 
                 b.ToTable("OutboxMessageConsumer", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.AttendanceSheet", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<string>("Outcome")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<Guid>("TrainerId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("TrainingOccurrenceId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("TrainingSessionId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("_entries")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("Entries");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Schedule", "TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.AttendanceSheet.Schedule#OccurrenceSchedule", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<DateTimeOffset>("EndsAt")
+                            .HasPrecision(7)
+                            .HasColumnType("datetimeoffset(7)")
+                            .HasColumnName("EndsAt");
+
+                        b1.Property<DateTimeOffset>("StartsAt")
+                            .HasPrecision(7)
+                            .HasColumnType("datetimeoffset(7)")
+                            .HasColumnName("StartsAt");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("TrainingOccurrenceId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_AttendanceSheet_OnePerOccurrence");
+
+                b.HasIndex("TrainingSessionId");
+
+                b.ToTable("AttendanceSheet", "scheduling");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment", b =>
