@@ -9,7 +9,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// <remarks>
 /// A class rather than a C# <see langword="enum"/>: the ubiquitous language names a type, and a
 /// field of an enum is not one. There is no <c>Completed</c> here yet: what proves that a session
-/// was delivered is not decided, and a state nothing can enter is not a state.
+/// was delivered is decided (ADR 0145) and not built, and a state nothing can enter is not a state.
 /// </remarks>
 public sealed class TrainingSessionStatus : ValueObject
 {

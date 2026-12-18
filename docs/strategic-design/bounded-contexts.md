@@ -711,7 +711,8 @@ Everything above is reachable from the browser. What is absent is listed here, a
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.
 - **No attendance**, and no proof that an occurrence was delivered, so no session is ever
-  `Completed`.
+  `Completed`. The attendance sheet that would prove a day, and who takes it, are decided and not
+  built (ADR 0145, ADR 0146).
 - **No waiting list.** A full room refuses the seat.
 - **No recurrence.** Each occurrence is planned one by one.
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
