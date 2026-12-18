@@ -28,8 +28,8 @@ public static class AuthHelper
         {
             Username = $"testuser{id}",
             Email = $"testuser{id}@example.com",
-            Password = "pass",
-            ConfirmPassword = "pass",
+            Password = "a-long-test-password",
+            ConfirmPassword = "a-long-test-password",
             Firstname = firstname,
             Lastname = $"User{id}"
         };
@@ -219,7 +219,7 @@ public static class AuthHelper
         ArgumentNullException.ThrowIfNull(factory);
 
         var id = Interlocked.Increment(ref _counter);
-        var account = new AdministratorAccount($"admin{id}", "pass");
+        var account = new AdministratorAccount($"admin{id}", "a-long-test-password");
 
         using var scope = factory.CreateScope();
 

@@ -48,9 +48,13 @@ public static class IdentityExtensions
                 // signs in, manages its space and reads everything — only the catalog write asks
                 // for the proof — and the one-line "hardening" either flag offers would silently
                 // invert that business rule (ADR 0090).
+                // Length, and no composition: twelve characters of anything, a passphrase included,
+                // and no rule about which kinds of character they must mix, which pushes people
+                // toward predictable substitutions rather than stronger secrets (ADR 0156).
+                options.Password.RequiredLength = 12;
+                options.Password.RequireLowercase = false;
                 options.Password.RequireUppercase = false;
                 options.Password.RequireDigit = false;
-                options.Password.RequiredLength = 4;
                 options.Password.RequireNonAlphanumeric = false;
 
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);

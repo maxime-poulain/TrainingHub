@@ -262,6 +262,55 @@ public abstract class AccountErasureTest<TFactory>(TFactory factory) : Integrati
         }
     }
 
+    /// <summary>
+    /// A token issued before its holder became a trainer, erases nothing: the store says there is a
+    /// trainer half the token does not name, so the session is to be opened again, and the erasure
+    /// asked once more with a token that knows (ADR 0156).
+    /// </summary>
+    [Fact]
+    public async Task ATokenOlderThanTheTrainer_ErasesNothing_UntilTheSessionIsOpenedAgain()
+    {
+        var client = Factory.CreateClient();
+        var request = AuthHelper.CreateUniqueRegisterRequest();
+        (await AuthHelper.RegisterAsync(client, request)).EnsureSuccessStatusCode();
+        await AuthHelper.MarkEmailVerifiedAsync(Factory, request.Username);
+        var memberToken = await AuthHelper.LoginAsync(client, request.Username, request.Password);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", memberToken);
+        await AuthHelper.BecomeTrainerAsync(client, request);
+        var stale = Factory.CreateClient();
+        stale.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", memberToken);
+
+        var refused = await EraseAsync(stale, request.Password);
+        var fresh = await EraseAsync(client, request.Password);
+
+        refused.StatusCode.Should().Be(HttpStatusCode.Unauthorized, "the store knows a trainer the token does not name");
+        fresh.StatusCode.Should().Be(HttpStatusCode.NoContent, "a token that names the trainer erases both halves");
+    }
+
+    /// <summary>
+    /// Wrong passwords at the erasure count toward the lockout, as at sign-in: five of them lock the
+    /// account, and the right password does not sign in until the lockout ends (ADR 0156).
+    /// </summary>
+    [Fact]
+    public async Task WrongPasswordsAtTheErasure_LockTheAccountAsSignInDoes()
+    {
+        var account = await RegisterSignedInAsync();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            (await EraseAsync(account.Client, "not-the-password-at-all"))
+                .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        }
+
+        var signIn = await Factory.CreateClient().PostAsJsonAsync("/Auth/login", new LoginHttpRequest
+        {
+            Username = account.Username,
+            Password = account.Password
+        });
+
+        signIn.IsSuccessStatusCode.Should().BeFalse("five wrong passwords locked the account, wherever they were typed");
+    }
+
     /// <summary>What the erasure needs to know about the account a fact just registered.</summary>
     private sealed record Account(HttpClient Client, string Username, string Email, string Password);
 

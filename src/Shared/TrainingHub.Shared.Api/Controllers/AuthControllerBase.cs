@@ -627,7 +627,13 @@ public abstract class AuthControllerBase(
             return Unauthorized();
         }
 
-        if (!await userManager.CheckPasswordAsync(user, request.Password))
+        // Asked as sign-in asks it, so a wrong password here counts toward the lockout and a
+        // locked-out account is refused alike: a stolen session must not be a way to guess the
+        // password without limit (ADR 0156).
+        var passwordResult = await signInManager.CheckPasswordSignInAsync(
+            user, request.Password, lockoutOnFailure: true);
+
+        if (!passwordResult.Succeeded)
         {
             return ValidationFailure(
                 StatusCodes.Status400BadRequest,
@@ -635,6 +641,17 @@ public abstract class AuthControllerBase(
                 {
                     [nameof(EraseAccountHttpRequest.Password)] = ["The password is incorrect."]
                 });
+        }
+
+        // Whether there is a trainer half is the store's to say, not the token's: a token issued
+        // before its holder became a trainer would otherwise erase the account and leave the
+        // trainer behind it. A token that disagrees with the store is answered as a session to
+        // open again, and the erasure is asked once more with a token that knows (ADR 0156).
+        var isTrainer = await trainerIdentities.GetByUserIdAsync(user.Id, cancellationToken) is not null;
+
+        if (isTrainer != User.HasClaim(claim => claim.Type == TrainerClaims.TrainerId))
+        {
+            return Unauthorized();
         }
 
         using var transactionScope = new TransactionScope(TransactionScopeOption.Required,
@@ -654,7 +671,7 @@ public abstract class AuthControllerBase(
 
         // A member who is nobody's trainer has no trainer half to make the save, so the fact is
         // saved alone (ADR 0126).
-        var erasureResult = User.HasClaim(claim => claim.Type == TrainerClaims.TrainerId)
+        var erasureResult = isTrainer
             ? await EraseTrainerAsync(cancellationToken)
             : await SaveTheFactAloneAsync(cancellationToken);
 

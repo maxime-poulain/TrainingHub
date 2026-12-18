@@ -1,6 +1,6 @@
 # 0053 — A suspended trainer reads, and does not write
 
-- **Status:** Accepted — amended by [0057](0057-the-trainers-own-surface-says-where-they-stand.md): the write controls a suspension forbids are shown disabled rather than removed; amended by [0085](0085-let-the-account-erase-itself-trainings-and-all.md): erasing the account is the one write a suspension does not take away
+- **Status:** Accepted — amended by [0057](0057-the-trainers-own-surface-says-where-they-stand.md): the write controls a suspension forbids are shown disabled rather than removed; amended by [0085](0085-let-the-account-erase-itself-trainings-and-all.md): erasing the account is the one write a suspension does not take away; amended by [0157](0157-keep-the-member-surface-for-a-suspended-trainer.md): a suspension takes away the trainer surface and nothing a member does
 - **Amends:** [0050](0050-retire-a-training-rather-than-delete-it.md)
 - **Date:** 2026-08-07
 

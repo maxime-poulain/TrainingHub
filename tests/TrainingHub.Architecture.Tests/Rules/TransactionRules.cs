@@ -114,17 +114,27 @@ public sealed partial class TransactionRules
     /// and it is the kind of guard a refactoring removes politely — one call, no test of its own
     /// unless this rule is it (ADR 0085).
     /// </remarks>
+    /// <para>
+    /// Asked as sign-in asks it since ADR 0156, through <c>CheckPasswordSignInAsync</c> with the
+    /// lockout on, so that a stolen session is not a way to guess the password without limit
+    /// either; <c>CheckPasswordAsync</c> counts nothing.
+    /// </para>
     [Fact]
     [ArchitectureRule("0085",
         "erasing the account demands the caller's current password: a stolen sixty-minute " +
         "session must not be enough to destroy an account")]
+    [ArchitectureRule("0156",
+        "an account's doors are held by length, by the lockout and by a window per visitor, and the store decides whether an erasure has a trainer half")]
     public void TheErasure_DemandsTheCallersOwnPassword() =>
         ErasureMembers()
             .Selected("member publishing the erasure endpoint")
-            .Where(member => !member.Contains("CheckPasswordAsync", StringComparison.Ordinal))
+            .Where(member => !member.Contains("CheckPasswordSignInAsync(", StringComparison.Ordinal)
+                || !member.Contains("lockoutOnFailure: true", StringComparison.Ordinal))
             .Select(_ =>
-                $"{Registration}'s erasure member never calls CheckPasswordAsync, so any live " +
-                "session can erase the account without proving it belongs to the person holding it")
+                $"{Registration}'s erasure member does not ask the password through " +
+                "CheckPasswordSignInAsync with the lockout on, so a live session can erase the account " +
+                "without proving it belongs to the person holding it, or guess the password without limit " +
+                "(ADR 0085, ADR 0156)")
             .ShouldHold();
 
     // Where a member begins: four spaces, then an access modifier — LifecycleRules' split, for
