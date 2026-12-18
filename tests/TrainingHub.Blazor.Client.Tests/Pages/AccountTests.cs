@@ -50,6 +50,23 @@ public sealed class AccountTests : ComponentTest
     }
 
     /// <summary>
+    /// Every account, member or trainer, offers the way to change its password (ADR 0159).
+    /// </summary>
+    /// <param name="isTrainer">Whether the account is somebody's trainer.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EveryAccount_OffersToChangeItsPassword(bool isTrainer)
+    {
+        Answering(isTrainer, verified: true);
+
+        var page = Render<Account>();
+
+        page.WaitForAssertion(() => page.Find(".th-account-change-password")
+            .GetAttribute("href").Should().Be("/account/password"));
+    }
+
+    /// <summary>
     /// A trainer's account, links to their trainer profile and warns that leaving takes their
     /// trainings too.
     /// </summary>

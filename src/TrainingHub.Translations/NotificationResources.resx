@@ -88,7 +88,7 @@
     <value>Hello {0},</value>
   </data>
   <data name="PasswordChangedIntrusion" xml:space="preserve">
-    <value>If it was not, somebody else completed a password reset against your account. Use "Forgot your password?" on the sign-in page right away: resetting mails a fresh link to this address and invalidates every earlier one, which locks the intruder's way back out.</value>
+    <value>If it was not, somebody else changed it, through a reset link or a session of yours. Use "Forgot your password?" on the sign-in page right away: resetting mails a fresh link to this address and invalidates every earlier one, which locks the intruder's way back out.</value>
   </data>
   <data name="PasswordChangedReassurance" xml:space="preserve">
     <value>If that was you, there is nothing to do.</value>

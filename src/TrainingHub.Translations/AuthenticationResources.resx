@@ -258,4 +258,28 @@
   <data name="VerifyEmailPageTitle" xml:space="preserve">
     <value>Verify your email address</value>
   </data>
+  <data name="ChangeMyPassword" xml:space="preserve">
+    <value>Change my password</value>
+  </data>
+  <data name="ChangePasswordIntro" xml:space="preserve">
+    <value>Type your current password, then the new one twice. A notice will be sent to your address.</value>
+  </data>
+  <data name="ChangePasswordExplanation" xml:space="preserve">
+    <value>A password is at least twelve characters long. Changing it here needs the current one.</value>
+  </data>
+  <data name="CurrentPasswordLabel" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="ChangingPassword" xml:space="preserve">
+    <value>Changing…</value>
+  </data>
+  <data name="PasswordChangedHere" xml:space="preserve">
+    <value>Your password was changed.</value>
+  </data>
+  <data name="ChangePasswordRefused" xml:space="preserve">
+    <value>Your password could not be changed.</value>
+  </data>
+  <data name="ChangePasswordFailedRetry" xml:space="preserve">
+    <value>Your password could not be changed. Please try again.</value>
+  </data>
 </root>

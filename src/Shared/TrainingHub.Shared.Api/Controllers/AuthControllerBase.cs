@@ -580,6 +580,96 @@ public abstract class AuthControllerBase(
     }
 
     /// <summary>
+    /// Changes the calling member's password, against their current one.
+    /// </summary>
+    /// <param name="request">The current password, and the new one typed twice.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>
+    /// A 204 No Content response when the password changed.
+    /// A 400 Bad Request response keyed on <c>ConfirmNewPassword</c> when the two new passwords
+    /// differ, on <c>CurrentPassword</c> when the current one is wrong or the account is locked
+    /// out, or on <c>NewPassword</c> when Identity refuses the new one.
+    /// A 401 Unauthorized response when the caller presents no live session, or one whose account
+    /// no longer exists.
+    /// </returns>
+    /// <remarks>
+    /// Guarded by the member policy, like the erasure: every member may change their password, and
+    /// a suspension takes away nothing a member does to their own account (ADR 0157). The current
+    /// password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
+    /// session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
+    /// shape (ADR 0084): the owner is told at their own address, in their own language, that the
+    /// password changed, whoever changed it (ADR 0159). Tokens already issued survive until they
+    /// expire, the residual ADR 0084 accepted for stateless tokens.
+    /// </remarks>
+    [Authorize(Policy = MemberPolicy.Name)]
+    [HttpPost("change-password")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangePasswordHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await userManager.GetUserAsync(User);
+
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        if (request.NewPassword != request.ConfirmNewPassword)
+        {
+            return ValidationFailure(
+                StatusCodes.Status400BadRequest,
+                new Dictionary<string, string[]>
+                {
+                    [nameof(ChangePasswordHttpRequest.ConfirmNewPassword)] = [words["PasswordConfirmationMismatch"]]
+                });
+        }
+
+        var passwordResult = await signInManager.CheckPasswordSignInAsync(
+            user, request.CurrentPassword, lockoutOnFailure: true);
+
+        if (!passwordResult.Succeeded)
+        {
+            return ValidationFailure(
+                StatusCodes.Status400BadRequest,
+                new Dictionary<string, string[]>
+                {
+                    [nameof(ChangePasswordHttpRequest.CurrentPassword)] = [words["IncorrectPassword"]]
+                });
+        }
+
+        using var transactionScope = new TransactionScope(TransactionScopeOption.Required,
+            new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted },
+            TransactionScopeAsyncFlowOption.Enabled);
+
+        var changeResult = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+
+        if (!changeResult.Succeeded)
+        {
+            return ValidationFailure(
+                StatusCodes.Status400BadRequest,
+                new Dictionary<string, string[]>
+                {
+                    [nameof(ChangePasswordHttpRequest.NewPassword)] =
+                        [.. changeResult.Errors.Select(error => error.Description)]
+                });
+        }
+
+        var language = await languages.ByUserIdAsync(user.Id, cancellationToken);
+
+        await integrationEventPublisher.PublishAsync(
+            new PasswordChangedIntegrationEvent(user.Id, user.Email!, user.UserName!, language),
+            cancellationToken);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        transactionScope.Complete();
+
+        return NoContent();
+    }
+
+    /// <summary>
     /// Erases the calling member's account: the Identity account and, when they are somebody's
     /// trainer, the trainer and their trainings — everything, in one transaction, against the
     /// caller's own password.

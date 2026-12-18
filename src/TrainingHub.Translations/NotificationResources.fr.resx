@@ -88,7 +88,7 @@
     <value>Bonjour {0},</value>
   </data>
   <data name="PasswordChangedIntrusion" xml:space="preserve">
-    <value>Si ce n'était pas vous, quelqu'un d'autre a mené à bien une réinitialisation sur votre compte. Utilisez « Mot de passe oublié ? » sur la page de connexion sans attendre : une réinitialisation envoie un nouveau lien à cette adresse et annule tous les précédents, ce qui referme la porte derrière l'intrus.</value>
+    <value>Si ce n'était pas vous, quelqu'un d'autre l'a changé, par un lien de réinitialisation ou par l'une de vos sessions. Utilisez « Mot de passe oublié ? » sur la page de connexion sans attendre : une réinitialisation envoie un nouveau lien à cette adresse et annule tous les précédents, ce qui referme la porte derrière l'intrus.</value>
   </data>
   <data name="PasswordChangedReassurance" xml:space="preserve">
     <value>Si c'était vous, il n'y a rien à faire.</value>

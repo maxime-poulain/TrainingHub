@@ -1,6 +1,6 @@
 # 0084 — Reset a forgotten password with a credential the database cannot leak
 
-- **Status:** Accepted — amended by [0137](0137-build-every-emailed-link-on-one-public-address.md): the link's base address is `PublicSite:BaseAddress`, the one origin every emailed link is built on
+- **Status:** Accepted — amended by [0137](0137-build-every-emailed-link-on-one-public-address.md): the link's base address is `PublicSite:BaseAddress`, the one origin every emailed link is built on; amended by [0159](0159-change-a-password-while-signed-in-against-the-current-one.md): a member also changes their password while signed in, against the current one, and the notice speaks of either way
 - **Date:** 2026-08-16
 
 ## Context

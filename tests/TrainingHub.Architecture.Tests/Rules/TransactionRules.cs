@@ -137,6 +137,37 @@ public sealed partial class TransactionRules
                 "(ADR 0085, ADR 0156)")
             .ShouldHold();
 
+    /// <summary>
+    /// A change of password, demands the current one and rings the alarm.
+    /// </summary>
+    /// <remarks>
+    /// Every member of the shared auth controller that changes a password through
+    /// <c>ChangePasswordAsync</c> asks the current one as sign-in asks it, with the lockout on, and
+    /// commits the password-changed fact in the same transaction as the change: a stolen session
+    /// can neither guess its way to a new password nor change it silently (ADR 0159).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0159",
+        "a member changes their password against the current one, asked as sign-in asks it, and " +
+        "the change rings the alarm a reset rings")]
+    public void TheChangeOfAPassword_DemandsTheCurrentOne_AndRingsTheAlarm() =>
+        MemberBoundary
+            .Split(SourceTree.ReadText(Path.Combine(
+                SourceTree.RepositoryRoot,
+                Registration.Replace('/', Path.DirectorySeparatorChar))))
+            .Where(member => member.Contains(".ChangePasswordAsync(", StringComparison.Ordinal))
+            .Selected("member changing a password")
+            .Where(member => !member.Contains("CheckPasswordSignInAsync(", StringComparison.Ordinal)
+                || !member.Contains("lockoutOnFailure: true", StringComparison.Ordinal)
+                || !member.Contains("new PasswordChangedIntegrationEvent(", StringComparison.Ordinal)
+                || !member.Contains("transactionScope.Complete()", StringComparison.Ordinal))
+            .Select(_ =>
+                $"{Registration} changes a password without asking the current one through " +
+                "CheckPasswordSignInAsync with the lockout on, or without committing the " +
+                "password-changed fact in the same transaction: the owner would not hear of a " +
+                "change somebody else made (ADR 0159)")
+            .ShouldHold();
+
     // Where a member begins: four spaces, then an access modifier — LifecycleRules' split, for
     // the same reason it works there: file-scoped namespaces and Allman braces make the anchor
     // exact, so a file becomes members without a parser.

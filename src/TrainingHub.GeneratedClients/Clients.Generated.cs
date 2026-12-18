@@ -1300,6 +1300,41 @@ namespace TrainingHub.GeneratedClients
         System.Threading.Tasks.Task SetLanguageAsync(SetAccountLanguageHttpRequest body, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
+        /// Changes the calling member's password, against their current one.
+        /// </summary>
+        /// <remarks>
+        /// Guarded by the member policy, like the erasure: every member may change their password, and
+        /// <br/>a suspension takes away nothing a member does to their own account (ADR 0157). The current
+        /// <br/>password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
+        /// <br/>session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
+        /// <br/>shape (ADR 0084): the owner is told at their own address, in their own language, that the
+        /// <br/>password changed, whoever changed it (ADR 0159). Tokens already issued survive until they
+        /// <br/>expire, the residual ADR 0084 accepted for stateless tokens.
+        /// </remarks>
+        /// <param name="body">The current password, and the new one typed twice.</param>
+        /// <returns>No Content</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task ChangePasswordAsync(ChangePasswordHttpRequest body);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Changes the calling member's password, against their current one.
+        /// </summary>
+        /// <remarks>
+        /// Guarded by the member policy, like the erasure: every member may change their password, and
+        /// <br/>a suspension takes away nothing a member does to their own account (ADR 0157). The current
+        /// <br/>password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
+        /// <br/>session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
+        /// <br/>shape (ADR 0084): the owner is told at their own address, in their own language, that the
+        /// <br/>password changed, whoever changed it (ADR 0159). Tokens already issued survive until they
+        /// <br/>expire, the residual ADR 0084 accepted for stateless tokens.
+        /// </remarks>
+        /// <param name="body">The current password, and the new one typed twice.</param>
+        /// <returns>No Content</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task ChangePasswordAsync(ChangePasswordHttpRequest body, System.Threading.CancellationToken cancellationToken);
+
+        /// <summary>
         /// Erases the calling member's account: the Identity account and, when they are somebody's
         /// <br/>trainer, the trainer and their trainings — everything, in one transaction, against the
         /// <br/>caller's own password.
@@ -2333,6 +2368,131 @@ namespace TrainingHub.GeneratedClients
                 
                     // Operation Path: "Auth/language"
                     urlBuilder_.Append("Auth/language");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 204)
+                        {
+                            return;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Unauthorized", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Changes the calling member's password, against their current one.
+        /// </summary>
+        /// <remarks>
+        /// Guarded by the member policy, like the erasure: every member may change their password, and
+        /// <br/>a suspension takes away nothing a member does to their own account (ADR 0157). The current
+        /// <br/>password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
+        /// <br/>session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
+        /// <br/>shape (ADR 0084): the owner is told at their own address, in their own language, that the
+        /// <br/>password changed, whoever changed it (ADR 0159). Tokens already issued survive until they
+        /// <br/>expire, the residual ADR 0084 accepted for stateless tokens.
+        /// </remarks>
+        /// <param name="body">The current password, and the new one typed twice.</param>
+        /// <returns>No Content</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task ChangePasswordAsync(ChangePasswordHttpRequest body)
+        {
+            return ChangePasswordAsync(body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Changes the calling member's password, against their current one.
+        /// </summary>
+        /// <remarks>
+        /// Guarded by the member policy, like the erasure: every member may change their password, and
+        /// <br/>a suspension takes away nothing a member does to their own account (ADR 0157). The current
+        /// <br/>password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
+        /// <br/>session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
+        /// <br/>shape (ADR 0084): the owner is told at their own address, in their own language, that the
+        /// <br/>password changed, whoever changed it (ADR 0159). Tokens already issued survive until they
+        /// <br/>expire, the residual ADR 0084 accepted for stateless tokens.
+        /// </remarks>
+        /// <param name="body">The current password, and the new one typed twice.</param>
+        /// <returns>No Content</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task ChangePasswordAsync(ChangePasswordHttpRequest body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "Auth/change-password"
+                    urlBuilder_.Append("Auth/change-password");
 
                     PrepareRequest(client_, request_, urlBuilder_);
 
@@ -11197,6 +11357,46 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("seat")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Seat { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The body of `POST /Auth/change-password`: the caller's current password, and the one that
+    /// <br/>replaces it, typed twice.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ChangePasswordHttpRequest
+    {
+
+        /// <summary>
+        /// The account's current password — the proof that the person asking owns the account.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("currentPassword")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string CurrentPassword { get; set; } = default!;
+
+        /// <summary>
+        /// The new password.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("newPassword")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string NewPassword { get; set; } = default!;
+
+        /// <summary>
+        /// The new password, typed again.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("confirmNewPassword")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ConfirmNewPassword { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
