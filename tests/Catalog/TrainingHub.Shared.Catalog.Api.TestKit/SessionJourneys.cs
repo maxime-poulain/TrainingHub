@@ -1,0 +1,107 @@
+using System.Globalization;
+using System.Net;
+using AwesomeAssertions;
+
+namespace TrainingHub.Shared.Catalog.Api.TestKit;
+
+/// <summary>
+/// The sessions the Scheduling facts of this kit start from, built over HTTP the way a trainer
+/// builds them, so that one fact does not copy another's set-up.
+/// </summary>
+internal static class SessionJourneys
+{
+    // Each session delivers a training of its own, titled apart: one trainer cannot hold two
+    // trainings of the same title.
+    internal static async Task<Guid> ASessionOfAsync(HttpClient trainer, string title)
+    {
+        var training = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Valid(title));
+        training.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await trainer.PostAsJsonAsync(
+            "/TrainingSession", new { trainingId = await training.Content.ReadFromJsonAsync<Guid>() });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        return await created.Content.ReadFromJsonAsync<Guid>();
+    }
+
+    // A hybrid session a month ahead, open for enrollment since yesterday, published.
+    internal static Task<Guid> APublishedSessionOfAsync(HttpClient trainer)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        return APublishedSessionOfAsync(trainer, "A training to enroll in", new SessionPlan(
+            Day: today.AddDays(30), StartsAt: "09:00:00", EndsAt: "12:00:00",
+            OpensOn: today.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: today.AddDays(20), ClosesAt: "18:00:00",
+            MinimumParticipants: 2));
+    }
+
+    // A hybrid session of one day, described and published as the plan says.
+    internal static async Task<Guid> APublishedSessionOfAsync(HttpClient trainer, string title, SessionPlan plan)
+    {
+        var sessionId = await ASessionOfAsync(trainer, title);
+        var url = $"/TrainingSession/{sessionId}";
+        (await trainer.PostAsJsonAsync($"{url}/occurrences", new
+        {
+            day = Iso(plan.Day),
+            startsAt = plan.StartsAt,
+            endsAt = plan.EndsAt
+        })).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var version = await trainer.GetETagAsync(url);
+        foreach (var (part, body) in new (string, object)[]
+                 {
+                     ("delivery", new
+                     {
+                         mode = "Hybrid",
+                         place = new { street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
+                         onsiteCapacity = 12,
+                         remoteRoom = new { url = "https://meet.example.com/enrollment" }
+                     }),
+                     ("minimum-participants", new { minimumParticipants = plan.MinimumParticipants }),
+                     ("price", new { amountExcludingVat = 450m, vatRate = 21 }),
+                     ("enrollment-period", new
+                     {
+                         opensOn = Iso(plan.OpensOn),
+                         opensAt = plan.OpensAt,
+                         closesOn = Iso(plan.ClosesOn),
+                         closesAt = plan.ClosesAt
+                     })
+                 })
+        {
+            var described = await trainer.PutWithIfMatchAsync($"{url}/{part}", body, version);
+            described.StatusCode.Should().Be(HttpStatusCode.OK);
+            version = described.Headers.ETag!.ToString();
+        }
+
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        return sessionId;
+    }
+
+    /// <summary>A day as the API reads it.</summary>
+    /// <param name="day">The day.</param>
+    /// <returns>The day, as <c>yyyy-MM-dd</c>.</returns>
+    internal static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+/// <summary>
+/// The one day of a session, when it can be enrolled in and how many it needs, in Brussels time as
+/// the API reads them.
+/// </summary>
+/// <param name="Day">The day of the occurrence.</param>
+/// <param name="StartsAt">When it starts, as <c>HH:mm:ss</c>.</param>
+/// <param name="EndsAt">When it ends, as <c>HH:mm:ss</c>.</param>
+/// <param name="OpensOn">The day enrollment opens.</param>
+/// <param name="OpensAt">The time enrollment opens.</param>
+/// <param name="ClosesOn">The day enrollment closes.</param>
+/// <param name="ClosesAt">The time enrollment closes.</param>
+/// <param name="MinimumParticipants">The fewest participants the session needs.</param>
+internal sealed record SessionPlan(
+    DateOnly Day,
+    string StartsAt,
+    string EndsAt,
+    DateOnly OpensOn,
+    string OpensAt,
+    DateOnly ClosesOn,
+    string ClosesAt,
+    int MinimumParticipants);

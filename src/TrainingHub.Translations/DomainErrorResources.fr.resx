@@ -12,6 +12,36 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AttendanceSheet.AlreadyHasOutcome" xml:space="preserve">
+    <value>Cette journée a déjà son issue, qui ne change jamais.</value>
+  </data>
+  <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
+    <value>Cette session n'a pas eu lieu ce jour-là : elle n'est pas publiée, ou elle a été annulée avant la fin de la journée.</value>
+  </data>
+  <data name="AttendanceSheet.NotOver" xml:space="preserve">
+    <value>Cette séance n'est pas terminée : sa feuille de présence ne peut pas être clôturée avant.</value>
+  </data>
+  <data name="AttendanceSheet.NotStarted" xml:space="preserve">
+    <value>Cette séance n'a pas commencé : sa feuille de présence n'est pas ouverte et aucune présence n'est relevée avant.</value>
+  </data>
+  <data name="AttendanceSheet.NotYetPresumable" xml:space="preserve">
+    <value>Une journée que personne n'a attestée est présumée donnée sept jours après sa fin.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
+    <value>Ces éléments ne forment pas un résultat que peut avoir une journée.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
+    <value>Ce n'est pas une cause pour une journée non donnée : TrainerUnavailable, VenueUnavailable ou Other.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownMark" xml:space="preserve">
+    <value>Ce n'est pas une présence qu'un formateur relève : Present, Late ou Absent.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownOccurrence" xml:space="preserve">
+    <value>Cette session n'a pas une telle séance.</value>
+  </data>
+  <data name="AttendanceSheet.UnknownParticipant" xml:space="preserve">
+    <value>Cette inscription ne tenait aucune place ce jour-là.</value>
+  </data>
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>Vous avez déjà une place dans cette session.</value>
   </data>

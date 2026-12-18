@@ -62,6 +62,17 @@ stacks are compared at equal business scope.
   of seat moves one seat on one occurrence, until forty-eight hours before it starts and, toward
   the room, only while the room has a seat left that day: the room's capacity is judged day by day
   ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
+- **`AttendanceSheet`**, what was recorded of one day of a session, one per occurrence: the
+  enrollments that held a seat that day, each with an `AttendanceEntry` and its `AttendanceMark`
+  (`NotRecorded`, `Present`, `Late` or `Absent`), and the day's `DayOutcome`, which is recorded once
+  and never changes: `Given` when the trainer closes the sheet once the day has ended, `NotGiven`
+  with a `NotGivenCause` and an optional confidential note, or `PresumedGiven` when nobody said
+  anything for seven days (`AttendanceSheet.PresumptionDelay`). No mark is taken before the day has
+  begun. A sheet is opened by its trainer's first gesture, by the cancellation of a session for each
+  day it held, or by the settlement for a day it presumes, and by nothing else; a published session
+  whose every day has an outcome is `Completed`, by the settlement alone
+  ([ADR 0145](../../../../docs/adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
+  [ADR 0149](../../../../docs/adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
 - **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account
@@ -70,7 +81,7 @@ stacks are compared at equal business scope.
   ([ADR 0120](../../../../docs/adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)).
 
 - **The ports its persistence answers**: `ITrainingSessionRepository`, which also finds every
-  session of a training or of a trainer, `ITrainerCalendarRepository` and `IEnrollmentRepository`,
+  session of a training or of a trainer, `ITrainerCalendarRepository`, `IEnrollmentRepository` and `IAttendanceSheetRepository`,
   each beside its aggregate, and `ISchedulingUnitOfWork`, the unit of
   work a Scheduling use case commits through
   ([ADR 0114](../../../../docs/adr/0114-give-each-bounded-context-a-persistence-of-its-own.md)).
@@ -84,7 +95,7 @@ Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)), and
 every behavior that changes an aggregate answers a `Result`, even when nothing can refuse it today
 ([ADR 0130](../../../../docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
-A session raises three domain events, all about a session that already exists:
+A session raises four domain events, all about a session that already exists, the first three below and `TrainingSessionCompletedDomainEvent`, raised by `Complete` once every one of its days has an outcome, which only a log line answers:
 `TrainingSessionCanceledDomainEvent` from `Cancel`, the one way a session becomes canceled whoever
 decides it, `TrainingOccurrenceRescheduledDomainEvent` from a moved day, and
 `RemoteAccessChangedDomainEvent` from `ChangeDelivery` when the remote room's address or

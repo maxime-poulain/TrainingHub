@@ -1,0 +1,217 @@
+using System.Net;
+using System.Text.Json;
+using AwesomeAssertions;
+using Xunit;
+using static TrainingHub.Shared.Catalog.Api.TestKit.SessionJourneys;
+
+namespace TrainingHub.Shared.Catalog.Api.TestKit;
+
+/// <summary>
+/// A trainer reaching the attendance sheet of a day of their own session, over HTTP, on both hosts
+/// (ADR 0145).
+/// </summary>
+/// <remarks>
+/// The rules are the domain's and each stack's orchestration is proven against a database in its
+/// unit suite, with a clock the test moves. What only this suite proves is the chain on a real host:
+/// the trainer policy, the routes, the guard that answers somebody else's session as not found, and
+/// the status each refusal leaves with, and a day taken from its start to its outcome. The refusals
+/// run on the system's time, against a day a month ahead that has not started. The days that are
+/// taken send the host's clock to a morning in Brussels, plan a day that begins ten minutes later
+/// and lasts ten minutes, and move the clock past its end: the host believes the day was held, and
+/// nothing is written behind its back. It speaks JSON, for the reason
+/// <see cref="TrainingSessionTest{TFactory}"/> gives.
+/// </remarks>
+/// <typeparam name="TFactory">The suite's fixture.</typeparam>
+public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
+    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
+{
+    private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
+
+    /// <summary>
+    /// A day that has not started has no sheet to open, and nothing is stored: the refusal says so,
+    /// and the sheet reads as not found.
+    /// </summary>
+    [Fact]
+    public async Task ADayThatHasNotStarted_HasNoSheetToOpen()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var (sessionId, dayId) = await ASessionWithADayAsync(trainer);
+
+        var opened = await trainer.PutAsync(Sheet(sessionId, dayId), content: null);
+
+        await ShouldBeRefusedWithAsync(opened, HttpStatusCode.BadRequest, "AttendanceSheet.NotStarted");
+        (await trainer.GetAsync(Sheet(sessionId, dayId))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    /// <summary>
+    /// Somebody else's session and an occurrence the session does not have answer the same not
+    /// found, whatever is asked of the sheet (ADR 0122).
+    /// </summary>
+    [Fact]
+    public async Task ASheetOfSomebodyElsesSession_OrOfAnUnknownDay_IsNotFound_WhateverIsAskedOfIt()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var (sessionId, dayId) = await ASessionWithADayAsync(owner);
+        var intruder = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var enrollmentId = Guid.NewGuid();
+
+        var addresses = new (Func<HttpClient, Task<HttpResponseMessage>> Ask, string What)[]
+        {
+            (client => client.GetAsync(Sheet(sessionId, dayId)), "read"),
+            (client => client.PutAsync(Sheet(sessionId, dayId), content: null), "open"),
+            (client => client.PutAsJsonAsync($"{Sheet(sessionId, dayId)}/marks/{enrollmentId}", new { mark = "Present" }), "mark"),
+            (client => client.PostAsync($"{Sheet(sessionId, dayId)}/close", content: null), "close"),
+            (client => client.PostAsJsonAsync($"{Sheet(sessionId, dayId)}/not-given", new { cause = "Other" }), "declare")
+        };
+
+        foreach (var (ask, what) in addresses)
+        {
+            (await ask(intruder)).StatusCode.Should().Be(HttpStatusCode.NotFound, $"the intruder cannot {what} a sheet of somebody else's session");
+        }
+
+        (await owner.PutAsync(Sheet(sessionId, Guid.NewGuid()), content: null)).StatusCode
+            .Should().Be(HttpStatusCode.NotFound, "the session has no such day");
+        (await owner.PostAsync($"{Sheet(sessionId, dayId)}/close", content: null)).StatusCode
+            .Should().Be(HttpStatusCode.NotFound, "nobody opened the sheet yet");
+    }
+
+    /// <summary>
+    /// The empty identifier is refused before it reaches a use case, naming the parameter.
+    /// </summary>
+    [Fact]
+    public async Task TheEmptyIdentifier_IsRefused_NamingTheParameter()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        var response = await trainer.GetAsync(Sheet(Guid.Empty, Guid.NewGuid()));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").EnumerateObject()
+            .Select(error => error.Name)
+            .Should().Contain(name => string.Equals(name, "trainingSessionId", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// A day that has begun is taken by its trainer: the sheet lists the participant who holds a seat
+    /// that day, by name, with no mark; a mark replaces the one before; closing the sheet once the
+    /// day has ended attests it, and the outcome never changes after that.
+    /// </summary>
+    [Fact]
+    public async Task ADayItsTrainerTakes_IsMarkedThenClosed_AndKeepsItsOutcome()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId) = await ADayWithAParticipantAsync();
+        Factory.Clock.Advance(TimeSpan.FromMinutes(25));
+        var sheet = Sheet(sessionId, dayId);
+
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode
+            .Should().Be(HttpStatusCode.NoContent, "opening a sheet that exists changes nothing");
+        var opened = await trainer.GetFromJsonAsync<JsonElement>(sheet);
+        var entry = opened.GetProperty("entries").EnumerateArray().Should().ContainSingle().Subject;
+        entry.GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+        entry.GetProperty("firstname").GetString().Should().Be("Test");
+        entry.GetProperty("seat").GetString().Should().Be("Remote");
+        entry.GetProperty("mark").GetString().Should().Be("NotRecorded");
+
+        foreach (var mark in new[] { "Absent", "Late" })
+        {
+            (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark })).StatusCode
+                .Should().Be(HttpStatusCode.NoContent);
+        }
+
+        await ShouldBeRefusedWithAsync(
+            await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "NotRecorded" }),
+            HttpStatusCode.BadRequest, "AttendanceSheet.UnknownMark");
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var closed = await trainer.GetFromJsonAsync<JsonElement>(sheet);
+        closed.GetProperty("entries")[0].GetProperty("mark").GetString().Should().Be("Late");
+        closed.GetProperty("outcome").GetProperty("kind").GetString().Should().Be("Given");
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsync($"{sheet}/close", content: null), HttpStatusCode.Conflict, "AttendanceSheet.AlreadyHasOutcome");
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsJsonAsync($"{sheet}/not-given", new { cause = "Other" }),
+            HttpStatusCode.Conflict, "AttendanceSheet.AlreadyHasOutcome");
+    }
+
+    /// <summary>
+    /// A trainer who did not give the day says so, once it has ended, with a cause and a note they
+    /// alone read back; before the end, the day can be neither closed nor declared.
+    /// </summary>
+    [Fact]
+    public async Task ADayNotGiven_KeepsItsCauseAndItsNote_AndIsNotClosedBeforeItEnds()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, _) = await ADayWithAParticipantAsync();
+        var sheet = Sheet(sessionId, dayId);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(15));
+
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsync($"{sheet}/close", content: null), HttpStatusCode.BadRequest, "AttendanceSheet.NotOver");
+        Factory.Clock.Advance(TimeSpan.FromMinutes(10));
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsJsonAsync($"{sheet}/not-given", new { cause = "BelowMinimum" }),
+            HttpStatusCode.BadRequest, "AttendanceSheet.UnknownCause");
+
+        (await trainer.PostAsJsonAsync($"{sheet}/not-given", new { cause = "VenueUnavailable", note = "The room was flooded." }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var outcome = (await trainer.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("outcome");
+        outcome.GetProperty("kind").GetString().Should().Be("NotGiven");
+        outcome.GetProperty("cause").GetString().Should().Be("VenueUnavailable");
+        outcome.GetProperty("note").GetString().Should().Be("The room was flooded.");
+    }
+
+    // Eight o'clock tomorrow morning in Brussels: far enough from midnight for a short day to fit in
+    // one date, and reached before anybody signs in, so every token is issued on the moved clock.
+    private IDisposable TravelToAMorningInBrussels()
+    {
+        var tomorrow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Brussels).Date.AddDays(1);
+        var eightOClock = new DateTimeOffset(tomorrow.AddHours(8), Brussels.GetUtcOffset(tomorrow.AddHours(8)));
+
+        return Factory.Clock.TravelTo(eightOClock);
+    }
+
+    // A session published at eight, whose one day runs from 08:10 to 08:20, Brussels time, with one
+    // verified member following it remotely. Enrollment closes at 08:05, and one participant is the
+    // minimum, so the settlement of enrollments confirms the session rather than canceling it.
+    private async Task<(HttpClient Trainer, Guid SessionId, Guid DayId, Guid EnrollmentId)> ADayWithAParticipantAsync()
+    {
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer, "A training held this morning", new SessionPlan(
+            Day: today, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: today.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: today, ClosesAt: "08:05:00",
+            MinimumParticipants: 1));
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var enrolled = await member.PostAsJsonAsync("/Enrollment", new { trainingSessionId = sessionId, seat = "Remote" });
+        enrolled.StatusCode.Should().Be(HttpStatusCode.Created);
+        var session = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
+
+        return (trainer, sessionId, session.GetProperty("occurrences")[0].GetProperty("id").GetGuid(),
+            await enrolled.Content.ReadFromJsonAsync<Guid>());
+    }
+
+    private static async Task ShouldBeRefusedWithAsync(HttpResponseMessage response, HttpStatusCode status, string errorCode)
+    {
+        response.StatusCode.Should().Be(status);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("domainErrors").EnumerateArray()
+            .Select(error => error.GetProperty("errorCode").GetString())
+            .Should().Contain(errorCode);
+    }
+
+    // A published session whose only day is a month ahead.
+    private static async Task<(Guid SessionId, Guid DayId)> ASessionWithADayAsync(HttpClient trainer)
+    {
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var session = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
+
+        return (sessionId, session.GetProperty("occurrences")[0].GetProperty("id").GetGuid());
+    }
+
+    private static string Sheet(Guid sessionId, Guid dayId) => $"/Attendance/{sessionId}/occurrences/{dayId}";
+}

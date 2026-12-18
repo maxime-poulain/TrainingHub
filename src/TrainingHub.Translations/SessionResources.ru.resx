@@ -345,6 +345,9 @@
   <data name="StatusCanceled" xml:space="preserve">
     <value>Отменена</value>
   </data>
+  <data name="StatusCompleted" xml:space="preserve">
+    <value>Завершена</value>
+  </data>
   <data name="StatusDraft" xml:space="preserve">
     <value>Черновик</value>
   </data>

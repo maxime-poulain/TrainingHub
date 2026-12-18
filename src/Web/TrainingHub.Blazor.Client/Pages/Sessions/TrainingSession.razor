@@ -166,6 +166,7 @@
     private const string Draft = "Draft";
     private const string Published = "Published";
     private const string Canceled = "Canceled";
+    private const string Completed = "Completed";
 
     private TrainingSessionHttpResponse? _session;
     private string? _version;
@@ -358,6 +359,7 @@
     {
         Published => L["StatusPublished"],
         Canceled => L["StatusCanceled"],
+        Completed => L["StatusCompleted"],
         _ => L["StatusDraft"]
     };
 
@@ -365,6 +367,7 @@
     {
         Published => Color.Success,
         Canceled => Color.Error,
+        Completed => Color.Info,
         _ => Color.Default
     };
 }

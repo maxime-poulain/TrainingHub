@@ -1,9 +1,9 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using AwesomeAssertions;
 using Xunit;
+using static TrainingHub.Shared.Catalog.Api.TestKit.SessionJourneys;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
 
@@ -259,70 +259,11 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         return client;
     }
 
-    // Each session delivers a training of its own, titled apart: one trainer cannot hold two
-    // trainings of the same title.
-    private static async Task<Guid> ASessionOfAsync(HttpClient trainer, string title)
-    {
-        var training = await trainer.PostAsJsonAsync("/Training", TrainingRequests.Valid(title));
-        training.StatusCode.Should().Be(HttpStatusCode.Created);
-        var created = await trainer.PostAsJsonAsync(
-            "/TrainingSession", new { trainingId = await training.Content.ReadFromJsonAsync<Guid>() });
-        created.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        return await created.Content.ReadFromJsonAsync<Guid>();
-    }
-
-    // A hybrid session a month ahead, open for enrollment since yesterday, published.
-    private static async Task<Guid> APublishedSessionOfAsync(HttpClient trainer)
-    {
-        var sessionId = await ASessionOfAsync(trainer, "A training to enroll in");
-        var url = $"/TrainingSession/{sessionId}";
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        (await trainer.PostAsJsonAsync($"{url}/occurrences", new
-        {
-            day = Iso(today.AddDays(30)),
-            startsAt = "09:00:00",
-            endsAt = "12:00:00"
-        })).StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var version = await trainer.GetETagAsync(url);
-        foreach (var (part, body) in new (string, object)[]
-                 {
-                     ("delivery", new
-                     {
-                         mode = "Hybrid",
-                         place = new { street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
-                         onsiteCapacity = 12,
-                         remoteRoom = new { url = "https://meet.example.com/enrollment" }
-                     }),
-                     ("minimum-participants", new { minimumParticipants = 2 }),
-                     ("price", new { amountExcludingVat = 450m, vatRate = 21 }),
-                     ("enrollment-period", new
-                     {
-                         opensOn = Iso(today.AddDays(-1)),
-                         opensAt = "09:00:00",
-                         closesOn = Iso(today.AddDays(20)),
-                         closesAt = "18:00:00"
-                     })
-                 })
-        {
-            var described = await trainer.PutWithIfMatchAsync($"{url}/{part}", body, version);
-            described.StatusCode.Should().Be(HttpStatusCode.OK);
-            version = described.Headers.ETag!.ToString();
-        }
-
-        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        return sessionId;
-    }
-
     private static Task<HttpResponseMessage> EnrollAsync(HttpClient member, Guid trainingSessionId, string seat)
         => member.PostAsJsonAsync("/Enrollment", new { trainingSessionId, seat });
 
     private static Task<HttpResponseMessage> ChangeSeatAsync(HttpClient member, Guid enrollmentId, Guid trainingOccurrenceId, string seat)
         => member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{trainingOccurrenceId}/seat", new { seat });
-
-    private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static async Task ShouldBeRefusedWithAsync(HttpResponseMessage response, HttpStatusCode status, string errorCode)
     {

@@ -54,6 +54,20 @@ public interface IEnrollmentRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds every enrollment of a session that held a seat in it: those that still do, and those
+    /// that ended with the session when it was canceled (ADR 0135).
+    /// </summary>
+    /// <remarks>
+    /// Asked to open an attendance sheet, which lists who held a seat on the day (ADR 0145).
+    /// </remarks>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The enrollments, in no particular order.</returns>
+    Task<IReadOnlyList<Enrollment>> GetParticipantsBySessionAsync(
+        TrainingSessionId trainingSessionId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads one page of a session's participants: the enrollments that hold a seat, or held one
     /// when the session was canceled (ADR 0135).
     /// </summary>

@@ -345,6 +345,9 @@
   <data name="StatusCanceled" xml:space="preserve">
     <value>Annulée</value>
   </data>
+  <data name="StatusCompleted" xml:space="preserve">
+    <value>Terminée</value>
+  </data>
   <data name="StatusDraft" xml:space="preserve">
     <value>Brouillon</value>
   </data>

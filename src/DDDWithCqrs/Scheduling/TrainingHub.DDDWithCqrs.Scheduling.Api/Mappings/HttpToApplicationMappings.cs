@@ -1,3 +1,8 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
@@ -22,6 +27,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.R
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
@@ -388,4 +394,81 @@ public static class HttpToApplicationMappings
         this PaginationHttpRequest pagination,
         Guid trainingId) =>
         new() { TrainingId = trainingId, Paging = pagination.ToPageRequest() };
+
+    /// <summary>
+    /// Builds the command that opens the sheet of one day of one of the caller's sessions.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <returns>The command.</returns>
+    public static OpenAttendanceSheetCommand ToOpenAttendanceSheetCommand(Guid trainingSessionId, Guid trainingOccurrenceId)
+        => new() { TrainingSessionId = trainingSessionId, TrainingOccurrenceId = trainingOccurrenceId };
+
+    /// <summary>
+    /// Builds the command that takes the mark of one participant.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <param name="enrollmentId">The enrollment the route names.</param>
+    /// <returns>The command.</returns>
+    public static RecordAttendanceMarkCommand ToCommand(
+        this RecordAttendanceMarkHttpRequest request,
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new RecordAttendanceMarkCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            Mark = request.Mark
+        };
+    }
+
+    /// <summary>
+    /// Builds the command that closes the sheet of one day.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <returns>The command.</returns>
+    public static CloseAttendanceSheetCommand ToCloseAttendanceSheetCommand(Guid trainingSessionId, Guid trainingOccurrenceId)
+        => new() { TrainingSessionId = trainingSessionId, TrainingOccurrenceId = trainingOccurrenceId };
+
+    /// <summary>
+    /// Builds the command that declares a day not given.
+    /// </summary>
+    /// <param name="request">The contract the action bound.</param>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <returns>The command.</returns>
+    public static DeclareDayNotGivenCommand ToCommand(
+        this DeclareDayNotGivenHttpRequest request,
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new DeclareDayNotGivenCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            Cause = request.Cause,
+            Note = request.Note
+        };
+    }
+
+    /// <summary>
+    /// Builds the query that reads the sheet of one day of one of the caller's sessions.
+    /// </summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
+    /// <returns>The query.</returns>
+    public static GetAttendanceSheetByTrainingOccurrenceIdQuery ToGetAttendanceSheetByTrainingOccurrenceIdQuery(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId)
+        => new() { TrainingSessionId = trainingSessionId, TrainingOccurrenceId = trainingOccurrenceId };
 }

@@ -38,6 +38,12 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false) : IEnrollmentRe
         => Task.FromResult<IReadOnlyList<Enrollment>>([]);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<Enrollment>> GetParticipantsBySessionAsync(
+        TrainingSessionId trainingSessionId,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Enrollment>>([]);
+
+    /// <inheritdoc />
     public Task<PagedResult<Enrollment>> GetParticipantPageBySessionAsync(
         TrainingSessionId trainingSessionId,
         PageRequest paging,

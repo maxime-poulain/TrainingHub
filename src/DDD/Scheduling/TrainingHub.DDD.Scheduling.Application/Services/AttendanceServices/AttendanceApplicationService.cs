@@ -1,0 +1,199 @@
+using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
+using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
+
+/// <summary>
+/// What a trainer does with the attendance sheet of a day of their own session: open it, take the
+/// mark of each participant, attest the day or declare it not given, and read it (ADR 0145).
+/// </summary>
+public interface IAttendanceApplicationService
+{
+    /// <summary>
+    /// Opens the sheet of one day of the caller's session, for the caller to take.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>
+    /// Success, also when the sheet was already open; <see cref="ErrorCodes.NotFound"/> when the
+    /// caller has no such session or it no such occurrence; or why the day cannot be taken yet.
+    /// </returns>
+    Task<Result> OpenSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes, or takes again, the mark of one participant.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <param name="enrollmentId">The enrollment the mark is about.</param>
+    /// <param name="request">The mark.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, <see cref="ErrorCodes.NotFound"/> when the caller has no such open sheet, or why it was refused.</returns>
+    Task<Result> RecordMarkAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        Guid enrollmentId,
+        AttendanceMarkRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Closes the sheet, which attests that the day was given.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, <see cref="ErrorCodes.NotFound"/> when the caller has no such open sheet, or why it was refused.</returns>
+    Task<Result> CloseSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Declares that the day was not given.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <param name="request">Why, and what the trainer adds.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, <see cref="ErrorCodes.NotFound"/> when the caller has no such open sheet, or why it was refused.</returns>
+    Task<Result> DeclareDayNotGivenAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        DayNotGivenRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the sheet of one day of the caller's session.
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The sheet; <see cref="ErrorCodes.NotFound"/> when the caller has none for that day.</returns>
+    Task<Result<AttendanceSheetDto>> GetSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default);
+}
+
+/// <inheritdoc />
+/// <remarks>
+/// Every use case acts for the caller, read from <see cref="ICurrentUserService"/>, and only on their
+/// own sessions (ADR 0122). The decisions are the sheet's and the guard and the commit are the shared
+/// <see cref="AttendanceChange"/>, which the CQRS stack calls too.
+/// </remarks>
+/// <param name="trainingSessionRepository">Where sessions are found.</param>
+/// <param name="enrollmentRepository">Where the participants of a session are found.</param>
+/// <param name="sheetRepository">Where sheets are found and staged.</param>
+/// <param name="currentUserService">The caller, as a trainer.</param>
+/// <param name="timeProvider">The clock, read once per use case.</param>
+/// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
+/// <param name="accountNames">Where a participant's name is read.</param>
+public sealed class AttendanceApplicationService(
+    ITrainingSessionRepository trainingSessionRepository,
+    IEnrollmentRepository enrollmentRepository,
+    IAttendanceSheetRepository sheetRepository,
+    ICurrentUserService currentUserService,
+    TimeProvider timeProvider,
+    ISchedulingUnitOfWork unitOfWork,
+    IAccountNameStore accountNames)
+    : IAttendanceApplicationService
+{
+    /// <inheritdoc />
+    public Task<Result> OpenSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default)
+        => AttendanceChange.OpenAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            sheetRepository,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId,
+            trainingOccurrenceId,
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RecordMarkAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        Guid enrollmentId,
+        AttendanceMarkRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return AttendanceChange.RecordMarkAsync(
+            trainingSessionRepository,
+            sheetRepository,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId,
+            trainingOccurrenceId,
+            enrollmentId,
+            request.Mark,
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> CloseSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default)
+        => AttendanceChange.CloseAsync(
+            trainingSessionRepository,
+            sheetRepository,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId,
+            trainingOccurrenceId,
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> DeclareDayNotGivenAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        DayNotGivenRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return AttendanceChange.DeclareNotGivenAsync(
+            trainingSessionRepository,
+            sheetRepository,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId,
+            trainingOccurrenceId,
+            request.Cause,
+            request.Note,
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<AttendanceSheetDto>> GetSheetAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        CancellationToken cancellationToken = default)
+    {
+        var sheet = await AttendanceChange.FindOwnAsync(
+            trainingSessionRepository,
+            sheetRepository,
+            TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId,
+            trainingOccurrenceId,
+            cancellationToken);
+
+        if (sheet is null)
+        {
+            return Result<AttendanceSheetDto>.Failure(
+                ErrorCodes.NotFound, AttendanceChange.NotFound(trainingSessionId, trainingOccurrenceId));
+        }
+
+        var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(sheet.TrainingSessionId, cancellationToken);
+
+        return Result<AttendanceSheetDto>.Success(await sheet.ToDtoAsync(enrollments, accountNames, cancellationToken));
+    }
+}

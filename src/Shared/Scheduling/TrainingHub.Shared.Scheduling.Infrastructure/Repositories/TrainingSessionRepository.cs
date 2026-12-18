@@ -141,6 +141,36 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
             .ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetWithDaysWithoutASheetEndedBeforeAsync(
+        DateTimeOffset endedBefore,
+        int count,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .Where(session => session.Status == TrainingSessionStatus.Published
+                              && session.Occurrences.Any(occurrence =>
+                                  occurrence.Schedule.EndsAt <= endedBefore
+                                  && !schedulingDbContext.AttendanceSheets.Any(sheet => sheet.TrainingOccurrenceId == occurrence.Id)))
+            .OrderBy(session => session.CreatedOn)
+            .Take(count)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetWithEveryDaySettledAsync(
+        int count,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .Where(session => session.Status == TrainingSessionStatus.Published
+                              && session.Occurrences.Any()
+                              && session.Occurrences.All(occurrence =>
+                                  schedulingDbContext.AttendanceSheets.Any(sheet =>
+                                      sheet.TrainingOccurrenceId == occurrence.Id && sheet.Outcome != null)))
+            .OrderBy(session => session.CreatedOn)
+            .Take(count)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     /// <summary>
     /// Registers a new session to be written when the unit of work commits.
     /// </summary>

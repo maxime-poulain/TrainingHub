@@ -1,0 +1,231 @@
+using AwesomeAssertions;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
+using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers;
+
+/// <summary>
+/// A trainer taking the attendance sheet of a day through its command handlers, and what the query
+/// handler then reads, against a database (ADR 0145). The layered stack's own tests say the same.
+/// </summary>
+/// <remarks>
+/// The ready session holds one day, 15 March 2027 from 9:00 to 12:00 in Brussels, which is 08:00 to
+/// 11:00 UTC.
+/// </remarks>
+public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
+{
+    private static readonly DateTimeOffset DuringTheDay = new(2027, 3, 15, 9, 30, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset AfterTheDay = new(2027, 3, 15, 12, 0, 0, TimeSpan.Zero);
+
+    private TrainingSessionCommandTestFixture _fixture = null!;
+
+    /// <summary>Builds the database this test runs against.</summary>
+    public async Task InitializeAsync() => _fixture = await TrainingSessionCommandTestFixture.CreateAsync();
+
+    /// <summary>Closes the connection, and the database with it.</summary>
+    public async Task DisposeAsync() => await _fixture.DisposeAsync();
+
+    /// <summary>
+    /// Once the day started the sheet opens, lists the participant by name with no mark yet, and
+    /// opening it again changes nothing.
+    /// </summary>
+    [Fact]
+    public async Task Open_OnceTheDayStarted_ListsTheParticipantsByName_AndIsIdempotent()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+
+        var sheet = (await _fixture.GetAttendanceSheetAsync(session, day))!;
+        sheet.Outcome.Should().BeNull();
+        var entry = sheet.Entries.Should().ContainSingle().Which;
+        (entry.Firstname, entry.Lastname, entry.Seat, entry.Mark).Should().Be(("Ada", "Lovelace", "Onsite", "NotRecorded"));
+    }
+
+    /// <summary>
+    /// A day that has not started has no sheet to open.
+    /// </summary>
+    [Fact]
+    public async Task Open_BeforeTheDayStarts_IsRefused()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+
+        (await OpenAsync(session, day)).ShouldBeFailure()
+            .Should().Contain(error => error.ErrorCode == AttendanceSheetErrorCodes.NotStarted);
+        (await _fixture.GetAttendanceSheetAsync(session, day)).Should().BeNull();
+    }
+
+    /// <summary>
+    /// A mark replaces the previous one, and an unknown mark is refused with the sheet's code.
+    /// </summary>
+    [Fact]
+    public async Task RecordMark_ReplacesThePreviousOne_AndRefusesAnUnknownMark()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
+
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+        (await MarkAsync(session, day, enrollment, "Present")).ShouldBeSuccess();
+        var markResult = await MarkAsync(session, day, enrollment, "Sleeping");
+
+        markResult.ShouldBeFailure().Should().Contain(error => error.ErrorCode == AttendanceSheetErrorCodes.UnknownMark);
+        (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().Mark.Should().Be("Present");
+    }
+
+    /// <summary>
+    /// The sheet closes once the day ended, never before, and only once.
+    /// </summary>
+    [Fact]
+    public async Task Close_AttestsTheDayOnceItEnded_AndOnlyOnce()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+
+        (await CloseAsync(session, day)).ShouldBeFailure().Should().Contain(error => error.ErrorCode == AttendanceSheetErrorCodes.NotOver);
+        _fixture.Now = AfterTheDay;
+        (await CloseAsync(session, day)).ShouldBeSuccess();
+        (await CloseAsync(session, day)).ShouldBeFailure()
+            .Should().Contain(error => error.ErrorCode == AttendanceSheetErrorCodes.AlreadyHasOutcome);
+
+        var outcome = (await _fixture.GetAttendanceSheetAsync(session, day))!.Outcome!;
+        (outcome.Kind, outcome.RecordedAt).Should().Be((DayOutcome.GivenName, AfterTheDay));
+    }
+
+    /// <summary>
+    /// A day not given keeps its cause and its trimmed note; a blank note is none.
+    /// </summary>
+    [Fact]
+    public async Task DeclareNotGiven_KeepsTheCause_AndTheNote()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = AfterTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+
+        (await DeclareAsync(session, day, "Nobody")).ShouldBeFailure()
+            .Should().Contain(error => error.ErrorCode == AttendanceSheetErrorCodes.UnknownCause);
+        (await DeclareAsync(session, day, "VenueUnavailable", "  The pipes burst.  ")).ShouldBeSuccess();
+
+        var outcome = (await _fixture.GetAttendanceSheetAsync(session, day))!.Outcome!;
+        (outcome.Kind, outcome.Cause, outcome.Note).Should().Be((DayOutcome.NotGivenName, "VenueUnavailable", "The pipes burst."));
+    }
+
+    /// <summary>
+    /// A blank note is no note.
+    /// </summary>
+    [Fact]
+    public async Task DeclareNotGiven_TakesABlankNoteForNone()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = AfterTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+
+        (await DeclareAsync(session, day, "Other", "   ")).ShouldBeSuccess();
+
+        (await _fixture.GetAttendanceSheetAsync(session, day))!.Outcome!.Note.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Another trainer meets nothing, through any command or the query (ADR 0122).
+    /// </summary>
+    [Fact]
+    public async Task AnotherTrainer_FindsNothing_ThroughAnyUseCase()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
+        _fixture.SignInAsAnotherTrainer();
+
+        var answers = new[]
+        {
+            await OpenAsync(session, day),
+            await MarkAsync(session, day, enrollment, "Present"),
+            await CloseAsync(session, day),
+            await DeclareAsync(session, day, "Other")
+        };
+
+        answers.Should().AllSatisfy(answer =>
+            answer.ShouldBeFailure().Should().ContainSingle(error => error.ErrorCode == ErrorCodes.NotFound));
+        (await _fixture.GetAttendanceSheetAsync(session, day)).Should().BeNull();
+    }
+
+    /// <summary>
+    /// An occurrence the session does not have is not found for its own trainer.
+    /// </summary>
+    [Fact]
+    public async Task AnOccurrenceTheSessionDoesNotHave_IsNotFound()
+    {
+        var (session, _) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+
+        (await OpenAsync(session, Guid.NewGuid())).ShouldBeFailure()
+            .Should().ContainSingle(error => error.ErrorCode == ErrorCodes.NotFound);
+    }
+
+    /// <summary>
+    /// A request that lost its race answers a concurrency conflict.
+    /// </summary>
+    [Fact]
+    public async Task ARaceLost_AnswersAConcurrencyConflict()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = AfterTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+
+        var result = await _fixture.SendAsync(
+            new CloseAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day },
+            saveFails: new ConcurrencyConflictException("Lost.", new InvalidOperationException()));
+
+        result.ShouldBeFailure().Should().Contain(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict);
+    }
+
+    private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        (await _fixture.SendAsync(new EnrollInTrainingSessionCommand { TrainingSessionId = session, Seat = "Onsite" })).ShouldBeSuccess();
+        var day = (await _fixture.ReadSessionAsync(session))!.Occurrences.Single().Id.Value;
+
+        return (session, day);
+    }
+
+    private Task<Result> OpenAsync(Guid session, Guid day)
+        => _fixture.SendAsync(new OpenAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day });
+
+    private Task<Result> MarkAsync(Guid session, Guid day, Guid enrollment, string mark)
+        => _fixture.SendAsync(new RecordAttendanceMarkCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            Mark = mark
+        });
+
+    private Task<Result> CloseAsync(Guid session, Guid day)
+        => _fixture.SendAsync(new CloseAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day });
+
+    private Task<Result> DeclareAsync(Guid session, Guid day, string cause, string? note = null)
+        => _fixture.SendAsync(new DeclareDayNotGivenCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            Cause = cause,
+            Note = note
+        });
+}

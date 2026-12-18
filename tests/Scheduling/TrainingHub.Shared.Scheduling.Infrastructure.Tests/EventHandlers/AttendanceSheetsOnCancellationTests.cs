@@ -1,0 +1,167 @@
+using AwesomeAssertions;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Scheduling.Application.EventHandlers;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.EventHandlers;
+
+/// <summary>
+/// A canceled session opens, in the save that canceled it, the sheet of each day it had already
+/// held, so that the day keeps an outcome (ADR 0145).
+/// </summary>
+public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
+{
+    private SchedulingStore _store = null!;
+
+    /// <summary>Builds the database this test runs against.</summary>
+    public async Task InitializeAsync() => _store = await SchedulingStore.CreateAsync();
+
+    /// <summary>Closes the connection, and the database with it.</summary>
+    public async Task DisposeAsync() => await _store.DisposeAsync();
+
+    /// <summary>
+    /// A session canceled between its two days gets the sheet of the day it held, with whoever held
+    /// a seat, open and without an outcome, and none for the day it never held.
+    /// </summary>
+    [Fact]
+    public async Task OnlyTheDayHeldBeforeTheCancellation_GetsItsSheet_WithItsRoster()
+    {
+        var (calendar, session, enrollment) = await StoreATwoDaySessionAsync();
+        var held = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).First();
+        var notHeld = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).Last();
+
+        await CancelAsync(session.Id, calendar.Id, held.Schedule.EndsAt.AddHours(1));
+
+        var sheet = (await ReadSheetAsync(held.Id))!;
+        sheet.Outcome.Should().BeNull("the worker presumes it once the delay has passed");
+        sheet.Entries.Select(entry => entry.EnrollmentId).Should().Equal(enrollment.Id);
+        (await ReadSheetAsync(notHeld.Id)).Should().BeNull("the cancellation came before that day");
+    }
+
+    /// <summary>
+    /// A session canceled before its first day was never held and gets no sheet.
+    /// </summary>
+    [Fact]
+    public async Task ASessionCanceledBeforeItStarts_GetsNoSheet()
+    {
+        var (calendar, session, _) = await StoreATwoDaySessionAsync();
+
+        await CancelAsync(session.Id, calendar.Id, Moments.Now.AddDays(1));
+
+        foreach (var day in session.Occurrences)
+        {
+            (await ReadSheetAsync(day.Id)).Should().BeNull();
+        }
+    }
+
+    /// <summary>
+    /// A day whose trainer already opened its sheet while it was under way keeps that sheet, and the
+    /// cancellation of the session does not open a second one.
+    /// </summary>
+    [Fact]
+    public async Task ADayWhoseSheetWasAlreadyOpened_KeepsIt_WhenTheSessionIsCanceled()
+    {
+        var (calendar, session, enrollment) = await StoreATwoDaySessionAsync();
+        var held = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).First();
+        var during = held.Schedule.StartsAt.AddHours(1);
+        var opened = AttendanceSheet.Open(session, held.Id, [enrollment], during).ShouldBeSuccess();
+        opened.RecordMark(enrollment.Id, AttendanceMark.Late, during).ShouldBeSuccess();
+
+        await using (var context = _store.OpenSession())
+        {
+            new AttendanceSheetRepository(context).Add(opened);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await CancelAsync(session.Id, calendar.Id, held.Schedule.EndsAt.AddHours(1));
+
+        var sheet = (await ReadSheetAsync(held.Id))!;
+        sheet.Id.Should().Be(opened.Id, "the sheet the trainer opened is the day's only one");
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Late);
+    }
+
+    private async Task<(TrainerCalendar Calendar, TrainingSession Session, Enrollment Enrollment)> StoreATwoDaySessionAsync()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
+
+        foreach (var days in new[] { 30, 31 })
+        {
+            TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                    session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
+                .ShouldBeSuccess();
+        }
+
+        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
+        session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
+        session.ChangePrice(Prices.Standard).ShouldBeSuccess();
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+
+        await using var context = _store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        new EnrollmentRepository(context).Add(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return (calendar, session, enrollment);
+    }
+
+    private async Task CancelAsync(TrainingSessionId sessionId, TrainerId trainerId, DateTimeOffset at)
+    {
+        var dispatcher = new CancellationDispatcher();
+        await using var context = _store.OpenSession(new DomainEventInterceptor(dispatcher));
+        dispatcher.Context = context;
+        var sessionRepository = new TrainingSessionRepository(context);
+        var calendarRepository = new TrainerCalendarRepository(context);
+        var session = (await sessionRepository.GetByIdAsync(sessionId))!;
+        var calendar = (await calendarRepository.GetByTrainerIdAsync(trainerId))!;
+
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(at)).ShouldBeSuccess();
+        sessionRepository.Update(session);
+        calendarRepository.Update(calendar);
+
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    private async Task<AttendanceSheet?> ReadSheetAsync(TrainingOccurrenceId day)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new AttendanceSheetRepository(context).GetByOccurrenceAsync(day);
+    }
+
+    /// <summary>
+    /// The one reaction under test, dispatched the way the hosts dispatch it: before the save, over
+    /// the context being saved.
+    /// </summary>
+    private sealed class CancellationDispatcher : IDomainEventDispatcher
+    {
+        public SchedulingDbContext Context { get; set; } = null!;
+
+        public async Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
+        {
+            var handler = new OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler(
+                new TrainingSessionRepository(Context), new EnrollmentRepository(Context), new AttendanceSheetRepository(Context));
+
+            foreach (var canceled in domainEvents.OfType<TrainingSessionCanceledDomainEvent>())
+            {
+                await handler.Handle(canceled, cancellationToken);
+            }
+        }
+    }
+}

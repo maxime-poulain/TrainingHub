@@ -1,0 +1,248 @@
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+
+/// <summary>
+/// The proof that one day of a session was given: the marks its trainer took, and the outcome that
+/// attests, denies or presumes the day (ADR 0145).
+/// </summary>
+/// <remarks>
+/// <para>
+/// An aggregate of its own, one per occurrence, so that one gesture of the trainer touches one row
+/// and an administrator's correction loads the sheet alone, never the session (ADR 0146). It lists
+/// the enrollments that held a seat that day, each with the seat held and one mark, and names the
+/// session's trainer, who alone takes it (ADR 0122).
+/// </para>
+/// <para>
+/// It is opened from the start of the occurrence, by the trainer, or after the fact by the worker
+/// that presumes a day nobody attested. The marks may be taken again; the outcome is recorded once
+/// and never changes.
+/// </para>
+/// </remarks>
+public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
+{
+    /// <summary>
+    /// How long after a day ends a day nobody attested is presumed given (ADR 0145).
+    /// </summary>
+    public static readonly TimeSpan PresumptionDelay = TimeSpan.FromDays(7);
+
+    private readonly List<AttendanceEntry> _entries = [];
+
+    /// <summary>
+    /// The session whose day this is.
+    /// </summary>
+    public TrainingSessionId TrainingSessionId { get; private set; }
+
+    /// <summary>
+    /// The occurrence the sheet is about.
+    /// </summary>
+    public TrainingOccurrenceId TrainingOccurrenceId { get; private set; }
+
+    /// <summary>
+    /// The session's trainer, who alone takes the sheet.
+    /// </summary>
+    public TrainerId TrainerId { get; private set; }
+
+    /// <summary>
+    /// When the occurrence took place, as planned when the sheet was opened.
+    /// </summary>
+    public OccurrenceSchedule Schedule { get; private set; } = null!;
+
+    /// <summary>
+    /// The enrollments that held a seat that day, with the mark of each.
+    /// </summary>
+    public IReadOnlyCollection<AttendanceEntry> Entries => _entries.AsReadOnly();
+
+    /// <summary>
+    /// What became of the day, or <see langword="null"/> while nobody has said.
+    /// </summary>
+    public DayOutcome? Outcome { get; private set; }
+
+    private AttendanceSheet(
+        AttendanceSheetId id,
+        TrainingSessionId trainingSessionId,
+        TrainingOccurrenceId trainingOccurrenceId,
+        TrainerId trainerId)
+        : base(id)
+    {
+        TrainingSessionId = trainingSessionId;
+        TrainingOccurrenceId = trainingOccurrenceId;
+        TrainerId = trainerId;
+    }
+
+    /// <summary>
+    /// Opens the sheet of an occurrence that has started, for its trainer to take.
+    /// </summary>
+    /// <param name="session">The session the occurrence belongs to.</param>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <param name="enrollments">The enrollments of the session, whatever became of them.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>
+    /// The sheet, or a refusal when the occurrence is not the session's, the session was not held
+    /// that day, or the occurrence has not started.
+    /// </returns>
+    public static Result<AttendanceSheet> Open(
+        TrainingSession session,
+        TrainingOccurrenceId trainingOccurrenceId,
+        IReadOnlyCollection<Enrollment> enrollments,
+        DateTimeOffset now)
+        => Build(session, trainingOccurrenceId, enrollments)
+            .Bind(sheet => sheet.Schedule.StartsAt <= now
+                ? Result<AttendanceSheet>.Success(sheet)
+                : Result<AttendanceSheet>.Failure(AttendanceSheetErrorCodes.NotStarted,
+                    "This occurrence has not started: its sheet is not opened and no mark is taken before."));
+
+    /// <summary>
+    /// Opens, after the fact, the sheet of a day nobody attested, for the worker that presumes it.
+    /// </summary>
+    /// <remarks>
+    /// Only a day that ended <see cref="PresumptionDelay"/> ago is opened this way. The sheet comes
+    /// with every mark <see cref="AttendanceMark.NotRecorded"/> and no outcome: the worker records
+    /// the presumption through <see cref="PresumeGiven"/>.
+    /// </remarks>
+    /// <param name="session">The session the occurrence belongs to.</param>
+    /// <param name="trainingOccurrenceId">The occurrence.</param>
+    /// <param name="enrollments">The enrollments of the session, whatever became of them.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>The sheet, or a refusal when the day is not yet presumable or was not held.</returns>
+    public static Result<AttendanceSheet> OpenToPresume(
+        TrainingSession session,
+        TrainingOccurrenceId trainingOccurrenceId,
+        IReadOnlyCollection<Enrollment> enrollments,
+        DateTimeOffset now)
+        => Build(session, trainingOccurrenceId, enrollments)
+            .Bind(sheet => sheet.EnsurePresumable(now).Match(
+                () => Result<AttendanceSheet>.Success(sheet),
+                Result<AttendanceSheet>.Failure));
+
+    /// <summary>
+    /// Takes, or takes again, the mark of one participant.
+    /// </summary>
+    /// <remarks>
+    /// Allowed from the start of the occurrence and whatever the outcome: a trainer's mistake is
+    /// corrected through the marks, never through the outcome (ADR 0145). Until when is OPEN-08.
+    /// </remarks>
+    /// <param name="enrollmentId">The enrollment the mark is about.</param>
+    /// <param name="mark">The mark.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or a refusal when the day has not started or the enrollment is not on the sheet.</returns>
+    public Result RecordMark(EnrollmentId enrollmentId, AttendanceMark mark, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(enrollmentId);
+        ArgumentNullException.ThrowIfNull(mark);
+
+        if (Schedule.StartsAt > now)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.NotStarted, "This occurrence has not started: its sheet is not opened and no mark is taken before.");
+        }
+
+        var index = _entries.FindIndex(entry => entry.EnrollmentId == enrollmentId);
+
+        if (index < 0)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.UnknownParticipant, "This enrollment held no seat on that day.");
+        }
+
+        _entries[index] = _entries[index].WithMark(mark);
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Closes the sheet, which attests that the day was given.
+    /// </summary>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or a refusal when the day has not ended or already has its outcome.</returns>
+    public Result Close(DateTimeOffset now)
+        => EnsureItCanBeSettled(now).Tap(() => Outcome = DayOutcome.Given(now));
+
+    /// <summary>
+    /// Declares that the day was not given.
+    /// </summary>
+    /// <param name="cause">Why.</param>
+    /// <param name="note">What the trainer wrote, which stays confidential.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or a refusal when the day has not ended or already has its outcome.</returns>
+    public Result DeclareNotGiven(NotGivenCause cause, CancellationNote? note, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(cause);
+
+        return EnsureItCanBeSettled(now).Tap(() => Outcome = DayOutcome.NotGiven(cause, note, now));
+    }
+
+    /// <summary>
+    /// Presumes the day given, because nobody attested it within <see cref="PresumptionDelay"/>.
+    /// </summary>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success, or a refusal when the delay has not passed or the day already has its outcome.</returns>
+    public Result PresumeGiven(DateTimeOffset now)
+        => EnsureNoOutcome().Bind(() => EnsurePresumable(now)).Tap(() => Outcome = DayOutcome.PresumedGiven(now));
+
+    private static Result<AttendanceSheet> Build(
+        TrainingSession session,
+        TrainingOccurrenceId trainingOccurrenceId,
+        IReadOnlyCollection<Enrollment> enrollments)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(trainingOccurrenceId);
+        ArgumentNullException.ThrowIfNull(enrollments);
+
+        var occurrence = session.Occurrences.FirstOrDefault(candidate => candidate.Id == trainingOccurrenceId);
+
+        if (occurrence is null)
+        {
+            return Result<AttendanceSheet>.Failure(AttendanceSheetErrorCodes.UnknownOccurrence, "This session has no such occurrence.");
+        }
+
+        var schedule = occurrence.Schedule;
+
+        if (!WasHeld(session, schedule))
+        {
+            return Result<AttendanceSheet>.Failure(AttendanceSheetErrorCodes.DayNotHeld,
+                "This session was not held that day: it is not published, or it was canceled before the day ended.");
+        }
+
+        var sheet = new AttendanceSheet(AttendanceSheetId.Generate(), session.Id, trainingOccurrenceId, session.TrainerId)
+        {
+            Schedule = schedule,
+        };
+
+        foreach (var enrollment in enrollments.Where(candidate => candidate.TrainingSessionId == session.Id && HeldASeat(candidate, schedule)))
+        {
+            sheet._entries.Add(AttendanceEntry.Begin(enrollment.Id, enrollment.SeatOn(trainingOccurrenceId)));
+        }
+
+        return Result<AttendanceSheet>.Success(sheet);
+    }
+
+    private static bool WasHeld(TrainingSession session, OccurrenceSchedule schedule)
+        => session.Status == TrainingSessionStatus.Published
+           || session.Status == TrainingSessionStatus.Completed
+           || (session.Status == TrainingSessionStatus.Canceled && schedule.EndsAt <= session.Cancellation!.CanceledAt);
+
+    private static bool HeldASeat(Enrollment enrollment, OccurrenceSchedule schedule)
+        => enrollment.Status == EnrollmentStatus.Confirmed
+           || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt > schedule.StartsAt);
+
+    private Result EnsureItCanBeSettled(DateTimeOffset now)
+        => EnsureNoOutcome().Bind(() => Schedule.EndsAt <= now
+            ? Result.Success()
+            : Result.Failure(AttendanceSheetErrorCodes.NotOver, "This occurrence has not ended: its sheet cannot be closed before."));
+
+    private Result EnsureNoOutcome()
+        => Outcome is null
+            ? Result.Success()
+            : Result.Failure(AttendanceSheetErrorCodes.AlreadyHasOutcome, "This day already has its outcome, which never changes.");
+
+    private Result EnsurePresumable(DateTimeOffset now)
+        => Schedule.EndsAt + PresumptionDelay <= now
+            ? Result.Success()
+            : Result.Failure(AttendanceSheetErrorCodes.NotYetPresumable,
+                "A day nobody attested is presumed given seven days after it ends.");
+}

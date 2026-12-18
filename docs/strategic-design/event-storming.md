@@ -390,7 +390,7 @@ flowchart LR
     class INV,INV2 invariant
 ```
 
-Scheduling raises six events. Three are about sessions that already exist. A session becomes
+Scheduling raises seven events. Four are about sessions that already exist. A session becomes
 canceled one way, `TrainingSession.Cancel`, whoever decides it: the trainer, the settlement of a
 session below its minimum (ADR 0121), or a training or a trainer leaving the catalog (ADR 0118).
 So `TrainingSessionCanceledDomainEvent` reaches every road at once. A day moves through
@@ -411,6 +411,9 @@ session:
 its fact names the session and nothing of the room, and the consumer reads the room when it writes,
 to the participants who follow at least one day remotely, until the session's last day ends
 (ADR 0139, ADR 0142).
+The fourth is `TrainingSessionCompletedDomainEvent`, raised by a worker, never by a person, when a
+published session's every day has an outcome (ADR 0145). It leaves nothing: no fact is staged and no
+notice is sent, because nothing consumes one.
 
 One fact has no domain event behind it. `TrainingOccurrenceReminderDueIntegrationEvent` is staged
 because time passed, not because an aggregate changed: a worker finds each confirmed enrollment whose
@@ -518,10 +521,18 @@ answer (ADR 0052).
 | Withdraw a training *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft is discarded when the training is gone for good and kept otherwise; a published session somebody joined is kept and takes nobody new; one nobody joined, not over, is canceled for `TrainingWithdrawn` | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Withdraw a trainer *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft is discarded with the account and kept through a suspension; a published session not over is canceled for `TrainerWithdrawn`, participants or not | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Give back an erased account's seats *(Identity's fact)* | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment in a published session that has not begun | *(none, deliberately: the member chose nothing)* | — | — |
+| Open an attendance sheet | `AttendanceSheet` | The occurrence belongs to the session and has begun; the session was published; the trainer is the session's, and somebody else's is not found. Idempotent | *(none)* | — | — |
+| Take a mark | `AttendanceSheet` | The occurrence has begun; the enrollment held a seat that day; a mark among `Present`, `Late` and `Absent` | *(none)* | — | — |
+| Close the sheet | `AttendanceSheet` | The occurrence has ended and the day has no outcome; the day is `Given` | *(none)* | — | — |
+| Declare a day not given | `AttendanceSheet` | The occurrence has ended and the day has no outcome; a cause among `TrainerUnavailable`, `VenueUnavailable` and `Other`, and an optional confidential note | *(none)* | — | — |
+| Open the sheets of the days a canceled session held | `AttendanceSheet` | A day is held when it ended before the cancellation; a day whose sheet already exists keeps it | `TrainingSessionCanceledDomainEvent` | Open the sheet of each day held, in the same save | `OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler` |
+| Presume the days nobody attested *(attendance worker)* | `AttendanceSheet` | A day that ended seven days ago and has no outcome, whatever the status of its session; its marks stay as they were | *(none)* | — | — |
+| Complete a session *(attendance worker)* | `TrainingSession` | Published, and every one of its days has an outcome; final | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 
-Scheduling's six domain events are answered by seven handlers. One acts inside the transaction: a
-canceled session ends its enrollments in the save that canceled it (ADR 0135). The others each
+Scheduling's seven domain events are answered by nine handlers. Three act inside the transaction: a
+canceled session ends its enrollments, and opens the sheets of the days it held, in the save that
+canceled it (ADR 0135, ADR 0149), and a completed session is logged. The others each
 commit an integration event to Scheduling's own outbox (ADR 0132), and one more fact is staged with
 no domain event behind it, by the reminders (ADR 0140).
 
@@ -539,6 +550,7 @@ fact or on a timer, and named for what it does:
 | `AccountErasedIntegrationEvent` | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | `EnrollmentDomainService` |
 | A timer, every minute unless configured otherwise | `EnrollmentSettlementWorker`, through `EnrollmentSettlement` | `TrainingSessionPlanningDomainService` |
 | A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders` | `IOccurrenceReminderLedger` |
+| A timer, every minute unless configured otherwise | `AttendanceSettlementWorker`, through `AttendanceSettlement` | `IAttendanceSheetRepository`, and `TrainingSession.Complete` |
 
 And the notices are written by consumers of Scheduling's own facts, after the commit:
 

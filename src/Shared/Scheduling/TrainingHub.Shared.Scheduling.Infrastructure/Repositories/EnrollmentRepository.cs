@@ -51,6 +51,17 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
             .ConfigureAwait(false);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<Enrollment>> GetParticipantsBySessionAsync(
+        TrainingSessionId trainingSessionId,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.Enrollments
+            .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
+                                 && (enrollment.Status == EnrollmentStatus.Confirmed
+                                     || enrollment.Status == EnrollmentStatus.Canceled))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<PagedResult<Enrollment>> GetParticipantPageBySessionAsync(
         TrainingSessionId trainingSessionId,
         PageRequest paging,

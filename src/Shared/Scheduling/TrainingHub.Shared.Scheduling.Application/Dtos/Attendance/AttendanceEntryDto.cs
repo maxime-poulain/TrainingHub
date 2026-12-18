@@ -1,0 +1,26 @@
+namespace TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
+
+/// <summary>
+/// One participant on the attendance sheet of a day, as the trainer who takes it reads it.
+/// </summary>
+/// <remarks>
+/// The name is read from the participant's account when the sheet is asked for, never stored with
+/// the sheet, and absent for an account that stated none (ADR 0126).
+/// </remarks>
+public sealed class AttendanceEntryDto
+{
+    /// <summary>The enrollment that holds the seat.</summary>
+    public required Guid EnrollmentId { get; init; }
+
+    /// <summary>The participant's first name, or <see langword="null"/>.</summary>
+    public string? Firstname { get; init; }
+
+    /// <summary>The participant's last name, or <see langword="null"/>.</summary>
+    public string? Lastname { get; init; }
+
+    /// <summary>The seat held that day, <c>Onsite</c> or <c>Remote</c>.</summary>
+    public required string Seat { get; init; }
+
+    /// <summary>The mark taken: <c>NotRecorded</c>, <c>Present</c>, <c>Late</c> or <c>Absent</c>.</summary>
+    public required string Mark { get; init; }
+}

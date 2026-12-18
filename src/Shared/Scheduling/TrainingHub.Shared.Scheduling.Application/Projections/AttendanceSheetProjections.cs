@@ -1,0 +1,77 @@
+using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+
+namespace TrainingHub.Shared.Scheduling.Application.Projections;
+
+/// <summary>
+/// The attendance sheet of a day as its trainer reads it, for both stacks.
+/// </summary>
+/// <remarks>
+/// The sheet knows its entries by enrollment; whose account each enrollment is, and the name the
+/// account states, are read now and in one batch, never copied onto the sheet (ADR 0126).
+/// </remarks>
+public static class AttendanceSheetProjections
+{
+    /// <summary>
+    /// Names each entry of a sheet.
+    /// </summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <param name="enrollments">The enrollments of the sheet's session, which say whose each seat is.</param>
+    /// <param name="accountNames">Where the names live.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The sheet, each entry named, in the order the sheet keeps them.</returns>
+    public static async Task<AttendanceSheetDto> ToDtoAsync(
+        this AttendanceSheet sheet,
+        IReadOnlyCollection<Enrollment> enrollments,
+        IAccountNameStore accountNames,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        ArgumentNullException.ThrowIfNull(enrollments);
+        ArgumentNullException.ThrowIfNull(accountNames);
+
+        var participants = enrollments.ToDictionary(enrollment => enrollment.Id, enrollment => enrollment.Participant.Value);
+        var names = await accountNames.FindManyAsync(
+            [.. sheet.Entries.Where(entry => participants.ContainsKey(entry.EnrollmentId))
+                .Select(entry => participants[entry.EnrollmentId]).Distinct()],
+            cancellationToken);
+
+        return new AttendanceSheetDto
+        {
+            TrainingSessionId = sheet.TrainingSessionId.Value,
+            TrainingOccurrenceId = sheet.TrainingOccurrenceId.Value,
+            StartsAt = sheet.Schedule.StartsAt,
+            EndsAt = sheet.Schedule.EndsAt,
+            Entries =
+            [
+                .. sheet.Entries.Select(entry =>
+                {
+                    var name = participants.TryGetValue(entry.EnrollmentId, out var account)
+                               && names.TryGetValue(account, out var found)
+                        ? found
+                        : null;
+
+                    return new AttendanceEntryDto
+                    {
+                        EnrollmentId = entry.EnrollmentId.Value,
+                        Firstname = name?.Firstname,
+                        Lastname = name?.Lastname,
+                        Seat = entry.Seat.Name,
+                        Mark = entry.Mark.Name
+                    };
+                })
+            ],
+            Outcome = sheet.Outcome is null
+                ? null
+                : new DayOutcomeDto
+                {
+                    Kind = sheet.Outcome.Kind,
+                    RecordedAt = sheet.Outcome.RecordedAt,
+                    Cause = sheet.Outcome.Cause?.Name,
+                    Note = sheet.Outcome.Note?.Value
+                }
+        };
+    }
+}

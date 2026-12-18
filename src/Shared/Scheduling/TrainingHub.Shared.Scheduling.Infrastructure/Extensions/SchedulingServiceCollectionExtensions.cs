@@ -11,6 +11,7 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Reminders;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -62,6 +63,18 @@ public static class SchedulingServiceCollectionExtensions
                 $"'{EnrollmentSettlementOptions.SectionName}:{nameof(EnrollmentSettlementOptions.BatchSize)}' must be positive.")
             .ValidateOnStart();
 
+        // The same promise for the attendance of the past days: presuming the days nobody attested
+        // and completing the sessions that are settled (ADR 0145).
+        services.AddOptions<AttendanceSettlementOptions>()
+            .Bind(configuration.GetSection(AttendanceSettlementOptions.SectionName))
+            .Validate(
+                settlement => settlement.PollInterval > TimeSpan.Zero,
+                $"'{AttendanceSettlementOptions.SectionName}:{nameof(AttendanceSettlementOptions.PollInterval)}' must be positive.")
+            .Validate(
+                settlement => settlement.BatchSize > 0,
+                $"'{AttendanceSettlementOptions.SectionName}:{nameof(AttendanceSettlementOptions.BatchSize)}' must be positive.")
+            .ValidateOnStart();
+
         // The same promise for the reminders: a cadence, a batch or a lead time that cannot work
         // stops the host at start-up (ADR 0140).
         services.AddOptions<OccurrenceReminderOptions>()
@@ -80,6 +93,7 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
             .AddScoped<IEnrollmentRepository, EnrollmentRepository>()
+            .AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>()
             // Whether a member proved their address, asked of the store no context owns (ADR 0127).
             .AddScoped<IParticipantVerification, ParticipantVerification>()
             // Whether a session's training is on offer, asked by the session and passed on to the
@@ -89,6 +103,11 @@ public static class SchedulingServiceCollectionExtensions
             // host runs on a timer to call it (ADR 0121).
             .AddScoped<EnrollmentSettlement>()
             .AddHostedService<EnrollmentSettlementWorker>()
+            // The days nobody attested, presumed given, and the sessions every day of which has an
+            // outcome, completed: the batch a scope runs, and the worker each host runs on a timer
+            // to call it (ADR 0145).
+            .AddScoped<AttendanceSettlement>()
+            .AddHostedService<AttendanceSettlementWorker>()
             // The reminders of the occurrences about to start: the ledger of what was settled,
             // the batch that stages what is owed, shared by both stacks, and the worker each host
             // runs on a timer to call it (ADR 0140).

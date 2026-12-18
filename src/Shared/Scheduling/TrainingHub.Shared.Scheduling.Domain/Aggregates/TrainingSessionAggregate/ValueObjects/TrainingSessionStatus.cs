@@ -3,13 +3,13 @@ using TrainingHub.Shared.Common;
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 /// <summary>
-/// Where a training session stands: being prepared, offered for enrollment, called off, or thrown
-/// away.
+/// Where a training session stands: being prepared, offered for enrollment, called off, thrown away,
+/// or delivered.
 /// </summary>
 /// <remarks>
 /// A class rather than a C# <see langword="enum"/>: the ubiquitous language names a type, and a
-/// field of an enum is not one. There is no <c>Completed</c> here yet: what proves that a session
-/// was delivered is decided (ADR 0145) and not built, and a state nothing can enter is not a state.
+/// field of an enum is not one. A session is <c>Completed</c> once every one of its days has an
+/// outcome on its attendance sheet (ADR 0145), which a worker settles.
 /// </remarks>
 public sealed class TrainingSessionStatus : ValueObject
 {
@@ -30,6 +30,13 @@ public sealed class TrainingSessionStatus : ValueObject
     public static readonly TrainingSessionStatus Canceled = new("Canceled");
 
     /// <summary>
+    /// Every day of the session has an outcome, attested, declared not given, or presumed given. A
+    /// worker enters it once, and it is final: it says that every day is settled, not that every day
+    /// was given (ADR 0145).
+    /// </summary>
+    public static readonly TrainingSessionStatus Completed = new("Completed");
+
+    /// <summary>
     /// The session was a draft, and it was thrown away. It is never stored: whoever discarded it
     /// removes it through its repository in the same commit, so no reader ever meets one.
     /// </summary>
@@ -45,7 +52,7 @@ public sealed class TrainingSessionStatus : ValueObject
         Name = name;
     }
 
-    private static readonly TrainingSessionStatus[] All = [Draft, Published, Canceled, Discarded];
+    private static readonly TrainingSessionStatus[] All = [Draft, Published, Canceled, Completed, Discarded];
 
     /// <summary>
     /// Resolves a status from the exact name stored for it.
