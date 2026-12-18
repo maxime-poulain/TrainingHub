@@ -183,3 +183,4 @@ simpler from the outside.
 | [0152](0152-answer-a-write-to-somebody-elses-training-as-not-found.md) | Answer a write to somebody else's training as not found | Accepted |
 | [0153](0153-open-the-catalogs-doors-only-to-what-the-catalog-shows.md) | Open the catalog's doors only to what the catalog shows | Accepted |
 | [0154](0154-compare-a-trainings-title-without-regard-to-case-in-the-database-too.md) | Compare a training's title without regard to case in the database too | Accepted |
+| [0155](0155-tell-both-trainers-when-a-training-changes-hands.md) | Tell both trainers when a training changes hands | Accepted |

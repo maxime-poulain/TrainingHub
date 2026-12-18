@@ -174,6 +174,38 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
+    public Notification TrainingHandedOver(string? language, string recipient, string title, string? newOwner)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(title);
+
+        return Compose(language, () => new Notification(
+            localizer["HandedOverSubject", title],
+            Paragraphs(
+                localizer["HandedOverGreeting", recipient],
+                newOwner is null
+                    ? localizer["HandedOverBodyUnnamed", title]
+                    : localizer["HandedOverBody", title, newOwner],
+                localizer["HandedOverRecourse"])));
+    }
+
+    /// <inheritdoc />
+    public Notification TrainingReceived(string? language, string recipient, string title, string? formerOwner)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(title);
+
+        return Compose(language, () => new Notification(
+            localizer["ReceivedSubject", title],
+            Paragraphs(
+                localizer["ReceivedGreeting", recipient],
+                formerOwner is null
+                    ? localizer["ReceivedBodyUnnamed", title]
+                    : localizer["ReceivedBody", formerOwner, title],
+                localizer["ReceivedNextStep"])));
+    }
+
+    /// <inheritdoc />
     public Notification ContactMessage(
         string? language,
         string recipient,

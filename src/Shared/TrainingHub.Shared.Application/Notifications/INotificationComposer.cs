@@ -83,6 +83,24 @@ public interface INotificationComposer
     /// <param name="reason">The reason the administrator wrote.</param>
     Notification Withholding(string? language, string recipient, string title, string reason);
 
+    /// <summary>Tells a trainer that a training they gave away now belongs to a colleague.</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The former owner's name, as the greeting should say it.</param>
+    /// <param name="title">The title of the training that changed hands.</param>
+    /// <param name="newOwner">
+    /// The name of the trainer who now owns it, or <see langword="null"/> when their account is gone.
+    /// </param>
+    Notification TrainingHandedOver(string? language, string recipient, string title, string? newOwner);
+
+    /// <summary>Tells a trainer that a colleague handed them a training.</summary>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The new owner's name, as the greeting should say it.</param>
+    /// <param name="title">The title of the training that changed hands.</param>
+    /// <param name="formerOwner">
+    /// The name of the trainer who gave it, or <see langword="null"/> when their account is gone.
+    /// </param>
+    Notification TrainingReceived(string? language, string recipient, string title, string? formerOwner);
+
     /// <summary>Carries a visitor's message to the trainer they wrote to.</summary>
     /// <remarks>
     /// The one notice that forwards somebody else's words. <paramref name="message"/> is passed

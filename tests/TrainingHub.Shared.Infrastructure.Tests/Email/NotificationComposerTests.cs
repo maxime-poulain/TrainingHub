@@ -117,7 +117,7 @@ public sealed class NotificationComposerTests
     /// Every notice, the three supported languages, answers words of that language.
     /// </summary>
     /// <remarks>
-    /// The census: ten notices times three languages, asserted through the subject alone, because
+    /// The census: twelve notices times three languages, asserted through the subject alone, because
     /// the subject is what a resource file misses first and what a mailbox is searched by. The
     /// bodies are covered by the four facts above and by the end-to-end fact in the TestKit; what
     /// this holds is that no notice was left composing English for a Russian reader.
@@ -149,6 +149,10 @@ public sealed class NotificationComposerTests
             _sut.Reinstatement(language, Recipient),
             _sut.Withholding(language, Recipient, "Domain-Driven Design", "off topic"),
             _sut.ContactMessage(language, Recipient, "Ada Lovelace", "ada@example.org", "Hi!", null),
+            _sut.TrainingHandedOver(language, Recipient, "Domain-Driven Design", "Ada Lovelace"),
+            _sut.TrainingHandedOver(language, Recipient, "Domain-Driven Design", null),
+            _sut.TrainingReceived(language, Recipient, "Domain-Driven Design", "Ada Lovelace"),
+            _sut.TrainingReceived(language, Recipient, "Domain-Driven Design", null),
         };
 
         everyNotice.Should().AllSatisfy(notification =>
@@ -160,6 +164,24 @@ public sealed class NotificationComposerTests
                 "a localizer answers the key itself when the family does not declare it");
             notification.Body.Should().NotBeNullOrWhiteSpace();
         });
+    }
+
+    /// <summary>
+    /// Training handed over and received, name the training and the other trainer, or say
+    /// "another trainer" in the reader's language when that account is gone (ADR 0155).
+    /// </summary>
+    [Fact]
+    public void ATransfer_NamesTheTrainingAndTheOtherTrainer_OrNobodyInTheReadersLanguage()
+    {
+        var handedOver = _sut.TrainingHandedOver("fr", Recipient, "Domain-Driven Design", "Ada Lovelace");
+        var received = _sut.TrainingReceived("en", Recipient, "Domain-Driven Design", "Ada Lovelace");
+        var unnamed = _sut.TrainingReceived("fr", Recipient, "Domain-Driven Design", null);
+
+        handedOver.Subject.Should().Be("Vous avez cédé « Domain-Driven Design »");
+        handedOver.Body.Should().Contain("appartient désormais à Ada Lovelace");
+        received.Subject.Should().Be("You received the training “Domain-Driven Design”");
+        received.Body.Should().Contain("Ada Lovelace handed you their training “Domain-Driven Design”");
+        unnamed.Body.Should().Contain("Un collègue vous a cédé sa formation « Domain-Driven Design »");
     }
 
     /// <summary>

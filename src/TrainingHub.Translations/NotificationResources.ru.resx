@@ -396,4 +396,34 @@
   <data name="SeatChangeConfirmedNext" xml:space="preserve">
     <value>Вы можете изменить его снова до {0}, {1} по брюссельскому времени, в разделе «Мои записи». Как попасть на занятие, мы сообщим в напоминании за день до него.</value>
   </data>
+  <data name="HandedOverSubject" xml:space="preserve">
+    <value>Вы передали «{0}»</value>
+  </data>
+  <data name="HandedOverGreeting" xml:space="preserve">
+    <value>Здравствуйте, {0}!</value>
+  </data>
+  <data name="HandedOverBody" xml:space="preserve">
+    <value>Ваш тренинг «{0}» теперь принадлежит {1}. Он исчез из списка ваших тренингов, и вы больше не можете его изменять.</value>
+  </data>
+  <data name="HandedOverRecourse" xml:space="preserve">
+    <value>Если вы не хотели его передавать, попросите вернуть его вам.</value>
+  </data>
+  <data name="ReceivedSubject" xml:space="preserve">
+    <value>Вы получили тренинг «{0}»</value>
+  </data>
+  <data name="ReceivedGreeting" xml:space="preserve">
+    <value>Здравствуйте, {0}!</value>
+  </data>
+  <data name="ReceivedBody" xml:space="preserve">
+    <value>{0} передал(а) вам свой тренинг «{1}». Теперь он среди ваших тренингов, в том состоянии, в котором был.</value>
+  </data>
+  <data name="ReceivedNextStep" xml:space="preserve">
+    <value>Вы можете изменять, публиковать или снимать его с публикации, как любой свой тренинг.</value>
+  </data>
+  <data name="HandedOverBodyUnnamed" xml:space="preserve">
+    <value>Ваш тренинг «{0}» теперь принадлежит другому тренеру. Он исчез из списка ваших тренингов, и вы больше не можете его изменять.</value>
+  </data>
+  <data name="ReceivedBodyUnnamed" xml:space="preserve">
+    <value>Коллега передал(а) вам свой тренинг «{0}». Теперь он среди ваших тренингов, в том состоянии, в котором был.</value>
+  </data>
 </root>

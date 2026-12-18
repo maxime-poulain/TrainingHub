@@ -122,6 +122,8 @@ public static class CatalogServiceCollectionExtensions
                 ReindexTrainingWhenTrainingEditedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingTransferredIntegrationEvent>,
                 ReindexTrainingWhenTrainingTransferredIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingTransferredIntegrationEvent>,
+                SendTransferNoticesWhenTrainingTransferredIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingPublishedIntegrationEvent>,
                 IndexTrainingWhenTrainingPublishedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingUnpublishedIntegrationEvent>,

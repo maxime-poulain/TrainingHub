@@ -1,4 +1,7 @@
+using AwesomeAssertions;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.Notifications;
 using NetArchTest.Rules;
 using Xunit;
 
@@ -45,5 +48,35 @@ public sealed class EmailDeliveryRules
                 .GetResult()
                 .ShouldHold();
         }
+    }
+
+    /// <summary>
+    /// A transfer, is told to both trainers by a consumer that writes to each.
+    /// </summary>
+    /// <remarks>
+    /// A transfer asks nothing of its recipient, so the notice is the only way either trainer learns
+    /// that a training changed hands (ADR 0155). The rule finds the Catalog's consumers of the fact
+    /// and fails when none of them sends email; which of the two trainers each notice reaches is
+    /// proven by <c>TransferNoticeIntegrationEventHandlerTests</c> and, through real SMTP, by the
+    /// TestKit's <c>TrainingTransferTest.ATransfer_IsToldToBothTrainers_ThroughRealSmtp</c>.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0155",
+        "both trainers are told when a training changes hands, each at their account's address and in their own language")]
+    public void ATransfer_IsToldToTheTrainersByAConsumerThatWritesToThem()
+    {
+        var consumers = Solution.CatalogApplication.DeclaredTypes()
+            .Where(type => type.GetInterfaces().Contains(
+                typeof(IIntegrationEventHandler<TrainingTransferredIntegrationEvent>)))
+            .Selected("consumer of a transfer")
+            .ToList();
+
+        consumers
+            .Where(consumer => consumer.GetConstructors()
+                .SelectMany(constructor => constructor.GetParameters())
+                .Any(parameter => parameter.ParameterType == typeof(IEmailSender)))
+            .Should().NotBeEmpty(
+                "a transfer asks nothing of its recipient, and a consumer that writes to both trainers " +
+                "is the only way either learns the training changed hands (ADR 0155)");
     }
 }
