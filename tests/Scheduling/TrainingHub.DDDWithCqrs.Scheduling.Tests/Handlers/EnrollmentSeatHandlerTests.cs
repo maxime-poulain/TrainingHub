@@ -8,6 +8,7 @@ using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
@@ -186,6 +187,26 @@ public sealed class EnrollmentSeatHandlerTests : IAsyncLifetime
 
         ofAWithdrawnResult.ShouldContainError(EnrollmentErrorCodes.NotActive);
         ofSomebodyElsesResult.ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>
+    /// A completed session takes no change of seat and no withdrawal, and says why itself: it is
+    /// completed, not canceled (ADR 0145).
+    /// </summary>
+    [Fact]
+    public async Task ChangeSeatOrWithdraw_InACompletedSession_IsRefusedAsCompleted()
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var days = await DaysAsync(trainingSessionId);
+        var enrollmentId = await EnrolledAsync(trainingSessionId, "Onsite");
+        await _fixture.CompleteAsync(trainingSessionId);
+
+        var changeSeatResult = await ChangeSeatAsync(enrollmentId, days[0], "Remote");
+        var withdrawalResult = await _fixture.SendAsync(new WithdrawEnrollmentCommand(enrollmentId));
+
+        changeSeatResult.ShouldContainError(TrainingSessionErrorCodes.Completed);
+        withdrawalResult.ShouldContainError(TrainingSessionErrorCodes.Completed);
+        (await _fixture.ReadEnrollmentAsync(enrollmentId))!.Status.Should().Be(EnrollmentStatus.Confirmed);
     }
 
     /// <summary>

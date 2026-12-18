@@ -32,13 +32,29 @@ public interface ITrainingSessionRepository
     /// <remarks>
     /// The enrollment's own question, beside the trainer's: a member addresses somebody else's
     /// session, which is not a trainer reading their own (ADR 0122), and to a member a draft or a
-    /// discarded session does not exist. A canceled session is not found either: nobody enrolls in
-    /// it or withdraws from it (ADR 0127).
+    /// discarded session does not exist. A canceled or a completed session is not found either:
+    /// nobody enrolls in it (ADR 0127, ADR 0145).
     /// </remarks>
     /// <param name="id">The identifier of the session.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The published session, or <see langword="null"/>.</returns>
     Task<TrainingSession?> GetPublishedAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds the session an enrollment is for, whatever became of it since, or
+    /// <see langword="null"/> once it is gone.
+    /// </summary>
+    /// <remarks>
+    /// The participant's question, asked once their own enrollment was found: the enrollment, not
+    /// the session, is what a member addresses, so somebody else's session is never reached through
+    /// it (ADR 0122, ADR 0127). Published, canceled or completed, or a draft again after its
+    /// participants withdrew, the session is found, so that it answers for itself why it no longer
+    /// changes rather than the use case guessing (ADR 0145).
+    /// </remarks>
+    /// <param name="id">The identifier of the session the enrollment names.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>The session, or <see langword="null"/>.</returns>
+    Task<TrainingSession?> GetEnrolledInAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds a canceled session, or <see langword="null"/> when there is none.

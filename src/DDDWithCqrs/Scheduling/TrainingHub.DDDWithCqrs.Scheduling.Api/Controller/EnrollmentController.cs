@@ -129,8 +129,8 @@ public sealed class EnrollmentController(
     /// 204 No Content when the caller holds the seat asked for, whether it changed or was theirs
     /// already.
     /// 400 Bad Request when the session offers no such seat, every seat in the room is taken that
-    /// day, the occurrence has begun or starts in less than forty-eight hours, or the session was
-    /// canceled.
+    /// day, the occurrence has begun or starts in less than forty-eight hours, or the session is
+    /// canceled or completed.
     /// 404 Not Found when the caller has no such enrollment, or its session no such occurrence.
     /// 409 Conflict when the enrollment no longer holds a seat, or another request changed the
     /// session first.
@@ -172,8 +172,8 @@ public sealed class EnrollmentController(
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 204 No Content when the seat is given back.
-    /// 400 Bad Request when the session has begun or was canceled.
-    /// 404 Not Found when the caller has no such enrollment.
+    /// 400 Bad Request when the session has begun, is canceled or is completed.
+    /// 404 Not Found when the caller has no such enrollment, or its session no longer exists.
     /// 409 Conflict when the enrollment was already withdrawn, or another request changed the
     /// session first.
     /// </returns>

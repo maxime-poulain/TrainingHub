@@ -328,6 +328,20 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(trainingSessionId));
     }
 
+    /// <summary>
+    /// Completes a session as the attendance worker does once every one of its days has an outcome,
+    /// without going through the sheets (ADR 0145).
+    /// </summary>
+    /// <param name="trainingSessionId">The session to complete.</param>
+    /// <returns>A task that completes once the session is stored completed.</returns>
+    public async Task CompleteAsync(Guid trainingSessionId)
+    {
+        await using var context = _store.OpenSession();
+        var session = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(trainingSessionId)))!;
+        session.Complete([.. session.Occurrences.Select(occurrence => occurrence.Id)]).ShouldBeSuccess();
+        await context.SaveChangesAsync();
+    }
+
     /// <summary>Reads a calendar back through a session of its own.</summary>
     /// <param name="trainerId">The trainer whose calendar to read.</param>
     /// <returns>The calendar as stored, or <see langword="null"/>.</returns>
