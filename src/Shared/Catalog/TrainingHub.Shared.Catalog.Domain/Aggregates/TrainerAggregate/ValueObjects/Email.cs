@@ -16,6 +16,13 @@ namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.ValueObj
 public sealed class Email : ValueObject
 {
     /// <summary>
+    /// The longest address there is: a local part of 64 characters, a domain of 255, and the
+    /// separator (RFC 5321). The column that stores an address is exactly this wide, so an address
+    /// accepted here is never refused by the save (ADR 0153).
+    /// </summary>
+    public const int MaximumLength = 320;
+
+    /// <summary>
     /// The address in full, local part and domain together.
     /// </summary>
     public string FullAddress { get; }
@@ -61,6 +68,12 @@ public sealed class Email : ValueObject
         if (string.IsNullOrWhiteSpace(email))
         {
             return Result<Email>.Failure(new Error(TrainerErrorCodes.InvalidEmail, "Email should not be empty."));
+        }
+
+        if (email.Length > MaximumLength)
+        {
+            return Result<Email>.Failure(new Error(TrainerErrorCodes.InvalidEmail,
+                $"Email is longer than {MaximumLength} characters."));
         }
 
         if (!IsValidFormat(email))

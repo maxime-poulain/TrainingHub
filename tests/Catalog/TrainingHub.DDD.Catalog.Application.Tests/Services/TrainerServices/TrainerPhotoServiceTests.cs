@@ -278,6 +278,23 @@ public sealed class TrainerPhotoServiceTests
     }
 
     /// <summary>
+    /// Get photo async, a colleague's identifier, returns nothing without reading their row: the
+    /// trainer surface serves a trainer their own portrait (ADR 0153).
+    /// </summary>
+    [Fact]
+    public async Task GetPhotoAsync_AColleaguesIdentifier_ReturnsNothingWithoutReadingTheRow()
+    {
+        var sut = _fixture.CreateSut();
+
+        var result = await sut.GetPhotoAsync(Guid.NewGuid());
+
+        result.Should().BeNull();
+        _fixture.TrainerRepository.Verify(
+            repository => repository.GetByIdAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    /// <summary>
     /// Get photo async, no photo, returns nothing without asking the store.
     /// </summary>
     [Fact]

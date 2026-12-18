@@ -1,8 +1,12 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
@@ -254,6 +258,43 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
             .Should().Contain(TrainingErrorCodes.UnknownVatRate.Value);
         noRate.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    /// <summary>
+    /// A title differing only by case is the same title for the database too: the column is
+    /// declared case-insensitive, so the unique index refuses what the domain's check would have
+    /// (ADR 0154).
+    /// </summary>
+    /// <remarks>
+    /// Written beneath the domain, on purpose: through the API the uniqueness check answers first,
+    /// and the test would prove the check rather than the index that holds the rule under a race.
+    /// </remarks>
+    [Fact]
+    public async Task ATitleDifferingOnlyByCase_IsRefusedByTheIndexItself()
+    {
+        using var scope = Factory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<TrainingContext>();
+        var trainerId = Guid.NewGuid();
+
+        var collation = await context.Database
+            .SqlQuery<string>(
+                $"SELECT [collation_name] AS [Value] FROM [sys].[columns] WHERE [object_id] = OBJECT_ID(N'Training') AND [name] = N'Title'")
+            .SingleAsync();
+        await InsertTrainingAsync(context, trainerId, "Case Matters");
+        var recased = () => InsertTrainingAsync(context, trainerId, "CASE MATTERS");
+
+        collation.Should().Be(TrainingContext.TitleCollation);
+        (await recased.Should().ThrowAsync<SqlException>())
+            .Which.Number.Should().BeOneOf([2601, 2627], "a unique index refuses the second title");
+    }
+
+    private static Task<int> InsertTrainingAsync(TrainingContext context, Guid trainerId, string title) =>
+        context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO [Training]
+                ([Id], [TrainerId], [Title], [Description], [Prerequisites], [AcquiredSkills], [Status], [Topics], [CreatedOn])
+            VALUES
+                ({Guid.NewGuid()}, {trainerId}, {title}, N'A description.', N'None.', N'Some.', N'Unpublished', N'[]', SYSUTCDATETIME())
+            """);
 
     /// <summary>
     /// Edit, without if match, returns 428.

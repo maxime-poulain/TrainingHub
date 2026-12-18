@@ -1,6 +1,6 @@
 # 0082 — Let a visitor reach a trainer without learning their address
 
-- **Status:** Accepted — amended by [0083](0083-ask-the-visitor-for-proof-where-their-address-is-real.md): a Turnstile challenge stands in front of the contact endpoint, judged at the BFF where the visitor's connection ends
+- **Status:** Accepted — amended by [0083](0083-ask-the-visitor-for-proof-where-their-address-is-real.md): a Turnstile challenge stands in front of the contact endpoint, judged at the BFF where the visitor's connection ends; amended by [0153](0153-open-the-catalogs-doors-only-to-what-the-catalog-shows.md): the message is admitted only to a trainer on offer, about a training of theirs, from an address the domain accepts
 - **Amends:** [0070](0070-open-a-trainers-public-page.md),
   [0024](0024-publish-facts-not-intents-and-version-them-in-the-envelope.md),
   [0031](0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)

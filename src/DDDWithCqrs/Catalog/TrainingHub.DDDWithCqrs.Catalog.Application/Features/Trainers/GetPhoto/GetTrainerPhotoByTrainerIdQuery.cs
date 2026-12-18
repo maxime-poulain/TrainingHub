@@ -8,10 +8,9 @@ namespace TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.GetPhoto
 /// </summary>
 /// <param name="trainerId">The trainer whose photo is wanted.</param>
 /// <remarks>
-/// By identifier rather than "mine", unlike the commands beside it. Publishing a portrait is
-/// self-service; looking at one is what a catalog of trainers does, and this query was shaped
-/// for the day that catalog became public — which arrived with ADR 0062, through the catalog's
-/// own anonymous portrait routes beside this authenticated one.
+/// By identifier rather than "mine", unlike the commands beside it, and answered for the caller's
+/// own portrait alone: a colleague's is read through the catalog's anonymous portrait routes, while
+/// something of theirs is on offer (ADR 0062, ADR 0153).
 /// </remarks>
 public sealed class GetTrainerPhotoByTrainerIdQuery(Guid trainerId) : IQuery<TrainerPhotoDto?>
 {

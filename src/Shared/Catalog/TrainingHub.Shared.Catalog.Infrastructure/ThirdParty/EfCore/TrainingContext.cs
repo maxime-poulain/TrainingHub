@@ -21,6 +21,18 @@ public sealed class TrainingContext(DbContextOptions<TrainingContext> options) :
     public DbSet<Trainer> Trainers { get; set; } = null!;
 
     /// <summary>
+    /// The collation a training's title is compared under on SQL Server: case-insensitive, so the
+    /// unique index on a trainer's titles holds the rule the model states, that two titles differing
+    /// only by case are one title (ADR 0154).
+    /// </summary>
+    /// <remarks>
+    /// The server's default until it was written here, which held only as long as the server was
+    /// installed with a case-insensitive default. Declared on the column, it travels with the
+    /// migrations to any server.
+    /// </remarks>
+    public const string TitleCollation = "SQL_Latin1_General_CP1_CI_AS";
+
+    /// <summary>
     /// Applies every configuration in this assembly, and maps the outbox into this context.
     /// </summary>
     /// <remarks>
@@ -34,5 +46,16 @@ public sealed class TrainingContext(DbContextOptions<TrainingContext> options) :
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TrainingContext).Assembly);
         modelBuilder.ApplyOutbox();
+
+        // A collation names something one provider has: SQL Server's is declared, and the SQLite
+        // the unit suites run on, which knows none of SQL Server's names, compares as it always
+        // has. The rule it holds is proven against SQL Server itself (ADR 0154).
+        if (Database.IsSqlServer())
+        {
+            modelBuilder.Entity<Training>()
+                .ComplexProperty(training => training.Title)
+                .Property(title => title.Value)
+                .UseCollation(TitleCollation);
+        }
     }
 }
