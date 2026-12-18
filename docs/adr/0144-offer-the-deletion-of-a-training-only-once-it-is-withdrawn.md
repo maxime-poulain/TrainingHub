@@ -1,6 +1,6 @@
 # 0144 — Offer the deletion of a training only once it is withdrawn
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0151](0151-delete-a-training-only-once-its-owner-has-withdrawn-it.md): the API now refuses what the screen does not offer, a published or a withheld training
 - **Date:** 2026-12-17
 
 ## Context

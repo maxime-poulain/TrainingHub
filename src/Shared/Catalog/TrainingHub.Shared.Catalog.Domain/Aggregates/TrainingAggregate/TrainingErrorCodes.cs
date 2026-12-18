@@ -93,6 +93,12 @@ public static class TrainingErrorCodes
     public static readonly ErrorCode Withheld = new("Training.Withheld");
 
     /// <summary>
+    /// The training is still published, and its owner deletes only a training they have withdrawn,
+    /// so that nothing a visitor reads is one call from gone (ADR 0151).
+    /// </summary>
+    public static readonly ErrorCode StillPublished = new("Training.StillPublished");
+
+    /// <summary>
     /// A training was withheld without saying why, which leaves its owner nothing to act on
     /// (ADR 0052).
     /// </summary>

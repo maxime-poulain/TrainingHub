@@ -102,6 +102,9 @@
   <data name="Training.RecipientUnverified" xml:space="preserve">
     <value>Le destinataire n'est pas vérifié et ne peut pas recevoir de formation.</value>
   </data>
+  <data name="Training.StillPublished" xml:space="preserve">
+    <value>Retirez cette formation de la publication avant de la supprimer.</value>
+  </data>
   <data name="Training.TrainerUnverified" xml:space="preserve">
     <value>Un formateur non vérifié ne peut pas publier de nouvelle formation.</value>
   </data>

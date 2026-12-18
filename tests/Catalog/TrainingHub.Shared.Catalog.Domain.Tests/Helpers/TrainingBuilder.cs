@@ -180,4 +180,17 @@ public sealed class TrainingBuilder
     {
         return (await BuildAsync()).ShouldBeSuccess();
     }
+
+    /// <summary>
+    /// A valid training its owner has withdrawn, as a use case loads it: the only state an owner
+    /// deletes a training from (ADR 0151).
+    /// </summary>
+    public async Task<Training> BuildWithdrawnAsync()
+    {
+        var training = await BuildValidAsync();
+        training.Unpublish().ShouldBeSuccess();
+        training.ClearDomainEvents();
+
+        return training;
+    }
 }

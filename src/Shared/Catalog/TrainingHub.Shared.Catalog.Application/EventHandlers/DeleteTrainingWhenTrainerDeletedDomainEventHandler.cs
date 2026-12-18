@@ -15,10 +15,16 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// </para>
 /// <para>
 /// The trainings announce themselves one by one, and that is not decoration. This is the third path
-/// that deletes a training, and it was the one ADR 0050 missed: the other two call
-/// <c>MarkForDeletion</c>, this one removed rows in bulk and said nothing, so the search index kept
+/// that deletes a training, and it was the one ADR 0050 missed: the others announced the
+/// deletion, this one removed rows in bulk and said nothing, so the search index kept
 /// serving every training a departing trainer had owned. It is also the path that does the most
 /// damage when it is silent — one trainer leaving can orphan ten entries.
+/// </para>
+/// <para>
+/// It erases rather than deletes: an owner deletes only a training they have withdrawn, and an
+/// erased account takes every training with it, published and withheld ones included
+/// (ADR 0151). <c>Training.EraseWithItsTrainer</c> is that door, and this handler is the only
+/// caller a rule allows.
 /// </para>
 /// </remarks>
 public sealed class DeleteTrainingWhenTrainerDeletedDomainEventHandler(ITrainingRepository trainingRepository)
@@ -43,10 +49,11 @@ public sealed class DeleteTrainingWhenTrainerDeletedDomainEventHandler(ITraining
         //
         // A handler answers no result, so a refusal is thrown: inside the save that dispatched
         // this event, it takes the trainer's erasure back with it rather than leave a training
-        // behind its owner. Nothing refuses a deletion today (ADR 0130).
+        // behind its owner. Nothing refuses the erasure of a training with its trainer (ADR 0130,
+        // ADR 0151).
         foreach (var training in trainings)
         {
-            training.MarkForDeletion().Switch(
+            training.EraseWithItsTrainer().Switch(
                 onSuccess: () => { },
                 onFailure: errors => throw new InvalidOperationException(
                     $"A training refused to be deleted with its trainer: {string.Join(", ", errors.Select(error => error.ErrorCode))}."));

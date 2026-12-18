@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
+using AwesomeAssertions;
+using TrainingHub.Shared.Catalog.Application.EventHandlers;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Common;
 using Xunit;
 
@@ -135,13 +138,48 @@ public sealed partial class LifecycleRules
             .Selected("production source file of a context that announces its lifecycle")
             .SelectMany(file => MembersOf(file)
                 .Where(member => RepositoryDeletion.IsMatch(member))
-                .Where(member => !member.Contains("MarkForDeletion", StringComparison.Ordinal))
+                .Where(member => !AnnouncedDeletions.Any(announce => member.Contains(announce, StringComparison.Ordinal)))
                 .Select(member =>
                     $"'{file}' stages a deletion in a member that announces nothing: " +
                     $"'{FirstLineOf(member)}'. Rows leave the database and every reader built from " +
                     "them keeps serving what is gone — the search index first of all, which is the " +
                     "defect ADR 0050 exists to close"))
             .ShouldHold();
+
+    /// <summary>
+    /// No code erases a training whatever its state, but the reaction to its trainer's deletion.
+    /// </summary>
+    /// <remarks>
+    /// <c>Training.EraseWithItsTrainer</c> refuses nothing: it removes a published or a withheld
+    /// training as readily as a withdrawn one, which is what an erased account owes (ADR 0085), and
+    /// what an owner may not do (ADR 0151). A second caller would be an owner's deletion that skips
+    /// the refusals, so the caller is held by name, read off the compiled method bodies.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0151",
+        "an owner deletes only a training they have withdrawn, a withheld training stays where the " +
+        "administration put it, and only the erasure of its trainer removes a training whatever its state")]
+    public void NoCode_ErasesATrainingButTheErasureOfItsTrainer()
+    {
+        var reaction = typeof(DeleteTrainingWhenTrainerDeletedDomainEventHandler).FullName;
+        var callers = CompiledCalls.To(Solution.Backend, nameof(Training), nameof(Training.EraseWithItsTrainer));
+
+        callers.Should().NotBeEmpty("the reaction to a trainer's deletion erases trainings; a rule that finds no caller checks nothing");
+
+        callers
+            .Where(caller => caller.Owner != reaction)
+            .Select(caller =>
+                $"{caller.Owner}.{caller.Name} erases a training whatever its state. Only the erasure " +
+                "of its trainer may; an owner deletes a training through MarkForDeletion, which " +
+                "refuses a published or a withheld one (ADR 0151)")
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// The behaviors that announce a deletion: an owner's, and the erasure of a training with its
+    /// trainer, which raises the same fact through a door that refuses nothing (ADR 0151).
+    /// </summary>
+    private static readonly string[] AnnouncedDeletions = ["MarkForDeletion", "EraseWithItsTrainer"];
 
     /// <summary>
     /// The states that owe an explanation, each with the property that carries it.

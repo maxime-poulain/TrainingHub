@@ -330,7 +330,12 @@ a new ADR changes it.
   the HTTP contract already refuses it (ADR 0046,
   `EveryIdentifierAMessageCarries_IsRefusedEmptyByItsValidator`).
 - **A use case decides whose session it is before it changes it**, and answers somebody else's as not
-  found (ADR 0122, `NoUseCase_LoadsASessionPastTheOwnershipGuard`).
+  found (ADR 0122, `NoUseCase_LoadsASessionPastTheOwnershipGuard`). A training's ownership is decided
+  at the boundary by `TrainingOwnerPolicy`, whose refusal is answered as not found too: a requirement
+  of ownership carries `IOwnershipRequirement` (ADR 0152, `EveryRequirementOfOwnership_IsAnsweredAsNotFound`).
+- **An owner deletes only a training they have withdrawn**, through `Training.MarkForDeletion`; only
+  the erasure of its trainer calls `Training.EraseWithItsTrainer`, which refuses nothing (ADR 0151,
+  `NoCode_ErasesATrainingButTheErasureOfItsTrainer`).
 
 ## HTTP boundary
 

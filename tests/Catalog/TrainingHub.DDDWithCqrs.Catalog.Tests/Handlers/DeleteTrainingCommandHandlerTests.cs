@@ -4,6 +4,7 @@ using TrainingHub.Shared;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.DomainEvents;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
 using Moq;
 using Xunit;
@@ -27,7 +28,7 @@ public sealed class DeleteTrainingCommandHandlerTests
     [Fact]
     public async Task Handle_ExistingTraining_ReturnsSuccess()
     {
-        var training = await new TrainingBuilder().BuildValidAsync();
+        var training = await new TrainingBuilder().BuildWithdrawnAsync();
         _trainingRepository
             .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(training);
@@ -40,6 +41,27 @@ public sealed class DeleteTrainingCommandHandlerTests
         _unitOfWork.Verify(
             uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    /// <summary>
+    /// Handle, a withheld training, is refused, and nothing is staged nor saved: deleting it would
+    /// lift the interdiction (ADR 0151).
+    /// </summary>
+    [Fact]
+    public async Task Handle_AWithheldTraining_IsRefusedAndNothingIsDeleted()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        training.Withhold(WithholdingReason.Create("Misleading claims.").ShouldBeSuccess()).ShouldBeSuccess();
+        _trainingRepository
+            .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(training);
+        var sut = CreateSut();
+
+        var result = await sut.Handle(new DeleteTrainingCommand(training.Id.Value), CancellationToken.None);
+
+        result.ShouldContainError(TrainingErrorCodes.Withheld);
+        _trainingRepository.Verify(r => r.Delete(It.IsAny<Training>()), Times.Never);
+        _unitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
@@ -68,7 +90,7 @@ public sealed class DeleteTrainingCommandHandlerTests
     [Fact]
     public async Task Handle_ExistingTraining_RaisesTheDeletionFact()
     {
-        var training = await new TrainingBuilder().BuildValidAsync();
+        var training = await new TrainingBuilder().BuildWithdrawnAsync();
         training.ClearDomainEvents();
         _trainingRepository
             .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))

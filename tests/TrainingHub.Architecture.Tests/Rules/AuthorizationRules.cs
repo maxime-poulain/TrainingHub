@@ -3,10 +3,12 @@ using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Catalog.Api.Authorization;
 using TrainingHub.Shared.Api.Identity;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Xunit;
 using TrainingHub.Shared.Api.Authorization;
+using TrainingHub.Shared.Api.Extensions;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -143,6 +145,62 @@ public sealed class AuthorizationRules
                 "administrator carries no trainer_id and a trainer carries no role. Move it to a " +
                 "controller deriving from AdministrationControllerBase (ADR 0054)")
             .ShouldHold();
+
+    /// <summary>
+    /// Every requirement of ownership, is answered as not found when it is refused.
+    /// </summary>
+    /// <remarks>
+    /// A requirement of ownership is recognized by what its handler asks: an owner query, such as
+    /// <c>ITrainingOwnerQuery</c>. The requirement it decides must carry
+    /// <see cref="IOwnershipRequirement"/>, and the host must answer it through
+    /// <see cref="OwnershipConcealingResultHandler"/>; either missing, and a stranger learns from a
+    /// <c>403</c> that the identifier names something (ADR 0152).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0152",
+        "a write to somebody else's training is answered as not found, as a read of it already is")]
+    public void EveryRequirementOfOwnership_IsAnsweredAsNotFound()
+    {
+        var unconcealed = Solution.ApiLibraries.DeclaredTypes()
+            .Where(type => !type.IsAbstract && DecidedRequirement(type) is not null)
+            .Where(handler => handler.GetConstructors()
+                .SelectMany(constructor => constructor.GetParameters())
+                .Any(parameter => parameter.ParameterType.Name.EndsWith("OwnerQuery", StringComparison.Ordinal)))
+            .Selected("authorization handler that asks whose a resource is")
+            .Select(handler => (Handler: handler, Requirement: DecidedRequirement(handler)!))
+            .Where(entry => !typeof(IOwnershipRequirement).IsAssignableFrom(entry.Requirement))
+            .Select(entry =>
+                $"{entry.Handler.Name} asks whose a resource is, and the requirement it decides, " +
+                $"{entry.Requirement.Name}, does not carry IOwnershipRequirement: its refusal leaves as a " +
+                "403, which tells a stranger the identifier names something (ADR 0152)");
+
+        var resultHandlers = AuthorizationExtensions.AddApiAuthorization(new ServiceCollection())
+            .Where(service => service.ServiceType == typeof(IAuthorizationMiddlewareResultHandler))
+            .Select(service => service.ImplementationType)
+            .ToList();
+
+        unconcealed
+            .Concat(resultHandlers.SequenceEqual([typeof(OwnershipConcealingResultHandler)])
+                ? []
+                : [$"AddApiAuthorization registers [{string.Join(", ", resultHandlers.Select(type => type?.Name))}] " +
+                   "as the result handler of authorization, where OwnershipConcealingResultHandler alone " +
+                   "answers a refused ownership as not found (ADR 0152)"])
+            .ShouldHold();
+    }
+
+    /// <summary>The requirement an authorization handler decides, or <see langword="null"/>.</summary>
+    private static Type? DecidedRequirement(Type type)
+    {
+        for (var candidate = type.BaseType; candidate is not null; candidate = candidate.BaseType)
+        {
+            if (candidate.IsGenericType && candidate.GetGenericTypeDefinition() == typeof(AuthorizationHandler<>))
+            {
+                return candidate.GetGenericArguments()[0];
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// The verbs that change something. Everything else is a read, and a suspended trainer keeps it.

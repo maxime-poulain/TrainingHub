@@ -32,6 +32,11 @@ public static class AuthorizationExtensions
 
         services.AddScoped<IAuthorizationHandler, VerifiedTrainerAuthorizationHandler>();
 
+        // One handler of results for every policy of the host, whichever module registered it: a
+        // refusal on ownership leaves as not found, every other one as the framework answers it
+        // (ADR 0152).
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler, OwnershipConcealingResultHandler>();
+
         return services.AddAuthorization(options =>
         {
             // Named at exactly one action — creating a training — because that is the only door

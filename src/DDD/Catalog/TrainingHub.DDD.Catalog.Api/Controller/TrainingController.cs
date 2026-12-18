@@ -113,8 +113,8 @@ public sealed class TrainingController(ITrainingApplicationService trainingAppli
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 200 OK if the update was successful.
-    /// 403 Forbidden if the current user is not the training owner.
-    /// 404 Not Found if the training does not exist.
+    /// 403 Forbidden if the trainer is suspended.
+    /// 404 Not Found if the training does not exist or is somebody else's (ADR 0152).
     /// 409 Conflict when a training with the same title already exists for the trainer.
     /// 412 Precondition Failed when the training changed since the caller read it.
     /// 428 Precondition Required when the request carries no If-Match header.
@@ -221,8 +221,9 @@ public sealed class TrainingController(ITrainingApplicationService trainingAppli
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 204 No Content if the deletion was successful.
-    /// 404 Not Found if the training does not exist.
-    /// 400 Bad Request on validation errors.
+    /// 404 Not Found if the training does not exist or is somebody else's (ADR 0152).
+    /// 400 Bad Request on validation errors, or when the training is still published or is withheld
+    /// (ADR 0151).
     /// </returns>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = TrainingOwnerPolicy.Name)]
@@ -331,8 +332,9 @@ public sealed class TrainingController(ITrainingApplicationService trainingAppli
     /// </summary>
     /// <remarks>
     /// The everyday act that took the place delete used to hold in the interface. Deleting survives
-    /// on this API and answers what withdrawing cannot: the training created by mistake, and a
-    /// trainer's right to have their data removed.
+    /// on this API for what withdrawing cannot answer, the training created by mistake, and it is
+    /// asked of a withdrawn training alone (ADR 0151); a trainer's right to have their data removed
+    /// is their account's erasure (ADR 0085).
     /// </remarks>
     /// <param name="trainingId">The training the route names.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>

@@ -102,6 +102,9 @@
   <data name="Training.RecipientUnverified" xml:space="preserve">
     <value>Получатель не подтвержден и не может получить тренинг.</value>
   </data>
+  <data name="Training.StillPublished" xml:space="preserve">
+    <value>Снимите этот тренинг с публикации, прежде чем удалить его.</value>
+  </data>
   <data name="Training.TrainerUnverified" xml:space="preserve">
     <value>Неподтвержденный тренер не может опубликовать новый тренинг.</value>
   </data>

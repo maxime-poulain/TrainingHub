@@ -296,11 +296,12 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
     }
 
     /// <summary>
-    /// Edit, as non owner, returns 403.
+    /// Edit, as non owner, returns 404: somebody else's training is answered as one that does not
+    /// exist, as a read of the same address answers it (ADR 0152).
     /// </summary>
     /// <remarks>
     /// With a valid <c>If-Match</c>, deliberately. Without one the request is refused for the
-    /// missing precondition, and the 403 would prove only that authorization runs before that check
+    /// missing precondition, and the 404 would prove only that authorization runs before that check
     /// — it would still pass with the ownership rule deleted.
     /// <para>
     /// The version is read by the owner, because the intruder can no longer obtain it: the read by
@@ -309,7 +310,7 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
     /// </para>
     /// </remarks>
     [Fact]
-    public async Task Edit_AsNonOwner_Returns403()
+    public async Task Edit_AsNonOwner_Returns404()
     {
         var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         var trainingId = await CreateTrainingAsync(owner);
@@ -320,19 +321,23 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
         var response = await intruder.PutWithIfMatchAsync(
             $"/Training/{trainingId}", ValidEdition(), entityTag);
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        JsonElement.Parse(await response.Content.ReadAsStringAsync())
+            .GetProperty("status").GetInt32().Should().Be(404, "a refusal leaves as Problem Details like every other failure");
     }
 
     // -- Delete --
 
     /// <summary>
-    /// Delete, as owner, returns 204.
+    /// Delete, as owner, a withdrawn training, returns 204.
     /// </summary>
     [Fact]
-    public async Task Delete_AsOwner_Returns204()
+    public async Task Delete_AsOwner_AWithdrawnTraining_Returns204()
     {
         var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         var trainingId = await CreateTrainingAsync(client);
+        (await client.PostAsync($"/Training/{trainingId}/unpublish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var response = await client.DeleteAsync($"/Training/{trainingId}");
 
@@ -345,10 +350,31 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
     }
 
     /// <summary>
-    /// Delete, as non owner, returns 403.
+    /// Delete, as owner, a published training, returns 400 and deletes nothing: its owner withdraws
+    /// it first, so nothing a visitor reads is one call from gone (ADR 0151).
     /// </summary>
     [Fact]
-    public async Task Delete_AsNonOwner_Returns403()
+    public async Task Delete_AsOwner_APublishedTraining_Returns400()
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await CreateTrainingAsync(client);
+
+        var response = await client.DeleteAsync($"/Training/{trainingId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        JsonElement.Parse(await response.Content.ReadAsStringAsync())
+            .GetProperty("domainErrors")
+            .EnumerateArray()
+            .Select(error => error.GetProperty("errorCode").GetString())
+            .Should().Contain(TrainingErrorCodes.StillPublished.Value);
+        (await client.GetAsync($"/Training/{trainingId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    /// <summary>
+    /// Delete, as non owner, returns 404 (ADR 0152).
+    /// </summary>
+    [Fact]
+    public async Task Delete_AsNonOwner_Returns404()
     {
         var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         var trainingId = await CreateTrainingAsync(owner);
@@ -357,9 +383,9 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
 
         var response = await intruder.DeleteAsync($"/Training/{trainingId}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        // Refused and still there: a 403 that had already deleted the row would be worse than a 204.
+        // Refused and still there: a 404 that had already deleted the row would be worse than a 204.
         (await owner.GetAsync($"/Training/{trainingId}")).StatusCode
             .Should().Be(HttpStatusCode.OK);
     }
@@ -448,10 +474,10 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
     }
 
     /// <summary>
-    /// Unpublish, as non owner, returns 403 and changes nothing.
+    /// Unpublish, as non owner, returns 404 and changes nothing (ADR 0152).
     /// </summary>
     [Fact]
-    public async Task Unpublish_AsNonOwner_Returns403()
+    public async Task Unpublish_AsNonOwner_Returns404()
     {
         var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         var trainingId = await CreateTrainingAsync(owner);
@@ -460,7 +486,7 @@ public abstract class TrainingLifecycleTest<TFactory>(TFactory factory) : Integr
 
         var response = await intruder.PostAsync($"/Training/{trainingId}/unpublish", content: null);
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ReadTrainingAsync(owner, trainingId)).Status.Should().Be("Published");
     }
 
