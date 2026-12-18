@@ -83,11 +83,11 @@ public interface ITrainerApplicationService
     Task<Result> EraseCurrentTrainerAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads a trainer's photo.
+    /// Reads the caller's own photo (ADR 0153).
     /// </summary>
-    /// <param name="id">The trainer whose photo is wanted.</param>
+    /// <param name="id">The trainer whose photo is wanted, the caller's own or nobody's.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The photo, or <see langword="null"/> when there is none.</returns>
+    /// <returns>The photo, or <see langword="null"/> when there is none or it is somebody else's.</returns>
     Task<TrainerPhotoDto?> GetPhotoAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -403,6 +403,13 @@ public sealed class TrainerApplicationService(
     /// <inheritdoc />
     public async Task<TrainerPhotoDto?> GetPhotoAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        // The trainer surface serves a trainer their own portrait; a visitor, or a colleague, reads
+        // one through the catalog, which shows only what is on offer (ADR 0153).
+        if (id != currentUserService.TrainerId)
+        {
+            return null;
+        }
+
         var trainer = await trainerRepository.GetByIdAsync(TrainerId.Create(id), cancellationToken);
 
         if (trainer?.Photo is null)

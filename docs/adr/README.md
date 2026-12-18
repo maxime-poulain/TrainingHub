@@ -110,7 +110,7 @@ simpler from the outside.
 | [0079](0079-build-the-development-catalog-with-the-domain.md) | Build the development catalog with the domain | Accepted |
 | [0080](0080-let-a-visitor-browse-several-shelves-at-once.md) | Let a visitor browse several shelves at once | Accepted |
 | [0081](0081-name-a-query-for-what-it-retrieves-and-what-scopes-it.md) | Name a query for what it retrieves and what scopes it | Accepted — amended by [0086](0086-say-current-when-the-caller-is-the-criterion.md): the command half gains the clause the caller-scoped commands were hiding — a message whose criterion is its caller says Current |
-| [0082](0082-let-a-visitor-reach-a-trainer-without-learning-their-address.md) | Let a visitor reach a trainer without learning their address | Accepted — amended by [0083](0083-ask-the-visitor-for-proof-where-their-address-is-real.md): a Turnstile challenge stands in front of the contact endpoint, judged at the BFF where the visitor's connection ends |
+| [0082](0082-let-a-visitor-reach-a-trainer-without-learning-their-address.md) | Let a visitor reach a trainer without learning their address | Accepted — amended by [0083](0083-ask-the-visitor-for-proof-where-their-address-is-real.md): a Turnstile challenge stands in front of the contact endpoint, judged at the BFF where the visitor's connection ends; amended by 0153: the message is admitted only to a trainer on offer, about a training of theirs, from an address the domain accepts |
 | [0083](0083-ask-the-visitor-for-proof-where-their-address-is-real.md) | Ask the visitor for proof where their address is real | Accepted |
 | [0084](0084-reset-a-forgotten-password-with-a-credential-the-database-cannot-leak.md) | Reset a forgotten password with a credential the database cannot leak | Accepted — amended by [0137](0137-build-every-emailed-link-on-one-public-address.md): the link's base address is `PublicSite:BaseAddress`, the one origin every emailed link is built on |
 | [0085](0085-let-the-account-erase-itself-trainings-and-all.md) | Let the account erase itself, trainings and all | Accepted |
@@ -181,3 +181,5 @@ simpler from the outside.
 | [0150](0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md) | Keep an attendance sheet on its day when the day moves | Accepted |
 | [0151](0151-delete-a-training-only-once-its-owner-has-withdrawn-it.md) | Delete a training only once its owner has withdrawn it | Accepted |
 | [0152](0152-answer-a-write-to-somebody-elses-training-as-not-found.md) | Answer a write to somebody else's training as not found | Accepted |
+| [0153](0153-open-the-catalogs-doors-only-to-what-the-catalog-shows.md) | Open the catalog's doors only to what the catalog shows | Accepted |
+| [0154](0154-compare-a-trainings-title-without-regard-to-case-in-the-database-too.md) | Compare a training's title without regard to case in the database too | Accepted |

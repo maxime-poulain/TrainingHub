@@ -145,4 +145,16 @@ public sealed class EmailTests
         // Assert
         email1.Should().NotBe(email2);
     }
+
+    /// <summary>
+    /// Create, an address longer than any mailbox's, is refused: the column that stores an address
+    /// is 320 characters wide, and an address the save would refuse is refused here (ADR 0153).
+    /// </summary>
+    [Fact]
+    public void Create_LongerThanAnyMailbox_IsRefused()
+    {
+        var tooLong = new string('a', 64) + "@" + new string('b', Email.MaximumLength - 64);
+
+        Email.Create(tooLong).ShouldContainError(TrainerErrorCodes.InvalidEmail);
+    }
 }

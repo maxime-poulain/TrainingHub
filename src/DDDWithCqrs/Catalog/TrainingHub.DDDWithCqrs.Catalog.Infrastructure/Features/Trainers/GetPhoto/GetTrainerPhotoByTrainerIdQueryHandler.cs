@@ -1,4 +1,5 @@
 using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainers.GetPhoto;
+using TrainingHub.Shared;
 using TrainingHub.Shared.Catalog.Application.Dtos.Trainer;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
@@ -18,7 +19,8 @@ namespace TrainingHub.DDDWithCqrs.Catalog.Infrastructure.Features.Trainers.GetPh
 /// </remarks>
 public sealed class GetTrainerPhotoByTrainerIdQueryHandler(
     TrainingContext trainingContext,
-    ITrainerPhotoStore photoStore)
+    ITrainerPhotoStore photoStore,
+    ICurrentUserService currentUserService)
     : IQueryHandler<GetTrainerPhotoByTrainerIdQuery, TrainerPhotoDto?>
 {
     /// <inheritdoc />
@@ -27,6 +29,13 @@ public sealed class GetTrainerPhotoByTrainerIdQueryHandler(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        // The trainer surface serves a trainer their own portrait; a visitor, or a colleague, reads
+        // one through the catalog, which shows only what is on offer (ADR 0153).
+        if (request.TrainerId != currentUserService.TrainerId)
+        {
+            return null;
+        }
 
         var trainerId = TrainerId.Create(request.TrainerId);
 

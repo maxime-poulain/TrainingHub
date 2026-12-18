@@ -1,7 +1,6 @@
 using TrainingHub.Shared;
 using TrainingHub.Shared.Catalog.Application.Catalog;
 using TrainingHub.Shared.Application.IntegrationEvents;
-using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
 
@@ -87,15 +86,18 @@ public sealed class ContactTrainerCommandHandler(
             return Result.Success();
         }
 
-        var trainer = await catalogDetail.FindOfferedTrainerAsync(request.TrainerId, cancellationToken);
+        // To a trainer the catalog offers, about a training of theirs, from an address shaped as
+        // the domain shapes one (ADR 0153).
+        var admissionResult = await TrainerContact.AdmitAsync(
+            catalogDetail, request.TrainerId, request.TrainingId, request.SenderEmailAddress, cancellationToken);
 
-        if (trainer is null)
-        {
-            return Result.Failure(
-                ErrorCodes.NotFound,
-                $"No offered trainer with id `{request.TrainerId}` could be found.");
-        }
+        return await admissionResult.MatchAsync(
+            async () => await CarryAsync(request, cancellationToken),
+            Result.FailureAsync);
+    }
 
+    private async Task<Result> CarryAsync(ContactTrainerCommand request, CancellationToken cancellationToken)
+    {
         await integrationEvents.PublishAsync(
             new TrainerContactedIntegrationEvent(
                 request.TrainerId,

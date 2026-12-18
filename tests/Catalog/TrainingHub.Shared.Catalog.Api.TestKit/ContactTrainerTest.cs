@@ -154,6 +154,41 @@ public abstract class ContactTrainerTest<TFactory>(TFactory factory) : Integrati
     }
 
     /// <summary>
+    /// A message from an address no mailbox has, or about a training another trainer offers, is
+    /// refused: a message is carried only within what the catalog shows (ADR 0153).
+    /// </summary>
+    [Fact]
+    public async Task AMessage_FromAnAddressNoMailboxHas_OrAboutAColleaguesTraining_IsRefused()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var me = (await trainer.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me"))!;
+        var own = await PublishAsync(trainer, "A Training Of Their Own");
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var theirs = await PublishAsync(colleague, "A Training Of A Colleague");
+        await WaitUntilOfferedAsync(own);
+        await WaitUntilOfferedAsync(theirs);
+        var visitor = Factory.CreateClient();
+
+        var fromNowhere = await visitor.PostAsJsonAsync(
+            $"/Catalog/trainers/{me.Id}/contact",
+            new ContactTrainerHttpRequest
+            {
+                SenderFirstname = "Grace",
+                SenderLastname = "Hopper",
+                SenderEmailAddress = "nobody answers here",
+                Message = "I would like to book this training.",
+                TrainingId = own
+            });
+        var aboutAColleague = await visitor.PostAsJsonAsync(
+            $"/Catalog/trainers/{me.Id}/contact", Message(theirs));
+
+        fromNowhere.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await fromNowhere.Content.ReadAsStringAsync()).Should().Contain(
+            "Trainer.InvalidEmail", "the address is held to the rule the catalog holds every address to");
+        aboutAColleague.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    /// <summary>
     /// The window on one trainer, closes against the flood, and for nobody else.
     /// </summary>
     /// <remarks>

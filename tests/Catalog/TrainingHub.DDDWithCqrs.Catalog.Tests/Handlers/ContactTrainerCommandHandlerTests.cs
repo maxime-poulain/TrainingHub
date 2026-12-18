@@ -3,6 +3,7 @@ using TrainingHub.DDDWithCqrs.Catalog.Application.Features.Catalog.Contact;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Catalog.Application.Catalog;
 using TrainingHub.Shared.Catalog.Application.Dtos.Trainer;
+using TrainingHub.Shared.Catalog.Application.Dtos.Training;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
@@ -39,6 +40,7 @@ public sealed class ContactTrainerCommandHandlerTests
         var trainerId = Guid.CreateVersion7();
         var trainingId = Guid.CreateVersion7();
         Offered(trainerId);
+        OfferedTraining(trainingId, trainerId);
 
         var result = await Sut().Handle(Contact(trainerId, trainingId), CancellationToken.None);
 
@@ -113,6 +115,26 @@ public sealed class ContactTrainerCommandHandlerTests
             unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// Handle, a training another trainer offers, answers not found and publishes nothing: a
+    /// message names a training of the trainer it is written to (ADR 0153).
+    /// </summary>
+    [Fact]
+    public async Task Handle_ATrainingOfAnotherTrainer_AnswersNotFoundAndPublishesNothing()
+    {
+        var trainerId = Guid.CreateVersion7();
+        var trainingId = Guid.CreateVersion7();
+        Offered(trainerId);
+        OfferedTraining(trainingId, Guid.CreateVersion7());
+
+        var result = await Sut().Handle(Contact(trainerId, trainingId), CancellationToken.None);
+
+        result.ShouldContainError(ErrorCodes.NotFound);
+        _integrationEvents.Verify(publisher => publisher.PublishAsync(
+                It.IsAny<TrainerContactedIntegrationEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     private ContactTrainerCommandHandler Sut() =>
         new(_catalogDetail.Object, _integrationEvents.Object, _unitOfWork.Object);
 
@@ -125,6 +147,21 @@ public sealed class ContactTrainerCommandHandlerTests
                 Firstname = "Ada",
                 Lastname = "Lovelace",
                 Trainings = []
+            });
+
+    private void OfferedTraining(Guid trainingId, Guid trainerId) =>
+        _catalogDetail
+            .Setup(detail => detail.FindOfferedAsync(trainingId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogTrainingDetailDto
+            {
+                Id = trainingId,
+                Title = "Advanced C# Patterns",
+                TrainerName = "Ada Lovelace",
+                TrainerId = trainerId,
+                Topics = [],
+                Description = "A deep dive into design patterns",
+                Prerequisites = "Basic C# knowledge",
+                AcquiredSkills = "Design pattern mastery"
             });
 
     private static ContactTrainerCommand Contact(Guid trainerId, Guid? trainingId) => new()

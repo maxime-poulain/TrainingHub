@@ -32,6 +32,21 @@ public abstract class PhotoTest<TFactory>(TFactory factory) : IntegrationTest<TF
     where TFactory : IResettableDatabase, IHttpClientSource, IServerErrorSource, IServiceScopeSource
 {
     /// <summary>
+    /// A colleague's portrait, is not served on the trainer surface: a trainer reads their own
+    /// there, and anybody reads one on offer through the catalog (ADR 0153).
+    /// </summary>
+    [Fact]
+    public async Task AColleaguesPortrait_IsNotServedOnTheTrainerSurface()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainer = await UploadAsync(owner, Portraits.Of(TrainerPhoto.PngContentType), TrainerPhoto.PngContentType);
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        (await colleague.GetAsync($"/Trainer/{trainer.Id}/photo")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await owner.GetAsync($"/Trainer/{trainer.Id}/photo")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    /// <summary>
     /// Upload then read, gives back the picture without what the camera wrote into it.
     /// </summary>
     /// <remarks>

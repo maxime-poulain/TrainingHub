@@ -9,6 +9,7 @@ using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Catalog.Application.Search;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
 using TrainingHub.Shared.Catalog.Domain.Tests.Helpers;
 using Xunit;
 
@@ -210,6 +211,7 @@ public sealed class CatalogApplicationServiceTests
         var trainerId = Guid.CreateVersion7();
         var trainingId = Guid.CreateVersion7();
         OfferedTrainer(trainerId);
+        OfferedTraining(trainingId, trainerId);
 
         var result = await Sut().ContactAsync(Contact(trainerId, trainingId));
 
@@ -247,6 +249,31 @@ public sealed class CatalogApplicationServiceTests
             Times.Never);
         _unitOfWork.Verify(
             unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Contact async, an address the domain refuses, answers its code and publishes nothing: the
+    /// address becomes the Reply-To the trainer answers (ADR 0153).
+    /// </summary>
+    [Fact]
+    public async Task ContactAsync_AnAddressTheDomainRefuses_AnswersItAndPublishesNothing()
+    {
+        var trainerId = Guid.CreateVersion7();
+        OfferedTrainer(trainerId);
+
+        var result = await Sut().ContactAsync(new TrainerContactRequest
+        {
+            TrainerId = trainerId,
+            SenderFirstname = "Grace",
+            SenderLastname = "Hopper",
+            SenderEmailAddress = "not an address",
+            Message = "I would like to book this training."
+        });
+
+        result.ShouldContainError(TrainerErrorCodes.InvalidEmail);
+        _integrationEvents.Verify(publisher => publisher.PublishAsync(
+                It.IsAny<TrainerContactedIntegrationEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     /// <summary>
@@ -290,6 +317,21 @@ public sealed class CatalogApplicationServiceTests
                 Firstname = "Ada",
                 Lastname = "Lovelace",
                 Trainings = []
+            });
+
+    private void OfferedTraining(Guid trainingId, Guid trainerId) =>
+        _catalogDetail
+            .Setup(detail => detail.FindOfferedAsync(trainingId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogTrainingDetailDto
+            {
+                Id = trainingId,
+                Title = "Advanced C# Patterns",
+                TrainerName = "Ada Lovelace",
+                TrainerId = trainerId,
+                Topics = [],
+                Description = "A deep dive into design patterns",
+                Prerequisites = "Basic C# knowledge",
+                AcquiredSkills = "Design pattern mastery"
             });
 
     private static TrainerContactRequest Contact(Guid trainerId, Guid? trainingId) => new()

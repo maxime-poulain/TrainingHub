@@ -155,8 +155,9 @@ public sealed class TrainerController(
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>The image, or 404 when the trainer has none.</returns>
     /// <remarks>
-    /// By identifier rather than <c>me</c>, unlike the two below: publishing a portrait is
-    /// self-service, looking at one is not, and a trainer may perfectly well look at a colleague's.
+    /// By identifier rather than <c>me</c>, unlike the two below, and still the caller's own alone: a
+    /// colleague's answers 404, and is read through the catalog while something of theirs is on
+    /// offer (ADR 0153).
     /// <para>
     /// It stayed authenticated when the catalog opened, and that turned out to be the right shape
     /// rather than a step short of one. The public portrait is a different address on a different

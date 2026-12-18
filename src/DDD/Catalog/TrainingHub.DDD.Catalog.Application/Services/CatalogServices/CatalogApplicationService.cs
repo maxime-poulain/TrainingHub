@@ -4,7 +4,6 @@ using TrainingHub.Shared.Catalog.Application.Dtos.Trainer;
 using TrainingHub.Shared.Catalog.Application.Dtos.Training;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Catalog.Application.Search;
-using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
 
@@ -163,19 +162,20 @@ public sealed class CatalogApplicationService(
             return Result.Success();
         }
 
-        // Offered or invisible, the same predicate the profile answers under: a trainer the catalog
-        // will not show a visitor is a trainer that visitor may not write to either. It is the
+        // A message is carried only within what the catalog shows: to a trainer it offers, about a
+        // training of theirs, from an address shaped as the domain shapes one (ADR 0153). It is the
         // index's composed visibility rather than a second one written here, which is what
         // ADR 0062 asks of every public read — and this write reads before it writes.
-        var trainer = await catalogDetail.FindOfferedTrainerAsync(request.TrainerId, cancellationToken);
+        var admissionResult = await TrainerContact.AdmitAsync(
+            catalogDetail, request.TrainerId, request.TrainingId, request.SenderEmailAddress, cancellationToken);
 
-        if (trainer is null)
-        {
-            return Result.Failure(
-                ErrorCodes.NotFound,
-                $"No offered trainer with id `{request.TrainerId}` could be found.");
-        }
+        return await admissionResult.MatchAsync(
+            async () => await CarryAsync(request, cancellationToken),
+            Result.FailureAsync);
+    }
 
+    private async Task<Result> CarryAsync(TrainerContactRequest request, CancellationToken cancellationToken)
+    {
         await integrationEvents.PublishAsync(
             new TrainerContactedIntegrationEvent(
                 request.TrainerId,
