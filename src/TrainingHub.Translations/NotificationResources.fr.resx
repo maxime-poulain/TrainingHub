@@ -24,6 +24,12 @@
   <data name="AccountErasedIntrusion" xml:space="preserve">
     <value>Si ce n'était pas vous, quelqu'un ayant accès à votre session a effacé le compte. Les données sont irrécupérables, mais le nom et l'adresse vous appartiennent de nouveau : vous pouvez vous réinscrire, et cela fermera la porte à l'auteur de cet acte dès que vous le ferez.</value>
   </data>
+  <data name="AccountErasedMemberBody" xml:space="preserve">
+    <value>Votre compte TrainingHub vient d'être effacé, et vos places dans les sessions à venir ont été rendues. Votre nom et votre adresse n'apparaissent plus nulle part sur la plateforme.</value>
+  </data>
+  <data name="AccountErasedMemberFarewell" xml:space="preserve">
+    <value>Si c'était vous : merci d'avoir appris avec nous, et au revoir.</value>
+  </data>
   <data name="AccountErasedSubject" xml:space="preserve">
     <value>Votre compte TrainingHub a été effacé</value>
   </data>

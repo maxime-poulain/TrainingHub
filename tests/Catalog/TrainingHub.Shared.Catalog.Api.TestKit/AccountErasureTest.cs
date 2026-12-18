@@ -153,6 +153,30 @@ public abstract class AccountErasureTest<TFactory>(TFactory factory) : Integrati
     }
 
     /// <summary>
+    /// A member who never offered a training, is thanked for having learned, not for having
+    /// taught (ADR 0158).
+    /// </summary>
+    [Fact]
+    public async Task AMembersFarewell_SpeaksOfNoTraining()
+    {
+        // Arrange — a member, nobody's trainer.
+        var client = Factory.CreateClient();
+        var request = AuthHelper.CreateUniqueRegisterRequest();
+        (await AuthHelper.RegisterAsync(client, request)).EnsureSuccessStatusCode();
+        var token = await AuthHelper.LoginAsync(client, request.Username, request.Password);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        // Act
+        (await EraseAsync(client, request.Password)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // Assert
+        var farewell = await Mailbox.WaitForEmailAsync(Factory, request.Email, FarewellSubject);
+
+        farewell.Should().Contain("learned with us").And.NotContain(
+            "taught", "the store said this account was nobody's trainer, and the fact carried it");
+    }
+
+    /// <summary>
     /// A freed username and address, register again.
     /// </summary>
     /// <remarks>

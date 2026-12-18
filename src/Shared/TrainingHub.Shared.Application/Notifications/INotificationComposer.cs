@@ -51,7 +51,11 @@ public interface INotificationComposer
     /// <summary>Confirms that an account, and everything it held, is gone.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="username">The username the account had, for the greeting.</param>
-    Notification AccountErased(string? language, string username);
+    /// <param name="wasTrainer">
+    /// Whether the account was somebody's trainer, which decides whether the farewell speaks of
+    /// trainings and teaching (ADR 0158).
+    /// </param>
+    Notification AccountErased(string? language, string username, bool wasTrainer);
 
     /// <summary>Tells an account its password has just changed.</summary>
     /// <param name="language">The language its reader reads in.</param>

@@ -112,7 +112,7 @@ public sealed class Trainer : AggregateRoot<TrainerId>
         };
 
         trainer.AddDomainEvent(new TrainerCreatedDomainEvent(
-            trainer.Id, trainer.Name, trainer.ContactEmail));
+            trainer.Id, trainer.UserId, trainer.Name, trainer.ContactEmail));
 
         return trainer;
     }

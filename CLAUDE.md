@@ -375,6 +375,10 @@ a new ADR changes it.
 - **The culture is resolved once, by the BFF** — the culture cookie, then `Accept-Language`, then
   English — and restated to the API, which reads the header alone; never resolve it a second time
   (ADR 0088, ADR 0100, `BothApiHosts_ResolveTheSameCulture`).
+- **The account doors read their sentences from `AccountResources`**, Identity's refusals included
+  through `LocalizedIdentityErrorDescriber`, and no application layer reads the culture of the
+  request: a notice's language is the one its account recorded (ADR 0158,
+  `EveryAccountSentence_IsReadFromTheAccountFamily`, `NoApplicationLayer_ReadsTheCultureOfTheRequest`).
 - **The problem funnel translates per entry**: a `domainErrors[].errorCode` found in
   `DomainErrorResources` answers the culture's sentence, and a miss passes the domain's own sentence
   through (ADR 0089, `EveryDomainErrorKey_IsACodeTheDomainRaises`).

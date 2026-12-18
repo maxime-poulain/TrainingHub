@@ -83,16 +83,17 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
-    public Notification AccountErased(string? language, string username)
+    public Notification AccountErased(string? language, string username, bool wasTrainer)
     {
         ArgumentNullException.ThrowIfNull(username);
 
+        // A member who never offered a training is not thanked for having taught (ADR 0158).
         return Compose(language, () => new Notification(
             localizer["AccountErasedSubject"],
             Paragraphs(
                 localizer["AccountErasedGreeting", username],
-                localizer["AccountErasedBody"],
-                localizer["AccountErasedFarewell"],
+                wasTrainer ? localizer["AccountErasedBody"] : localizer["AccountErasedMemberBody"],
+                wasTrainer ? localizer["AccountErasedFarewell"] : localizer["AccountErasedMemberFarewell"],
                 localizer["AccountErasedIntrusion"])));
     }
 

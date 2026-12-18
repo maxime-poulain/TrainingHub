@@ -63,6 +63,7 @@ public static class IdentityExtensions
                 options.User.RequireUniqueEmail = true;
             })
             .AddEntityFrameworkStores<TrainingIdentityDbContext>()
+            .AddErrorDescriber<LocalizedIdentityErrorDescriber>()
             .AddDefaultTokenProviders();
 
         services.AddHttpContextAccessor();

@@ -9,6 +9,8 @@ using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Api.Identity;
 using Microsoft.AspNetCore.Identity;
 using TrainingHub.Shared.Api.Controllers;
+using Microsoft.Extensions.Localization;
+using TrainingHub.Translations;
 
 namespace TrainingHub.DDD.Catalog.Api.Controller;
 
@@ -29,6 +31,7 @@ public sealed class AuthController(
     ITrainerIdentityQuery trainerIdentities,
     IIntegrationEventPublisher<IUnitOfWork> integrationEventPublisher,
     IUnitOfWork unitOfWork,
+    IStringLocalizer<AccountResources> words,
     ITrainerApplicationService trainerApplicationService)
     : AuthControllerBase(
         userManager,
@@ -41,7 +44,8 @@ public sealed class AuthController(
         accountNames,
         trainerIdentities,
         integrationEventPublisher,
-        unitOfWork)
+        unitOfWork,
+        words)
 {
     /// <inheritdoc />
     /// <remarks>

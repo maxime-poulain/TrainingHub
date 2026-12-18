@@ -142,7 +142,8 @@ public sealed class NotificationComposerTests
             _sut.Welcome(language, Recipient),
             _sut.VerificationLink(language, Username, Link),
             _sut.ContactEmailChanged(language, "new@example.org"),
-            _sut.AccountErased(language, Username),
+            _sut.AccountErased(language, Username, wasTrainer: true),
+            _sut.AccountErased(language, Username, wasTrainer: false),
             _sut.PasswordChanged(language, Username),
             _sut.PasswordResetLink(language, Username, Link, TimeSpan.FromMinutes(15)),
             _sut.Suspension(language, Recipient, "spam"),
@@ -247,7 +248,7 @@ public sealed class NotificationComposerTests
         try
         {
             _sut.Reinstatement("fr", Recipient);
-            _sut.AccountErased("en", Username);
+            _sut.AccountErased("en", Username, wasTrainer: false);
 
             CultureInfo.CurrentUICulture.Should().Be(CultureInfo.GetCultureInfo("ru"));
         }
@@ -255,6 +256,30 @@ public sealed class NotificationComposerTests
         {
             CultureInfo.CurrentUICulture = before;
         }
+    }
+
+    /// <summary>
+    /// The farewell, thanks a trainer for having taught and a member for having learned.
+    /// </summary>
+    /// <remarks>
+    /// A member who never offered a training is told nothing about trainings or a portrait
+    /// (ADR 0158).
+    /// </remarks>
+    /// <param name="language">The language the recipient reads in.</param>
+    /// <param name="taught">The words only a trainer's farewell holds.</param>
+    /// <param name="learned">The words only a member's farewell holds.</param>
+    [Theory]
+    [InlineData("en", "taught with us", "learned with us")]
+    [InlineData("fr", "enseigné avec nous", "appris avec nous")]
+    [InlineData("ru", "преподавали вместе с нами", "учились вместе с нами")]
+    public void TheFarewell_SpeaksOfTeachingOnlyToATrainer(string language, string taught, string learned)
+    {
+        var trainer = _sut.AccountErased(language, Username, wasTrainer: true);
+        var member = _sut.AccountErased(language, Username, wasTrainer: false);
+
+        trainer.Body.Should().Contain(taught).And.NotContain(learned);
+        member.Body.Should().Contain(learned).And.NotContain(taught);
+        member.Subject.Should().Be(trainer.Subject, "the subject says what happened, to whoever it happened");
     }
 
     // A spring Wednesday, after the clocks moved: 07:00 UTC is 09:00 in Brussels.

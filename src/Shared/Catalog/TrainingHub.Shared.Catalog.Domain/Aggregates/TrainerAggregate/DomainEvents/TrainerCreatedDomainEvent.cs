@@ -15,9 +15,14 @@ namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate.DomainEv
 /// not as loose strings.
 /// </remarks>
 /// <param name="TrainerId">The identifier of the created trainer.</param>
+/// <param name="UserId">
+/// The account the trainer belongs to, whose recorded language the welcome is written in
+/// (ADR 0158).
+/// </param>
 /// <param name="Name">The name of the created trainer.</param>
 /// <param name="ContactEmail">The contact address of the created trainer.</param>
 public sealed record TrainerCreatedDomainEvent(
     TrainerId TrainerId,
+    UserId UserId,
     Name Name,
     Email ContactEmail) : IDomainEvent;

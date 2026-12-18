@@ -13,9 +13,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Localization;
 using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Extensions;
 using TrainingHub.Shared.Api.Http;
+using TrainingHub.Translations;
 
 namespace TrainingHub.Shared.Api.Controllers;
 
@@ -38,7 +40,8 @@ public abstract class AuthControllerBase(
     IAccountNameStore accountNames,
     ITrainerIdentityQuery trainerIdentities,
     IIntegrationEventPublisher<IUnitOfWork> integrationEventPublisher,
-    IUnitOfWork unitOfWork) : ControllerBase
+    IUnitOfWork unitOfWork,
+    IStringLocalizer<AccountResources> words) : ControllerBase
 {
     /// <summary>
     /// Creates the trainer of a member who chose to offer trainings, and reports its identifier
@@ -128,7 +131,7 @@ public abstract class AuthControllerBase(
                 new Dictionary<string, string[]>
                 {
                     [nameof(RegisterHttpRequest.ConfirmPassword)] =
-                        ["The password and confirmation password do not match."]
+                        [words["PasswordConfirmationMismatch"]]
                 });
         }
 
@@ -443,7 +446,7 @@ public abstract class AuthControllerBase(
                 new Dictionary<string, string[]>
                 {
                     [nameof(ResetPasswordHttpRequest.ConfirmPassword)] =
-                        ["The password and confirmation password do not match."]
+                        [words["PasswordConfirmationMismatch"]]
                 });
         }
 
@@ -639,7 +642,7 @@ public abstract class AuthControllerBase(
                 StatusCodes.Status400BadRequest,
                 new Dictionary<string, string[]>
                 {
-                    [nameof(EraseAccountHttpRequest.Password)] = ["The password is incorrect."]
+                    [nameof(EraseAccountHttpRequest.Password)] = [words["IncorrectPassword"]]
                 });
         }
 
@@ -666,7 +669,7 @@ public abstract class AuthControllerBase(
         // Staged, not sent: the row rides the save the trainer half is about to make, and
         // evaporates with the scope if anything below refuses (ADR 0002).
         await integrationEventPublisher.PublishAsync(
-            new AccountErasedIntegrationEvent(user.Id, user.Email!, user.UserName!, language),
+            new AccountErasedIntegrationEvent(user.Id, user.Email!, user.UserName!, language, isTrainer),
             cancellationToken);
 
         // A member who is nobody's trainer has no trainer half to make the save, so the fact is
@@ -739,7 +742,7 @@ public abstract class AuthControllerBase(
     private ActionResult AlreadyATrainer() =>
         ValidationFailure(
             StatusCodes.Status409Conflict,
-            new Dictionary<string, string[]> { [string.Empty] = ["This account already offers trainings."] });
+            new Dictionary<string, string[]> { [string.Empty] = [words["AlreadyATrainer"]] });
 
     // The save a trainer half would have made, for an erasure that has none: it flushes the
     // account fact staged before it, inside the same transaction.
@@ -764,7 +767,7 @@ public abstract class AuthControllerBase(
             new Dictionary<string, string[]>
             {
                 [nameof(ResetPasswordHttpRequest.Token)] =
-                    ["This password reset link is invalid or has expired. Request a new one and use the most recent email."]
+                    [words["DeadResetLink"]]
             });
 
     /// <summary>
@@ -783,7 +786,7 @@ public abstract class AuthControllerBase(
             new Dictionary<string, string[]>
             {
                 [nameof(VerifyEmailHttpRequest.Token)] =
-                    ["This verification link is invalid or has already been used. If you already verified your address, just sign in."]
+                    [words["DeadVerificationLink"]]
             });
 
     /// <summary>
@@ -801,7 +804,7 @@ public abstract class AuthControllerBase(
         {
             Status = StatusCodes.Status401Unauthorized,
             Title = "Unauthorized",
-            Detail = "Invalid username or password.",
+            Detail = words["InvalidCredentials"],
             Instance = Request.Path
         };
 

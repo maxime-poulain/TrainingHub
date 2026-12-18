@@ -1,6 +1,6 @@
 # 0089 — Localize every surface, and translate the refusal at its funnel
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0158](0158-speak-to-each-account-in-its-language-and-its-words.md): the API's account sentences and Identity's refusals are read from `AccountResources`
 - **Date:** 2026-08-18
 
 ## Context

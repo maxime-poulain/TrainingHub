@@ -89,7 +89,6 @@ Each item below was checked in the code.
 - No going back from trainer to member. Erasing the account is the only way out.
 - No anti-robot challenge on registration, sign-in or recovery. Turnstile guards only the contact form.
 - No rate limit at the API. The BFF's windows are the only ones (ABU-02, ABU-05).
-- No translation of the API's own account sentences, nor of Identity's refusals: they are English in every language (LNG-09).
 - No administrator account management through the API: no listing of accounts, no granting of the role, no erasing of a trainer, a training or an account.
 - No multi-factor authentication and no external sign-in provider.
 - No closing of the registration enumeration oracle: it is accepted, bounded by a window (ACC-10).
@@ -219,7 +218,7 @@ Each item below was checked in the code.
 | ERA-08 | A suspended trainer may still erase their account: the right to leave outlives the sanction. | Implemented | ADR 0085 | `AccountErasureTest.ASuspendedTrainer_MayStillEraseTheirAccount`, `SuspendedTrainerTests.TheProfile_ASuspensionInForce_LeavesTheErasureEnabled` |
 | ERA-09 | Whether the trainer half of an erasure runs is read from the store, not from the token. A token that disagrees with the store, such as one issued before the account became a trainer, is answered `401` and erases nothing; the erasure succeeds once the session is opened again. | Implemented | ADR 0156 | `AccountErasureTest.ATokenOlderThanTheTrainer_ErasesNothing_UntilTheSessionIsOpenedAgain` |
 | ERA-10 | The erasure asks the password as sign-in does: a wrong one counts toward the lockout (AUTH-03), and a locked-out account is refused even the right one, with the same `400` keyed on `Password`. | Implemented | ADR 0156 | `AccountErasureTest.WrongPasswordsAtTheErasure_LockTheAccountAsSignInDoes`, `TransactionRules.TheErasure_DemandsTheCallersOwnPassword` |
-| ERA-11 | The farewell is the same for everybody. It speaks of "your profile, your trainings and your portrait" and thanks the reader "for having taught with us", even when the erased account was a member who never offered a training. | Open (OPEN-29) | ADR 0085 | — |
+| ERA-11 | The farewell fits what the account was. A trainer's speaks of the profile, the trainings and the portrait, and thanks the reader for having taught; a member's says their seats in sessions to come were given back, and thanks them for having learned. Whether the account was a trainer is read from the store at the erasure and carried on the fact. | Implemented | ADR 0085, ADR 0158 | `AccountErasureTest.AMembersFarewell_SpeaksOfNoTraining`, `NotificationComposerTests.TheFarewell_SpeaksOfTeachingOnlyToATrainer` |
 
 ### 7. Roles and authorization policies
 
@@ -318,8 +317,8 @@ Policy table for the document:
 | LNG-05 | A signed-in visitor who chooses a language also changes their account's language, which is recorded first. If the API refuses for any reason other than an expired session, the BFF answers `502` and leaves the cookie as it was. A visitor without a session changes the cookie alone. | Implemented | ADR 0091 | `BffTests.A_signed_in_visitor_records_the_choice_on_their_account_too`, `BffTests.A_visitor_with_no_session_changes_the_cookie_and_tells_the_api_nothing` |
 | LNG-06 | An account holds exactly one language. It is set at registration (ACC-11) and changed with `PUT /Auth/language` (any member, a suspended trainer included): `204`, `400` for a language not offered, `401`. Choosing again replaces the choice. | Implemented | ADR 0091, ADR 0126 | `AccountLanguageStoreTests.SetAsync_ChoosingAgain_ReplacesTheChoiceRatherThanAddingToIt`, `MemberTest.AMember_IsRefusedTheTrainerSurface_AndKeepsTheirAccountsDoors` |
 | LNG-07 | Every account notice is written in its recipient's language, read in the same place as their address. An account with no recorded language, or one naming a language the application does not offer, is written to in English. | Implemented | ADR 0091 | `LocalizationRules.EveryNotice_ReadsItsLanguageWhereItReadsItsAddress`, `NotificationComposerTests.VerificationLink_NoLanguageAtAll_FallsBackToTheDefault`, `NotificationComposerTests.VerificationLink_ALanguageThatNamesNothing_FallsBackToTheDefaultInsteadOfThrowing` |
-| LNG-08 | The welcome is the exception: it is written in the language of the request that made the trainer, not in the language the account recorded. | Open (OPEN-32) | ADR 0091 | `EmailTest.RegisteringATrainer_DeliversTheWelcomeEmail_ThroughRealSmtp` |
-| LNG-09 | The API's own account sentences ("Invalid username or password.", both dead-link sentences, "The password and confirmation password do not match.", "The password is incorrect.", "This account already offers trainings.") and Identity's own refusals are English in every language. The browser shows its own translated sentence for a failed sign-in and a dead verification link. Registration and reset show the API's words. | Observed | ADR 0089 | `RegisterTests.Register_RejectedWithPerFieldMessages_ShowsEachOfThem` |
+| LNG-08 | The welcome is written in the language the account recorded, like every other notice, not in the language of the request that made the trainer. No application layer reads the culture of the request. | Implemented | ADR 0091, ADR 0158 | `EmailTest.TheWelcome_IsWrittenInTheLanguageTheAccountRecorded`, `AccountWordsRules.NoApplicationLayer_ReadsTheCultureOfTheRequest` |
+| LNG-09 | The API's own account sentences (a failed sign-in, both dead links, the password confirmation, the wrong password at the erasure, an account that already offers trainings) and Identity's refusals the product can meet (a taken or malformed username or address, a password too short, a wrong password, the two generic failures) are answered in the caller's language, from `AccountResources`. The codes on the wire do not change. | Implemented | ADR 0089, ADR 0158 | `AuthTest.ARegistrationInFrench_IsRefusedInFrench`, `PasswordRecoveryTest.AMistypedConfirmation_IsRefusedInTheCallersLanguage`, `LocalizedIdentityErrorDescriberTests.EveryRefusal_KeepsIdentitysCode_AndSpeaksTheCallersLanguage`, `AccountWordsRules.EveryAccountSentence_IsReadFromTheAccountFamily` |
 
 ### 13. Notices to accounts
 
@@ -329,7 +328,7 @@ Policy table for the document:
 | Password reset link | each forgotten-password request for a known address | the account's address | the account's | "Reset your TrainingHub password" |
 | Password changed | each successful reset | the account's address | the account's | "Your TrainingHub password was changed" |
 | Account erased | each erasure | the erased address, carried on the fact | the account's, read before deletion | "Your TrainingHub account was erased" |
-| Welcome | becoming a trainer | the trainer's contact address | the request's (LNG-08) | "Welcome aboard!" |
+| Welcome | becoming a trainer | the trainer's contact address | the account's (LNG-08) | "Welcome aboard!" |
 | Contact address changed (the Catalog's) | a trainer changes their contact address | the previous contact address | — | "Your contact email address was changed" |
 
 The language of "Contact address changed" is not checked here; the Catalog's handler reads it.
@@ -352,13 +351,13 @@ The language of "Contact address changed" is not checked here; the Catalog's han
 | ~~OPEN-26~~ | Should registration stop saying which username or address is taken? | ADR 0156: no; the account doors' window bounds it. | ACC-10 |
 | ~~OPEN-27~~ | Should erasure decide the trainer half from the store rather than the token? | ADR 0156: yes; a token that disagrees is answered `401`. | ERA-09 |
 | ~~OPEN-28~~ | Should wrong passwords at erasure count toward lockout, or be limited? | ADR 0156: they count toward the sign-in lockout. | ERA-10 |
-| OPEN-29 | Should a member who never trained receive a farewell that does not speak of trainings and teaching? | One text for everybody. | ERA-11 |
+| ~~OPEN-29~~ | Should a member who never trained receive a farewell that does not speak of trainings and teaching? | ADR 0158: yes, two texts. | ERA-11 |
 | ~~OPEN-30~~ | Should a suspended trainer keep enrolling, withdrawing and changing seats as a member? | ADR 0157: yes, on purpose. | SUS-05 |
 | ~~OPEN-31~~ | Should sign-in, registration and verification be rate-limited, should the recovery window also hold at the API, and is a repeatable five-minute lockout by a stranger acceptable? | ADR 0156: one BFF window for the three; none at the API; the lockout residual is accepted. | ABU-05, AUTH-03 |
-| OPEN-32 | Should the welcome use the account's recorded language rather than the request's? | The request's culture. | LNG-08 |
+| ~~OPEN-32~~ | Should the welcome use the account's recorded language rather than the request's? | ADR 0158: yes. | LNG-08 |
 | OPEN-33 | Should an account be able to change its address, username, name or password while signed in? Changing the address would reopen ADR 0090's skipped checks. | None of these exist. | ACC-13, VER-01 |
 | ~~OPEN-34~~ | Is the password policy (4 characters, one lowercase letter by framework default) the business's decision, and should the account address meet the trainer's address rule? | ADR 0156: 12 characters, no composition rule. The account address keeps Identity's check (ACC-06). | ACC-06, ACC-07, ACC-08 |
-| OPEN-35 | Should the API's own account sentences and Identity's refusals be translated? | English only. | LNG-09 |
+| ~~OPEN-35~~ | Should the API's own account sentences and Identity's refusals be translated? | ADR 0158: yes, from `AccountResources`. | LNG-09 |
 
 ## Architectural context
 

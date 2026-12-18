@@ -5,11 +5,12 @@ namespace TrainingHub.Shared.Application.Accounts;
 /// </summary>
 /// <remarks>
 /// The port ADR 0091 adds for the notices whose recipient no read port already resolves — the
-/// warning to a former contact address, the erasure receipt, the password-changed notice. The
-/// welcome takes the culture of the request that makes a member a trainer instead. The six others read the language beside the address they were already reading: on the
+/// warning to a former contact address, the erasure receipt, the password-changed notice — and
+/// the welcome, which ADR 0158 moved off the culture of the request that makes a member a
+/// trainer. The others read the language beside the address they were already reading: on the
 /// fact, on the invitation the token store minted, or in the projection
 /// <c>ITrainerAccountQuery</c> and <c>ITrainerContactQuery</c> return. This one exists so that
-/// those three can put the language on the fact they publish, which is the only place a consumer
+/// those four can put the language on the fact they publish, which is the only place a consumer
 /// could read it from once the account is gone.
 /// <para>
 /// It answers <see langword="null"/> for an account that has chosen no language, and passes that
