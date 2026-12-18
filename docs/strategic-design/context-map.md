@@ -176,7 +176,7 @@ trainers because it is never shown one.
 **The seam:** `Shared.Application/Notifications/IEmailSender.cs` — and, since the outbox landed, the facts that feed it:
 `TrainerCreatedIntegrationEvent`, `TrainerContactEmailChangedIntegrationEvent`,
 `TrainerSuspendedIntegrationEvent`, `TrainerReinstatedIntegrationEvent`,
-`TrainingWithheldIntegrationEvent`, `TrainerContactedIntegrationEvent`,
+`TrainingWithheldIntegrationEvent`, `TrainingTransferredIntegrationEvent`, `TrainerContactedIntegrationEvent`,
 `PasswordResetRequestedIntegrationEvent`, `EmailVerificationRequestedIntegrationEvent`,
 `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
 `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
@@ -184,7 +184,7 @@ trainers because it is never shown one.
 `ParticipantChangedSeatIntegrationEvent`,
 `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by seventeen producers — five policies in `Shared.Catalog.Application/EventHandlers/`, six in
+outbox by eighteen producers — six policies in `Shared.Catalog.Application/EventHandlers/`, six in
 `Shared.Scheduling.Application/EventHandlers/`, which write to Scheduling's own outbox (ADR 0132),
 the batch that stages the reminders owed a day before an occurrence (ADR 0140),
 and four flows whose endpoints commit the five other facts themselves, the contact message, the

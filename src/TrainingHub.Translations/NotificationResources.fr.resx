@@ -396,4 +396,34 @@
   <data name="SeatChangeConfirmedNext" xml:space="preserve">
     <value>Vous pouvez encore la changer jusqu'au {0} à {1}, heure de Bruxelles, depuis Mes inscriptions. Les modalités d'accès vous sont envoyées avec le rappel, la veille.</value>
   </data>
+  <data name="HandedOverSubject" xml:space="preserve">
+    <value>Vous avez cédé « {0} »</value>
+  </data>
+  <data name="HandedOverGreeting" xml:space="preserve">
+    <value>Bonjour {0},</value>
+  </data>
+  <data name="HandedOverBody" xml:space="preserve">
+    <value>Votre formation « {0} » appartient désormais à {1}. Elle a quitté votre liste de formations, et vous ne pouvez plus la modifier.</value>
+  </data>
+  <data name="HandedOverRecourse" xml:space="preserve">
+    <value>Si vous ne vouliez pas la céder, demandez-lui de vous la rendre.</value>
+  </data>
+  <data name="ReceivedSubject" xml:space="preserve">
+    <value>Vous avez reçu la formation « {0} »</value>
+  </data>
+  <data name="ReceivedGreeting" xml:space="preserve">
+    <value>Bonjour {0},</value>
+  </data>
+  <data name="ReceivedBody" xml:space="preserve">
+    <value>{0} vous a cédé sa formation « {1} ». Elle figure désormais parmi vos formations, dans l’état où elle était.</value>
+  </data>
+  <data name="ReceivedNextStep" xml:space="preserve">
+    <value>Vous pouvez la modifier, la publier ou la retirer comme n’importe laquelle de vos formations.</value>
+  </data>
+  <data name="HandedOverBodyUnnamed" xml:space="preserve">
+    <value>Votre formation « {0} » appartient désormais à un autre formateur. Elle a quitté votre liste de formations, et vous ne pouvez plus la modifier.</value>
+  </data>
+  <data name="ReceivedBodyUnnamed" xml:space="preserve">
+    <value>Un collègue vous a cédé sa formation « {0} ». Elle figure désormais parmi vos formations, dans l’état où elle était.</value>
+  </data>
 </root>

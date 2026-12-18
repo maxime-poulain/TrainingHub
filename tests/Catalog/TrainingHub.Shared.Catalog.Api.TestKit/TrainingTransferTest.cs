@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
+using TrainingHub.Shared.Api.Contracts.Auth;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
@@ -24,7 +25,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </remarks>
 /// <typeparam name="TFactory">The suite's fixture.</typeparam>
 public abstract class TrainingTransferTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
-    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource
+    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IMailboxSource
 {
     /// <summary>
     /// A transferred training, changes hands, and commits the transferred fact.
@@ -57,6 +58,37 @@ public abstract class TrainingTransferTest<TFactory>(TFactory factory) : Integra
         var payload = JsonElement.Parse(fact.Payload);
         payload.GetProperty("TrainingId").GetGuid().Should().Be(trainingId);
         payload.GetProperty("NewTrainerId").GetGuid().Should().Be(recipientId);
+    }
+
+    /// <summary>
+    /// Both trainers are told the training changed hands, at their account's address, through real
+    /// SMTP: the giver whom it went to, the recipient whom it came from (ADR 0155).
+    /// </summary>
+    [Fact]
+    public async Task ATransfer_IsToldToBothTrainers_ThroughRealSmtp()
+    {
+        var giver = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var created = await giver.PostAsJsonAsync("/Training", TrainingRequests.Valid("A training that changes hands"));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var trainingId = await created.Content.ReadFromJsonAsync<Guid>();
+        var giverAddress = (await giver.GetFromJsonAsync<AccountHttpResponse>("/Auth/me"))!.Email;
+
+        var recipient = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var recipientId = (await recipient.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me"))!.Id;
+        var recipientAddress = (await recipient.GetFromJsonAsync<AccountHttpResponse>("/Auth/me"))!.Email;
+
+        (await giver.PostAsJsonAsync(
+                $"/Training/{trainingId}/transfer",
+                new TransferTrainingHttpRequest { RecipientTrainerId = recipientId }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var toTheGiver = await Mailbox.WaitForEmailAsync(
+            Factory, giverAddress, "You handed over “A training that changes hands”");
+        var toTheRecipient = await Mailbox.WaitForEmailAsync(
+            Factory, recipientAddress, "You received the training “A training that changes hands”");
+
+        toTheGiver.Should().Contain("now belongs to");
+        toTheRecipient.Should().Contain("handed you their training");
     }
 
     /// <summary>

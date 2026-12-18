@@ -396,4 +396,34 @@
   <data name="SeatChangeConfirmedNext" xml:space="preserve">
     <value>You can change it again until {0} at {1}, Brussels time, from My enrollments. How to get in is sent with the reminder, a day before.</value>
   </data>
+  <data name="HandedOverSubject" xml:space="preserve">
+    <value>You handed over “{0}”</value>
+  </data>
+  <data name="HandedOverGreeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="HandedOverBody" xml:space="preserve">
+    <value>Your training “{0}” now belongs to {1}. It has left your list of trainings, and you can no longer change it.</value>
+  </data>
+  <data name="HandedOverRecourse" xml:space="preserve">
+    <value>If you did not mean to hand it over, ask them to hand it back.</value>
+  </data>
+  <data name="ReceivedSubject" xml:space="preserve">
+    <value>You received the training “{0}”</value>
+  </data>
+  <data name="ReceivedGreeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="ReceivedBody" xml:space="preserve">
+    <value>{0} handed you their training “{1}”. It is now among your trainings, in the state it was in.</value>
+  </data>
+  <data name="ReceivedNextStep" xml:space="preserve">
+    <value>You can edit it, publish it or withdraw it like any training of your own.</value>
+  </data>
+  <data name="HandedOverBodyUnnamed" xml:space="preserve">
+    <value>Your training “{0}” now belongs to another trainer. It has left your list of trainings, and you can no longer change it.</value>
+  </data>
+  <data name="ReceivedBodyUnnamed" xml:space="preserve">
+    <value>A colleague handed you their training “{0}”. It is now among your trainings, in the state it was in.</value>
+  </data>
 </root>
