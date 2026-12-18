@@ -122,9 +122,11 @@ holds a `Trainer` instance.
 - A training's title is unique among the trainings of the same trainer.
 - A trainer publishes at most ten **published** trainings (`Training.MaximumPerTrainer`); the
   eleventh is refused, both at creation and when a withdrawn training is published again. A
-  withdrawn training holds no place in the quota — otherwise ten of them would end a trainer's
-  catalog for ever — and checking only at creation would leave the limit bypassable in three
-  moves: unpublish one, create a replacement, publish the first back.
+  training its trainer unpublished holds no place in the quota — otherwise ten of them would end a
+  trainer's catalog for ever — while a training the administration withheld still holds one
+  (`TrainingCountsTowardTheQuotaSpecification`, ADR 0052); and checking only at creation would
+  leave the limit bypassable in three moves: unpublish one, create a replacement, publish the
+  first back. A transfer asks the recipient's quota too (`Training.RecipientCatalogFull`).
 - A training always belongs to a trainer; there is no orphan training.
 - A training changes hands only to a trainer who could have published it themselves: room under the
   ten, no training of theirs already carrying that title, an address proved, and neither side
@@ -261,7 +263,7 @@ Establish who is making a request. Nothing else.
 | **Role** | Modeled by the framework. One is granted: `Administrator`, seeded in Development and granted by hand elsewhere (ADR 0051) |
 | **Token** | A JWT, issued at sign-in and again when a member becomes a trainer, carrying the account and, for a trainer only, the trainer it maps to |
 | **Reset credential** | 256 bits mailed as a link, stored only as a digest, one per account, alive for fifteen minutes or one use — whichever ends first (ADR 0084) |
-| **Verification credential** | Mailed as a link, stored only as a digest; proves the account's address, which creating a training and enrolling in a session both require (ADR 0090) |
+| **Verification credential** | Mailed as a link, stored only as a digest; proves the account's address, which creating a training, receiving one by transfer and enrolling in a session all require (ADR 0090) |
 | **Account language** | The language the account reads its notices in (ADR 0091) |
 | **Account name** | The first and last name the account holder gave at registration; what a roster, an attendance sheet and a notice call them |
 | **Member** | Any account that is not an administrator's, trainer or not (ADR 0126) |

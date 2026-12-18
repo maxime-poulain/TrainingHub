@@ -24,21 +24,22 @@ namespace TrainingHub.Shared.Api.Tests.Authorization;
 public sealed class PolicyRegistrationTests
 {
     /// <summary>
-    /// The three policies, are all registered.
+    /// The four policies, are all registered.
     /// </summary>
     /// <remarks>
-    /// One call registers all three so a host cannot hold two of them, which is what this asserts:
+    /// One call registers all four so a host cannot hold some of them, which is what this asserts:
     /// the names, together, from one <c>AddApiAuthorization</c>. The two the catalog decides are
     /// registered by the catalog and asserted beside it (ADR 0109).
     /// </remarks>
     [Fact]
-    public async Task TheThreePolicies_AreAllRegistered()
+    public async Task TheFourPolicies_AreAllRegistered()
     {
         var provider = PolicyProvider();
 
         var policies = await Task.WhenAll(
             provider.GetPolicyAsync(VerifiedTrainerPolicy.Name),
             provider.GetPolicyAsync(TrainerPolicy.Name),
+            provider.GetPolicyAsync(MemberPolicy.Name),
             provider.GetPolicyAsync(AdministratorPolicy.Name));
 
         policies.Should().NotContainNulls();

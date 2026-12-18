@@ -11,7 +11,7 @@ namespace TrainingHub.Shared.Api.Extensions;
 public static class AuthorizationExtensions
 {
     /// <summary>
-    /// Registers the three policies that speak about the caller's account, and the handler one of
+    /// Registers the four policies that speak about the caller's account, and the handler one of
     /// them needs.
     /// </summary>
     /// <remarks>

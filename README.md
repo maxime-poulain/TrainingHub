@@ -75,7 +75,8 @@ documents *list* is derived from the code as well, by
 [ADR 0041](docs/adr/0041-derive-every-named-list-from-the-code.md).
 
 What the business asked of each context, rule by rule, is in
-**[`docs/functional/`](docs/functional/scheduling-rules.md)**, starting with Scheduling. Each rule has
+**[`docs/functional/`](docs/functional/README.md)**: accounts, the Catalog and Scheduling, each on a
+page of its own, introduced by a walk through the platform end to end. Each rule has
 an identifier, a status that says what master does, the records that decided it and the tests that
 prove it; the open business questions sit beside the rules they hold back. A cited test or record
 that no longer exists fails the build
@@ -417,7 +418,8 @@ Here the result **is** a `Result`, for the rules the aggregate cannot settle on 
 one a fact in rows it cannot see, brought to the factory through a port named after its question
 (ADR 0030). A title must be unique among the trainings of the same trainer, asked through
 `IUniquenessTitleChecker`; a trainer publishes at most `Training.MaximumPerTrainer` (ten)
-trainings, asked through `ITrainingCounter` at creation and publication — editing changes a
+trainings, asked through `ITrainingCounter` at creation, at publication and of the recipient of a transfer —
+editing changes a
 training, never how many there are — answering `Training.CatalogFull` when the catalog is full;
 a suspended trainer may not grow their public footprint, asked through `ITrainerStanding` and
 answering `Training.TrainerSuspended` (ADR 0053); and an account that never proved its address may
@@ -1377,7 +1379,8 @@ holder's name and the invitation to prove its address commit inside one `Transac
 the Identity store and the outbox, so a failure leaves no orphan account and mails nobody. It
 creates no trainer; a member becomes one through `POST /Auth/become-trainer` ([ADR 0126](docs/adr/0126-register-a-member-and-make-a-trainer-by-choice.md)).
 
-Sign-in goes through `SignInManager.CheckPasswordSignInAsync` with lockout enabled, and answers
+Sign-in goes through `SignInManager.CheckPasswordSignInAsync` with lockout enabled — five failed
+attempts in a row lock the account for five minutes — and answers
 the same generic message whether the password is wrong or the account is locked, so the response
 reveals nothing about account state.
 

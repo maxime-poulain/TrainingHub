@@ -32,10 +32,9 @@ public sealed class PublishIntegrationEventWhenTrainerCreatedDomainEventHandler(
                 notification.Name.Firstname,
                 notification.Name.Lastname,
                 notification.ContactEmail.FullAddress,
-                // The one notice whose language is the request's rather than the store's, and the
-                // only place where the two cannot differ: this runs inside the registration that
-                // is writing the account's preference from this very culture, against a row that
-                // has not committed yet (ADR 0091).
+                // The one notice whose language is the request's rather than the store's: this
+                // runs inside the request that makes a member a trainer, who is reading the site
+                // in the language they will be welcomed in (ADR 0091, ADR 0126).
                 CultureInfo.CurrentUICulture.Name),
             cancellationToken);
 }
