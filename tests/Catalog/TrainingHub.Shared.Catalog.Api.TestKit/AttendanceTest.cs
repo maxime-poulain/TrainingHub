@@ -164,6 +164,65 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         outcome.GetProperty("note").GetString().Should().Be("The room was flooded.");
     }
 
+    /// <summary>
+    /// A day moved for an unforeseen reason while it was under way takes its sheet along: the sheet
+    /// reads the new schedule, keeps its marks, and is not closed before the new end (ADR 0150).
+    /// </summary>
+    [Fact]
+    public async Task ADayMovedWhileUnderWay_TakesItsSheetAlong()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId) = await ADayWithAParticipantAsync();
+        var sheet = Sheet(sessionId, dayId);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(12));
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Present" })).StatusCode
+            .Should().Be(HttpStatusCode.NoContent);
+        var opened = await trainer.GetFromJsonAsync<JsonElement>(sheet);
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/occurrences/{dayId}/reschedule",
+                new { day = Iso(today), startsAt = "10:10:00", endsAt = "10:20:00", reason = "Unforeseen" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(13));
+
+        var moved = await trainer.GetFromJsonAsync<JsonElement>(sheet);
+        moved.GetProperty("startsAt").GetDateTimeOffset().Should()
+            .Be(opened.GetProperty("startsAt").GetDateTimeOffset().AddHours(2));
+        moved.GetProperty("entries")[0].GetProperty("mark").GetString().Should().Be("Present");
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsync($"{sheet}/close", content: null), HttpStatusCode.BadRequest, "AttendanceSheet.NotOver");
+    }
+
+    /// <summary>
+    /// Once its only day is attested, the worker completes the session, and a completed session
+    /// refuses every change, as a canceled one does (ADR 0145).
+    /// </summary>
+    [Fact]
+    public async Task ASessionWhoseEveryDayIsAttested_IsCompleted_AndRefusesAnyChange()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, _) = await ADayWithAParticipantAsync();
+        Factory.Clock.Advance(TimeSpan.FromMinutes(25));
+        var sheet = Sheet(sessionId, dayId);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var url = $"/TrainingSession/{sessionId}";
+        var status = "Published";
+        for (var attempt = 0; attempt < 40 && status != "Completed"; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            status = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString();
+        }
+
+        status.Should().Be("Completed", "the attendance worker completes a session whose every day has an outcome");
+        await ShouldBeRefusedWithAsync(
+            await trainer.PutWithIfMatchAsync($"{url}/price", new { amountExcludingVat = 500m, vatRate = 21 }, await trainer.GetETagAsync(url)),
+            HttpStatusCode.BadRequest, "TrainingSession.Completed");
+    }
+
     // Eight o'clock tomorrow morning in Brussels: far enough from midnight for a short day to fit in
     // one date, and reached before anybody signs in, so every token is issued on the moved clock.
     private IDisposable TravelToAMorningInBrussels()

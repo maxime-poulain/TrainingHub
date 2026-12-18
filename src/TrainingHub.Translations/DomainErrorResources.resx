@@ -120,6 +120,9 @@
   <data name="TrainingSession.CapacityBelowOccupancy" xml:space="preserve">
     <value>The room's capacity cannot fall below the seats already taken in it.</value>
   </data>
+  <data name="TrainingSession.Completed" xml:space="preserve">
+    <value>This session is completed and no longer changes.</value>
+  </data>
   <data name="TrainingSession.DeliveryFrozen" xml:space="preserve">
     <value>Somebody has enrolled: the delivery mode and the place can no longer change.</value>
   </data>

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -57,5 +58,45 @@ public sealed class TrainingSessionCompletionTests
         session.Complete([.. session.Occurrences.Select(occurrence => occurrence.Id)]).ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Canceled);
+    }
+
+    /// <summary>
+    /// A completed session, like a canceled one, refuses every change, whether somebody joined it or
+    /// not (ADR 0145).
+    /// </summary>
+    [Fact]
+    public async Task ACompletedSession_RefusesEveryChange()
+    {
+        var (session, calendar) = Sessions.Published();
+        var occurrenceId = session.OnlyOccurrenceId();
+        session.Complete([occurrenceId]).ShouldBeSuccess();
+
+        Result[] refusals =
+        [
+            TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)),
+            await session.PublishAsync(Offers.OnOffer, Moments.Now),
+            session.Unpublish(Moments.Now),
+            TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now),
+            TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
+                session, calendar, occurrenceId, Moments.ScheduleIn(days: 40), Moments.Now),
+            TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId),
+            TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                session, calendar,
+                occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned, UserId.Generate(), Moments.Now),
+            session.ChangeDelivery(Deliveries.Remote()),
+            session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now),
+            session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()),
+            session.ChangePrice(Prices.Standard),
+            session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now),
+        ];
+
+        foreach (var result in refusals)
+        {
+            result.ShouldContainError(TrainingSessionErrorCodes.Completed);
+        }
+
+        session.Status.Should().Be(TrainingSessionStatus.Completed);
+        session.Occurrences.Should().ContainSingle();
     }
 }

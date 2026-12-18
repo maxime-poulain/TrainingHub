@@ -1,6 +1,6 @@
 # 0149 — Build the attendance sheet on three ways to open it
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0150](0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md): a sheet moves with its day when the day is rescheduled after it was opened
 - **Amends:** [0145](0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)
 - **Date:** 2026-12-18
 

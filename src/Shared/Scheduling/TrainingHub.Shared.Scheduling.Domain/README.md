@@ -70,10 +70,13 @@ stacks are compared at equal business scope.
   with a `NotGivenCause` and an optional confidential note, or `PresumedGiven` when nobody said
   anything for seven days (`AttendanceSheet.PresumptionDelay`). No mark is taken before the day has
   begun. A sheet is opened by its trainer's first gesture, by the cancellation of a session for each
-  day it held, or by the settlement for a day it presumes, and by nothing else; a published session
-  whose every day has an outcome is `Completed`, by the settlement alone
+  day it held, or by the settlement for a day it presumes, and by nothing else. It keeps the schedule
+  of its day: `Reschedule` moves it with a day rescheduled after it was opened, its marks kept. A
+  published session whose every day has an outcome is `Completed`, by the settlement alone, and
+  from then on refuses every change, as a canceled session does (`TrainingSession.Completed`)
   ([ADR 0145](../../../../docs/adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
-  [ADR 0149](../../../../docs/adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
+  [ADR 0149](../../../../docs/adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md),
+  [ADR 0150](../../../../docs/adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
 - **`TrainingId`** and **`TrainerId`**, Scheduling's own identifiers for a training and a trainer
   of the Catalog. The values are the same; the types are not shared, because one bounded context
   never references another. A trainer is named by the Catalog's trainer, never by the account

@@ -285,9 +285,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     {
         ArgumentNullException.ThrowIfNull(delivery);
 
-        if (Status == TrainingSessionStatus.Canceled)
+        if (IsFinal)
         {
-            return CanceledSession();
+            return FinalSession();
         }
 
         if (EnrollmentHasBegun && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
@@ -348,9 +348,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     {
         ArgumentNullException.ThrowIfNull(enrollmentPeriod);
 
-        if (Status == TrainingSessionStatus.Canceled)
+        if (IsFinal)
         {
-            return CanceledSession();
+            return FinalSession();
         }
 
         if (EnrollmentHasBegun)
@@ -386,9 +386,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     {
         ArgumentNullException.ThrowIfNull(minimumParticipants);
 
-        if (Status == TrainingSessionStatus.Canceled)
+        if (IsFinal)
         {
-            return CanceledSession();
+            return FinalSession();
         }
 
         if (EnrollmentHasBegun)
@@ -417,14 +417,14 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// the first enrollment: everybody who joins a session pays the same.
     /// </remarks>
     /// <param name="price">The price.</param>
-    /// <returns>Success, or a refusal: the session is canceled, or somebody has already enrolled.</returns>
+    /// <returns>Success, or a refusal: the session is canceled or completed, or somebody has already enrolled.</returns>
     public Result ChangePrice(Price price)
     {
         ArgumentNullException.ThrowIfNull(price);
 
-        if (Status == TrainingSessionStatus.Canceled)
+        if (IsFinal)
         {
-            return CanceledSession();
+            return FinalSession();
         }
 
         if (EnrollmentHasBegun)
@@ -467,9 +467,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     {
         ArgumentNullException.ThrowIfNull(trainingOffer);
 
-        if (Status == TrainingSessionStatus.Canceled)
+        if (IsFinal)
         {
-            return CanceledSession();
+            return FinalSession();
         }
 
         if (Status != TrainingSessionStatus.Draft)
@@ -658,7 +658,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </remarks>
     /// <param name="cancellation">Why, when, and by whom when a person decided it.</param>
     /// <returns>
-    /// Success, or a refusal when the session is a draft, already canceled, or already over.
+    /// Success, or a refusal when the session is a draft, already canceled or completed, or already over.
     /// </returns>
     internal Result Cancel(SessionCancellation cancellation)
     {
@@ -1011,9 +1011,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private Result EnsurePublished()
     {
-        if (Status == TrainingSessionStatus.Canceled)
+        if (IsFinal)
         {
-            return CanceledSession();
+            return FinalSession();
         }
 
         if (Status != TrainingSessionStatus.Published)
@@ -1069,9 +1069,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private Result EnsureTheScheduleCanBeEdited()
     {
-        if (Status == TrainingSessionStatus.Canceled)
+        if (IsFinal)
         {
-            return CanceledSession();
+            return FinalSession();
         }
 
         if (EnrollmentHasBegun)
@@ -1201,6 +1201,17 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private static bool ClosesAfter(EnrollmentPeriod enrollmentPeriod, IEnumerable<OccurrenceSchedule> schedules)
         => schedules.Any(schedule => enrollmentPeriod.ClosesAt > schedule.StartsAt);
+
+    /// <summary>
+    /// Whether the session is final, canceled or completed: either way nothing about it
+    /// changes anymore (ADR 0145).
+    /// </summary>
+    private bool IsFinal => Status == TrainingSessionStatus.Canceled || Status == TrainingSessionStatus.Completed;
+
+    private Result FinalSession()
+        => Status == TrainingSessionStatus.Canceled
+            ? CanceledSession()
+            : Result.Failure(TrainingSessionErrorCodes.Completed, "This session is completed and no longer changes.");
 
     private static Result CanceledSession()
         => Result.Failure(TrainingSessionErrorCodes.Canceled, "This session is canceled and no longer changes.");
