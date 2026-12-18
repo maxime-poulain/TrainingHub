@@ -1,0 +1,102 @@
+# Functional documentation
+
+These pages say what TrainingHub does, rule by rule, for a reader who will not open the code: a
+person joining the project, a domain expert, or another assistant loading them as context. Each rule
+says whether master does it today, which records decided it and which tests prove it, and two
+architecture rules hold the pages to the code: every test and every record they cite exists
+([ADR 0134](../adr/0134-hold-the-functional-rules-to-the-code.md)).
+
+## The pages
+
+Read them in this order: each stops where the next begins.
+
+| Page | What it holds |
+|---|---|
+| [identity-and-access-rules.md](identity-and-access-rules.md) | Accounts: registering as a member, signing in and the token, proving an address, recovering a password, erasing one's account, the roles and policies, what a suspension takes away, the administrator, the browser session, anti-abuse, languages and the account notices |
+| [catalog-rules.md](catalog-rules.md) | The Catalog: becoming a trainer and the trainer's profile and portrait, trainings and their life, the quota of ten, the transfer of a training, the public catalog, contacting a trainer, the administration's sanctions, and the notices and facts the Catalog causes |
+| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their days, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, the attendance sheet and the completion of a session, the notices to participants and trainers, and what was decided and not built yet (evaluation, refusal, refunds) |
+
+## How to read a rule
+
+- **An identifier for life.** A rule's identifier never changes and is never reused; a rule the
+  business abandons stays in its table, struck through and marked *Withdrawn*, with what replaced it.
+  Prefixes are unique across the three pages: `ACC`, `AUTH`, `TRN`, `VER`, `PWD`, `ERA`, `POL`,
+  `SUS`, `ADM`, `BFF`, `ABU`, `LNG` and `NTC` are the accounts'; `PRF`, `POR`, `TRG`, `STA`, `QUO`,
+  `XFR`, `OWN`, `SAN`, `ADL`, `DSC`, `CON`, `NTF` and `FCT` the Catalog's; the others, and the
+  acceptance scenarios `AC-*` and the architecture decisions `ARC-*`, Scheduling's. Open questions
+  share one numbering across the three pages: `OPEN-01` to `OPEN-25` are Scheduling's, `OPEN-26` to
+  `OPEN-35` the accounts', `OPEN-36` to `OPEN-46` the Catalog's.
+- **A status that says what master does**, never what was hoped: *Implemented* (the code does it and
+  a use case reaches it), *Domain only*, *Decided* (agreed, nothing builds it yet), *Observed* (what
+  the code does with no business decision behind it), *Known gap* (the product differs from a
+  decided rule), *Open* (waits for a decision) and *Withdrawn*.
+- **Evidence.** *Source* names the records (`ADR 0127`) and pull requests (`#179`); *Tests* names
+  the tests that prove the rule, as `ClassName.MethodName`. A test of the TestKit runs against both
+  hosts.
+
+## The platform, end to end
+
+1. **A visitor** browses the public catalog — by words of a title, by topic, newest first or by
+   title — reads a training's page and its trainer's page, writes to a trainer through a form that
+   never reveals their address, and reads the sessions a training is offered in. Nothing of this
+   needs an account.
+2. **Registering opens a member's account**, never a trainer's. The member is invited by email to
+   prove their address. A member reads their own account, chooses the language they are written to
+   in, and may erase their account at any time.
+3. **A member becomes a trainer by choice, once**, giving a public name and a contact address, and
+   is welcomed by email. A trainer keeps a profile and a portrait, and needs a proven address to
+   create a training.
+4. **A trainer writes trainings**: a title unique among their own, a description, prerequisites,
+   acquired skills, topics from a closed set and, if they wish, an indicative price. A training is
+   born published; the trainer unpublishes it, publishes it again, transfers it to another trainer
+   or deletes it; the screen offers deletion only once the training is withdrawn from the catalog,
+   the API in any state (OPEN-36, OPEN-37). At most ten of a trainer's trainings count
+   toward their quota at once.
+5. **A trainer plans sessions** of their own trainings: the days, each in Brussels time; how the
+   session is delivered — in a room with its capacity, in a remote room, or both; when it can be
+   enrolled in; the fewest participants worth delivering it to; and its price, which starts from
+   the training's indicative price. The trainer's calendar refuses two days at once. Then the
+   trainer publishes the session.
+6. **A member with a proven address enrolls**, holding one seat per session, in the room while it
+   has one left on every day, or remotely. They may change the seat they hold for one day until
+   forty-eight hours before it, and withdraw until the first day begins. The member and the trainer
+   are told of every seat taken, changed or given back.
+7. **When enrollment closes, the session is held to its minimum once**: canceled below it unless it
+   has already begun, confirmed at or above it. A day before each day, every participant is
+   reminded, with the way in from the seat they hold that day.
+8. **A trainer may reschedule a day** — with forty-eight hours of notice, or without for an
+   unforeseen reason — **or cancel the session** for a cause they choose; the participants are
+   told, and a canceled session ends their enrollments.
+9. **Each day is proven by its attendance sheet.** From the start of the day the trainer opens it,
+   marks each participant present, late or absent, and once the day has ended attests it as given
+   or declares it not given, with a cause. A day nobody attests is presumed given seven days after
+   it ends. A session whose every day has an outcome is completed, and from then on, like a canceled
+   one, refuses every change. The trainer reaches the sheet through the API; no screen takes it yet.
+10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
+    withholds and releases a training; a sanction always carries a written reason, and the trainer
+    is told. A suspended
+    trainer keeps every read and loses every write, and their published sessions are canceled.
+11. **An account erases itself**, with its password: a trainer leaves with their trainings and
+    portrait, their sessions are withdrawn, and a member's seats in sessions not yet begun are given
+    back.
+
+Notices are written in their recipient's language: English, French or Russian.
+
+## What is decided and not built yet
+
+The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
+
+- the screen on which a trainer takes the attendance sheet;
+- an administrator's correction of a recorded mark (ADR 0146);
+- the evaluation of a participant, the history a trainer reads of a member, and the warning of a
+  negative record (ADR 0148, ADR 0147);
+- a trainer's refusal of an enrollment for a motive (ADR 0147);
+- payments and refunds, and a waiting list.
+
+## Where else to look
+
+- [`docs/adr/`](../adr/README.md): how the system is built, decision by decision.
+- [`docs/strategic-design/`](../strategic-design/README.md): the bounded contexts, their language,
+  their map and the event storming.
+- [`README.md`](../../README.md): the architecture, the domain model, the API reference and how to
+  run it.

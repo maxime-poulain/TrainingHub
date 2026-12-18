@@ -30,7 +30,7 @@ public static class TrainingErrorCodes
     /// <summary>The acquired skills are empty, or longer than the aggregate allows.</summary>
     public static readonly ErrorCode InvalidAcquiredSkills = new("Training.InvalidAcquiredSkills");
 
-    /// <summary>The topic named by the caller is not one of the six the domain knows.</summary>
+    /// <summary>The topic named by the caller is not one of the sixteen the domain knows.</summary>
     public static readonly ErrorCode InvalidTopic = new("Training.InvalidTopic");
 
     /// <summary>The transfer names the current owner as the recipient (ADR 0036).</summary>

@@ -73,7 +73,7 @@ public static class VerificationRateLimiting
     /// The user-id claim the authorization pipeline has already verified. A request without one
     /// falls into one shared partition rather than into none — an unpartitioned fallback would be
     /// a way past the window — and can only be a misconfiguration anyway, since the route sits
-    /// behind the trainer policy.
+    /// behind the member policy.
     /// </remarks>
     private static string Account(HttpContext context) =>
         context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;

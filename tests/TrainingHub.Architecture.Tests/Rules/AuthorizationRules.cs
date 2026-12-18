@@ -177,8 +177,8 @@ public sealed class AuthorizationRules
     /// sanction lifts, and ADR 0091 adds choosing the language the account is written to in, for
     /// the sharpest version of the same argument: the notices a suspension produces are the ones
     /// this preference decides the language of, so taking it away would refuse a sanctioned
-    /// trainer the ability to read the sanction. All three sit behind <c>TrainerPolicy</c>
-    /// deliberately, and pinning them here is what keeps the next reader from "fixing" them into
+    /// trainer the ability to read the sanction. All three sit behind <c>MemberPolicy</c>,
+    /// below the trainer surface, since ADR 0126, deliberately, and pinning them here is what keeps the next reader from "fixing" them into
     /// the refusal the records argue against.
     /// </para>
     /// </remarks>
