@@ -382,8 +382,8 @@ public sealed class Training : AggregateRoot<TrainingId>
     }
 
     /// <summary>
-    /// Marks this training for deletion, announcing the fact so that what was built from it — its
-    /// entry in the search index, first of all — can be dealt with.
+    /// Marks this training for deletion at its owner's request, announcing the fact so that what was
+    /// built from it — its entry in the search index, first of all — can be dealt with.
     /// </summary>
     /// <remarks>
     /// Deleting a training used to raise nothing at all, which is why an indexed training outlived
@@ -392,15 +392,44 @@ public sealed class Training : AggregateRoot<TrainingId>
     /// of work.
     /// <para>
     /// Deletion survives <see cref="Unpublish"/> rather than being replaced by it, and answers a
-    /// different need: the training created by mistake, and the trainer exercising a right to have
-    /// their data removed — which a system that only ever hides things cannot honor.
-    /// </para>
-    /// <para>
-    /// Nothing refuses it today.
+    /// different need: the training created by mistake. Only a training its owner has withdrawn is
+    /// deleted this way (ADR 0151): a published one is withdrawn first, so nothing a visitor reads
+    /// is one call from gone, and a withheld one is not its owner's to remove, since deleting it
+    /// would lift the interdiction and free the place in the quota it keeps (ADR 0052). Erasing an
+    /// account removes every training whatever its state, through <see cref="EraseWithItsTrainer"/>.
     /// </para>
     /// </remarks>
-    /// <returns>Success: nothing refuses a deletion today.</returns>
+    /// <returns>Success, or a refusal when the training is still published or is withheld.</returns>
     public Result MarkForDeletion()
+    {
+        if (Status == TrainingStatus.Published)
+        {
+            return Result.Failure(TrainingErrorCodes.StillPublished,
+                "Withdraw this training before deleting it.");
+        }
+
+        if (Status == TrainingStatus.Withheld)
+        {
+            return Result.Failure(TrainingErrorCodes.Withheld,
+                "This training has been withheld and its owner cannot delete it.");
+        }
+
+        AddDomainEvent(new TrainingDeletedDomainEvent(Id, TrainerId));
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Marks this training for deletion with the trainer who owns it, whatever its state, announcing
+    /// the fact as an owner's deletion does.
+    /// </summary>
+    /// <remarks>
+    /// The one door that removes a published or a withheld training (ADR 0151): an erased account
+    /// takes all of its data with it (ADR 0085), and a sanction outlives no trainer. Reached through
+    /// the reaction to the trainer's deletion alone, which a rule holds.
+    /// </remarks>
+    /// <returns>Success: nothing refuses the erasure of a training with its trainer.</returns>
+    public Result EraseWithItsTrainer()
     {
         AddDomainEvent(new TrainingDeletedDomainEvent(Id, TrainerId));
 

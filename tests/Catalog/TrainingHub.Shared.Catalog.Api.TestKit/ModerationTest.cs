@@ -59,6 +59,28 @@ public abstract class ModerationTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// A withheld training, is not its owner's to delete: deleting it would lift the interdiction and
+    /// free the place in the quota it keeps (ADR 0052, ADR 0151).
+    /// </summary>
+    [Fact]
+    public async Task AWithheldTraining_CannotBeDeletedByItsOwner()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var trainingId = await CreateTrainingAsync(owner, "A training its owner would rather delete");
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        (await administrator.PostAsJsonAsync(
+                $"/Administration/trainings/{trainingId}/withhold",
+                new WithholdTrainingHttpRequest { Reason = Motive }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var deleted = await owner.DeleteAsync($"/Training/{trainingId}");
+
+        deleted.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await ShouldCarryAsync(deleted, TrainingErrorCodes.Withheld);
+        (await owner.GetAsync($"/Training/{trainingId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    /// <summary>
     /// A released training, is the owner's to publish again.
     /// </summary>
     /// <remarks>

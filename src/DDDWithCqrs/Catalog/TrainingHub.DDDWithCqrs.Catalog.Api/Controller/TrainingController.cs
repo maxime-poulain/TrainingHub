@@ -195,6 +195,10 @@ public sealed class TrainingController(
     /// <summary>
     /// Deletes a training the caller owns.
     /// </summary>
+    /// <remarks>
+    /// Only a training its owner has withdrawn: a published or a withheld one answers 400
+    /// (ADR 0151), and somebody else's answers 404 (ADR 0152).
+    /// </remarks>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = TrainingOwnerPolicy.Name)]
     [HttpDelete("{trainingId:guid}")]
@@ -302,8 +306,9 @@ public sealed class TrainingController(
     /// </summary>
     /// <remarks>
     /// The everyday act that took the place delete used to hold in the interface. Deleting survives
-    /// on this API and answers what withdrawing cannot: the training created by mistake, and a
-    /// trainer's right to have their data removed.
+    /// on this API for what withdrawing cannot answer, the training created by mistake, and it is
+    /// asked of a withdrawn training alone (ADR 0151); a trainer's right to have their data removed
+    /// is their account's erasure (ADR 0085).
     /// </remarks>
     /// <param name="trainingId">The training the route names.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>

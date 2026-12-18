@@ -262,8 +262,7 @@ public sealed class TrainingLifecycleTests
     [Fact]
     public async Task MarkForDeletion_AnnouncesTheDeletion()
     {
-        var training = await new TrainingBuilder().BuildValidAsync();
-        training.ClearDomainEvents();
+        var training = await new TrainingBuilder().BuildWithdrawnAsync();
 
         training.MarkForDeletion().ShouldBeSuccess();
 
@@ -272,6 +271,60 @@ public sealed class TrainingLifecycleTests
             .Should().BeOfType<TrainingDeletedDomainEvent>().Which;
         fact.TrainingId.Should().Be(training.Id);
         fact.TrainerId.Should().Be(training.TrainerId);
+    }
+
+    /// <summary>
+    /// Mark for deletion, a published training, is refused and announces nothing: its owner
+    /// withdraws it first, so nothing a visitor reads is one call from gone (ADR 0151).
+    /// </summary>
+    [Fact]
+    public async Task MarkForDeletion_APublishedTraining_IsRefused()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        training.ClearDomainEvents();
+
+        training.MarkForDeletion().ShouldContainError(TrainingErrorCodes.StillPublished);
+
+        training.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Mark for deletion, a withheld training, is refused and announces nothing: deleting it would
+    /// lift the interdiction and free the place in the quota it keeps (ADR 0052, ADR 0151).
+    /// </summary>
+    [Fact]
+    public async Task MarkForDeletion_AWithheldTraining_IsRefused()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        training.Withhold(WithholdingReason.Create("Misleading claims.").ShouldBeSuccess()).ShouldBeSuccess();
+        training.ClearDomainEvents();
+
+        training.MarkForDeletion().ShouldContainError(TrainingErrorCodes.Withheld);
+
+        training.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Erase with its trainer, whatever the training's state, announces the deletion: an erased
+    /// account takes every training with it (ADR 0085, ADR 0151).
+    /// </summary>
+    /// <param name="withheld">Whether the training is withheld rather than published.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EraseWithItsTrainer_AnnouncesTheDeletion_WhateverTheState(bool withheld)
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        if (withheld)
+        {
+            training.Withhold(WithholdingReason.Create("Misleading claims.").ShouldBeSuccess()).ShouldBeSuccess();
+        }
+
+        training.ClearDomainEvents();
+
+        training.EraseWithItsTrainer().ShouldBeSuccess();
+
+        training.DomainEvents.Should().ContainSingle(e => e is TrainingDeletedDomainEvent);
     }
 
     /// <summary>

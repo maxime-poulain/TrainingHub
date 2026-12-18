@@ -222,6 +222,29 @@ public sealed class TrainingTransferDomainServiceTests
     }
 
     /// <summary>
+    /// Transfer async, a withheld training, answers Withheld before either trainer is asked about:
+    /// the interdiction stays where the administration put it (ADR 0151).
+    /// </summary>
+    [Fact]
+    public async Task TransferAsync_AWithheldTraining_AnswersWithheld()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        var giver = training.TrainerId;
+        training.Withhold(WithholdingReason.Create("Misleading claims.").ShouldBeSuccess()).ShouldBeSuccess();
+        var standing = StandingAnswering(false);
+
+        var result = await TrainingTransferDomainService.TransferAsync(
+            training, Recipient, CounterAnswering(0).Object, TitleCheckerAnswering(false).Object,
+            standing.Object,
+            VerificationAnswering(true).Object);
+
+        result.ShouldBeFailure().Should().ContainSingle()
+            .Which.ErrorCode.Should().Be(TrainingErrorCodes.Withheld);
+        standing.Verify(s => s.IsSuspendedAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()), Times.Never);
+        training.TrainerId.Should().Be(giver);
+    }
+
+    /// <summary>
     /// Transfer async, a suspended giver, answers TrainerSuspended and leaves the training where it
     /// is (ADR 0050, ADR 0053).
     /// </summary>

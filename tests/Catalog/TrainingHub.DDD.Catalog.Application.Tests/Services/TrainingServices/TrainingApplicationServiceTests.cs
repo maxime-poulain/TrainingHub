@@ -551,7 +551,7 @@ public sealed class TrainingApplicationServiceTests
     [Fact]
     public async Task DeleteAsync_ExistingTraining_ReturnsSuccess()
     {
-        var training = await new TrainingBuilder().BuildValidAsync();
+        var training = await new TrainingBuilder().BuildWithdrawnAsync();
         _fixture.TrainingRepository
             .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(training);
@@ -568,7 +568,7 @@ public sealed class TrainingApplicationServiceTests
     [Fact]
     public async Task DeleteAsync_ExistingTraining_DeletesTrainingAndCommitsOnce()
     {
-        var training = await new TrainingBuilder().BuildValidAsync();
+        var training = await new TrainingBuilder().BuildWithdrawnAsync();
         _fixture.TrainingRepository
             .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(training);
@@ -594,8 +594,7 @@ public sealed class TrainingApplicationServiceTests
     [Fact]
     public async Task DeleteAsync_ExistingTraining_RaisesTheDeletionFact()
     {
-        var training = await new TrainingBuilder().BuildValidAsync();
-        training.ClearDomainEvents();
+        var training = await new TrainingBuilder().BuildWithdrawnAsync();
         _fixture.TrainingRepository
             .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(training);
@@ -604,6 +603,26 @@ public sealed class TrainingApplicationServiceTests
         await sut.DeleteAsync(training.Id.Value);
 
         training.DomainEvents.Should().ContainSingle(e => e is TrainingDeletedDomainEvent);
+    }
+
+    /// <summary>
+    /// Delete async, a published training, is refused, and nothing is staged nor saved: its owner
+    /// withdraws it first (ADR 0151).
+    /// </summary>
+    [Fact]
+    public async Task DeleteAsync_APublishedTraining_IsRefusedAndNothingIsDeleted()
+    {
+        var training = await new TrainingBuilder().BuildValidAsync();
+        _fixture.TrainingRepository
+            .Setup(r => r.GetByIdAsync(It.IsAny<TrainingId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(training);
+        var sut = _fixture.CreateSut();
+
+        var result = await sut.DeleteAsync(training.Id.Value);
+
+        result.ShouldContainError(TrainingErrorCodes.StillPublished);
+        _fixture.TrainingRepository.Verify(r => r.Delete(It.IsAny<Training>()), Times.Never);
+        _fixture.UnitOfWork.Verify(uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // -- PublishAsync and UnpublishAsync --

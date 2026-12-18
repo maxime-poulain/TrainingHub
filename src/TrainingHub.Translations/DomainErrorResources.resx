@@ -102,6 +102,9 @@
   <data name="Training.RecipientUnverified" xml:space="preserve">
     <value>The recipient is unverified and cannot receive a training.</value>
   </data>
+  <data name="Training.StillPublished" xml:space="preserve">
+    <value>Withdraw this training before deleting it.</value>
+  </data>
   <data name="Training.TrainerUnverified" xml:space="preserve">
     <value>An unverified trainer cannot publish a new training.</value>
   </data>
