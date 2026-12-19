@@ -203,16 +203,21 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         day.GetProperty("seatChangesUntil").GetDateTimeOffset()
             .Should().Be(day.GetProperty("startsAt").GetDateTimeOffset().AddHours(-48));
 
-        (await ChangeSeatAsync(stranger, enrollmentId, dayId, "Remote")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ChangeSeatAsync(stranger, enrollmentId, dayId, "Onsite")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ChangeSeatAsync(Factory.CreateClient(), enrollmentId, dayId, "Remote"))
             .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await ChangeSeatAsync(member, enrollmentId, Guid.NewGuid(), "Remote")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ChangeSeatAsync(member, enrollmentId, Guid.NewGuid(), "Onsite")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         await ShouldBeRefusedWithAsync(
             await ChangeSeatAsync(member, enrollmentId, dayId, "Balcony"),
             HttpStatusCode.BadRequest,
             "TrainingSession.UnknownSeat");
 
         (await ChangeSeatAsync(member, enrollmentId, dayId, "Remote")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var sessionUrl = $"/TrainingSession/{sessionId}";
+        var version = await trainer.GetETagAsync(sessionUrl);
+        (await ChangeSeatAsync(member, enrollmentId, dayId, "Remote")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetETagAsync(sessionUrl)).Should().Be(version, "a repeat leaves the trainer's copy current");
 
         var enrollment = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
         enrollment.GetProperty("seat").GetString().Should().Be("Onsite", "the seat enrolled in is kept");
@@ -224,7 +229,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         session.GetProperty("occurrences")[0].GetProperty("seat").GetString().Should().Be("Remote");
         session.GetProperty("access").GetProperty("remoteUrl").GetString()
             .Should().Be("https://meet.example.com/enrollment", "the day is followed remotely now");
-        var counted = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("occurrences")[0];
+        var counted = (await trainer.GetFromJsonAsync<JsonElement>(sessionUrl)).GetProperty("occurrences")[0];
         counted.GetProperty("onsiteSeatsTaken").GetInt32().Should().Be(0);
         counted.GetProperty("remoteSeatsTaken").GetInt32().Should().Be(1);
         var changedSeat = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments"))
@@ -234,10 +239,13 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
 
         (await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await ShouldBeRefusedWithAsync(
-            await ChangeSeatAsync(member, enrollmentId, dayId, "Onsite"),
-            HttpStatusCode.Conflict,
-            "Enrollment.NotActive");
+        foreach (var seat in new[] { "Remote", "Onsite" })
+        {
+            await ShouldBeRefusedWithAsync(
+                await ChangeSeatAsync(member, enrollmentId, dayId, seat),
+                HttpStatusCode.Conflict,
+                "Enrollment.NotActive");
+        }
     }
 
     // A member registered under a first name, signed in, and verified only if asked: the unverified

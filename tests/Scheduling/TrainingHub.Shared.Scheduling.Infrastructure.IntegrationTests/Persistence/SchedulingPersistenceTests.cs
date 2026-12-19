@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -167,6 +168,34 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         var second = () => AddAsync(TrainerCalendar.OpenFor(trainer));
 
         await second.Should().ThrowAsync<UniqueConstraintViolationException>();
+    }
+
+    /// <summary>Asking for the seat already held leaves both SQL Server row versions intact (ENR-29).</summary>
+    [Fact]
+    public async Task RepeatingASeatRequest_PreservesBothRowVersions()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid());
+        var day = session.Occurrences.First().Id;
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        await AddAsync(session, enrollment);
+
+        await using var request = database.OpenScope();
+        var (beforeSession, beforeEnrollment) = await ReadForAChangeAsync(request, session.Id, enrollment.Id);
+        var sessionVersion = beforeSession.RowVersion;
+        var enrollmentVersion = beforeEnrollment.RowVersion;
+        var services = request.ServiceProvider;
+
+        var result = await EnrollmentChange.ChangeSeatAsync(
+            services.GetRequiredService<ITrainingSessionRepository>(),
+            services.GetRequiredService<IEnrollmentRepository>(),
+            services.GetRequiredService<ISchedulingUnitOfWork>(),
+            enrollment.Id.Value, day.Value, "Onsite", enrollment.Participant, Moments.Now);
+
+        result.ShouldBeSuccess();
+        await using var fresh = database.OpenScope();
+        var (afterSession, afterEnrollment) = await ReadForAChangeAsync(fresh, session.Id, enrollment.Id);
+        afterSession.RowVersion.Should().Equal(sessionVersion);
+        afterEnrollment.RowVersion.Should().Equal(enrollmentVersion);
     }
 
     /// <summary>

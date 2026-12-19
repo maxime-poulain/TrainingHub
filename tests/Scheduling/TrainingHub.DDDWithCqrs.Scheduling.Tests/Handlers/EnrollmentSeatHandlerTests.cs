@@ -133,10 +133,17 @@ public sealed class EnrollmentSeatHandlerTests : IAsyncLifetime
     {
         var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
         var enrollmentId = await EnrolledAsync(trainingSessionId, "Remote");
+        var days = await DaysAsync(trainingSessionId);
+        (await ChangeSeatAsync(enrollmentId, days[0], "Onsite")).ShouldBeSuccess();
+        var session = await _fixture.ReadSessionAsync(trainingSessionId);
+        _fixture.Now = session!.Occurrences.Min(day => day.Schedule.StartsAt);
 
-        (await ChangeSeatAsync(enrollmentId, (await DaysAsync(trainingSessionId))[0], "Remote")).ShouldBeSuccess();
+        var result = await _fixture.SendAsync(
+            new ChangeEnrollmentSeatCommand { EnrollmentId = enrollmentId, TrainingOccurrenceId = days[0], Seat = "Onsite" },
+            saveFails: new InvalidOperationException("The same seat should not require a commit."));
 
-        (await _fixture.ReadEnrollmentAsync(enrollmentId))!.SeatChanges.Should().BeEmpty();
+        result.ShouldBeSuccess();
+        (await _fixture.ReadEnrollmentAsync(enrollmentId))!.SeatChanges.Should().ContainSingle();
     }
 
     /// <summary>

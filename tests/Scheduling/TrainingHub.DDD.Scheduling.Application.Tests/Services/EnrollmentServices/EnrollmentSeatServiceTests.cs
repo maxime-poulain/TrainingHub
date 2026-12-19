@@ -134,8 +134,11 @@ public sealed class EnrollmentSeatServiceTests : IAsyncLifetime
         var enrollmentId = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
         var days = await DaysAsync(session.Id);
 
-        (await ChangeSeatAsync(enrollmentId, days[0], "Onsite")).ShouldBeSuccess();
+        var result = await _fixture.RunAsMemberAsync(
+            service => service.ChangeSeatAsync(enrollmentId, days[0], new EnrollmentSeatRequest { Seat = "Onsite" }),
+            saveFails: new InvalidOperationException("The same seat should not require a commit."));
 
+        result.ShouldBeSuccess();
         (await _fixture.ReadEnrollmentAsync(enrollmentId))!.SeatChanges.Should().BeEmpty();
     }
 
