@@ -85,6 +85,22 @@ public sealed class SessionPoliciesTests
             .Succeeded.Should().BeFalse();
     }
 
+    /// <summary>
+    /// The account policy, grants every signed-in account, an administrator's included, as the
+    /// API's does (ADR 0160).
+    /// </summary>
+    [Fact]
+    public async Task TheAccountPolicy_GrantsEverySignedInAccount_TheAdministratorsIncluded()
+    {
+        var authorization = Services.GetRequiredService<IAuthorizationService>();
+
+        (await AuthorizeAsync(SessionPolicies.Account)).Should().BeTrue("a member changes their own password");
+        (await AuthorizeAsync(SessionPolicies.Account, new Claim(ClaimTypes.Role, SessionRoles.Administrator)))
+            .Should().BeTrue("so does an administrator");
+        (await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity()), resource: null, SessionPolicies.Account))
+            .Succeeded.Should().BeFalse("nobody changes a password without signing in");
+    }
+
     private static Task<bool> AuthorizeAsync(params Claim[] claims) => AuthorizeAsync(SessionPolicies.Trainer, claims);
 
     private static async Task<bool> AuthorizeAsync(string policy, params Claim[] claims)

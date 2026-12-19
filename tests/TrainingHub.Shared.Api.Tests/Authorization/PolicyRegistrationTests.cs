@@ -27,12 +27,12 @@ public sealed class PolicyRegistrationTests
     /// The four policies, are all registered.
     /// </summary>
     /// <remarks>
-    /// One call registers all four so a host cannot hold some of them, which is what this asserts:
+    /// One call registers all five so a host cannot hold some of them, which is what this asserts:
     /// the names, together, from one <c>AddApiAuthorization</c>. The two the catalog decides are
     /// registered by the catalog and asserted beside it (ADR 0109).
     /// </remarks>
     [Fact]
-    public async Task TheFourPolicies_AreAllRegistered()
+    public async Task TheFivePolicies_AreAllRegistered()
     {
         var provider = PolicyProvider();
 
@@ -40,6 +40,7 @@ public sealed class PolicyRegistrationTests
             provider.GetPolicyAsync(VerifiedTrainerPolicy.Name),
             provider.GetPolicyAsync(TrainerPolicy.Name),
             provider.GetPolicyAsync(MemberPolicy.Name),
+            provider.GetPolicyAsync(AccountPolicy.Name),
             provider.GetPolicyAsync(AdministratorPolicy.Name));
 
         policies.Should().NotContainNulls();
@@ -62,6 +63,19 @@ public sealed class PolicyRegistrationTests
             .OfType<RolesAuthorizationRequirement>()
             .SelectMany(requirement => requirement.AllowedRoles)
             .Should().Equal(IdentityRoles.Administrator);
+    }
+
+    /// <summary>
+    /// The account policy, demands a signed-in caller and nothing else, so an administrator passes
+    /// it as a member does (ADR 0160).
+    /// </summary>
+    [Fact]
+    public async Task TheAccountPolicy_DemandsASignedInCallerAlone()
+    {
+        var policy = await PolicyProvider().GetPolicyAsync(AccountPolicy.Name);
+
+        policy!.Requirements.Should().ContainSingle()
+            .Which.Should().BeOfType<DenyAnonymousAuthorizationRequirement>();
     }
 
     /// <summary>

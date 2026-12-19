@@ -1,6 +1,6 @@
 # 0159 — Change a password while signed in, against the current one
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0160](0160-let-every-signed-in-account-change-its-own-password.md): the change is every signed-in account's, an administrator's included, behind `AccountPolicy`, at `/password`
 - **Amends:** [0084](0084-reset-a-forgotten-password-with-a-credential-the-database-cannot-leak.md)
 - **Date:** 2026-12-18
 

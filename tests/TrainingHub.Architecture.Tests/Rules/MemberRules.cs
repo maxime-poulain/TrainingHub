@@ -47,8 +47,10 @@ public sealed class MemberRules
             .Selected("guarded account action")
             .ToArray();
 
+        // The account policy is the one door an administrator shares with the members, held to the
+        // one action it opens by TheAccountsOwnPassword_IsTheOneDoorAnAdministratorShares (ADR 0160).
         var notTheMembers = actions
-            .Where(entry => entry.policies.Any(policy => policy != MemberPolicy.Name))
+            .Where(entry => entry.policies.Any(policy => policy is not (MemberPolicy.Name or AccountPolicy.Name)))
             .Select(entry =>
                 $"{nameof(AuthControllerBase)}.{entry.action.Name} asks for {string.Join(", ", entry.policies)}. " +
                 $"What an account does with itself is every member's, and asks for {MemberPolicy.Name} (ADR 0126)");
@@ -84,6 +86,60 @@ public sealed class MemberRules
             : [$"{expected} no longer creates the trainer, so no member can become one (ADR 0126)"];
 
         notTheMembers.Concat(browserDisagrees).Concat(unguardedPages).Concat(createdElsewhere).Concat(neverCreated)
+            .ShouldHold();
+    }
+
+    /// <summary>
+    /// One's own password, is the one door of an account an administrator shares with the members.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="AccountPolicy"/> asks only whether somebody is signed in, which is what ADR 0078
+    /// warned a bare <c>[Authorize]</c> does. It is fine for a password and wrong for anything else
+    /// a member does, so the rule holds it to exactly one action of the API, the password's, and one
+    /// page of the browser, which declares the policy under the API's own name.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0160",
+        "every signed-in account changes its own password, an administrator's included, and that is " +
+        "the one door of an account an administrator shares with the members")]
+    public void TheAccountsOwnPassword_IsTheOneDoorAnAdministratorShares()
+    {
+        var expectedAction = $"{nameof(AuthControllerBase)}.{nameof(AuthControllerBase.ChangePassword)}";
+        var actions = Solution.Hosts
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => typeof(Microsoft.AspNetCore.Mvc.ControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
+            .SelectMany(controller => controller.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            .Where(action => action.GetCustomAttributes<AuthorizeAttribute>(inherit: true)
+                .Any(attribute => attribute.Policy == AccountPolicy.Name))
+            .Select(action => $"{action.DeclaringType!.Name}.{action.Name}")
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        var expectedPage = "src/Web/TrainingHub.Blazor.Client/Pages/Password/ChangePassword.razor";
+        var pages = Directory.EnumerateFiles(Absolute("src/Web/TrainingHub.Blazor.Client"), "*.razor", SearchOption.AllDirectories)
+            .Where(file => SourceTree.ReadText(file)
+                .Contains("[Authorize(Policy = SessionPolicies.Account)]", StringComparison.Ordinal))
+            .Select(SourceTree.Relative)
+            .ToArray();
+
+        string[] browserDisagrees = SourceTree.ReadText(Absolute(SessionPoliciesFile))
+            .Contains($"\"{AccountPolicy.Name}\"", StringComparison.Ordinal)
+            ? []
+            : [$"'{SessionPoliciesFile}' does not declare '{AccountPolicy.Name}', the policy the API guards one's own password with (ADR 0160)"];
+
+        actions.Where(action => action != expectedAction)
+            .Select(action =>
+                $"{action} asks only for a signed-in caller. That door opens a member's action to an administrator, " +
+                $"and is the password's alone: {expectedAction} (ADR 0160)")
+            .Concat(actions.Contains(expectedAction)
+                ? []
+                : [$"{expectedAction} no longer asks for {AccountPolicy.Name}, so an administrator cannot change their password (ADR 0160)"])
+            .Concat(pages.Where(page => page != expectedPage).Select(page =>
+                $"'{page}' asks only for a signed-in caller; in the browser, that door is the password page's alone (ADR 0160)"))
+            .Concat(pages.Contains(expectedPage)
+                ? []
+                : [$"'{expectedPage}' is not guarded by the account policy, so the administrator's menu leads to a refusal (ADR 0160)"])
+            .Concat(browserDisagrees)
             .ShouldHold();
     }
 

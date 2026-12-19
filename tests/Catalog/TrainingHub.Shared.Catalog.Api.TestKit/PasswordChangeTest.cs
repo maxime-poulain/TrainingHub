@@ -46,6 +46,32 @@ public abstract class PasswordChangeTest<TFactory>(TFactory factory) : Integrati
     }
 
     /// <summary>
+    /// An administrator changes their own password as a member does, signs in with the new one
+    /// only, and is told at their own address (ADR 0160).
+    /// </summary>
+    [Fact]
+    public async Task AnAdministrator_ChangesTheirOwnPassword()
+    {
+        // Arrange
+        var administrator = await AuthHelper.CreateAdministratorAsync(Factory);
+        var client = Factory.CreateClient();
+        var token = await AuthHelper.LoginAsync(client, administrator.Username, administrator.Password);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        // Act
+        var response = await ChangeAsync(client, administrator.Password, NewPassword, NewPassword);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await SignInAsync(administrator.Username, administrator.Password)).StatusCode
+            .Should().Be(HttpStatusCode.Unauthorized, "the old password died with the change");
+        (await SignInAsync(administrator.Username, NewPassword)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var notice = await Mailbox.WaitForEmailAsync(Factory, $"{administrator.Username}@example.com", ChangedSubject);
+        notice.Should().Contain(administrator.Username, "the alarm rings for an administrator's account too");
+    }
+
+    /// <summary>
     /// A wrong current password, changes nothing and is answered on its own field.
     /// </summary>
     [Fact]

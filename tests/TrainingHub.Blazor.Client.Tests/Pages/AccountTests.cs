@@ -63,7 +63,7 @@ public sealed class AccountTests : ComponentTest
         var page = Render<Account>();
 
         page.WaitForAssertion(() => page.Find(".th-account-change-password")
-            .GetAttribute("href").Should().Be("/account/password"));
+            .GetAttribute("href").Should().Be("/password"));
     }
 
     /// <summary>

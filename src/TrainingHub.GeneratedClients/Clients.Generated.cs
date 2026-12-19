@@ -1300,11 +1300,13 @@ namespace TrainingHub.GeneratedClients
         System.Threading.Tasks.Task SetLanguageAsync(SetAccountLanguageHttpRequest body, System.Threading.CancellationToken cancellationToken);
 
         /// <summary>
-        /// Changes the calling member's password, against their current one.
+        /// Changes the calling account's password, against its current one: a member's, or an
+        /// <br/>administrator's.
         /// </summary>
         /// <remarks>
-        /// Guarded by the member policy, like the erasure: every member may change their password, and
-        /// <br/>a suspension takes away nothing a member does to their own account (ADR 0157). The current
+        /// Guarded by the account policy rather than the member policy: every signed-in account may
+        /// <br/>change its password, an administrator's included, and a suspension takes away nothing an
+        /// <br/>account does to itself (ADR 0157, ADR 0160). The current
         /// <br/>password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
         /// <br/>session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
         /// <br/>shape (ADR 0084): the owner is told at their own address, in their own language, that the
@@ -1318,11 +1320,13 @@ namespace TrainingHub.GeneratedClients
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Changes the calling member's password, against their current one.
+        /// Changes the calling account's password, against its current one: a member's, or an
+        /// <br/>administrator's.
         /// </summary>
         /// <remarks>
-        /// Guarded by the member policy, like the erasure: every member may change their password, and
-        /// <br/>a suspension takes away nothing a member does to their own account (ADR 0157). The current
+        /// Guarded by the account policy rather than the member policy: every signed-in account may
+        /// <br/>change its password, an administrator's included, and a suspension takes away nothing an
+        /// <br/>account does to itself (ADR 0157, ADR 0160). The current
         /// <br/>password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
         /// <br/>session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
         /// <br/>shape (ADR 0084): the owner is told at their own address, in their own language, that the
@@ -2437,11 +2441,13 @@ namespace TrainingHub.GeneratedClients
         }
 
         /// <summary>
-        /// Changes the calling member's password, against their current one.
+        /// Changes the calling account's password, against its current one: a member's, or an
+        /// <br/>administrator's.
         /// </summary>
         /// <remarks>
-        /// Guarded by the member policy, like the erasure: every member may change their password, and
-        /// <br/>a suspension takes away nothing a member does to their own account (ADR 0157). The current
+        /// Guarded by the account policy rather than the member policy: every signed-in account may
+        /// <br/>change its password, an administrator's included, and a suspension takes away nothing an
+        /// <br/>account does to itself (ADR 0157, ADR 0160). The current
         /// <br/>password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
         /// <br/>session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
         /// <br/>shape (ADR 0084): the owner is told at their own address, in their own language, that the
@@ -2458,11 +2464,13 @@ namespace TrainingHub.GeneratedClients
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <summary>
-        /// Changes the calling member's password, against their current one.
+        /// Changes the calling account's password, against its current one: a member's, or an
+        /// <br/>administrator's.
         /// </summary>
         /// <remarks>
-        /// Guarded by the member policy, like the erasure: every member may change their password, and
-        /// <br/>a suspension takes away nothing a member does to their own account (ADR 0157). The current
+        /// Guarded by the account policy rather than the member policy: every signed-in account may
+        /// <br/>change its password, an administrator's included, and a suspension takes away nothing an
+        /// <br/>account does to itself (ADR 0157, ADR 0160). The current
         /// <br/>password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
         /// <br/>session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
         /// <br/>shape (ADR 0084): the owner is told at their own address, in their own language, that the
