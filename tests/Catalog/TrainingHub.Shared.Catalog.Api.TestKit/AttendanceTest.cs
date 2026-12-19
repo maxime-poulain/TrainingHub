@@ -172,7 +172,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task ADayMovedWhileUnderWay_TakesItsSheetAlong()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, enrollmentId, _) = await ADayWithAParticipantAsync();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
         var sheet = Sheet(sessionId, dayId);
         await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(12));
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -192,6 +192,37 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         moved.GetProperty("entries")[0].GetProperty("mark").GetString().Should().Be("Present");
         await ShouldBeRefusedWithAsync(
             await trainer.PostAsync($"{sheet}/close", content: null), HttpStatusCode.BadRequest, "AttendanceSheet.NotOver");
+
+        var enrollment = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        var day = enrollment.GetProperty("session").GetProperty("occurrences")[0];
+        var originalStart = opened.GetProperty("startsAt").GetDateTimeOffset();
+        day.GetProperty("interruptedStart").GetDateTimeOffset().Should().Be(originalStart);
+        day.GetProperty("seatChangesUntil").GetDateTimeOffset().Should().Be(originalStart.AddHours(-48));
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null),
+            HttpStatusCode.BadRequest, "Enrollment.SessionStarted");
+    }
+
+    /// <summary>
+    /// Canceling a session during a day settles it as interrupted, even if nobody took attendance.
+    /// </summary>
+    [Fact]
+    public async Task ADayCanceledWhileUnderWay_RecordsTheInterruptionWithoutAnEarlierSheet()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, _) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(15));
+
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var sheet = Sheet(sessionId, dayId);
+        var interrupted = await trainer.GetFromJsonAsync<JsonElement>(sheet);
+        interrupted.GetProperty("outcome").GetProperty("kind").GetString().Should().Be("Interrupted");
+        interrupted.GetProperty("entries")[0].GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(10));
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsync($"{sheet}/close", content: null), HttpStatusCode.Conflict, "AttendanceSheet.AlreadyHasOutcome");
     }
 
     /// <summary>

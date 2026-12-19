@@ -176,6 +176,7 @@ public static class SchedulingToHttpMappings
                         Id = occurrence.Id,
                         StartsAt = occurrence.StartsAt,
                         EndsAt = occurrence.EndsAt,
+                        InterruptedStart = occurrence.InterruptedStart,
                         Seat = occurrence.Seat ?? enrollment.Seat,
                         SeatChangesUntil = occurrence.SeatChangesUntil
                     })

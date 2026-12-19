@@ -18,6 +18,9 @@ public sealed record EnrollmentOccurrenceDto
     /// <summary>When it starts.</summary>
     public required DateTimeOffset StartsAt { get; init; }
 
+    /// <summary>The first start if the day was moved while under way, otherwise null.</summary>
+    public DateTimeOffset? InterruptedStart { get; init; }
+
     /// <summary>When it ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
 
@@ -31,5 +34,5 @@ public sealed record EnrollmentOccurrenceDto
     /// The last instant the seat held for it may change: the notice the session owes its trainer,
     /// counted back from the start.
     /// </summary>
-    public DateTimeOffset SeatChangesUntil => StartsAt - TrainingSession.SeatChangeNotice;
+    public DateTimeOffset SeatChangesUntil => (InterruptedStart ?? StartsAt) - TrainingSession.SeatChangeNotice;
 }

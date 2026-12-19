@@ -1054,7 +1054,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// keeps a session under way from being canceled for its minimum (ADR 0123).
     /// </summary>
     internal bool HasStarted(DateTimeOffset now)
-        => _occurrences.Exists(occurrence => occurrence.Schedule.StartsAt <= now);
+        => _occurrences.Exists(occurrence => occurrence.FirstStart <= now);
 
     private Result EnsureItTakesNewParticipants()
     {
@@ -1198,7 +1198,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private static Result EnsureTheSeatMayStillChange(TrainingOccurrence occurrence, DateTimeOffset now)
     {
-        if (occurrence.Schedule.StartsAt <= now)
+        if (occurrence.FirstStart <= now)
         {
             return Result.Failure(TrainingSessionErrorCodes.OccurrenceStarted,
                 "This day has begun: the seat held for it no longer changes.");

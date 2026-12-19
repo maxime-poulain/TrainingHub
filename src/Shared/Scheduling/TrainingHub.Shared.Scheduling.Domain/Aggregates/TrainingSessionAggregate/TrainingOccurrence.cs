@@ -29,6 +29,18 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     public IReadOnlyCollection<OccurrenceReschedule> Reschedules => _reschedules.AsReadOnly();
 
     /// <summary>
+    /// The start of the first sitting moved while under way, if any. An earlier slot moved
+    /// before anyone could attend has no bearing on withdrawal or seats (ADR 0162).
+    /// </summary>
+    public DateTimeOffset? InterruptedStart => _reschedules
+        .Find(move => move.RescheduledAt >= move.PreviousSchedule.StartsAt)?.PreviousSchedule.StartsAt;
+
+    /// <summary>
+    /// The original start once a sitting has begun, otherwise the currently planned start.
+    /// </summary>
+    public DateTimeOffset FirstStart => InterruptedStart ?? Schedule.StartsAt;
+
+    /// <summary>
     /// The seats taken for this occurrence, in the room and remotely.
     /// </summary>
     /// <remarks>

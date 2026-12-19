@@ -93,6 +93,44 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
         sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Late);
     }
 
+    /// <summary>
+    /// Cancellation records the same interruption with or without a sheet and preserves earlier marks.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelDuringADay_RecordsTheInterruption_WhateverTheTrainerAlreadyMarked(bool opened)
+    {
+        var (calendar, session, enrollment) = await StoreATwoDaySessionAsync();
+        var day = session.Occurrences.MinBy(candidate => candidate.Schedule.StartsAt)!;
+        var start = day.Schedule.StartsAt;
+        var canceledAt = start.AddMinutes(15);
+        if (opened)
+        {
+            var existing = AttendanceSheet.Open(session, day.Id, [enrollment], start).ShouldBeSuccess();
+            existing.RecordMark(enrollment.Id, AttendanceMark.Present, start).ShouldBeSuccess();
+            await using var context = _store.OpenSession();
+            new AttendanceSheetRepository(context).Add(existing);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await CancelAsync(session.Id, calendar.Id, canceledAt);
+
+        var sheet = (await ReadSheetAsync(day.Id))!;
+        sheet.Should().NotBeNull();
+        sheet.Outcome.Should().NotBeNull();
+        sheet.Outcome!.Kind.Should().Be("Interrupted");
+        sheet.Outcome.RecordedAt.Should().Be(canceledAt);
+        sheet.Outcome.SaysTheDayWasGiven.Should().BeFalse();
+        sheet.Entries.Single().Mark.Should().Be(opened ? AttendanceMark.Present : AttendanceMark.NotRecorded);
+        sheet.Close(day.Schedule.EndsAt).ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
+        sheet.PresumeGiven(day.Schedule.EndsAt.AddDays(7)).ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
+
+        await using var read = _store.OpenSession();
+        (await new AttendanceSheetRepository(read).GetWithoutOutcomeEndedBeforeAsync(day.Schedule.EndsAt, 10))
+            .Should().BeEmpty();
+    }
+
     private async Task<(TrainerCalendar Calendar, TrainingSession Session, Enrollment Enrollment)> StoreATwoDaySessionAsync()
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());

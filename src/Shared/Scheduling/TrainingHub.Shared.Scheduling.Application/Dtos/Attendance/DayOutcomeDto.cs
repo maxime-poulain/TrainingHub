@@ -5,13 +5,13 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 /// </summary>
 public sealed class DayOutcomeDto
 {
-    /// <summary><c>Given</c>, <c>NotGiven</c> or <c>PresumedGiven</c>.</summary>
+    /// <summary><c>Given</c>, <c>NotGiven</c>, <c>Interrupted</c> or <c>PresumedGiven</c>.</summary>
     public required string Kind { get; init; }
 
     /// <summary>When the outcome was recorded.</summary>
     public required DateTimeOffset RecordedAt { get; init; }
 
-    /// <summary>Why the day was not given, or <see langword="null"/> for a day that was.</summary>
+    /// <summary>The reason for <c>NotGiven</c>, or <see langword="null"/> for every other outcome.</summary>
     public string? Cause { get; init; }
 
     /// <summary>What the trainer wrote, or <see langword="null"/>. It stays confidential.</summary>

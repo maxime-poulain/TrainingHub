@@ -5,11 +5,10 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
 /// <summary>
-/// What became of a day: attested as given, declared not given, or presumed given because nobody
-/// said anything (ADR 0145).
+/// What became of a day, including one interrupted by cancellation (ADR 0145, ADR 0162).
 /// </summary>
 /// <remarks>
-/// Final once recorded. The three kinds stay apart, and a presumed day says it was presumed, so
+/// Final once recorded. The kinds stay apart, and a presumed day says it was presumed, so
 /// that a refund policy can weigh an attested day and a presumed one differently.
 /// </remarks>
 public sealed class DayOutcome : ValueObject
@@ -20,11 +19,14 @@ public sealed class DayOutcome : ValueObject
     /// <summary>The trainer declared the day not given.</summary>
     public const string NotGivenName = "NotGiven";
 
+    /// <summary>The session was canceled during the day.</summary>
+    public const string InterruptedName = "Interrupted";
+
     /// <summary>Nobody attested the day within the delay, so it is presumed given.</summary>
     public const string PresumedGivenName = "PresumedGiven";
 
     /// <summary>
-    /// The kind of outcome, one of <see cref="GivenName"/>, <see cref="NotGivenName"/> and
+    /// The kind of outcome, one of <see cref="GivenName"/>, <see cref="NotGivenName"/>, <see cref="InterruptedName"/> and
     /// <see cref="PresumedGivenName"/>.
     /// </summary>
     public string Kind { get; private init; }
@@ -56,7 +58,15 @@ public sealed class DayOutcome : ValueObject
     /// <summary>
     /// Whether this outcome says the day was given, attested or presumed.
     /// </summary>
-    public bool SaysTheDayWasGiven => Kind != NotGivenName;
+    public bool SaysTheDayWasGiven => Kind is GivenName or PresumedGivenName;
+
+    /// <summary>
+    /// Records that a cancellation cut the day short, without asserting how much was delivered.
+    /// </summary>
+    /// <param name="canceledAt">The instant of cancellation.</param>
+    /// <returns>The outcome with no copy of the session's confidential cancellation note.</returns>
+    public static DayOutcome Interrupted(DateTimeOffset canceledAt)
+        => new(InterruptedName, canceledAt.ToUniversalTime(), cause: null, note: null);
 
     /// <summary>
     /// The trainer attested the day.
@@ -100,6 +110,7 @@ public sealed class DayOutcome : ValueObject
         => (kind, cause, note) switch
         {
             (GivenName, null, null) => Result<DayOutcome>.Success(Given(recordedAt)),
+            (InterruptedName, null, null) => Result<DayOutcome>.Success(Interrupted(recordedAt)),
             (PresumedGivenName, null, null) => Result<DayOutcome>.Success(PresumedGiven(recordedAt)),
             (NotGivenName, not null, _) => Result<DayOutcome>.Success(NotGiven(cause, note, recordedAt)),
             _ => Result<DayOutcome>.Failure(AttendanceSheetErrorCodes.InvalidOutcome,

@@ -236,7 +236,7 @@
         enrollment.Status == Confirmed
         && enrollment.Session is { Status: not Canceled } session
         && session.Occurrences.Count > 0
-        && session.Occurrences.Min(occurrence => occurrence.StartsAt) > DateTimeOffset.UtcNow;
+        && session.Occurrences.Min(occurrence => occurrence.InterruptedStart ?? occurrence.StartsAt) > DateTimeOffset.UtcNow;
 
     private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
     {

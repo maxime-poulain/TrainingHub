@@ -1,7 +1,9 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
@@ -52,6 +54,21 @@ public sealed class AttendanceSheetsOnRescheduleTests : IAsyncLifetime
         var moved = (await ReadSheetAsync(day.Id))!;
         moved.Schedule.Should().Be(later);
         moved.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
+
+        await using var read = _store.OpenSession();
+        var loaded = (await new TrainingSessionRepository(read).GetByIdAsync(session.Id))!;
+        var participantDay = loaded.ToEnrollmentSessionDto().Occurrences.Single();
+        participantDay.StartsAt.Should().Be(later.StartsAt);
+        participantDay.InterruptedStart.Should().Be(day.Schedule.StartsAt);
+        participantDay.SeatChangesUntil.Should().Be(day.Schedule.StartsAt - TrainingSession.SeatChangeNotice);
+
+        var projected = await read.TrainingSessions.AsNoTracking()
+            .Where(candidate => candidate.Id == session.Id)
+            .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
+            .SingleAsync();
+        projected.Occurrences.Single().Should().Be(participantDay);
+        EnrollmentDomainService.Withdraw(loaded, enrollment, during.AddMinutes(1))
+            .ShouldContainError(EnrollmentErrorCodes.SessionStarted);
     }
 
     /// <summary>

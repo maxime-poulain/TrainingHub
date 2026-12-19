@@ -16,10 +16,13 @@
     <value>This day already has its outcome, which never changes.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>This session was not held that day: it is not published, or it was canceled before the day ended.</value>
+    <value>This session was not held that day: it is not published, or it was canceled before the day began.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>This occurrence has not ended: its sheet cannot be closed before.</value>
+  </data>
+  <data name="AttendanceSheet.NotInterrupted" xml:space="preserve">
+    <value>This day was not interrupted by a cancellation.</value>
   </data>
   <data name="AttendanceSheet.NotStarted" xml:space="preserve">
     <value>This occurrence has not started: its sheet is not opened and no mark is taken before.</value>

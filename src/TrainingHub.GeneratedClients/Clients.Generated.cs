@@ -11754,7 +11754,7 @@ namespace TrainingHub.GeneratedClients
     {
 
         /// <summary>
-        /// `Given`, `NotGiven` or `PresumedGiven`.
+        /// `Given`, `NotGiven`, `Interrupted` or `PresumedGiven`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("kind")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
@@ -11768,7 +11768,7 @@ namespace TrainingHub.GeneratedClients
         public System.DateTimeOffset RecordedAt { get; set; } = default!;
 
         /// <summary>
-        /// Why the day was not given, or `null` for a day that was.
+        /// The reason for `NotGiven`, or `null` for every other outcome.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cause")]
         public string? Cause { get; set; } = default!;
@@ -12069,6 +12069,12 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("startsAt")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset StartsAt { get; set; } = default!;
+
+        /// <summary>
+        /// The first start if the day was moved while under way, otherwise null.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("interruptedStart")]
+        public System.DateTimeOffset? InterruptedStart { get; set; } = default!;
 
         /// <summary>
         /// When it ends.

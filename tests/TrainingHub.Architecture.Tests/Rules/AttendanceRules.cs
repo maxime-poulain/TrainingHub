@@ -5,6 +5,7 @@ using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
 namespace TrainingHub.Architecture.Tests.Rules;
@@ -22,6 +23,25 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed class AttendanceRules
 {
+    /// <summary>
+    /// An interruption stays on the day even if its trainer had yet to open the sheet.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0162", "a day cut short by cancellation can never be presumed given")]
+    public void ADayCutShortByCancellation_IsNeverPresumedGiven()
+    {
+        var (session, calendar) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        var during = day.Schedule.StartsAt.AddMinutes(15);
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(during)).ShouldBeSuccess();
+
+        var sheet = AttendanceSheet.Open(session, day.Id, [], during).ShouldBeSuccess();
+
+        sheet.PresumeGiven(day.Schedule.EndsAt.AddDays(7)).ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
+        sheet.Outcome!.Kind.Should().Be("Interrupted");
+        sheet.Outcome.SaysTheDayWasGiven.Should().BeFalse();
+    }
+
     /// <summary>
     /// No code completes a session or presumes a day except the settlement of the attendance.
     /// </summary>

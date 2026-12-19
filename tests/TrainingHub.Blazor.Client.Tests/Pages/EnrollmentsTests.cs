@@ -254,6 +254,21 @@ public sealed class EnrollmentsTests : ComponentTest
         page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("Remote");
     }
 
+    /// <summary>A new date for a sitting already begun reopens neither withdrawal nor seat changes.</summary>
+    [Fact]
+    public void AnInterruptedDay_MovedIntoTheFuture_KeepsWithdrawalAndItsSeatClosed()
+    {
+        var day = ADay(DateTimeOffset.UtcNow.AddDays(10), "Remote");
+        day.InterruptedStart = DateTimeOffset.UtcNow.AddDays(-1);
+        day.SeatChangesUntil = day.InterruptedStart.Value.AddHours(-48);
+        Listing(AHybridEnrollment(day));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-seat").Should().ContainSingle());
+        page.FindAll(".th-enrollment-withdraw, .th-enrollment-day-change").Should().BeEmpty();
+    }
+
     /// <summary>A day already begun says its seat alone: nothing about it can change anymore.</summary>
     [Fact]
     public void ADayAlreadyBegun_SaysItsSeatAlone()

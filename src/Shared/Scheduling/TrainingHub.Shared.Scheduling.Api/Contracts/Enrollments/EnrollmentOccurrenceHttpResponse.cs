@@ -12,6 +12,9 @@ public sealed class EnrollmentOccurrenceHttpResponse
     /// <summary>When it starts.</summary>
     public required DateTimeOffset StartsAt { get; init; }
 
+    /// <summary>The first start if the day was moved while under way, otherwise null.</summary>
+    public DateTimeOffset? InterruptedStart { get; init; }
+
     /// <summary>When it ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
 
