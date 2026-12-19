@@ -141,11 +141,14 @@
   <data name="SessionCanceledBecauseVenueUnavailable" xml:space="preserve">
     <value>Место проведения или инструмент видеоконференции для этой сессии больше недоступны.</value>
   </data>
+  <data name="SessionCanceledOnline" xml:space="preserve">
+    <value>онлайн</value>
+  </data>
   <data name="SessionCanceledBody" xml:space="preserve">
-    <value>С сожалением сообщаем, что сессия курса «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, отменена.</value>
+    <value>С сожалением сообщаем, что сессия курса «{0}»{3}, которая должна была начаться {1} в {2} по брюссельскому времени, отменена.</value>
   </data>
   <data name="SessionCanceledBodyUntitled" xml:space="preserve">
-    <value>С сожалением сообщаем, что ваша сессия, которая должна была начаться {0} в {1} по брюссельскому времени, отменена.</value>
+    <value>С сожалением сообщаем, что ваша сессия{2}, которая должна была начаться {0} в {1} по брюссельскому времени, отменена.</value>
   </data>
   <data name="SessionCanceledForItsTrainerBody" xml:space="preserve">
     <value>Ваша сессия курса «{0}», которая должна была начаться {1} в {2} по брюссельскому времени, отменена платформой.</value>

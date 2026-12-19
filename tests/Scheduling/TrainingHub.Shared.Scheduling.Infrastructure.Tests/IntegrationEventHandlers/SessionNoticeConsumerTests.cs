@@ -29,6 +29,7 @@ public sealed class SessionNoticeConsumerTests
     private readonly Mock<IParticipantAccountQuery> _participants = new();
     private readonly Mock<ITrainerAccountQuery> _trainer = new();
     private readonly Mock<ITrainingTitleQuery> _titles = new();
+    private readonly Mock<ISessionCancellationDeliveryQuery> _delivery = new();
     private readonly Mock<INotificationComposer> _composer = new(MockBehavior.Strict);
     private readonly List<EmailMessage> _sent = [];
     private readonly Mock<IEmailSender> _emailSender = new();
@@ -50,15 +51,20 @@ public sealed class SessionNoticeConsumerTests
             new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"),
             new ParticipantAccountDto("grace@example.org", null, null, null));
         Titled("Advanced C#");
+        var delivery = new SessionCancellationDelivery("Brussels Hall", true);
+        _delivery
+            .Setup(query => query.GetByTrainingSessionIdAsync(SessionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(delivery);
         _composer
-            .Setup(composer => composer.SessionCanceled("fr", "Ada Lovelace", "Advanced C#", TrainingId, StartsAt, "BelowMinimum"))
+            .Setup(composer => composer.SessionCanceled("fr", "Ada Lovelace", "Advanced C#", TrainingId, StartsAt, "BelowMinimum", delivery))
             .Returns(new Notification("subject fr", "body fr"));
         _composer
-            .Setup(composer => composer.SessionCanceled(null, "grace@example.org", "Advanced C#", TrainingId, StartsAt, "BelowMinimum"))
+            .Setup(composer => composer.SessionCanceled(null, "grace@example.org", "Advanced C#", TrainingId, StartsAt, "BelowMinimum", delivery))
             .Returns(new Notification("subject en", "body en"));
 
         await ParticipantsOfACancellation().HandleAsync(Canceled("BelowMinimum", byTheSystem: true), CancellationToken.None);
 
+        _delivery.Verify(query => query.GetByTrainingSessionIdAsync(SessionId, It.IsAny<CancellationToken>()), Times.Once);
         _sent.Should().BeEquivalentTo(
         [
             new EmailMessage("ada@example.org", "subject fr", "body fr"),
@@ -79,7 +85,7 @@ public sealed class SessionNoticeConsumerTests
             new ParticipantAccountDto("grace@example.org", null, null, null));
         Titled("Advanced C#");
         _composer
-            .Setup(composer => composer.SessionCanceled(It.IsAny<string?>(), It.IsAny<string>(), "Advanced C#", TrainingId, StartsAt, "BelowMinimum"))
+            .Setup(composer => composer.SessionCanceled(It.IsAny<string?>(), It.IsAny<string>(), "Advanced C#", TrainingId, StartsAt, "BelowMinimum", null))
             .Returns(new Notification("subject", "body"));
         var relayFailedOnce = false;
         _emailSender
@@ -119,6 +125,7 @@ public sealed class SessionNoticeConsumerTests
 
         _sent.Should().BeEmpty();
         _titles.VerifyNoOtherCalls();
+        _delivery.VerifyNoOtherCalls();
     }
 
     /// <summary>
@@ -130,7 +137,7 @@ public sealed class SessionNoticeConsumerTests
         Holding(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"));
         Titled(null);
         _composer
-            .Setup(composer => composer.SessionCanceled("en", "Ada Lovelace", null, TrainingId, StartsAt, "TrainingWithdrawn"))
+            .Setup(composer => composer.SessionCanceled("en", "Ada Lovelace", null, TrainingId, StartsAt, "TrainingWithdrawn", null))
             .Returns(new Notification("subject", "body"));
 
         await ParticipantsOfACancellation().HandleAsync(Canceled("TrainingWithdrawn", byTheSystem: true), CancellationToken.None);
@@ -247,7 +254,7 @@ public sealed class SessionNoticeConsumerTests
     }
 
     private NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler ParticipantsOfACancellation() =>
-        new(_participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
+        new(_participants.Object, _titles.Object, _delivery.Object, _composer.Object, _emailSender.Object);
 
     private NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler TrainerOfACancellation() =>
         new(_trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,

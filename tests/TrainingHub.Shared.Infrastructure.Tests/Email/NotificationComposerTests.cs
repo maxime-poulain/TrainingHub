@@ -285,6 +285,38 @@ public sealed class NotificationComposerTests
     // A spring Wednesday, after the clocks moved: 07:00 UTC is 09:00 in Brussels.
     private static readonly DateTimeOffset SessionStart = new(2027, 3, 31, 7, 0, 0, TimeSpan.Zero);
 
+    /// <summary>Keeps the delivery supplement local to the opening, in the reader's language.</summary>
+    [Theory]
+    [InlineData("en", "Brussels Hall", false, " (Brussels Hall)")]
+    [InlineData("en", null, true, " (online)")]
+    [InlineData("en", "Brussels Hall", true, " (Brussels Hall / online)")]
+    [InlineData("en", null, false, null)]
+    [InlineData("fr", "Brussels Hall", false, " (Brussels Hall)")]
+    [InlineData("fr", null, true, " (en ligne)")]
+    [InlineData("fr", "Brussels Hall", true, " (Brussels Hall / en ligne)")]
+    [InlineData("fr", null, false, null)]
+    [InlineData("ru", "Brussels Hall", false, " (Brussels Hall)")]
+    [InlineData("ru", null, true, " (онлайн)")]
+    [InlineData("ru", "Brussels Hall", true, " (Brussels Hall / онлайн)")]
+    [InlineData("ru", null, false, null)]
+    public void SessionCanceled_DescribesItsDeliveryWhenKnown(
+        string language, string? venue, bool online, string? supplement)
+    {
+        var baseline = _sut.SessionCanceled(language, Recipient, "Advanced C#", TrainingId, SessionStart, "BelowMinimum");
+        var delivery = supplement is null ? null : new SessionCancellationDelivery(venue, online);
+        var notification = _sut.SessionCanceled(language, Recipient, "Advanced C#", TrainingId, SessionStart, "BelowMinimum", delivery);
+
+        notification.Subject.Should().Be(baseline.Subject);
+        if (supplement is null)
+        {
+            notification.Body.Should().Be(baseline.Body);
+            return;
+        }
+
+        notification.Body.Should().Contain(supplement);
+        notification.Body.Replace(supplement, string.Empty, StringComparison.Ordinal).Should().Be(baseline.Body);
+    }
+
     private static string InBrussels(DateTime local, string format, string language) =>
         local.ToString(format, CultureInfo.GetCultureInfo(language));
 

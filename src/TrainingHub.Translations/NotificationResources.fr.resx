@@ -141,11 +141,14 @@
   <data name="SessionCanceledBecauseVenueUnavailable" xml:space="preserve">
     <value>Le lieu ou l'outil de visioconférence prévu pour cette session n'est plus disponible.</value>
   </data>
+  <data name="SessionCanceledOnline" xml:space="preserve">
+    <value>en ligne</value>
+  </data>
   <data name="SessionCanceledBody" xml:space="preserve">
-    <value>Nous sommes au regret de vous informer que la session de la formation « {0} », prévue à partir du {1} à {2}, heure de Bruxelles, est annulée.</value>
+    <value>Nous sommes au regret de vous informer que la session de la formation « {0} »{3}, prévue à partir du {1} à {2}, heure de Bruxelles, est annulée.</value>
   </data>
   <data name="SessionCanceledBodyUntitled" xml:space="preserve">
-    <value>Nous sommes au regret de vous informer que votre session, prévue à partir du {0} à {1}, heure de Bruxelles, est annulée.</value>
+    <value>Nous sommes au regret de vous informer que votre session{2}, prévue à partir du {0} à {1}, heure de Bruxelles, est annulée.</value>
   </data>
   <data name="SessionCanceledForItsTrainerBody" xml:space="preserve">
     <value>Votre session « {0} » qui devait commencer le {1} à {2}, heure de Bruxelles, a été annulée par la plateforme.</value>

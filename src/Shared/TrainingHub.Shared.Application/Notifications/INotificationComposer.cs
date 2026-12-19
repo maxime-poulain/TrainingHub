@@ -143,13 +143,15 @@ public interface INotificationComposer
     /// <param name="trainingId">The session's training, whose public page the notice links to (ADR 0137).</param>
     /// <param name="startsAt">When the session's first day was to begin.</param>
     /// <param name="cause">The name of the cancellation cause, such as <c>TrainerUnavailable</c>.</param>
+    /// <param name="delivery">How the session was to be delivered, if known.</param>
     Notification SessionCanceled(
         string? language,
         string recipient,
         string? title,
         Guid trainingId,
         DateTimeOffset startsAt,
-        string cause);
+        string cause,
+        SessionCancellationDelivery? delivery = null);
 
     /// <summary>Tells a trainer that the system has called off one of their sessions, and why.</summary>
     /// <param name="language">The language its reader reads in.</param>

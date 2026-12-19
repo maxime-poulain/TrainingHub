@@ -240,7 +240,8 @@ public sealed class NotificationComposer(
         string? title,
         Guid trainingId,
         DateTimeOffset startsAt,
-        string cause)
+        string cause,
+        SessionCancellationDelivery? delivery = null)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(cause);
@@ -253,9 +254,7 @@ public sealed class NotificationComposer(
                 : localizer["SessionCanceledSubject", title, Day(startsAt, culture)],
             Paragraphs(
                 localizer["SessionCanceledGreeting", recipient],
-                title is null
-                    ? localizer["SessionCanceledBodyUntitled", Day(startsAt, culture), Time(startsAt, culture)]
-                    : localizer["SessionCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture)],
+                CancellationOpening(title, startsAt, culture, delivery),
                 BecauseOf(cause),
                 localizer["SessionCanceledEnrollment"],
                 // The training's own page, where its other sessions are offered; the catalog when
@@ -594,6 +593,24 @@ public sealed class NotificationComposer(
 
     private static string Time(DateTimeOffset instant, CultureInfo culture) =>
         TimeZoneInfo.ConvertTime(instant, Brussels).ToString("t", culture);
+
+    /// <summary>Describes the canceled session in the first paragraph of its notice.</summary>
+    private string CancellationOpening(
+        string? title, DateTimeOffset startsAt, CultureInfo culture, SessionCancellationDelivery? delivery)
+    {
+        var online = localizer["SessionCanceledOnline"].Value;
+        var suffix = delivery switch
+        {
+            { Venue: { } venue, Online: true } => $" ({venue} / {online})",
+            { Venue: { } venue } => $" ({venue})",
+            { Online: true } => $" ({online})",
+            _ => string.Empty
+        };
+
+        return title is null
+            ? localizer["SessionCanceledBodyUntitled", Day(startsAt, culture), Time(startsAt, culture), suffix]
+            : localizer["SessionCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture), suffix];
+    }
 
     /// <summary>Joins the paragraphs of a plain-text body.</summary>
     private static string Paragraphs(params string[] paragraphs) =>
