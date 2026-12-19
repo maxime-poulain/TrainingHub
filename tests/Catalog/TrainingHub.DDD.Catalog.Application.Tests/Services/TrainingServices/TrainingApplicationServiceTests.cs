@@ -96,6 +96,8 @@ public sealed class TrainingApplicationServiceTests
         _fixture.UnitOfWork.Verify(
             uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
+        _fixture.Quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _fixture.Quota.Verify(quota => quota.DisposeAsync(), Times.Once);
     }
 
     /// <summary>
@@ -116,6 +118,8 @@ public sealed class TrainingApplicationServiceTests
         var result = await sut.CreateAsync(ValidCreationRequest());
 
         result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
+        _fixture.Quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _fixture.Quota.Verify(quota => quota.DisposeAsync(), Times.Once);
     }
 
     /// <summary>
@@ -160,6 +164,8 @@ public sealed class TrainingApplicationServiceTests
         _fixture.UnitOfWork.Verify(
             uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
+        _fixture.Quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _fixture.Quota.Verify(quota => quota.DisposeAsync(), Times.Once);
     }
 
     /// <summary>

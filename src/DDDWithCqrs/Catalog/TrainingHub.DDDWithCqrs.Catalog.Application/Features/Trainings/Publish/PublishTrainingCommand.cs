@@ -44,6 +44,7 @@ public sealed class PublishTrainingCommandHandler(
             return Result.Failure(ErrorCodes.NotFound, $"Training with id `{request.TrainingId}` does not exist");
         }
 
+        await using var quota = await trainingRepository.LockQuotaAsync(training.TrainerId, cancellationToken);
         var result = await training.PublishAsync(trainerStanding, trainingCounter, cancellationToken);
 
         return await result.MatchAsync(
@@ -51,6 +52,7 @@ public sealed class PublishTrainingCommandHandler(
             {
                 trainingRepository.Update(training);
                 await unitOfWork.SaveChangesAsync(cancellationToken);
+                await quota.CommitAsync(cancellationToken);
                 return Result.Success();
             },
             onFailure: Result.FailureAsync);

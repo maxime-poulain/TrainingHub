@@ -55,6 +55,7 @@ public sealed class TransferTrainingCommandHandler(
         }
 
         var recipient = TrainerId.Create(request.RecipientTrainerId);
+        await using var quota = await trainingRepository.LockQuotaAsync(recipient, cancellationToken);
         if (!await trainerRepository.ExistsAsync(recipient, cancellationToken))
         {
             return Result.Failure(TrainingErrorCodes.UnknownRecipient,
@@ -77,6 +78,7 @@ public sealed class TransferTrainingCommandHandler(
                 try
                 {
                     await unitOfWork.SaveChangesAsync(cancellationToken);
+                    await quota.CommitAsync(cancellationToken);
                 }
                 catch (UniqueConstraintViolationException)
                 {

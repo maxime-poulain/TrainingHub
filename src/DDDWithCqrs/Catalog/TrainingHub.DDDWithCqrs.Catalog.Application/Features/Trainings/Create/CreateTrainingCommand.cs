@@ -77,6 +77,7 @@ public sealed class CreateTrainingCommandHandler(
     {
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
+        await using var quota = await trainingRepository.LockQuotaAsync(trainerId, cancellationToken);
         if (!await trainerRepository.ExistsAsync(trainerId, cancellationToken))
         {
             return Result.Failure(ErrorCodes.NotFound,
@@ -109,6 +110,7 @@ public sealed class CreateTrainingCommandHandler(
             try
             {
                 await unitOfWork.SaveChangesAsync(cancellationToken);
+                await quota.CommitAsync(cancellationToken);
             }
             catch (UniqueConstraintViolationException)
             {

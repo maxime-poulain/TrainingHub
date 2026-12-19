@@ -22,6 +22,12 @@ namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 public interface ITrainingRepository
 {
     /// <summary>
+    /// Serializes changes that can take a place in this trainer's catalog. Acquire before
+    /// asking the domain to decide, then commit after saving. Disposal rolls back a refusal.
+    /// </summary>
+    Task<ICatalogQuotaLock> LockQuotaAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Get by id this i training repository.
     /// </summary>
     Task<Training?> GetByIdAsync(TrainingId id, CancellationToken cancellationToken = default);

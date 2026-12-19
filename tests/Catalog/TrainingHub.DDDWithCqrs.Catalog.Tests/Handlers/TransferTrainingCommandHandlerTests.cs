@@ -21,6 +21,14 @@ namespace TrainingHub.DDDWithCqrs.Catalog.Tests.Handlers;
 /// </remarks>
 public sealed class TransferTrainingCommandHandlerTests
 {
+    /// <summary>Allow a successful write to commit its quota transaction.</summary>
+    public TransferTrainingCommandHandlerTests()
+    {
+        _trainingRepository
+            .Setup(repository => repository.LockQuotaAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Mock.Of<ICatalogQuotaLock>());
+    }
+
     private readonly Mock<ITrainingRepository> _trainingRepository = new();
     private readonly Mock<ITrainerRepository> _trainerRepository = new();
     private readonly Mock<ITrainingCounter> _trainingCounter = new();

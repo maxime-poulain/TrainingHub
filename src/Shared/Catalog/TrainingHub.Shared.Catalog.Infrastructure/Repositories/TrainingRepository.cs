@@ -6,6 +6,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObject
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace TrainingHub.Shared.Catalog.Infrastructure.Repositories;
 
@@ -17,6 +18,39 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Repositories;
 public sealed class TrainingRepository(TrainingContext trainingContext)
     : ITrainingRepository, IUniquenessTitleChecker, ITrainingCounter
 {
+    /// <inheritdoc />
+    public async Task<ICatalogQuotaLock> LockQuotaAsync(TrainerId trainerId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainerId);
+        var transaction = await trainingContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            // SQLite starts a write transaction. SQL Server needs a shared point of contention
+            // even for two different titles in an empty catalog. Read the count in a separate
+            // statement after the wait so its snapshot includes the preceding commit (ADR 0163).
+            if (trainingContext.Database.IsSqlServer())
+            {
+                await trainingContext.Database.ExecuteSqlAsync(
+                    $"SELECT [Id] FROM [Trainer] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {trainerId.Value}",
+                    cancellationToken);
+            }
+
+            return new CatalogQuotaLock(transaction);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+    }
+
+    private sealed class CatalogQuotaLock(IDbContextTransaction transaction) : ICatalogQuotaLock
+    {
+        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+    }
+
     /// <summary>
     /// Finds a training by identifier, or <see langword="null"/> when there is none.
     /// </summary>

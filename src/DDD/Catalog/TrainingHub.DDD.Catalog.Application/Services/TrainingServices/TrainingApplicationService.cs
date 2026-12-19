@@ -156,6 +156,7 @@ public sealed class TrainingApplicationService(
     {
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
+        await using var quota = await trainingRepository.LockQuotaAsync(trainerId, cancellationToken);
         if (!await trainerRepository.ExistsAsync(trainerId, cancellationToken))
         {
             return Result<Guid>.Failure(
@@ -189,6 +190,7 @@ public sealed class TrainingApplicationService(
             try
             {
                 await unitOfWork.SaveChangesAsync(cancellationToken);
+                await quota.CommitAsync(cancellationToken);
             }
             catch (UniqueConstraintViolationException)
             {
@@ -332,6 +334,7 @@ public sealed class TrainingApplicationService(
                 $"Training with id `{trainingId}` not found.");
         }
 
+        await using var quota = await trainingRepository.LockQuotaAsync(training.TrainerId, cancellationToken);
         var result = await training.PublishAsync(trainerStanding, trainingCounter, cancellationToken);
 
         return await result.MatchAsync(
@@ -339,6 +342,7 @@ public sealed class TrainingApplicationService(
             {
                 trainingRepository.Update(training);
                 await unitOfWork.SaveChangesAsync(cancellationToken);
+                await quota.CommitAsync(cancellationToken);
                 return Result.Success();
             },
             onFailure: Result.FailureAsync);
@@ -455,6 +459,7 @@ public sealed class TrainingApplicationService(
         // service is well-defined for any TrainerId, and this layer refuses a ghost recipient
         // before consulting it — the same precondition creation treats as orchestration.
         var recipient = TrainerId.Create(recipientTrainerId);
+        await using var quota = await trainingRepository.LockQuotaAsync(recipient, cancellationToken);
         if (!await trainerRepository.ExistsAsync(recipient, cancellationToken))
         {
             return Result.Failure(TrainingErrorCodes.UnknownRecipient,
@@ -477,6 +482,7 @@ public sealed class TrainingApplicationService(
                 try
                 {
                     await unitOfWork.SaveChangesAsync(cancellationToken);
+                    await quota.CommitAsync(cancellationToken);
                 }
                 catch (UniqueConstraintViolationException)
                 {

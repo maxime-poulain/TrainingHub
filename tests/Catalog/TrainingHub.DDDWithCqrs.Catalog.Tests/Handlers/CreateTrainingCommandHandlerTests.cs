@@ -16,6 +16,8 @@ namespace TrainingHub.DDDWithCqrs.Catalog.Tests.Handlers;
 /// </summary>
 public sealed class CreateTrainingCommandHandlerTests
 {
+    private readonly Mock<ICatalogQuotaLock> _quota = new();
+
     private readonly Mock<ITrainingRepository> _trainingRepository = new();
     private readonly Mock<ITrainerRepository> _trainerRepository = new();
     private readonly Mock<IUniquenessTitleChecker> _titleChecker = new();
@@ -26,6 +28,10 @@ public sealed class CreateTrainingCommandHandlerTests
     /// </summary>
     public CreateTrainingCommandHandlerTests()
     {
+        _trainingRepository
+            .Setup(repository => repository.LockQuotaAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_quota.Object);
+
         _titleChecker
             .Setup(c => c.TitleForTrainerExistsAsync(
                 It.IsAny<TrainingTitle>(),
@@ -85,6 +91,8 @@ public sealed class CreateTrainingCommandHandlerTests
         _unitOfWork.Verify(
             uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Once);
+        _quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _quota.Verify(quota => quota.DisposeAsync(), Times.Once);
     }
 
     /// <summary>
@@ -117,6 +125,8 @@ public sealed class CreateTrainingCommandHandlerTests
         var result = await sut.Handle(command, CancellationToken.None);
 
         result.ShouldContainError(TrainingErrorCodes.DuplicateTitle);
+        _quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _quota.Verify(quota => quota.DisposeAsync(), Times.Once);
     }
 
     /// <summary>
@@ -185,6 +195,8 @@ public sealed class CreateTrainingCommandHandlerTests
         _unitOfWork.Verify(
             uow => uow.SaveChangesAsync(It.IsAny<CancellationToken>()),
             Times.Never);
+        _quota.Verify(quota => quota.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _quota.Verify(quota => quota.DisposeAsync(), Times.Once);
     }
 
     /// <summary>
