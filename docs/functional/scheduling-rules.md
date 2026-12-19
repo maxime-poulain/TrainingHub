@@ -118,7 +118,7 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 
 - No payment, no refund, and no split of the price between occurrences. An enrollment is confirmed
   without paying, and the `AgreedPrice` waits for a refund that nothing computes.
-- No screen for the attendance sheet: the use cases are published by both hosts and a day is proven by the sheet its trainer closes, but the trainer's page that takes the marks is not built. An administrator's correction of a mark is decided and not built ([ADR 0146](../adr/0146-let-only-the-trainer-take-the-attendance-sheet.md), still a proposal), and a session canceled before the sheet existed has no sheet for the days it held (ATT-17).
+- An administrator’s correction of a mark is decided and not built ([ADR 0146](../adr/0146-let-only-the-trainer-take-the-attendance-sheet.md), still a proposal), and a session canceled before the sheet existed has no sheet for the days it held (ATT-17).
 - No history of a corrected mark: a mark is overwritten and nothing of the former one is kept
   (ATT-05).
 - No waiting list.
@@ -157,7 +157,7 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 | Evaluation | The one grade, comment and motives a trainer writes about a participant during a session, until 24 hours after its last day ends: `SessionEvaluation`. Decided, not built (ADR 0148). |
 | Negative record | A record that holds a refusal, an evaluation carrying a motive, or an evaluation under a threshold (EVA-04), provisional or final. It warns the trainer of a session when its participant enrolls (ENR-39). Decided, not built (ADR 0147). |
 | History | What a trainer reads of a member who has enrolled: the evaluations and the refusals, motive included, that any trainer recorded, each under the name of its author and the training it was written for. Decided, not built (ADR 0148). |
-| Attendance sheet | The list of the enrollments that hold a seat on one occurrence, with a mark each, taken by the trainer from the start of the day: `AttendanceSheet`, `AttendanceEntry`, `AttendanceMark`. Built, served by the API of both hosts, with no screen yet (ADR 0145, ADR 0149). |
+| Attendance sheet | The list of the enrollments that hold a seat on one occurrence, with a mark each, taken by the trainer from the start of the day: `AttendanceSheet`, `AttendanceEntry`, `AttendanceMark`. Built, served by the API of both hosts, and taken from the trainer’s session planning screen (ADR 0145, ADR 0149). |
 | Outcome | A day is attested (`Given`), declared `NotGiven` with a cause, `Interrupted` by cancellation, or `PresumedGiven` after seven days without an outcome. Built (ADR 0145, ADR 0149, ADR 0162). |
 | Fact | What Scheduling publishes after a commit: `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent`, `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantChangedSeatIntegrationEvent` and, staged by the reminder worker rather than by a change, `TrainingOccurrenceReminderDueIntegrationEvent`. |
 | Notice | An email sent from a fact, in the recipient's language, with Brussels times, composed by `NotificationComposer`: `SessionCanceled`, `SessionCanceledForItsTrainer`, `OccurrenceRescheduled`, `RemoteRoomChanged`, `OccurrenceReminder`, `EnrollmentConfirmed`, `WithdrawalConfirmed`, `SeatChangeConfirmed`, and for the trainer `ParticipantEnrolledForTheTrainer`, `ParticipantWithdrewForTheTrainer`, `ParticipantChangedSeatForTheTrainer`. |
@@ -250,7 +250,7 @@ The freeze is triggered by the first seat taken, not by publication: a published
 
 **Use cases**, the same in both stacks: create a session, plan an occurrence, describe the delivery, describe the enrollment period, set the minimum, set the price (#176), publish, unpublish, cancel, discard a draft, move, remove and reschedule an occurrence, read a session or the sessions of a training, read its participants (#179); open the attendance sheet of a day, read it, record a mark, close it, declare the day not given (section 12). The read exposes the price, the seats taken in the room and the remote participants, `EnrollmentHasBegun`, `EnrollmentSettled`, `KeptForItsParticipants`, the cancellation cause and the history of reschedules. For members and visitors: read the offered sessions of a training (anonymous, #180), enroll, change the seat held for one day (ENR-13), withdraw, read an enrollment and "My enrollments" (#179, #180); see section 8.
 
-**Screens** (#181, #189): from the training's page, the trainer plans, describes and publishes a session; from the session's page, they reschedule a day (reason `Planned` or `Unforeseen`, optional note), cancel the session (cause, optional note), read the paged list of participants and the reschedule history of a day. A completed session reads as `Completed` on the trainer's pages; no screen takes the attendance sheet yet.
+**Screens** (#181, #189): from the training's page, the trainer plans, describes and publishes a session; from the session's page, they reschedule a day (reason `Planned` or `Unforeseen`, optional note), cancel the session (cause, optional note), read the paged list of participants and the reschedule history of a day. A completed session reads as `Completed` on the trainer's pages; the trainer opens and takes each occurrence’s attendance sheet from the planning tab.
 
 #### 3.1 Cancellation and its cause
 
@@ -480,7 +480,7 @@ The minimum is never checked 48 hours before the first occurrence, and the syste
 
 ### 12. Attendance
 
-The trainer takes an **attendance sheet** at the start of each occurrence. Closing it after the occurrence attests that the day was given. Three records decide it, [ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md) for what proves a day, [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md) for how a sheet comes to exist, and [ADR 0146](../adr/0146-let-only-the-trainer-take-the-attendance-sheet.md), still a proposal, for who takes it and who corrects it. The trainer's half is built, and both hosts publish it; no screen takes the sheet yet, and the administrator's correction is not built, so the rows about it say *Decided*.
+The trainer takes an **attendance sheet** at the start of each occurrence. Closing it after the occurrence attests that the day was given. Three records decide it, [ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md) for what proves a day, [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md) for how a sheet comes to exist, and [ADR 0146](../adr/0146-let-only-the-trainer-take-the-attendance-sheet.md), still a proposal, for who takes it and who corrects it. The trainer's half is built, and both hosts publish it; the trainer takes the sheet from the session’s planning tab. The administrator’s correction is not built, so the rows about it say *Decided*.
 
 **A day's life**, from the sheet's point of view:
 

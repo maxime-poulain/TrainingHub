@@ -393,4 +393,70 @@
   <data name="SeatRemoteOn" xml:space="preserve">
     <value>Дистанционно {0}</value>
   </data>
+  <data name="AttendanceOpen" xml:space="preserve">
+    <value>Открыть лист посещаемости</value>
+  </data>
+  <data name="AttendanceRefresh" xml:space="preserve">
+    <value>Обновить лист посещаемости</value>
+  </data>
+  <data name="AttendanceMissing" xml:space="preserve">
+    <value>Для этого занятия ещё не открыт лист посещаемости.</value>
+  </data>
+  <data name="AttendanceReadOnly" xml:space="preserve">
+    <value>Этот лист можно просмотреть, но нельзя изменить.</value>
+  </data>
+  <data name="AttendanceEmpty" xml:space="preserve">
+    <value>На это занятие никто не был записан.</value>
+  </data>
+  <data name="AttendanceMark" xml:space="preserve">
+    <value>Посещаемость</value>
+  </data>
+  <data name="AttendanceMarkFor" xml:space="preserve">
+    <value>Отметить участника {0}: {1}</value>
+  </data>
+  <data name="AttendancePresent" xml:space="preserve">
+    <value>Присутствовал</value>
+  </data>
+  <data name="AttendanceLate" xml:space="preserve">
+    <value>Опоздал</value>
+  </data>
+  <data name="AttendanceAbsent" xml:space="preserve">
+    <value>Отсутствовал</value>
+  </data>
+  <data name="AttendanceNotRecorded" xml:space="preserve">
+    <value>Не отмечено</value>
+  </data>
+  <data name="AttendanceGiven" xml:space="preserve">
+    <value>Занятие состоялось.</value>
+  </data>
+  <data name="AttendanceNotGiven" xml:space="preserve">
+    <value>Занятие не состоялось.</value>
+  </data>
+  <data name="AttendanceInterrupted" xml:space="preserve">
+    <value>Занятие было прервано.</value>
+  </data>
+  <data name="AttendancePresumedGiven" xml:space="preserve">
+    <value>Занятие считается состоявшимся.</value>
+  </data>
+  <data name="AttendanceOutcomeRecorded" xml:space="preserve">
+    <value>Итог занятия уже записан.</value>
+  </data>
+  <data name="AttendanceClose" xml:space="preserve">
+    <value>Закрыть лист и подтвердить проведение занятия</value>
+  </data>
+  <data name="AttendanceDeclareNotGiven" xml:space="preserve">
+    <value>Отметить, что занятие не состоялось</value>
+  </data>
+  <data name="AttendanceOutcomeFinal" xml:space="preserve">
+    <value>После подтверждения итог изменить нельзя.</value>
+  </data>
+  <data name="AttendancePrivateNote" xml:space="preserve">
+    <value>Необязательно. Эту заметку видите только вы.</value>
+  </data>
+  <data name="AttendanceKeepOpen" xml:space="preserve">
+    <value>Оставить лист открытым</value>
+  </data>
+  <data name="AttendanceRequestFailed" xml:space="preserve">
+    <value>Не удалось прочитать или обновить лист. Обновите его перед повторной попыткой.</value>
+  </data>
 </root>

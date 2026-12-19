@@ -393,4 +393,70 @@
   <data name="SeatRemoteOn" xml:space="preserve">
     <value>À distance le {0}</value>
   </data>
+  <data name="AttendanceOpen" xml:space="preserve">
+    <value>Ouvrir la feuille de présence</value>
+  </data>
+  <data name="AttendanceRefresh" xml:space="preserve">
+    <value>Actualiser la feuille de présence</value>
+  </data>
+  <data name="AttendanceMissing" xml:space="preserve">
+    <value>Aucune feuille de présence n’a été ouverte pour cette occurrence.</value>
+  </data>
+  <data name="AttendanceReadOnly" xml:space="preserve">
+    <value>Tu peux consulter cette feuille, mais pas la modifier.</value>
+  </data>
+  <data name="AttendanceEmpty" xml:space="preserve">
+    <value>Personne n’avait de place pour cette occurrence.</value>
+  </data>
+  <data name="AttendanceMark" xml:space="preserve">
+    <value>Présence</value>
+  </data>
+  <data name="AttendanceMarkFor" xml:space="preserve">
+    <value>Indiquer la présence de {0} : {1}</value>
+  </data>
+  <data name="AttendancePresent" xml:space="preserve">
+    <value>Présent</value>
+  </data>
+  <data name="AttendanceLate" xml:space="preserve">
+    <value>En retard</value>
+  </data>
+  <data name="AttendanceAbsent" xml:space="preserve">
+    <value>Absent</value>
+  </data>
+  <data name="AttendanceNotRecorded" xml:space="preserve">
+    <value>Non renseigné</value>
+  </data>
+  <data name="AttendanceGiven" xml:space="preserve">
+    <value>L’occurrence a été donnée.</value>
+  </data>
+  <data name="AttendanceNotGiven" xml:space="preserve">
+    <value>L’occurrence n’a pas été donnée.</value>
+  </data>
+  <data name="AttendanceInterrupted" xml:space="preserve">
+    <value>L’occurrence a été interrompue.</value>
+  </data>
+  <data name="AttendancePresumedGiven" xml:space="preserve">
+    <value>L’occurrence est présumée donnée.</value>
+  </data>
+  <data name="AttendanceOutcomeRecorded" xml:space="preserve">
+    <value>Le résultat de l’occurrence est enregistré.</value>
+  </data>
+  <data name="AttendanceClose" xml:space="preserve">
+    <value>Clôturer et confirmer que l’occurrence a été donnée</value>
+  </data>
+  <data name="AttendanceDeclareNotGiven" xml:space="preserve">
+    <value>Déclarer l’occurrence non donnée</value>
+  </data>
+  <data name="AttendanceOutcomeFinal" xml:space="preserve">
+    <value>Tu ne pourras plus modifier le résultat après confirmation.</value>
+  </data>
+  <data name="AttendancePrivateNote" xml:space="preserve">
+    <value>Facultatif. Toi seul peux lire cette note.</value>
+  </data>
+  <data name="AttendanceKeepOpen" xml:space="preserve">
+    <value>Garder la feuille ouverte</value>
+  </data>
+  <data name="AttendanceRequestFailed" xml:space="preserve">
+    <value>Impossible de lire ou de modifier la feuille. Actualise-la avant de réessayer.</value>
+  </data>
 </root>

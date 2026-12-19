@@ -75,6 +75,9 @@ public abstract class ComponentTest : BunitContext, IAsyncLifetime
         // every authorized page, so the client must resolve everywhere even though only the
         // verification facts ever make it answer anything (ADR 0090).
         Services.AddSingleton(AuthClient.Object);
+
+        // Tests not concerned with attendance never open a sheet.
+        Services.AddSingleton(Mock.Of<TrainingHub.GeneratedClients.IAttendanceClient>());
     }
 
     /// <summary>The culture client the selector calls, substituted so a fact can watch the choice.</summary>

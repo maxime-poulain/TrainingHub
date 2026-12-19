@@ -393,4 +393,70 @@
   <data name="SeatRemoteOn" xml:space="preserve">
     <value>Remote on {0}</value>
   </data>
+  <data name="AttendanceOpen" xml:space="preserve">
+    <value>Open attendance sheet</value>
+  </data>
+  <data name="AttendanceRefresh" xml:space="preserve">
+    <value>Refresh attendance sheet</value>
+  </data>
+  <data name="AttendanceMissing" xml:space="preserve">
+    <value>No attendance sheet has been opened for this occurrence.</value>
+  </data>
+  <data name="AttendanceReadOnly" xml:space="preserve">
+    <value>You can read this sheet but cannot change it.</value>
+  </data>
+  <data name="AttendanceEmpty" xml:space="preserve">
+    <value>Nobody held a seat for this occurrence.</value>
+  </data>
+  <data name="AttendanceMark" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="AttendanceMarkFor" xml:space="preserve">
+    <value>Mark {0}: {1}</value>
+  </data>
+  <data name="AttendancePresent" xml:space="preserve">
+    <value>Present</value>
+  </data>
+  <data name="AttendanceLate" xml:space="preserve">
+    <value>Late</value>
+  </data>
+  <data name="AttendanceAbsent" xml:space="preserve">
+    <value>Absent</value>
+  </data>
+  <data name="AttendanceNotRecorded" xml:space="preserve">
+    <value>Not recorded</value>
+  </data>
+  <data name="AttendanceGiven" xml:space="preserve">
+    <value>The occurrence was given.</value>
+  </data>
+  <data name="AttendanceNotGiven" xml:space="preserve">
+    <value>The occurrence was not given.</value>
+  </data>
+  <data name="AttendanceInterrupted" xml:space="preserve">
+    <value>The occurrence was interrupted.</value>
+  </data>
+  <data name="AttendancePresumedGiven" xml:space="preserve">
+    <value>The occurrence was presumed given.</value>
+  </data>
+  <data name="AttendanceOutcomeRecorded" xml:space="preserve">
+    <value>The occurrence has a recorded outcome.</value>
+  </data>
+  <data name="AttendanceClose" xml:space="preserve">
+    <value>Close sheet and confirm it was given</value>
+  </data>
+  <data name="AttendanceDeclareNotGiven" xml:space="preserve">
+    <value>Declare the occurrence not given</value>
+  </data>
+  <data name="AttendanceOutcomeFinal" xml:space="preserve">
+    <value>You cannot change the outcome after confirming it.</value>
+  </data>
+  <data name="AttendancePrivateNote" xml:space="preserve">
+    <value>Optional. Only you can read this note.</value>
+  </data>
+  <data name="AttendanceKeepOpen" xml:space="preserve">
+    <value>Keep the sheet open</value>
+  </data>
+  <data name="AttendanceRequestFailed" xml:space="preserve">
+    <value>The sheet could not be updated or read. Refresh it before trying again.</value>
+  </data>
 </root>

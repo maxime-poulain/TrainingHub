@@ -1,0 +1,332 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IAttendanceClient AttendanceClient
+@inject IStringLocalizer<SessionResources> L
+
+@if (CanRead)
+{
+    <MudStack Spacing="2" Class="th-attendance mt-3">
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="_busy"
+                   OnClick="OpenAsync" Class="th-attendance-open">
+            @L[_expanded ? "AttendanceRefresh" : "AttendanceOpen"]
+        </MudButton>
+        @if (_busy)
+        {
+            <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="th-attendance-busy" />
+        }
+        @foreach (var error in _errors)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-attendance-error">@error</MudAlert>
+        }
+        @if (_missing)
+        {
+            <MudText Class="th-attendance-missing">@L["AttendanceMissing"]</MudText>
+        }
+        @if (_sheet is { } sheet)
+        {
+            @if (ReadOnly)
+            {
+                <MudText Typo="Typo.caption" Class="th-attendance-read-only">@L["AttendanceReadOnly"]</MudText>
+            }
+            @if (sheet.Outcome is { } outcome)
+            {
+                <MudAlert Severity="Severity.Info" Class="th-attendance-outcome">
+                    @OutcomeName(outcome.Kind)
+                    @if (outcome.Cause is { } cause)
+                    {
+                        <MudText Typo="Typo.body2">@L["CancellationCause", SessionCauses.Name(cause, L)]</MudText>
+                    }
+                    @if (outcome.Note is { } note)
+                    {
+                        <MudText Typo="Typo.body2">@L["YourNote", note]</MudText>
+                    }
+                </MudAlert>
+            }
+            @if (sheet.Entries.Count == 0)
+            {
+                <MudText Class="th-attendance-empty">@L["AttendanceEmpty"]</MudText>
+            }
+            else
+            {
+                <MudTable Items="sheet.Entries" Dense="true" Elevation="0" Class="th-attendance-roster">
+                    <HeaderContent>
+                        <MudTh>@L["ParticipantHeader"]</MudTh>
+                        <MudTh>@L["SeatHeader"]</MudTh>
+                        <MudTh>@L["AttendanceMark"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="@L["ParticipantHeader"]" Class="th-attendance-name">@NameOf(context)</MudTd>
+                        <MudTd DataLabel="@L["SeatHeader"]">@L[context.Seat == "Remote" ? "SeatRemote" : "SeatOnsite"]</MudTd>
+                        <MudTd DataLabel="@L["AttendanceMark"]">
+                            <MudText Typo="Typo.body2" Class="th-attendance-current-mark">@MarkName(context.Mark)</MudText>
+                            @if (CanMark)
+                            {
+                                <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+                                    @foreach (var mark in Marks)
+                                    {
+                                        <MudButton Size="Size.Small" Disabled="@(_busy || mark == context.Mark)"
+                                                   OnClick="@(() => RecordAsync(context.EnrollmentId, mark))"
+                                                   Class="th-attendance-set-mark" data-mark="@mark"
+                                                   aria-label="@L["AttendanceMarkFor", NameOf(context), MarkName(mark)]">
+                                            @MarkName(mark)
+                                        </MudButton>
+                                    }
+                                </MudStack>
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+            @if (CanSettle)
+            {
+                @if (_decision is null)
+                {
+                    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+                        <MudButton Disabled="_busy" OnClick="ChooseGiven" Class="th-attendance-close">
+                            @L["AttendanceClose"]
+                        </MudButton>
+                        <MudButton Disabled="_busy" OnClick="ChooseNotGiven" Class="th-attendance-not-given">
+                            @L["AttendanceDeclareNotGiven"]
+                        </MudButton>
+                    </MudStack>
+                }
+                else
+                {
+                    <MudPaper Outlined="true" Class="pa-3 th-attendance-confirmation">
+                        <MudText>@L["AttendanceOutcomeFinal"]</MudText>
+                        @if (_decision == NotGiven)
+                        {
+                            <MudStack Spacing="2" Class="mt-2">
+                                <MudSelect T="string" @bind-Value="_cause" Label="@L["CauseLabel"]"
+                                           Disabled="_busy" Class="th-attendance-cause">
+                                    @foreach (var cause in Causes)
+                                    {
+                                        <MudSelectItem T="string" Value="@cause">@SessionCauses.Name(cause, L)</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudTextField @bind-Value="_note" Label="@L["NoteLabel"]" HelperText="@L["AttendancePrivateNote"]"
+                                              MaxLength="500" Lines="3" Disabled="_busy" Class="th-attendance-note" />
+                            </MudStack>
+                        }
+                        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+                            <MudButton Disabled="_busy" OnClick="KeepOpen" Class="th-attendance-keep-open">
+                                @L["AttendanceKeepOpen"]
+                            </MudButton>
+                            <MudButton Color="Color.Primary" Variant="Variant.Filled"
+                                       Disabled="@(_busy || (_decision == NotGiven && _cause is null))"
+                                       OnClick="SettleAsync" Class="th-attendance-confirm">
+                                @L[_decision == NotGiven ? "AttendanceDeclareNotGiven" : "AttendanceClose"]
+                            </MudButton>
+                        </MudStack>
+                    </MudPaper>
+                }
+            }
+        }
+    </MudStack>
+}
+
+@code {
+    private const string Given = "Given";
+    private const string NotGiven = "NotGiven";
+    private static readonly string[] Marks = ["Present", "Late", "Absent"];
+    private static readonly string[] Causes = ["TrainerUnavailable", "VenueUnavailable", "Other"];
+
+    private AttendanceSheetHttpResponse? _sheet;
+    private (Guid Session, Guid Occurrence, DateTimeOffset StartsAt, DateTimeOffset EndsAt, DateTimeOffset? CanceledAt)? _schedule;
+    private bool _expanded;
+    private bool _busy;
+    private bool _missing;
+    private long _request;
+    private string? _decision;
+    private string? _cause;
+    private string? _note;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>The trainer's session, not a calendar date.</summary>
+    [Parameter, EditorRequired]
+    public Guid SessionId { get; set; }
+
+    /// <summary>The occurrence the ticket and sheet belong to.</summary>
+    [Parameter, EditorRequired]
+    public TrainingOccurrenceHttpResponse Occurrence { get; set; } = null!;
+
+    /// <summary>When the session was canceled, if it was called off.</summary>
+    [Parameter]
+    public DateTimeOffset? CanceledAt { get; set; }
+
+    /// <summary>Whether the current trainer is allowed only to read a sheet already on record.</summary>
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    private bool CanRead
+    {
+        get
+        {
+            var limit = CanceledAt ?? DateTimeOffset.UtcNow;
+            return Occurrence.StartsAt <= limit || Occurrence.Reschedules.Any(move =>
+                move.PreviousStartsAt <= move.RescheduledAt && move.PreviousStartsAt <= limit);
+        }
+    }
+
+    private bool CanMark => !ReadOnly && _sheet is { } sheet && sheet.StartsAt <= DateTimeOffset.UtcNow;
+    private bool CanSettle => !ReadOnly && _sheet is { Outcome: null } sheet && sheet.EndsAt <= DateTimeOffset.UtcNow;
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync()
+    {
+        var next = (SessionId, Occurrence.Id, Occurrence.StartsAt, Occurrence.EndsAt, CanceledAt);
+        var previous = _schedule;
+        _schedule = next;
+        if (previous is null || previous.Value == next)
+        {
+            return Task.CompletedTask;
+        }
+
+        ++_request;
+        _busy = false;
+        _sheet = null;
+        _missing = false;
+        _errors = [];
+        KeepOpen();
+        if (previous.Value.Session != SessionId || previous.Value.Occurrence != Occurrence.Id)
+        {
+            _expanded = false;
+        }
+
+        return _expanded && CanRead ? ReadAsync() : Task.CompletedTask;
+    }
+
+    private Task OpenAsync()
+    {
+        if (!CanRead || _busy)
+        {
+            return Task.CompletedTask;
+        }
+
+        _expanded = true;
+        // A moved occurrence may already have a sheet, but cannot open a new one
+        // before its new sitting starts. A suspended trainer never writes.
+        if (ReadOnly || Occurrence.StartsAt > DateTimeOffset.UtcNow)
+        {
+            return ReadAsync();
+        }
+
+        return ExchangeAsync(AttendanceClient.OpenAttendanceSheetAsync, missingIsEmpty: false);
+    }
+
+    private Task ReadAsync() => ExchangeAsync(null, missingIsEmpty: true);
+
+    private Task RecordAsync(Guid enrollmentId, string mark) => !CanMark || _busy
+        ? Task.CompletedTask
+        : ExchangeAsync((session, occurrence) => AttendanceClient.RecordAttendanceMarkAsync(
+            session, occurrence, enrollmentId, new RecordAttendanceMarkHttpRequest { Mark = mark }), missingIsEmpty: false);
+
+    private void ChooseGiven() => _decision = Given;
+    private void ChooseNotGiven() => _decision = NotGiven;
+
+    private void KeepOpen()
+    {
+        _decision = null;
+        _cause = null;
+        _note = null;
+    }
+
+    private Task SettleAsync()
+    {
+        if (!CanSettle || _busy)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (_decision == Given)
+        {
+            return ExchangeAsync(AttendanceClient.CloseAttendanceSheetAsync, missingIsEmpty: false);
+        }
+
+        if (_decision != NotGiven || _cause is not { } cause)
+        {
+            return Task.CompletedTask;
+        }
+
+        var note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim();
+        return ExchangeAsync((session, occurrence) => AttendanceClient.DeclareDayNotGivenAsync(
+            session, occurrence, new DeclareDayNotGivenHttpRequest { Cause = cause, Note = note }), missingIsEmpty: false);
+    }
+
+    private async Task ExchangeAsync(Func<Guid, Guid, Task>? write, bool missingIsEmpty)
+    {
+        var sequence = ++_request;
+        var session = SessionId;
+        var occurrence = Occurrence.Id;
+        _busy = true;
+        _missing = false;
+        _errors = [];
+        try
+        {
+            if (write is not null)
+            {
+                await write(session, occurrence);
+            }
+
+            var sheet = await AttendanceClient.GetAttendanceSheetAsync(session, occurrence);
+            if (sequence == _request)
+            {
+                _sheet = sheet;
+                KeepOpen();
+            }
+        }
+        catch (ApiException exception) when (missingIsEmpty && exception.StatusCode == 404)
+        {
+            if (sequence == _request)
+            {
+                _sheet = null;
+                _missing = true;
+            }
+        }
+        catch (ApiException<ProblemDetails> exception)
+        {
+            if (sequence == _request)
+            {
+                _errors = [.. ProblemDetailsMessages.Read(exception.Result, L["AttendanceRequestFailed"])];
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            if (sequence == _request)
+            {
+                _errors = [L["AttendanceRequestFailed"]];
+            }
+        }
+        finally
+        {
+            if (sequence == _request)
+            {
+                _busy = false;
+            }
+        }
+    }
+
+    private string NameOf(AttendanceEntryHttpResponse entry)
+    {
+        var name = $"{entry.Firstname} {entry.Lastname}".Trim();
+        return name.Length == 0 ? L["UnnamedParticipant"] : name;
+    }
+
+    private string MarkName(string mark) => L[mark switch
+    {
+        "Present" => "AttendancePresent",
+        "Late" => "AttendanceLate",
+        "Absent" => "AttendanceAbsent",
+        _ => "AttendanceNotRecorded"
+    }];
+
+    private string OutcomeName(string kind) => L[kind switch
+    {
+        Given => "AttendanceGiven",
+        NotGiven => "AttendanceNotGiven",
+        "Interrupted" => "AttendanceInterrupted",
+        "PresumedGiven" => "AttendancePresumedGiven",
+        _ => "AttendanceOutcomeRecorded"
+    }];
+}

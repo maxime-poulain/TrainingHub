@@ -18,7 +18,7 @@
 
     @foreach (var occurrence in Session.Occurrences)
     {
-        <MudPaper Outlined="true" Class="pa-3 th-planning-day">
+        <MudPaper Outlined="true" Class="pa-3 th-planning-day" @key="occurrence.Id">
             <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
                 <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt">
                     @if (Session.Status == Published)
@@ -97,6 +97,11 @@
                     }
                 </div>
             }
+            @if (Session.Status != "Draft")
+            {
+                <OccurrenceAttendance SessionId="Session.Id" Occurrence="occurrence"
+                                      CanceledAt="Session.Cancellation?.CanceledAt" ReadOnly="AttendanceReadOnly" />
+            }
         </MudPaper>
     }
 
@@ -139,6 +144,10 @@
     /// </summary>
     [Parameter]
     public bool Reschedulable { get; set; }
+
+    /// <summary>Whether existing attendance sheets can be read but not changed.</summary>
+    [Parameter]
+    public bool AttendanceReadOnly { get; set; }
 
     /// <summary>Raised after every change, accepted or not, so the page reads the session again.</summary>
     [Parameter]

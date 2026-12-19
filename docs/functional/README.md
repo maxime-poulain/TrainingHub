@@ -74,7 +74,7 @@ Read them in this order: each stops where the next begins.
    or declares it not given, with a cause. A day nobody attests is presumed given seven days after
    it ends. Canceling during a sitting records it as interrupted and preserves the marks.
    A session whose every day has an outcome is completed, and from then on, like a canceled
-   one, refuses every change. The trainer reaches the sheet through the API; no screen takes it yet.
+   one, refuses changes to the session itself. The trainer opens the sheet from the session’s planning tab.
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
     is told. A suspended trainer keeps trainer reads but loses trainer writes. Scheduling cancels
@@ -89,7 +89,6 @@ Notices are written in their recipient's language: English, French or Russian.
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
-- the screen on which a trainer takes the attendance sheet;
 - an administrator's correction of a recorded mark (ADR 0146);
 - the evaluation of a participant, the history a trainer reads of a member, and the warning of a
   negative record (ADR 0148, ADR 0147);
