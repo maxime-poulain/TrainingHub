@@ -769,3 +769,6 @@ docker/https/*.pfx
 # settings, never anything this repository says, and the generated template above did not include
 # macOS.
 .DS_Store
+
+# Personal Claude Code overrides stay local. Project settings are shared.
+.claude/settings.local.json
