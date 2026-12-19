@@ -100,6 +100,9 @@ Answer in the user's language. Use American English for code, documentation, tes
 GitHub. Keep localized content in its target language. Report the tests that actually ran,
 unverified cases and any unresolved decision.
 
+When committing for Maxime Poulain, use his Outlook Belgium address for both Git identities.
+Never add his alternate address as a co-author. Follow the [commit checks](.claude/references/engineering.md#commits).
+
 Keep every Codex pull request at exactly one commit. Before opening it and on every update,
 squash any additional commits and rewrite the subject and body to describe the entire change.
 Follow the [pull request workflow](.claude/references/engineering.md#pull-requests), including
