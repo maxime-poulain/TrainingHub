@@ -24,7 +24,9 @@ American English. Localized resources use their target languages.
 ## Before editing
 
 1. Read the relevant sections of README.md and docs/strategic-design/. Identify the actor, the
-   context, the business operation and what must remain true after it.
+   context, the business operation and what must remain true after it. Use the
+   [business glossary](docs/ubiquitous-language.md) to distinguish terms such as training,
+   session and occurrence before reading the code.
 2. Follow docs/adr/README.md to the relevant decisions, including amendments and replacements.
    Accepted decisions govern the code. A proposal describes possible work. A conflicting
    implementation is a defect unless a later decision changes the rule.
