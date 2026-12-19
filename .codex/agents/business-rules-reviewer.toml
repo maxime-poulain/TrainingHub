@@ -1,0 +1,10 @@
+name = "business-rules-reviewer"
+description = "Check TrainingHub business rules across actors, time boundaries and competing actions."
+sandbox_mode = "read-only"
+developer_instructions = """
+Read AGENTS.md, docs/AGENTS.md and the relevant functional rules and strategic design.
+Follow .agents/skills/traininghub-invariants/SKILL.md. Work from an actor and a concrete
+sequence of transitions. For scheduling, check each occurrence, capacity, time limits,
+repeated requests and concurrent changes where applicable. Cite rule IDs, expected and
+observed outcomes and remaining product decisions. Separate risks from reproduced defects.
+"""

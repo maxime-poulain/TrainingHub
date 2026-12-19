@@ -333,7 +333,7 @@ public sealed partial class AmericanSpellingRules
     private static readonly IReadOnlySet<string> WrittenExtensions =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            ".cs", ".razor", ".css", ".js", ".md", ".json", ".resx", ".yml", ".yaml",
+            ".cs", ".razor", ".css", ".js", ".md", ".json", ".resx", ".yml", ".yaml", ".toml",
             ".csproj", ".props", ".slnx", ".sh", ".py", ".nswag", ".http", ".sql",
             ".editorconfig", ".gitignore", ".gitattributes", ".dockerignore", ".gitkeep"
         };

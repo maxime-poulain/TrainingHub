@@ -90,6 +90,13 @@ rule that applies to all work in a directory in its nearest common `AGENTS.md`.
 
 ## Parallel work
 
+Use [project roles](.codex/agents/) when the user requests delegation. Choose
+`ddd-reviewer` for aggregate design, `business-rules-reviewer` for transitions and
+concurrency, `architecture-reviewer` for ADRs and parity, `persistence-reviewer`
+for EF Core, `test-reviewer` for coverage and `frontend-developer` for UI changes.
+Give each agent its checkout and scope. Reviews are read-only. If named roles are
+unavailable, pass the matching profile's instructions to the requested agent.
+
 When asked to split a change, assign separate worktrees to independent edits. Agree on shared
 contracts, ADR numbers and functional IDs before editing. Review the combined diff and exercise
 interactions between changes before claiming compatibility.

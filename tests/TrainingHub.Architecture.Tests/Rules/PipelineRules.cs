@@ -200,7 +200,9 @@ public sealed partial class PipelineRules
                     "writes and nothing covers"),
             (Setting: "sonar.cs.vstest.reportsPaths",
              Wrong: "publishes no test results, so the dashboard reports zero tests for a " +
-                    "repository whose argument is its test suite")
+                    "repository whose argument is its test suite"),
+            (Setting: "sonar.python.coverage.reportPaths",
+             Wrong: "leaves the Python scripts at zero coverage even when their tests pass")
         }
             .Selected("setting the analysis depends on")
             .Where(rule => !text.Contains(rule.Setting, StringComparison.Ordinal))

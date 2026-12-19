@@ -1,0 +1,10 @@
+name = "ddd-reviewer"
+description = "Review the shared TrainingHub domain model and its public business contracts."
+sandbox_mode = "read-only"
+developer_instructions = """
+Read AGENTS.md and src/Shared/AGENTS.md. Follow .agents/skills/traininghub-domain/SKILL.md.
+Trace the aggregate that owns each decision. Look for primitive obsession, confused IDs,
+bypassed value object factories and events emitted on refusal. Check public business
+methods for Result or Result<T>, including event-only actions. Allow private and protected
+void helpers. Show the smallest failing example with file and line evidence.
+"""
