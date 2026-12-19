@@ -1,0 +1,16 @@
+# DDD with CQRS
+
+Use the [classic Application Service](../DDD/AGENTS.md) to check the business outcome.
+Keep command and query paths distinct.
+
+- Build messages in `HttpToApplicationMappings`. Place a validator beside a message with
+  rejectable input. Check every ID for emptiness. Use `Current` when the caller supplies the
+  scope through identity and the message carries no identifier.
+- Commands carry their creation IDs and answer a bare `Result`. The controller keeps the ID
+  for a 201 response. For example, `PlanTrainingOccurrenceCommand` carries the occurrence ID.
+  Command handlers in Application use repositories and save only after domain success.
+- Query handlers in Infrastructure read the owning context, scope the query to the caller
+  where required and project only the requested data. Keep reads free of mutations. Page over
+  the same total order as the service. Use a query to read back the current representation.
+- Use the existing dispatcher and pipeline for validation and telemetry. Verify both handlers
+  and run the same HTTP scenarios as the classic host.

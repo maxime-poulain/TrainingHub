@@ -2387,6 +2387,14 @@ one the analysis of `master` produces.
 
 ## Repository conventions
 
+- **Codex.** [AGENTS.md](AGENTS.md) links to the guides for each stack, the shared model,
+  the web application, tests and documentation. Try `$traininghub-use-case` to trace a use case
+  through both hosts. [Codex skills](.agents/skills/) load the [same instructions](.claude/skills/)
+  as Claude Code. Update the shared skill when a convention changes.
+- **Claude Code.** [CLAUDE.md](CLAUDE.md) maps tasks to [project skills](.claude/skills/).
+  The [plugin guide](.claude/references/plugins.md) covers project settings, local tools and
+  what leaves the machine. Building and testing TrainingHub requires none of these plugins.
+
 - **Central package management.** Every NuGet version lives in `Directory.Packages.props`; no
   project carries a `Version` attribute, no version is a wildcard, and no project overrides a pin.
   The one `VersionOverride` this repository had was the cost of a second target framework, and it
