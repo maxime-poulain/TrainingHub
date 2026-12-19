@@ -108,7 +108,7 @@ public sealed class TrainingSessionSeatTests
     {
         var (session, calendar) = Sessions.WithAnEnrollment();
 
-        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
 
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
         session.EnrollmentHasBegun.Should().BeTrue();
@@ -125,7 +125,7 @@ public sealed class TrainingSessionSeatTests
     {
         var (session, _) = Sessions.WithAnEnrollment(Deliveries.Hybrid());
 
-        session.ReleaseSeat(DeliveryChoice.Remote, [])
+        session.ReleaseSeat(DeliveryChoice.Remote, [], Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.NoSeatToRelease);
     }
 
@@ -234,7 +234,7 @@ public sealed class TrainingSessionSeatTests
         session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
 
         session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy.Remote == 1);
-        session.ReleaseSeat(DeliveryChoice.Remote, []).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Remote, [], Moments.Now).ShouldBeSuccess();
         session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy == SeatOccupancy.Empty);
     }
 
@@ -265,7 +265,7 @@ public sealed class TrainingSessionSeatTests
         var (session, _) = Sessions.PublishedOverTwoDays();
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
 
-        session.ReleaseSeat(DeliveryChoice.Onsite, [session.Occurrences.First().Id])
+        session.ReleaseSeat(DeliveryChoice.Onsite, [session.Occurrences.First().Id], Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.NoSeatToRelease);
 
         session.Occupancy.Onsite.Should().Be(1);

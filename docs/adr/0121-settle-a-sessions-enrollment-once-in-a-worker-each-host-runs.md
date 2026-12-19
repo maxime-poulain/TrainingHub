@@ -1,6 +1,6 @@
 # 0121 — Settle a session's enrollment once, in a worker each host runs
 
-- **Status:** Accepted — amended by [0123](0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md): a session whose first occurrence has started is settled without being canceled, not only one that is over
+- **Status:** Accepted — amended by [0123](0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md) to protect a session that has begun and by [0161](0161-preserve-the-enrollment-verdict-at-the-close.md) for departures before the worker runs and the lifetime of the verdict
 - **Date:** 2026-12-14
 
 ## Context

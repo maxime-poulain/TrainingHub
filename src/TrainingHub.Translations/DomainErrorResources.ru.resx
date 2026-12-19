@@ -120,6 +120,9 @@
   <data name="TrainingSession.AlreadyOver" xml:space="preserve">
     <value>Все занятия этой сессии уже прошли: её больше нельзя отменить или вернуть в черновик.</value>
   </data>
+  <data name="TrainingSession.AlreadyStarted" xml:space="preserve">
+    <value>Начавшуюся сессию нельзя вернуть в черновики.</value>
+  </data>
   <data name="TrainingSession.Canceled" xml:space="preserve">
     <value>Эта сессия отменена и больше не меняется.</value>
   </data>
@@ -148,7 +151,7 @@
     <value>Запись ещё не открыта.</value>
   </data>
   <data name="TrainingSession.EnrollmentPeriodFrozen" xml:space="preserve">
-    <value>Кто-то уже записался: период записи больше нельзя изменить.</value>
+    <value>Период записи нельзя изменить после первой записи или проверки минимального числа участников.</value>
   </data>
   <data name="TrainingSession.HasParticipants" xml:space="preserve">
     <value>На эту сессию кто-то записан: её больше нельзя вернуть в черновик.</value>

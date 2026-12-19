@@ -120,6 +120,9 @@
   <data name="TrainingSession.AlreadyOver" xml:space="preserve">
     <value>Every occurrence of this session is over: it can no longer be canceled or taken back to a draft.</value>
   </data>
+  <data name="TrainingSession.AlreadyStarted" xml:space="preserve">
+    <value>A session that has started cannot return to a draft.</value>
+  </data>
   <data name="TrainingSession.Canceled" xml:space="preserve">
     <value>This session is canceled and no longer changes.</value>
   </data>
@@ -148,7 +151,7 @@
     <value>Enrollment has not opened yet.</value>
   </data>
   <data name="TrainingSession.EnrollmentPeriodFrozen" xml:space="preserve">
-    <value>Somebody has enrolled: the enrollment period can no longer change.</value>
+    <value>The enrollment period cannot change after the first enrollment or settlement.</value>
   </data>
   <data name="TrainingSession.HasParticipants" xml:space="preserve">
     <value>Somebody is enrolled in this session: it can no longer be taken back to a draft.</value>

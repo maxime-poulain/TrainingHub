@@ -583,9 +583,8 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   A period that opened already is accepted, and enrollment is open from publication; one that has
   closed is refused, on publication and on any later change, since nobody could join the session
   and it would only wait to be canceled below its minimum.
-- A published session goes back to a draft only while nobody is enrolled and it is not over, and
-  keeps its hours; a session kept for its participants never does, since it is never published
-  again.
+- Before its first occurrence starts, a published session can return to draft if nobody holds
+  a seat and the session is not kept for its participants. Its calendar commitments remain.
 - A session somebody joined is delivered whatever becomes of its training, and from then on takes
   no new participant. One nobody joined is canceled; a draft is discarded when its training is
   deleted or transferred, and kept when it is only unpublished or withheld. A trainer deleted with
@@ -594,11 +593,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   and a reinstatement brings no canceled session back
   ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
 - A session is held to its minimum once, when its enrollment closes: canceled below it, whoever
-  enrolled, and confirmed at or above it; a participant leaving after the close does not reopen
-  the question
-  ([ADR 0121](../adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)). A
-  session that has already begun when it is judged — only an outage of the settlement can make it
-  so — is never canceled for its minimum: it is finished rather than cut short
+  enrolled, and confirmed at or above it. A departure at or after the close preserves a reached
+  minimum before releasing the seat. A settled enrollment period stays frozen
+  ([ADR 0161](../adr/0161-preserve-the-enrollment-verdict-at-the-close.md)).
+  A session that has already begun when judged stays published even below its minimum
   ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
 - A session's occupancy is the count of the enrollments that hold a seat in it, and of those its
   cancellation ended: a seat is taken or given back
@@ -721,9 +719,8 @@ And one reaction to a fact no context owns: `AccountErased` gives back the accou
 sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as
 history.
 
-And one settlement nobody asks for, due when an enrollment closes: a worker each host runs on a
-timer holds every published session whose enrollment has closed to its minimum of participants,
-once — canceled below it, its hours given back, confirmed at or above it
+Each host periodically settles published sessions still awaiting a verdict after enrollment
+closes. Cancellation below the minimum releases the trainer's hours
 ([ADR 0121](../adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)).
 A confirmed session is not a status: its trainer reads it as a published session whose enrollment
 is settled, beside the seats taken, whether anybody ever enrolled, and whether it is kept for its

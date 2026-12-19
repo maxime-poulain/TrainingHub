@@ -340,7 +340,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <param name="enrollmentPeriod">The enrollment period.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal: somebody has already enrolled, or a published session would still
+    /// Success, or a refusal: enrollment has begun or been settled, or a published session would still
     /// be open for enrollment when its first occurrence starts, or would offer an enrollment that
     /// has already closed.
     /// </returns>
@@ -353,10 +353,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (EnrollmentHasBegun)
+        if (EnrollmentHasBegun || EnrollmentSettled)
         {
             return Result.Failure(TrainingSessionErrorCodes.EnrollmentPeriodFrozen,
-                "Somebody has enrolled: the enrollment period can no longer change.");
+                "The enrollment period cannot change after the first enrollment or settlement.");
         }
 
         if (Status == TrainingSessionStatus.Published
@@ -537,7 +537,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
-    /// Takes a published session back to a draft, while nobody is enrolled in it.
+    /// Takes an empty published session back to a draft before its first occurrence starts.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -547,10 +547,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// promised to somebody once, and unpublishing does not undo that.
     /// </para>
     /// <para>
-    /// Refused while anybody is enrolled, because somebody was told it would take place; once it is
-    /// over, because there is nothing left to take back; and for a session kept for its
-    /// participants, because such a session is never published again (ADR 0118), so it has no
-    /// draft to return to.
+    /// A session that has begun cannot return to a draft, even if nobody joined and the worker
+    /// settled it at its start (ADR 0161). A session kept for its participants never returns to
+    /// a draft either (ADR 0118).
     /// </para>
     /// </remarks>
     /// <param name="now">The present instant.</param>
@@ -560,6 +559,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(EnsureItTakesNewParticipants)
             .Bind(EnsureNobodyIsEnrolled)
             .Bind(() => EnsureNotOver(now))
+            .Bind(() => HasStarted(now)
+                ? Result.Failure(TrainingSessionErrorCodes.AlreadyStarted,
+                    "A session that has started cannot return to a draft.")
+                : Result.Success())
             .Tap(() => Status = TrainingSessionStatus.Draft);
 
     /// <summary>
@@ -789,12 +792,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <remarks>
     /// <para>
     /// A published session whose enrollment closed below its minimum is not worth delivering, so
-    /// it is canceled, whoever enrolled — unless its first occurrence has already started, which
-    /// only an outage of the settlement can make it: a session under way is finished rather than
-    /// cut short, and one that is over has nothing left to call off (ADR 0123). One that reached
-    /// its minimum is confirmed. Either way it is settled, once: a participant leaving after the
-    /// close does not reopen the question. A session kept for its participants is held to the same
-    /// minimum (ADR 0121).
+    /// it is canceled, whoever enrolled — unless its first occurrence has already started
+    /// (ADR 0123). Enrollment may close at that very instant. A session that reached its minimum
+    /// is confirmed, even if a participant leaves before the worker runs (ADR 0161).
+    /// A session kept for its participants is held to the same minimum (ADR 0121).
     /// </para>
     /// <para>
     /// It cannot refuse, and it judges only what is due: a session that is not published, whose
@@ -821,9 +822,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         EnrollmentSettled = true;
 
-        var belowItsMinimum = MinimumParticipants is not null && Occupancy.Total < MinimumParticipants.Count;
-
-        return belowItsMinimum && !HasStarted(now)
+        return !MeetsMinimum && !HasStarted(now)
             ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Bind(freeTheTrainer)
             : Result.Success();
     }
@@ -909,10 +908,14 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// The occurrences for which the participant changed to the other kind of seat, whose count
     /// gives that one back (ADR 0142). Empty for a participant who changed nothing.
     /// </param>
+    /// <param name="now">The instant the seat is given back.</param>
     /// <returns>
     /// Success, or a refusal: the session is not published, or no seat of that kind is taken.
     /// </returns>
-    public Result ReleaseSeat(DeliveryChoice choice, IReadOnlyCollection<TrainingOccurrenceId> daysInTheOtherSeat)
+    public Result ReleaseSeat(
+        DeliveryChoice choice,
+        IReadOnlyCollection<TrainingOccurrenceId> daysInTheOtherSeat,
+        DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(choice);
         ArgumentNullException.ThrowIfNull(daysInTheOtherSeat);
@@ -927,6 +930,13 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         return EnsurePublished()
             .Tap(() =>
             {
+                // After the close the count can only fall. Preserve a reached minimum before
+                // the first departure. Only the worker may cancel and free the calendar (ADR 0161).
+                if (!EnrollmentSettled && EnrollmentPeriod!.HasClosedAt(now) && MeetsMinimum)
+                {
+                    EnrollmentSettled = true;
+                }
+
                 Occupancy = Occupancy.WithOneFewer(choice);
                 _occurrences.ForEach(occurrence => occurrence.GiveSeatBack(SeatOn(occurrence)));
             });
@@ -1045,6 +1055,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return Result.Success();
     }
+
+    private bool MeetsMinimum => MinimumParticipants is not null && Occupancy.Total >= MinimumParticipants.Count;
 
     private bool IsOver(DateTimeOffset now)
         => _occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now);

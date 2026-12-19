@@ -410,7 +410,7 @@ public sealed class TrainingSessionController(
             TrainingSessionErrorCodes.NotDraft);
 
     /// <summary>
-    /// Takes one of the caller's published sessions back to a draft, while nobody is enrolled in it.
+    /// Takes the caller's empty published session back to draft before its first occurrence starts.
     /// </summary>
     /// <remarks>
     /// The session keeps everything it says and the hours it holds in its trainer's calendar. No
@@ -420,7 +420,7 @@ public sealed class TrainingSessionController(
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 204 No Content when the session is a draft again.
-    /// 400 Bad Request when somebody is enrolled, the session is over, or it is kept for its
+    /// 400 Bad Request when somebody is enrolled, the session has started, or it is kept for its
     /// participants.
     /// 403 Forbidden when the caller is suspended.
     /// 404 Not Found when the caller has no such session.

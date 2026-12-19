@@ -149,6 +149,18 @@ public sealed class SessionDescriptionTests : ComponentTest
         description.FindAll(".th-delivery-save, .th-period-save, .th-minimum-save, .th-price-save").Should().BeEmpty();
     }
 
+    /// <summary>A late verdict freezes the period even if nobody took a seat.</summary>
+    [Fact]
+    public void ASettledSessionWithoutEnrollments_OffersNoNewPeriod()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        session.EnrollmentSettled = true;
+
+        var description = RenderDescription(session, editable: true);
+
+        description.FindAll(".th-period-save").Should().BeEmpty();
+    }
+
     private IRenderedComponent<SessionDescription> RenderDescription(TrainingSessionHttpResponse session, bool editable) =>
         Render<SessionDescription>(parameters => parameters
             .Add(view => view.Session, session)

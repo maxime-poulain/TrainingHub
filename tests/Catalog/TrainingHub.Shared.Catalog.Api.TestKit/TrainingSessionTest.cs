@@ -23,7 +23,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </remarks>
 /// <typeparam name="TFactory">The suite's fixture.</typeparam>
 public abstract class TrainingSessionTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
-    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource
+    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
 {
     // A month ahead of whenever the suite runs, so the occurrence is never in the past, and at
     // hours of the day the clocks never skip or repeat in Brussels.
@@ -436,6 +436,27 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         draft.GetProperty("status").GetString().Should().Be("Draft");
         draft.GetProperty("occurrences").EnumerateArray().Should().ContainSingle("a draft keeps what it said");
         (await trainer.PostAsync($"{url}/unpublish", content: null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    /// <summary>Both hosts refuse an empty session's return to draft once its first occurrence starts.</summary>
+    [Fact]
+    public async Task AnEmptySessionUnderWay_CannotReturnToDraft()
+    {
+        var brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
+        var morning = Day.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(morning, brussels.GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await SessionJourneys.APublishedSessionOfAsync(trainer, "An empty session", new SessionPlan(
+            Day: Day, StartsAt: "08:10:00", EndsAt: "09:00:00",
+            OpensOn: Day.AddDays(-1), OpensAt: "08:00:00",
+            ClosesOn: Day, ClosesAt: "08:10:00", MinimumParticipants: 1));
+        var url = $"/TrainingSession/{sessionId}";
+        Factory.Clock.Advance(TimeSpan.FromMinutes(11));
+
+        var response = await trainer.PostAsync($"{url}/unpublish", content: null);
+
+        await ShouldBeRefusedWithAsync(response, HttpStatusCode.BadRequest, "TrainingSession.AlreadyStarted");
+        (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString().Should().Be("Published");
     }
 
     /// <summary>

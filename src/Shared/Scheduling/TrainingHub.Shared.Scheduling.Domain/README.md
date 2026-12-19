@@ -17,11 +17,13 @@ stacks are compared at equal business scope.
   [ADR 0125](../../../../docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md))
   and how many seats are taken (`SeatOccupancy`), for the session and on each occurrence. A draft is published
   with all of them at once, only for a training on offer, and only while its enrollment has not
-  closed — nor can a published session's be moved into the past; a published session goes back to a
-  draft while nobody is enrolled, and is held to its minimum once its enrollment closes: canceled
-  below it unless it has already begun, confirmed at or above it, once
+  closed. A published session may return to draft before its first start if empty and not kept for
+  its participants. The minimum is judged once at the close. A departure at or after the close
+  preserves a reached minimum before the seat is released. Below the minimum the worker cancels
+  only before the session starts
   ([ADR 0121](../../../../docs/adr/0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md),
-  [ADR 0123](../../../../docs/adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
+  [ADR 0123](../../../../docs/adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md),
+  [ADR 0161](../../../../docs/adr/0161-preserve-the-enrollment-verdict-at-the-close.md)).
   A draft changes freely; so does a published session until somebody enrolls. The first enrollment freezes
   the schedule, the delivery mode, the place, the enrollment period, the minimum number of
   participants and the price. From then on an occurrence moves through a reschedule: planned, at least

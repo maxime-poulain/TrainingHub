@@ -8,7 +8,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 
 /// <summary>
-/// Takes one of the caller's published sessions back to a draft, while nobody is enrolled in it.
+/// Takes the caller's empty published session back to draft before its first occurrence starts.
 /// </summary>
 /// <remarks>
 /// An action on the session rather than an edit of what it says, so it carries no version: the

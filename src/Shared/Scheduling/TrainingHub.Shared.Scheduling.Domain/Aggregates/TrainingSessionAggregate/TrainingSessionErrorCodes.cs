@@ -127,6 +127,9 @@ public static class TrainingSessionErrorCodes
     /// </summary>
     public static readonly ErrorCode AlreadyOver = new("TrainingSession.AlreadyOver");
 
+    /// <summary>A session that has begun can no longer return to draft.</summary>
+    public static readonly ErrorCode AlreadyStarted = new("TrainingSession.AlreadyStarted");
+
     /// <summary>
     /// The training this session delivers was withdrawn from its trainer: the session is kept for
     /// the participants it has and takes no new one.
@@ -151,7 +154,7 @@ public static class TrainingSessionErrorCodes
     /// <summary>Somebody has enrolled, so the delivery mode and the place no longer change.</summary>
     public static readonly ErrorCode DeliveryFrozen = new("TrainingSession.DeliveryFrozen");
 
-    /// <summary>Somebody has enrolled, so the enrollment period no longer changes.</summary>
+    /// <summary>Enrollment has begun or been settled, so the enrollment period no longer changes.</summary>
     public static readonly ErrorCode EnrollmentPeriodFrozen = new("TrainingSession.EnrollmentPeriodFrozen");
 
     /// <summary>Somebody has enrolled, so the minimum number of participants no longer changes.</summary>

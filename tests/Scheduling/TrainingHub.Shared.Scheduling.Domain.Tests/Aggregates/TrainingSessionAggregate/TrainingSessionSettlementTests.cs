@@ -73,7 +73,7 @@ public sealed class TrainingSessionSettlementTests
         var (session, calendar) = Sessions.WithAnEnrollment();
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
         TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, AfterTheClose).ShouldBeSuccess();
-        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, [], AfterTheClose.AddSeconds(1)).ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, AfterTheClose.AddDays(1)).ShouldBeSuccess();
 

@@ -102,7 +102,7 @@ public sealed class TrainingSessionPriceTests
         session.Price.Should().Be(cheaper);
 
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
-        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
 
         session.ChangePrice(Prices.Standard).ShouldContainError(TrainingSessionErrorCodes.PriceFrozen);
         session.Price.Should().Be(cheaper, "somebody was sold a seat at that price, even if they left");
