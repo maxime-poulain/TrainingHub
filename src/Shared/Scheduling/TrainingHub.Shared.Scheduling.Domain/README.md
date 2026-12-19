@@ -67,10 +67,10 @@ stacks are compared at equal business scope.
   if it is rescheduled after the sheet was opened, and lists the enrollments that held a seat that day, each with an `AttendanceEntry` and its `AttendanceMark`
   (`NotRecorded`, `Present`, `Late` or `Absent`), and the day's `DayOutcome`, which is recorded once
   and never changes: `Given` when the trainer closes the sheet once the day has ended, `NotGiven`
-  with a `NotGivenCause` and an optional confidential note, or `PresumedGiven` when nobody said
+  with a `NotGivenCause` and an optional confidential note, `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` when nobody said
   anything for seven days (`AttendanceSheet.PresumptionDelay`). No mark is taken before the day has
   begun. A sheet is opened by its trainer's first gesture, by the cancellation of a session for each
-  day it held, or by the settlement for a day it presumes, and by nothing else. It keeps the schedule
+  day begun, or by the settlement for a day it presumes, and by nothing else. It keeps the schedule
   of its day: `Reschedule` moves it with a day rescheduled after it was opened, its marks kept. A
   published session whose every day has an outcome is `Completed`, by the settlement alone, and
   from then on refuses every change, as a canceled session does (`TrainingSession.Completed`)

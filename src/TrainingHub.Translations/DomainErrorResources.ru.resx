@@ -16,10 +16,13 @@
     <value>У этого дня уже есть итог, и он больше не меняется.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>В этот день сессия не проводилась: она не опубликована или была отменена до конца дня.</value>
+    <value>В этот день сессия не проводилась: она не опубликована или была отменена до начала занятия.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>Это занятие ещё не закончилось: его лист посещаемости нельзя закрыть раньше.</value>
+  </data>
+  <data name="AttendanceSheet.NotInterrupted" xml:space="preserve">
+    <value>Отмена сессии не прервала это занятие.</value>
   </data>
   <data name="AttendanceSheet.NotStarted" xml:space="preserve">
     <value>Это занятие ещё не началось: лист посещаемости не открывается, и отметки не ставятся раньше.</value>

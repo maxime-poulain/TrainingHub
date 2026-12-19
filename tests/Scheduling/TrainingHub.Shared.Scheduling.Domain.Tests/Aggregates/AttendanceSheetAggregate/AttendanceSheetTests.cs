@@ -105,6 +105,107 @@ public sealed class AttendanceSheetTests
     }
 
     /// <summary>
+    /// Moving a sitting that already began never reopens withdrawal or changes the roster of that sitting.
+    /// </summary>
+    [Fact]
+    public async Task Reschedule_AfterTheStart_KeepsTheParticipantAndTheirSeat()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid());
+        var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        var second = session.Occurrences.MaxBy(day => day.Schedule.StartsAt)!;
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Remote);
+        enrollment.ClearDomainEvents();
+        var sheet = AttendanceSheet.Open(session, first.Id, [enrollment], FirstDayStart).ShouldBeSuccess();
+        var later = Moments.ScheduleIn(40);
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, first.Id,
+            later, RescheduleReason.Unforeseen, Cancellations.Trainer, FirstDayStart).ShouldBeSuccess();
+        sheet.Reschedule(later).ShouldBeSuccess();
+        var now = FirstDayStart.AddMinutes(1);
+
+        EnrollmentDomainService.Withdraw(session, enrollment, now).ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+        EnrollmentDomainService.WithdrawTheErasedAccount(session, enrollment, now).ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+        EnrollmentDomainService.ChangeSeat(session, enrollment, first.Id, DeliveryChoice.Onsite, now)
+            .ShouldContainError(TrainingSessionErrorCodes.OccurrenceStarted);
+        EnrollmentDomainService.ChangeSeat(session, enrollment, first.Id, DeliveryChoice.Remote, now).ShouldBeSuccess();
+
+        enrollment.DomainEvents.Should().BeEmpty();
+        session.Occupancy.Total.Should().Be(1);
+        first.Occupancy.Onsite.Should().Be(0);
+        sheet.Entries.Single().Seat.Should().Be(DeliveryChoice.Remote);
+        EnrollmentDomainService.ChangeSeat(session, enrollment, second.Id, DeliveryChoice.Onsite, now)
+            .ShouldContainError(TrainingSessionErrorCodes.SeatChangeTooLate);
+    }
+
+    /// <summary>
+    /// A move before the original start still lets the participant leave when that time passes.
+    /// </summary>
+    [Fact]
+    public async Task Reschedule_BeforeTheStart_KeepsWithdrawalOpenUntilTheNewDate()
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, session.OnlyOccurrenceId(),
+            Moments.ScheduleIn(40), RescheduleReason.Unforeseen, Cancellations.Trainer, FirstDayStart.AddTicks(-1)).ShouldBeSuccess();
+
+        EnrollmentDomainService.Withdraw(session, enrollment, FirstDayStart).ShouldBeSuccess();
+    }
+
+    /// <summary>
+    /// A cancellation in the first instant interrupts that day, even after its roster was canceled.
+    /// </summary>
+    [Fact]
+    public async Task Cancel_AtTheStart_RecordsTheInterruptionWithTheCanceledEnrollment()
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(FirstDayStart)).ShouldBeSuccess();
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+
+        var sheet = AttendanceSheet.Open(session, session.OnlyOccurrenceId(), [enrollment], FirstDayStart).ShouldBeSuccess();
+
+        sheet.Outcome.Should().Be(DayOutcome.Interrupted(FirstDayStart));
+        sheet.Entries.Single().EnrollmentId.Should().Be(enrollment.Id);
+        AttendanceSheet.OpenToPresume(session, session.OnlyOccurrenceId(), [enrollment], FirstDayEnd.AddDays(7))
+            .ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
+    }
+
+    /// <summary>The exact end belongs to the days that may still be attested.</summary>
+    [Fact]
+    public void Cancel_AtTheEnd_LeavesTheFinishedDayToTheTrainer()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var day = session.Occurrences.MinBy(candidate => candidate.Schedule.StartsAt)!;
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(FirstDayEnd)).ShouldBeSuccess();
+
+        var sheet = AttendanceSheet.Open(session, day.Id, [], FirstDayEnd).ShouldBeSuccess();
+
+        sheet.Interrupt(session).ShouldContainError(AttendanceSheetErrorCodes.NotInterrupted);
+        sheet.Close(FirstDayEnd).ShouldBeSuccess();
+        sheet.Outcome.Should().Be(DayOutcome.Given(FirstDayEnd));
+    }
+
+    /// <summary>Another move before the new date preserves the first start even on cancellation.</summary>
+    [Fact]
+    public async Task Cancel_BetweenTheInterruptedSittingAndItsReplacement_PreservesTheRoster()
+    {
+        var (session, calendar) = Sessions.Published();
+        var day = session.OnlyOccurrenceId();
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        var canceledAt = FirstDayStart.AddDays(1);
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day,
+            Moments.ScheduleIn(40), RescheduleReason.Unforeseen, Cancellations.Trainer, FirstDayStart.AddHours(1)).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day,
+            Moments.ScheduleIn(41), RescheduleReason.Planned, Cancellations.Trainer, FirstDayStart.AddHours(2)).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(canceledAt)).ShouldBeSuccess();
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+
+        var sheet = AttendanceSheet.Open(session, day, [enrollment], canceledAt).ShouldBeSuccess();
+
+        sheet.Outcome.Should().Be(DayOutcome.Interrupted(canceledAt));
+        sheet.Entries.Single().EnrollmentId.Should().Be(enrollment.Id);
+    }
+
+    /// <summary>
     /// A mark is taken from the start of the day, and taking it again replaces the first one.
     /// </summary>
     [Fact]

@@ -34,14 +34,19 @@ public static class EnrollmentSessionProjections
             EveryAccess = SessionAccess.Of(session.Delivery),
             Occurrences = session.Occurrences
                 .OrderBy(occurrence => occurrence.Schedule.StartsAt)
-                .Select(occurrence => new EnrollmentOccurrenceDto
-                {
-                    Id = occurrence.Id.Value,
-                    StartsAt = occurrence.Schedule.StartsAt,
-                    EndsAt = occurrence.Schedule.EndsAt
-                })
+                .Select(occurrence => OccurrenceOf(occurrence))
                 .ToList()
         };
+
+    // Reading the mapped history requires the occurrence, as in TrainingSessionProjections.
+    // The participant sees the earlier start alone. Rescheduling notes stay with the trainer.
+    private static EnrollmentOccurrenceDto OccurrenceOf(TrainingOccurrence occurrence) => new()
+    {
+        Id = occurrence.Id.Value,
+        StartsAt = occurrence.Schedule.StartsAt,
+        EndsAt = occurrence.Schedule.EndsAt,
+        InterruptedStart = occurrence.InterruptedStart
+    };
 
     // Compiled once for the lifetime of the process, for the stack that maps aggregates.
     private static readonly Func<TrainingSession, EnrollmentSessionDto> Compiled =

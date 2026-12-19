@@ -16,10 +16,13 @@
     <value>Cette journée a déjà son issue, qui ne change jamais.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>Cette session n'a pas eu lieu ce jour-là : elle n'est pas publiée, ou elle a été annulée avant la fin de la journée.</value>
+    <value>Cette session n'a pas eu lieu ce jour-là : elle n'est pas publiée, ou elle a été annulée avant le début de la séance.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>Cette séance n'est pas terminée : sa feuille de présence ne peut pas être clôturée avant.</value>
+  </data>
+  <data name="AttendanceSheet.NotInterrupted" xml:space="preserve">
+    <value>Aucune annulation n’a interrompu cette séance.</value>
   </data>
   <data name="AttendanceSheet.NotStarted" xml:space="preserve">
     <value>Cette séance n'a pas commencé : sa feuille de présence n'est pas ouverte et aucune présence n'est relevée avant.</value>

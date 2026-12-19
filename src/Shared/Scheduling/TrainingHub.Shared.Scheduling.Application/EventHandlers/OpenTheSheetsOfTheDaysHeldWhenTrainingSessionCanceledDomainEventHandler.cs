@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -7,23 +8,12 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.D
 namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 
 /// <summary>
-/// Opens, for each day of a canceled session that ended before it was canceled, the sheet that
-/// will carry its outcome.
+/// Keeps a sheet for every day that had begun by the cancellation. A finished day can still be
+/// attested. A day cut short gets an explicit outcome even if nobody had opened its sheet yet.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A canceled session never becomes completed, yet the days it held keep an outcome, attested or
-/// presumed, because the refund rules will read it (ADR 0145). The days it never held have none. Which
-/// is which depends on the instant of the cancellation, which no query over the days can read, so the
-/// session is asked at the moment it is canceled, in the transaction that canceled it (ADR 0002): the
-/// sheets it opens are the ones the worker then finds open and presumes.
-/// </para>
-/// <para>
-/// Nobody is left on a sheet nobody could mark, and a sheet is opened even for a session nobody
-/// joined, so every held day has the same fact. A day whose trainer opened its sheet while it was
-/// under way keeps that sheet, marks and all, and is not given a second one. It saves nothing: the save that canceled the session
-/// writes the sheets with it.
-/// </para>
+/// The session, the canceled enrollments and these sheets commit together. The roster therefore
+/// accepts a participant on either side of the transition from confirmed to canceled (ADR 0162).
 /// </remarks>
 public sealed class OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler(
     ITrainingSessionRepository sessionRepository,
@@ -44,28 +34,31 @@ public sealed class OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainE
                       ?? throw new InvalidOperationException(
                           $"The session {notification.TrainingSessionId.Value} is said to be canceled and is not.");
         var canceledAt = session.Cancellation!.CanceledAt;
-        var alreadyOpened = (await sheetRepository.GetBySessionAsync(session.Id, cancellationToken))
-            .Select(sheet => sheet.TrainingOccurrenceId)
-            .ToHashSet();
-        var heldDays = session.Occurrences
-            .Where(day => day.Schedule.EndsAt <= canceledAt && !alreadyOpened.Contains(day.Id))
-            .ToList();
+        var opened = (await sheetRepository.GetBySessionAsync(session.Id, cancellationToken))
+            .ToDictionary(sheet => sheet.TrainingOccurrenceId);
+        IReadOnlyList<Enrollment>? enrollments = null;
 
-        if (heldDays.Count == 0)
+        foreach (var day in session.Occurrences.Where(day => day.FirstStart <= canceledAt))
         {
-            return;
-        }
+            if (opened.TryGetValue(day.Id, out var sheet))
+            {
+                if (day.Schedule.EndsAt > canceledAt)
+                {
+                    sheet.Interrupt(session).Switch(
+                        () => sheetRepository.Update(sheet),
+                        errors => throw Refused(errors));
+                }
 
-        var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
+                continue;
+            }
 
-        foreach (var day in heldDays)
-        {
-            // The sheet is opened as of the end of the day it is for: the day is behind, and the
-            // delay of the presumption is the worker's to wait for.
-            sheetRepository.Add(AttendanceSheet.Open(session, day.Id, enrollments, day.Schedule.EndsAt).Match(
-                sheet => sheet,
-                errors => throw new InvalidOperationException(
-                    $"A day the canceled session held refused its sheet: {string.Join(", ", errors.Select(error => error.ErrorCode))}.")));
+            enrollments ??= await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
+            sheetRepository.Add(AttendanceSheet.Open(session, day.Id, enrollments, canceledAt).Match(
+                created => created,
+                errors => throw Refused(errors)));
         }
     }
+
+    private static InvalidOperationException Refused(IReadOnlyErrorCollection errors) =>
+        new($"A day of the canceled session refused its sheet: {string.Join(", ", errors.Select(error => error.ErrorCode))}.");
 }

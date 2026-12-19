@@ -11,8 +11,11 @@ public static class AttendanceSheetErrorCodes
     /// <summary>The session has no such occurrence.</summary>
     public static readonly ErrorCode UnknownOccurrence = new("AttendanceSheet.UnknownOccurrence");
 
-    /// <summary>The session was never held on that day: it is not published, or it was canceled before the day ended.</summary>
+    /// <summary>The session was never held on that day: it is not published, or it was canceled before the day began.</summary>
     public static readonly ErrorCode DayNotHeld = new("AttendanceSheet.DayNotHeld");
+
+    /// <summary>The session was not canceled during this occurrence.</summary>
+    public static readonly ErrorCode NotInterrupted = new("AttendanceSheet.NotInterrupted");
 
     /// <summary>The occurrence has not started, so no mark can be taken.</summary>
     public static readonly ErrorCode NotStarted = new("AttendanceSheet.NotStarted");

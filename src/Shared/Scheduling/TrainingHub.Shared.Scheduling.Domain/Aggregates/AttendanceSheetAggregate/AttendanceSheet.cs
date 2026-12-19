@@ -93,7 +93,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         IReadOnlyCollection<Enrollment> enrollments,
         DateTimeOffset now)
         => Build(session, trainingOccurrenceId, enrollments)
-            .Bind(sheet => sheet.Schedule.StartsAt <= now
+            .Bind(sheet => sheet.Schedule.StartsAt <= now || sheet.Outcome?.Kind == DayOutcome.InterruptedName
                 ? Result<AttendanceSheet>.Success(sheet)
                 : Result<AttendanceSheet>.Failure(AttendanceSheetErrorCodes.NotStarted,
                     "This occurrence has not started: its sheet is not opened and no mark is taken before."));
@@ -117,7 +117,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         IReadOnlyCollection<Enrollment> enrollments,
         DateTimeOffset now)
         => Build(session, trainingOccurrenceId, enrollments)
-            .Bind(sheet => sheet.EnsurePresumable(now).Match(
+            .Bind(sheet => sheet.EnsureNoOutcome().Bind(() => sheet.EnsurePresumable(now)).Match(
                 () => Result<AttendanceSheet>.Success(sheet),
                 Result<AttendanceSheet>.Failure));
 
@@ -203,6 +203,30 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     public Result PresumeGiven(DateTimeOffset now)
         => EnsureNoOutcome().Bind(() => EnsurePresumable(now)).Tap(() => Outcome = DayOutcome.PresumedGiven(now));
 
+    /// <summary>
+    /// Records a cancellation during this occurrence. The entries and their marks stay intact.
+    /// </summary>
+    /// <param name="session">The canceled session whose day this sheet records.</param>
+    /// <returns>Success, or a refusal for another day, a day outside the cancellation or a final outcome.</returns>
+    public Result Interrupt(TrainingSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        var day = session.Occurrences.FirstOrDefault(candidate => candidate.Id == TrainingOccurrenceId);
+        if (session.Id != TrainingSessionId || day is null)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.UnknownOccurrence, "This sheet belongs to another occurrence.");
+        }
+
+        if (session.Cancellation is not { } cancellation
+            || cancellation.CanceledAt < day.FirstStart || cancellation.CanceledAt >= day.Schedule.EndsAt)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.NotInterrupted, "This day was not interrupted by a cancellation.");
+        }
+
+        return EnsureNoOutcome().Tap(() => Outcome = DayOutcome.Interrupted(cancellation.CanceledAt));
+    }
+
     private static Result<AttendanceSheet> Build(
         TrainingSession session,
         TrainingOccurrenceId trainingOccurrenceId,
@@ -221,10 +245,10 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
 
         var schedule = occurrence.Schedule;
 
-        if (!WasHeld(session, schedule))
+        if (!WasHeld(session, occurrence))
         {
             return Result<AttendanceSheet>.Failure(AttendanceSheetErrorCodes.DayNotHeld,
-                "This session was not held that day: it is not published, or it was canceled before the day ended.");
+                "This session was not held that day: it is not published, or it was canceled before the day began.");
         }
 
         var sheet = new AttendanceSheet(AttendanceSheetId.Generate(), session.Id, trainingOccurrenceId, session.TrainerId)
@@ -232,22 +256,29 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
             Schedule = schedule,
         };
 
-        foreach (var enrollment in enrollments.Where(candidate => candidate.TrainingSessionId == session.Id && HeldASeat(candidate, schedule)))
+        foreach (var enrollment in enrollments.Where(candidate => candidate.TrainingSessionId == session.Id && HeldASeat(candidate, occurrence)))
         {
             sheet._entries.Add(AttendanceEntry.Begin(enrollment.Id, enrollment.SeatOn(trainingOccurrenceId)));
+        }
+
+        if (session.Cancellation is { } cancellation && cancellation.CanceledAt < schedule.EndsAt)
+        {
+            return sheet.Interrupt(session).Match(
+                () => Result<AttendanceSheet>.Success(sheet),
+                Result<AttendanceSheet>.Failure);
         }
 
         return Result<AttendanceSheet>.Success(sheet);
     }
 
-    private static bool WasHeld(TrainingSession session, OccurrenceSchedule schedule)
+    private static bool WasHeld(TrainingSession session, TrainingOccurrence occurrence)
         => session.Status == TrainingSessionStatus.Published
            || session.Status == TrainingSessionStatus.Completed
-           || (session.Status == TrainingSessionStatus.Canceled && schedule.EndsAt <= session.Cancellation!.CanceledAt);
+           || (session.Status == TrainingSessionStatus.Canceled && occurrence.FirstStart <= session.Cancellation!.CanceledAt);
 
-    private static bool HeldASeat(Enrollment enrollment, OccurrenceSchedule schedule)
+    private static bool HeldASeat(Enrollment enrollment, TrainingOccurrence occurrence)
         => enrollment.Status == EnrollmentStatus.Confirmed
-           || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt > schedule.StartsAt);
+           || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= occurrence.FirstStart);
 
     private Result EnsureItCanBeSettled(DateTimeOffset now)
         => EnsureNoOutcome().Bind(() => Schedule.EndsAt <= now

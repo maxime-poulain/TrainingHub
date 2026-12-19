@@ -479,10 +479,10 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`; a draft is discarded, only a published session is canceled or completed, a completed session refuses every change, as a canceled one does, and a discarded session is removed in the commit that discarded it |
-| **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session that held the day, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day, taken only once the day has begun, and closed only once it has ended; its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
+| **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the day began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day, taken only once the day has begun, and closed only once it has ended; its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
 | **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
-| **DayOutcome** | What became of a day | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `PresumedGiven`, when nobody attested the day for seven days after it ended; recorded once |
+| **DayOutcome** | What became of a day | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
 | **NotGivenCause** | Why a trainer says a day was not given | `TrainerUnavailable`, `VenueUnavailable` or `Other` |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, by whom, at what instant, in which category, with what note |
@@ -608,7 +608,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)). A member holds one seat
   per session, which a filtered unique index settles when two requests race; they do not enroll in
   a session of their own, nor before proving their address, and withdraw only before the first
-  occurrence starts. A canceled or a completed session refuses a withdrawal or a change of seat
+  occurrence starts. A move after a sitting began never reopens withdrawal or changes of seat
+  on that day. Earlier moves simply replace the schedule (ADR 0162).
+  A canceled or a completed session refuses a withdrawal or a change of seat
   before anything the enrollment says (ENR-40). An erased account gives back its seats in sessions not begun, and its
   enrollments stay as history
   ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
@@ -616,8 +618,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   begun, and the sheet is closed only once it has ended; a day nobody attests is presumed given
   seven days after it ended, by a worker; and a published session whose every day has an outcome is
   `Completed`, by the same worker, once. A person attests a day and never a session. A canceled
-  session never completes, but each day it held has a sheet, the trainer's or one its cancellation
-  opens, and so an outcome; a session canceled before the attendance sheet existed has none
+  session never completes. Its cancellation records `Interrupted` for an occurrence under way,
+  preserving the marks on an existing sheet or opening one in the same save (ADR 0162).
+  Every day that ended earlier keeps its ordinary outcome rules. Historically, a session canceled before the attendance sheet existed has none
   ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
   [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)). A sheet keeps the
   schedule of its day: a day rescheduled after its sheet was opened takes the sheet with it, in the
@@ -738,7 +741,7 @@ it and no notice is sent
 ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)).
 
 And one reaction inside the transaction beside the enrollments': a canceled session opens, in the
-save that canceled it, the sheet of each day it had held, so that the day keeps an outcome
+save that canceled it, each missing sheet of a day begun and records any interruption
 ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
 
 And one more reaction inside the transaction: a rescheduled day moves its sheet, if one was opened,
