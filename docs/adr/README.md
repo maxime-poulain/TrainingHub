@@ -191,3 +191,4 @@ simpler from the outside.
 | [0162](0162-remember-a-sitting-that-began-before-a-move-or-cancellation.md) | Remember a sitting that began before a move or cancellation | Accepted |
 | [0160](0160-let-every-signed-in-account-change-its-own-password.md) | Let every signed-in account change its own password | Accepted |
 | [0161](0161-preserve-the-enrollment-verdict-at-the-close.md) | Preserve the enrollment verdict at the close | Accepted |
+| [0163](0163-serialize-catalog-growth-per-trainer.md) | Serialize catalog growth per trainer | Accepted |

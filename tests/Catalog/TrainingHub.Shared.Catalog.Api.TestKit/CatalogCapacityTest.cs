@@ -3,6 +3,12 @@ using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
+using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainerAggregate;
+using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
 namespace TrainingHub.Shared.Catalog.Api.TestKit;
@@ -23,6 +29,82 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 public abstract class CatalogCapacityTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
     where TFactory : IResettableDatabase, IHttpClientSource, IServiceScopeSource
 {
+    /// <summary>Two different titles competing for the last place get one creation and one domain refusal.</summary>
+    [Fact]
+    public async Task TwoCreations_WithOnePlaceLeft_AdmitOnlyOneTitle()
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        for (var index = 1; index < Training.MaximumPerTrainer; index++)
+        {
+            using var created = await client.PostAsJsonAsync("/Training", TrainingRequests.Valid($"Existing title {index}"));
+            created.EnsureSuccessStatusCode();
+        }
+
+        var responses = await Task.WhenAll(
+            client.PostAsJsonAsync("/Training", TrainingRequests.Valid("Last place alpha")),
+            client.PostAsJsonAsync("/Training", TrainingRequests.Valid("Last place beta")));
+
+        responses.Select(response => response.StatusCode).Order().Should().Equal(
+            HttpStatusCode.Created, HttpStatusCode.BadRequest);
+        var refusal = responses.Single(response => response.StatusCode == HttpStatusCode.BadRequest);
+        var problem = await refusal.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("domainErrors").EnumerateArray()
+            .Select(error => error.GetProperty("errorCode").GetString())
+            .Should().Contain(TrainingErrorCodes.CatalogFull.Value);
+
+        using var scope = Factory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<TrainingContext>();
+        var trainer = await client.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me");
+        var trainerId = TrainerId.Create(trainer!.Id);
+        (await context.Trainings.CountAsync(training => training.TrainerId == trainerId))
+            .Should().Be(Training.MaximumPerTrainer);
+    }
+
+    /// <summary>
+    /// Hold the first lock while a second connection attempts to take it without waiting.
+    /// This proves exclusion even if the two HTTP requests happen to execute sequentially.
+    /// </summary>
+    [Fact]
+    public async Task LockQuota_WithAnotherWriter_OnlyBlocksTheSameTrainer()
+    {
+        var first = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var second = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var owner = TrainerId.Create((await first.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me"))!.Id);
+        var other = TrainerId.Create((await second.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me"))!.Id);
+
+        using var writer = Factory.CreateScope();
+        using var contender = Factory.CreateScope();
+        var repository = contender.ServiceProvider.GetRequiredService<ITrainingRepository>();
+        var database = contender.ServiceProvider.GetRequiredService<TrainingContext>().Database;
+        await database.OpenConnectionAsync();
+        await database.ExecuteSqlRawAsync("SET LOCK_TIMEOUT 0");
+        try
+        {
+            await using (var held = await writer.ServiceProvider.GetRequiredService<ITrainingRepository>().LockQuotaAsync(owner))
+            {
+                await using (var unrelated = await repository.LockQuotaAsync(other))
+                {
+                    await unrelated.CommitAsync(CancellationToken.None);
+                }
+
+                Func<Task> compete = async () =>
+                {
+                    await using var unexpected = await repository.LockQuotaAsync(owner);
+                };
+                var timeout = await compete.Should().ThrowAsync<SqlException>();
+                timeout.Which.Number.Should().Be(1222);
+            }
+
+            await using var released = await repository.LockQuotaAsync(owner);
+            await released.CommitAsync(CancellationToken.None);
+        }
+        finally
+        {
+            await database.ExecuteSqlRawAsync("SET LOCK_TIMEOUT -1");
+            await database.CloseConnectionAsync();
+        }
+    }
+
     /// <summary>
     /// A full catalog, refuses the next training and no sooner.
     /// </summary>

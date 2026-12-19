@@ -430,6 +430,12 @@ nothing when it fails** — so a rejected edition never leaves the aggregate hal
 uniqueness lookup only runs when the title actually changed. Topics are de-duplicated and fully
 replaced on each edition.
 
+When two requests compete for the last place, both hosts lock the receiving trainer's
+key before counting. The next writer sees the committed count and the domain can refuse
+the eleventh training, even if the two titles differ. A transfer checks the recipient's
+quota and answers `Training.RecipientCatalogFull` when it is full
+([ADR 0163](docs/adr/0163-serialize-catalog-growth-per-trainer.md)).
+
 Neither creation nor edition raises its event from that shared path: each public entry point
 raises the event matching its own intent, and only on success.
 

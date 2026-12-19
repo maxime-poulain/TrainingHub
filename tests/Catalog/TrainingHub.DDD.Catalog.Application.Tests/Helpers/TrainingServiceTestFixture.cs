@@ -12,6 +12,17 @@ namespace TrainingHub.DDD.Catalog.Application.Tests.Helpers;
 /// </summary>
 public sealed class TrainingServiceTestFixture
 {
+    /// <summary>The transaction held across the count and save.</summary>
+    public Mock<ICatalogQuotaLock> Quota { get; } = new();
+
+    /// <summary>Allow a successful write to commit its quota transaction.</summary>
+    public TrainingServiceTestFixture()
+    {
+        TrainingRepository
+            .Setup(repository => repository.LockQuotaAsync(It.IsAny<TrainerId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Quota.Object);
+    }
+
     /// <summary>
     /// Trainer repository.
     /// </summary>
