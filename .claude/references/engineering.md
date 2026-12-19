@@ -115,13 +115,13 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
   domain minted; a retrieval verb answers a value; every other verb answers a bare `Result`, and the
   controller reads back what it changed (ADR 0129, `EveryLayeredUseCase_AnswersWhatItsVerbSays`). Its
   services take application requests where needed. Reads return the requested DTO or page.
-- **A CQRS command answers a bare `Result`**, and carries its own identifier when it creates; what
+- **A CQRS command answers a bare `Result`**, and carries the new ID for a 201 response. What
   changed is read back with a query (`EveryCommand_AnswersWithABareResult`). A query never changes
   state and answers a `*Dto` or a list or page of DTOs. Never expose an aggregate or domain
   entity in the answer, including inside the DTO. Check `EveryQueryHandler_AnswersWithADto`.
   Command handlers live in the application layer, query handlers in
-  infrastructure, with one folder per use case and a validator beside every message that carries
-  something to refuse. A controller names no command or query: `HttpToApplicationMappings` builds
+  infrastructure, with one folder per use case. Put a validator beside every command, even
+  an empty one, and beside queries that carry something to refuse. A controller names no command or query: `HttpToApplicationMappings` builds
   them.
 - **A query is named for what it retrieves and what scopes it**, so that a reader need not open the
   file: a retrieval verb (`Get`, `Search`, `Retrieve`, `List`, `Find`), what is retrieved, then the

@@ -1,6 +1,7 @@
 # 0036 — Model the decision that has no home as a domain service
 
 - **Status:** Accepted — amended by [0117](0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md): a domain service may take the two aggregates whose change it keeps together, rather than ports; amended by [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md): a domain service whose decision starts an aggregate answers that aggregate
+- **Amends:** [0030](0030-bring-the-fact-to-the-aggregate-not-the-decision-to-a-service.md)
 - **Date:** 2026-08-05
 
 ## Context

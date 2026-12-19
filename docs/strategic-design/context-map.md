@@ -24,10 +24,10 @@ flowchart TB
     IA -- "upstream · ACL: UserId + ICurrentUserService" --> TC
     TC -- "upstream · ports: owner, offer, indicative price, title, trainer's account · policy: ActiveTrainer" --> SC
     IA -- "upstream · UserId, member and trainer claims · verification, name, address, language" --> SC
-    IA -- "outbox fact · delivery worker · erased account" --> SC
+    IA -- "Catalog outbox · delivery worker · erased account" --> SC
     TC -- "outbox facts · delivery worker · withdrawn trainings and trainers" --> SC
     TC -- "outbox facts · delivery worker · EmailMessage" --> NT
-    IA -- "outbox facts · delivery worker · EmailMessage" --> NT
+    IA -- "Catalog outbox · delivery worker · EmailMessage" --> NT
     SC -- "outbox facts · delivery worker · EmailMessage" --> NT
     TC -- "outbox facts · delivery worker · Guid, Guid" --> SI
     TC -- "port: IObjectStore, no Replace" --> MS
@@ -86,7 +86,7 @@ It opened a `TransactionScope` around **both** the creation of the Identity acco
 of the `Trainer`, so that either both existed or neither did (ADR 0040).
 
 It no longer is. A registration opens a member's account, and the scope now holds the account and
-the invitation to prove its address, written to the Identity store and the outbox. A trainer comes
+the invitation to prove its address, written to the Identity store and the Catalog outbox. A trainer comes
 into being later, when the member asks for it through `POST /Auth/become-trainer`, which writes the
 Catalog and nothing else ([ADR 0126](../adr/0126-register-a-member-and-make-a-trainer-by-choice.md)).
 
@@ -184,14 +184,14 @@ trainers because it is never shown one.
 `ParticipantChangedSeatIntegrationEvent`,
 `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by eighteen producers — six policies in `Shared.Catalog.Application/EventHandlers/`, six in
-`Shared.Scheduling.Application/EventHandlers/`, which write to Scheduling's own outbox (ADR 0132),
-the batch that stages the reminders owed a day before an occurrence (ADR 0140),
-and four flows whose endpoints commit the five other facts themselves, the contact message, the
-account recovery (two: the reset asked for and the password changed), the email verification and
-the account's erasure (ADR 0002, ADR 0024, ADR 0056, ADR 0082,
-ADR 0084, ADR 0085, ADR 0090). Scheduling is the second upstream of this seam, through the same
-published language: a session's participants are told of its cancellation and of a moved day, and
+outbox by eighteen producers, counting one producer per distinct fact type consumed by Notification.
+The contracts live in `src/Shared/TrainingHub.Shared.Application/IntegrationEvents/`.
+Six facts come from `Shared.Catalog.Application/EventHandlers/` and six from
+`Shared.Scheduling.Application/EventHandlers/`, which writes to Scheduling's own outbox (ADR 0132).
+The reminder batch stages one more (ADR 0140). The remaining five go through the Catalog outbox
+from the contact, password reset request, password change, verification and account erasure flows
+(ADRs 0002, 0024, 0056, 0082, 0084, 0085 and 0090). Scheduling uses the same published language.
+A session's participants are told of its cancellation and of a moved day, and
 its trainer of a cancellation the system decided; a trainer is told of every seat a member takes or
 gives back in one of their sessions, and the member is sent a confirmation (ADR 0136), and the
 same two are written when a participant changes seat for one day (ADR 0143); and the

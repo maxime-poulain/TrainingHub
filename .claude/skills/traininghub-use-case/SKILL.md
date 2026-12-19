@@ -16,14 +16,19 @@ An event-only operation is still a change. Save only after the whole chain succe
    For a new rule, use traininghub-domain. Keep the decision in the shared domain.
 2. Write down the observable outcomes before editing. Include success, refusal, missing resource,
    competing write and the expected effects. Check which outcomes actually apply.
+   Both stacks share Scheduling's `OwnTrainingSessionChange`, `EnrollmentChange` and
+   `AttendanceChange` workflows. Check these before repeating load, ownership and save logic.
+   Opening an attendance sheet by occurrence returns 204 even on a repeat. Only the domain needs
+   to generate the sheet ID.
 3. **Classic DDD (`src/DDD`).** Follow the verb on the Application Service. Create, Enroll
    and Plan return `Result<Guid>`.
    The identifier comes from the domain. A planned occurrence has its own ID even though the session is its root.
    Other mutations return `Result`. Pass a request to the service and read back with a retrieval
    method if needed. Keep asynchronous signatures consistent with the neighboring service.
-4. **DDD with CQRS (`src/DDDWithCqrs`).** Put the new identifier on the creation command.
+4. **DDD with CQRS (`src/DDDWithCqrs`).** For a 201 response, put the new ID on the command.
    Commands return `Result`.
-   Keep the validator beside the message, reject empty identifiers and use `Current` for caller-scoped
+   Include a validator for every command, even an empty one, and for queries with rejectable input.
+   Reject empty identifiers and use `Current` for caller-scoped
    messages without an ID. Build messages in `HttpToApplicationMappings`. Every query returns
    a DTO or a list or page of DTOs. Reject aggregates and domain entities even inside a DTO.
    Compare the answer declared by `IQuery<T>` in Application with the handler in Infrastructure.

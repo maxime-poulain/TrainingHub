@@ -412,6 +412,7 @@ public Result Unpublish();
 public Result Withhold(WithholdingReason reason);
 public Result Release();
 public Result MarkForDeletion();
+public Result EraseWithItsTrainer();
 ```
 
 Here the result **is** a `Result`, for the rules the aggregate cannot settle on its own — each
@@ -712,7 +713,7 @@ through, the same way every post-commit consumer ends in `IntegrationEventHandle
 | `PublishIntegrationEventWhenTrainerDeletedDomainEventHandler` | `TrainerDeletedDomainEvent` | Commits `TrainerDeletedIntegrationEvent`, the photo's identity on it — collecting the portrait's bytes and Scheduling's answer for the trainer's sessions become the workers' reactions (ADR 0085, ADR 0118) |
 | `PublishIntegrationEventWhenTrainingCreatedDomainEventHandler` | `TrainingCreatedDomainEvent` | Commits `TrainingCreatedIntegrationEvent` to the outbox — indexing becomes the worker's reaction |
 | `PublishIntegrationEventWhenTrainingEditedDomainEventHandler` | `TrainingEditedDomainEvent` | Commits `TrainingEditedIntegrationEvent`, kept apart from the created fact so consumers can tell them apart |
-| `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` | `TrainingTransferredDomainEvent` | Commits `TrainingTransferredIntegrationEvent`, both owners on it — re-indexing under the new owner and Scheduling's answer become the workers' reactions |
+| `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` | `TrainingTransferredDomainEvent` | Commits `TrainingTransferredIntegrationEvent`, naming both owners. Workers reindex the training, notify both trainers and withdraw it from the former owner's sessions |
 | `AuditWhenTrainerSuspendedDomainEventHandler` | `TrainerSuspendedDomainEvent` | Structured audit trail |
 | `AuditWhenTrainerReinstatedDomainEventHandler` | `TrainerReinstatedDomainEvent` | Structured audit trail |
 | `AuditWhenTrainingWithheldDomainEventHandler` | `TrainingWithheldDomainEvent` | Structured audit trail |
@@ -750,7 +751,7 @@ the application layer of the context that reacts: the Catalog's own, and Schedul
 that take a training or a trainer away from its sessions (ADR 0118) and for its own (ADR 0132); and,
 in `Shared.Application`, which no context owns, the consumers of an account's facts. That is where
 the welcome email, the address warning, the message a visitor sends a trainer, the three sanction
-notices, the index updates, the removal of a deleted trainer's portrait, the sessions' withdrawal,
+notices, the transfer notices to both trainers (ADR 0155), the index updates, the removal of a deleted trainer's portrait, the sessions' withdrawal,
 the notices of a canceled session, a moved day or a changed remote room, the notices of a seat
 taken, given back or changed for one occurrence, the return of an erased account's seats, the
 reminder of an occurrence, and an account's verification link, password-reset link,
@@ -833,7 +834,7 @@ its call sites rather than the message
 | Read own profile | `TrainerApplicationService.GetByIdAsync` | `GetTrainerByIdQuery` | Infrastructure |
 | Publish or replace a portrait | `TrainerApplicationService.SetPhotoAsync` | `SetCurrentTrainerPhotoCommand` | Application |
 | Remove a portrait | `TrainerApplicationService.RemovePhotoAsync` | `RemoveCurrentTrainerPhotoCommand` | Application |
-| View a trainer's portrait | `TrainerApplicationService.GetPhotoAsync` | `GetTrainerPhotoByTrainerIdQuery` | Infrastructure |
+| View own portrait | `TrainerApplicationService.GetPhotoAsync` | `GetTrainerPhotoByTrainerIdQuery` | Infrastructure |
 | Create training | `TrainingApplicationService.CreateAsync` | `CreateTrainingCommand` | Application |
 | Edit training | `TrainingApplicationService.EditAsync` | `EditTrainingCommand` | Application |
 | Delete training | `TrainingApplicationService.DeleteAsync` | `DeleteTrainingCommand` | Application |
@@ -1188,6 +1189,10 @@ validator**, even an empty one, or dispatch fails loudly rather than silently sk
 The layered stack has no validation pipeline: beside the annotations of the contracts both hosts
 share, answered at model binding (ADR 0043, ADR 0046), its guards are the value objects and the
 factories above.
+
+The host registers the Mediator behaviors from `DDDWithCqrs.Catalog.Infrastructure` for both
+contexts. `NoTrackingDuringQueryExecutionBehavior` changes tracking only on `TrainingContext`.
+Scheduling queries project the data they need or request no tracking explicitly.
 
 **A rejected command answers like every other failure.** `ValidationPipelineBehavior` returns a
 failed `Result` carrying `ErrorCodes.Validation` rather than throwing, so the rejection leaves
@@ -1564,7 +1569,7 @@ broke a business rule carries this API's own codes under `domainErrors`. See ADR
 | `GET` | `/Training/{trainingId}` | Owner only. `200` with an `ETag`, `400` on a malformed identifier, or `404` — including when the training exists but belongs to somebody else |
 | `PUT` | `/Training/{trainingId}` | Owner only, and an active one. Requires `If-Match`. The whole training, its `indicativePrice` included: an edit sending none withdraws the suggestion. `200` with the updated training and its new `ETag`, `400`, `403`, `404`, `409`, `412`, `428` |
 | `DELETE` | `/Training/{trainingId}` | Owner only, and an active one. Deletes a training its owner has withdrawn ([ADR 0151](docs/adr/0151-delete-a-training-only-once-its-owner-has-withdrawn-it.md)). `204`, `400` when it is still published (`Training.StillPublished`) or withheld (`Training.Withheld`), `403` when suspended, `404` for a training that does not exist or is somebody else's, `409` on a competing save |
-| `POST` | `/Training/{trainingId}/transfer` | Owner only, and an active one. Hands the training to the recipient the body names when their catalog allows it (ADR 0036). `204`, `400` (self, unknown, full, suspended or unverified **recipient**, or a withheld training — the giver's own suspension is a `403` at the boundary), `403`, `404` for a training that does not exist or is somebody else's, `409` on the recipient's duplicate title |
+| `POST` | `/Training/{trainingId}/transfer` | Owner only, and an active one. Hands the training to the recipient the body names when their catalog allows it (ADR 0036). Both trainers receive a notice after commit (ADR 0155). `204`, `400` (self, unknown, full, suspended or unverified **recipient**, or a withheld training — the giver's own suspension is a `403` at the boundary), `403`, `404` for a training that does not exist or is somebody else's, `409` on the recipient's duplicate title |
 | `POST` | `/Training/{trainingId}/unpublish` | Owner only, and an active one. Withdraws the training from public view; it stays in the owner's own listing (ADR 0050). No body, no `If-Match`. `204`, `400`, `403`, `404`, `409` when it was already withdrawn |
 | `POST` | `/Training/{trainingId}/publish` | Owner only, and an active one. Offers a withdrawn training again. `204`, `400` when their catalog is full, `403` when suspended, `404` for a training that does not exist or is somebody else's, `409` when it was already published |
 | `POST` | `/TrainingSession` | An active trainer only. Creates a draft session for one of the caller's own trainings; the body names the training. The draft starts from the price the training suggests, if any, and keeps its own from then on ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). `201` with the new identifier and `Location: /TrainingSession/{id}`, `400` when the training is unknown or somebody else's — the same answer for both — or the body names none, `403` when suspended |
@@ -2212,11 +2217,12 @@ database: a committed fact gets processed and stamped, and a message nobody can 
 attempt budget, keeps its error, and stops the line for no one. `EmailTests` follows two of those
 facts one hop further: the welcome message and the address-change warning are read back out of a
 real Mailpit container through its HTTP API, subject, recipient and wording intact — the proof
-that the SMTP adapter ADR 0031 introduced actually delivers. Validation is where the two suites still differ, though far
-less than they did: an invalid field on the layered host is caught by the value objects, while on the
-CQRS host a FluentValidation validator inside `ValidationPipelineBehavior` catches it first. Both now
-answer the same shape — a `domainErrors` document — since that behavior returns a failed `Result`
-rather than throwing; what differs is the code inside it, because two different layers judged.
+that the SMTP adapter ADR 0031 introduced actually delivers. Both hosts check the HTTP contract
+before entering a use case. An empty identifier fails there with a field error (ADR 0046).
+The shared domain returns business refusals under `domainErrors` on both hosts.
+`ValidationPipelineTests` checks that an empty route ID leaves the aggregate untouched.
+In CQRS the message validators also guard direct dispatch. `ValidationPipelineBehaviorTests`
+exercises the pipeline independently of HTTP.
 
 `TrainingHub.Shared.Catalog.Api.TestKit` holds the shared fixtures — the Testcontainers host, the Respawn
 checkpoint, the registration and conditional-request helpers, and `TravelingClock`, the host's

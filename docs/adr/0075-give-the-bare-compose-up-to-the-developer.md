@@ -1,6 +1,6 @@
 # 0075 — Give the bare compose up to the developer
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0095](0095-observe-every-host-with-opentelemetry-through-one-seam.md) — the Aspire Dashboard joins the three development dependencies
 - **Amends:** [0065](0065-ship-every-host-as-an-image-and-build-them-in-the-pipeline.md)
 - **Date:** 2026-08-11
 

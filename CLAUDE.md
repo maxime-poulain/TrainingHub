@@ -11,8 +11,8 @@ Both stacks share the domain model. The comparison is how each application organ
 | Read | A retrieval method on the service asks a repository a named question and returns a DTO or page. | A query handler in Infrastructure projects the requested data into a DTO or page. |
 
 Implement each new use case in both stacks. Keep the business decision in the shared domain
-and preserve the two orchestration styles. Keep message dispatch in the CQRS
-stack. Verify that both hosts expose the same HTTP behavior.
+and preserve the two orchestration styles. Keep command and query dispatch in
+the CQRS stack. Both stacks dispatch events and expose the same HTTP behavior.
 
 Prefer the smallest design that expresses the business rule, protects it
 under concurrent use and can be explained to a reader. Propose a design change before implementing
@@ -44,11 +44,13 @@ American English. Localized resources use their target languages.
 | **Scheduling** | `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet` | `TrainingSessionPlanningDomainService`, `EnrollmentDomainService` | `SchedulingDbContext`, `ISchedulingUnitOfWork` |
 
 A training describes an offer. A session owns its schedule, actual price and seats. A
-`TrainingOccurrence` changes through its session. Identity owns accounts. `UserId` names an account,
+`TrainingOccurrence` changes through its session. The shared Identity store holds accounts. `UserId` names an account,
 and Scheduling has its own `TrainerId`. Keep the shared domain in `src/Shared/<Context>`. The empty
 stack-specific domain projects document a deliberate choice.
 
-Each context owns its schema, unit of work and outbox. Never reference another context's model,
+Catalog and Scheduling each own a unit of work and outbox. Identity has its own
+`TrainingIdentityDbContext` in Shared Infrastructure, shares the default schema with Catalog
+and uses the Catalog outbox for account facts. Scheduling has its own schema. Never reference another context's model,
 query its tables or create a foreign key across schemas. Ask for facts through neutral application
 ports. An aggregate reaches a fact through its own domain port and makes the decision itself.
 
@@ -71,7 +73,8 @@ ports. An aggregate reaches a fact through its own domain port and makes the dec
   ADR 0130 also requires `Result` for `internal` mutations on aggregate roots.
 - Return or handle every result. Use `Bind` for the next operation, `Match` or `MatchAsync`
   to produce an answer and `Switch` for effects. Save only on success. Never drop a result
-  inside `Tap`. Name locals result or end their names in Result.
+  inside `Tap`. Use it for an effect that cannot fail, such as assigning a validated value.
+  Name locals `result` or end their names in `Result`.
 - Keep entity changes behind their root. Check the existing factory and retrieval contracts
   before revising them (ADRs 0129 and 0130). Do not copy technical callback signatures into
   business methods.
@@ -84,12 +87,16 @@ ports. An aggregate reaches a fact through its own domain port and makes the dec
 - **Classic DDD (ADR 0129).** Application Services return `Result<Guid>` for Create, Enroll and Plan, including the
   occurrence ID for `PlanOccurrenceAsync`. Other writes return `Result`. Wrap asynchronous answers
   in `Task`. Reads return the requested data in the established shape.
-- **DDD with CQRS.** Creation commands carry their identifier. All commands answer a bare `Result`. Keep command
+- **DDD with CQRS.** Commands that create a resource for a 201 response carry its ID.
+  Every command has a validator and answers a bare `Result`. Keep command
   handlers in Application and read-only query handlers in Infrastructure. Read back through a query.
   Every CQRS query must return a DTO or a list or page of DTOs. Never expose an aggregate
   or domain entity, even inside a DTO. Check the message and its handler together.
+- Both stacks share Scheduling's `OwnTrainingSessionChange`, `EnrollmentChange` and
+  `AttendanceChange` workflows. Reuse their ownership, load and save logic where applicable.
+  Opening a sheet is idempotent by occurrence. The domain generates its ID and both hosts return 204.
 - Keep HTTP contracts at the boundary. Preserve ownership checks, 404 concealment, version checks,
-  201 with Location for creation and RFC 7807 failures. Regenerate clients after API changes.
+  201 with Location where a creation returns an ID and RFC 7807 failures. Regenerate clients after API changes.
 - Map by shape. Convert a scalar, flatten flat values with `ComplexProperty`, use `ComplexCollection`
   for flat value collections in JSON and private `Stored*` shapes for nested value documents.
   Rebuild through domain factories. No `OwnsOne`, `OwnsMany` or constructor added solely for EF Core.

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted — amended by [0160](0160-let-every-signed-in-account-change-its-own-password.md): an administrator, who has no member's doors, still changes its own password
 - **Date:** 2026-12-15
-- **Amends:** [0040](0040-register-the-trainer-and-the-account-in-one-transaction.md)
+- **Amends:** [0040](0040-register-the-trainer-and-the-account-in-one-transaction.md), [0085](0085-let-the-account-erase-itself-trainings-and-all.md), [0090](0090-prove-the-address-before-the-catalog-grows.md)
 
 ## Context
 

@@ -19,9 +19,8 @@ ever need persistence of its own, it has a home that does not disturb the shared
 
 Note the contrast with the CQRS side. `DDDWithCqrs.Catalog.Infrastructure` is *not* empty — it holds the
 query handlers, the Mediator dispatchers and the pipeline behaviors, because a read side is
-infrastructure by nature: it projects rows onto DTOs and carries no business rule. The layered
-stack has no read side, so it has nothing to put here. That asymmetry is the point rather than an
-accident.
+infrastructure by nature. Query handlers project rows onto DTOs. Classic DDD reads through
+Application Service retrieval methods and the shared repositories, leaving this assembly empty.
 
 ## What would belong here
 

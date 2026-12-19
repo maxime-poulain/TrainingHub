@@ -1,6 +1,6 @@
 # 0066 — Close the spelling rule's selection against its exemptions
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0088](0088-answer-in-the-visitors-language-and-resolve-it-at-the-door.md) — French and Russian resource files join the spelling exemptions
 - **Amends:** [0064](0064-write-this-repository-in-american-english.md)
 - **Date:** 2026-08-10
 

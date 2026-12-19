@@ -1,7 +1,7 @@
 # 0156 — Hold the account's doors by length, lockout and a window per visitor
 
 - **Status:** Accepted
-- **Amends:** [0085](0085-let-the-account-erase-itself-trainings-and-all.md), [0090](0090-prove-the-address-before-the-catalog-grows.md)
+- **Amends:** [0079](0079-build-the-development-catalog-with-the-domain.md), [0085](0085-let-the-account-erase-itself-trainings-and-all.md), [0090](0090-prove-the-address-before-the-catalog-grows.md)
 - **Date:** 2026-12-18
 
 ## Context

@@ -84,7 +84,7 @@ flowchart LR
     P6 --> OB
     P7 --> OB
     OB -->|"delivery worker, post-commit"| X3["Search Indexing context"]
-    OB -->|"delivery worker, post-commit"| X4["Scheduling context"]
+    OB -->|"deletion and suspension only, post-commit"| X4["Scheduling context"]
 
     classDef event fill:#ff9d4d,stroke:#c2410c,color:#000
     classDef command fill:#7cb9ff,stroke:#1d4ed8,color:#000
@@ -123,9 +123,9 @@ its consumer, the collector that deletes the bytes, runs after the rows it could
 gone. The farewell's fact belongs to Identity & Access and is committed by the endpoint itself —
 see below with the recovery pair (ADR 0085).
 
-**Editing a profile raises one event per attribute that actually changed.** `Trainer.Edit` compares
-before assigning, so renaming yourself without touching your address raises one event, not two. The
-events carry **both the old and the new value**, and that is what makes the two policies possible:
+**Editing a profile can raise two events.** `Trainer.Edit` raises one for a changed name and
+one for a changed contact address. A bio change alone raises neither. Both events carry
+**the old and the new value**, which makes the two policies possible:
 the audit entry is complete without loading anything, and the warning can be sent to an address the
 aggregate has already forgotten.
 
@@ -174,15 +174,15 @@ flowchart LR
     DS --> AG
 
     AG --> INV{{"⚠ A title is unique<br/>per trainer"}}
-    DS --> INV2{{"⚠ Neither side is suspended;<br/>the recipient has proved their address,<br/>has room and is free of the title"}}
-    AG --> INV3{{"⚠ The owner is not suspended,<br/>has room among the published<br/>and, to create, has proved their address"}}
+    DS --> INV2{{"⚠ Training is not withheld;<br/>neither side is suspended;<br/>the recipient has proved their address,<br/>has room and is free of the title"}}
+    AG --> INV3{{"⚠ The owner is not suspended,<br/>has room under the quota<br/>and, to create, has proved their address"}}
     INV --> E1["🟠 TrainingCreatedDomainEvent"]
     INV3 --> E1
     INV --> E2["🟠 TrainingEditedDomainEvent"]
     INV2 --> E4["🟠 TrainingTransferredDomainEvent"]
     INV3 --> E5["🟠 TrainingPublishedDomainEvent"]
     AG --> E6["🟠 TrainingUnpublishedDomainEvent"]
-    AG --> E7["🟠 TrainingDeletedDomainEvent"]
+    AG -->|"unpublished or trainer erased"| E7["🟠 TrainingDeletedDomainEvent"]
 
     E1 --> P1["🟣 Publish TrainingCreatedIntegrationEvent"]
     E2 --> P2["🟣 Publish TrainingEditedIntegrationEvent"]
@@ -284,17 +284,13 @@ deletion and a transfer withdraw a training for good while an unpublication and 
 withdraw it for now, which decides whether a draft session is discarded or kept (ADR 0118); the
 notices hear three more, to tell an owner what the administration decided (ADR 0056).
 
-**A training now has a life, and both directions of it are on the wire.** Publishing and
-unpublishing are the everyday pair; deleting stays for the training created by mistake and for
-erasure, and the trainer's own list offers it only for a training already withdrawn (ADR 0144). The three arrived together with ADR 0050, and it is the removal half that made the record
-worth building: an index that keeps serving a withdrawn training turns the status into a field the
-write side respects and every reader ignores.
+**Publication and withdrawal both update the index.** An owner can delete a training only after
+withdrawing it. The list offers deletion in that state (ADR 0144) and the aggregate enforces it
+(ADR 0151). Erasing the owner's account removes their entire catalog, whatever the status of each
+training. A transfer reindexes the training and notifies both trainers (ADR 0155).
 
-**The withheld state is the board's one closed door.** Every other transition on this board is
-reversible by the trainer who owns the training — publish and unpublish are a pair, and a deletion
-is final for everybody. `Withhold` is the only one that takes a decision away from the owner and
-gives it to somebody else: both of the owner's exits are refused by name, and only `Release`
-reopens them (ADR 0052). It is also why the board now has a second actor issuing commands rather
+**Only the administration can release a withheld training.** The owner cannot publish, unpublish,
+delete or transfer it. `Release` returns it to `Unpublished` (ADRs 0052 and 0151). It is also why the board now has a second actor issuing commands rather
 than a second aggregate — the administration acts on `Training` through the same aggregate, with a
 permission the trainer does not hold (ADR 0051).
 
@@ -454,8 +450,9 @@ Scheduling does sit at the end of the catalog's board, as a policy that reacts t
 `TrainingDeleted` and `TrainingTransferred` withdraw a training for good, `TrainingUnpublished` and
 `TrainingWithheld` for now; `TrainerDeleted` and `TrainerSuspended` withdraw a trainer, for good and
 for now. Each reaches the sessions of that training or that trainer through the same service, which
-keeps a session somebody joined when only its training goes, cancels every published session when
-its trainer goes, discards or keeps the drafts, and frees the calendar (ADR 0118). A session it
+keeps a session somebody joined when only its training goes. Losing the trainer cancels even
+sessions with participants. Neither withdrawal cancels a session already over. A final withdrawal
+discards drafts and a reversible one keeps them (ADR 0118). A session it
 cancels that way is announced like any other, through the board above.
 
 ---
@@ -471,10 +468,10 @@ cancels that way is announced like any other, through the board above.
 | Erase the account | `Trainer` | — | `TrainerDeletedDomainEvent` | Commit `TrainerDeletedIntegrationEvent` to the outbox; after the commit the worker collects the portrait's bytes and Scheduling withdraws the trainer from their sessions | `PublishIntegrationEventWhenTrainerDeletedDomainEventHandler` |
 | Create a training | `Training` | Title unique per trainer; the trainer is not suspended, has proved their address and publishes fewer than ten | `TrainingCreatedDomainEvent` | Commit `TrainingCreatedIntegrationEvent` to the outbox; the worker indexes after the commit | `PublishIntegrationEventWhenTrainingCreatedDomainEventHandler` |
 | Edit a training | `Training` | Title unique per trainer | `TrainingEditedDomainEvent` | Commit `TrainingEditedIntegrationEvent` to the outbox; the worker reindexes after the commit | `PublishIntegrationEventWhenTrainingEditedDomainEventHandler` |
-| Transfer a training | `Training`, decided by `TrainingTransferDomainService` | Not to oneself; neither side suspended; the recipient has proved their address, publishes fewer than ten and is free of the title | `TrainingTransferredDomainEvent` | Commit `TrainingTransferredIntegrationEvent` to the outbox; after the commit the worker reindexes under the new owner and Scheduling withdraws the training from the former owner's sessions | `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` |
+| Transfer a training | `Training`, decided by `TrainingTransferDomainService` | The training is not withheld. The trainers are different and active. The recipient has proved their address, has room under the quota and is free of the title. | `TrainingTransferredDomainEvent` | Commit `TrainingTransferredIntegrationEvent` to the outbox; after the commit the worker reindexes under the new owner, Notification tells both trainers and Scheduling withdraws the training from the former owner's sessions | `PublishIntegrationEventWhenTrainingTransferredDomainEventHandler` |
 | Publish a portrait | `Trainer` | ≤ 5 MiB, PNG/JPEG/WebP, content matches the declared type | *(none, deliberately)* | — | — |
 | Remove a portrait | `Trainer` | — | *(none, deliberately)* | — | — |
-| Delete a training | `Training` | Caller owns it | `TrainingDeletedDomainEvent` | Commit `TrainingDeletedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingDeletedDomainEventHandler` |
+| Delete a training | `Training` | Caller owns it and it is unpublished | `TrainingDeletedDomainEvent` | Commit `TrainingDeletedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingDeletedDomainEventHandler` |
 | Unpublish a training | `Training` | It is published: neither already withdrawn nor withheld | `TrainingUnpublishedDomainEvent` | Commit `TrainingUnpublishedIntegrationEvent` to the outbox; after the commit the worker removes it from the index and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingUnpublishedDomainEventHandler` |
 | Publish a training | `Training` | It is withdrawn and not withheld; the owner is not suspended and publishes fewer than ten | `TrainingPublishedDomainEvent` | Commit `TrainingPublishedIntegrationEvent` to the outbox; the worker indexes it after the commit | `PublishIntegrationEventWhenTrainingPublishedDomainEventHandler` |
 | Suspend a trainer | `Trainer` | The trainer is not already suspended | `TrainerSuspendedDomainEvent` | Record the sanction | `AuditWhenTrainerSuspendedDomainEventHandler` |
@@ -495,8 +492,8 @@ into the outbox, to be acted on after the commit.
 No row carries *(no command yet)* any longer: the trainer-deletion row waited years for its
 command and got it at the account's own door rather than the administration's (ADR 0085). Four
 other commands changed hands along the way: suspending a trainer, reinstating one, withholding a
-training and releasing it are administrative decisions, and they are issued by the four endpoints
-under `/Administration`. Three of the four have since earned an integration event as well
+training and releasing it are administrative decisions, and they are issued by four of the eight endpoints
+under `/Administration`. Two others list trainers and trainings, and two operate the outbox. Three of the four have since earned an integration event as well
 (ADR 0056): the excuse ADR 0050 recorded — no surface raises the sanction, no context consumes it
 — was retired by those endpoints and by the consumers now waiting, the notice to the trainer and
 the index that has to stop offering what was taken down.

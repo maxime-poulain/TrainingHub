@@ -200,7 +200,9 @@ An aggregate answers whether a change was allowed. It is not a way of reading st
 
 - A behavior never hands back what it displaced or produced. A caller that needs the former value
   reads the property before the call, as the photo use cases do (ADR 0021).
-- The one exception is a boolean question that wears a domain specification, pinned by name in the
+- Internal questions such as `TrainingSession.HasStarted` and `Enrollment.SeatOn` help the
+  domain decide. They do not change state or expose a public read API.
+- The one public exception is a boolean question that wears a domain specification, pinned by name in the
   rule's `SpecificationQuestions`: `Training.IsOwnedBy` (ADR 0028). A new question is a new decision
   and arrives there with its record.
 - A value object may answer questions about itself, such as `EnrollmentPeriod.HasClosedAt(instant)`.
