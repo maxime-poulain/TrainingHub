@@ -1,7 +1,7 @@
 # 0091 — Write to everyone in the language they read
 
 - **Status:** Accepted — amended by [0158](0158-speak-to-each-account-in-its-language-and-its-words.md): the welcome reads the language the account recorded, like every other notice
-- **Amends:** 0090
+- **Amends:** [0088](0088-answer-in-the-visitors-language-and-resolve-it-at-the-door.md), [0090](0090-prove-the-address-before-the-catalog-grows.md)
 - **Date:** 2026-08-18
 
 ## Context

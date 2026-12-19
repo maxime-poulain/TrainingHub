@@ -53,12 +53,13 @@ Who acts:
   - Creating a training also needs a proven address.
   - Every write of the trainer surface needs a trainer who is not suspended.
   - A trainer is still a member.
-- **Suspended trainer.** Signs in and keeps every read. Loses every write of the trainer surface, and keeps three writes on their own account, erasing it, asking for the verification email and choosing the language, as well as the member surface (SUS-05) ([ADR 0053](../adr/0053-a-suspended-trainer-reads-and-does-not-write.md), [ADR 0085](../adr/0085-let-the-account-erase-itself-trainings-and-all.md), [ADR 0090](../adr/0090-prove-the-address-before-the-catalog-grows.md), [ADR 0091](../adr/0091-write-to-everyone-in-the-language-they-read.md)).
+- **Suspended trainer.** Signs in and keeps every read. Loses every write of the trainer surface, and keeps four writes on their own account, erasing it, asking for the verification email, choosing the language and changing the password, as well as the member surface (SUS-05) ([ADR 0053](../adr/0053-a-suspended-trainer-reads-and-does-not-write.md), [ADR 0085](../adr/0085-let-the-account-erase-itself-trainings-and-all.md), [ADR 0090](../adr/0090-prove-the-address-before-the-catalog-grows.md), [ADR 0091](../adr/0091-write-to-everyone-in-the-language-they-read.md)).
 - **Administrator.** An account holding the `Administrator` role and nobody's trainer.
-  - Reaches the eight actions under `/Administration` and nothing else.
+  - Reaches the eight actions under `/Administration` and can change their own password via `POST /Auth/change-password` (POL-12, PWD-10).
   - Is refused the trainer surface and the member surface.
   - Never reaches a session, and deletes nobody.
 - **The system.**
+  - The delivery ledger identifies each consumer below by its stable `ConsumerName` (ADR 0087).
   - The outbox consumers that mint and mail the links and notices: `SendVerificationLink`, `SendPasswordResetLink`, `SendPasswordChangedNotice`, `SendErasureNotice`, `SendWelcomeEmail`, `NotifyPreviousAddress`.
   - The consumers that finish an erasure: `RemoveErasedPortrait`, `RemoveDeletedTrainingFromIndex`, `WithdrawSessionsOfDeletedTrainer`, `WithdrawEnrollmentsOfErasedAccount`.
   - In Development only, the seeder that makes the default administrator.
@@ -88,7 +89,7 @@ Each item below was checked in the code.
 - No sign-out from other devices, and no list of active sessions.
 - No going back from trainer to member. Erasing the account is the only way out.
 - No anti-robot challenge on registration, sign-in or recovery. Turnstile guards only the contact form.
-- No rate limit at the API. The BFF's windows are the only ones (ABU-02, ABU-05).
+- No blanket API rate limit. Verification resend (VER-07) and trainer contact (Catalog CON-05) have API limits in addition to the BFF windows (ABU-02, ABU-05).
 - No administrator account management through the API: no listing of accounts, no granting of the role, no erasing of a trainer, a training or an account.
 - No multi-factor authentication and no external sign-in provider.
 - No closing of the registration enumeration oracle: it is accepted, bounded by a window (ACC-10).
@@ -111,7 +112,7 @@ Each item below was checked in the code.
 | Reset credential | The emailed link replacing a forgotten password: `PasswordResetToken`. 256 bits, stored as a digest, one per account, 15 minutes (`PasswordResetToken.Lifetime`), one use. |
 | Token | The JWT the API issues: `ITokenService` / `TokenService`. Held by the BFF, never by the browser. |
 | Role | A framework role. One exists: `Administrator` (`IdentityRoles.Administrator`). |
-| Policy | A named authorization rule an endpoint demands: `Member`, `Trainer`, `ActiveTrainer`, `TrainingOwner`, `VerifiedTrainer`, `Administrator`. |
+| Policy | A named authorization rule an endpoint demands: `Account`, `Member`, `Trainer`, `ActiveTrainer`, `TrainingOwner`, `VerifiedTrainer`, `Administrator`. |
 | Lockout | A temporary refusal to sign in after repeated wrong passwords. Identity's own. |
 | Browser session | The BFF's `__Host-bff` cookie, which carries the token server-side and dies with it. Not a training session. |
 | Current caller | What a use case knows of the requester: `ICurrentUserService` (`UserId`, `IsTrainer`, `TrainerId`). |
@@ -147,7 +148,7 @@ Each item below was checked in the code.
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
 | AUTH-01 | One signs in with a **username** and a password (`POST /Auth/login`, anonymous): `200` with a token. An email address is not accepted in place of the username. | Implemented | — | `AuthTest.Login_ValidCredentials_ReturnsToken` |
-| AUTH-02 | Every failed sign-in answers the same `401` problem document, "Invalid username or password.", with no `domainErrors`: an unknown username, a wrong password and a locked-out account are indistinguishable. | Implemented | ADR 0004 | `AuthTest.Login_InvalidPassword_Returns401`, `AuthTest.Login_UnknownUsername_AnswersExactlyLikeAWrongPassword` |
+| AUTH-02 | Every failed sign-in answers the same `401` problem document, "Invalid username or password.", with no `domainErrors`: an unknown username, a wrong password and a locked-out account produce the same HTTP response. Timing can differ because an unknown username skips password verification. | Implemented | ADR 0004 | `AuthTest.Login_InvalidPassword_Returns401`, `AuthTest.Login_UnknownUsername_AnswersExactlyLikeAWrongPassword` |
 | AUTH-03 | Five failed sign-ins in a row lock the account for five minutes. While locked, even the right password is refused, with the same `401`. A successful sign-in resets the count. Every account is subject to it, the administrator included, and wrong passwords given to the erasure count too (ERA-10). | Implemented | ADR 0156 | `AccountErasureTest.WrongPasswordsAtTheErasure_LockTheAccountAsSignInDoes` |
 | AUTH-04 | An unverified account signs in. Identity is never configured to demand a confirmed address or account, and a rule pins that absence. | Implemented | ADR 0090 | `EmailVerificationRules.TheIdentityOptions_NeverDemandAConfirmedEmailToSignIn`, `EmailVerificationTest.Registering_DeliversALinkThatOpensTheCatalogDoor_ThroughRealSmtp` |
 | AUTH-05 | A suspended trainer signs in like anybody: sign-in does not look at the standing. | Implemented | ADR 0053 | — |
@@ -163,7 +164,7 @@ Each item below was checked in the code.
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
 | TRN-01 | `POST /Auth/become-trainer` is the one way a trainer comes into being; `POST /Trainer` does not exist. Any member may call it. | Implemented | ADR 0126 | `MemberTest.AMember_BecomesATrainer_AndIsHandedATokenThatSaysSo`, `MemberRules.AMembersOwnAccount_IsGuardedByTheMemberPolicy_OnTheApiAndInTheBrowser` |
-| TRN-02 | The request names a public first and last name (2 to 50 characters each, trimmed) and a contact address that must pass the trainer's own address rule. A trainer starts without a bio. A refusal answers `400` with `Trainer.InvalidFirstname`, `Trainer.InvalidLastname` or `Trainer.InvalidEmail`, and the member stays a member. | Implemented | ADR 0126, ADR 0043 | `MemberTest.ARefusedContactAddress_LeavesTheMemberAMember`, `AuthTest.BecomingATrainer_WithoutABio_AnswersANullBio` |
+| TRN-02 | HTTP checks each public name for 2 to 50 characters before trimming and returns field errors on a length violation. The domain checks the trimmed names and the trainer's contact address. A trainer starts without a bio. A domain refusal answers `400` with `Trainer.InvalidFirstname`, `Trainer.InvalidLastname` or `Trainer.InvalidEmail`, and the member stays a member. | Implemented | ADR 0126, ADR 0043 | `MemberTest.ARefusedContactAddress_LeavesTheMemberAMember`, `AuthTest.BecomingATrainer_WithoutABio_AnswersANullBio` |
 | TRN-03 | Success answers `201` with `Location: /Trainer/me` and a body holding the trainer's identifier and a fresh token that names the trainer. The token is issued as sign-in issues one, with the same lifetime. The token held before still names no trainer. | Implemented | ADR 0126 | `MemberTest.AMember_BecomesATrainer_AndIsHandedATokenThatSaysSo`, `AuthTest.BecomingATrainer_PublishesALocationThatServesTheTrainer` |
 | TRN-04 | An account becomes a trainer once. A second request answers `409` ("This account already offers trainings."). The store is asked, not the token, and a unique index on the trainer's account settles two requests that race; the loser gets the same `409`. | Implemented | ADR 0126 | `MemberTest.AMember_BecomesATrainer_AndIsHandedATokenThatSaysSo` |
 | TRN-05 | A trainer never goes back to being a plain member. Only erasing the account ends it. | Implemented | ADR 0126 | — |
@@ -304,7 +305,7 @@ Policy table for the document:
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
-| ABU-01 | Sign-in, the forgotten-password request, the reset and the verification answer the same way whether or not an account exists. Registration does not (ACC-10). | Implemented | ADR 0084, ADR 0090 | `AuthTest.Login_UnknownUsername_AnswersExactlyLikeAWrongPassword`, `PasswordRecoveryTest.AWrongTokenAndAnUnknownAddress_AnswerTheVerySameRefusal`, `PasswordRecoveryTest.AnAddressNobodyRegistered_IsAnsweredTheSame_AndNothingEverLeaves` |
+| ABU-01 | Failed sign-in, the forgotten-password request, the reset and the verification answer the same way whether or not an account exists. Registration does not (ACC-10). | Implemented | ADR 0084, ADR 0090 | `AuthTest.Login_UnknownUsername_AnswersExactlyLikeAWrongPassword`, `PasswordRecoveryTest.AWrongTokenAndAnUnknownAddress_AnswerTheVerySameRefusal`, `PasswordRecoveryTest.AnAddressNobodyRegistered_IsAnsweredTheSame_AndNothingEverLeaves` |
 | ABU-02 | At the BFF, one visitor address may make 10 recovery requests per 15 minutes, counted together across the forgotten-password request and the reset. The eleventh answers a bare `429`, with no queue and no `Retry-After`. | Implemented | ADR 0084 | `BffTests.A_visitors_eleventh_recovery_request_in_a_quarter_hour_is_refused_at_this_door` |
 | ABU-03 | One account may ask for the verification email 5 times per 15 minutes (VER-07). | Implemented | ADR 0090 | `EmailVerificationTest.TheSixthResendInAWindow_IsRefused` |
 | ABU-04 | Five failed sign-ins lock an account for five minutes (AUTH-03). | Implemented | — | — |

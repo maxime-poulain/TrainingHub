@@ -3,7 +3,8 @@
 Start with the service interface and the closest method in the same context. Follow ADR 0129.
 
 - Translate the HTTP contract to an application request. Call the Application Service directly.
-  Keep message dispatch in the [CQRS implementation](../DDDWithCqrs/AGENTS.md).
+  Keep command and query dispatch in the [CQRS implementation](../DDDWithCqrs/AGENTS.md).
+  Both stacks dispatch domain events and deliver integration events.
 - On a write, check ownership, load the required aggregates, pass one instant to time-sensitive
   behaviors and handle every result. Save through the owning unit of work only on success.
 - `Create`, `Enroll` and `Plan` return `Result<Guid>`, wrapped in `Task` for asynchronous methods.

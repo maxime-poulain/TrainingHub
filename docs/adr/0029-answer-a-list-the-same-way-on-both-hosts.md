@@ -1,6 +1,7 @@
 # 0029 — Answer a list the same way on both hosts
 
 - **Status:** Accepted — amended by [0071](0071-give-the-catalog-a-second-published-order.md): the shared list contract gains a sort parameter — the same closed set of orders on both hosts
+- **Amends:** [0001](0001-paginate-on-the-query-side-over-a-total-order.md)
 - **Date:** 2026-08-04
 
 ## Context

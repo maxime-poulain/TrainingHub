@@ -1,6 +1,6 @@
 # 0079 — Build the development catalog with the domain
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0156](0156-hold-the-accounts-doors-by-length-lockout-and-a-window-per-visitor.md) — Development accounts use `traininghub-dev` to meet the password length requirement
 - **Amends:** [0049](0049-measure-duplication-where-repetition-is-a-defect.md), [0065](0065-ship-every-host-as-an-image-and-build-them-in-the-pipeline.md)
 - **Date:** 2026-08-14
 

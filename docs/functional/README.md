@@ -31,6 +31,8 @@ Read them in this order: each stops where the next begins.
   the code does with no business decision behind it), *Known gap* (the product differs from a
   decided rule), *Open* (waits for a decision) and *Withdrawn*. A status may carry a qualifier in
   parentheses that narrows it, such as *Implemented (screen only)* or *Open (OPEN-nn)*.
+  *Decided* records a business agreement. The design for delivering it can still be *Proposed*,
+  as in ADRs 0146–0148 for attendance corrections, admission and evaluations.
 - **Evidence.** *Source* names the records (`ADR 0127`) and pull requests (`#179`); *Tests* names
   the tests that prove the rule, as `ClassName.MethodName`. A test of the TestKit runs against both
   hosts.
@@ -49,10 +51,9 @@ Read them in this order: each stops where the next begins.
    create a training.
 4. **A trainer writes trainings**: a title unique among their own, a description, prerequisites,
    acquired skills, topics from a closed set and, if they wish, an indicative price. A training is
-   born published; the trainer unpublishes it, publishes it again, transfers it to another trainer
-   or deletes it; the screen offers deletion only once the training is withdrawn from the catalog,
-   the API in any state (OPEN-36, OPEN-37). At most ten of a trainer's trainings count
-   toward their quota at once.
+   born published. The owner can withdraw it, publish it again or transfer it unless it is withheld.
+   Both hosts allow owner deletion only when it is unpublished. Account erasure removes all the
+   trainer's trainings in any state. Creation, publication and transfer check the ten-training quota.
 5. **A trainer plans sessions** of their own trainings: the days, each in Brussels time; how the
    session is delivered — in a room with its capacity, in a remote room, or both; when it can be
    enrolled in; the fewest participants worth delivering it to; and its price, which starts from
@@ -71,12 +72,13 @@ Read them in this order: each stops where the next begins.
 9. **Each day is proven by its attendance sheet.** From the start of the day the trainer opens it,
    marks each participant present, late or absent, and once the day has ended attests it as given
    or declares it not given, with a cause. A day nobody attests is presumed given seven days after
-   it ends. A session whose every day has an outcome is completed, and from then on, like a canceled
+   it ends. Canceling during a sitting records it as interrupted and preserves the marks.
+   A session whose every day has an outcome is completed, and from then on, like a canceled
    one, refuses every change. The trainer reaches the sheet through the API; no screen takes it yet.
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
-    is told. A suspended
-    trainer keeps every read and loses every write of the trainer surface, and their published sessions are canceled.
+    is told. A suspended trainer keeps trainer reads but loses trainer writes. Scheduling cancels
+    their published sessions whose last day has yet to end.
 11. **An account erases itself**, with its password: a trainer leaves with their trainings and
     portrait, their sessions are withdrawn, and a member's seats in sessions not yet begun are given
     back.

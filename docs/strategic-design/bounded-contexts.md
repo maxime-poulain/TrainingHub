@@ -130,13 +130,15 @@ holds a `Trainer` instance.
 - A training always belongs to a trainer; there is no orphan training.
 - A training changes hands only to a trainer who could have published it themselves: room under the
   ten, no training of theirs already carrying that title, an address proved, and neither side
-  suspended. A trainer cannot transfer a training to themselves. A transfer that would break any of
-  these rules is refused, and the giver keeps the training.
+  suspended. Even an unpublished training needs room in the recipient's quota. A trainer cannot
+  transfer a training to themselves or transfer a withheld training. Both trainers receive a notice
+  after the transfer (ADRs 0151 and 0155).
 - A trainer whose account has not proved its address creates no training and receives none: creation
   and transfer ask `ITrainerVerification`, and the refusal names the missing proof (ADR 0090).
 - Every value object is valid by construction — an aggregate never holds a malformed field, because
   it never accepts a raw `string`.
-- A trainer never disappears silently: deletion takes their trainings with it.
+- Owners can delete only their unpublished trainings. Erasing a trainer's account deletes every
+  training they own, including withheld ones (ADR 0151).
 - A training moves between `Published` and `Unpublished`, and each move announces itself. A
   transition to the state it is already in is refused rather than ignored: a change that changes
   nothing must not raise a fact. Deleting announces itself too, on all three paths that delete a
@@ -280,7 +282,10 @@ account's language and the account holder's name.
 The code makes this boundary explicit, in three artifacts:
 
 1. **A separate `DbContext` with its own migration history.** `TrainingIdentityDbContext` and
-   `TrainingContext` share a database and share nothing else.
+   `TrainingContext` use the same database and default schema. Identity & Access stages account
+   facts in the Catalog outbox through `IIntegrationEventPublisher<IUnitOfWork>`. When both stores
+   must commit together, a `TransactionScope` coordinates them. Scheduling has its own schema
+   and outbox (ADR 0132).
 2. **A single opaque reference.** The kernel's `UserId` is a typed identifier and the *only* thing
    either domain knows about an account: `Trainer.UserId` in the catalog, an enrollment's
    participant and the author of a reschedule or of a cancellation in Scheduling. No `IdentityUser`
@@ -479,7 +484,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`; a draft is discarded, only a published session is canceled or completed, a completed session refuses every change, as a canceled one does, and a discarded session is removed in the commit that discarded it |
-| **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the day began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day, taken only once the day has begun, and closed only once it has ended; its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
+| **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the day began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day. The trainer can close it after the day ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
 | **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
 | **DayOutcome** | What became of a day | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
@@ -511,7 +516,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **EnrollmentDomainService** | The one way a seat is taken, changed for a day or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each day's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding; a session somebody joined is kept for them either way and takes nobody new |
-| **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension; a published session is canceled either way, whoever enrolled, and a draft is kept only through a suspension |
+| **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension; a published session is canceled either way unless already over, whoever enrolled, and a draft is kept only through a suspension |
 
 Three of those words are worth pausing on.
 
@@ -586,11 +591,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - Before its first occurrence starts, a published session can return to draft if nobody holds
   a seat and the session is not kept for its participants. Its calendar commitments remain.
 - A session somebody joined is delivered whatever becomes of its training, and from then on takes
-  no new participant. One nobody joined is canceled; a draft is discarded when its training is
-  deleted or transferred, and kept when it is only unpublished or withheld. A trainer deleted with
-  their account or suspended delivers nothing: every published session they gave is canceled,
-  participants or not; their drafts are discarded with the account and kept through a suspension,
-  and a reinstatement brings no canceled session back
+  no new participant. An empty published session is canceled unless it is already over. A draft is
+  discarded when its training is deleted or transferred, and kept when unpublished or withheld.
+  Losing the trainer through account erasure or suspension cancels every published session that
+  has yet to end, even with participants. Drafts are discarded with the account and kept through
+  a suspension. Reinstatement brings no canceled session back
   ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
 - A session is held to its minimum once, when its enrollment closes: canceled below it, whoever
   enrolled, and confirmed at or above it. A departure at or after the close preserves a reached
@@ -708,12 +713,12 @@ back, through `TrainingSessionPlanningDomainService`.
 
 | Fact | What happens to the sessions |
 |---|---|
-| `TrainingDeleted` | Kept if somebody joined, canceled otherwise; drafts discarded |
+| `TrainingDeleted` | Kept if somebody joined or it is already over. Other published sessions are canceled. Drafts are discarded. |
 | `TrainingTransferred` | The same, for every session not given by the training's current owner, who plans their own |
-| `TrainingUnpublished` | Kept if somebody joined, canceled otherwise; drafts left as they are |
+| `TrainingUnpublished` | Kept if somebody joined or it is already over. Other published sessions are canceled. Drafts are kept. |
 | `TrainingWithheld` | The same as an unpublication |
-| `TrainerDeleted` | Every published session the trainer gave that is not over canceled, participants or not; drafts discarded. Only an erased account deletes a trainer |
-| `TrainerSuspended` | Every published session the trainer gave canceled, participants or not; drafts kept, with their hours. A reinstatement brings none back |
+| `TrainerDeleted` | Published sessions still to end are canceled, even with participants. Drafts are discarded. Only an erased account deletes a trainer |
+| `TrainerSuspended` | Published sessions still to end are canceled, even with participants. Drafts keep their hours. A reinstatement brings none back |
 
 And one reaction to a fact no context owns: `AccountErased` gives back the account's seats in the
 sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as

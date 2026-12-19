@@ -9,20 +9,18 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 
 /// <summary>
-/// The proof that one day of a session was given: the marks its trainer took, and the outcome that
-/// attests, denies or presumes the day (ADR 0145).
+/// The attendance marks and outcome for one day of a session (ADRs 0145 and 0162).
 /// </summary>
 /// <remarks>
 /// <para>
-/// An aggregate of its own, one per occurrence, so that one gesture of the trainer touches one row
-/// and an administrator's correction loads the sheet alone, never the session (ADR 0146). It lists
-/// the enrollments that held a seat that day, each with the seat held and one mark, and names the
-/// session's trainer, who alone takes it (ADR 0122).
+/// Each occurrence has at most one sheet. This aggregate lists the enrollments that held a seat
+/// that day, each with the seat held and one mark. Only the session's trainer records or changes
+/// a mark (ADR 0122). ADR 0146 proposes letting an administrator correct a recorded mark.
 /// </para>
 /// <para>
-/// It is opened from the start of the occurrence, by the trainer, or after the fact by the worker
-/// that presumes a day nobody attested. The marks may be taken again; the outcome is recorded once
-/// and never changes.
+/// The trainer may open the sheet once the day starts. Cancellation opens missing sheets for
+/// days that began and records interruptions for days cut short. The settlement worker can open
+/// a sheet to presume a day given. The outcome is recorded once and never changes.
 /// </para>
 /// </remarks>
 public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>

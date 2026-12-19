@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-14
-- **Amends:** [0112](0112-keep-the-identifier-of-an-account-in-the-kernel.md), [0116](0116-ask-another-context-through-a-port-no-context-owns.md), [0118](0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md), [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)
+- **Amends:** [0112](0112-keep-the-identifier-of-an-account-in-the-kernel.md), [0114](0114-give-each-bounded-context-a-persistence-of-its-own.md), [0116](0116-ask-another-context-through-a-port-no-context-owns.md), [0118](0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md), [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)
 
 ## Context
 

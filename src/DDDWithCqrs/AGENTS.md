@@ -3,11 +3,14 @@
 Use the [classic Application Service](../DDD/AGENTS.md) to check the business outcome.
 Keep command and query paths distinct.
 
-- Build messages in `HttpToApplicationMappings`. Place a validator beside a message with
-  rejectable input. Check every ID for emptiness. Use `Current` when the caller supplies the
+- Build messages in `HttpToApplicationMappings`. Place a validator beside **every command**,
+  even an empty one. `ValidationPipelineBehavior` refuses a command without a validator.
+  Add validators to queries with rejectable input. Check every ID for emptiness. Use `Current` when the caller supplies the
   scope through identity and the message carries no identifier.
-- Commands carry their creation IDs and answer a bare `Result`. The controller keeps the ID
-  for a 201 response. For example, `PlanTrainingOccurrenceCommand` carries the occurrence ID.
+- Commands answer a bare `Result`. When creation returns 201, the command carries the ID
+  and the controller keeps it for the response. For example, `PlanTrainingOccurrenceCommand` carries the occurrence ID.
+  Opening an attendance sheet is idempotent by occurrence and returns 204. The domain
+  generates the sheet ID when needed.
   Command handlers in Application use repositories and save only after domain success.
 - In Application, every `IQuery<T>` declares a DTO, a list of DTOs or a page of DTOs.
   Allow a nullable answer when absence has meaning. Never return an aggregate or domain
