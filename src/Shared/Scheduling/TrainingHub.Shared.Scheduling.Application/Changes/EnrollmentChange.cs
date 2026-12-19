@@ -214,9 +214,19 @@ public static class EnrollmentChange
             return Result.Failure(ErrorCodes.NotFound, $"The session of enrollment `{enrollmentId}` no longer exists.");
         }
 
+        // A withdrawal changes the status and a seat change appends to the history. Let the domain
+        // check even a repeated request before deciding whether either aggregate needs saving (ENR-29).
+        var previousStatus = enrollment.Status;
+        var previousChangeCount = enrollment.SeatChanges.Count;
+
         return await decide(trainingSession, enrollment).MatchAsync(
             async () =>
             {
+                if (enrollment.Status == previousStatus && enrollment.SeatChanges.Count == previousChangeCount)
+                {
+                    return Result.Success();
+                }
+
                 trainingSessionRepository.Update(trainingSession);
                 enrollmentRepository.Update(enrollment);
 
