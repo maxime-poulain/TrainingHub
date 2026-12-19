@@ -531,6 +531,26 @@ public sealed partial class HttpBoundaryRules
             .ShouldHold();
 
     /// <summary>
+    /// Both implementations tell clients how a competing Catalog commit fails.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0164",
+        "Catalog writes declare a problem for a lost race, 412 on a conditional edit and 409 otherwise")]
+    public void CatalogWrites_DeclareTheConflictForTheirPrecondition() =>
+        Actions
+            .Where(pair => pair.Controller.Name is "TrainingController" or "TrainerController" or "AdministrationController"
+                || (pair.Controller.Name == "AuthController" && pair.Action.Name == "EraseAccount"))
+            .Where(pair => !pair.Action.IsDefined(typeof(HttpGetAttribute), inherit: true))
+            .Selected("Catalog write")
+            .Select(pair => (pair.Controller, pair.Action, Status: pair.Action.GetParameters()
+                .Any(parameter => string.Equals(parameter.GetCustomAttribute<FromHeaderAttribute>()?.Name,
+                    "If-Match", StringComparison.OrdinalIgnoreCase)) ? 412 : 409))
+            .Where(pair => !pair.Action.GetCustomAttributes<ProducesResponseTypeAttribute>(inherit: true)
+                .Any(response => response.StatusCode == pair.Status && response.Type == typeof(ProblemDetails)))
+            .Select(pair => $"{pair.Controller.FullName}.{pair.Action.Name} must declare a {pair.Status} ProblemDetails")
+            .ShouldHold();
+
+    /// <summary>
     /// Every action, declares what it can answer.
     /// </summary>
     [Fact]

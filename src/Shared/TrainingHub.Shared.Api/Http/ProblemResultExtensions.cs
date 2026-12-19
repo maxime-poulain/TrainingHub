@@ -1,6 +1,7 @@
 using TrainingHub.Shared.Api.Contracts.Errors;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Translations;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using TrainingHub.Shared.Api.Contracts.Mappings;
@@ -65,23 +66,12 @@ public static class ProblemResultExtensions
         ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(errors);
 
-        var translatedErrors = Translate(controller, errors);
-
-        var problem = new ProblemDetails
-        {
-            Status = statusCode,
-            // The first message is the summary; the whole set stays available below. Picking one
-            // for `detail` beats leaving it null, which is what a caller reads first.
-            Detail = translatedErrors.Count > 0 ? translatedErrors[0].ErrorMessage : null,
-            Instance = controller.Request.Path
-        };
-
-        problem.Extensions[DomainErrorsExtension] = translatedErrors;
+        var problem = CreateProblem(controller.HttpContext, statusCode, errors);
 
         // ObjectResult with the media type stated, not StatusCode(int, object). That overload
         // produces a bare ObjectResult with no ContentTypes, so content negotiation lands on the
         // JSON formatter's first media type — application/json. The framework's own error paths
-        // (a bare NotFound(), model-state validation, both IExceptionHandlers) all send
+        // (a bare NotFound(), model-state validation, the exception handlers) all send
         // application/problem+json, so business failures were the one family of errors answering
         // with a different content type than every other failure in the same API. ADR 0004 claims
         // the opposite in its consequences; this is the line that makes the claim true.
@@ -90,6 +80,26 @@ public static class ProblemResultExtensions
             StatusCode = statusCode,
             ContentTypes = { "application/problem+json" }
         };
+    }
+
+    internal static ProblemDetails CreateProblem(
+        HttpContext context,
+        int statusCode,
+        IReadOnlyList<ErrorHttpResponse> errors)
+    {
+        var translatedErrors = Translate(context, errors);
+
+        var problem = new ProblemDetails
+        {
+            Status = statusCode,
+            // The first message is the summary; the whole set stays available below. Picking one
+            // for `detail` beats leaving it null, which is what a caller reads first.
+            Detail = translatedErrors.Count > 0 ? translatedErrors[0].ErrorMessage : null,
+            Instance = context.Request.Path
+        };
+
+        problem.Extensions[DomainErrorsExtension] = translatedErrors;
+        return problem;
     }
 
     /// <summary>
@@ -107,14 +117,14 @@ public static class ProblemResultExtensions
     /// every language.
     /// </remarks>
     private static List<ErrorHttpResponse> Translate(
-        ControllerBase controller,
+        HttpContext context,
         IReadOnlyList<ErrorHttpResponse> errors)
     {
         // The BCL's own GetService rather than the container package's helper, because outside an
         // .Extensions namespace this layer may not depend on that package at all
         // (OnlyTheCompositionRoot_RegistersServices) — and a host that never registered
         // localization keeps the authored sentences rather than throwing on its first refusal.
-        if (controller.HttpContext.RequestServices
+        if (context.RequestServices
                 .GetService(typeof(IStringLocalizer<DomainErrorResources>))
             is not IStringLocalizer<DomainErrorResources> localizer)
         {

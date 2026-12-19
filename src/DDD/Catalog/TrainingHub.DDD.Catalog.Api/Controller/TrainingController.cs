@@ -224,6 +224,7 @@ public sealed class TrainingController(ITrainingApplicationService trainingAppli
     /// 404 Not Found if the training does not exist or is somebody else's (ADR 0152).
     /// 400 Bad Request on validation errors, or when the training is still published or is withheld
     /// (ADR 0151).
+    /// 409 Conflict when another request changes the training before deletion.
     /// </returns>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = TrainingOwnerPolicy.Name)]
@@ -232,6 +233,7 @@ public sealed class TrainingController(ITrainingApplicationService trainingAppli
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> DeleteTrainingAsync(
         [NotEmptyIdentifier] Guid trainingId,
         CancellationToken cancellationToken = default)

@@ -1,6 +1,6 @@
 # 0004 — Publish every error as RFC 7807 Problem Details
 
-- **Status:** Accepted — amended in part by [0012](0012-finish-the-one-error-shape-and-name-its-members-apart.md)
+- **Status:** Accepted — amended in part by [0012](0012-finish-the-one-error-shape-and-name-its-members-apart.md) and [0164](0164-distinguish-a-lost-write-from-a-failed-precondition.md)
 - **Date:** 2026-08-01
 
 > **Amendment.** Three sentences below were true of the intent and not of the code, and ADR 0012

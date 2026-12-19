@@ -32,7 +32,7 @@ simpler from the outside.
 | [0001](0001-paginate-on-the-query-side-over-a-total-order.md) | Paginate on the query side, over a total order | Accepted — amended in part by 0029; amended in part by 0071: the search index's total order becomes a pair a caller chooses from, each total by the same tie-break |
 | [0002](0002-keep-domain-reactions-in-the-transaction-and-deliver-integration-events-through-an-outbox.md) | Keep domain reactions in the transaction, deliver integration events through an outbox | Accepted — implemented; the message design is recorded in 0024, the delivery worker in 0025; its registration consequence is corrected by 0040 |
 | [0003](0003-apply-migrations-on-startup-in-development-only.md) | Apply migrations on startup in Development only | Accepted — amended by [0045](0045-fail-readiness-while-a-migration-is-pending.md): the readiness probe this record said to revisit it for now exists, and a pending migration fails it |
-| [0004](0004-publish-every-error-as-rfc-7807-problem-details.md) | Publish every error as RFC 7807 Problem Details | Accepted — amended in part by 0012 |
+| [0004](0004-publish-every-error-as-rfc-7807-problem-details.md) | Publish every error as RFC 7807 Problem Details | Accepted — amended in part by 0012 and 0164 |
 | [0005](0005-store-audit-timestamps-at-full-precision.md) | Store audit timestamps at full precision | Accepted |
 | [0006](0006-describe-the-api-with-the-frameworks-openapi-generator.md) | Describe the API with the framework's OpenAPI generator | Accepted — one paragraph superseded by 0008; the served images are described as files by [0104](0104-describe-a-served-image-as-a-file.md) |
 | [0007](0007-assert-with-awesomeassertions.md) | Assert with AwesomeAssertions | Accepted |
@@ -188,6 +188,7 @@ simpler from the outside.
 | [0157](0157-keep-the-member-surface-for-a-suspended-trainer.md) | Keep the member surface for a suspended trainer | Accepted |
 | [0158](0158-speak-to-each-account-in-its-language-and-its-words.md) | Speak to each account in its language and its words | Accepted |
 | [0159](0159-change-a-password-while-signed-in-against-the-current-one.md) | Change a password while signed in, against the current one | Accepted — amended by [0160](0160-let-every-signed-in-account-change-its-own-password.md): the change is every signed-in account's, an administrator's included, behind `AccountPolicy`, at `/password` |
+| [0164](0164-distinguish-a-lost-write-from-a-failed-precondition.md) | Distinguish a lost write from a failed precondition | Accepted |
 | [0162](0162-remember-a-sitting-that-began-before-a-move-or-cancellation.md) | Remember a sitting that began before a move or cancellation | Accepted |
 | [0160](0160-let-every-signed-in-account-change-its-own-password.md) | Let every signed-in account change its own password | Accepted |
 | [0161](0161-preserve-the-enrollment-verdict-at-the-close.md) | Preserve the enrollment verdict at the close | Accepted |

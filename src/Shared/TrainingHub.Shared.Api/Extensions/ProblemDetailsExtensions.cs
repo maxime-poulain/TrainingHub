@@ -20,8 +20,8 @@ public static class ProblemDetailsExtensions
     /// tried.
     /// </summary>
     /// <remarks>
-    /// Order is registration order, and it matters: the validation handler must be asked before
-    /// the catch-all, or a validation failure is answered with a 500. Expressing it as a sequence
+    /// Order is registration order, and it matters: the validation and concurrency handlers precede
+    /// the catch-all, or a known failure is answered with a 500. Expressing it as a sequence
     /// of registrations rather than as nested middlewares is the point of moving to
     /// <c>IExceptionHandler</c>.
     /// </remarks>
@@ -30,6 +30,7 @@ public static class ProblemDetailsExtensions
         return services
             .AddProblemDetails()
             .AddExceptionHandler<ValidationExceptionHandler>()
+            .AddExceptionHandler<ConcurrencyConflictHandler>()
             .AddExceptionHandler<UnhandledExceptionHandler>();
     }
 
