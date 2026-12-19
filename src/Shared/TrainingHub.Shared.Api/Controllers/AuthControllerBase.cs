@@ -580,7 +580,8 @@ public abstract class AuthControllerBase(
     }
 
     /// <summary>
-    /// Changes the calling member's password, against their current one.
+    /// Changes the calling account's password, against its current one: a member's, or an
+    /// administrator's.
     /// </summary>
     /// <param name="request">The current password, and the new one typed twice.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
@@ -593,15 +594,16 @@ public abstract class AuthControllerBase(
     /// no longer exists.
     /// </returns>
     /// <remarks>
-    /// Guarded by the member policy, like the erasure: every member may change their password, and
-    /// a suspension takes away nothing a member does to their own account (ADR 0157). The current
+    /// Guarded by the account policy rather than the member policy: every signed-in account may
+    /// change its password, an administrator's included, and a suspension takes away nothing an
+    /// account does to itself (ADR 0157, ADR 0160). The current
     /// password is asked as sign-in asks it, so a wrong one counts toward the lockout and a stolen
     /// session cannot guess it (ADR 0156). The change and the alarm commit together, the reset's
     /// shape (ADR 0084): the owner is told at their own address, in their own language, that the
     /// password changed, whoever changed it (ADR 0159). Tokens already issued survive until they
     /// expire, the residual ADR 0084 accepted for stateless tokens.
     /// </remarks>
-    [Authorize(Policy = MemberPolicy.Name)]
+    [Authorize(Policy = AccountPolicy.Name)]
     [HttpPost("change-password")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -657,6 +659,8 @@ public abstract class AuthControllerBase(
                 });
         }
 
+        // Every account holds an address, an administrator's included: Identity requires a unique
+        // one, so the alarm always has somewhere to ring.
         var language = await languages.ByUserIdAsync(user.Id, cancellationToken);
 
         await integrationEventPublisher.PublishAsync(

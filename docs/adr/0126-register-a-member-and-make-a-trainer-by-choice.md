@@ -1,6 +1,6 @@
 # 0126 — Register a member, and make a trainer by choice
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0160](0160-let-every-signed-in-account-change-its-own-password.md): an administrator, who has no member's doors, still changes its own password
 - **Date:** 2026-12-15
 - **Amends:** [0040](0040-register-the-trainer-and-the-account-in-one-transaction.md)
 

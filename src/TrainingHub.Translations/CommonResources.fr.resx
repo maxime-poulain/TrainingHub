@@ -150,4 +150,7 @@
   <data name="VerifyYourEmailBody" xml:space="preserve">
     <value>Nous avons envoyé un lien de vérification à l&apos;adresse de votre compte. Publier une formation reste fermé tant que vous ne l&apos;avez pas ouvert.</value>
   </data>
+  <data name="ChangeMyPassword" xml:space="preserve">
+    <value>Changer mon mot de passe</value>
+  </data>
 </root>

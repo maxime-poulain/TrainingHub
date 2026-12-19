@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
-using TrainingHub.Blazor.Client.Pages.Account;
+using TrainingHub.Blazor.Client.Authorization;
+using TrainingHub.Blazor.Client.Pages.Password;
 using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
@@ -12,7 +13,8 @@ using Xunit;
 namespace TrainingHub.Blazor.Client.Tests.Pages;
 
 /// <summary>
-/// Behavior covered for the page on which a member changes their password (ADR 0159).
+/// Behavior covered for the page on which an account changes its password, a member's or an
+/// administrator's (ADR 0159, ADR 0160).
 /// </summary>
 public sealed class ChangePasswordTests : ComponentTest
 {
@@ -37,6 +39,29 @@ public sealed class ChangePasswordTests : ComponentTest
             && request.NewPassword == "a-brand-new-password"
             && request.ConfirmNewPassword == "a-brand-new-password")), Times.Once);
         Shown().Should().ContainSingle().Which.Message.Should().Be("Your password was changed.");
+    }
+
+    /// <summary>
+    /// An administrator's change leads back to the administration, the only space theirs
+    /// (ADR 0160).
+    /// </summary>
+    [Fact]
+    public void AnAdministratorsChange_LeadsBackToTheAdministration()
+    {
+        var authorization = this.AddAuthorization();
+        authorization.SetAuthorized("admin");
+        authorization.SetRoles(SessionRoles.Administrator);
+        AuthClient.Setup(client => client.ChangePasswordAsync(It.IsAny<ChangePasswordHttpRequest>()))
+            .Returns(Task.CompletedTask);
+        var navigation = Services.GetRequiredService<NavigationManager>();
+
+        var page = Render<ChangePassword>();
+        page.FindAll("a").Should().Contain(link => link.GetAttribute("href") == "/administration",
+            "not now leads where the administrator came from");
+        Fill(page, "the-current-password", "a-brand-new-password", "a-brand-new-password");
+        Submit(page);
+
+        page.WaitForAssertion(() => navigation.Uri.Should().Be("http://localhost/administration"));
     }
 
     /// <summary>

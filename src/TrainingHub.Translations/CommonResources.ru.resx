@@ -150,4 +150,7 @@
   <data name="VerifyYourEmailBody" xml:space="preserve">
     <value>Мы отправили ссылку для подтверждения на адрес вашей учетной записи. Публикация тренинга закрыта, пока вы ее не откроете.</value>
   </data>
+  <data name="ChangeMyPassword" xml:space="preserve">
+    <value>Сменить пароль</value>
+  </data>
 </root>

@@ -146,7 +146,8 @@ public sealed class MainLayoutTests : ComponentTest
             Links(layout).Should().Contain("/administration")
                 .And.Contain("/administration/trainers")
                 .And.Contain("/administration/trainings")
-                .And.Contain("/administration/outbox"));
+                .And.Contain("/administration/outbox")
+                .And.Contain("/password", "an administrator changes their own password too (ADR 0160)"));
 
         Links(layout).Should().NotContain("/trainings").And.NotContain("/profile",
             "an administrator is nobody's trainer: those two doors lead to a 403 (ADR 0078)");

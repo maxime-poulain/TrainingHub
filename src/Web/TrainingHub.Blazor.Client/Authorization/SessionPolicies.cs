@@ -6,12 +6,13 @@ namespace TrainingHub.Blazor.Client.Authorization;
 /// The authorization policies this browser evaluates against the session cookie's identity.
 /// </summary>
 /// <remarks>
-/// Two policies, and each is a mirror rather than an invention: the API refuses the trainer surface
-/// to a caller whose token carries no <see cref="SessionClaims.TrainerId"/>, and its member surface
-/// to an administrator, and the browser asks the same questions of the same claims, under the same
-/// names, so the two can never drift into two notions of what a trainer or a member is (ADR 0051,
-/// ADR 0078, ADR 0126). Both hosts that render components register them through
-/// <see cref="AddTo"/>, so the prerendered pass and the interactive one agree.
+/// Three policies, and each is a mirror rather than an invention: the API refuses the trainer surface
+/// to a caller whose token carries no <see cref="SessionClaims.TrainerId"/>, its member surface to
+/// an administrator, and one's own password to a caller who is not signed in. The browser asks the
+/// same questions of the same claims, under the same names, so the two can never drift into two
+/// notions of what a trainer or a member is (ADR 0051, ADR 0078, ADR 0126, ADR 0160). Both hosts
+/// that render components register them through <see cref="AddTo"/>, so the prerendered pass and
+/// the interactive one agree.
 /// <para>
 /// Asking it here changes nothing about who may call what. The API is still the only thing that
 /// decides, and it still answers <c>403</c> to an administrator whatever this browser renders
@@ -40,7 +41,16 @@ public static class SessionPolicies
     public const string Member = "Member";
 
     /// <summary>
-    /// Registers both policies, the way the API decides them.
+    /// Name of the policy demanding only that the caller be signed in, whoever they are: the door
+    /// to one's own password, which an administrator shares with the members.
+    /// </summary>
+    /// <remarks>
+    /// Character for character the API's own <c>AccountPolicy.Name</c> (ADR 0160).
+    /// </remarks>
+    public const string Account = "Account";
+
+    /// <summary>
+    /// Registers the three policies, the way the API decides them.
     /// </summary>
     /// <param name="options">The authorization options of the host rendering the components.</param>
     public static void AddTo(AuthorizationOptions options)
@@ -51,5 +61,6 @@ public static class SessionPolicies
         options.AddPolicy(Member, policy => policy
             .RequireAuthenticatedUser()
             .RequireAssertion(context => !context.User.IsInRole(SessionRoles.Administrator)));
+        options.AddPolicy(Account, policy => policy.RequireAuthenticatedUser());
     }
 }
