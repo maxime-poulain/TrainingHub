@@ -2343,6 +2343,11 @@ Test *results* are published alongside coverage, from the same run: `--logger tr
 `sonar.cs.vstest.reportsPaths`, so the dashboard reports how many tests ran and how long they took,
 not only which lines they reached.
 
+The workflow also runs the Python script tests under coverage.py and sends their Cobertura
+report to SonarQube through `sonar.python.coverage.reportPaths`. To run those tests locally
+from the repository root, use `python3 -B -m unittest discover -s tests/scripts` with Python
+3.11 or later. They simulate the Codex CLI and require no account or model access.
+
 #### One-time setup
 
 Everything below is done by hand, once, outside the repository.
@@ -2415,6 +2420,17 @@ one the analysis of `master` produces.
   the web application, tests and documentation. Try `$traininghub-use-case` to trace a use case
   through both hosts. [Codex skills](.agents/skills/) load the [same instructions](.claude/skills/)
   as Claude Code. Update the shared skill when a convention changes.
+  Start Codex in this checkout so it discovers the skills and, in a trusted project,
+  the [six agent roles](.codex/agents/). Roles are available for delegation on request.
+  Run `python3 scripts/check-codex.py` with a CLI supporting `codex debug prompt-input`
+  to check discovery without sending a model request.
+
+  In Codex Cloud, launch the CLI with `codex -C /workspace/TrainingHub`. For sessions
+  starting in `/workspace`, install the [workspace guide](scripts/codex-workspace.md)
+  once with `ln -s TrainingHub/scripts/codex-workspace.md /workspace/AGENTS.md`
+  if that path is free. Preserve any existing guide. Start a new session afterward.
+  The guide directs the agent to read the project files explicitly. Changing the
+  shell directory inside an existing session does not register new skills or roles.
 - **Claude Code.** [CLAUDE.md](CLAUDE.md) maps tasks to [project skills](.claude/skills/).
   The [plugin guide](.claude/references/plugins.md) covers project settings, local tools and
   what leaves the machine. Building and testing TrainingHub requires none of these plugins.

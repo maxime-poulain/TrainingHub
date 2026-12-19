@@ -130,6 +130,19 @@ jobs:
       - name: Restore the pinned tools
         run: dotnet tool restore
 
+      # OpenCover measures the .NET assemblies. The Python scanner needs a Cobertura
+      # report from the same checkout. Keep the environment and bytecode out of the tree.
+      - name: Test Python scripts and collect coverage
+        env:
+          COVERAGE_FILE: ${{ runner.temp }}/.coverage
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python-coverage"
+          source "$RUNNER_TEMP/python-coverage/bin/activate"
+          python -m pip install --only-binary=:all: coverage==7.13.1
+          python -B -m coverage run --branch -m unittest discover -s tests/scripts
+          python -m coverage report --include='scripts/*.py'
+          python -m coverage xml -o TestResults/coverage-python.xml
+
       - name: Analyze
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -185,6 +198,7 @@ jobs:
             /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml" \
             /d:sonar.cs.vstest.reportsPaths="TestResults/*.trx" \
+            /d:sonar.python.coverage.reportPaths="TestResults/coverage-python.xml" \
             /d:sonar.exclusions="src/TrainingHub.GeneratedClients/**,**/Migrations/**" \
             /d:sonar.cpd.exclusions="src/DDD/Catalog/TrainingHub.DDD.Catalog.Api/**,src/DDD/Scheduling/TrainingHub.DDD.Scheduling.Api/**,src/DDD/TrainingHub.DDD.Host/**,src/DDDWithCqrs/Catalog/TrainingHub.DDDWithCqrs.Catalog.Api/**,src/DDDWithCqrs/Scheduling/TrainingHub.DDDWithCqrs.Scheduling.Api/**,src/DDDWithCqrs/TrainingHub.DDDWithCqrs.Host/**,src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/Development/DevelopmentCatalog.cs" \
             /d:sonar.qualitygate.wait=${{ github.event_name == 'pull_request' }}
