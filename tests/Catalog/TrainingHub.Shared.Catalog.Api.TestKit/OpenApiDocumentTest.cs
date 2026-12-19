@@ -167,6 +167,23 @@ public abstract class OpenApiDocumentTest<TFactory>(TFactory factory) : Integrat
     }
 
     /// <summary>
+    /// Both hosts tell the generated client which problem to read after a lost write.
+    /// </summary>
+    [Theory]
+    [InlineData("/Auth/erase-account", "post", "409")]
+    [InlineData("/Training/{trainingId}", "delete", "409")]
+    [InlineData("/Training/{trainingId}", "put", "412")]
+    public async Task Document_DeclaresTheCompetingWriteProblem(string path, string verb, string status)
+    {
+        var document = await DocumentAsync();
+        var operation = Property(Property(Property(document, "paths"), path), verb);
+        var problem = Property(Property(operation, "responses"), status);
+        var json = Property(Property(problem, "content"), "application/json");
+
+        Property(Property(json, "schema"), "$ref").GetString().Should().EndWith("/ProblemDetails");
+    }
+
+    /// <summary>
     /// Registration is a creation, and the document says so.
     /// </summary>
     /// <remarks>

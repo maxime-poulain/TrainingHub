@@ -343,7 +343,7 @@ Every code of `TrainerErrorCodes` (14) and `TrainingErrorCodes` (24) is placed:
 | `Training.WithholdingReasonEmpty`, `Training.WithholdingReasonTooLong` | SAN-05 |
 | `Training.InvalidIndicativePrice`, `Training.UnknownVatRate` | TRG-08 |
 
-None is left unplaced. The Catalog also answers two shared codes: `ErrorCodes.NotFound` (404) and `ErrorCodes.ConcurrencyConflict` (412 on edits, 409 on a photo race).
+None is left unplaced. The Catalog also answers two shared codes: `ErrorCodes.NotFound` (404) and `ErrorCodes.ConcurrencyConflict` (412 on an edit with a stale version, 409 on a competing write without a version precondition, including a photo change, publication, transfer, deletion or sanction). See [ADR 0164](../adr/0164-distinguish-a-lost-write-from-a-failed-precondition.md).
 
 HTTP status of each domain refusal, as the controllers of both hosts map it:
 - 409 for `DuplicateTitle`, `AlreadyPublished`, `AlreadyUnpublished`, `AlreadySuspended`, `NotSuspended`, `AlreadyWithheld` and `NotWithheld`.

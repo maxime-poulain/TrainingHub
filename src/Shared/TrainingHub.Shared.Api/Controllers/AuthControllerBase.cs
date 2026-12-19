@@ -686,6 +686,7 @@ public abstract class AuthControllerBase(
     /// carrying the domain's own refusal when the trainer could not be erased.
     /// A 401 Unauthorized response when the caller presents no live session, or one whose
     /// account no longer exists.
+    /// 409 Conflict when the trainer or a training changes during erasure.
     /// </returns>
     /// <remarks>
     /// Guarded by the member policy rather than the active standing, deliberately: every member may
@@ -711,6 +712,7 @@ public abstract class AuthControllerBase(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> EraseAccount(
         [FromBody] EraseAccountHttpRequest request,
         CancellationToken cancellationToken = default)

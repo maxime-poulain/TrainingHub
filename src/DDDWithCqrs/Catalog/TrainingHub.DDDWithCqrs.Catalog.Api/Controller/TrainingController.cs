@@ -198,6 +198,7 @@ public sealed class TrainingController(
     /// <remarks>
     /// Only a training its owner has withdrawn: a published or a withheld one answers 400
     /// (ADR 0151), and somebody else's answers 404 (ADR 0152).
+    /// 409 Conflict when another request changes the training before deletion.
     /// </remarks>
     [Authorize(Policy = ActiveTrainerPolicy.Name)]
     [Authorize(Policy = TrainingOwnerPolicy.Name)]
@@ -206,6 +207,7 @@ public sealed class TrainingController(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult> DeleteTrainingAsync(
         [NotEmptyIdentifier] Guid trainingId,
         CancellationToken cancellationToken = default)
