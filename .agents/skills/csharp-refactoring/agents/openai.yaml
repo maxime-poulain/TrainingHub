@@ -1,0 +1,4 @@
+interface:
+  display_name: "C# Refactoring"
+  short_description: "Preserve C# behavior and public contracts"
+  default_prompt: "Use $csharp-refactoring to trace callers, tests and non-C# references before the requested refactoring."

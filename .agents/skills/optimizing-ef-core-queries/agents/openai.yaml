@@ -1,0 +1,4 @@
+interface:
+  display_name: "EF Core Query Performance"
+  short_description: "Review SQL translation and database round trips"
+  default_prompt: "Use $optimizing-ef-core-queries to investigate this read while preserving its scope, order and pagination."

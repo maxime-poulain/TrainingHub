@@ -62,11 +62,19 @@ ports. An aggregate reaches a fact through its own domain port and makes the dec
   primitives at contract boundaries and where an ADR requires them. Avoid wrappers with no meaning.
 - Use private constructors, immutable value objects, value equality and factories returning
   `Result<T>`. Keep mutable collections private behind read-only views. Expose business verbs.
-- A state-changing aggregate behavior returns `Result` or `Task<Result>`, even if it always succeeds.
-  A refusing factory returns `Result<T>`. An infallible aggregate factory returns the aggregate.
-  An internal entity acts through its root. Keep error codes with the aggregate.
-- Handle every outcome with Match, MatchAsync, Bind or Switch. Chain a second fallible change
-  with Bind. Save only on success. Name locals result or end their names in Result.
+- Apply Railway Oriented Programming to every public business method. Replace a proposed
+  `void` with `Result`, including for an action whose only effect is recording an event.
+  A method that always succeeds returns `Result.Success()`, as in `Trainer.MarkForDeletion`.
+  A value-producing operation returns `Result<T>` with the value on success or the collection
+  of errors on failure. Wrap asynchronous answers in `Task`. Keep error codes with the aggregate.
+- `private` and `protected` helpers may return `void`, as `AddDomainEvent` does.
+  ADR 0130 also requires `Result` for `internal` mutations on aggregate roots.
+- Return or handle every result. Use `Bind` for the next operation, `Match` or `MatchAsync`
+  to produce an answer and `Switch` for effects. Save only on success. Never drop a result
+  inside `Tap`. Name locals result or end their names in Result.
+- Keep entity changes behind their root. Check the existing factory and retrieval contracts
+  before revising them (ADRs 0129 and 0130). Do not copy technical callback signatures into
+  business methods.
 - Read time once in the application and pass `DateTimeOffset now` to the domain. Test exact limits.
 - Dispatch domain events within the transaction. Handlers never commit. Publish integration facts
   through the owning unit of work's outbox. Keep confidential notes out of those facts.
@@ -78,6 +86,8 @@ ports. An aggregate reaches a fact through its own domain port and makes the dec
   in `Task`. Reads return the requested data in the established shape.
 - **DDD with CQRS.** Creation commands carry their identifier. All commands answer a bare `Result`. Keep command
   handlers in Application and read-only query handlers in Infrastructure. Read back through a query.
+  Every CQRS query must return a DTO or a list or page of DTOs. Never expose an aggregate
+  or domain entity, even inside a DTO. Check the message and its handler together.
 - Keep HTTP contracts at the boundary. Preserve ownership checks, 404 concealment, version checks,
   201 with Location for creation and RFC 7807 failures. Regenerate clients after API changes.
 - Map by shape. Convert a scalar, flatten flat values with `ComplexProperty`, use `ComplexCollection`

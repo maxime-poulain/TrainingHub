@@ -70,8 +70,11 @@ Every list is one page of a total order (ADR 0001, ADR 0029, `NoAction_AnswersAB
 - `ToPagedResultAsync` takes an `IOrderedQueryable<T>`, and `NewestFirst` is what produces one for
   an aggregate: `CreatedOn` descending, ties broken by identifier. The tie-break is required,
   because `CreatedOn` is not unique. Write both type arguments out; C# cannot infer the identifier.
-- Do not add a second order for aggregates without an argument and a record. A read model's orders
-  belong to the module that owns it, as the search index's do (ADR 0071).
+- **Public offers use a different order.** Both `TrainingSessionRepository.GetOfferedPageByTrainingAsync`
+  and `GetOfferedSessionsByTrainingIdQueryHandler` use `OfferedFor` (ADR 0128). The earliest
+  enrollment close comes first, with the session ID breaking ties. Test two pages with equal
+  deadlines and a newer session that closes later. Named search orders belong to the index
+  (ADR 0071).
 - The overload with a projection is the CQRS handlers'; the overload without is the repositories'.
 - The page a caller asks for is a `PageRequest`, the answer a `PagedResult<T>`, both in the kernel.
   The maximum page size is held twice, at the HTTP boundary and in `PageRequest`.
@@ -92,9 +95,10 @@ Every list is one page of a total order (ADR 0001, ADR 0029, `NoAction_AnswersAB
 
 ## 5. Time
 
-- Neither the domain nor a query reads a clock. A question about what is due takes the moment as a
-  parameter: `GetDueForEnrollmentSettlementAsync(DateTimeOffset now, ...)`. No `DateTime.UtcNow` or
-  `DateTimeOffset.UtcNow` inside a query, a repository or a configuration.
+- Read the instant once in the orchestrator when time affects the answer. For example,
+  `GetOfferedSessionsByTrainingIdQueryHandler` reads its injected `TimeProvider` and passes
+  the instant to `OfferedFor`. Keep clock reads out of domain code, LINQ expressions and
+  repositories. A due batch takes `GetDueForEnrollmentSettlementAsync(DateTimeOffset now, ...)`.
 - The audit stamps come from `AuditableEntitiesInterceptor`, which reads `TimeProvider` once per
   entity. Nothing else sets `CreatedOn` or `ModifiedOn`.
 
@@ -120,7 +124,7 @@ A mapping is proven against a database, through the real model, never against a 
   these belongs in the SQL Server suite. A query that passes on SQLite and reads a JSON column in
   its `SELECT` still has to be run against SQL Server.
 - The SQL Server suites need Docker. Without it, run
-  `dotnet test TrainingHub.slnx --filter "FullyQualifiedName!~IntegrationTests"` and say plainly
+  `dotnet test TrainingHub.slnx -c Release --filter "FullyQualifiedName!~IntegrationTests"` and say plainly
   that the integration suites were not run.
 - Assertions are AwesomeAssertions; `Assert.*` is refused by a rule (ADR 0007). A fact is named as
   the sentence it proves.

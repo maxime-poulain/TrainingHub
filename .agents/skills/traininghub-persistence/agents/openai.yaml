@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Persistence"
+  short_description: "Map EF Core values and verify database behavior"
+  default_prompt: "Use $traininghub-persistence to review the EF Core mapping and verify a round trip through separate contexts."

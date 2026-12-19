@@ -34,14 +34,11 @@ neighbor named on each line holds the real code, and it wins if this page ever d
 
 ## 2. Factories
 
-A static factory is the only way an aggregate comes to exist. What it answers follows whether it
-can refuse:
-
-- **It can refuse, or it asks a port: `Result<T>` or `Task<Result<T>>`.** `Training.CreateAsync`
-  asks four ports and answers `Task<Result<Training>>`; `AttendanceSheet.Open` refuses without a
-  port and answers `Result<AttendanceSheet>`.
-- **It cannot refuse: the aggregate itself.** `Trainer.Create`, `TrainingSession.CreateDraft` and
-  `TrainerCalendar.OpenFor` take parts that are already valid and carry no rule across them.
+For a new business factory use `Result<T>` or `Task<Result<T>>` to return a value or errors.
+`Training.CreateAsync` answers `Task<Result<Training>>` and `AttendanceSheet.Open` answers
+`Result<AttendanceSheet>`. ADR 0130 records existing direct returns for `Trainer.Create`,
+`TrainingSession.CreateDraft` and `TrainerCalendar.OpenFor`. Changing those contracts
+requires tracing their callers. They do not set the convention for new methods.
 
 The factory takes value objects, one parameter each, not a parameter object of primitives: the
 shape of what the application layer receives is none of the domain's business. It may also be handed
@@ -55,7 +52,7 @@ answers.
 
 ## 3. Every behavior answers a Result
 
-**A method that changes an aggregate answers `Result`, or `Task<Result>` when it asks a port. This
+**A public or internal method that changes an aggregate root answers `Result`, or `Task<Result>` when it asks a port. This
 holds for public and internal behaviors alike, and for one that nothing can refuse today: it
 answers `Result.Success()`.** ADR 0130 records it, and `NoBehaviorOfAnAggregate_AnswersNothing`
 fails on a public or internal instance method of an aggregate that answers `void` or a bare
@@ -82,7 +79,10 @@ public Result Withhold(WithholdingReason reason)
 
 What follows from it:
 
-- Never `void`, never the aggregate, never `Result<T>`, never a value.
+- A public or internal root mutation has no success payload. Use `Result` or `Task<Result>`.
+- `private` and `protected` helpers may return `void`. For example, the protected
+  `AggregateRoot.AddDomainEvent` records a pending event. The public operation that calls it
+  still returns `Result`. If a helper does return a result, its caller must handle it.
 - A behavior with no rule yet is written the same way and ends on `return Result.Success();`. Its
   remark says that nothing refuses it today.
 - A rule that arrives later changes the body, not the signature, and no caller has to learn that
@@ -95,15 +95,33 @@ return trainingSession.Discard()
     .Bind(() => trainerCalendar.ReleaseSession(trainingSession.Id));
 ```
 
-- `NoAggregate_ReturnsData` still accepts `void`: it is about data handed back, and keeps that
-  meaning. The rule on what a behavior answers is the one above.
+- `NoBehaviorOfAnAggregate_AnswersNothing` guards the return type. The separate
+  `NoAggregate_ReturnsData` rule guards the absence of a payload on a root mutation.
+  Apply both checks even when the only effect is recording an event.
 
 ## 4. A behavior nothing refuses today
 
-Eight behaviors had no rule when ADR 0130 converted them, and their bodies are the models for one
-that has none:
+The event-only example is `Trainer.MarkForDeletion`. Recording the event changes what
+will be dispatched. There is no payload and no refusal today.
 
-| Aggregate | Behavior |
+```csharp
+public Result MarkForDeletion()
+{
+    AddDomainEvent(new TrainerDeletedDomainEvent(Id, Photo?.PhotoId));
+
+    return Result.Success();
+}
+```
+
+As a caller, handle the result even today. A future refusal must stop the next operation.
+For example, a successful deletion request can be chained with another result-returning
+operation using `Bind`. Section 9 shows where to save.
+
+ADR 0130 converted eight behaviors. Use `Trainer.AttachPhoto` as a model for an infallible
+change. `Training.MarkForDeletion` gained refusals in ADR 0151. The erasure path now calls
+`Training.EraseWithItsTrainer`.
+
+| Aggregate | Behaviors at ADR 0130 |
 |---|---|
 | `Trainer` | `Edit`, `AttachPhoto`, `RemovePhoto`, `MarkForDeletion` |
 | `Training` | `MarkForDeletion`, `TransferTo` |
@@ -132,10 +150,11 @@ In this order:
 
 1. **Guard the arguments.** `ArgumentNullException.ThrowIfNull` on each reference: a null here is a
    bug in the caller, not a refusal of the business.
-2. **Check every rule and answer the first refusal**, with a code from the aggregate's own holder
-   and a sentence: `Result.Failure(TrainingSessionErrorCodes.PriceFrozen, "Somebody has enrolled:
-   the price can no longer change.")`. A refusal several behaviors share is a private method, as
-   `FinalSession()` is.
+2. **Preserve the operation's failure contract.** Publication collects independent errors in
+   `TrainingSession.PublishAsync`. Sequential transitions stop on the first refusal. Use a code
+   from the aggregate's own holder, such as `TrainingSessionErrorCodes.PriceFrozen`, and a
+   message that forms a complete sentence. Reuse shared refusals through a private method
+   such as `FinalSession()`.
 3. **Only then change the state.** Nothing is assigned before the last check has passed, so a
    refused behavior leaves the aggregate exactly as it was.
 4. **Raise the fact**, if the change is one somebody reacts to.
@@ -154,9 +173,10 @@ Around it:
 - **A door that must close is closed in every behavior that reaches it.** `Training.Unpublish`
   refuses a withheld training for the same reason `PublishAsync` does: otherwise the interdiction
   is lifted in two moves.
-- **A behavior only a domain service may call is `internal`.** `Training.TransferTo` and
-  `TrainingSession.Cancel` cannot be called from outside the domain assembly, so skipping the
-  service does not compile.
+- **Follow the recorded access boundary.** `Training.TransferTo` and `TrainingSession.Cancel`
+  are internal. The public seat operations on `TrainingSession` are reserved for
+  `EnrollmentDomainService` by `EnrollmentRules` (ADRs 0127 and 0142). Use the service even
+  where a direct call would compile.
 
 ## 6. Facts raised
 
@@ -189,13 +209,16 @@ An aggregate answers whether a change was allowed. It is not a way of reading st
 ## 8. An entity inside an aggregate
 
 `TrainingOccurrence` is the model: sealed, an `internal static` factory (`Plan`), `internal`
-methods, reached and changed only through its root. The refusals are the root's: it is
-`TrainingSession.ScheduleOccurrence` that answers the `Result`.
+methods, reached and changed only through its root. The additional ADR 0130 check on
+internal root behaviors is scoped to the root. `TrainingSession.ScheduleOccurrence` owns
+the decision and answers `Result`. Never discard a result inside a collection callback.
 
 ## 9. Using the answer
 
-- `Result` exposes no `IsSuccess` and no `Value`. A caller uses `Match`, `MatchAsync`, `Bind` or
-  `Switch`, so the failure branch is always written.
+- Use `Match` or `MatchAsync` when each branch produces an answer. Use `Switch` for
+  effects when neither branch has to return an answer. Use `Bind` to continue only on
+  success. Return the result directly when the caller needs exactly that outcome.
+  Discarding an answer loses its errors, including inside `Tap` or a loop.
 - A use case stages and saves only on success, and passes the failure on untouched.
   `UnpublishTrainingCommand` is the model:
 

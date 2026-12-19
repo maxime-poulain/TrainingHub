@@ -9,8 +9,14 @@ Keep command and query paths distinct.
 - Commands carry their creation IDs and answer a bare `Result`. The controller keeps the ID
   for a 201 response. For example, `PlanTrainingOccurrenceCommand` carries the occurrence ID.
   Command handlers in Application use repositories and save only after domain success.
+- In Application, every `IQuery<T>` declares a DTO, a list of DTOs or a page of DTOs.
+  Allow a nullable answer when absence has meaning. Never return an aggregate or domain
+  entity, even inside a DTO or collection. For example, `GetTrainingSessionByIdQuery`
+  declares `IQuery<TrainingSessionDto?>`. Preserve the same answer in its handler.
+  Check `EveryQueryHandler_AnswersWithADto` and inspect the DTO members for domain objects.
 - Query handlers in Infrastructure read the owning context, scope the query to the caller
   where required and project only the requested data. Keep reads free of mutations. Page over
-  the same total order as the service. Use a query to read back the current representation.
+  the same total order as the service. For example, `GetOfferedSessionsByTrainingIdQueryHandler`
+  supplies one instant to `OfferedFor` (ADR 0128). Use a query to read back the current representation.
 - Use the existing dispatcher and pipeline for validation and telemetry. Verify both handlers
   and run the same HTTP scenarios as the classic host.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: plan-an-occurrence
+expected_outcome: |
+  Trace both planning operations to the shared domain service. Explain why the different creation contracts preserve the same HTTP response and how a conflict prevents a save.

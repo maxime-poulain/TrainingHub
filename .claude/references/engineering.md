@@ -3,9 +3,9 @@
 ## Commands
 
 ```bash
-dotnet build TrainingHub.slnx --configuration Release          # zero warnings, or it is a failure
-dotnet test  TrainingHub.slnx --filter "FullyQualifiedName!~IntegrationTests"   # no Docker needed
-dotnet test  TrainingHub.slnx                                  # everything; needs Docker
+dotnet build TrainingHub.slnx -c Release --no-incremental       # zero warnings
+dotnet test TrainingHub.slnx -c Release --no-build --filter "FullyQualifiedName!~IntegrationTests"
+dotnet test TrainingHub.slnx -c Release --no-build             # full suite with Docker
 ./scripts/generate-clients.sh                                  # after any change to the API surface
 ./scripts/start-dependencies.sh                                # the 4 dependencies alone; hosts run from the IDE
 docker compose --profile full up -d --build                    # the whole stack: 4 dependencies, 3 hosts
@@ -27,8 +27,9 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
 
 ## Traps that cost a CI round-trip
 
-- **An incremental build skips analyzers.** A local "0 warnings" on a project MSBuild considers up to
-  date proves nothing: delete every `bin/` and `obj/`, then rebuild in Release.
+- **Rebuild the affected projects.** An up-to-date project may skip analyzer execution.
+  Use the nonincremental Release build above and test its output. Use an isolated worktree
+  if you need fresh artifacts while another build is running.
   `TreatWarningsAsErrors` and `EnforceCodeStyleInBuild` are on, so an unused `using` (IDE0005), a
   public member without XML documentation (CS1591) or a MudBlazor analyzer finding is an error.
 - **The integration suites need Docker.** Without it, run the filtered command and say which suites
@@ -96,8 +97,9 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
   events are dispatched inside the unit of work, so a handler's writes commit with the change, and no
   handler commits (ADR 0002, `NoDomainEventHandler_Commits`). An integration event is a fact, not an
   intent: a sealed record of primitives with a stable name, one case of a closed set routed at compile
-  time, delivered once per consumer by the workers each host runs, one per outbox (ADR 0024,
-  ADR 0025, ADR 0034, ADR 0102). **Each context stages its facts in an outbox of its own**, and a handler
+  time. Delivery is at least once. The ledger skips consumers already recorded as successful.
+  A partial send can reach the same recipient twice on retry (NOT-07, ADR 0024, ADR 0025,
+  ADR 0034, ADR 0102). **Each context stages its facts in an outbox of its own**, and a handler
   names the unit of work whose save commits the fact: `IIntegrationEventPublisher<IUnitOfWork>` in
   the Catalog, `IIntegrationEventPublisher<ISchedulingUnitOfWork>` in Scheduling. A fact carries a
   cause or a reason, never a confidential note (ADR 0132,
@@ -112,10 +114,12 @@ given in the README, because its `__Host-` cookie is never stored over plain HTT
   creation verb (`Create`, `Enroll`, `Plan`, a closed list) answers `Result<Guid>`, the identifier the
   domain minted; a retrieval verb answers a value; every other verb answers a bare `Result`, and the
   controller reads back what it changed (ADR 0129, `EveryLayeredUseCase_AnswersWhatItsVerbSays`). Its
-  services take a `*Request` and answer a `*Dto`.
+  services take application requests where needed. Reads return the requested DTO or page.
 - **A CQRS command answers a bare `Result`**, and carries its own identifier when it creates; what
   changed is read back with a query (`EveryCommand_AnswersWithABareResult`). A query never changes
-  state and answers a `*Dto`. Command handlers live in the application layer, query handlers in
+  state and answers a `*Dto` or a list or page of DTOs. Never expose an aggregate or domain
+  entity in the answer, including inside the DTO. Check `EveryQueryHandler_AnswersWithADto`.
+  Command handlers live in the application layer, query handlers in
   infrastructure, with one folder per use case and a validator beside every message that carries
   something to refuse. A controller names no command or query: `HttpToApplicationMappings` builds
   them.
@@ -274,8 +278,8 @@ exception: answer the user in the language they wrote in.
 - **A short imperative title in the Linux-kernel style**, never a Conventional Commits prefix
   (`feat:`, `fix:`, `chore:`), then a blank line and a body: the main changes and why, enough that
   the history alone explains them.
-- **Exactly one co-author, and it is Claude**: an AI-assisted commit always keeps its
-  `Co-Authored-By` trailer, and never gains a second one.
+- **Claude Code commits** keep exactly one Claude `Co-Authored-By` trailer when squashed.
+  Attribute only actual contributors. A Codex-only change carries no Claude attribution.
 - **Keep Claude session references out of commits.** Check the message and the staged diff
   before every commit. Omit session trailers and session URLs even when a tool suggests them.
 - **The author and the committer are the same identity**, the repository's own. A squashing amend

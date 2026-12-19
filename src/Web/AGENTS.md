@@ -9,4 +9,5 @@
   Resolve request culture at the BFF and display session times in Brussels time.
 - Use the generated API client. Regenerate it with `./scripts/generate-clients.sh` from the root
   when the API changes. Cover loading, empty, refused and successful states with bUnit.
-  For overlapping requests, test an earlier response arriving last.
+  For overlapping requests, test an earlier response arriving last. For a time-sensitive action,
+  test the control on both sides of the deadline and handle a refusal from a stale page.

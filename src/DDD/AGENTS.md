@@ -9,7 +9,8 @@ Start with the service interface and the closest method in the same context. Fol
 - `Create`, `Enroll` and `Plan` return `Result<Guid>`, wrapped in `Task` for asynchronous methods.
   For example, `PlanOccurrenceAsync` returns the occurrence ID even though the session is its root.
   Other writes return a bare `Result` inside the asynchronous wrapper.
-- For reads, ask the repository a named question and map to the application DTO. When a response
+- For reads, ask the repository a named question and map to the application DTO. Check the
+  business order before paging. Public offers use `OfferedFor` (ADR 0128). When a response
   needs the updated representation and ETag, the controller reads it back through the service.
 - Compare the paired CQRS endpoint for statuses, Location, version checks, refusal codes and
   observable effects. Cover the service directly and the HTTP contract through the shared TestKit.

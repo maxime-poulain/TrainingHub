@@ -116,8 +116,9 @@ for nothing a reader needed.
 
 - The README is updated when a convention, a workflow or the project graph changes. If the record
   changes what the README's domain model or conventions describe, the README changes with the code.
-- `CLAUDE.md` is updated when the decision is one an agent has to follow while writing code: a
-  line under the section it belongs to, with the record's number and the rule's name.
+- When a decision changes how agents write code, update the shared skill first. Check
+  `CLAUDE.md` and the relevant `AGENTS.md` guides for stale advice. Keep the decision in the
+  record and point to it from the affected guidance.
 - A sentence that counts, enumerates or denies belongs to one of the three ledgers in
   `DocumentationRules` (ADR 0038, ADR 0041, ADR 0092). Adding such a sentence means adding its row.
 
@@ -128,7 +129,7 @@ for nothing a reader needed.
 3. The rule; watch it fail; write the Verification sentence.
 4. The amended records' status lines.
 5. The index rows.
-6. The counted sentences of the README, then the line `CLAUDE.md` gains, if it gains one.
+6. The counted sentences of the README and any affected agent guidance.
 7. The architecture suite, whole.
 
 A decision too large to land in one change is recorded as `Proposed` first: it needs its row, and

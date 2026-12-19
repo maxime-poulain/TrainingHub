@@ -1,6 +1,6 @@
 ---
 name: traininghub-domain
-description: TrainingHub's own tactical DDD conventions for the domain both stacks share — value objects built through factories that answer a Result of their type, typed identifiers, sealed aggregates with private constructors, behaviors that all answer a Result and never hand data back, error codes owned by their aggregate, domain events, the present instant handed in, ports beside the aggregate, recorded domain services, specifications. Use it whenever you write, change or review anything in a *.Domain project or the kernel (an aggregate, an entity, a value object, an identifier, a domain event, an error code, a specification, a domain service, a port declared beside an aggregate), whenever a use case needs a new business rule or a new behavior on an aggregate, and whenever a command handler or an application service calls one, even when the request only describes a feature. Let it win wherever general DDD advice disagrees.
+description: Model or review TrainingHub aggregates, domain events, typed IDs, value objects, domain services, ports and Result behaviors. Detect primitive obsession in business rules shared by classic DDD and CQRS.
 ---
 
 # TrainingHub domain
@@ -20,8 +20,11 @@ Do not "fix" them:
 
 - **A business refusal is a `Result`, never an exception.** An exception is for a programming
   error, such as a null argument.
-- **Every behavior that changes an aggregate answers a `Result`**, even one nothing can refuse
-  today, and no behavior hands data back.
+- **Every public business method returns `Result` or `Result<T>`.** A public action that
+  only raises an event still returns `Result.Success()`, as in `Trainer.MarkForDeletion`.
+  A value-producing operation returns `Result<T>` with the value or the errors. Trace both
+  branches in each caller. Private and protected helpers such as `AddDomainEvent` may return
+  `void`. Preserve the additional ADR 0130 guard on internal aggregate root mutations.
 - **No domain service by default.** A fact the aggregate lacks comes to it through a port declared
   beside it, and the aggregate decides (ADR 0030). A domain service exists only by record.
 - **One use case may change a session and its trainer's calendar together**, through one recorded
@@ -38,21 +41,22 @@ one, never a quiet edit.
 
 1. **Find the aggregate that owns the rule, in its own context.** A rule about a session is not
    written in the Catalog. What another context owns is named by value and asked through a port.
-2. **Give every value a type.** A behavior takes value objects and typed identifiers, never a
-   `string`, a `Guid` or an object shaped like a request. Read
+2. **Check for primitive obsession.** Use typed IDs for identity and value objects for
+   business values with rules, equality or behavior. Convert boundary data before invoking
+   the aggregate. Keep request objects out of the domain. Read
    `references/values-and-identifiers.md`.
 3. **Write the behavior on the aggregate, and make it answer a `Result`.** Guard, check every rule,
    then change, raise the fact, and answer. Read `references/aggregates.md` before writing or
    changing any behavior; it holds the rule on return types and how to write one nothing refuses.
 4. **Bring what the aggregate lacks to it.** A fact through a port beside the aggregate; a decision
    with no home through a recorded domain service. Read `references/beyond-one-aggregate.md`.
-5. **Prove it in the domain's own test project**, the refusal and the success, with the builders
-   and the `Result` assertions already there.
+5. **Prove it in the domain's own test project.** Use the builders and `Result` assertions.
+   Test success, emitted events and actual refusals. Never invent a refusal for coverage.
 
 ## Before calling it done
 
-- Every behavior added or changed on an aggregate answers `Result` or `Task<Result>`. None answers
-  `void`, a value or the aggregate.
+- Every public or internal aggregate root mutation answers `Result` or `Task<Result>`.
+  Check the signature of the business operation separately from its helpers.
 - No public constructor, no public setter, no mutable collection handed out, no reference to
   another aggregate; every new class is sealed.
 - Every value object has one private constructor and a factory answering `Result<T>`.

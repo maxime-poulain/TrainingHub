@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Blazor UI"
+  short_description: "Build localized MudBlazor screens with bUnit tests"
+  default_prompt: "Use $traininghub-ui to review this screen for accessibility, localization and stale data."

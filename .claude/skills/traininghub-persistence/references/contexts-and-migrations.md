@@ -103,8 +103,9 @@ The Catalog's follows the same pattern with `--context TrainingContext` and
   no file of the Catalog; if the tool wrote one elsewhere, the `--context` was wrong.
 - Keep the snapshot and the designer exactly as the tool wrote them. `Migrations/` is declared
   generated code in `.editorconfig`, so nothing there is restyled to satisfy an analyzer.
-- If the environment has no .NET SDK or no database, say so plainly instead of writing a snapshot by
-  hand: a snapshot that differs from the tool's output puts a spurious diff in the next migration.
+- Scaffolding uses the design-time model. If SQL Server is unavailable, still try generating
+  the migration with the SDK and EF tool. Report any tooling failure separately from the
+  database checks you could not run. Never write the snapshot by hand.
 
 ## 6. Reading a migration before keeping it
 

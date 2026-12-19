@@ -14,6 +14,15 @@ real code, and it wins if this page ever disagrees with it.
 
 ## 1. A value object
 
+Before adding a primitive parameter, try exchanging it with another of the same type.
+A room's `Capacity` and a session's `MinimumParticipants` are both counts, yet swapping
+them changes the rule. Give each its own factory and validation. Give the session's
+identity a `TrainingSessionId`. Keep the transport representation in the contract.
+
+Test the relationship on `TrainingSession`, which calls `DeliveryConfiguration.CanSeat`.
+With two seats and a minimum of three, onsite-only delivery must be refused. With remote
+access the same minimum is possible. Neither count alone can decide that rule.
+
 `MinimumParticipants` is the smallest complete example.
 
 ```csharp

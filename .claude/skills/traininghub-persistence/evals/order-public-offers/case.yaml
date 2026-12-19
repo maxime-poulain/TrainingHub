@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: order-public-offers
+expected_outcome: |
+  Both stacks apply OfferedFor before paging. The visitor sees the earliest enrollment
+  close first, with ties broken by session ID. The review proposes a cross-page test.

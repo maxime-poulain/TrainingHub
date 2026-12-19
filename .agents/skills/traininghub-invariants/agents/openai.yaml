@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Invariants"
+  short_description: "Test transitions, deadlines and concurrent writes"
+  default_prompt: "Use $traininghub-invariants to find a minimal sequence that could break this rule and distinguish risks from reproduced defects."

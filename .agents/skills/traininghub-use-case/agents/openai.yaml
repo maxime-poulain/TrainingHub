@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Use Cases"
+  short_description: "Trace Application Services and CQRS side by side"
+  default_prompt: "Use $traininghub-use-case to compare both stacks and verify that CQRS queries return only DTOs."

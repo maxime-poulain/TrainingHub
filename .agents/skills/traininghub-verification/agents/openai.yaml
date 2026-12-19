@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Verification"
+  short_description: "Choose tests and report the evidence for a change"
+  default_prompt: "Use $traininghub-verification to identify relevant checks for this diff and separate executed tests from remaining gaps."
