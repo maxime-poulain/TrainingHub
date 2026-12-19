@@ -160,7 +160,7 @@ public static class EnrollmentDomainService
                     .Where(occurrenceId => enrollment.SeatOn(occurrenceId) != enrollment.Seat)
             ];
 
-            return trainingSession.ReleaseSeat(enrollment.Seat, daysInTheOtherSeat)
+            return trainingSession.ReleaseSeat(enrollment.Seat, daysInTheOtherSeat, now)
                 .Bind(() => enrollment.Withdraw(now, byItsParticipant));
         }
     }

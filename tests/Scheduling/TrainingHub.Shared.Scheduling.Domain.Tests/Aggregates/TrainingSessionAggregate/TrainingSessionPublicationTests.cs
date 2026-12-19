@@ -322,7 +322,7 @@ public sealed class TrainingSessionPublicationTests
     public void Unpublish_OnceTheLastParticipantLeft_KeepsTheScheduleFrozen()
     {
         var (session, calendar) = Sessions.WithAnEnrollment();
-        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
 
         session.Unpublish(Moments.Now).ShouldBeSuccess();
 
@@ -341,6 +341,40 @@ public sealed class TrainingSessionPublicationTests
         var (session, _) = Sessions.ReadyDraft();
 
         session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.NotPublished);
+    }
+
+    /// <summary>The first start ends the right to unpublish, even between occurrences.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void Unpublish_FromTheFirstStart_LeavesTheSessionPublished(int hoursLater)
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var start = session.Occurrences.Min(day => day.Schedule.StartsAt);
+
+        session.Unpublish(start.AddHours(hoursLater)).ShouldContainError(TrainingSessionErrorCodes.AlreadyStarted);
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        session.DomainEvents.Should().BeEmpty();
+        calendar.Commitments.Should().HaveCount(2);
+    }
+
+    /// <summary>Moving a day after a late settlement cannot give the old verdict to a new period.</summary>
+    [Fact]
+    public void ChangeEnrollmentPeriod_AfterSettlementAndAReschedule_IsRefused()
+    {
+        var (session, calendar) = Sessions.Published();
+        var start = session.Occurrences.Single().Schedule.StartsAt;
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, start).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, session.OnlyOccurrenceId(),
+            Moments.ScheduleIn(40), RescheduleReason.Unforeseen, Cancellations.Trainer, start).ShouldBeSuccess();
+        var original = session.EnrollmentPeriod;
+        var later = EnrollmentPeriod.Create(start, start.AddDays(5)).ShouldBeSuccess();
+
+        session.ChangeEnrollmentPeriod(later, start).ShouldContainError(TrainingSessionErrorCodes.EnrollmentPeriodFrozen);
+
+        session.EnrollmentPeriod.Should().Be(original);
+        session.EnrollmentSettled.Should().BeTrue();
     }
 
     /// <summary>
@@ -366,7 +400,7 @@ public sealed class TrainingSessionPublicationTests
         var (session, calendar) = Sessions.WithAnEnrollment();
         TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Reversible, Moments.Now)
             .ShouldBeSuccess();
-        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
 
         session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.TrainingWithdrawn);
 

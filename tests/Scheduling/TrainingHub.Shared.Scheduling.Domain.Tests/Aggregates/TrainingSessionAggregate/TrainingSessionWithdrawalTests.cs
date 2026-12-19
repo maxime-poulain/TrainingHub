@@ -108,7 +108,7 @@ public sealed class TrainingSessionWithdrawalTests
         TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Final, Moments.Now)
             .ShouldBeSuccess();
 
-        session.ReleaseSeat(DeliveryChoice.Onsite, []).ShouldBeSuccess();
+        session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
 
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
     }

@@ -89,6 +89,31 @@ public sealed class EnrollmentSettlementTests : IAsyncLifetime
         (await SettleAsync(AfterTheClose, batchSize: 2)).Should().Be(1);
     }
 
+    /// <summary>The next poll skips a session confirmed by its first departure after the close.</summary>
+    [Fact]
+    public async Task AWithdrawalAfterTheClose_PersistsConfirmationBeforeTheNextPoll()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment();
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, session);
+
+        await using (var context = _store.OpenSession())
+        {
+            var repository = new TrainingSessionRepository(context);
+            var current = (await repository.GetByIdAsync(session.Id))!;
+            current.ReleaseSeat(DeliveryChoice.Onsite, [], AfterTheClose).ShouldBeSuccess();
+            repository.Update(current);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await SettleAsync(AfterTheClose.AddMinutes(1))).Should().Be(0);
+        var stored = (await ReadAsync(session.Id))!;
+        stored.Status.Should().Be(TrainingSessionStatus.Published);
+        stored.EnrollmentSettled.Should().BeTrue();
+        stored.Occupancy.Total.Should().Be(1);
+        (await ReadCalendarAsync(calendar.Id)).Commitments.Should().ContainSingle();
+    }
+
     private static TrainingSession Planned(TrainerCalendar calendar, int days, int participants = 0, bool publish = true)
     {
         var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);

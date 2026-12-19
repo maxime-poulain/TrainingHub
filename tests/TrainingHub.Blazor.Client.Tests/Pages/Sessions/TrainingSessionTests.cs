@@ -143,11 +143,37 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(".th-session-publish-needs").Should().BeEmpty();
     }
 
+    /// <summary>A session under way can be canceled, but cannot go back to draft.</summary>
+    [Fact]
+    public void ASessionUnderWay_OffersCancellationButNoReturnToDraft()
+    {
+        var published = TrainingSessionSamples.Published(TrainingId);
+        var now = DateTimeOffset.UtcNow;
+        var first = published.Occurrences.First();
+        first.StartsAt = now.AddHours(-1);
+        first.EndsAt = now.AddHours(1);
+        Reading(published);
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, published.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-session-cancel").Should().ContainSingle());
+        page.FindAll(".th-session-unpublish").Should().BeEmpty();
+    }
+
     /// <summary>A published session nobody joined is taken back to a draft.</summary>
     [Fact]
     public void APublishedSessionNobodyJoined_IsTakenBackToADraft()
     {
-        var published = Reading(TrainingSessionSamples.Published(TrainingId));
+        var published = TrainingSessionSamples.Published(TrainingId);
+        var nextStart = DateTimeOffset.UtcNow.AddDays(1);
+        foreach (var day in published.Occurrences)
+        {
+            day.StartsAt = nextStart;
+            day.EndsAt = nextStart.AddHours(3);
+            nextStart = nextStart.AddDays(1);
+        }
+
+        Reading(published);
         var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, published.Id));
         page.WaitForAssertion(() => page.FindAll(".th-session-unpublish").Should().ContainSingle());
 

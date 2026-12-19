@@ -209,6 +209,36 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             .ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
     }
 
+    /// <summary>A worker that read before a withdrawal cannot overwrite the saved seat and verdict.</summary>
+    [Fact]
+    public async Task SettleEnrollment_AWithdrawalCommitsFirst_TheStaleWorkerLosesTheRace()
+    {
+        var (session, calendar) = Sessions.Published();
+        var leaving = Enroll(session, DeliveryChoice.Onsite);
+        var staying = Enroll(session, DeliveryChoice.Onsite);
+        await AddAsync(session, leaving, staying);
+        var close = session.EnrollmentPeriod!.ClosesAt;
+
+        await using var worker = database.OpenScope();
+        await using var member = database.OpenScope();
+        var repository = worker.ServiceProvider.GetRequiredService<ITrainingSessionRepository>();
+        var stale = (await repository.GetByIdAsync(session.Id))!;
+        var (current, enrollment) = await ReadForAChangeAsync(member, session.Id, leaving.Id);
+        TrainingSessionPlanningDomainService.SettleEnrollment(stale, calendar, close).ShouldBeSuccess();
+        repository.Update(stale);
+
+        EnrollmentDomainService.Withdraw(current, enrollment, close.AddSeconds(5)).ShouldBeSuccess();
+        await CommitAChangeAsync(member, current, enrollment);
+        var commit = () => worker.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+
+        await commit.Should().ThrowAsync<ConcurrencyConflictException>();
+        await using var again = database.OpenScope();
+        var (saved, withdrawn) = await ReadForAChangeAsync(again, session.Id, leaving.Id);
+        saved.EnrollmentSettled.Should().BeTrue();
+        saved.Occupancy.Total.Should().Be(1);
+        withdrawn.WithdrawnAt.Should().Be(close.AddSeconds(5));
+    }
+
     private static Enrollment Enroll(TrainingSession session, DeliveryChoice seat)
         => EnrollmentDomainService.EnrollAsync(
                 session,

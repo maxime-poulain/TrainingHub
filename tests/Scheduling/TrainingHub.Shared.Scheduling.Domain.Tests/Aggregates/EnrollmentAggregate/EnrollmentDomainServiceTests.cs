@@ -138,6 +138,49 @@ public sealed class EnrollmentDomainServiceTests
         session.EnrollmentHasBegun.Should().BeTrue("a session promised to somebody once stays frozen");
     }
 
+    /// <summary>A departure counts against the minimum only before the close, even ahead of the worker.</summary>
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    public async Task Withdraw_AroundTheClose_UsesTheCountAtTheClose(long ticks, bool erased)
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        (await EnrollAsync(session, participant: UserId.Create(Guid.NewGuid()))).ShouldBeSuccess();
+        var close = session.EnrollmentPeriod!.ClosesAt;
+        var departure = close.AddTicks(ticks);
+
+        var result = erased
+            ? EnrollmentDomainService.WithdrawTheErasedAccount(session, enrollment, departure)
+            : EnrollmentDomainService.Withdraw(session, enrollment, departure);
+
+        result.ShouldBeSuccess();
+        session.Occupancy.Total.Should().Be(1);
+        enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, close.AddSeconds(15)).ShouldBeSuccess();
+        session.EnrollmentSettled.Should().BeTrue();
+        session.Status.Should().Be(ticks < 0 ? TrainingSessionStatus.Canceled : TrainingSessionStatus.Published);
+        calendar.Commitments.Should().HaveCount(ticks < 0 ? 0 : 1);
+    }
+
+    /// <summary>A withdrawal cannot confirm a session already below its minimum at the close.</summary>
+    [Fact]
+    public async Task Withdraw_BelowTheMinimumAtTheClose_LeavesCancellationToTheWorker()
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        var close = session.EnrollmentPeriod!.ClosesAt;
+
+        EnrollmentDomainService.Withdraw(session, enrollment, close).ShouldBeSuccess();
+
+        session.EnrollmentSettled.Should().BeFalse();
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, close.AddMinutes(1)).ShouldBeSuccess();
+        session.Status.Should().Be(TrainingSessionStatus.Canceled);
+        calendar.Commitments.Should().BeEmpty();
+    }
+
     /// <summary>
     /// A withdrawn enrollment is not withdrawn twice, and gives back no second seat.
     /// </summary>

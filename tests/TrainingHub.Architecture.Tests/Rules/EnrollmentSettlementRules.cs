@@ -12,7 +12,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </summary>
 /// <remarks>
 /// The settlement judges a session when its enrollment closes, which is no later than its first
-/// occurrence starts (ADR 0121). It reaches a session under way only after an outage, and then the
+/// occurrence starts (ADR 0121). The close may coincide with the start. In that case the
 /// decision is the business's, not the worker's: a session that has begun is finished rather than
 /// cut short (ADR 0123). The rule asks the domain itself, because the decision lives there and
 /// nowhere else — a structural rule could only check where it is written, not what it says.
@@ -36,5 +36,24 @@ public sealed class EnrollmentSettlementRules
         session.Status.Should().Be(TrainingSessionStatus.Published,
             "nobody enrolled and two were needed, yet its first occurrence has begun: it is finished, not cut short (ADR 0123)");
         session.EnrollmentSettled.Should().BeTrue("the session is judged once, even late");
+    }
+
+    /// <summary>Even an empty session settled at its start cannot take that verdict into a new draft.</summary>
+    [Fact]
+    [ArchitectureRule("0161", "a settled session that has begun cannot return to a draft")]
+    public void NoSessionSettledAtItsStart_ReturnsToDraft()
+    {
+        var (session, calendar) = Sessions.ReadyDraft();
+        var start = session.Occurrences.Single().Schedule.StartsAt;
+        var period = EnrollmentPeriod.Create(Moments.Now, start).ShouldBeSuccess();
+        session.ChangeEnrollmentPeriod(period, Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, start).ShouldBeSuccess();
+
+        session.Unpublish(start).ShouldContainError(TrainingSessionErrorCodes.AlreadyStarted);
+
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        session.EnrollmentSettled.Should().BeTrue();
+        calendar.Commitments.Should().ContainSingle();
     }
 }

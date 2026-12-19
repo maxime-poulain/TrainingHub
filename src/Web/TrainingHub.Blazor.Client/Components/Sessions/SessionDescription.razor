@@ -54,15 +54,15 @@
             <MudText Typo="Typo.h6" Class="th-cue-label" GutterBottom="true">@L["EnrollmentPeriodTitle"]</MudText>
             <MudStack Spacing="2">
                 <MudStack Row="true" Spacing="2">
-                    <MudDatePicker @bind-Date="_opensOn" Label="@L["OpensOnLabel"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-period-opens-on" />
-                    <MudTimePicker @bind-Time="_opensAt" Label="@L["OpensAtLabel"]" AmPm="false" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-period-opens-at" />
+                    <MudDatePicker @bind-Date="_opensOn" Label="@L["OpensOnLabel"]" Variant="Variant.Outlined" Disabled="@(!CanEditPeriod)" Class="th-period-opens-on" />
+                    <MudTimePicker @bind-Time="_opensAt" Label="@L["OpensAtLabel"]" AmPm="false" Variant="Variant.Outlined" Disabled="@(!CanEditPeriod)" Class="th-period-opens-at" />
                 </MudStack>
                 <MudStack Row="true" Spacing="2">
-                    <MudDatePicker @bind-Date="_closesOn" Label="@L["ClosesOnLabel"]" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-period-closes-on" />
-                    <MudTimePicker @bind-Time="_closesAt" Label="@L["ClosesAtLabel"]" AmPm="false" Variant="Variant.Outlined" Disabled="@(!Editable)" Class="th-period-closes-at" />
+                    <MudDatePicker @bind-Date="_closesOn" Label="@L["ClosesOnLabel"]" Variant="Variant.Outlined" Disabled="@(!CanEditPeriod)" Class="th-period-closes-on" />
+                    <MudTimePicker @bind-Time="_closesAt" Label="@L["ClosesAtLabel"]" AmPm="false" Variant="Variant.Outlined" Disabled="@(!CanEditPeriod)" Class="th-period-closes-at" />
                 </MudStack>
                 <MudText Typo="Typo.caption" Color="Color.Secondary">@L["BrusselsTimeHelper"]</MudText>
-                @if (Editable)
+                @if (CanEditPeriod)
                 {
                     <div>
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSavePeriod || _isBusy)" OnClick="SavePeriodAsync" Class="th-period-save">
@@ -220,6 +220,8 @@
         && (!HasPlace || (!string.IsNullOrWhiteSpace(_street) && !string.IsNullOrWhiteSpace(_postalCode)
                           && !string.IsNullOrWhiteSpace(_city) && _onsiteCapacity is not null))
         && (!HasRemoteRoom || !string.IsNullOrWhiteSpace(_remoteUrl));
+
+    private bool CanEditPeriod => Editable && !Session.EnrollmentSettled;
 
     private bool CanSavePeriod => _opensOn is not null && _opensAt is not null && _closesOn is not null && _closesAt is not null;
 

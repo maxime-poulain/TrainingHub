@@ -83,7 +83,7 @@
                             @L["CancelSession"]
                         </MudButton>
                     }
-                    @if (!_session.EnrollmentHasBegun && !_session.KeptForItsParticipants)
+                    @if (CanUnpublish)
                     {
                         <MudButton Variant="Variant.Outlined"
                                    Color="Color.Primary"
@@ -193,6 +193,10 @@
     private bool IsEditable =>
         _session is not null && !IsCanceled && !_session.EnrollmentHasBegun && !_session.KeptForItsParticipants
         && !_standing.IsSuspended;
+
+    private bool CanUnpublish =>
+        _session is { EnrollmentHasBegun: false, KeptForItsParticipants: false, EnrollmentSettled: false }
+        && _session.Occurrences.All(day => day.StartsAt > DateTimeOffset.UtcNow);
 
     // A session whose every day is over was delivered or it was not; neither is a cancellation.
     private bool IsNotOver => _session?.Occurrences.Any(occurrence => occurrence.EndsAt > DateTimeOffset.UtcNow) == true;
