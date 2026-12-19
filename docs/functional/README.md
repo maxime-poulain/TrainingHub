@@ -98,6 +98,7 @@ The pages carry these as *Decided* or *Open*, so that a reader does not take the
 
 ## Where else to look
 
+- [Business glossary](../ubiquitous-language.md) defines the terms used across the contexts.
 - [`docs/adr/`](../adr/README.md): how the system is built, decision by decision.
 - [`docs/strategic-design/`](../strategic-design/README.md): the bounded contexts, their language,
   their map and the event storming.

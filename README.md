@@ -65,7 +65,8 @@ Everything below this line is the tactical half of Domain-Driven Design — what
 The strategic half is what decides where the lines are, and it lives in
 **[`docs/strategic-design/`](docs/strategic-design/)**: the bounded contexts and their ubiquitous
 language, a context map that names where each seam is visible in the code, and an event storming of
-the three main flows.
+the three main flows. The [business glossary](docs/ubiquitous-language.md) explains the difference
+between a training, a session and an occurrence, with examples and links to the functional rules.
 
 Start there if you want the business before the architecture. Six architecture rules keep those
 documents answerable to the model — an aggregate nobody placed in a context fails the build, and so

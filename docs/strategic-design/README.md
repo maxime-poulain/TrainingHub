@@ -80,6 +80,9 @@ ports, and one context that does not exist yet but has already shaped three deci
 
 ## The documents
 
+The [business glossary](../ubiquitous-language.md) defines the terms across contexts.
+The tables in the bounded contexts document connect those terms to domain types.
+
 | Document | Answers |
 |---|---|
 | [bounded-contexts.md](bounded-contexts.md) | What each context owns, in whose language, with which aggregates, actors, capabilities and use cases — and why `Trainer` and `Training` share one context while Scheduling has its own |

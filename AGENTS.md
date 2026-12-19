@@ -54,6 +54,8 @@ the defect first when possible and check both stacks for callers of the shared c
 1. Read the relevant [README](README.md) sections, [strategic design](docs/strategic-design/README.md)
    and [functional rules](docs/functional/README.md). Name the actor, context and invariant.
    Catalog owns the offer. Scheduling owns the dated session, its actual price and seats.
+   Use the [business glossary](docs/ubiquitous-language.md) to distinguish terms such as
+   training, session and occurrence before reading the code.
 2. Follow the [ADR index](docs/adr/README.md) through amendments and replacements. Check the
    corresponding architecture tests and the closest use case in each stack. Distinguish proposed
    work from implemented rules. If two rules conflict, give a concrete example and clarify the
