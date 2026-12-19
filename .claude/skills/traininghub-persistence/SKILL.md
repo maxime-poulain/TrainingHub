@@ -1,6 +1,6 @@
 ---
 name: traininghub-persistence
-description: TrainingHub's own EF Core 11 persistence conventions — a value object mapped by its shape (conversion, complex property, JSON complex collection, JSON document rebuilt through the domain's factories), one DbContext, schema and unit of work per bounded context, migrations generated per context, repositories as named questions, paging over a total order, row versions. Use it whenever you write, change or review anything that touches the database (an entity configuration, a DbContext, a migration, a repository, a unit of work, a query handler or infrastructure query that reads through EF Core, a test that writes an aggregate and reads it back) and whenever a domain change adds or reshapes something an aggregate stores, even when the request never mentions EF Core or the database. Let it win wherever general EF Core advice disagrees.
+description: Map TrainingHub domain types in EF Core, scaffold migrations, implement repositories and read projections, or verify persistence and concurrency. Use when a domain change alters stored data.
 ---
 
 # TrainingHub persistence
@@ -25,7 +25,8 @@ repository look like mistakes to a general checklist and are not. Do not "fix" t
 - **A JSON document column written from a hand-declared storage shape**, where a general guide
   would nest one complex type in another, serialize the type or add a table.
 - **Two round trips for a page**, a count and then the slice, with `OFFSET` (ADR 0001).
-- **The layered stack pages whole aggregates** while the CQRS stack projects columns. The
+- **The layered stack pages whole aggregates** while CQRS queries project directly to DTOs.
+  Never return a domain entity or aggregate from a query, even inside a DTO. The
   difference is the comparison this repository exists to show (ADR 0029).
 - **A host migrates nothing outside Development** (ADR 0003).
 - **An aggregate's own entities are auto-included**, because its rules need all of them.
@@ -61,8 +62,8 @@ decisions above, the change is a new record that amends the old one, never a qui
 - The migration belongs to one context, sits in that context's `Migrations` folder, and the
   snapshot is the tool's output, unedited. `TheModel_IsTheOneItsMigrationsDescribe` passes.
 - A Scheduling use case commits through `ISchedulingUnitOfWork`, never the bare `IUnitOfWork`.
-- A list goes through `NewestFirst` and `ToPagedResultAsync`; no query reads the clock, it is handed
-  the moment as a parameter.
+- Page a total order through `ToPagedResultAsync`. Check the use case before choosing
+  `NewestFirst`. Public session offers use `OfferedFor` with one instant (ADR 0128).
 - A round-trip test exists for each new column, the absent case included, with AwesomeAssertions.
 - A clean Release build with zero warnings and the architecture suite green. If a decision changed,
   a new record, its row in `docs/adr/README.md` and the rule that holds it.

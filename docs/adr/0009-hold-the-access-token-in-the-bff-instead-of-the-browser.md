@@ -29,9 +29,8 @@ CORS for the front end's origin, and the front end had to be told the API's addr
 configuration file it downloaded at startup. Two things to keep in step across environments, both of
 which fail as a browser-console error rather than as a startup failure.
 
-The conversation that produced this record started elsewhere — with generated HTTP clients — and
-arrived here: "de toute façon on est dans un scénario BFF". That was true of the intent and false of
-the code.
+The discussion started with generated HTTP clients and led to the observation, “We’re already
+using a BFF anyway.” That was true of the intent and false of the code.
 
 ## Decision
 

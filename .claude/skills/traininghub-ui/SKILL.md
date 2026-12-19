@@ -1,6 +1,6 @@
 ---
 name: traininghub-ui
-description: TrainingHub's own visual identity and screen conventions for the Blazor WebAssembly front end with MudBlazor 9 — theme, faces, palette, the th-* class vocabulary, words in three languages, Brussels time, dialogs, bUnit tests. Use it whenever you write, restyle or review anything under src/Web/ (a .razor page, component or dialog, app.css, the theme in MainLayout) or the words a screen asks for in src/TrainingHub.Translations, even when the request does not mention design or styling. Read it before frontend-design, and let it win wherever the two disagree.
+description: Build or review TrainingHub Blazor screens, MudBlazor dialogs, BFF calls, localization and bUnit coverage. Use before frontend-design when changing the visual design.
 ---
 
 # TrainingHub UI
@@ -48,7 +48,10 @@ Its starting stance does not apply, because it assumes there is no identity yet:
 4. **Write the MudBlazor with `references/mudblazor.md` open**: MudBlazor 9 renamed parameters that
    now fail the build, and the dialogs, forms, paging, prerendering and API calls each have a
    pattern this repository already settled.
-5. **Ship the words and the tests with the screen.** Every word comes from the surface's resource
+5. **Test changing data.** For a paged view, load one item beyond the first page. For an action
+   governed by time or capacity, exercise a stale page where the server refuses a previously
+   available choice. Check the resulting state and localized error.
+6. **Ship the words and the tests with the screen.** Every word comes from the surface's resource
    family in English, French and Russian; every element a test touches carries a `th-*` class; every
    branch has a bUnit test, because Sonar's gate wants 80% coverage of new code.
 

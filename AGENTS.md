@@ -7,8 +7,47 @@ One domain model serves both. Keep the two application styles visible to a reade
 |---|---|---|
 | Entry point | [src/DDD](src/DDD/AGENTS.md) | [src/DDDWithCqrs](src/DDDWithCqrs/AGENTS.md) |
 | Write | Application Service method | Command and handler |
-| Read | Service retrieval method over a named repository operation | Query handler projecting a DTO |
+| Read | Service retrieval method over a named repository operation | Every query projects a DTO, list or page of DTOs. Never expose an aggregate, even inside a DTO. |
 | Creation | The service returns `Result<Guid>` | The command carries its ID and returns `Result` |
+
+## Model the business rule
+
+Check for primitive obsession. Give identity a typed ID and a business value with its own
+rules, equality or behavior an immutable value object. Keep transport primitives at the
+boundary. Let the aggregate guard rules across values. Raise a domain event only for a
+business fact that occurred. Test refusals for unchanged state and no new events.
+
+## Choose the business result before writing the method
+
+Apply Railway Oriented Programming to **every public business method**. The deciding
+question is whether success carries a value, even if failure is impossible today.
+
+- If you would write `void`, return `Result`. If no rule can refuse the action today,
+  finish with `return Result.Success();`. See `Trainer.MarkForDeletion` (ADR 0130).
+- If the operation produces a value, return `Result<T>`. Success carries the value and
+  failure carries the collection of errors. Async equivalents are `Task<Result>` and
+  `Task<Result<T>>`. Keep the creation contracts in the table above.
+- Return the result to the caller or handle it. Chain another operation with `Bind`.
+  Use `Match` or `MatchAsync` to produce an answer and `Switch` to handle both branches
+  for effects. Save only on success. Never discard a result or use `Tap` to hide one.
+
+`private` and `protected` helpers may return `void`. For example, public
+`Trainer.MarkForDeletion()` returns `Result` even though it only calls the protected
+`void AddDomainEvent(...)` helper. ADR 0130 also requires `Result` for `internal` mutations
+on aggregate roots. Keep that specific guard scoped to roots.
+
+When an existing signature differs, identify the contract and trace callers in both stacks
+before changing it. Technical callback and test signatures do not define business conventions.
+
+## Scope the task
+
+Run solution commands from the repository root. Read each affected guide. Codex loads
+instructions along the path to its working directory, so a root session can miss a guide
+under `src/` or `tests/`. Use the links below when crossing directories.
+
+For a review, lead with concrete findings, their source locations and the smallest failing
+example. Separate reproduced behavior from untested risks. For an implementation, reproduce
+the defect first when possible and check both stacks for callers of the shared code.
 
 ## Start with the business question
 
@@ -36,9 +75,24 @@ One domain model serves both. Keep the two application styles visible to a reade
 - Use `$csharp-refactoring` for a behavior-preserving refactoring. For SQL performance use
   `$optimizing-ef-core-queries` after the project persistence skill.
 
-The [Codex skills](.agents/skills/) point to [shared instructions](.claude/skills/). Read the
-corresponding SKILL.md there directly if discovery is unavailable. Keep project guidance ahead
-of generic advice. Preserve vendored skills and their licenses.
+When discovery is unavailable, open `.agents/skills/<name>/SKILL.md` and follow its link
+to the [shared instructions](.claude/skills/). Resolve references from the shared file.
+Keep project guidance ahead of generic advice. Preserve vendored skills and their licenses.
+
+## Maintain a shared skill
+
+For a project skill, edit the procedure in `.claude/skills/<name>/SKILL.md`. Its
+`.agents/skills/<name>/SKILL.md` entry gives Codex the name, description and a relative
+link to that procedure. Follow the [domain entry](.agents/skills/traininghub-domain/SKILL.md)
+when adding a skill. Put optional Codex presentation settings in `agents/openai.yaml`
+beside the entry. Keep examples and evaluation cases with the shared procedure. Put a
+rule that applies to all work in a directory in its nearest common `AGENTS.md`.
+
+## Parallel work
+
+When asked to split a change, assign separate worktrees to independent edits. Agree on shared
+contracts, ADR numbers and functional IDs before editing. Review the combined diff and exercise
+interactions between changes before claiming compatibility.
 
 ## Delivery
 

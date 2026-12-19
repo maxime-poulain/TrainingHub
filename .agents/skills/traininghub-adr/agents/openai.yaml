@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Architecture Decisions"
+  short_description: "Record a decision and check its evidence"
+  default_prompt: "Use $traininghub-adr to check whether this change needs a decision record and identify its proof."

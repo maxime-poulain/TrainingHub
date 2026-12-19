@@ -25,10 +25,19 @@ dotnet build TrainingHub.slnx -c Release --no-incremental
 dotnet test TrainingHub.slnx -c Release --no-build --filter "FullyQualifiedName!~IntegrationTests"
 ```
 
+For a regression, run the focused test against the old behavior first when possible. Confirm
+that its assertion detects the defect. A missing dependency or compilation failure gives no
+evidence about the business rule. Repeat with the fix and record the outcome.
+
 With Docker available run the full suite using
 `dotnet test TrainingHub.slnx -c Release --no-build`. After changing the API run
 `./scripts/generate-clients.sh` before the final build and inspect the generated diff.
 For documentation alone run `dotnet test tests/TrainingHub.Architecture.Tests -c Release`.
+
+For HTTP parity, verify that the same shared TestKit scenario executed in both Catalog API
+integration suites listed in `tests/AGENTS.md`. A successful filtered run excludes both.
+If an image cannot be pulled, identify the unavailable dependency and keep running independent
+checks. For a review of supplied results, distinguish reported evidence from your own runs.
 
 Report the commands, exit status, executed counts, skipped checks and reasons. A filter
 matching no tests proves nothing. Only report coverage or duplication measured by the tool.

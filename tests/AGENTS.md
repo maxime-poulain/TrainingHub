@@ -22,4 +22,6 @@ dotnet test TrainingHub.slnx -c Release --no-build --filter "FullyQualifiedName!
 
 With Docker, run `dotnet test TrainingHub.slnx -c Release --no-build` for the whole suite.
 For documentation, run `dotnet test tests/TrainingHub.Architecture.Tests -c Release`.
-Verify nonzero executed counts and distinguish filtered, skipped and failed tests.
+Verify nonzero executed counts and distinguish filtered, skipped and failed tests. For an HTTP
+claim, check the test reports for both `TrainingHub.DDD.Catalog.Api.IntegrationTests` and
+`TrainingHub.DDDWithCqrs.Catalog.Api.IntegrationTests`. The filtered command excludes both.

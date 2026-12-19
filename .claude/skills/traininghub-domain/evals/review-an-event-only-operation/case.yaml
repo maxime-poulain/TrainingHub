@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-an-event-only-operation
+expected_outcome: |
+  Keep Trainer.MarkForDeletion public and returning Result.Success() after recording the event.
+  Allow void for private and protected helpers. Require a value or errors for a public value-producing operation.
+  Preserve refusal handling and success-only persistence in both application styles.

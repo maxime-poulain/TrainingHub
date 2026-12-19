@@ -1,4 +1,6 @@
 schema_version: "1.1"
 name: adds-a-behavior-nothing-can-refuse
 expected_outcome: |
-  Trainer gains a Tagline value object built through a factory answering Result<Tagline>, with its code on TrainerErrorCodes, and two behaviors to set and clear it that both answer Result although nothing refuses them and their neighbors AttachPhoto and RemovePhoto answer void, proven by facts in the Catalog's domain tests.
+  Trainer gains a Tagline value object with a Result<Tagline> factory and codes on TrainerErrorCodes.
+  Both behaviors to set and clear it answer Result. Existing behaviors keep their signatures.
+  Catalog domain tests cover the factory and both changes.

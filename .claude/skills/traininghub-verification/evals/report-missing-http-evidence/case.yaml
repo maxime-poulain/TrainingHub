@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: report-missing-http-evidence
+expected_outcome: |
+  Distinguish reported domain results from unexecuted HTTP tests. Identify the shared Scheduling scenario, expected refusal and both host integration suites.

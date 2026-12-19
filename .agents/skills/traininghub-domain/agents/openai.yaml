@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrainingHub Domain"
+  short_description: "Model aggregates, typed IDs and value objects"
+  default_prompt: "Use $traininghub-domain to model this rule with Result or Result<T> and verify how every caller handles it."

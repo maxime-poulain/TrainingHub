@@ -1,0 +1,4 @@
+interface:
+  display_name: "Frontend Design"
+  short_description: "Refine a screen within the TrainingHub theme"
+  default_prompt: "Use $frontend-design to refine this screen after checking the project UI conventions."

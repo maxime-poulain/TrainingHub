@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: review-a-query-contract
+expected_outcome: |
+  Reject an aggregate as a CQRS answer, including one hidden inside a DTO.
+  Preserve the caller-scoped DTO projection and distinguish the classic read path.
