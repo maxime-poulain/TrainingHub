@@ -1,6 +1,10 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common;
@@ -232,7 +236,7 @@ public sealed partial class DocumentationRules
         (StrategicDesign + "bounded-contexts.md", @"\*\*It does not schedule anything\.\*\*",
             "a training that is described rather than scheduled", NothingIsScheduled),
         (StrategicDesign + "context-map.md", @"`POST /Trainer`\s*does not exist",
-            "a trainer who comes into being through its account's own request or not at all",
+            "a POST /Trainer endpoint on either host",
             NoEndpointCreatesATrainer),
     ];
 
@@ -733,14 +737,34 @@ public sealed partial class DocumentationRules
 
     private static readonly string[] ScheduledWords = ["Session", "Capacity", "Price", "Seat"];
 
-    /// <summary>Whether a trainer still comes into being through registration or not at all.</summary>
+    /// <summary>
+    /// Let MVC expand the routes for each host, including inherited templates and absolute routes.
+    /// </summary>
     private static bool NoEndpointCreatesATrainer() =>
-        !Solution.LayeredApis.DeclaredTypes()
-            .Where(type => type.Name == "TrainerController")
-            .SelectMany(controller => controller
-                .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-            .Any(action => action.GetCustomAttributes(inherit: true)
-                .Any(attribute => attribute.GetType().Name == "HttpPostAttribute"));
+        HasNoTrainerPost(Solution.LayeredApis) && HasNoTrainerPost(Solution.CqrsApis);
+
+    private static bool HasNoTrainerPost(IReadOnlyList<Assembly> libraries)
+    {
+        var services = new ServiceCollection().AddLogging();
+        services.AddMvcCore().ConfigureApplicationPartManager(manager =>
+        {
+            manager.ApplicationParts.Clear();
+            foreach (var library in libraries)
+            {
+                manager.ApplicationParts.Add(new AssemblyPart(library));
+            }
+        });
+
+        using var provider = services.BuildServiceProvider();
+        var actions = provider.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items;
+        // An unconstrained action accepts every verb. When MVC adds method constraints,
+        // they must all allow POST for the action to answer it.
+        return actions.Count > 0 && !actions
+            .Where(action => string.Equals(action.AttributeRouteInfo?.Template?.Trim('/'), "Trainer",
+                StringComparison.OrdinalIgnoreCase))
+            .Any(action => action.ActionConstraints?.OfType<HttpMethodActionConstraint>()
+                .All(constraint => constraint.HttpMethods.Contains("POST", StringComparer.OrdinalIgnoreCase)) ?? true);
+    }
 
     private static Type DomainType(string name) =>
         Solution.Domain.DeclaredTypes().SingleOrDefault(type => type.Name == name)

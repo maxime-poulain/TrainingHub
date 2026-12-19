@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using NetArchTest.Rules;
 using Xunit;
-using TrainingHub.Shared.Api.Contracts.Mappings;
 
 namespace TrainingHub.Architecture.Tests.Rules;
 
@@ -841,16 +840,15 @@ public sealed partial class HttpBoundaryRules
     /// object initializer** — so the compiler is content, the tests pass, and the API serves a
     /// <see langword="null"/> on the column the change existed to add.
     /// <para>
-    /// Stated by running the mapping rather than by reading it. The suite carries no Roslyn, and a
-    /// regex over an initializer would be a claim about how the code is punctuated rather than about
-    /// what it does: this fills the source with values that are nothing like a default, invokes the
-    /// translation, and asks whether anything came out still at one. A forgotten member is exactly a
-    /// member left at its default, whichever way the mapping is written.
+    /// Fill the source with nondefault values, execute the mapping and identify each
+    /// member left at its default. This also covers a mapping built with a constructor
+    /// or a helper instead of an object initializer.
     /// </para>
     /// <para>
-    /// The population takes itself from the signatures: a public static method of the mapping class
-    /// taking one read model and answering one published contract. A translation added tomorrow
-    /// joins it by existing, which is the direction that fails safely.
+    /// Discover translations by signature in each API library. The common library still has
+    /// the outbox mapping, so checking the population only once hid the loss of both contexts.
+    /// The trainer carries a second argument for email verification. Some responses, like
+    /// the session roster, are only ever mapped as a list.
     /// </para>
     /// </remarks>
     [Fact]
@@ -858,37 +856,66 @@ public sealed partial class HttpBoundaryRules
         "a translation to a published contract is total: a member the mapping forgets is a null the " +
         "API serves and nobody asked for")]
     public void EveryMappingToAPublishedContract_AssignsEveryMember() =>
-        typeof(ApplicationToHttpMappings)
-            .GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Where(IsATranslationToAContract)
-            .Selected("translation to a published contract")
+        Solution.ApiLibraries
+            .SelectMany(library => library.DeclaredTypes()
+                .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                .Where(IsATranslationToAContract)
+                .Selected($"translation to a published contract in {library.GetName().Name}"))
             .SelectMany(UnassignedMembers)
             .ShouldHold();
 
-    /// <summary>One read model in, one published contract out.</summary>
-    private static bool IsATranslationToAContract(MethodInfo method)
-    {
-        var parameters = method.GetParameters();
+    private static bool IsATranslationToAContract(MethodInfo method) =>
+        ElementOrSelf(method.ReturnType).Name.EndsWith("HttpResponse", StringComparison.Ordinal)
+        && method.GetParameters().Any(parameter =>
+            ElementOrSelf(parameter.ParameterType).Name.EndsWith("Dto", StringComparison.Ordinal));
 
-        return parameters.Length == 1
-            && parameters[0].ParameterType.Name.EndsWith("Dto", StringComparison.Ordinal)
-            && method.ReturnType.Name.EndsWith("HttpResponse", StringComparison.Ordinal);
-    }
+    private static Type ElementOrSelf(Type type) =>
+        type.IsGenericType && ListLike.Contains(type.GetGenericTypeDefinition())
+            ? type.GetGenericArguments()[0]
+            : type;
 
     private static IEnumerable<string> UnassignedMembers(MethodInfo translation)
     {
-        var source = Filled(translation.GetParameters()[0].ParameterType);
-        var published = translation.Invoke(obj: null, [source])!;
+        var parameters = translation.GetParameters();
+        var arguments = parameters.Select(parameter => SomethingUnlike(parameter.ParameterType)).ToArray();
+        var published = translation.Invoke(obj: null, arguments);
+        var source = string.Join(", ", parameters.Select(parameter => ElementOrSelf(parameter.ParameterType).Name));
 
-        return published.GetType()
-            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(member => LooksUntouched(member.GetValue(published)))
-            .Select(member =>
-                $"{translation.DeclaringType!.Name}.{translation.Name}" +
-                $"({translation.GetParameters()[0].ParameterType.Name}) leaves " +
-                $"{published.GetType().Name}.{member.Name} at its default, from a source where " +
-                "nothing was. A member the translation forgets is a null the API serves and nobody " +
-                "asked for (ADR 0058)");
+        return UntouchedPaths(published, ElementOrSelf(translation.ReturnType).Name)
+            .Select(path => $"{translation.DeclaringType!.Name}.{translation.Name}({source}) leaves " +
+                $"{path} at its default despite a fully populated source (ADR 0058)");
+    }
+
+    /// <summary>
+    /// Follow nested contracts, including those built inline for an occurrence or a roster entry.
+    /// </summary>
+    private static IEnumerable<string> UntouchedPaths(object? value, string path)
+    {
+        if (value is null or "")
+        {
+            return [path];
+        }
+
+        if (value is string)
+        {
+            return [];
+        }
+
+        if (value.GetType().IsValueType)
+        {
+            return value.Equals(Activator.CreateInstance(value.GetType())) ? [path] : [];
+        }
+
+        if (value is System.Collections.IEnumerable items)
+        {
+            var elements = items.Cast<object?>().ToArray();
+            return elements.Length == 0
+                ? [path]
+                : elements.SelectMany((item, index) => UntouchedPaths(item, $"{path}[{index}]"));
+        }
+
+        return value.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .SelectMany(member => UntouchedPaths(member.GetValue(value), $"{path}.{member.Name}"));
     }
 
     /// <summary>
@@ -956,7 +983,7 @@ public sealed partial class HttpBoundaryRules
         }
 
         // A list, however it is declared. A contract may publish one as List<T> or behind one of the
-        // read-only interfaces, and both look identical to LooksUntouched — so both have to be
+        // read-only interfaces, and both are checked by UntouchedPaths — so both have to be
         // fillable, or a member declared the second way is silently exempt from the rule.
         if (bare.IsGenericType && ListLike.Contains(bare.GetGenericTypeDefinition()))
         {
@@ -977,16 +1004,6 @@ public sealed partial class HttpBoundaryRules
 
         return bare == typeof(bool) ? true : Convert.ChangeType(1, bare, CultureInfo.InvariantCulture);
     }
-
-    /// <summary>Whether a member of the published contract came out looking like nothing happened.</summary>
-    private static bool LooksUntouched(object? value) => value switch
-    {
-        null => true,
-        string text => text.Length == 0,
-        Guid identifier => identifier == Guid.Empty,
-        System.Collections.ICollection collection => collection.Count == 0,
-        _ => value.Equals(Activator.CreateInstance(value.GetType()))
-    };
 
     private static bool IsHttpContract(Type type)
     {
