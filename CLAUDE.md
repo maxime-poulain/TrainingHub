@@ -117,6 +117,8 @@ The [plugin guide](.claude/references/plugins.md) covers setup, prerequisites an
 
 ## Before delivery
 
+- When committing for Maxime Poulain, use his Outlook Belgium address for both Git identities.
+  Never add his alternate address as a co-author. Follow the [commit checks](.claude/references/engineering.md#commits).
 - Update affected functional rows with stable IDs and test evidence. Keep the strategic map,
   event storming, README graph and module documentation aligned with the change.
 - A new architectural decision needs an ADR, its index row and an executable rule or a documented

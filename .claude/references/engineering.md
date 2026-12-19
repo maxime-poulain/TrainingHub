@@ -282,14 +282,21 @@ exception: answer the user in the language they wrote in.
   Attribute only actual contributors. A Codex-only change carries no Claude attribution.
 - **Keep Claude session references out of commits.** Check the message and the staged diff
   before every commit. Omit session trailers and session URLs even when a tool suggests them.
-- **The author and the committer are the same identity**, the repository's own. A squashing amend
-  takes the committer from `git config`, so set both, then check that the log prints one line twice:
+- **Check the author and committer before committing.** For work on behalf of Maxime Poulain,
+  use his established `outlook.be` identity for both. Never include his Gmail address in a
+  commit message or list him again as a co-author. A cloud checkout may inherit a different
+  global email. Check the effective identities against the author on the default branch.
+  Keep any correction local to this checkout. Leave other contributors' identities intact.
 
 ```bash
-GIT_COMMITTER_NAME="<the author's name>" GIT_COMMITTER_EMAIL="<the author's address>" \
-  git commit --amend --no-edit --author="<the author's name> <the author's address>"
-git log -1 --format='%an <%ae>%n%cn <%ce>'
+git log -1 origin/master --author='Maxime Poulain <.*@outlook[.]be>' --format='%an <%ae>'
+git var GIT_AUTHOR_IDENT
+git var GIT_COMMITTER_IDENT
 ```
+
+Before pushing, inspect `git log -1 --format='%an <%ae>%n%cn <%ce>%n%B'` including trailers.
+An amend retains the original author by default. When correcting your own unpublished commit,
+set the verified author explicitly and rewrite the message to remove stale attribution.
 
 ### Pull requests
 
