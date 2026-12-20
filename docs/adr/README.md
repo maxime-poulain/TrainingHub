@@ -202,3 +202,4 @@ simpler from the outside.
 | [0171](0171-read-participant-history-across-trainers.md) | Read participant history across trainers | Accepted |
 | [0172](0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md) | Offer a place in a full room to the next waiting member | Proposed |
 | [0173](0173-derive-full-refunds-in-scheduling.md) | Derive full refunds in Scheduling | Accepted |
+| [0174](0174-clarify-the-language-of-scheduling.md) | Clarify the language of Scheduling | Accepted |

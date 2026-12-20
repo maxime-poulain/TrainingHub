@@ -27,6 +27,11 @@ change that alters a business rule changes its row in the same commit.
 
 ## Overview
 
+A trainer creates a session and plans each occurrence. A participant withdraws from
+a session. An owner unpublishes a training. The [agreed Scheduling terms](../strategic-design/ubiquitous-language.md#agreed-scheduling-terms)
+also distinguish the first enrollment from the opening of enrollment and the first
+start from a rescheduled start (ADR 0174).
+
 Scheduling turns a training the Catalog describes into sessions people can join. A session sets the
 dates (its occurrences) and how it is delivered: on site, remotely or both. It also has the trainer
 who owns the training, a price, the capacity of its room, an enrollment period and a minimum of
