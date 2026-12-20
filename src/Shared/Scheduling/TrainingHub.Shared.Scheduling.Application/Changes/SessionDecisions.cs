@@ -38,6 +38,7 @@ internal static class SessionDecisions
     /// <param name="unitOfWork">The unit of work the reaction commits through.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
     /// <param name="deletedTrainer">Whose private declarations to erase, even without sessions.</param>
+    /// <param name="beforeCommit">Stages facts about the decisions in this same transaction.</param>
     internal static async Task ApplyAsync(
         IReadOnlyCollection<TrainingSession> sessions,
         Func<TrainingSession, TrainerCalendar, Result> decide,
@@ -45,7 +46,8 @@ internal static class SessionDecisions
         ITrainerCalendarRepository calendarRepository,
         ISchedulingUnitOfWork unitOfWork,
         CancellationToken cancellationToken,
-        TrainerId? deletedTrainer = null)
+        TrainerId? deletedTrainer = null,
+        Func<CancellationToken, Task>? beforeCommit = null)
     {
         var sessionsByTrainer = sessions.ToLookup(session => session.TrainerId);
         var trainers = sessionsByTrainer.Select(group => group.Key).ToHashSet();
@@ -84,6 +86,11 @@ internal static class SessionDecisions
 
         if (sessions.Count > 0 || staged)
         {
+            if (beforeCommit is not null)
+            {
+                await beforeCommit(cancellationToken);
+            }
+
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }

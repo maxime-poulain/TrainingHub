@@ -1,5 +1,8 @@
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Infrastructure.Outbox;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
@@ -137,6 +140,28 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
             .Should().BeEquivalentTo([draft.Id], "a draft of a training that may come back keeps its slot");
     }
 
+    /// <summary>A replay cannot create a second notice for a session already kept.</summary>
+    [Fact]
+    public async Task UnpublishingTwice_StagesOneNoticeForTheMaintainedSession()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var training = TrainingId.Generate();
+        var draft = Planned(calendar, training, days: 30, publish: false);
+        var empty = Planned(calendar, training, days: 31);
+        var kept = Planned(calendar, training, days: 32, enroll: true);
+        await StoreAsync(calendar, draft, empty, kept);
+        var fact = new TrainingUnpublishedIntegrationEvent(training.Value, Guid.NewGuid());
+
+        await DeliverAsync(fact);
+        await DeliverAsync(fact);
+
+        (await ReadAsync(kept.Id))!.KeptForItsParticipants.Should().BeTrue();
+        await using var context = _store.OpenSession();
+        var message = await context.Set<OutboxMessage>().SingleAsync(row => row.Name == "TrainingSessionMaintained");
+        IntegrationEventSerializer.Deserialize(message.Name, message.Version, message.Payload)
+            .Should().Be(new TrainingSessionMaintainedIntegrationEvent(kept.Id.Value));
+    }
+
     /// <summary>
     /// A withheld training, is answered as an unpublished one.
     /// </summary>
@@ -153,6 +178,8 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
 
         (await ReadAsync(draft.Id))!.Status.Should().Be(TrainingSessionStatus.Draft);
         (await ReadAsync(attended.Id))!.KeptForItsParticipants.Should().BeTrue();
+        await using var context = _store.OpenSession();
+        (await context.Set<OutboxMessage>().AnyAsync(row => row.Name == "TrainingSessionMaintained")).Should().BeFalse();
     }
 
     /// <summary>
@@ -285,7 +312,9 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
                         new OwnerIs(owner), sessions, calendars, unitOfWork, clock)
                     .HandleAsync(transferred, CancellationToken.None),
             TrainingUnpublishedIntegrationEvent unpublished =>
-                new WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler(sessions, calendars, unitOfWork, clock)
+                new WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler(
+                        sessions, calendars, unitOfWork, clock,
+                        new OutboxIntegrationEventPublisher<ISchedulingUnitOfWork>(new OutboxSession(context), clock))
                     .HandleAsync(unpublished, CancellationToken.None),
             TrainingWithheldIntegrationEvent withheld =>
                 new WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler(sessions, calendars, unitOfWork, clock)

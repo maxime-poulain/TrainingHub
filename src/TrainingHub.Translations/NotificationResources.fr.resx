@@ -60,6 +60,21 @@
   <data name="ContactMessageSubjectAbout" xml:space="preserve">
     <value>{0} vous a contacté au sujet de « {1} »</value>
   </data>
+  <data name="OccurrencePostponedBody" xml:space="preserve">
+    <value>La séance de « {0} » prévue le {1} (heure de Bruxelles) est reportée.</value>
+  </data>
+  <data name="OccurrencePostponedBodyUntitled" xml:space="preserve">
+    <value>Votre séance prévue le {0} (heure de Bruxelles) est reportée.</value>
+  </data>
+  <data name="OccurrencePostponedInstructions" xml:space="preserve">
+    <value>Ne vous déplacez pas et ne vous connectez pas à cette heure. La nouvelle date reste à fixer.</value>
+  </data>
+  <data name="OccurrencePostponedSubject" xml:space="preserve">
+    <value>Votre séance TrainingHub est reportée</value>
+  </data>
+  <data name="OccurrencePostponedText" xml:space="preserve">
+    <value>TrainingHub — {0} Ne vous déplacez pas et ne vous connectez pas. Nouvelle date à fixer.</value>
+  </data>
   <data name="OccurrenceRescheduledBody" xml:space="preserve">
     <value>Une séance de « {0} » a été reprogrammée. Elle devait avoir lieu le {1} de {2} à {3}. Elle aura lieu le {4} de {5} à {6}, heure de Bruxelles.</value>
   </data>
@@ -479,6 +494,18 @@
   </data>
   <data name="SessionCompletedSubject" xml:space="preserve">
     <value>Votre session TrainingHub est terminée</value>
+  </data>
+  <data name="SessionMaintainedBody" xml:space="preserve">
+    <value>La formation « {0} » ne figure plus au catalogue public. Votre session est maintenue comme prévu.</value>
+  </data>
+  <data name="SessionMaintainedBodyUntitled" xml:space="preserve">
+    <value>Votre formation ne figure plus au catalogue public. Votre session est maintenue comme prévu.</value>
+  </data>
+  <data name="SessionMaintainedDetails" xml:space="preserve">
+    <value>Votre inscription à la session du {0} à {1} (heure de Bruxelles) reste valable. Vous n’avez aucune démarche à faire.</value>
+  </data>
+  <data name="SessionMaintainedSubject" xml:space="preserve">
+    <value>Votre session TrainingHub est maintenue</value>
   </data>
   <data name="SessionCompletedGreeting" xml:space="preserve">
     <value>Bonjour {0},</value>

@@ -27,6 +27,61 @@ public sealed class ParticipantAccountQuery(
     : IParticipantAccountQuery
 {
     /// <inheritdoc />
+    public async Task<MaintainedSessionDto?> GetMaintainedSessionAsync(
+        Guid trainingSessionId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        var id = TrainingSessionId.Create(trainingSessionId);
+        var days = await schedulingDbContext.TrainingSessions
+            .AsNoTracking()
+            .Where(session => session.Id == id && session.Status == TrainingSessionStatus.Published && session.KeptForItsParticipants)
+            .SelectMany(session => session.Occurrences, (session, day) =>
+                new { session.TrainingId, day.Schedule.StartsAt, day.Schedule.EndsAt })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (days.All(day => day.EndsAt <= now))
+        {
+            return null;
+        }
+
+        var accounts = await GetByTrainingSessionIdAsync(trainingSessionId, cancellationToken).ConfigureAwait(false);
+        var confirmed = accounts.Where(account => account.CanceledEnrollmentId is null).ToList();
+        return confirmed.Count == 0
+            ? null
+            : new MaintainedSessionDto(days[0].TrainingId.Value, days.Min(day => day.StartsAt), confirmed);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ParticipantAccountDto>> GetForPostponementAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        DateTimeOffset startsAt,
+        CancellationToken cancellationToken = default)
+    {
+        var sessionId = TrainingSessionId.Create(trainingSessionId);
+        var occurrenceId = TrainingOccurrenceId.Create(trainingOccurrenceId);
+
+        var confirmed = await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .Where(enrollment => enrollment.TrainingSessionId == sessionId
+                                 && enrollment.Status == EnrollmentStatus.Confirmed
+                                 && schedulingDbContext.TrainingSessions.Any(session =>
+                                     session.Id == sessionId && session.Status == TrainingSessionStatus.Published
+                                     && session.Occurrences.Any(occurrence =>
+                                         occurrence.Id == occurrenceId && occurrence.Schedule.StartsAt == startsAt)))
+            .Select(enrollment => enrollment.Participant)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return confirmed.Count == 0
+            ? []
+            : await AccountsOfAsync(confirmed.ConvertAll(member => member.Value), cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ParticipantAccountDto>> GetByTrainingSessionIdAsync(
         Guid trainingSessionId,
         CancellationToken cancellationToken = default)

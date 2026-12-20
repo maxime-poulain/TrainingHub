@@ -42,9 +42,12 @@ public sealed class IntegrationEventDispatcherTests
         new EmailVerificationRequestedIntegrationEvent(Guid.NewGuid()),
         new PasswordChangedIntegrationEvent(Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "en"),
         new AccountErasedIntegrationEvent(Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "en"),
+        new TrainingSessionMaintainedIntegrationEvent(Guid.NewGuid()),
         new TrainingSessionCompletedIntegrationEvent(Guid.NewGuid()),
         new TrainingSessionCanceledIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "BelowMinimum", true, DateTimeOffset.UnixEpoch),
+        new TrainingOccurrencePostponedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
         new TrainingOccurrenceRescheduledIntegrationEvent(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -82,7 +85,7 @@ public sealed class IntegrationEventDispatcherTests
 
     private static IntegrationEventDispatcher CreateSut(
         params IIntegrationEventHandler<TrainerCreatedIntegrationEvent>[] consumers) =>
-        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
     private static Mock<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>> CreateConsumer(string name)
     {

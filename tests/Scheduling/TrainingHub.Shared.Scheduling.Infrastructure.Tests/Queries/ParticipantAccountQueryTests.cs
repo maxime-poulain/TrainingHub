@@ -77,6 +77,61 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
             .Should().Be("grace@example.org", "a member who states no name is greeted by the address written to");
     }
 
+    /// <summary>A canceled, finished or ordinary session must not generate a reassurance.</summary>
+    [Fact]
+    public async Task Maintenance_UsesTheCurrentStartAndStopsAfterCancellation()
+    {
+        var planned = Sessions.PublishedOverTwoDays();
+        var sessionId = await StoreAsync(planned);
+        var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        var enrollment = await EnrollAsync(sessionId, member);
+        await using var context = _store.OpenSession();
+        var query = new ParticipantAccountQuery(context, _identity);
+
+        (await query.GetMaintainedSessionAsync(sessionId.Value, Moments.Now)).Should().BeNull();
+        var sessions = new TrainingSessionRepository(context);
+        var session = (await sessions.GetPublishedAsync(sessionId))!;
+        var calendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(session.TrainerId))!;
+        TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+        sessions.Update(session);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        var current = await query.GetMaintainedSessionAsync(sessionId.Value, Moments.Now);
+        current!.TrainingId.Should().Be(planned.Session.TrainingId.Value);
+        current.StartsAt.Should().Be(planned.Session.Occurrences.Min(day => day.Schedule.StartsAt));
+        current.Participants.Select(account => account.AccountId).Should().Equal([member.Value]);
+        var end = planned.Session.Occurrences.Max(day => day.Schedule.EndsAt);
+        (await query.GetMaintainedSessionAsync(sessionId.Value, end)).Should().BeNull();
+
+        await CancelAsync(sessionId, enrollment);
+
+        (await query.GetMaintainedSessionAsync(sessionId.Value, Moments.Now)).Should().BeNull();
+    }
+
+    /// <summary>Only a published session with the original start still needs an undated notice.</summary>
+    [Fact]
+    public async Task Postponement_StopsReachingAccountsAfterAMoveOrCancellation()
+    {
+        var planned = Sessions.PublishedOverTwoDays();
+        var day = planned.Session.Occurrences.First();
+        var start = day.Schedule.StartsAt;
+        var sessionId = await StoreAsync(planned);
+        var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        var enrollment = await EnrollAsync(sessionId, member);
+        await using var context = _store.OpenSession();
+        var query = new ParticipantAccountQuery(context, _identity);
+
+        var current = await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, start);
+        current.Select(account => account.AccountId).Should().Equal([member.Value]);
+        var old = await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, start.AddDays(-1));
+        old.Should().BeEmpty();
+
+        await CancelAsync(sessionId, enrollment);
+
+        (await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, start)).Should().BeEmpty();
+    }
+
     /// <summary>
     /// A withdrawn seat, another session's participant and an account with no address, are left out.
     /// </summary>

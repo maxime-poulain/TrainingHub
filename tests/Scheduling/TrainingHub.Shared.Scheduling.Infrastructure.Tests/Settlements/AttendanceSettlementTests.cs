@@ -155,6 +155,24 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         refund.PartialRefundDue.Should().BeNull();
     }
 
+    /// <summary>Even when no instruction was delivered, the session reaches administrative completion once.</summary>
+    [Fact]
+    public async Task EveryOccurrenceNotGiven_StillCompletesTheSessionOnce()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], TheDayEnds).ShouldBeSuccess();
+        sheet.DeclareNotGiven(NotGivenCause.Other, null, TheDayEnds).ShouldBeSuccess();
+        await AddSheetAsync(sheet);
+
+        (await ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
+        await SettleAsync(TheDayEnds);
+
+        (await ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Completed);
+        (await ReadSheetAsync(day.Id))!.Outcome!.Kind.Should().Be(OccurrenceOutcome.NotGivenName);
+        (await SettleAsync(Presumable)).Should().Be(0);
+    }
+
     /// <summary>
     /// A draft is left alone, whatever the date.
     /// </summary>

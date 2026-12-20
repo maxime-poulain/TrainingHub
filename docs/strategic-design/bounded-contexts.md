@@ -317,13 +317,14 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-six consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-eight consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
   line.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
-  changes, the account's erasure, a session completed or canceled, an occurrence moved, a seat offered, taken, given back or
+  changes, the account's erasure, a session completed or canceled, an occurrence moved or
+  postponed without a date (producer pending #256), a seat offered, taken, given back or
   changed for one occurrence, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
@@ -333,6 +334,7 @@ verification, the account's language, account erasure.
   `EmailVerificationRequestedIntegrationEvent`,
   `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
   `TrainingSessionCompletedIntegrationEvent`, `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
+  `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
   `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`,
   `TrainingSessionRemoteAccessChangedIntegrationEvent` and
@@ -350,8 +352,15 @@ verification, the account's language, account erasure.
   `IParticipantAccountQuery`, both when the notice is written (ADR 0132).
   For a participant's cancellation email, use only the account's first name in the greeting.
   If it is missing, use a neutral greeting in the recipient's language (NOT-13).
-- **Simulated SMS.** An independent consumer of the same rescheduling fact uses `ISmsSender`
-  before either start. The adapter keeps messages in memory for that delivery scope alone
+- **Session maintained.** On training unpublication, Scheduling stages the session ID once
+  when it keeps an occupied session. The consumer checks the session and its confirmed
+  recipients again at delivery. An ended or canceled session receives no reassurance.
+  This email has no accompanying text (NOT-12).
+- **Undated postponement.** Notification also accepts `TrainingOccurrencePostponedIntegrationEvent`
+  from the direct declaration or replacement workflow under #256. A confirmed participant receives the original start
+  in Brussels time and instructions to skip travel or connection until a new date is set.
+- **Simulated SMS.** Independent consumers use `ISmsSender` before either start for a dated
+  move and even at the scheduled start for a postponement without a new date. The adapter keeps messages in memory for that delivery scope alone
   (NOT-32). The sender has no mobile provider.
 
 ---
@@ -864,9 +873,10 @@ The remaining gaps are listed here. The
 - **Payments.** Scheduling calculates entitlements. Transferring funds remains open.
   A canceled enrollment keeps its agreed price and its seat history.
 - **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. Creating the assignment belongs to #256.
-- **Participant logistics (#258).** An alert about an occurrence that cannot take place must
-  precede travel whenever the decision is known in time (NOT-27). An attendance outcome
-  comes too late. SES-17 still prevents a venue change after enrollment (NOT-30).
+- **Participant logistics (#258).** The workflow (#256) must trigger the alert
+  immediately when a trainer or administrator declares postponement, even without
+  a replacement request, or at the scheduled start if nobody has accepted
+  by then (NOT-27). An attendance outcome comes too late. SES-17 still prevents a venue change after enrollment (NOT-30).
   A change of trainer alone requires no participant alert (NOT-31).
 
 ---

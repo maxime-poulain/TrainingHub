@@ -29,7 +29,8 @@ the 12-month alert window (OPEN-25).
   acceptance scenarios `AC-*` and the architecture decisions `ARC-*`, Scheduling's. Open questions
   share one numbering across the three pages: `OPEN-01` to `OPEN-25` are Scheduling's, `OPEN-26` to
   `OPEN-35` the accounts', `OPEN-36` to `OPEN-46` the Catalog's. Scheduling also owns
-  `OPEN-47` through `OPEN-49` for participant notices.
+  the resolved participant notice questions `OPEN-47`, `OPEN-48` and `OPEN-49`
+  (NOT-27, NOT-29 and NOT-12).
 - **A status that says what master does**, never what was hoped: *Implemented* (the code does it and
   a use case reaches it), *Domain only*, *Decided* (agreed, nothing builds it yet), *Observed* (what
   the code does with no business decision behind it), *Known gap* (the product differs from a
@@ -133,8 +134,9 @@ They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
 - payment processing,
-- an early alert when an occurrence cannot take place as scheduled (NOT-27) and an
-  onsite alert if a venue change becomes possible after enrollment (NOT-30, SES-17).
+- the declaration and replacement workflows that trigger the undated postponement alert (#256).
+  The email and simulated SMS consumers are ready (NOT-27, NOT-32),
+- an onsite alert if a venue change becomes possible after enrollment (NOT-30, SES-17).
 
 ## Where else to look
 

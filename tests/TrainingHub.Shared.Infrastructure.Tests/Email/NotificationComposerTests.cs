@@ -51,6 +51,82 @@ public sealed class NotificationComposerTests
         text.Should().Contain(action).And.Contain(original).And.Contain(updated);
     }
 
+    /// <summary>An undated postponement identifies the original Brussels start and tells the reader what to do.</summary>
+    [Theory]
+    [InlineData("en", "Your TrainingHub class has been postponed",
+        "Do not travel to the venue or join online at that time. A new date has not been set yet.",
+        "Do not travel or connect. New date pending.")]
+    [InlineData("fr", "Votre séance TrainingHub est reportée",
+        "Ne vous déplacez pas et ne vous connectez pas à cette heure. La nouvelle date reste à fixer.",
+        "Ne vous déplacez pas et ne vous connectez pas. Nouvelle date à fixer.")]
+    [InlineData("ru", "Ваше занятие в TrainingHub переносится",
+        "В это время не приезжайте и не подключайтесь к занятию. Новая дата пока не назначена.",
+        "Не приезжайте и не подключайтесь. Новая дата пока не назначена.")]
+    public void Postponement_UsesTheOriginalBrusselsStartInBothChannels(
+        string language, string subject, string emailInstructions, string textInstructions)
+    {
+        const string title = "Introduction to .NET";
+        var startsAt = new DateTimeOffset(2027, 3, 29, 8, 0, 0, TimeSpan.Zero);
+        var brussels = new DateTime(2027, 3, 29, 10, 0, 0, DateTimeKind.Unspecified)
+            .ToString("g", CultureInfo.GetCultureInfo(language));
+
+        var notice = _sut.OccurrencePostponed(language, Recipient, title, startsAt);
+        var text = _sut.OccurrencePostponedText(language, title, startsAt);
+
+        notice.Subject.Should().Be(subject);
+        notice.Body.Should().Contain(Recipient).And.Contain(title).And.Contain(brussels).And.Contain(emailInstructions);
+        text.Should().Contain(title).And.Contain(brussels).And.Contain(textInstructions).And.NotContain(Recipient);
+    }
+
+    /// <summary>A missing training title or language cannot hide a travel warning.</summary>
+    [Fact]
+    public void Postponement_WithoutATitleOrLanguage_StillWarnsInEnglish()
+    {
+        var startsAt = new DateTimeOffset(2027, 3, 26, 8, 0, 0, TimeSpan.Zero);
+        var notice = _sut.OccurrencePostponed(null, Recipient, null, startsAt);
+        var text = _sut.OccurrencePostponedText(null, " ", startsAt);
+
+        notice.Body.Should().Contain("Your class scheduled for").And.Contain("9:00")
+            .And.Contain("A new date has not been set yet.");
+        text.Should().Contain("Your class scheduled for").And.Contain("9:00").And.Contain("New date pending.");
+    }
+
+    /// <summary>Catalog withdrawal leaves enrollment and the session schedule intact.</summary>
+    [Theory]
+    [InlineData("en", "Your TrainingHub session remains on schedule",
+        "no longer appears in the public catalog", "is still valid. No action is needed.")]
+    [InlineData("fr", "Votre session TrainingHub est maintenue",
+        "ne figure plus au", "reste valable. Vous n’avez aucune démarche à faire.")]
+    [InlineData("ru", "Расписание вашей сессии TrainingHub не изменилось",
+        "больше не отображается в открытом каталоге", "остается в силе. Вам ничего не нужно делать.")]
+    public void SessionMaintained_ReassuresParticipantsWithoutLinkingToTheCatalog(
+        string language, string subject, string catalogChange, string enrollment)
+    {
+        const string title = "Introduction to .NET";
+        var startsAt = new DateTimeOffset(2027, 3, 29, 8, 0, 0, TimeSpan.Zero);
+        var brussels = new DateTime(2027, 3, 29, 10, 0, 0, DateTimeKind.Unspecified);
+        var culture = CultureInfo.GetCultureInfo(language);
+
+        var notice = _sut.SessionMaintained(language, Recipient, title, startsAt);
+
+        notice.Subject.Should().Be(subject);
+        notice.Body.Should().Contain(Recipient).And.Contain(title).And.Contain(catalogChange)
+            .And.Contain(brussels.ToString("D", culture)).And.Contain(brussels.ToString("t", culture))
+            .And.Contain(enrollment).And.NotContain("https://");
+    }
+
+    /// <summary>The session remains identifiable after the training title disappears.</summary>
+    [Fact]
+    public void SessionMaintained_WhenTheTitleIsMissing_StillIdentifiesTheSession()
+    {
+        var startsAt = new DateTimeOffset(2027, 3, 26, 8, 0, 0, TimeSpan.Zero);
+
+        var notice = _sut.SessionMaintained(null, Recipient, null, startsAt);
+
+        notice.Body.Should().Contain("Your training no longer appears in the public catalog.")
+            .And.Contain("9:00").And.Contain("Brussels time").And.Contain("is still valid.");
+    }
+
     /// <summary>The email thanks the reader for their choice, without claiming they attended.</summary>
     [Theory]
     [InlineData("en", "Your TrainingHub session has ended", "Hello Grace Hopper,",
