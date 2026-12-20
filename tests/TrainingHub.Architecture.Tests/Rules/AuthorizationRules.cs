@@ -1,4 +1,5 @@
 using System.Reflection;
+using AwesomeAssertions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Catalog.Api.Authorization;
 using TrainingHub.Shared.Api.Identity;
@@ -443,6 +444,43 @@ public sealed class AuthorizationRules
         action.GetCustomAttributes<HttpMethodAttribute>(inherit: true)
             .SelectMany(attribute => attribute.HttpMethods)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Participant exclusion has separate trainer and center routes. Correction belongs to the center alone.</summary>
+    [Fact]
+    [ArchitectureRule("0181",
+        "exclusion requires the active member trainer or the administration, and only the administration corrects it")]
+    public void ExclusionAndCorrection_RequireTheIntendedAuthority()
+    {
+        foreach (var controller in new[]
+                 {
+                     typeof(DDD.Scheduling.Api.Controller.TrainingSessionController),
+                     typeof(DDDWithCqrs.Scheduling.Api.Controller.TrainingSessionController)
+                 })
+        {
+            foreach (var name in new[] { "ExcludeEnrollmentAsync", "RecordReprimandAsync", "RecordExclusionDocumentAsync" })
+            {
+                var policies = PoliciesInForce(controller, controller.GetMethod(name)!);
+                policies.Should().Contain(ActiveTrainerPolicy.Name);
+                policies.Should().Contain(MemberPolicy.Name);
+            }
+
+            controller.GetMethod("CorrectReprimandAsync").Should().BeNull();
+            controller.GetMethod("ReinstateEnrollmentAsync").Should().BeNull();
+        }
+
+        foreach (var controller in new[]
+                 {
+                     typeof(DDD.Scheduling.Api.Controller.EnrollmentAdministrationController),
+                     typeof(DDDWithCqrs.Scheduling.Api.Controller.EnrollmentAdministrationController)
+                 })
+        {
+            foreach (var name in new[] { "ExcludeEnrollmentAsAdministratorAsync", "ReinstateEnrollmentAsync", "GetDisciplineCasesAsync",
+                         "RecordReprimandAsAdministratorAsync", "RecordExclusionDocumentAsAdministratorAsync", "CorrectReprimandAsync" })
+            {
+                PoliciesInForce(controller, controller.GetMethod(name)!).Should().Contain(AdministratorPolicy.Name);
+            }
+        }
+    }
 
     /// <summary>
     /// Every policy an action is held to: its own, and every one it inherits from its controller.

@@ -105,7 +105,9 @@ the 12-month alert window (OPEN-25).
    The deadline is seven days after that occurrence ends, even for a completed session.
    Only recorded grades count toward the session average (EVA-01 to EVA-05).
    A trainer can also find an enrolled member by both names and read assessments
-   and refusal motives across trainers without seeing the attendance sheet (ENR-38). Before the first occurrence,
+   and refusal motives across trainers without seeing the attendance sheet (ENR-38).
+   Effective exclusions contribute a neutral entry for 12 months. A trainer records justified
+   reprimands and decisions on the roster. Administration corrects mistakes (ENR-44–48). Before the first occurrence,
    the session trainer can refuse an enrollment for a confidential motive. The member sees how
    to contact the trainer and the refund due (ENR-35–37, FIN-23). After cancellation or
    completion, My enrollments shows the refund for teaching not delivered or indicates

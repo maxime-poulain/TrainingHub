@@ -1,0 +1,83 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<EvaluationResources> Motives
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <div>
+                <MudText Typo="Typo.subtitle1">@Title</MudText>
+                <MudText Typo="Typo.body2">@L["ExclusionWindow", SessionTimes.Day(Case.StartsAt), SessionTimes.Time(Case.StartsAt), SessionTimes.Day(Case.EndsAt), SessionTimes.Time(Case.EndsAt)]</MudText>
+            </div>
+            <div class="th-exclusion-record">
+                <MudText Typo="Typo.subtitle2">@L["ReprimandCounts", Case.MinorReprimands.Count, Case.SeriousReprimands.Count]</MudText>
+                @foreach (var instant in Case.MinorReprimands)
+                {
+                    <MudText Typo="Typo.body2">@L["MinorReprimandOn", SessionTimes.Day(instant), SessionTimes.Time(instant)]</MudText>
+                }
+                @foreach (var instant in Case.SeriousReprimands)
+                {
+                    <MudText Typo="Typo.body2">@L["SeriousReprimandOn", SessionTimes.Day(instant), SessionTimes.Time(instant)]</MudText>
+                }
+            </div>
+            @if (!Case.ThresholdMet)
+            {
+                <MudText Typo="Typo.body2">@L["ImmediateGroundsOnly"]</MudText>
+            }
+            <MudSelect T="string" @bind-Value="_motive" Label="@L["ExclusionMotive"]" Variant="Variant.Outlined"
+                       Required="true" RequiredError="@L["ExclusionMotiveRequired"]" Class="th-exclusion-motive">
+                @foreach (var motive in Available)
+                {
+                    <MudSelectItem T="string" Value="@motive">@(ConductMotives.All.Contains(motive) ? Motives[motive] : L[motive])</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField T="string" @bind-Value="_explanation" Immediate="true" Lines="3"
+                          Required="true" RequiredError="@L["ExplanationRequired"]" Label="@L["ExclusionExplanation"]" Variant="Variant.Outlined" Class="th-exclusion-explanation" />
+            <MudAlert Severity="Severity.Warning">@L["ExclusionConsequences"]</MudAlert>
+            <MudText Typo="Typo.body2" Class="th-exclusion-meeting">@L["ExclusionMeeting"]</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Keep" Class="th-exclusion-keep">@L["KeepEnrollment"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@(!CanConfirm)"
+                   OnClick="Confirm" Class="th-exclusion-confirm">@L["ExcludeParticipant"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private static readonly string[] Immediate = ["PhysicalAssault", "DeathThreat", "Harassment", "Theft"];
+    private static readonly string[] All = [.. ConductMotives.All, "ViolentBehavior", "Threats", .. Immediate];
+    private string? _motive;
+    private string? _explanation;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <summary>The participant's enrollment and reprimands.</summary>
+    [Parameter, EditorRequired]
+    public DisciplineCaseHttpResponse Case { get; set; } = null!;
+
+    /// <summary>The training that identifies this session.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    private string[] Available => Case.ThresholdMet ? All : Immediate;
+
+    private bool CanConfirm => Case.InProgress && Case.ExcludedAt is null && Available.Contains(_motive)
+        && !string.IsNullOrWhiteSpace(_explanation);
+
+    private void Keep() => MudDialog.Cancel();
+
+    private void Confirm()
+    {
+        if (CanConfirm && _motive is { } motive)
+        {
+            MudDialog.Close(DialogResult.Ok(new ExcludeEnrollmentHttpRequest
+            {
+                Motive = motive,
+                Explanation = _explanation?.Trim()
+            }));
+        }
+    }
+}

@@ -159,6 +159,7 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<IRemoteRoomQuery, RemoteRoomQuery>()
             .AddScoped<ISessionCancellationDeliveryQuery, SessionCancellationDeliveryQuery>()
             .AddScoped<IEnrollmentRefundQuery, EnrollmentRefundQuery>()
+            .AddScoped<IExclusionRefundQuery, ExclusionRefundQuery>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCompletedIntegrationEvent>,
                 ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,

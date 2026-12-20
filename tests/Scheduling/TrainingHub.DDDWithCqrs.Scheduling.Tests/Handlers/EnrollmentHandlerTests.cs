@@ -1,3 +1,5 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
@@ -18,6 +20,59 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers;
 public sealed class EnrollmentHandlerTests : IAsyncLifetime
 {
     private TrainingSessionCommandTestFixture _fixture = null!;
+
+    /// <summary>Exclusion takes effect immediately on both queries. Only administrators can reverse it.</summary>
+    [Fact]
+    public async Task Exclusion_StopsAccessAndShowsTheAmountOnBothQueries()
+    {
+        var sessionId = await _fixture.APublishedSessionAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = sessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var before = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var command = new ExcludeEnrollmentCommand
+        {
+            TrainingSessionId = sessionId,
+            EnrollmentId = enroll.EnrollmentId,
+            Motive = "PhysicalAssault",
+            Explanation = "Incident witnessed in class"
+        };
+        (await _fixture.SendAsync(command, new InvalidOperationException())).ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
+        _fixture.Now = before.Session!.Occurrences.Min(day => day.StartsAt);
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+
+        var detail = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var page = await _fixture.GetMemberEnrollmentsAsync();
+        foreach (var item in new[] { detail, page.Items.Single() })
+        {
+            item.Status.Should().Be("Excluded");
+            item.ExcludedAt.Should().Be(_fixture.Now);
+            item.ExclusionRefundDue.Should().Be(544.50m);
+            item.FullRefundDue.Should().BeNull();
+            item.Session!.Access.Should().BeNull();
+            item.IsActive.Should().BeFalse();
+        }
+
+        (await _fixture.SendAsync(command)).ShouldContainError(EnrollmentErrorCodes.NotActive);
+        var restore = new ReinstateEnrollmentCommand
+        {
+            TrainingSessionId = sessionId,
+            EnrollmentId = enroll.EnrollmentId,
+            Justification = "Wrong enrollment"
+        };
+        (await _fixture.SendAsync(restore)).ShouldContainError(EnrollmentErrorCodes.NotAuthorized);
+
+        _fixture.ActingForCenter = true;
+        var cases = await _fixture.GetDisciplineCasesAsync();
+        cases.Items.Single().ExcludedAt.Should().Be(_fixture.Now);
+        cases.Items.Single().RefundDue.Should().Be(544.50m);
+        cases.Items.Single().CanPay.Should().BeFalse();
+        (await _fixture.SendAsync(restore)).ShouldBeSuccess();
+        var restored = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        restored.IsActive.Should().BeTrue();
+        restored.ExclusionRefundDue.Should().BeNull();
+        var original = (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!;
+        original.CorrectedExclusions.Single().CorrectedBy.Should().Be(_fixture.Administrator);
+    }
 
     /// <summary>The clock hides the expired row from member and trainer queries without deleting it.</summary>
     [Fact]

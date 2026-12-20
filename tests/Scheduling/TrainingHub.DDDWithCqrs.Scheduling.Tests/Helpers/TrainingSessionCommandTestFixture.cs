@@ -1,3 +1,7 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.History;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetOccurrencePreview;
@@ -97,6 +101,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// </summary>
     public UserId CallerAccount { get; } = UserId.Create(Guid.NewGuid());
 
+    /// <summary>The account authorized to correct an exclusion.</summary>
+    public UserId Administrator { get; } = UserId.Generate();
+
+    /// <summary>Exercise the administrative command path.</summary>
+    public bool ActingForCenter { get; set; }
+
     /// <summary>The member the enrollment messages run as, until a test says otherwise.</summary>
     public UserId Member { get; private set; } = UserId.Create(Guid.NewGuid());
 
@@ -187,7 +197,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             ? new SchedulingUnitOfWork(context)
             : new FailingUnitOfWork(saveFails);
         var sessions = new TrainingSessionRepository(context);
-        var caller = new SignedInUser(Caller, CallerAccount);
+        ICurrentUserService caller = ActingForCenter
+            ? new SignedInMember(Administrator, null, true)
+            : new SignedInUser(Caller, CallerAccount);
         var member = new SignedInMember(Member, MemberAsTrainer);
 
         return command switch
@@ -243,6 +255,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             UnpublishTrainingSessionCommand unpublish => await new UnpublishTrainingSessionCommandHandler(
                 sessions, caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(unpublish, CancellationToken.None),
+            ExcludeEnrollmentCommand exclude => await new ExcludeEnrollmentCommandHandler(
+                sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(exclude, CancellationToken.None),
+            ReinstateEnrollmentCommand reinstate => await new ReinstateEnrollmentCommandHandler(
+                sessions, new EnrollmentRepository(context), new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(reinstate, CancellationToken.None),
             EnrollInTrainingSessionCommand enroll => await new EnrollInTrainingSessionCommandHandler(
                 sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified), member,
                 new FixedClock(Moments.Now), unitOfWork)
@@ -294,8 +312,17 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
         return await new GetEnrollmentByIdQueryHandler(
                 context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
-                new EnrollmentRefundQuery(context), new FixedClock(Now))
+                new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
+    }
+
+    /// <summary>Read the selected member's current sessions through the administrative query.</summary>
+    public async Task<PagedResult<DisciplineCaseDto>> GetDisciplineCasesAsync()
+    {
+        await using var context = _store.OpenSession();
+        return await new GetDisciplineCasesByParticipantIdQueryHandler(
+                context, new TrainingTitles(_trainingTitles), new ExclusionRefundQuery(context), new FixedClock(Now))
+            .Handle(new GetDisciplineCasesByParticipantIdQuery { ParticipantId = Member.Value }, CancellationToken.None);
     }
 
     /// <summary>Reads the first page of the member's enrollments, as its query handler does.</summary>
@@ -306,7 +333,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
         return await new GetEnrollmentsByCurrentParticipantQueryHandler(
                 context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
-                new EnrollmentRefundQuery(context), new FixedClock(Now))
+                new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentsByCurrentParticipantQuery(), CancellationToken.None);
     }
 
@@ -318,7 +345,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetParticipantsByTrainingSessionIdQueryHandler(
-                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames), new FixedClock(Now))
+                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames), new FixedClock(Now),
+                new TrainingTitles(_trainingTitles), new ExclusionRefundQuery(context))
             .Handle(new GetParticipantsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
     }
 
@@ -459,6 +487,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         public Guid UserId => account.Value;
 
+        public bool CanActForCenter => false;
         public bool IsTrainer => true;
 
         public Guid TrainerId => trainerId.Value;
@@ -473,10 +502,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 trainingIds.Where(titles.ContainsKey).ToDictionary(trainingId => trainingId, trainingId => titles[trainingId]));
     }
 
-    private sealed class SignedInMember(UserId account, TrainerId? asTrainer) : ICurrentUserService
+    private sealed class SignedInMember(UserId account, TrainerId? asTrainer, bool forCenter = false) : ICurrentUserService
     {
         public Guid UserId => account.Value;
 
+        public bool CanActForCenter => forCenter;
         public bool IsTrainer => asTrainer is not null;
 
         public Guid TrainerId => asTrainer?.Value

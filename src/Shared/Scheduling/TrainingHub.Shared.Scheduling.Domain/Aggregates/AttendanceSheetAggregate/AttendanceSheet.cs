@@ -139,6 +139,30 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         return ChangeEntry(enrollmentId, now, entry => entry.WithMark(mark, author, now));
     }
 
+    /// <summary>
+    /// Restore the missing row on an already opened sheet after the administration corrects
+    /// an exclusion. Never manufacture a mark, replace an existing entry or defeat retention.
+    /// </summary>
+    public Result RestoreParticipant(Enrollment enrollment, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(enrollment);
+        if (enrollment.TrainingSessionId != TrainingSessionId || enrollment.CorrectedExclusions.Count == 0
+            || (enrollment.Status != EnrollmentStatus.Confirmed && enrollment.Status != EnrollmentStatus.Canceled))
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.UnknownParticipant,
+                "This participant has no corrected enrollment in the session.");
+        }
+
+        if (_entries.Exists(entry => entry.EnrollmentId == enrollment.Id)
+            || ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
+        {
+            return Result.Success();
+        }
+
+        _entries.Add(AttendanceEntry.Begin(enrollment.Id, enrollment.SeatOn(TrainingOccurrenceId)));
+        return Result.Success();
+    }
+
     /// <summary>Remove expired personal records while preserving the occurrence's delivery outcome.</summary>
     public Result RemoveExpiredData(DateTimeOffset now)
     {
@@ -453,7 +477,8 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
 
     private static bool HeldASeat(Enrollment enrollment, TrainingOccurrence occurrence)
         => enrollment.Status == EnrollmentStatus.Confirmed
-           || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= occurrence.FirstStart);
+           || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= occurrence.FirstStart)
+           || (enrollment.Status == EnrollmentStatus.Excluded && enrollment.ExcludedAt >= occurrence.FirstStart);
 
     private Result EnsureItCanBeSettled(DateTimeOffset now)
         => EnsureNoOutcome().Bind(() => Schedule.EndsAt <= now

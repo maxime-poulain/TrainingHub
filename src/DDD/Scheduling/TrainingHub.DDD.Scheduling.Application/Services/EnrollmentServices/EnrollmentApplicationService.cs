@@ -77,11 +77,15 @@ public interface IEnrollmentApplicationService
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The page.</returns>
     Task<PagedResult<EnrollmentDto>> GetByCurrentParticipantAsync(PageRequest paging, CancellationToken cancellationToken = default);
+
+    /// <summary>Review the selected participant's sessions for an administrative decision.</summary>
+    Task<PagedResult<DisciplineCaseDto>> GetDisciplineCasesAsync(
+        Guid participantId, PageRequest paging, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
 /// <remarks>
-/// Every use case acts for the caller, read from <see cref="ICurrentUserService"/>: a member enrolls
+/// Member use cases act for the caller, read from <see cref="ICurrentUserService"/>: a member enrolls
 /// and withdraws themselves and nobody else. The decisions are the domain's and the commit is the
 /// shared <see cref="EnrollmentChange"/>, which the CQRS stack calls too.
 /// </remarks>
@@ -93,6 +97,7 @@ public interface IEnrollmentApplicationService
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
 /// <param name="trainingTitles">What the Catalog calls a training, for the participant's read (ADR 0128).</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
+/// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
 public sealed class EnrollmentApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
@@ -102,6 +107,7 @@ public sealed class EnrollmentApplicationService(
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
     ITrainingTitleQuery trainingTitles,
+    IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
     IWaitingEntryQuery waitingEntries)
     : IEnrollmentApplicationService
@@ -189,8 +195,24 @@ public sealed class EnrollmentApplicationService(
             sessions.ToDictionary(session => session.Id.Value, session => session.ToEnrollmentSessionDto()),
             trainingTitles,
             refunds,
+            exclusions,
             now,
             cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedResult<DisciplineCaseDto>> GetDisciplineCasesAsync(
+        Guid participantId, PageRequest paging, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paging);
+
+        var now = timeProvider.GetUtcNow();
+        var page = await enrollmentRepository.GetDisciplinePageByParticipantAsync(
+            UserId.Create(participantId), paging, now, cancellationToken);
+        var sessions = await trainingSessionRepository.GetForEnrollmentsAsync(
+            [.. page.Items.Select(enrollment => enrollment.TrainingSessionId).Distinct()], cancellationToken);
+
+        return await page.ToDisciplineCasesAsync(sessions, trainingTitles, exclusions, now, cancellationToken);
     }
 
     // One enrollment with its session and its training's title, as its participant reads it.
@@ -201,7 +223,7 @@ public sealed class EnrollmentApplicationService(
 
         var session = sessions.SingleOrDefault();
         var now = timeProvider.GetUtcNow();
-        var end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt
+        var end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.ExcludedAt ?? enrollment.CanceledAt
             ?? session?.Occurrences.Max(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt);
         if (end is null || ParticipantRetention.EnrollmentExpired(end.Value, now))
         {
@@ -209,7 +231,7 @@ public sealed class EnrollmentApplicationService(
         }
 
         return await enrollment.ToDto().WithSessionAsync(
-            session?.ToEnrollmentSessionDto(), trainingTitles, refunds, now, cancellationToken);
+            session?.ToEnrollmentSessionDto(), trainingTitles, refunds, exclusions, now, cancellationToken);
     }
 
     /// <inheritdoc />

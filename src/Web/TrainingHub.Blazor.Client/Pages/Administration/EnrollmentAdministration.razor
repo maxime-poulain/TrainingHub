@@ -1,0 +1,272 @@
+@page "/administration/exclusions"
+@attribute [Authorize(Roles = SessionRoles.Administrator)]
+@implements IDisposable
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IEnrollmentAdministrationClient Client
+@inject IDialogService Dialogs
+@inject IStringLocalizer<AdministrationResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<SessionResources> Sessions
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@Common["ManageExclusions"]</MudText>
+        @if (_selected is null)
+        {
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2" Class="mb-3">@L["FindForExclusion"]</MudText>
+                <MudForm OnEnterPressed="StartSearchAsync">
+                    <MudGrid Class="align-center">
+                        <MudItem xs="12" sm="5">
+                            <MudTextField T="string" Label="@Common["LastName"]" @bind-Value="_lastname" Immediate="true"
+                                          @bind-Value:after="ResetSearch" Disabled="_busy" Variant="Variant.Outlined"
+                                          aria-required="true" MaxLength="50" />
+                        </MudItem>
+                        <MudItem xs="12" sm="5">
+                            <MudTextField T="string" Label="@Common["FirstName"]" @bind-Value="_firstname" Immediate="true"
+                                          @bind-Value:after="ResetSearch" Disabled="_busy" Variant="Variant.Outlined"
+                                          aria-required="true" MaxLength="50" />
+                        </MudItem>
+                        <MudItem xs="12" sm="2">
+                            <MudButton Class="th-person-search" Disabled="@(_busy || !CanSearch)" FullWidth="true"
+                                       Color="Color.Primary" Variant="Variant.Filled" OnClick="StartSearchAsync">
+                                @L["SearchLabel"]
+                            </MudButton>
+                        </MudItem>
+                    </MudGrid>
+                </MudForm>
+            </MudPaper>
+            @if (_people is { } people)
+            {
+                @if (people.Items.Count == 0)
+                {
+                    <MudText role="status">@L["NoParticipantsFound"]</MudText>
+                }
+                @foreach (var person in people.Items)
+                {
+                    <MudPaper Outlined="true" Class="pa-4" @key="person.ParticipantId">
+                        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                            <div>
+                                <MudText Typo="Typo.subtitle1">@person.Lastname @person.Firstname</MudText>
+                            </div>
+                            <MudButton Class="th-person-select" Disabled="_busy" Color="Color.Primary"
+                                       aria-label="@L["ReviewSessionsFor", NameOf(person)]" OnClick="@(() => SelectAsync(person))">
+                                @L["ReviewSessions"]
+                            </MudButton>
+                        </MudStack>
+                    </MudPaper>
+                }
+                @if (people.TotalPages > 1)
+                {
+                    <MudPagination Count="people.TotalPages" Selected="people.Page" SelectedChanged="SearchAsync" Disabled="_busy" />
+                }
+            }
+        }
+        else
+        {
+            <MudButton OnClick="Back" Class="th-person-back align-self-start" Disabled="_busy"
+                       StartIcon="@Icons.Material.Filled.ArrowBack">@L["BackToSearch"]</MudButton>
+            <div>
+                <MudText Typo="Typo.h6" HtmlTag="h2">@_selected.Lastname @_selected.Firstname</MudText>
+            </div>
+        }
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        @if (_notice is not null)
+        {
+            <MudAlert Severity="Severity.Success" Class="th-exclusion-notice">@_notice</MudAlert>
+        }
+        @foreach (var message in _errors)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-exclusion-error">@message</MudAlert>
+        }
+        @if (_cases is { } cases)
+        {
+            @if (cases.Items.Count == 0)
+            {
+                <MudText role="status">@L["NoCases"]</MudText>
+            }
+            @foreach (var row in cases.Items)
+            {
+                var title = row.TrainingTitle ?? L["UnknownTraining"].Value;
+                <MudPaper Outlined="true" Class="pa-4 th-person-day" @key="row">
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@title</MudText>
+                            <MudText Typo="Typo.body2">@Sessions["ExclusionWindow", SessionTimes.Day(row.StartsAt), SessionTimes.Time(row.StartsAt), SessionTimes.Day(row.EndsAt), SessionTimes.Time(row.EndsAt)]</MudText>
+                            @if (row.ExcludedAt is { } end)
+                            {
+                                <MudText Typo="Typo.body2">@L["ExcludedAt", SessionTimes.Day(end), SessionTimes.Time(end)]</MudText>
+                            }
+                        </div>
+                        @if (row.InProgress || row.ExcludedAt.HasValue)
+                        {
+                            <MudButton Color="@(row.ExcludedAt.HasValue ? Color.Primary : Color.Error)" Variant="Variant.Outlined"
+                                       Disabled="@(_busy || (row.ExcludedAt.HasValue && string.IsNullOrWhiteSpace(_reasons.GetValueOrDefault(row.EnrollmentId))))" Class="th-exclusion-review" OnClick="@(() => DecideAsync(_selected!, row))">
+                                @(row.ExcludedAt.HasValue ? L["RestoreEnrollment"] : Sessions["ExcludeParticipant"])
+                            </MudButton>
+                        }
+                    </MudStack>
+                    @if (row.ExcludedAt.HasValue)
+                    {
+                        <ExclusionCorrection Reconcile="row.CanPay" Disabled="_busy"
+                                             Reason="@_reasons.GetValueOrDefault(row.EnrollmentId)"
+                                             ReasonChanged="@(value => _reasons[row.EnrollmentId] = value)" />
+                    }
+                    @if (row.InProgress || row.ExcludedAt.HasValue || row.Reprimands is { Count: > 0 })
+                    {
+                        <DisciplineActions Case="row" Name="@NameOf(_selected!)" Administrator="true"
+                                           Changed="@(() => LoadAsync(_page))" />
+                    }
+                </MudPaper>
+            }
+            @if (cases.TotalPages > 1)
+            {
+                <MudPagination Count="cases.TotalPages" Selected="cases.Page" SelectedChanged="LoadAsync" Disabled="_busy" />
+            }
+        }
+        else if (!_busy && _selected is not null)
+        {
+            <MudButton OnClick="@(() => LoadAsync(_page))">@Common["Retry"]</MudButton>
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    private const int PageSize = 10;
+    private readonly Dictionary<Guid, string?> _reasons = [];
+    private string? _lastname;
+    private string? _firstname;
+    private PagedHttpResponseOfEnrolledParticipantHttpResponse? _people;
+    private EnrolledParticipantHttpResponse? _selected;
+    private PagedHttpResponseOfDisciplineCaseHttpResponse? _cases;
+    private int _page;
+    private bool _busy;
+    private string[] _errors = [];
+    private string? _notice;
+    private bool _disposed;
+
+    private static string NameOf(EnrolledParticipantHttpResponse person) => $"{person.Firstname} {person.Lastname}";
+
+    private bool CanSearch => _lastname?.Trim().Length is > 0 and <= 50 && _firstname?.Trim().Length is > 0 and <= 50;
+
+    private void ResetSearch()
+    {
+        _people = null;
+        _errors = [];
+    }
+
+    private Task StartSearchAsync() => CanSearch ? SearchAsync(1) : Task.CompletedTask;
+
+    private Task SearchAsync(int page) => RunAsync(async () =>
+    {
+        ResetSearch();
+        if (CanSearch)
+        {
+            _people = await Client.SearchParticipantsForExclusionAsync(_firstname!.Trim(), _lastname!.Trim(), page, PageSize);
+        }
+    });
+
+    private Task SelectAsync(EnrolledParticipantHttpResponse person) => RunAsync(() =>
+    {
+        _selected = person;
+        return ReadCasesAsync(1);
+    });
+
+    private void Back()
+    {
+        _selected = null;
+        _cases = null;
+        _reasons.Clear();
+        _notice = null;
+        _errors = [];
+    }
+
+    private Task LoadAsync(int page) => RunAsync(() => ReadCasesAsync(page));
+
+    private async Task ReadCasesAsync(int page)
+    {
+        _cases = null;
+        _reasons.Clear();
+        _page = page;
+        _cases = await Client.GetDisciplineCasesAsync(_selected!.ParticipantId, page, PageSize);
+    }
+
+    private Task DecideAsync(EnrolledParticipantHttpResponse person, DisciplineCaseHttpResponse row) => RunAsync(async () =>
+    {
+        var name = NameOf(person);
+        if (row.ExcludedAt.HasValue)
+        {
+            var reason = _reasons.GetValueOrDefault(row.EnrollmentId)?.Trim();
+            if (string.IsNullOrEmpty(reason))
+            {
+                return;
+            }
+
+            var confirm = await Dialogs.ShowMessageBoxAsync(L["ReinstateFor", name],
+                L["ReinstateExplanation", row.TrainingTitle ?? L["UnknownTraining"].Value, SessionTimes.Day(row.StartsAt)],
+                yesText: L["RestoreEnrollment"], cancelText: Common["Cancel"]);
+            if (_disposed || confirm != true)
+            {
+                return;
+            }
+
+            await Client.ReinstateEnrollmentAsync(row.TrainingSessionId, row.EnrollmentId,
+                new DisciplineCorrectionHttpRequest { Justification = reason });
+            _reasons.Remove(row.EnrollmentId);
+            _notice = row.CanPay ? $"{L["Reinstated"]} {L["ReconcileExclusion"]}" : L["Reinstated"];
+        }
+        else
+        {
+            var choice = await ExcludeEnrollmentDialogs.AskAsync(
+                Dialogs, Sessions["ExcludeParticipantFor", name], row, row.TrainingTitle);
+            if (_disposed || choice is null)
+            {
+                return;
+            }
+
+            await Client.ExcludeEnrollmentAsAdministratorAsync(row.TrainingSessionId, row.EnrollmentId, choice);
+            _notice = Sessions["EnrollmentExcluded", name];
+        }
+
+        await ReadCasesAsync(_page);
+    });
+
+    /// <inheritdoc />
+    public void Dispose() => _disposed = true;
+
+    private async Task RunAsync(Func<Task> operation)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errors = [];
+        _notice = null;
+        try
+        {
+            await operation();
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _cases = null;
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["ExclusionRequestFailed"])];
+        }
+        catch (Exception exception)
+        {
+            _cases = null;
+            Console.Error.WriteLine(exception.GetType().Name);
+            _errors = [L["ExclusionRequestFailed"]];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

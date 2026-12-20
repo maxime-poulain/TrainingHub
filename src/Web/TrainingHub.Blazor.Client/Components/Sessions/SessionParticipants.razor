@@ -33,8 +33,10 @@
     }
     else
     {
-        <MudText Typo="Typo.caption" role="status" Class="th-cue-label th-participants-count">@L["ParticipantsCount", _page.TotalCount]</MudText>
-        <MudTable Items="_page.Items" Dense="true" Elevation="0" Outlined="true" Class="th-participants">
+        <MudText Typo="Typo.caption" role="status" Class="th-cue-label th-participants-count">
+            @L[_page.Items.Any(item => item.Discipline?.ExcludedAt is not null) ? "ParticipantFileCount" : "ParticipantsCount", _page.TotalCount]
+        </MudText>
+        <MudTable Items="_page.Items.Where(item => item.Discipline?.ExcludedAt is null)" Dense="true" Elevation="0" Outlined="true" Class="th-participants">
             <HeaderContent>
                 <MudTh>@L["ParticipantHeader"]</MudTh>
                 <MudTh>@L["SeatHeader"]</MudTh>
@@ -60,11 +62,21 @@
                 @if (HasActions)
                 {
                     <MudTd DataLabel="@L["EnrollmentHeader"]">
-                        @if (context.CanRefuse)
+                        @if (context.Discipline is { InProgress: true } current)
+                        {
+                            <DisciplineActions Case="current" Name="@NameOf(context)" Title="@TrainingTitle"
+                                               Changed="@RefreshAsync" @key="current" />
+                            <MudButton Color="Color.Error" Size="Size.Small" Disabled="Busy"
+                                       aria-label="@L["ExcludeParticipantFor", NameOf(context)]"
+                                       OnClick="@(() => DecideAsync(context, current))" Class="th-participant-exclude">
+                                @L["ExcludeParticipant"]
+                            </MudButton>
+                        }
+                        else if (context.CanRefuse)
                         {
                             <MudButton Color="Color.Error" Size="Size.Small" Disabled="Busy"
                                        aria-label="@L["RefuseEnrollmentFor", NameOf(context)]"
-                                       OnClick="@(() => RefuseAsync(context))" Class="th-participant-refuse">
+                                       OnClick="@(() => DecideAsync(context, null))" Class="th-participant-refuse">
                                 @L["RefuseEnrollment"]
                             </MudButton>
                         }
@@ -72,6 +84,17 @@
                 }
             </RowTemplate>
         </MudTable>
+        @if (!ReadOnly && !_denied)
+        {
+            @foreach (var person in _page.Items.Where(item => item.Discipline?.ExcludedAt is not null))
+            {
+                <MudPaper Outlined="true" Class="pa-4 th-excluded-person" @key="person">
+                    <MudText Typo="Typo.subtitle2">@L["ExclusionFor", NameOf(person)]</MudText>
+                    <DisciplineActions Case="person.Discipline!" Name="@NameOf(person)" Title="@TrainingTitle"
+                                       Changed="@RefreshAsync" />
+                </MudPaper>
+            }
+        }
         @if (_page.TotalPages > 1)
         {
             <MudPagination Count="_page.TotalPages"
@@ -92,16 +115,16 @@
 
     private PagedHttpResponseOfSessionParticipantHttpResponse? _page;
     private bool _isLoading = true;
-    private int? _pendingRefusal;
+    private int? _pendingDecision;
     private bool _denied;
     private Guid? _sessionId;
     private int _requestedPage;
     private int _request;
     private IReadOnlyList<string> _errors = [];
 
-    private bool Busy => _pendingRefusal.HasValue;
+    private bool Busy => _pendingDecision.HasValue;
 
-    private bool HasActions => !ReadOnly && !_denied && _page?.Items.Any(person => person.CanRefuse) == true;
+    private bool HasActions => !ReadOnly && !_denied && _page?.Items.Any(person => person.CanRefuse || person.Discipline is { InProgress: true }) == true;
 
     /// <summary>The session whose participants are read.</summary>
     [Parameter, EditorRequired]
@@ -112,6 +135,10 @@
     /// </summary>
     [Parameter]
     public IEnumerable<TrainingOccurrenceHttpResponse> Occurrences { get; set; } = [];
+
+    /// <summary>Identifies the session when confirming a decision.</summary>
+    [Parameter]
+    public string? TrainingTitle { get; set; }
 
     /// <summary>Whether the trainer may only read this roster.</summary>
     [Parameter]
@@ -130,7 +157,7 @@
         }
 
         _sessionId = TrainingSessionId;
-        _pendingRefusal = null;
+        _pendingDecision = null;
         _denied = false;
         _errors = [];
         return LoadAsync(1);
@@ -172,26 +199,50 @@
         }
     }
 
-    private async Task RefuseAsync(SessionParticipantHttpResponse participant)
+    private Task RefreshAsync() => Task.WhenAll(LoadAsync(_requestedPage), Changed.InvokeAsync());
+
+    private async Task DecideAsync(SessionParticipantHttpResponse participant, DisciplineCaseHttpResponse? current)
     {
-        if (Busy || ReadOnly || _denied || !participant.CanRefuse || _page is not { } roster)
+        if (Busy || ReadOnly || _denied || (current is null && !participant.CanRefuse) || _page is not { } roster)
         {
             return;
         }
 
         var request = _request;
-        _pendingRefusal = request;
+        _pendingDecision = request;
         try
         {
             var name = NameOf(participant);
-            var choice = await RefuseEnrollmentDialogs.AskAsync(
-                DialogService, L["RefuseEnrollmentFor", name], Occurrences.MinBy(day => day.StartsAt));
-            if (choice is null || ReadOnly || request != _request)
+            Func<Task> send;
+            if (current is null)
+            {
+                var choice = await RefuseEnrollmentDialogs.AskAsync(
+                    DialogService, L["RefuseEnrollmentFor", name], Occurrences.MinBy(day => day.StartsAt));
+                if (choice is null)
+                {
+                    return;
+                }
+
+                send = () => SessionClient.RefuseEnrollmentAsync(TrainingSessionId, participant.EnrollmentId, choice);
+            }
+            else
+            {
+                var choice = await ExcludeEnrollmentDialogs.AskAsync(
+                    DialogService, L["ExcludeParticipantFor", name], current, TrainingTitle);
+                if (choice is null)
+                {
+                    return;
+                }
+
+                send = () => SessionClient.ExcludeEnrollmentAsync(TrainingSessionId, participant.EnrollmentId, choice);
+            }
+
+            if (ReadOnly || request != _request)
             {
                 return;
             }
 
-            var errors = await SendAsync(participant.EnrollmentId, choice);
+            var errors = await SendAsync(send, current is null ? L["RefusalFailed"] : L["ExclusionFailed"]);
             if (request != _request)
             {
                 return;
@@ -200,7 +251,7 @@
             // Do not announce a participant's name after the trainer leaves this roster.
             if (errors.Count == 0)
             {
-                Snackbar.Add(L["EnrollmentRefused", name], Severity.Success);
+                Snackbar.Add(L[current is null ? "EnrollmentRefused" : "EnrollmentExcluded", name], Severity.Success);
             }
 
             // A stale tab may have missed a withdrawal, the first start or another refusal.
@@ -209,19 +260,19 @@
         }
         finally
         {
-            if (_pendingRefusal == request)
+            if (_pendingDecision == request)
             {
-                _pendingRefusal = null;
+                _pendingDecision = null;
             }
         }
     }
 
-    private async Task<IReadOnlyList<string>> SendAsync(Guid enrollmentId, RefuseEnrollmentHttpRequest choice)
+    private async Task<IReadOnlyList<string>> SendAsync(Func<Task> send, string failure)
     {
         var request = _request;
         try
         {
-            await SessionClient.RefuseEnrollmentAsync(TrainingSessionId, enrollmentId, choice);
+            await send();
             return [];
         }
         catch (ApiException exception) when (exception.StatusCode == 403)
@@ -236,12 +287,12 @@
         }
         catch (ApiException<ProblemDetails> exception)
         {
-            return [.. ProblemDetailsMessages.Read(exception.Result, L["RefusalFailed"])];
+            return [.. ProblemDetailsMessages.Read(exception.Result, failure)];
         }
         catch (Exception exception)
         {
             Console.Error.WriteLine(exception.GetType().Name);
-            return [L["RefusalFailed"]];
+            return [failure];
         }
     }
 

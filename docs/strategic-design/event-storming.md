@@ -563,9 +563,16 @@ uses the same decision once, including the amount when known. Neither event
 carries amounts or attendance marks. No money changes hands.
 
 Before the first start, refusing an enrollment entitles the participant to a full refund
-(FIN-23, #244). The planned exclusion after the start leaves a refund for the hours remaining
-at that instant. An absence during delivered instruction does not increase it (FIN-24).
-Neither decision cancels the session.
+(FIN-23, #244). From that first start, **Exclude participant** checks the trainer's
+ownership, a confirmed replacement assignment or the center's authority, then the grounds and recorded reprimands.
+It ends one enrollment and keeps the decision on that enrollment. A reprimand never
+triggers exclusion by itself. **Correct exclusion** restores the enrollment and retains
+the original decision. Only administration can do this (ENR-44 through ENR-48).
+The center explains the decision in an individual meeting and records delivery of the document.
+A refusal preserves the option to sign through the 31st calendar day after delivery. A witnessed
+signature within the window permits settlement of a confirmed amount. No exclusion notice is sent.
+Reads derive the remaining refund. An absence during delivered instruction does not
+increase it (FIN-24). The next trainer receives a neutral alert for 12 months unless administration corrects the decision.
 
 **Planning repeated occurrences (ADR 0175).** A trainer chooses consecutive days
 or weekly repetition and a total count. Skip Sundays and Belgian statutory holidays.

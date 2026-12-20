@@ -27,6 +27,9 @@ public static class EnrollmentProjections
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,
         WithdrawnAt = enrollment.WithdrawnAt,
+        ExcludedAt = enrollment.ExcludedAt,
+        CanPayExclusionRefund = SignedOnTime(enrollment),
+        SignatureDeadline = DeadlineOf(enrollment),
         RefusedAt = enrollment.RefusedAt,
         CanceledAt = enrollment.CanceledAt
     };
@@ -39,6 +42,10 @@ public static class EnrollmentProjections
     /// <param name="enrollment">The enrollment.</param>
     /// <returns>The read model.</returns>
     public static EnrollmentDto ToDto(this Enrollment enrollment) => Compiled(enrollment);
+
+    private static bool SignedOnTime(Enrollment enrollment) => enrollment.ExclusionDocument?.CanPay == true;
+
+    private static DateOnly? DeadlineOf(Enrollment enrollment) => enrollment.ExclusionDocument?.SignatureDeadline;
 
     private static decimal? RefundOnRefusal(Enrollment enrollment) => enrollment.RefusalRefundDue?.AmountIncludingVat;
 

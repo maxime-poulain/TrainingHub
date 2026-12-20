@@ -22,17 +22,34 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// <para>
 /// What it was made of never changes: the session, the participant, the seat first taken, the agreed
 /// price and the instant. The seat held on one occurrence may change, and each such change is kept
-/// (ADR 0142). Its life goes one way, from confirmed to withdrawn by its participant, refused by
-/// its trainer or canceled with its session. Only a withdrawal allows another enrollment in the
-/// same session. Each episode keeps its own price and history. It changes through <see cref="EnrollmentDomainService"/> alone,
-/// which changes the session's seats in the same change, so the seats a session counts are always
-/// its confirmed enrollments — and, once the session is canceled, the enrollments that ended with it
-/// (ADR 0135).
+/// (ADR 0142). Only withdrawal allows another enrollment in the same session. An exclusion
+/// ends participation during the session and preserves historical seats. An administrator
+/// can restore that same enrollment, keeping both decisions (ADR 0181).
 /// </para>
 /// </remarks>
 public sealed class Enrollment : AggregateRoot<EnrollmentId>
 {
     private readonly List<OccurrenceSeatChange> _seatChanges = [];
+    private readonly List<Reprimand> _reprimands = [];
+    private readonly List<CorrectedExclusion> _correctedExclusions = [];
+
+    /// <summary>The individual reprimands recorded on this enrollment, in decision order.</summary>
+    public IReadOnlyCollection<Reprimand> Reprimands => _reprimands.AsReadOnly();
+
+    /// <summary>Exclusions that administrators have since reversed.</summary>
+    public IReadOnlyCollection<CorrectedExclusion> CorrectedExclusions => _correctedExclusions.AsReadOnly();
+
+    /// <summary>The instant this participant lost access through an exclusion, if still effective.</summary>
+    public DateTimeOffset? ExcludedAt { get; private set; }
+
+    /// <summary>The account that made the effective exclusion decision.</summary>
+    public UserId? ExcludedBy { get; private set; }
+
+    /// <summary>Attestation of the meeting and response for the current exclusion only.</summary>
+    public ExclusionDocument? ExclusionDocument { get; private set; }
+
+    /// <summary>The grounds explained at the meeting, separate from private attendance observations.</summary>
+    public ExclusionMotive? ExclusionMotive { get; private set; }
 
     /// <summary>
     /// The session the participant follows, whole: an enrollment is never for one occurrence.
@@ -154,6 +171,102 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         }
 
         return Result.Success();
+    }
+
+    internal Result RecordReprimand(ReprimandSeverity severity, UserId author, DateTimeOffset now, string? justification)
+    {
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        return Reprimand.Create(severity, author, now, justification).Match(
+            reprimand =>
+            {
+                _reprimands.Add(reprimand);
+                return Result.Success();
+            },
+            Result.Failure);
+    }
+
+    internal Result CorrectReprimand(int index, UserId administrator, DateTimeOffset now, string? justification)
+    {
+        if (index < 0 || index >= _reprimands.Count || _reprimands[index].CorrectedAt is not null)
+        {
+            return Result.Failure(EnrollmentErrorCodes.InvalidReprimand, "Select a current reprimand for correction.");
+        }
+
+        var original = _reprimands[index];
+        return Reprimand.Create(original.Severity, original.RecordedBy, original.RecordedAt, original.Justification,
+            administrator, now, justification).Match(
+            corrected =>
+            {
+                _reprimands[index] = corrected;
+                return Result.Success();
+            },
+            Result.Failure);
+    }
+
+    internal Result RecordExclusionDocument(string action, UserId author, DateTimeOffset now)
+    {
+        if (Status != EnrollmentStatus.Excluded || ExcludedAt is null || now < ExcludedAt)
+        {
+            return Result.Failure(EnrollmentErrorCodes.NotExcluded, "An exclusion must precede its handover.");
+        }
+
+        var documentResult = ExclusionDocument is null
+            ? ExclusionDocument.Create(action, author, now)
+            : ExclusionDocument.RecordResponse(action, author, now);
+        return documentResult.Match(
+            document =>
+            {
+                ExclusionDocument = document;
+                return Result.Success();
+            },
+            Result.Failure);
+    }
+
+    internal Result Exclude(ExclusionMotive motive, UserId author, DateTimeOffset now)
+    {
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        if (!motive.PermitsImmediateExclusion && !Reprimand.IsThresholdMet(_reprimands, now))
+        {
+            return Result.Failure(EnrollmentErrorCodes.ReprimandsRequired,
+                "The recorded reprimands do not yet permit exclusion on these grounds.");
+        }
+
+        ExcludedAt = now.ToUniversalTime();
+        ExcludedBy = author;
+        ExclusionMotive = motive;
+        Status = EnrollmentStatus.Excluded;
+        return Result.Success();
+    }
+
+    internal Result Reinstate(UserId administrator, DateTimeOffset now, string? justification, DateTimeOffset? canceledAt)
+    {
+        if (Status != EnrollmentStatus.Excluded || ExcludedAt is null || ExcludedBy is null || ExclusionMotive is null)
+        {
+            return Result.Failure(EnrollmentErrorCodes.NotExcluded, "Only an excluded enrollment can be reinstated.");
+        }
+
+        return CorrectedExclusion.Create(ExcludedBy, ExcludedAt.Value, ExclusionMotive, administrator, now,
+            justification, ExclusionDocument).Match(
+            correction =>
+            {
+                _correctedExclusions.Add(correction);
+                ExcludedBy = null;
+                ExcludedAt = null;
+                ExclusionMotive = null;
+                ExclusionDocument = null;
+                CanceledAt = canceledAt;
+                Status = canceledAt is null ? EnrollmentStatus.Confirmed : EnrollmentStatus.Canceled;
+                return Result.Success();
+            },
+            Result.Failure);
     }
 
     /// <summary>Ends the enrollment after the domain service has returned its seat.</summary>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Documents;
@@ -31,6 +32,9 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
         builder.ToTable("TrainingOccurrence");
 
         builder.HasKey(occurrence => occurrence.Id);
+        builder.Property(item => item.ReplacementTrainerId)
+            .HasConversion(id => id!.Value, value => TrainerId.Create(value));
+        builder.HasIndex(item => item.ReplacementTrainerId);
 
         // Never generated, and that is what tells a new occurrence from a stored one. The domain
         // hands every occurrence its identifier, and an occurrence is not added through a

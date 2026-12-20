@@ -468,5 +468,32 @@ public static class OwnTrainingSessionChange
         return trainingSession is not null && trainingSession.TrainerId == trainerId ? trainingSession : null;
     }
 
+    /// <summary>
+    /// Resolve a session for a disciplinary decision only. A replacement's confirmed
+    /// assignment never confers general ownership or permission to edit the session.
+    /// </summary>
+    /// <param name="sessions">Where the session is loaded.</param>
+    /// <param name="trainer">The signed-in trainer, when acting as a trainer.</param>
+    /// <param name="forCenter">Whether the authenticated caller acts for the center.</param>
+    /// <param name="trainingSessionId">The session under review.</param>
+    /// <param name="now">The instant used for both the lookup and decision.</param>
+    /// <param name="cancellationToken">A token to cancel the lookup.</param>
+    /// <returns>The session if this caller may review it.</returns>
+    public static async Task<TrainingSession?> FindForDisciplineAsync(
+        ITrainingSessionRepository sessions, TrainerId? trainer, bool forCenter,
+        Guid trainingSessionId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sessions);
+        if (!forCenter && trainer is null)
+        {
+            return null;
+        }
+
+        var session = await sessions.GetByIdAsync(TrainingSessionId.Create(trainingSessionId), cancellationToken);
+        return session is not null && (forCenter || DisciplineAuthority.CanAct(session, trainer!, now))
+            ? session
+            : null;
+    }
+
     private static string NotFound(Guid trainingSessionId) => $"Training session with id `{trainingSessionId}` not found.";
 }

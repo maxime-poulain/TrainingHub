@@ -163,7 +163,13 @@
                         <MudChip T="string" Size="Size.Small" Color="@StatusColor(context)" Class="th-enrollment-status">
                             @StatusText(context)
                         </MudChip>
-                        @if (context.Status == Refused)
+                        @if (context.Status == Excluded && context.ExcludedAt is { } excludedAt)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-enrollment-exclusion">
+                                @L["ExcludedOn", SessionTimes.Day(excludedAt), SessionTimes.Time(excludedAt)]
+                            </MudText>
+                        }
+                        else if (context.Status == Refused)
                         {
                             <MudText Typo="Typo.body2" Class="th-enrollment-refusal">
                                 @(context.RefusedAt is { } refusedAt ? L["RefusedOn", SessionTimes.Day(refusedAt)] : L["RefusedByTrainer"])
@@ -175,7 +181,25 @@
                                 @L["CanceledOn", SessionTimes.Day(canceledAt)]
                             </MudText>
                         }
-                        @if (context.FullRefundDue is { } amount)
+                        @if (context.Status == Excluded)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-enrollment-refund">
+                                @(context.ExclusionRefundDue is { } due
+                                    ? L["ExclusionRefundDue", SessionTimes.Euros(due)]
+                                    : L["ExclusionRefundPending"])
+                            </MudText>
+                            @if (context.ExclusionRefundDue is > 0)
+                            {
+                                <MudText Typo="Typo.body2" Class="th-enrollment-payment">
+                                    @L[context.CanPayExclusionRefund ? "PaymentAuthorized" : "PaymentBlocked"]
+                                </MudText>
+                            }
+                            @if (!context.CanPayExclusionRefund && context.SignatureDeadline is { } deadline)
+                            {
+                                <MudText Typo="Typo.caption">@L["SigningDeadline", SessionTimes.Day(deadline.Date)]</MudText>
+                            }
+                        }
+                        else if (context.FullRefundDue is { } amount)
                         {
                             <MudText Typo="Typo.body2" Class="th-enrollment-refund">
                                 @(amount == 0 ? L["FreeSession"] : L["RefundDue", SessionTimes.Euros(amount)])
@@ -229,6 +253,7 @@
 @code {
     // The words the API publishes (ADR 0127, ADR 0128), compared ordinally: protocol values.
     private const string Confirmed = "Confirmed";
+    private const string Excluded = "Excluded";
     private const string Refused = "Refused";
     private const string Canceled = "Canceled";
     private const string Remote = "Remote";
@@ -407,6 +432,7 @@
     // For enrollments ended by a cancellation, the session's cause says why (ADR 0135).
     private string StatusText(EnrollmentHttpResponse enrollment) => enrollment switch
     {
+        { Status: Excluded } => L["StatusExcluded"],
         { Status: Refused } => L["StatusRefused"],
         { Session: { Status: Canceled } session } => L["SessionCanceled", CauseText(session.CancellationCause)],
         { Status: Canceled } => L["StatusCanceled"],
@@ -417,7 +443,7 @@
 
     private static Color StatusColor(EnrollmentHttpResponse enrollment) => enrollment switch
     {
-        { Session.Status: Canceled } or { Status: Canceled or Refused } => Color.Error,
+        { Session.Status: Canceled } or { Status: Canceled or Refused or Excluded } => Color.Error,
         { Status: Confirmed, IsActive: true } => Color.Success,
         _ => Color.Default
     };

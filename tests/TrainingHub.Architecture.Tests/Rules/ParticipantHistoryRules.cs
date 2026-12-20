@@ -35,7 +35,7 @@ public sealed class ParticipantHistoryRules
             .Should().BeEquivalentTo(
                 "ParticipantFirstname", "ParticipantLastname", "TrainerFirstname", "TrainerLastname",
                 "TrainingTitle", "RecordedAt", "Score", "IsProvisional", "Comment", "Motives",
-                "RefusalMotive", "RefusalExplanation");
+                "RefusalMotive", "RefusalExplanation", "IsExclusion");
     }
 
     /// <summary>The refusal is an active trainer action. Its explanation stays off the member surface.</summary>
@@ -54,8 +54,8 @@ public sealed class ParticipantHistoryRules
         typeof(EnrollmentRefusedIntegrationEvent).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("EnrollmentId", "TrainingSessionId", "TrainingId", "TrainerId", "ParticipantId");
         typeof(EnrollmentHttpResponse).GetProperties().Select(property => property.Name)
-            .Should().BeEquivalentTo("Id", "TrainingSessionId", "Seat", "SeatChanges", "AgreedPrice", "FullRefundDue",
-                "PartialRefundDue", "RefundPending", "EnrolledAt",
-                "Status", "IsActive", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId", "Session");
+            .Should().BeEquivalentTo("Id", "TrainingSessionId", "Seat", "SeatChanges", "AgreedPrice", "FullRefundDue", "PartialRefundDue", "RefundPending", "EnrolledAt",
+                "Status", "IsActive", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId",
+                "ExcludedAt", "ExclusionRefundDue", "CanPayExclusionRefund", "SignatureDeadline", "Session");
     }
 }

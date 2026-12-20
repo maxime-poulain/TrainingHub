@@ -9,6 +9,27 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </summary>
 public static class EnrollmentErrorCodes
 {
+    /// <summary>The document history is missing or out of sequence.</summary>
+    public static readonly ErrorCode InvalidDocument = new("Enrollment.InvalidDocument");
+
+    /// <summary>The requested reprimand cannot be corrected.</summary>
+    public static readonly ErrorCode InvalidReprimand = new("Enrollment.InvalidReprimand");
+
+    /// <summary>Only a minor or a serious reprimand can be recorded.</summary>
+    public static readonly ErrorCode InvalidReprimandSeverity = new("Enrollment.InvalidReprimandSeverity");
+
+    /// <summary>The disciplinary record does not yet support exclusion.</summary>
+    public static readonly ErrorCode ReprimandsRequired = new("Enrollment.ReprimandsRequired");
+
+    /// <summary>Discipline during teaching is unavailable before the first start.</summary>
+    public static readonly ErrorCode SessionNotStarted = new("Enrollment.SessionNotStarted");
+
+    /// <summary>The actor cannot make this decision for this enrollment.</summary>
+    public static readonly ErrorCode NotAuthorized = new("Enrollment.NotAuthorized");
+
+    /// <summary>There is no exclusion to correct.</summary>
+    public static readonly ErrorCode NotExcluded = new("Enrollment.NotExcluded");
+
     /// <summary>The member already holds a seat in this session.</summary>
     public static readonly ErrorCode AlreadyEnrolled = new("Enrollment.AlreadyEnrolled");
 
@@ -18,7 +39,7 @@ public static class EnrollmentErrorCodes
     /// <summary>The trainer must choose a recognized conduct motive.</summary>
     public static readonly ErrorCode InvalidMotive = new("Enrollment.InvalidMotive");
 
-    /// <summary>Only Other requires and accepts a short explanation.</summary>
+    /// <summary>A required justification is missing or invalid.</summary>
     public static readonly ErrorCode InvalidExplanation = new("Enrollment.InvalidExplanation");
 
     /// <summary>The trainer of the session asked to enroll in it.</summary>

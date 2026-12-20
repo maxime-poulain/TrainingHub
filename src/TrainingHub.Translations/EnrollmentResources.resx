@@ -273,4 +273,25 @@
   <data name="RefundPending" xml:space="preserve">
     <value>We need to confirm how much instruction was delivered before we can calculate your refund.</value>
   </data>
+  <data name="StatusExcluded" xml:space="preserve">
+    <value>Excluded</value>
+  </data>
+  <data name="ExcludedOn" xml:space="preserve">
+    <value>Participation ended on {0} at {1}.</value>
+  </data>
+  <data name="ExclusionRefundDue" xml:space="preserve">
+    <value>You are owed a refund of {0} € including VAT.</value>
+  </data>
+  <data name="ExclusionRefundPending" xml:space="preserve">
+    <value>Your refund amount is pending confirmation.</value>
+  </data>
+  <data name="SigningDeadline" xml:space="preserve">
+    <value>Sign by {0} inclusive (Brussels time).</value>
+  </data>
+  <data name="PaymentAuthorized" xml:space="preserve">
+    <value>The refund is authorized. This is not a payment receipt.</value>
+  </data>
+  <data name="PaymentBlocked" xml:space="preserve">
+    <value>The amount is still owed. Payment requires a signature within the deadline.</value>
+  </data>
 </root>

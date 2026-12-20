@@ -3,6 +3,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -122,6 +123,63 @@ public sealed class NegativeRecordQueryTests
 
         void Mark(AttendanceMark mark, int minute)
             => sheet.RecordMark(prior.Id, mark, Cancellations.Trainer, start.AddMinutes(minute)).ShouldBeSuccess();
+    }
+
+    /// <summary>The new trainer receives one warning, never the disciplinary explanation.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExclusionCountsOnceUntilCorrectionOrTheFirstAnniversary(bool assessed)
+    {
+        var participant = UserId.Generate();
+        var (session, _) = Sessions.Published();
+        var prior = PublishedSessions.Enroll(session, participant);
+        var start = session.Occurrences.Single().Schedule.StartsAt;
+        var sheet = AttendanceSheet.Open(session, session.OnlyOccurrenceId(), [prior], start).ShouldBeSuccess();
+        if (assessed)
+        {
+            sheet.RecordMark(prior.Id, AttendanceMark.Present, Cancellations.Trainer, start).ShouldBeSuccess();
+            sheet.Evaluate(prior.Id, 1, "Review", [], session.Status, start).ShouldBeSuccess();
+        }
+
+        var decision = start.AddMinutes(10);
+        var motive = ExclusionMotive.Create("Theft", "Confidential explanation").ShouldBeSuccess();
+        EnrollmentDomainService.Exclude(session, prior, UserId.Generate(), session.TrainerId, false, motive, decision)
+            .ShouldBeSuccess();
+        var now = decision.AddMinutes(2);
+        var (current, enrolled) = await EnrollAsync(participant, now);
+        var (earlier, previous) = await EnrollAsync(participant, start.AddMinutes(2));
+        await using var store = await SchedulingStore.CreateAsync();
+        await using (var write = store.OpenSession())
+        {
+            write.TrainingSessions.AddRange(session, current, earlier);
+            write.Enrollments.AddRange(prior, enrolled, previous);
+            write.AttendanceSheets.Add(sheet);
+            await new SchedulingUnitOfWork(write).SaveChangesAsync();
+        }
+
+        await using var read = store.OpenSession();
+        var query = new NegativeRecordQuery(read);
+        (await CountAsync(enrolled, now)).Should().Be(1);
+        (await CountAsync(previous, now)).Should().Be(assessed ? 1 : 0);
+        var history = await read.GetAssessmentsAsync(participant, now, CancellationToken.None).ToListAsync();
+        var entry = history.Single(item => item.IsExclusion);
+        entry.RecordedAt.Should().Be(decision);
+        entry.Refusal.Should().BeNull();
+        entry.Evaluation.Should().BeNull();
+        var expiry = decision.ToUniversalTime().AddMonths(12);
+        (await CountAsync(enrolled, expiry.AddTicks(-1))).Should().Be(1);
+        (await CountAsync(enrolled, expiry)).Should().Be(assessed ? 1 : 0);
+        (await read.GetAssessmentsAsync(participant, expiry, CancellationToken.None).AnyAsync(item => item.IsExclusion))
+            .Should().BeFalse();
+
+        EnrollmentDomainService.Reinstate(session, prior, UserId.Generate(), true, now.AddMinutes(1), "Incorrect enrollment").ShouldBeSuccess();
+        read.Enrollments.Update(prior);
+        await new SchedulingUnitOfWork(read).SaveChangesAsync();
+        (await CountAsync(enrolled, now.AddMinutes(2))).Should().Be(assessed ? 1 : 0);
+
+        Task<int> CountAsync(Enrollment seat, DateTimeOffset instant)
+            => query.CountAsync(seat.Id.Value, participant.Value, instant, CancellationToken.None);
     }
 
     private static async Task<(TrainingSession Session, Enrollment Enrollment)> EnrollAsync(

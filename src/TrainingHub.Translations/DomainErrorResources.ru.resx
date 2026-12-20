@@ -271,10 +271,10 @@
     <value>Оценивать можно только присутствующих или опоздавших участников.</value>
   </data>
   <data name="Enrollment.InvalidMotive" xml:space="preserve">
-    <value>Выберите причину отказа.</value>
+    <value>Выберите основание из списка.</value>
   </data>
   <data name="Enrollment.InvalidExplanation" xml:space="preserve">
-    <value>Пояснение от 1 до 500 символов обязательно только для причины «Другое».</value>
+    <value>Проверьте обоснование решения.</value>
   </data>
   <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
     <value>Преподаватель отклонил вашу запись на эту сессию.</value>
@@ -293,5 +293,35 @@
   </data>
   <data name="TrainingSession.OfferExpired" xml:space="preserve">
     <value>Срок действия приглашения истёк.</value>
+  </data>
+  <data name="Enrollment.InvalidReprimandSeverity" xml:space="preserve">
+    <value>Выберите степень тяжести нарушения.</value>
+  </data>
+  <data name="Enrollment.ReprimandsRequired" xml:space="preserve">
+    <value>Для этого решения недостаточно зарегистрированных выговоров.</value>
+  </data>
+  <data name="Enrollment.SessionNotStarted" xml:space="preserve">
+    <value>Сессия ещё не началась.</value>
+  </data>
+  <data name="Enrollment.NotAuthorized" xml:space="preserve">
+    <value>Вы не можете принять это решение по данной записи.</value>
+  </data>
+  <data name="Enrollment.NotExcluded" xml:space="preserve">
+    <value>Участник больше не исключён.</value>
+  </data>
+  <data name="Enrollment.InvalidReprimand" xml:space="preserve">
+    <value>Выберите ещё не исправленный выговор.</value>
+  </data>
+  <data name="Enrollment.InvalidDocument" xml:space="preserve">
+    <value>Сначала отметьте вручение, затем возможный отказ и подпись.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidTaughtMinutes" xml:space="preserve">
+    <value>Проверьте продолжительность занятия и обоснование.</value>
+  </data>
+  <data name="AttendanceSheet.TeachingAlreadyRecorded" xml:space="preserve">
+    <value>Продолжительность занятия уже указана.</value>
+  </data>
+  <data name="AttendanceSheet.TeachingRecordChanged" xml:space="preserve">
+    <value>Продолжительность занятия изменилась. Проверьте её и повторите попытку.</value>
   </data>
 </root>

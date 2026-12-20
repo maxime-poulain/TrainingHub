@@ -285,4 +285,40 @@
   <data name="CorrectMarkFor" xml:space="preserve">
     <value>Исправить отметку о посещении занятия «{0}» {1} в {2}</value>
   </data>
+  <data name="FindForExclusion" xml:space="preserve">
+    <value>Введите имя и фамилию. Перед принятием решения проверьте курс и даты сессии.</value>
+  </data>
+  <data name="ReviewSessions" xml:space="preserve">
+    <value>Посмотреть сессии</value>
+  </data>
+  <data name="ReviewSessionsFor" xml:space="preserve">
+    <value>Посмотреть сессии участника {0}</value>
+  </data>
+  <data name="NoCases" xml:space="preserve">
+    <value>Подходящие записи не найдены.</value>
+  </data>
+  <data name="RestoreEnrollment" xml:space="preserve">
+    <value>Восстановить запись</value>
+  </data>
+  <data name="CorrectionReason" xml:space="preserve">
+    <value>Основание для исправления исключения</value>
+  </data>
+  <data name="ReinstateFor" xml:space="preserve">
+    <value>Восстановить запись участника {0}?</value>
+  </data>
+  <data name="ReinstateExplanation" xml:space="preserve">
+    <value>Исключение из сессии «{0}» с началом {1} будет отменено. Первоначальное решение сохранится в истории.</value>
+  </data>
+  <data name="Reinstated" xml:space="preserve">
+    <value>Запись восстановлена.</value>
+  </data>
+  <data name="ExcludedAt" xml:space="preserve">
+    <value>Исключение оформлено {0} в {1}.</value>
+  </data>
+  <data name="ExclusionRequestFailed" xml:space="preserve">
+    <value>Не удалось проверить запись. Обновите страницу и повторите попытку.</value>
+  </data>
+  <data name="ReconcileExclusion" xml:space="preserve">
+    <value>Подпись разрешала выплату. При отмене отчисления проверьте ранее выполненные выплаты и вручную проведите перерасчёт.</value>
+  </data>
 </root>

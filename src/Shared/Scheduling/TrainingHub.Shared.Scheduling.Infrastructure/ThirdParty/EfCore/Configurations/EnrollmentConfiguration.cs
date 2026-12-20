@@ -25,6 +25,12 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
     /// </summary>
     internal const string SeatChangesField = "_seatChanges";
 
+    /// <summary>The reprimand history stored as a single document.</summary>
+    public const string ReprimandsField = "_reprimands";
+
+    /// <summary>The administrative correction history.</summary>
+    internal const string CorrectionsField = "_correctedExclusions";
+
     /// <summary>
     /// Maps the enrollment's identifiers, its seat, the changes of it, its agreed price and its life.
     /// </summary>
@@ -95,6 +101,36 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
         });
 
         builder.Ignore(enrollment => enrollment.RefusalRefundDue);
+
+        builder.Property(enrollment => enrollment.ExcludedAt).HasPrecision(7);
+        builder.Property(enrollment => enrollment.ExcludedBy)
+            .HasConversion(id => id!.Value, value => UserId.Create(value));
+
+        builder.ComplexProperty(enrollment => enrollment.ExclusionMotive, motive =>
+        {
+            motive.IsRequired(false);
+            motive.Property(item => item.Code).HasColumnName("ExclusionMotive").HasMaxLength(32).IsRequired();
+            motive.Property(item => item.Explanation).HasColumnName("ExclusionExplanation");
+            motive.Ignore(item => item.PermitsImmediateExclusion);
+        });
+
+        builder.Property(enrollment => enrollment.ExclusionDocument)
+            .HasConversion(document => DisciplineDocuments.WriteDocument(document!),
+                json => DisciplineDocuments.ReadDocument(json));
+
+        builder.Ignore(enrollment => enrollment.Reprimands);
+        builder.Property<List<Reprimand>>(ReprimandsField)
+            .HasColumnName("Reprimands")
+            .HasConversion(items => DisciplineDocuments.WriteReprimands(items),
+                json => DisciplineDocuments.ReadReprimands(json), ValueList.Comparer<Reprimand>())
+            .IsRequired();
+
+        builder.Ignore(enrollment => enrollment.CorrectedExclusions);
+        builder.Property<List<CorrectedExclusion>>(CorrectionsField)
+            .HasColumnName("CorrectedExclusions")
+            .HasConversion(items => DisciplineDocuments.WriteCorrections(items),
+                json => DisciplineDocuments.ReadCorrections(json), ValueList.Comparer<CorrectedExclusion>())
+            .IsRequired();
 
         // Two scalars, so a complex property, required: an enrollment always agreed to a price
         // (ADR 0124). The amount including VAT is computed and has no column.

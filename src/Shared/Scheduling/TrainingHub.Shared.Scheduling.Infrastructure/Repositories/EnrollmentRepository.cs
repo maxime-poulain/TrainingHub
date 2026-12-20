@@ -31,6 +31,17 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
             .ConfigureAwait(false);
 
     /// <inheritdoc />
+    public async Task<PagedResult<Enrollment>> GetDisciplinePageByParticipantAsync(
+        UserId participant,
+        PageRequest paging,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.ForDiscipline(participant, now)
+            .NewestFirst<Enrollment, EnrollmentId>()
+            .ToPagedResultAsync(paging, cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<PagedResult<Enrollment>> GetPageByParticipantAsync(
         UserId participant,
         PageRequest paging,
@@ -59,7 +70,8 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
         => await schedulingDbContext.Enrollments
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed
-                                     || enrollment.Status == EnrollmentStatus.Canceled))
+                                     || enrollment.Status == EnrollmentStatus.Canceled
+                                     || enrollment.Status == EnrollmentStatus.Excluded))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -72,7 +84,8 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
         => await schedulingDbContext.VisibleEnrollments(now)
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed
-                                     || enrollment.Status == EnrollmentStatus.Canceled))
+                                     || enrollment.Status == EnrollmentStatus.Canceled
+                                     || enrollment.Status == EnrollmentStatus.Excluded))
             .NewestFirst<Enrollment, EnrollmentId>()
             .ToPagedResultAsync(paging, cancellationToken)
             .ConfigureAwait(false);

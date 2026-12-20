@@ -1,0 +1,27 @@
+@inject IStringLocalizer<AdministrationResources> L
+
+@if (Reconcile)
+{
+    <MudAlert Severity="Severity.Warning" Class="th-reconcile">@L["ReconcileExclusion"]</MudAlert>
+}
+<MudTextField T="string" Class="th-correction-reason" Label="@L["CorrectionReason"]"
+              Value="@Reason" ValueChanged="@ReasonChanged" Variant="Variant.Outlined" Lines="3"
+              Immediate="true" Disabled="Disabled" Required="true" RequiredError="@L["CorrectionReason"]" />
+
+@code {
+    /// <summary>Whether to verify past payments before restoring the enrollment.</summary>
+    [Parameter]
+    public bool Reconcile { get; set; }
+
+    /// <summary>Disable input while the decision is being submitted.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>The administrator's reason for correcting the exclusion.</summary>
+    [Parameter]
+    public string? Reason { get; set; }
+
+    /// <summary>Send the edited reason to the review screen.</summary>
+    [Parameter]
+    public EventCallback<string?> ReasonChanged { get; set; }
+}

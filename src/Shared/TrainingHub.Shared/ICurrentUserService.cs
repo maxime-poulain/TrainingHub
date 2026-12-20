@@ -14,6 +14,9 @@ public interface ICurrentUserService
     /// </summary>
     Guid UserId { get; }
 
+    /// <summary>Whether the account can act on behalf of the center across trainers.</summary>
+    bool CanActForCenter { get; }
+
     /// <summary>
     /// Whether the signed-in user is somebody's trainer.
     /// </summary>

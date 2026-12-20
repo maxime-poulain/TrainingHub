@@ -37,6 +37,9 @@ public sealed class ParticipantAssessment : IAssessmentForAlert
     /// <summary>When the author saved the grade or refused the enrollment.</summary>
     public required DateTimeOffset RecordedAt { get; init; }
 
+    /// <summary>A current exclusion, without the motive, document or private observations.</summary>
+    public bool IsExclusion { get; init; }
+
     /// <summary>Whether the evaluation window is still open.</summary>
     public required bool IsProvisional { get; init; }
 }

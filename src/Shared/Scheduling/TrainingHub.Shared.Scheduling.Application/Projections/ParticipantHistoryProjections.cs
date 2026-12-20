@@ -79,7 +79,7 @@ public static class ParticipantHistoryProjections
 
         return pageResult.Map(item =>
         {
-            var author = authors.TryGetValue(item.TrainerId.Value, out var accountId)
+            var author = !item.IsExclusion && authors.TryGetValue(item.TrainerId.Value, out var accountId)
                 ? holders.GetValueOrDefault(accountId)
                 : null;
             return new ParticipantHistoryEntryDto
@@ -92,6 +92,7 @@ public static class ParticipantHistoryProjections
                 IsProvisional = item.IsProvisional,
                 Comment = item.Evaluation?.Comment,
                 Motives = item.Evaluation?.Motives ?? [],
+                IsExclusion = item.IsExclusion,
                 RefusalMotive = item.Refusal?.Name,
                 RefusalExplanation = item.Refusal?.Explanation
             };

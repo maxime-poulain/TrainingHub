@@ -27,7 +27,7 @@ public static class ParticipantHistoryQuery
             .ConfigureAwait(false);
     }
 
-    /// <summary>Merge retained refusals with eligible evaluations before counting and paging.</summary>
+    /// <summary>Merge retained decisions with eligible evaluations before counting and paging.</summary>
     public static IAsyncEnumerable<ParticipantAssessment> GetAssessmentsAsync(
         this SchedulingDbContext context, UserId participant, DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -41,10 +41,10 @@ public static class ParticipantHistoryQuery
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(participant);
 
-        // Materialize the short refusal window first. The database can then stream the
+        // Materialize the short decision window first. The database can then stream the
         // attendance documents without opening a second reader on the same connection.
         var excludedSession = alert?.SessionId;
-        var refusals = await RefusalsAsync(context, participant, now, excludedSession, alert?.EnrolledAt, cancellationToken)
+        var decisions = await DecisionsAsync(context, participant, now, excludedSession, alert?.EnrolledAt, cancellationToken)
             .ConfigureAwait(false);
 
         // Skip old documents in SQL. The domain checks the exact UTC anniversary below,
@@ -53,7 +53,8 @@ public static class ParticipantHistoryQuery
         var candidates =
             from enrollment in context.VisibleEnrollments(now).AsNoTracking()
             where enrollment.Participant == participant && enrollment.TrainingSessionId != excludedSession
-                && (enrollment.Status == EnrollmentStatus.Confirmed || enrollment.Status == EnrollmentStatus.Canceled)
+                && (enrollment.Status == EnrollmentStatus.Confirmed || enrollment.Status == EnrollmentStatus.Canceled
+                    || enrollment.Status == EnrollmentStatus.Excluded)
             join sheet in context.AttendanceSheets.AsNoTracking() on enrollment.TrainingSessionId equals sheet.TrainingSessionId
             where sheet.Schedule.EndsAt > cutoff
             join session in context.TrainingSessions.AsNoTracking() on enrollment.TrainingSessionId equals session.Id
@@ -61,6 +62,7 @@ public static class ParticipantHistoryQuery
             select new
             {
                 EnrollmentId = enrollment.Id,
+                enrollment.ExcludedAt,
                 session.TrainingId,
                 session.Status,
                 sheet.TrainerId,
@@ -81,10 +83,19 @@ public static class ParticipantHistoryQuery
                 continue;
             }
 
-            // The occurrence start orders grades. At a tie, refusals come first in enrollment ID order.
-            while (refusals.TryPeek(out var refusal) && refusal.RecordedAt >= row.Schedule.StartsAt)
+            // For an alert, count a negative assessment for the sitting in which the exclusion
+            // took effect only once. The trainer's history still shows both entries.
+            if (alert is { } request && row.ExcludedAt is { } excluded && excluded <= request.EnrolledAt
+                && row.Schedule.StartsAt <= excluded && excluded < row.Schedule.EndsAt
+                && excluded.ToUniversalTime().AddMonths(ParticipantRetention.ExclusionMonths) > now)
             {
-                yield return refusals.Dequeue();
+                continue;
+            }
+
+            // The occurrence start orders grades. At a tie, decisions come first in enrollment ID order.
+            while (decisions.TryPeek(out var refusal) && refusal.RecordedAt >= row.Schedule.StartsAt)
+            {
+                yield return decisions.Dequeue();
             }
 
             yield return new ParticipantAssessment
@@ -100,7 +111,7 @@ public static class ParticipantHistoryQuery
             };
         }
 
-        while (refusals.TryDequeue(out var remaining))
+        while (decisions.TryDequeue(out var remaining))
         {
             yield return remaining;
         }
@@ -116,39 +127,52 @@ public static class ParticipantHistoryQuery
             : null;
     }
 
-    private static async Task<Queue<ParticipantAssessment>> RefusalsAsync(
+    private static async Task<Queue<ParticipantAssessment>> DecisionsAsync(
         SchedulingDbContext context, UserId participant, DateTimeOffset now, TrainingSessionId? excludedSession,
         DateTimeOffset? enrolledAt, CancellationToken cancellationToken)
     {
-        var cutoff = now.ToUniversalTime().AddMonths(-ParticipantRetention.RefusalMonths);
+        var refusalCutoff = now.ToUniversalTime().AddMonths(-ParticipantRetention.RefusalMonths);
+        var exclusionCutoff = now.ToUniversalTime().AddMonths(-ParticipantRetention.ExclusionMonths);
         var candidates =
             from enrollment in context.Enrollments.AsNoTracking()
-            where enrollment.Participant == participant && enrollment.Status == EnrollmentStatus.Refused
-                && enrollment.TrainingSessionId != excludedSession
-                && enrollment.RefusedAt > cutoff && (enrolledAt == null || enrollment.RefusedAt <= enrolledAt)
+            where enrollment.Participant == participant && enrollment.TrainingSessionId != excludedSession
+                && ((enrollment.Status == EnrollmentStatus.Refused && enrollment.RefusedAt > refusalCutoff
+                        && (enrolledAt == null || enrollment.RefusedAt <= enrolledAt))
+                    || (enrollment.Status == EnrollmentStatus.Excluded && enrollment.ExcludedAt > exclusionCutoff
+                        && (enrolledAt == null || enrollment.ExcludedAt <= enrolledAt)))
             join session in context.TrainingSessions.AsNoTracking() on enrollment.TrainingSessionId equals session.Id
-            orderby enrollment.RefusedAt descending, enrollment.Id
-            select new { session.TrainerId, session.TrainingId, enrollment.RefusedAt, enrollment.RefusalMotive };
+            orderby enrollment.ExcludedAt ?? enrollment.RefusedAt descending, enrollment.Id
+            select new { session.TrainerId, session.TrainingId, enrollment.RefusedAt, enrollment.RefusalMotive, enrollment.ExcludedAt };
 
-        var refusals = new Queue<ParticipantAssessment>();
+        var decisions = new Queue<ParticipantAssessment>();
         await foreach (var row in candidates.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            if (row.RefusalMotive is null || row.RefusedAt is not { } refusedAt
-                || ParticipantRetention.RefusalExpired(refusedAt, now))
+            if (row.ExcludedAt is { } excludedAt && excludedAt <= now
+                && excludedAt.ToUniversalTime().AddMonths(ParticipantRetention.ExclusionMonths) > now)
             {
-                continue;
+                decisions.Enqueue(new ParticipantAssessment
+                {
+                    TrainerId = row.TrainerId,
+                    TrainingId = row.TrainingId,
+                    RecordedAt = excludedAt,
+                    IsExclusion = true,
+                    IsProvisional = false
+                });
             }
-
-            refusals.Enqueue(new ParticipantAssessment
+            else if (row.RefusalMotive is not null && row.RefusedAt is { } refusedAt
+                && !ParticipantRetention.RefusalExpired(refusedAt, now))
             {
-                TrainerId = row.TrainerId,
-                TrainingId = row.TrainingId,
-                RecordedAt = refusedAt,
-                Refusal = row.RefusalMotive,
-                IsProvisional = false
-            });
+                decisions.Enqueue(new ParticipantAssessment
+                {
+                    TrainerId = row.TrainerId,
+                    TrainingId = row.TrainingId,
+                    RecordedAt = refusedAt,
+                    Refusal = row.RefusalMotive,
+                    IsProvisional = false
+                });
+            }
         }
 
-        return refusals;
+        return decisions;
     }
 }

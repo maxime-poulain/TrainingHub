@@ -165,4 +165,7 @@
   <data name="Retry" xml:space="preserve">
     <value>Réessayer</value>
   </data>
+  <data name="ManageExclusions" xml:space="preserve">
+    <value>Exclusions de participants</value>
+  </data>
 </root>

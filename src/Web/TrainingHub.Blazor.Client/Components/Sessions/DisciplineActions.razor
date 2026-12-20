@@ -1,0 +1,232 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ITrainingSessionClient Sessions
+@inject IEnrollmentAdministrationClient Administration
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<EnrollmentResources> Enrollments
+@inject IStringLocalizer<EvaluationResources> Motives
+@inject IJSRuntime JS
+@implements IDisposable
+
+@if (Case.InProgress || Case.ExcludedAt.HasValue || Case.Reprimands is { Count: > 0 })
+{
+    <details class="th-discipline py-2">
+        <summary>@(Case.ExcludedAt.HasValue ? L["ExclusionDocument"] : L["ReprimandCounts", Case.MinorReprimands?.Count ?? 0, Case.SeriousReprimands?.Count ?? 0])</summary>
+        <MudStack Spacing="2" Class="pt-3">
+            @foreach (var entry in Case.Reprimands ?? [])
+            {
+                <MudPaper Outlined="true" Class="pa-3 th-reprimand">
+                    <MudText Typo="Typo.subtitle2">@L[entry.Severity == "Minor" ? "MinorReprimandOn" : "SeriousReprimandOn", SessionTimes.Day(entry.RecordedAt), SessionTimes.Time(entry.RecordedAt)]</MudText>
+                    <MudText Typo="Typo.body2">@entry.Justification</MudText>
+                    @if (entry.CorrectedAt is { } correction)
+                    {
+                        <MudText Typo="Typo.caption">@L["ReprimandCorrected", SessionTimes.Day(correction), entry.CorrectionReason ?? ""]</MudText>
+                    }
+                    else if (Administrator)
+                    {
+                        <MudButton Class="th-correct-reprimand" Disabled="_busy" OnClick="@(() => Select(entry))">@L["CorrectReprimand"]</MudButton>
+                    }
+                </MudPaper>
+            }
+            @if (_target is not null || (Case.InProgress && Case.ExcludedAt is null))
+            {
+                @if (_target is null)
+                {
+                    <MudText Typo="Typo.body2">@L[Case.ThresholdMet ? "ThresholdMet" : "ReprimandPolicy"]</MudText>
+                    <MudSelect T="string" Label="@L["ReprimandLevel"]" @bind-Value="_severity" Disabled="_busy" Variant="Variant.Outlined" Class="th-severity">
+                        <MudSelectItem T="string" Value="@("Minor")">@L["MinorLevel"]</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("Serious")">@L["SeriousLevel"]</MudSelectItem>
+                    </MudSelect>
+                }
+                else
+                {
+                    <MudText Typo="Typo.subtitle2">@L["CorrectIncident", _target.Justification]</MudText>
+                    <MudButton OnClick="@(() => Select(null))" Disabled="_busy" Class="th-keep-reprimand">@Common["Cancel"]</MudButton>
+                }
+                <MudTextField T="string" @bind-Value="_note" Immediate="true" Lines="3" Required="true" Disabled="_busy"
+                              Label="@L[_target is null ? "IncidentFacts" : "CorrectionFacts"]" RequiredError="@L["ExplanationRequired"]"
+                              Variant="Variant.Outlined" Class="th-reprimand-note" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="th-save-reprimand" OnClick="SaveAsync"
+                           Disabled="@(_busy || string.IsNullOrWhiteSpace(_note) || (_target is null && _severity is null))">
+                    @L[_target is null ? "RecordReprimand" : "CorrectReprimand"]
+                </MudButton>
+            }
+            @if (Case.ExcludedAt is { } end)
+            {
+                <MudText Typo="Typo.body2">@L["ExclusionMeeting"]</MudText>
+                <article @ref="_document" class="th-exclusion-document">
+                    <h2>@L["ExclusionFor", Name]</h2>
+                    <p>@(Title ?? Case.TrainingTitle)</p>
+                    <p>@L["ExclusionWindow", SessionTimes.Day(Case.StartsAt), SessionTimes.Time(Case.StartsAt), SessionTimes.Day(Case.EndsAt), SessionTimes.Time(Case.EndsAt)]</p>
+                    <p>@L["DecisionAt", SessionTimes.Day(end), SessionTimes.Time(end)]</p>
+                    @if (Case.Motive is { } motive)
+                    {
+                        <strong>@(ConductMotives.All.Contains(motive) ? Motives[motive] : L[motive])</strong>
+                    }
+                    <p>@Case.Explanation</p>
+                    @foreach (var warning in Case.Reprimands ?? [])
+                    {
+                        @if (warning.CorrectedAt is null)
+                        {
+                            <p>@L[warning.Severity == "Minor" ? "MinorReprimandOn" : "SeriousReprimandOn", SessionTimes.Day(warning.RecordedAt), SessionTimes.Time(warning.RecordedAt)]</p>
+                        }
+                    }
+                    <p>@L["RefundCalculation"]</p>
+                    <p>@(Case.RefundDue is { } amount
+                        ? Enrollments["ExclusionRefundDue", SessionTimes.Euros(amount)]
+                        : Enrollments["ExclusionRefundPending"])</p>
+                    <p>@L["SignaturePolicy"]</p>
+                    <p>@L["ManagerLine"]</p>
+                    <p>@L["AcceptanceStatement"]</p>
+                    @if (Case.DeliveredAt is { } delivery)
+                    {
+                        <p>@L[Case.MeetingMode == "Video" ? "VideoDelivery" : "PersonalDelivery", SessionTimes.Day(delivery), SessionTimes.Time(delivery)]</p>
+                    }
+                    @if (Case.SignatureDeadline is { } deadline)
+                    {
+                        <p>@L["SigningDeadline", SessionTimes.Day(deadline.Date)]</p>
+                    }
+                    @if (Case.RefusedAt is { } refused)
+                    {
+                        <p>@L["SignatureRefused", SessionTimes.Day(refused), SessionTimes.Time(refused)]</p>
+                    }
+                    @if (Case.SignedAt is { } signed)
+                    {
+                        <p>@L[Case.SignatureMethod == "Electronic" ? "ElectronicSignature" : "HandwrittenSignature", SessionTimes.Day(signed), SessionTimes.Time(signed)]</p>
+                    }
+                    else
+                    {
+                        <p>@L["SignatureLine"]</p>
+                    }
+                </article>
+                <MudButton OnClick="PrintAsync" Class="th-print-exclusion">@L["PrintExclusion"]</MudButton>
+                <MudText Typo="Typo.body2" Class="th-payment-status">@L[Case.CanPay ? "SignatureValid" : "SignatureMissing"]</MudText>
+                @if (Case.SignedAt is null)
+                {
+                    <MudStack Row="true" Wrap="Wrap.Wrap">
+                        @foreach (var action in Actions)
+                        {
+                            <MudButton OnClick="@(() => RecordAsync(action))" Disabled="_busy" Variant="Variant.Outlined"
+                                       Class="@($"th-document-{action}")">@L[$"Record{action}"]</MudButton>
+                        }
+                    </MudStack>
+                }
+            }
+            @foreach (var error in _errors)
+            {
+                <MudAlert Severity="Severity.Error" Class="th-discipline-failed">@error</MudAlert>
+            }
+        </MudStack>
+    </details>
+}
+
+@code {
+    /// <summary>The selected administrative or trainer record.</summary>
+    [Parameter, EditorRequired]
+    public DisciplineCaseHttpResponse Case { get; set; } = null!;
+
+    /// <summary>Participant identified by the caller's current selection.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = null!;
+
+    /// <summary>Training named on the document when the roster supplies it.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>Use the center routes and show correction options.</summary>
+    [Parameter]
+    public bool Administrator { get; set; }
+
+    /// <summary>Reload the facts after a successful change.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    private string? _severity;
+    private string? _note;
+    private bool _busy;
+    private bool _disposed;
+    private ReprimandHttpResponse? _target;
+    private ElementReference _document;
+    private IReadOnlyList<string> _errors = [];
+
+    private string[] Actions => Case.DeliveredAt is null ? ["InPerson", "Video"]
+        : Case.RefusedAt is null ? ["Handwritten", "Electronic", "Refused"] : ["Handwritten", "Electronic"];
+
+    private void Select(ReprimandHttpResponse? entry)
+    {
+        _target = entry;
+        _note = null;
+    }
+
+    private Task SaveAsync() => SendAsync(() =>
+    {
+        if (_target is { } entry && Administrator)
+        {
+            return Administration.CorrectReprimandAsync(Case.TrainingSessionId, Case.EnrollmentId,
+                new CorrectReprimandHttpRequest { Index = entry.Index, Justification = _note!.Trim() });
+        }
+
+        var request = new RecordReprimandHttpRequest { Severity = _severity!, Justification = _note!.Trim() };
+        return Administrator
+            ? Administration.RecordReprimandAsAdministratorAsync(Case.TrainingSessionId, Case.EnrollmentId, request)
+            : Sessions.RecordReprimandAsync(Case.TrainingSessionId, Case.EnrollmentId, request);
+    });
+
+    private Task RecordAsync(string action) => SendAsync(() =>
+    {
+        var request = new ExclusionDocumentHttpRequest { Action = action };
+        return Administrator
+            ? Administration.RecordExclusionDocumentAsAdministratorAsync(Case.TrainingSessionId, Case.EnrollmentId, request)
+            : Sessions.RecordExclusionDocumentAsync(Case.TrainingSessionId, Case.EnrollmentId, request);
+    });
+
+    private async Task SendAsync(Func<Task> send)
+    {
+        if (_busy || _disposed)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errors = [];
+        try
+        {
+            await send();
+            Select(null);
+            if (!_disposed)
+            {
+                await Changed.InvokeAsync();
+            }
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["ExclusionFailed"])];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _errors = [L["ExclusionFailed"]];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task PrintAsync()
+    {
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./exclusion.js");
+            await module.InvokeVoidAsync("printDocument", _document);
+        }
+        catch (JSException)
+        {
+            _errors = [L["PrintFailed"]];
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _disposed = true;
+}

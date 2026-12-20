@@ -54,5 +54,6 @@ public sealed class NegativeRecordSpecificationTests
     private sealed record Entry(
         OccurrenceEvaluation? EvaluationAtEnrollment = null,
         OccurrenceEvaluation? Evaluation = null,
-        ConductMotive? Refusal = null) : IAssessmentForAlert;
+        ConductMotive? Refusal = null,
+        bool IsExclusion = false) : IAssessmentForAlert;
 }

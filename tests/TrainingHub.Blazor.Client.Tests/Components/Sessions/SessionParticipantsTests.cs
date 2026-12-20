@@ -22,7 +22,11 @@ public sealed class SessionParticipantsTests : ComponentTest
     private readonly Mock<ITrainingSessionClient> _sessions = new();
 
     /// <summary>Registers the session client.</summary>
-    public SessionParticipantsTests() => Services.AddSingleton(_sessions.Object);
+    public SessionParticipantsTests()
+    {
+        Services.AddSingleton(_sessions.Object);
+        Services.AddSingleton(Mock.Of<IEnrollmentAdministrationClient>());
+    }
 
     /// <summary>
     /// Each participant reads by name, seat and day; an account with no name on record still reads
@@ -365,6 +369,46 @@ public sealed class SessionParticipantsTests : ComponentTest
         roster.WaitForAssertion(() => roster.FindAll(".th-participants-empty").Should().ContainSingle());
         _sessions.Verify(client => client.RefuseEnrollmentAsync(SessionId, participant.EnrollmentId,
             It.IsAny<RefuseEnrollmentHttpRequest>()), Times.Once);
+    }
+
+    /// <summary>Only immediate grounds are available without reprimands. Canceling keeps the seat.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Exclusion_RequiresExplicitConfirmation(bool confirm)
+    {
+        var participant = AParticipant("Ada", "Lovelace", "Remote");
+        participant.Discipline = new DisciplineCaseHttpResponse
+        {
+            TrainingSessionId = SessionId,
+            EnrollmentId = participant.EnrollmentId,
+            StartsAt = new DateTimeOffset(2027, 3, 10, 8, 0, 0, TimeSpan.Zero),
+            EndsAt = new DateTimeOffset(2027, 3, 10, 12, 0, 0, TimeSpan.Zero),
+            InProgress = true,
+            MinorReprimands = [],
+            SeriousReprimands = []
+        };
+        Answering(1, APage(1, 1, 1, participant));
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.TrainingTitle, "Design"));
+        var dialog = Render<MudDialogProvider>();
+        await roster.InvokeAsync(() => roster.Find(".th-participant-exclude").Click());
+        dialog.WaitForAssertion(() => dialog.FindAll(".th-exclusion-confirm").Should().ContainSingle());
+
+        dialog.Markup.Should().Contain("Ada Lovelace").And.Contain("Design");
+        dialog.Find(".th-exclusion-meeting").TextContent.Should().Contain("No email or SMS");
+        dialog.FindComponents<MudSelectItem<string>>().Select(item => item.Instance.Value).Should().Equal(
+            "PhysicalAssault", "DeathThreat", "Harassment", "Theft");
+        dialog.Find(".th-exclusion-confirm").HasAttribute("disabled").Should().BeTrue();
+        await ChooseAsync(dialog, "Theft");
+        dialog.Find(".th-exclusion-confirm").HasAttribute("disabled").Should().BeTrue();
+        dialog.Find(".th-exclusion-explanation textarea").Input("Item taken from the room");
+        dialog.Find(confirm ? ".th-exclusion-confirm" : ".th-exclusion-keep").Click();
+
+        roster.WaitForAssertion(() => roster.Find(".th-participant-exclude").HasAttribute("disabled").Should().BeFalse());
+        _sessions.Verify(client => client.ExcludeEnrollmentAsync(SessionId, participant.EnrollmentId,
+            It.Is<ExcludeEnrollmentHttpRequest>(request => request.Motive == "Theft" && request.Explanation == "Item taken from the room")), confirm ? Times.Once() : Times.Never());
     }
 
     private async Task<IRenderedComponent<MudDialogProvider>> OpenAsync(IRenderedComponent<SessionParticipants> roster)

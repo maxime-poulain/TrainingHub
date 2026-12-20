@@ -9,7 +9,9 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -79,6 +81,44 @@ public interface ITrainingSessionApplicationService
     Task<Result<PagedResult<SessionParticipantDto>>> GetParticipantsAsync(
         Guid trainingSessionId,
         PageRequest paging,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Exclude a participant from a session in progress.</summary>
+    Task<Result> ExcludeEnrollmentAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string motive,
+        string? explanation,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Record a reprimand without ending the enrollment.</summary>
+    Task<Result> RecordReprimandAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string severity,
+        string justification,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Record a meeting, signature or refusal.</summary>
+    Task<Result> RecordExclusionDocumentAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string action,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Correct a reprimand as an administrator.</summary>
+    Task<Result> CorrectReprimandAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        int index,
+        string justification,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Correct an exclusion as an administrator.</summary>
+    Task<Result> ReinstateEnrollmentAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string justification,
         CancellationToken cancellationToken = default);
 
     /// <summary>Refuses a confirmed enrollment before the first occurrence of the caller's session.</summary>
@@ -329,6 +369,9 @@ public interface ITrainingSessionApplicationService
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 /// <param name="enrollmentRepository">Where a session's participants are read.</param>
 /// <param name="accountNames">Where a participant's name is read.</param>
+/// <param name="attendanceSheets">Open sheets to restore after a mistaken exclusion.</param>
+/// <param name="titles">Names the session on the document.</param>
+/// <param name="exclusions">Reads refunds for a roster page.</param>
 public sealed class TrainingSessionApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     ITrainerCalendarRepository trainerCalendarRepository,
@@ -339,7 +382,10 @@ public sealed class TrainingSessionApplicationService(
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
     IEnrollmentRepository enrollmentRepository,
-    IAccountNameStore accountNames)
+    IAccountNameStore accountNames,
+    IAttendanceSheetRepository attendanceSheets,
+    ITrainingTitleQuery titles,
+    IExclusionRefundQuery exclusions)
     : ITrainingSessionApplicationService
 {
     /// <inheritdoc />
@@ -390,6 +436,58 @@ public sealed class TrainingSessionApplicationService(
     }
 
     /// <inheritdoc />
+    public Task<Result> ExcludeEnrollmentAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string motive,
+        string? explanation,
+        CancellationToken cancellationToken = default)
+        => EnrollmentDiscipline.ExcludeAsync(
+            trainingSessionRepository, enrollmentRepository, unitOfWork, currentUserService, timeProvider,
+            trainingSessionId, enrollmentId, motive, explanation, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RecordReprimandAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string severity,
+        string justification,
+        CancellationToken cancellationToken = default)
+        => EnrollmentDiscipline.RecordReprimandAsync(
+            trainingSessionRepository, enrollmentRepository, unitOfWork, currentUserService, timeProvider,
+            trainingSessionId, enrollmentId, severity, justification, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RecordExclusionDocumentAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string action,
+        CancellationToken cancellationToken = default)
+        => EnrollmentDiscipline.RecordExclusionDocumentAsync(
+            trainingSessionRepository, enrollmentRepository, unitOfWork, currentUserService, timeProvider,
+            trainingSessionId, enrollmentId, action, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> CorrectReprimandAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        int index,
+        string justification,
+        CancellationToken cancellationToken = default)
+        => EnrollmentDiscipline.CorrectReprimandAsync(
+            trainingSessionRepository, enrollmentRepository, unitOfWork, currentUserService, timeProvider,
+            trainingSessionId, enrollmentId, index, justification, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> ReinstateEnrollmentAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string justification,
+        CancellationToken cancellationToken = default)
+        => EnrollmentDiscipline.ReinstateAsync(
+            trainingSessionRepository, enrollmentRepository, attendanceSheets, unitOfWork, currentUserService, timeProvider,
+            trainingSessionId, enrollmentId, justification, cancellationToken);
+
     /// <inheritdoc />
     public Task<Result> RefuseEnrollmentAsync(
         Guid trainingSessionId,
@@ -407,20 +505,21 @@ public sealed class TrainingSessionApplicationService(
         PageRequest paging,
         CancellationToken cancellationToken = default)
     {
-        var trainingSession = await OwnTrainingSessionChange.FindOwnAsync(
-            trainingSessionRepository, TrainerId.Create(currentUserService.TrainerId), trainingSessionId, cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        var trainer = TrainerId.Create(currentUserService.TrainerId);
+        var trainingSession = await OwnTrainingSessionChange.FindForDisciplineAsync(
+            trainingSessionRepository, trainer, false, trainingSessionId, now, cancellationToken);
 
         if (trainingSession is null)
         {
             return Result<PagedResult<SessionParticipantDto>>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
         }
 
-        var now = timeProvider.GetUtcNow();
         var enrollments = await enrollmentRepository.GetParticipantPageBySessionAsync(
             trainingSession.Id, paging, now, cancellationToken);
 
         return Result<PagedResult<SessionParticipantDto>>.Success(
-            await enrollments.ToParticipantsAsync(accountNames, trainingSession, now, cancellationToken));
+            await enrollments.ToParticipantsAsync(accountNames, trainingSession, titles, exclusions, now, cancellationToken));
     }
 
     /// <inheritdoc />

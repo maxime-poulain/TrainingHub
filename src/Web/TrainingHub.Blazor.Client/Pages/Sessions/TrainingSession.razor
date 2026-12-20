@@ -161,7 +161,7 @@
                     <AuthorizeView Policy="@SessionPolicies.Member">
                         <Authorized>
                             <SessionParticipants TrainingSessionId="_session.Id" Occurrences="_session.Occurrences"
-                                                 ReadOnly="@(_standing.IsSuspended || !IsPublished)" Changed="ReloadAsync" />
+                                                 TrainingTitle="@_title" ReadOnly="@_standing.IsSuspended" Changed="ReloadAsync" />
                         </Authorized>
                         <NotAuthorized>
                             <SessionParticipants TrainingSessionId="_session.Id" Occurrences="_session.Occurrences" ReadOnly="true" />
