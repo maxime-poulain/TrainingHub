@@ -86,7 +86,7 @@
                             </MudSelect>
                             <MudText Typo="Typo.caption" Class="th-cue-label">@L["Conduct"]</MudText>
                             <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
-                                @foreach (var motive in Motives)
+                                @foreach (var motive in ConductMotives.All)
                                 {
                                     <MudCheckBox T="bool" Label="@L[motive]" Value="@_motives.Contains(motive)"
                                                  ValueChanged="@((bool selected) => SetMotive(motive, selected))"
@@ -111,7 +111,9 @@
                             }
                             @if (entry.Motives.Count > 0)
                             {
-                                <MudText Typo="Typo.body2" Class="th-evaluation-conduct">@(string.Join(", ", entry.Motives.Select(motive => L[motive].Value)))</MudText>
+                                <MudText Typo="Typo.body2" Class="th-evaluation-conduct">
+                                    @(string.Join(", ", entry.Motives.Select(motive => ConductMotives.Label(motive, L))))
+                                </MudText>
                             }
                         }
                     }
@@ -122,12 +124,6 @@
 </MudStack>
 
 @code {
-    private static readonly string[] Motives =
-    [
-        "NotActive", "NotProactive", "DisturbsOthers", "ArrivesLate",
-        "RepeatedAbsences", "DisrespectfulBehavior", "Other"
-    ];
-
     private SessionEvaluationsHttpResponse? _register;
     private ParticipantEvaluationHttpResponse? _editing;
     private HashSet<string> _motives = [];
@@ -145,7 +141,7 @@
     [Parameter]
     public bool Suspended { get; set; }
 
-    private bool NeedsComment => _score < 6 || _motives.Contains("Other");
+    private bool NeedsComment => _score < 6 || _motives.Contains(ConductMotives.Other);
 
     private bool CanSave => !Suspended && !_saving && _score.HasValue
         && (!NeedsComment || !string.IsNullOrWhiteSpace(_comment));

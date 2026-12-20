@@ -1,33 +1,48 @@
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject ITrainingSessionClient SessionClient
+@inject ITrainerStandingSource StandingSource
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
 @inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CommonResources> Common
+@implements IDisposable
 
 @* Who enrolled in the session, one page at a time: the name each account gave,
    the seat it took, the days it follows from the other one and the day it enrolled (ADR 0127,
    ADR 0142). Only the session's own trainer reads it; somebody else's session is not found
    (ADR 0122). *@
 <MudStack Spacing="3" Class="pt-4">
+    @foreach (var error in _errors)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-refusal-failed">@error</MudAlert>
+    }
     @if (_isLoading)
     {
-        <MudProgressCircular Indeterminate="true" Size="Size.Small" />
+        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="th-participants-loading"
+                             aria-label="@L["TabParticipants"]" />
     }
     else if (_page is null)
     {
-        <MudText Typo="Typo.body1" Color="Color.Error" Class="th-participants-failed">@L["ParticipantsLoadFailed"]</MudText>
+        <MudText Typo="Typo.body1" Color="Color.Error" role="alert" Class="th-participants-failed">@L["ParticipantsLoadFailed"]</MudText>
+        <MudButton OnClick="@(() => LoadAsync(_requestedPage))" Class="th-participants-retry">@Common["Retry"]</MudButton>
     }
     else if (_page.TotalCount == 0)
     {
-        <MudText Typo="Typo.body1" Color="Color.Secondary" Class="th-participants-empty">@L["NoParticipantYet"]</MudText>
+        <MudText Typo="Typo.body1" Color="Color.Secondary" role="status" Class="th-participants-empty">@L["NoCurrentParticipants"]</MudText>
     }
     else
     {
-        <MudText Typo="Typo.caption" Class="th-cue-label th-participants-count">@L["ParticipantsCount", _page.TotalCount]</MudText>
+        <MudText Typo="Typo.caption" role="status" Class="th-cue-label th-participants-count">@L["ParticipantsCount", _page.TotalCount]</MudText>
         <MudTable Items="_page.Items" Dense="true" Elevation="0" Outlined="true" Class="th-participants">
             <HeaderContent>
                 <MudTh>@L["ParticipantHeader"]</MudTh>
                 <MudTh>@L["SeatHeader"]</MudTh>
                 <MudTh>@L["EnrolledOnHeader"]</MudTh>
+                @if (HasActions)
+                {
+                    <MudTh>@L["EnrollmentHeader"]</MudTh>
+                }
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="@L["ParticipantHeader"]" Class="th-participant-name">@NameOf(context)</MudTd>
@@ -42,6 +57,19 @@
                     </div>
                 </MudTd>
                 <MudTd DataLabel="@L["EnrolledOnHeader"]" Class="th-participant-enrolled">@SessionTimes.Day(context.EnrolledAt)</MudTd>
+                @if (HasActions)
+                {
+                    <MudTd DataLabel="@L["EnrollmentHeader"]">
+                        @if (context.CanRefuse)
+                        {
+                            <MudButton Color="Color.Error" Size="Size.Small" Disabled="Busy"
+                                       aria-label="@L["RefuseEnrollmentFor", NameOf(context)]"
+                                       OnClick="@(() => RefuseAsync(context))" Class="th-participant-refuse">
+                                @L["RefuseEnrollment"]
+                            </MudButton>
+                        }
+                    </MudTd>
+                }
             </RowTemplate>
         </MudTable>
         @if (_page.TotalPages > 1)
@@ -49,6 +77,7 @@
             <MudPagination Count="_page.TotalPages"
                            Selected="_page.Page"
                            SelectedChanged="LoadAsync"
+                           Disabled="Busy"
                            Color="Color.Primary"
                            Class="th-participants-pages" />
         }
@@ -63,6 +92,16 @@
 
     private PagedHttpResponseOfSessionParticipantHttpResponse? _page;
     private bool _isLoading = true;
+    private int? _pendingRefusal;
+    private bool _denied;
+    private Guid? _sessionId;
+    private int _requestedPage;
+    private int _request;
+    private IReadOnlyList<string> _errors = [];
+
+    private bool Busy => _pendingRefusal.HasValue;
+
+    private bool HasActions => !ReadOnly && !_denied && _page?.Items.Any(person => person.CanRefuse) == true;
 
     /// <summary>The session whose participants are read.</summary>
     [Parameter, EditorRequired]
@@ -74,25 +113,144 @@
     [Parameter]
     public IEnumerable<TrainingOccurrenceHttpResponse> Occurrences { get; set; } = [];
 
+    /// <summary>Whether the trainer may only read this roster.</summary>
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    /// <summary>Refreshes the seat counts and the version used by subsequent session edits.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
     /// <inheritdoc />
-    protected override Task OnInitializedAsync() => LoadAsync(1);
+    protected override Task OnParametersSetAsync()
+    {
+        if (_sessionId == TrainingSessionId)
+        {
+            return Task.CompletedTask;
+        }
+
+        _sessionId = TrainingSessionId;
+        _pendingRefusal = null;
+        _denied = false;
+        _errors = [];
+        return LoadAsync(1);
+    }
 
     private async Task LoadAsync(int page)
     {
+        var request = ++_request;
+        _requestedPage = page;
         _isLoading = true;
+        _page = null;
         try
         {
-            _page = await SessionClient.GetTrainingSessionParticipantsAsync(TrainingSessionId, page, PageSize);
+            var roster = await SessionClient.GetTrainingSessionParticipantsAsync(TrainingSessionId, page, PageSize);
+            if (request != _request)
+            {
+                return;
+            }
+
+            // Refusing the last participant on a page can make that page disappear.
+            if (page > 1 && page > roster.TotalPages && roster.TotalCount > 0)
+            {
+                await LoadAsync(roster.TotalPages);
+                return;
+            }
+
+            _page = roster;
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine(exception);
-            _page = null;
+            Console.Error.WriteLine(exception.GetType().Name);
         }
         finally
         {
-            _isLoading = false;
+            if (request == _request)
+            {
+                _isLoading = false;
+            }
         }
+    }
+
+    private async Task RefuseAsync(SessionParticipantHttpResponse participant)
+    {
+        if (Busy || ReadOnly || _denied || !participant.CanRefuse || _page is not { } roster)
+        {
+            return;
+        }
+
+        var request = _request;
+        _pendingRefusal = request;
+        try
+        {
+            var name = NameOf(participant);
+            var choice = await RefuseEnrollmentDialogs.AskAsync(
+                DialogService, L["RefuseEnrollmentFor", name], Occurrences.MinBy(day => day.StartsAt));
+            if (choice is null || ReadOnly || request != _request)
+            {
+                return;
+            }
+
+            var errors = await SendAsync(participant.EnrollmentId, choice);
+            if (request != _request)
+            {
+                return;
+            }
+
+            // Do not announce a participant's name after the trainer leaves this roster.
+            if (errors.Count == 0)
+            {
+                Snackbar.Add(L["EnrollmentRefused", name], Severity.Success);
+            }
+
+            // A stale tab may have missed a withdrawal, the first start or another refusal.
+            _errors = errors;
+            await Task.WhenAll(LoadAsync(roster.Page), Changed.InvokeAsync());
+        }
+        finally
+        {
+            if (_pendingRefusal == request)
+            {
+                _pendingRefusal = null;
+            }
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> SendAsync(Guid enrollmentId, RefuseEnrollmentHttpRequest choice)
+    {
+        var request = _request;
+        try
+        {
+            await SessionClient.RefuseEnrollmentAsync(TrainingSessionId, enrollmentId, choice);
+            return [];
+        }
+        catch (ApiException exception) when (exception.StatusCode == 403)
+        {
+            var standing = await StandingSource.RefreshAsync();
+            if (request == _request)
+            {
+                _denied = true;
+            }
+
+            return [standing is { IsSuspended: true } ? Common["SuspendedCannotChange"] : L["ChangeRefused"]];
+        }
+        catch (ApiException<ProblemDetails> exception)
+        {
+            return [.. ProblemDetailsMessages.Read(exception.Result, L["RefusalFailed"])];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            return [L["RefusalFailed"]];
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        // A dialog can outlive its tab. Invalidate the roster it asked about and any pending read.
+        _request++;
+        _page = null;
     }
 
     // An account with no name on record is still a participant: it reads as one rather than as a

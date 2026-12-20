@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220091553_KeepOccurrenceEvaluations";
+    public override string LastMigrationId => "20261220145341_RecordEnrollmentRefusals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -204,6 +204,10 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Participant")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<DateTimeOffset?>("RefusedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
                 b.Property<byte[]>("RowVersion")
                     .IsConcurrencyToken()
                     .IsRequired()
@@ -244,6 +248,20 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                         b1.Property<int>("VatRate")
                             .HasColumnType("int")
                             .HasColumnName("AgreedVatRate");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "RefusalMotive", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.RefusalMotive#ConductMotive", b1 =>
+                    {
+                        b1.Property<string>("Explanation")
+                            .HasMaxLength(500)
+                            .HasColumnType("nvarchar(500)")
+                            .HasColumnName("RefusalExplanation");
+
+                        b1.Property<string>("Name")
+                            .IsRequired()
+                            .HasMaxLength(32)
+                            .HasColumnType("nvarchar(32)")
+                            .HasColumnName("RefusalMotive");
                     });
 
                 b.HasKey("Id");

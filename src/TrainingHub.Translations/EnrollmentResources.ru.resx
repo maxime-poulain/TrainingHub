@@ -213,4 +213,22 @@
   <data name="CanceledOn" xml:space="preserve">
     <value>Отменена {0}.</value>
   </data>
+  <data name="ActionsHeader" xml:space="preserve">
+    <value>Действия</value>
+  </data>
+  <data name="ContactTrainer" xml:space="preserve">
+    <value>Написать тренеру</value>
+  </data>
+  <data name="RefusedByTrainer" xml:space="preserve">
+    <value>Тренер отказал вам в записи.</value>
+  </data>
+  <data name="RefusedOn" xml:space="preserve">
+    <value>Тренер отказал вам в записи {0}.</value>
+  </data>
+  <data name="RefundDue" xml:space="preserve">
+    <value>Вам полагается полный возврат в размере {0} €. Выплата оформляется отдельно.</value>
+  </data>
+  <data name="StatusRefused" xml:space="preserve">
+    <value>Отказано</value>
+  </data>
 </root>

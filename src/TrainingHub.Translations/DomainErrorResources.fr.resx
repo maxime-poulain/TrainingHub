@@ -73,7 +73,7 @@
     <value>Un formateur ne s'inscrit pas à sa propre session.</value>
   </data>
   <data name="Enrollment.SessionStarted" xml:space="preserve">
-    <value>La session a commencé : un participant ne peut plus s'en retirer.</value>
+    <value>La session a commencé. Il n’est plus possible de se désinscrire ou de refuser une inscription.</value>
   </data>
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Confirmez votre adresse e-mail avant de vous inscrire : chaque avis concernant la session y est envoyé.</value>
@@ -260,5 +260,14 @@
   </data>
   <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
     <value>Seuls les participants présents ou en retard peuvent être évalués.</value>
+  </data>
+  <data name="Enrollment.InvalidMotive" xml:space="preserve">
+    <value>Choisissez un motif de refus.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation" xml:space="preserve">
+    <value>Seul le motif « Autre » exige une explication de 1 à 500 caractères.</value>
+  </data>
+  <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
+    <value>Le formateur a refusé votre inscription à cette session.</value>
   </data>
 </root>

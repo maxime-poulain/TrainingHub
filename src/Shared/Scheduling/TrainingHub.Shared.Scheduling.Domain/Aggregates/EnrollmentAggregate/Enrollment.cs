@@ -22,9 +22,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// <para>
 /// What it was made of never changes: the session, the participant, the seat first taken, the agreed
 /// price and the instant. The seat held on one occurrence may change, and each such change is kept
-/// (ADR 0142). Its life goes one way, from confirmed to withdrawn by its participant or canceled
-/// with its session, and a member who joins again makes a new enrollment, so each episode keeps its
-/// own price and its own history. It changes through <see cref="EnrollmentDomainService"/> alone,
+/// (ADR 0142). Its life goes one way, from confirmed to withdrawn by its participant, refused by
+/// its trainer or canceled with its session. Only a withdrawal allows another enrollment in the
+/// same session. Each episode keeps its own price and history. It changes through <see cref="EnrollmentDomainService"/> alone,
 /// which changes the session's seats in the same change, so the seats a session counts are always
 /// its confirmed enrollments — and, once the session is canceled, the enrollments that ended with it
 /// (ADR 0135).
@@ -86,6 +86,15 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// </summary>
     public DateTimeOffset? CanceledAt { get; private set; }
 
+    /// <summary>When the trainer refused this enrollment, even after its motive expires.</summary>
+    public DateTimeOffset? RefusedAt { get; private set; }
+
+    /// <summary>The trainer's confidential reason until cleanup removes it.</summary>
+    public ConductMotive? RefusalMotive { get; private set; }
+
+    /// <summary>The full agreed price owed on refusal, including VAT. Payment is separate (FIN-23).</summary>
+    public Price? RefusalRefundDue => Status == EnrollmentStatus.Refused ? AgreedPrice : null;
+
     private Enrollment(EnrollmentId id, TrainingSessionId trainingSessionId, UserId participant, DateTimeOffset enrolledAt)
         : base(id)
     {
@@ -142,6 +151,33 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         if (byItsParticipant)
         {
             AddDomainEvent(new ParticipantWithdrewDomainEvent(Id, TrainingSessionId, Participant, Seat));
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>Ends the enrollment after the domain service has returned its seat.</summary>
+    internal Result Refuse(ConductMotive motive, TrainerId trainerId, TrainingId trainingId, DateTimeOffset now)
+    {
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        Status = EnrollmentStatus.Refused;
+        RefusedAt = now;
+        RefusalMotive = motive;
+        AddDomainEvent(new EnrollmentRefusedDomainEvent(Id, TrainingSessionId, Participant, trainerId, trainingId));
+
+        return Result.Success();
+    }
+
+    /// <summary>Forget the expired reason while keeping the refusal and the agreed price.</summary>
+    public Result RemoveExpiredRefusalMotive(DateTimeOffset now)
+    {
+        if (RefusedAt is { } refusedAt && ParticipantRetention.RefusalExpired(refusedAt, now))
+        {
+            RefusalMotive = null;
         }
 
         return Result.Success();

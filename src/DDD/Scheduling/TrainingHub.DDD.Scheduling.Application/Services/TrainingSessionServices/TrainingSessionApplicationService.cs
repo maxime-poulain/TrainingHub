@@ -69,6 +69,14 @@ public interface ITrainingSessionApplicationService
         PageRequest paging,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Refuses a confirmed enrollment before the first occurrence of the caller's session.</summary>
+    Task<Result> RefuseEnrollmentAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string motive,
+        string? explanation,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Plans an occurrence of a session and commits its trainer to it, in one transaction.
     /// </summary>
@@ -370,6 +378,18 @@ public sealed class TrainingSessionApplicationService(
     }
 
     /// <inheritdoc />
+    /// <inheritdoc />
+    public Task<Result> RefuseEnrollmentAsync(
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string motive,
+        string? explanation,
+        CancellationToken cancellationToken = default)
+        => EnrollmentChange.RefuseAsync(
+            trainingSessionRepository, enrollmentRepository, unitOfWork, TrainerId.Create(currentUserService.TrainerId),
+            trainingSessionId, enrollmentId, motive, explanation, timeProvider, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<Result<PagedResult<SessionParticipantDto>>> GetParticipantsAsync(
         Guid trainingSessionId,
         PageRequest paging,
@@ -383,11 +403,12 @@ public sealed class TrainingSessionApplicationService(
             return Result<PagedResult<SessionParticipantDto>>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
         }
 
+        var now = timeProvider.GetUtcNow();
         var enrollments = await enrollmentRepository.GetParticipantPageBySessionAsync(
-            trainingSession.Id, paging, timeProvider.GetUtcNow(), cancellationToken);
+            trainingSession.Id, paging, now, cancellationToken);
 
         return Result<PagedResult<SessionParticipantDto>>.Success(
-            await enrollments.ToParticipantsAsync(accountNames, cancellationToken));
+            await enrollments.ToParticipantsAsync(accountNames, trainingSession, now, cancellationToken));
     }
 
     /// <inheritdoc />

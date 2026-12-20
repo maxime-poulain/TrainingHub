@@ -16,10 +16,18 @@ public static class EnrollmentVisibility
         ArgumentNullException.ThrowIfNull(context);
 
         // Compare columns to UTC constants so both SQL Server and SQLite can evaluate the query.
-        var cutoff = now.ToUniversalTime().AddMonths(-ParticipantRetention.EnrollmentMonths);
+        var utc = now.ToUniversalTime();
+        var cutoff = utc.AddMonths(-ParticipantRetention.EnrollmentMonths);
+        if (utc.Day > cutoff.Day)
+        {
+            // On February 29, every February 28 anniversary has already passed.
+            // Subtracting months alone would bring later times on February 28 back into view.
+            cutoff = new DateTimeOffset(cutoff.Date.AddDays(1), TimeSpan.Zero).AddTicks(-1);
+        }
+
         var dated =
             from enrollment in context.Enrollments
-            let end = enrollment.WithdrawnAt ?? enrollment.CanceledAt ??
+            let end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ??
                 context.Set<TrainingOccurrence>()
                     .Where(day => EF.Property<TrainingSessionId>(day, TrainingSessionConfiguration.OccurrenceForeignKey)
                         == enrollment.TrainingSessionId)
@@ -32,7 +40,7 @@ public static class EnrollmentVisibility
         // February 28 and 29 can both expire on February 28, each at its own time of day.
         // Simply subtracting months would show the leap day's records for an extra day.
         if (cutoff is { Month: 2, Day: 28 } && DateTime.IsLeapYear(cutoff.Year)
-            && !DateTime.IsLeapYear(now.UtcDateTime.Year))
+            && !DateTime.IsLeapYear(utc.Year))
         {
             var leapStart = new DateTimeOffset(cutoff.Year, 2, 29, 0, 0, 0, TimeSpan.Zero);
             var leapCutoff = cutoff.AddDays(1);

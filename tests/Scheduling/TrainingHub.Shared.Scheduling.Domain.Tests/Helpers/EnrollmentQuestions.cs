@@ -5,16 +5,16 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 
 /// <summary>
-/// An enrollment repository that stores nothing and answers the one question enrolling asks with a
-/// fixed answer.
+/// An enrollment repository that stores nothing and gives fixed answers to the questions enrolling asks.
 /// </summary>
 /// <remarks>
 /// What <c>EnrollmentDomainService</c> asks before deciding is whether the member already holds a
-/// seat; the rest answers empty. Answering <see langword="false"/> while a seat is held is also how
+/// seat or was refused in this session. Answering <see langword="false"/> while a seat is held is also how
 /// a test plays the request that asked a moment before another one committed.
 /// </remarks>
 /// <param name="holdsASeat">The answer to whether the member already holds a seat.</param>
-public sealed class EnrollmentQuestions(bool holdsASeat = false) : IEnrollmentRepository
+/// <param name="wasRefused">Whether the trainer refused the member in this session.</param>
+public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused = false) : IEnrollmentRepository
 {
     /// <inheritdoc />
     public Task<Enrollment?> GetByIdAsync(EnrollmentId id, CancellationToken cancellationToken = default)
@@ -58,6 +58,13 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false) : IEnrollmentRe
         UserId participant,
         CancellationToken cancellationToken = default)
         => Task.FromResult(holdsASeat);
+
+    /// <inheritdoc />
+    public Task<bool> WasRefusedAsync(
+        TrainingSessionId trainingSessionId,
+        UserId participant,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(wasRefused);
 
     /// <inheritdoc />
     public void Add(Enrollment enrollment)

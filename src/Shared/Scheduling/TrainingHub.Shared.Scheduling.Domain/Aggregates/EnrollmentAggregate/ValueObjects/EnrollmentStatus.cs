@@ -4,14 +4,14 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
 /// <summary>
-/// Where an enrollment stands: holding a seat, given up by its participant, or ended with its
-/// session.
+/// Where an enrollment stands: holding a seat, withdrawn by the participant, refused by the trainer
+/// or canceled with the session.
 /// </summary>
 /// <remarks>
 /// A class rather than an <see langword="enum"/>, like <c>TrainingSessionStatus</c>. Waiting for a
 /// payment arrives with the change that moves an enrollment there (ADR 0127); being canceled with
 /// the session arrived with the cancellation reaching the enrollments (ADR 0135). A withdrawn or a
-/// canceled enrollment is never active again; joining anew is a new enrollment.
+/// canceled enrollment is never active again; joining anew is a new enrollment. A refusal rules out joining that session again.
 /// </remarks>
 public sealed class EnrollmentStatus : ValueObject
 {
@@ -33,6 +33,11 @@ public sealed class EnrollmentStatus : ValueObject
     public static readonly EnrollmentStatus Canceled = new("Canceled");
 
     /// <summary>
+    /// The trainer refused the participant before the first occurrence began. Final.
+    /// </summary>
+    public static readonly EnrollmentStatus Refused = new("Refused");
+
+    /// <summary>
     /// The status's name, as the domain spells it.
     /// </summary>
     public string Name { get; private init; }
@@ -42,7 +47,7 @@ public sealed class EnrollmentStatus : ValueObject
         Name = name;
     }
 
-    private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled];
+    private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled, Refused];
 
     /// <summary>
     /// A confirmed enrollment is active until the last occurrence ends, even between days.

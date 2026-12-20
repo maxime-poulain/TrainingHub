@@ -176,6 +176,8 @@ public static class SchedulingToHttpMappings
             IsActive = enrollment.IsActive,
             WithdrawnAt = enrollment.WithdrawnAt,
             CanceledAt = enrollment.CanceledAt,
+            RefusedAt = enrollment.RefusedAt,
+            RefusedByTrainerId = enrollment.RefusedByTrainerId,
             Session = enrollment.Session is null ? null : new EnrollmentSessionHttpResponse
             {
                 Id = enrollment.Session.Id,
@@ -260,6 +262,7 @@ public static class SchedulingToHttpMappings
                         Seat = changed.Seat
                     })
                 ],
+                CanRefuse = participant.CanRefuse,
                 EnrolledAt = participant.EnrolledAt
             })
         ];

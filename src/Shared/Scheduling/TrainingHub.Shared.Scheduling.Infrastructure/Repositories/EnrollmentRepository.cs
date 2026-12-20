@@ -91,6 +91,19 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
             .ConfigureAwait(false);
 
     /// <inheritdoc />
+    public async Task<bool> WasRefusedAsync(
+        TrainingSessionId trainingSessionId,
+        UserId participant,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.Enrollments
+            .AnyAsync(
+                enrollment => enrollment.TrainingSessionId == trainingSessionId
+                              && enrollment.Participant == participant
+                              && enrollment.Status == EnrollmentStatus.Refused,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
     public void Add(Enrollment enrollment) => schedulingDbContext.Enrollments.Add(enrollment);
 
     /// <inheritdoc />

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -482,6 +483,110 @@ public sealed class EnrollmentsTests : ComponentTest
 
         page.WaitForAssertion(() => page.FindAll(".th-enrollments-none").Should().ContainSingle());
         page.Find(".th-enrollments-none a").GetAttribute("href").Should().Be("/catalog");
+    }
+
+    /// <summary>A refusal survives a later cancellation or a missing session. No private explanation, seat action or access survives it.</summary>
+    [Theory]
+    [InlineData(true, "Published")]
+    [InlineData(true, "Canceled")]
+    [InlineData(false, "Published")]
+    public void ARefusalShowsTheAgreedRefundAndTheWayToWriteToTheTrainer(bool sessionRead, string sessionStatus)
+    {
+        var trainerId = Guid.CreateVersion7();
+        var refusedAt = new DateTimeOffset(2027, 3, 1, 23, 30, 0, TimeSpan.Zero);
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionStatus,
+            status: "Refused", sessionRead: sessionRead,
+            access: new SessionAccessHttpResponse { RemoteUrl = "https://meet.example.org/private" });
+        enrollment.RefusedAt = refusedAt;
+        enrollment.RefusedByTrainerId = trainerId;
+        enrollment.AdditionalProperties["refusalMotive"] = "DisturbsOthers";
+        enrollment.AdditionalProperties["refusalExplanation"] = "Private observation";
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Refused");
+        page.Find(".th-enrollment-refusal").TextContent.Trim().Should()
+            .Be($"The trainer refused your enrollment on {SessionTimes.Day(refusedAt)}.");
+        page.Find(".th-enrollment-refund").TextContent.Should().Contain("owed a full refund of 544.50 €");
+        page.Find(".th-enrollment-contact").GetAttribute("href").Should().Be($"/catalog/trainers/{trainerId}");
+        page.FindAll(".th-enrollment-withdraw, .th-enrollment-day-change, .th-enrollment-access").Should().BeEmpty();
+        page.Markup.Should().NotContain("DisturbsOthers").And.NotContain("Private observation").And.NotContain("meet.example.org");
+    }
+
+    /// <summary>The participant's notice and contact link use their language even without a date.</summary>
+    [Theory]
+    [InlineData("fr", "Refusée", "Le formateur a refusé", "remboursement intégral", "Écrire au formateur")]
+    [InlineData("ru", "Отказано", "Тренер отказал", "полный возврат", "Написать тренеру")]
+    public void TheRefusalUsesTheMembersLanguage(string culture, string status, string notice, string refund, string contact)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Refused");
+            enrollment.RefusedByTrainerId = Guid.CreateVersion7();
+            Listing(enrollment);
+
+            var page = Render<Enrollments>();
+
+            page.Find(".th-enrollment-status").TextContent.Should().Contain(status);
+            page.Find(".th-enrollment-refusal").TextContent.Should().Contain(notice);
+            page.Find(".th-enrollment-refund").TextContent.Should().Contain(refund);
+            page.Find(".th-enrollment-contact").TextContent.Should().Contain(contact);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>A failed page change clears the earlier actions. Retrying loads the requested page, including its refusals.</summary>
+    [Fact]
+    public async Task FailedPageChangeOffersRetryInsteadOfStaleEnrollments()
+    {
+        var active = AnEnrollment(Guid.CreateVersion7(), "Domain modeling");
+        var refused = AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Refused");
+        _enrollments.Setup(client => client.GetMineAsync(1, null))
+            .ReturnsAsync(new PagedHttpResponseOfEnrollmentHttpResponse { Items = [active], Page = 1, TotalPages = 2 });
+        _enrollments.SetupSequence(client => client.GetMineAsync(2, null))
+            .ThrowsAsync(ApiExceptions.Unreachable())
+            .ReturnsAsync(new PagedHttpResponseOfEnrollmentHttpResponse { Items = [refused], Page = 2, TotalPages = 2 });
+        var page = Render<Enrollments>();
+
+        await page.InvokeAsync(() => page.FindComponent<MudPagination>().Instance.SelectedChanged.InvokeAsync(2));
+
+        page.FindAll(".th-enrollments-failed").Should().ContainSingle();
+        page.FindAll(".th-enrollments-none, .th-enrollment-withdraw").Should().BeEmpty();
+        page.Find(".th-enrollments-retry").Click();
+        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Refused"));
+        page.FindAll(".th-enrollment-contact").Should().BeEmpty();
+    }
+
+    /// <summary>Queued page changes cannot replace a refusal with an older response offering withdrawal.</summary>
+    [Fact]
+    public async Task ASlowPageCannotReplaceTheLatestRefusal()
+    {
+        var active = AnEnrollment(Guid.CreateVersion7(), "Domain modeling");
+        var refused = AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Refused");
+        var pending = new TaskCompletionSource<PagedHttpResponseOfEnrollmentHttpResponse>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _enrollments.Setup(client => client.GetMineAsync(1, null))
+            .ReturnsAsync(new PagedHttpResponseOfEnrollmentHttpResponse { Items = [active], Page = 1, TotalPages = 3 });
+        _enrollments.Setup(client => client.GetMineAsync(2, null)).Returns(pending.Task);
+        _enrollments.Setup(client => client.GetMineAsync(3, null))
+            .ReturnsAsync(new PagedHttpResponseOfEnrollmentHttpResponse { Items = [refused], Page = 3, TotalPages = 3 });
+        var page = Render<Enrollments>();
+        var select = page.FindComponent<MudPagination>().Instance.SelectedChanged;
+
+        var second = page.InvokeAsync(() => select.InvokeAsync(2));
+        page.WaitForAssertion(() => page.FindAll(".th-enrollments-loading").Should().ContainSingle());
+        await page.InvokeAsync(() => select.InvokeAsync(3));
+        pending.SetResult(new PagedHttpResponseOfEnrollmentHttpResponse { Items = [active], Page = 2, TotalPages = 3 });
+        await second;
+
+        page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Refused");
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
     }
 
     private void Listing(params EnrollmentHttpResponse[] enrollments) =>

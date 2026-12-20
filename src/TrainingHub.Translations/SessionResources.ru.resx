@@ -198,8 +198,8 @@
   <data name="NoDeliveryYet" xml:space="preserve">
     <value>Формат ещё не описан</value>
   </data>
-  <data name="NoParticipantYet" xml:space="preserve">
-    <value>Пока никто не записался.</value>
+  <data name="NoCurrentParticipants" xml:space="preserve">
+    <value>Сейчас никто не записан.</value>
   </data>
   <data name="NoSessionYet" xml:space="preserve">
     <value>У этого курса пока нет сессий. Запланируйте сессию, чтобы выбрать её дни, место и цену.</value>
@@ -392,5 +392,44 @@
   </data>
   <data name="SeatRemoteOn" xml:space="preserve">
     <value>Дистанционно {0}</value>
+  </data>
+  <data name="EnrollmentHeader" xml:space="preserve">
+    <value>Запись</value>
+  </data>
+  <data name="EnrollmentRefused" xml:space="preserve">
+    <value>Вы отказали в записи участнику {0}.</value>
+  </data>
+  <data name="KeepEnrollment" xml:space="preserve">
+    <value>Сохранить запись</value>
+  </data>
+  <data name="RefusalConsequences" xml:space="preserve">
+    <value>Решение окончательное. Участник потеряет место и не сможет снова записаться на эту сессию. Ему полагается полный возврат согласованной суммы. Выплата оформляется отдельно.</value>
+  </data>
+  <data name="RefusalDeadline" xml:space="preserve">
+    <value>Отказать можно только до начала первого занятия (по брюссельскому времени).</value>
+  </data>
+  <data name="RefusalExplanation" xml:space="preserve">
+    <value>Пояснение</value>
+  </data>
+  <data name="RefusalFailed" xml:space="preserve">
+    <value>Не удалось подтвердить отказ. Проверьте список участников перед повторной попыткой.</value>
+  </data>
+  <data name="RefusalLength" xml:space="preserve">
+    <value>Введите от 1 до {0} символов. Пробелы в начале и в конце не учитываются.</value>
+  </data>
+  <data name="RefusalMotive" xml:space="preserve">
+    <value>Причина отказа</value>
+  </data>
+  <data name="RefusalMotiveRequired" xml:space="preserve">
+    <value>Выберите причину отказа.</value>
+  </data>
+  <data name="RefusalPrivacy" xml:space="preserve">
+    <value>Тренеры увидят причину и пояснение в истории участника. Участник получит письмо без этих подробностей.</value>
+  </data>
+  <data name="RefuseEnrollment" xml:space="preserve">
+    <value>Отказать в записи</value>
+  </data>
+  <data name="RefuseEnrollmentFor" xml:space="preserve">
+    <value>Отказать в записи участнику {0}?</value>
   </data>
 </root>

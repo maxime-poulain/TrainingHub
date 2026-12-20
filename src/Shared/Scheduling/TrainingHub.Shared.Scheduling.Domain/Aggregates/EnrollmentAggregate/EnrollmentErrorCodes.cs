@@ -12,6 +12,15 @@ public static class EnrollmentErrorCodes
     /// <summary>The member already holds a seat in this session.</summary>
     public static readonly ErrorCode AlreadyEnrolled = new("Enrollment.AlreadyEnrolled");
 
+    /// <summary>The session trainer has already refused this participant.</summary>
+    public static readonly ErrorCode RefusedByTheTrainer = new("Enrollment.RefusedByTheTrainer");
+
+    /// <summary>The trainer must choose a recognized conduct motive.</summary>
+    public static readonly ErrorCode InvalidMotive = new("Enrollment.InvalidMotive");
+
+    /// <summary>Only Other requires and accepts a short explanation.</summary>
+    public static readonly ErrorCode InvalidExplanation = new("Enrollment.InvalidExplanation");
+
     /// <summary>The trainer of the session asked to enroll in it.</summary>
     public static readonly ErrorCode OwnSession = new("Enrollment.OwnSession");
 
@@ -21,7 +30,7 @@ public static class EnrollmentErrorCodes
     /// <summary>The enrollment no longer holds a seat, so there is nothing to give back.</summary>
     public static readonly ErrorCode NotActive = new("Enrollment.NotActive");
 
-    /// <summary>The session's first occurrence has begun, and a participant can no longer withdraw.</summary>
+    /// <summary>The session's first occurrence has begun, and the seat can no longer be given back.</summary>
     public static readonly ErrorCode SessionStarted = new("Enrollment.SessionStarted");
 
     /// <summary>An enrollment was asked to end with its session, and the session was not canceled.</summary>

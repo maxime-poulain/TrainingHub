@@ -1,8 +1,10 @@
 using AwesomeAssertions;
 using Bunit;
+using Bunit.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
+using TrainingHub.Blazor.Client.Authorization;
 using TrainingHub.Blazor.Client.Components.Sessions;
 using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Sessions;
@@ -19,12 +21,14 @@ public sealed class TrainingSessionTests : ComponentTest
 {
     private static readonly Guid TrainingId = Guid.CreateVersion7();
 
+    private readonly BunitAuthorizationContext _caller;
     private readonly Mock<ITrainingSessionClient> _sessions = new();
     private readonly Mock<ITrainingClient> _trainings = new();
 
     /// <summary>Registers the clients, the training answering its title.</summary>
     public TrainingSessionTests()
     {
+        _caller = this.AddAuthorization();
         Services.AddSingleton(_sessions.Object);
         Services.AddSingleton(Mock.Of<IAttendanceClient>());
         Services.AddSingleton(_trainings.Object);
@@ -272,6 +276,48 @@ public sealed class TrainingSessionTests : ComponentTest
         page.Markup.Should().Contain("Evaluations");
     }
 
+    /// <summary>The refusal needs both policies, even if an administrator also holds a trainer claim.</summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task OnlyATrainerWhoIsAMemberCanRefuseAnEnrollment(bool administrator, int actions)
+    {
+        _caller.SetAuthorized("trainer");
+        if (administrator)
+        {
+            _caller.SetRoles(SessionRoles.Administrator);
+            _caller.SetPolicies(SessionPolicies.Trainer);
+        }
+        else
+        {
+            _caller.SetPolicies(SessionPolicies.Trainer, SessionPolicies.Member);
+        }
+
+        var published = Reading(TrainingSessionSamples.Published(TrainingId, seatsTaken: 1));
+        var participant = new SessionParticipantHttpResponse
+        {
+            EnrollmentId = Guid.CreateVersion7(),
+            Firstname = "Ada",
+            Seat = "Onsite",
+            CanRefuse = true,
+            EnrolledAt = TrainingSessionSamples.StartsAt.AddDays(-10)
+        };
+        _sessions.Setup(client => client.GetTrainingSessionParticipantsAsync(published.Id, 1, 20))
+            .ReturnsAsync(new PagedHttpResponseOfSessionParticipantHttpResponse
+            {
+                Items = [participant],
+                Page = 1,
+                TotalCount = 1,
+                TotalPages = 1
+            });
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, published.Id));
+
+        await page.InvokeAsync(() => page.FindComponent<MudTabs>().Instance.ActivatePanelAsync(2, false));
+
+        page.WaitForAssertion(() => page.Find(".th-participant-name").TextContent.Should().Contain("Ada"));
+        page.FindAll(".th-participant-refuse").Should().HaveCount(actions);
+    }
+
     /// <summary>A draft was offered to nobody, so it has no participants to list.</summary>
     [Fact]
     public void ADraft_HasNoParticipantsTab()
@@ -359,6 +405,28 @@ public sealed class TrainingSessionTests : ComponentTest
 
         page.WaitForAssertion(() => page.Find(".th-session-missing").TextContent.Trim()
             .Should().Be("The session could not be loaded. Try again in a moment."));
+    }
+
+    /// <summary>A late response cannot expose the previous session's roster on another trainer's route.</summary>
+    [Fact]
+    public async Task ChangingTheRouteInvalidatesAnEarlierSessionRead()
+    {
+        var previous = TrainingSessionSamples.Published(TrainingId, seatsTaken: 1);
+        var pending = new TaskCompletionSource<SwaggerResponse<TrainingSessionHttpResponse>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _sessions.Setup(client => client.GetTrainingSessionByIdAsync(previous.Id)).Returns(pending.Task);
+        var other = Guid.CreateVersion7();
+        _sessions.Setup(client => client.GetTrainingSessionByIdAsync(other)).ThrowsAsync(ApiExceptions.NotFound());
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, previous.Id));
+
+        page.Render(parameters => parameters.Add(view => view.TrainingSessionId, other));
+        page.WaitForAssertion(() => page.FindAll(".th-session-missing").Should().ContainSingle());
+        var renderCount = page.RenderCount;
+        await page.InvokeAsync(() => pending.SetResult(TrainingSessionSamples.Read(previous)));
+        page.WaitForState(() => page.RenderCount > renderCount);
+
+        page.Find(".th-session-missing").TextContent.Should().Contain("not yours");
+        page.FindAll(".th-session-participants-tab, .th-participant-refuse").Should().BeEmpty();
     }
 
     /// <summary>A session that is not the caller's is not found.</summary>

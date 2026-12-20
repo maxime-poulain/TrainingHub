@@ -1,8 +1,10 @@
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -67,7 +69,105 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         stored.EnrolledAt.Should().Be(Moments.Now);
         stored.Status.Should().Be(EnrollmentStatus.Confirmed);
         stored.WithdrawnAt.Should().BeNull();
+        stored.RefusedAt.Should().BeNull();
+        stored.RefusalMotive.Should().BeNull();
         stored.SeatChanges.Should().BeEmpty();
+    }
+
+    /// <summary>Only the confidential reason expires after a year. Admission checks outlive the list.</summary>
+    [Fact]
+    public async Task ARefusal_ExpiresFromTheListWithoutAllowingReEnrollment()
+    {
+        // Keep admission open beyond both deadlines so a closed period cannot mask a lost refusal.
+        var planned = Sessions.Published();
+        TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(planned.Session, planned.Calendar,
+            planned.Session.OnlyOccurrenceId(), Moments.ScheduleIn(800), Moments.Now).ShouldBeSuccess();
+        var period = EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddMonths(25)).ShouldBeSuccess();
+        planned.Session.ChangeEnrollmentPeriod(period, Moments.Now).ShouldBeSuccess();
+        var session = (await StoreAsync(planned)).Id;
+        var participant = UserId.Generate();
+        var enrollment = await EnrollAsync(session, participant);
+        var refusedAt = Moments.Now.AddDays(2);
+        var motive = ConductMotive.Create("Other", " A private explanation ").ShouldBeSuccess();
+        await using (var context = _store.OpenSession())
+        {
+            var sessions = new TrainingSessionRepository(context);
+            var enrollments = new EnrollmentRepository(context);
+            var published = (await sessions.GetPublishedAsync(session))!;
+            var confirmed = (await enrollments.GetByIdAsync(enrollment.Id))!;
+            EnrollmentDomainService.Refuse(published, confirmed, motive, refusedAt).ShouldBeSuccess();
+            sessions.Update(published);
+            enrollments.Update(confirmed);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await ReadSessionAsync(session)).Occupancy.Should().Be(SeatOccupancy.Empty);
+        (await ReadAsync(repository => repository.GetParticipantsBySessionAsync(session))).Should().BeEmpty();
+        (await ReadAsync(repository => repository.HoldsASeatAsync(session, participant))).Should().BeFalse();
+        await using (var context = _store.OpenSession())
+        {
+            var enrollments = new EnrollmentRepository(context);
+            var stored = (await enrollments.GetByIdAsync(enrollment.Id))!;
+            stored.RefusalMotive.Should().Be(motive);
+            stored.RefusedAt.Should().Be(refusedAt);
+            stored.RemoveExpiredRefusalMotive(refusedAt.AddMonths(12)).ShouldBeSuccess();
+            enrollments.Update(stored);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var cutoff = refusedAt.AddMonths(24);
+        var visible = await ReadAsync(repository => repository.GetPageByParticipantAsync(
+            participant, new PageRequest(), cutoff.AddSeconds(-1)));
+        var refused = visible.Items.Should().ContainSingle().Which;
+        refused.Status.Should().Be(EnrollmentStatus.Refused);
+        refused.RefusedAt.Should().Be(refusedAt);
+        refused.RefusalMotive.Should().BeNull();
+        refused.RefusalRefundDue.Should().Be(enrollment.AgreedPrice);
+        var expired = await ReadAsync(repository => repository.GetPageByParticipantAsync(
+            participant, new PageRequest(), cutoff));
+        expired.TotalCount.Should().Be(0);
+        (await ReadAsync(repository => repository.WasRefusedAsync(session, participant))).Should().BeTrue();
+        (await ReadAsync(repository => repository.WasRefusedAsync(session, UserId.Generate()))).Should().BeFalse();
+        (await ReadAsync(repository => repository.WasRefusedAsync(TrainingSessionId.Generate(), participant))).Should().BeFalse();
+
+        await using var retry = _store.OpenSession();
+        var open = (await new TrainingSessionRepository(retry).GetPublishedAsync(session))!;
+        var result = await EnrollmentDomainService.EnrollAsync(open, EnrollmentId.Generate(), participant,
+            null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentRepository(retry), cutoff);
+        result.ShouldContainError(EnrollmentErrorCodes.RefusedByTheTrainer);
+        open.Occupancy.Should().Be(SeatOccupancy.Empty);
+    }
+
+    /// <summary>February 29 cannot restore an expired refusal or hide one expiring on March 1.</summary>
+    [Fact]
+    public async Task AnExpiredRefusal_DoesNotReappearOnLeapDay()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = PublishedSessions.Planned(calendar, days: 1100);
+        var earlier = PublishedSessions.Enroll(session, UserId.Generate());
+        var later = PublishedSessions.Enroll(session, UserId.Generate());
+        var motive = ConductMotive.Create("ArrivesLate", null).ShouldBeSuccess();
+        var refusedAt = new DateTimeOffset(2030, 2, 28, 15, 0, 0, TimeSpan.Zero);
+        EnrollmentDomainService.Refuse(session, earlier, motive, refusedAt).ShouldBeSuccess();
+        EnrollmentDomainService.Refuse(session, later, motive, refusedAt.AddHours(9)).ShouldBeSuccess();
+        await using (var context = _store.OpenSession())
+        {
+            new TrainingSessionRepository(context).Add(session);
+            var enrollments = new EnrollmentRepository(context);
+            enrollments.Add(earlier);
+            enrollments.Add(later);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var leapDay = new DateTimeOffset(2032, 2, 29, 0, 0, 0, TimeSpan.Zero);
+        var expired = await ReadAsync(repository => repository.GetPageByParticipantAsync(
+            earlier.Participant, new PageRequest(), leapDay));
+        var visible = await ReadAsync(repository => repository.GetPageByParticipantAsync(
+            later.Participant, new PageRequest(), leapDay));
+
+        expired.TotalCount.Should().Be(0);
+        expired.Items.Should().BeEmpty();
+        visible.Items.Should().ContainSingle().Which.Id.Should().Be(later.Id);
     }
 
     /// <summary>

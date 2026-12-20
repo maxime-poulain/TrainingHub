@@ -33,9 +33,9 @@ public sealed class ParticipantHistoryEntryHttpResponse
     /// <summary>Conduct observed during the assessed occurrence.</summary>
     public required IReadOnlyList<string> Motives { get; init; }
 
-    /// <summary>Reserved for the motive of a recorded refusal. Evaluations leave it empty.</summary>
+    /// <summary>The trainer's motive for refusing the enrollment, absent on evaluations.</summary>
     public string? RefusalMotive { get; init; }
 
-    /// <summary>Reserved for the explanation of an unlisted refusal motive.</summary>
+    /// <summary>The explanation for an unlisted refusal motive.</summary>
     public string? RefusalExplanation { get; init; }
 }

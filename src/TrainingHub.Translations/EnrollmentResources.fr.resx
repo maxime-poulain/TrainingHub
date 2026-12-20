@@ -213,4 +213,22 @@
   <data name="CanceledOn" xml:space="preserve">
     <value>Annulée le {0}.</value>
   </data>
+  <data name="ActionsHeader" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="ContactTrainer" xml:space="preserve">
+    <value>Écrire au formateur</value>
+  </data>
+  <data name="RefusedByTrainer" xml:space="preserve">
+    <value>Le formateur a refusé votre inscription.</value>
+  </data>
+  <data name="RefusedOn" xml:space="preserve">
+    <value>Le formateur a refusé votre inscription le {0}.</value>
+  </data>
+  <data name="RefundDue" xml:space="preserve">
+    <value>Vous avez droit à un remboursement intégral de {0} €. Le versement se fait séparément.</value>
+  </data>
+  <data name="StatusRefused" xml:space="preserve">
+    <value>Refusée</value>
+  </data>
 </root>

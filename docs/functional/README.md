@@ -14,7 +14,7 @@ Read them in this order: each stops where the next begins.
 |---|---|
 | [identity-and-access-rules.md](identity-and-access-rules.md) | Accounts: registering as a member, signing in and the token, proving an address, recovering a password, erasing one's account, the roles and policies, what a suspension takes away, the administrator, the browser session, anti-abuse, languages and the account notices |
 | [catalog-rules.md](catalog-rules.md) | The Catalog: becoming a trainer and the trainer's profile and portrait, trainings and their life, the quota of ten, the transfer of a training, the public catalog, contacting a trainer, the administration's sanctions, and the notices and facts the Catalog causes |
-| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their days, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (cross-trainer history, refusal, refunds) |
+| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their days, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (negative record alerts and payments) |
 
 The [participant retention policy](participant-retention.md) brings together OPEN-15 and
 OPEN-25, the data each covers and the decisions needed before sharing a participant's history.
@@ -94,7 +94,9 @@ OPEN-25, the data each covers and the decisions needed before sharing a particip
    The deadline is seven days after that occurrence ends, even for a completed session.
    Only recorded grades count toward the session average (EVA-01 to EVA-05).
    A trainer can also find an enrolled member by both names and read assessments
-   across trainers without seeing the attendance sheet (ENR-38).
+   and refusal motives across trainers without seeing the attendance sheet (ENR-38). Before the first occurrence,
+   the session trainer can refuse an enrollment for a confidential motive. The member sees how
+   to contact the trainer and the refund due (ENR-35–37, FIN-23).
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
     is told. A suspended trainer keeps trainer reads but loses trainer writes. Scheduling cancels
@@ -110,8 +112,7 @@ Notices are written in their recipient's language: English, French or Russian.
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
 - the warning of a negative record (ADR 0148, ADR 0147);
-- a trainer's refusal of an enrollment for a motive (ADR 0147);
-- payments and refunds,
+- payment processing and partial refund calculations,
 - a [waiting list for an onsite seat](scheduling-rules.md#waiting-list). When a seat becomes
   available for the whole session, the first eligible member receives a private invitation.
   They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172).

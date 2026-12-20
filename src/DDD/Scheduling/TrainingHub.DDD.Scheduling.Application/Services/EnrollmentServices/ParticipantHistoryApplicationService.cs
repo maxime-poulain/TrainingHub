@@ -15,7 +15,7 @@ public interface IParticipantHistoryApplicationService
     Task<PagedResult<EnrolledParticipantDto>> SearchParticipantsAsync(
         string firstname, string lastname, PageRequest paging, CancellationToken cancellationToken = default);
 
-    /// <summary>Lists the participant's visible history, newest occurrence first.</summary>
+    /// <summary>Lists the participant's visible evaluations and refusals, newest first.</summary>
     Task<PagedResult<ParticipantHistoryEntryDto>> GetParticipantHistoryAsync(
         Guid participantId, PageRequest paging, CancellationToken cancellationToken = default);
 }

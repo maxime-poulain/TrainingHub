@@ -118,7 +118,7 @@
     <value>Impossible de charger les données des participants. Réessayez.</value>
   </data>
   <data name="NoHistory" xml:space="preserve">
-    <value>Aucun historique disponible pour ce participant.</value>
+    <value>Il n’y a ni évaluation ni refus d’inscription à afficher pour ce participant.</value>
   </data>
   <data name="NoMatch" xml:space="preserve">
     <value>Aucun participant trouvé. Vérifiez le nom et le prénom.</value>
@@ -134,6 +134,9 @@
   </data>
   <data name="SearchParticipants" xml:space="preserve">
     <value>Rechercher</value>
+  </data>
+  <data name="UnavailableMotive" xml:space="preserve">
+    <value>Motif indisponible</value>
   </data>
   <data name="UnavailableTrainer" xml:space="preserve">
     <value>Nom du formateur indisponible</value>

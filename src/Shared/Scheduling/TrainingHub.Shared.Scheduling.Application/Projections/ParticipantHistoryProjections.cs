@@ -87,11 +87,13 @@ public static class ParticipantHistoryProjections
                 Participant = participant,
                 Author = author,
                 TrainingTitle = trainingTitles.GetValueOrDefault(item.TrainingId.Value),
-                RecordedAt = item.Evaluation.RecordedAt,
-                Score = item.Evaluation.Score.Value,
+                RecordedAt = item.RecordedAt,
+                Score = item.Evaluation?.Score.Value,
                 IsProvisional = item.IsProvisional,
-                Comment = item.Evaluation.Comment,
-                Motives = item.Evaluation.Motives
+                Comment = item.Evaluation?.Comment,
+                Motives = item.Evaluation?.Motives ?? [],
+                RefusalMotive = item.Refusal?.Name,
+                RefusalExplanation = item.Refusal?.Explanation
             };
         });
     }

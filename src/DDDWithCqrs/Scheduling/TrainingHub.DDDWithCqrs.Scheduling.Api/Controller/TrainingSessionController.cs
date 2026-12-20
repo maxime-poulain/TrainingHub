@@ -14,6 +14,7 @@ using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -470,6 +471,33 @@ public sealed class TrainingSessionController(
             await commandDispatcher.DispatchAsync(
                 HttpToApplicationMappings.ToDiscardTrainingSessionCommand(trainingSessionId), cancellationToken),
             TrainingSessionErrorCodes.NotDraft);
+
+    /// <summary>Refuses a confirmed enrollment before the first occurrence (ADR 0147).</summary>
+    /// <param name="trainingSessionId">The trainer's session.</param>
+    /// <param name="enrollmentId">The enrollment in that session.</param>
+    /// <param name="request">The confidential motive.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>204 on success, 400 on invalid input or a late refusal, 404 outside this session, 409 on conflict.</returns>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [Authorize(Policy = MemberPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/enrollments/{enrollmentId:guid}/refuse")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RefuseEnrollmentAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] RefuseEnrollmentHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return Acted(
+            await commandDispatcher.DispatchAsync(
+                request.ToRefuseEnrollmentCommand(trainingSessionId, enrollmentId), cancellationToken),
+            EnrollmentErrorCodes.NotActive);
+    }
 
     /// <summary>
     /// Cancels one of the caller's published sessions, for a cause they choose, and gives its hours

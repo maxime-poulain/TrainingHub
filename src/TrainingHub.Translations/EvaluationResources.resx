@@ -118,7 +118,7 @@
     <value>The participant records could not be loaded. Try again.</value>
   </data>
   <data name="NoHistory" xml:space="preserve">
-    <value>No history is available for this participant.</value>
+    <value>No evaluations or enrollment refusals are available for this participant.</value>
   </data>
   <data name="NoMatch" xml:space="preserve">
     <value>No participants found. Check the spelling of both names.</value>
@@ -134,6 +134,9 @@
   </data>
   <data name="SearchParticipants" xml:space="preserve">
     <value>Search</value>
+  </data>
+  <data name="UnavailableMotive" xml:space="preserve">
+    <value>Reason unavailable</value>
   </data>
   <data name="UnavailableTrainer" xml:space="preserve">
     <value>Trainer name unavailable</value>

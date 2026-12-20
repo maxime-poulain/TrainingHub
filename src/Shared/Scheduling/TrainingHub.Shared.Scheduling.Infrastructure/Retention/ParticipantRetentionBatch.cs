@@ -1,14 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 
-/// <summary>Review one stable page of sheets, including their reminder ledger, in a fresh scope.</summary>
+/// <summary>Review one stable page of attendance sheets or refused enrollments in a fresh scope.</summary>
 public sealed class ParticipantRetentionBatch(
     SchedulingDbContext context,
     IAttendanceSheetRepository sheets,
+    IEnrollmentRepository enrollments,
     ISchedulingUnitOfWork unitOfWork)
 {
     /// <summary>Count expired documents and optionally clear them in a single optimistic commit.</summary>
@@ -50,5 +52,37 @@ public sealed class ParticipantRetentionBatch(
         }
 
         return (page.Count, due.Count, reminderCount);
+    }
+
+    /// <summary>Expire confidential reasons without deleting enrollment or refund evidence.</summary>
+    public async Task<(int Scanned, int Due)> ProcessRefusalsAsync(
+        DateTimeOffset now, ParticipantRetentionOptions settings, int offset,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        // RefusedAt stays in place after cleanup, so this pass cannot skip a row on the next page.
+        var page = await context.Enrollments.AsTracking()
+            .Where(enrollment => enrollment.RefusedAt != null)
+            .OrderBy(enrollment => enrollment.Id)
+            .Skip(offset).Take(settings.BatchSize)
+            .ToListAsync(cancellationToken);
+        var due = page.Where(enrollment => enrollment.RefusalMotive is not null
+            && !settings.HeldSessionIds.Contains(enrollment.TrainingSessionId.Value)
+            && ParticipantRetention.RefusalExpired(enrollment.RefusedAt!.Value, now)).ToList();
+
+        if (!settings.ReportOnly && due.Count > 0)
+        {
+            foreach (var enrollment in due)
+            {
+                enrollment.RemoveExpiredRefusalMotive(now).Switch(
+                    () => enrollments.Update(enrollment),
+                    _ => throw new InvalidOperationException("The enrollment refused retention cleanup."));
+            }
+
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        return (page.Count, due.Count);
     }
 }

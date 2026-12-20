@@ -26,6 +26,7 @@ public static class EnrollmentProjections
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,
         WithdrawnAt = enrollment.WithdrawnAt,
+        RefusedAt = enrollment.RefusedAt,
         CanceledAt = enrollment.CanceledAt
     };
 

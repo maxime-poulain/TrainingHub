@@ -282,7 +282,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         {
             await using var context = _store.OpenSession();
             var batch = new ParticipantRetentionBatch(context,
-                new AttendanceSheetRepository(context), new SchedulingUnitOfWork(context));
+                new AttendanceSheetRepository(context), new EnrollmentRepository(context), new SchedulingUnitOfWork(context));
             return await batch.ProcessAsync(now, settings, 0);
         }
     }
