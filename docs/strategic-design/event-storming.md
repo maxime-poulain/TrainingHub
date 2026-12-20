@@ -529,6 +529,12 @@ answer (ADR 0052).
 
 ## Design level — Scheduling
 
+Two trainer decisions remain planned for individual enrollments (#244). Before the first
+start, refusing an enrollment entitles the participant to a full refund (FIN-23).
+Once the session starts, excluding a participant leaves a refund for the hours remaining
+at that instant. An absence during delivered instruction does not increase it (FIN-24).
+Neither decision cancels the session.
+
 | Command | Aggregate | Rule it must satisfy | Event raised | Policy | Handler |
 |---|---|---|---|---|---|
 | Create a session | `TrainingSession` | The caller owns the training, asked of the catalog through `ITrainingOwnerQuery`; somebody else's and an unknown one are refused alike. The session starts from the price its training suggests | *(none)* | — | — |

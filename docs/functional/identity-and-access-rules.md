@@ -105,7 +105,7 @@ Each item below was checked in the code.
 | Account language | The language the account's notices are written in: `AccountLanguage`, a neutral code `en`, `fr` or `ru` (`SupportedLanguages`). |
 | Member | Any account but an administrator's, trainer or not. Guarded by `MemberPolicy`. |
 | Trainer | A Catalog `Trainer` attached to an account by `UserId`, one per account. Its token carries `trainer_id` (`TrainerClaims.TrainerId`). |
-| Contact address | The trainer's published address, `Trainer.ContactEmail`. Never verified. |
+| Contact address | The address where a trainer receives catalog inquiries (`Trainer.ContactEmail`). TrainingHub does not verify it or show it to visitors (CON-01). |
 | Standing | Whether a trainer is `Active` or `Suspended` (`TrainerStatus`). Read on every guarded write through `ITrainerStandingQuery`. |
 | Verified | The account proved its email address: `EmailConfirmed`. Read through `IAccountVerificationQuery` at the boundary, and through `ITrainerVerification` and `IParticipantVerification` in the domains. |
 | Verification credential | The emailed link proving the address: `EmailVerificationToken`. 256 bits, stored as a SHA-256 digest, one per account, no expiry. |

@@ -130,7 +130,13 @@ interactions between changes before claiming compatibility.
 
 ## Delivery
 
-Answer in the user's language. Use American English for code, documentation, tests, Git and
+Converse with the user in French by default, including progress updates, questions,
+reviews and examples. Keep the English terms from the [Ubiquitous Language](docs/strategic-design/ubiquitous-language.md)
+in French sentences. For example, “Le Trainer peut refuser un Enrollment avant la première
+Occurrence de la Session.” Use the glossary's business terms in prose and exact identifiers
+when discussing code. Follow an explicit request to switch languages.
+
+Use American English for code, documentation, tests, Git and
 GitHub. Keep localized content in its target language. Report the tests that actually ran,
 unverified cases and any unresolved decision.
 

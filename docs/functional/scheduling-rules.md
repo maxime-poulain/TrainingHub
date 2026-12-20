@@ -147,7 +147,7 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 | Settlement | The verdict on the minimum at the close. `TrainingSession.ReleaseSeat` preserves a reached minimum before a departure. The worker calls `TrainingSession.SettleEnrollment` for sessions still due. Both record `EnrollmentSettled`. |
 | Kept for its participants | A session whose training was withdrawn after somebody joined: `KeptForItsParticipants`. |
 | Withdrawal (of a training, of a trainer) | How a training or a trainer was taken away from a session: `TrainingWithdrawal`, `TrainerWithdrawal`, each `Final` or `Reversible`. |
-| Reschedule | One recorded move of an occurrence after the freeze: `OccurrenceReschedule`, with a `RescheduleReason` (`Planned` or `Unforeseen`) and an optional confidential `RescheduleNote`. |
+| Reschedule | A recorded move of an occurrence in a published session, with or without enrollments (RES-11). Each `OccurrenceReschedule` carries a `RescheduleReason` (`Planned` or `Unforeseen`) and an optional confidential `RescheduleNote`. |
 | Cancellation | Why, when and by whom a session was canceled: `SessionCancellation`. |
 | Cause | The closed category a cancellation gives: `CancellationCause`. |
 | Note | What the trainer wrote when canceling or rescheduling: `CancellationNote`, `RescheduleNote`. Only the trainer reads it again, and no notice or published fact carries it. |
@@ -402,6 +402,7 @@ Enrollment is built. `Enrollment` is an aggregate of its own, and the session ke
 | ENR-41 | An enrollment answers the first refusal in this order: a session that is not published (`NotFound`), a seat the domain does not know (`TrainingSession.UnknownSeat`), the session's own trainer, an unverified address, a seat already held, then the session's own rules (kept for its participants, period, seat offered, room). | Observed | ADR 0127 | — |
 | ENR-42 | An enrollment is active at the instant of a read if it is confirmed, its session is published and the last scheduled end is strictly in the future. Activity continues between occurrences. Missing sessions or schedules grant no access. At the last end, even before completion, both member reads keep history and omit joining details (DEL-13). | Implemented | ADR 0166, #261 | `EnrollmentStatusTests.ActivityEndsAtTheLastEnd`, `EnrollmentStatusTests.OnlyConfirmedEnrollmentsInPublishedSessionsCanBeActive`, `EnrollmentApplicationServiceTests.AtTheLastEnd_ConfirmedHistoryLosesAccessOnBothReads`, `EnrollmentHandlerTests.AtTheLastEnd_ConfirmedHistoryLosesAccessOnBothReads`, `EnrollmentsTests.AnInactiveConfirmation_ShowsTheEndWithoutOfferingAccess` |
 | ENR-43 | Confirmation, activity and completion do not prove attendance. Participation is observed per occurrence from attendance marks and day outcomes. Missing marks are unknown, even on presumed days. A day not given is no absence. Earlier marks survive cancellation (ATT-23). No overall participation result is inferred. | Decided | ADR 0166, #261 | — |
+| ENR-44 | From the first start until the session ends, the session's trainer may exclude a participant. Exclusion ends that participant's enrollment at the time of the decision, including during an occurrence. Other enrollments continue. | Decided | #244 | — |
 
 The existence of `Enrollment` does not mean that an enrollment can wait for a payment: ADR 0127 kept that state for a later decision, and no payment exists. The two other questions it left open have been answered since: an enrollment is canceled with its session (ENR-21, ADR 0135), and a participant changes the seat they hold for one day without the enrollment changing state (ENR-13, ADR 0142).
 
@@ -433,6 +434,13 @@ The price belongs to the session (ADR 0124); the training can only suggest one (
 | FIN-20 | The public catalog shows the indicative price on the training's page (including VAT first, then excluding VAT); the sessions offered show their own price (ENR-22). | Implemented | ADR 0125, ADR 0128, #177, #180 | `CatalogTrainingTests.Renders_TheSuggestedPrice_VatIncludedFirst_OrNoLineAtAll` |
 | FIN-21 | The Catalog holds no price a participant pays: what an enrollment costs is read on the session and nowhere else. | Implemented | ADR 0124 | `PriceRules.TheSeatPrice_LivesOnTheSession_AndNowhereInTheCatalog` |
 | FIN-22 | A participant who refuses a rescheduled day is owed what the financial policy grants for the days not delivered. A participant cannot refuse a reschedule in the product today: they can only withdraw before the first day (ENR-10, ENR-11). | Decided (to confirm, as FIN-03) | — | — |
+| FIN-23 | A refusal before the first start entitles the participant to a refund of the full agreed price. Voluntary withdrawal follows FIN-14. | Decided | #244, #253 | — |
+| FIN-24 | On exclusion, the refund equals the agreed price multiplied by remaining instructional hours divided by total instructional hours. Count hours delivered before exclusion as consumed even if the participant missed them. Split an occurrence in progress at the exclusion time. Breaks and gaps between occurrences do not count as instruction. | Decided | #244, #253 | — |
+
+For a €900 session with three six-hour occurrences, exclusion after the first occurrence
+leaves 12 of 18 hours and a €600 refund, even if the participant missed all six hours.
+Exclusion three hours into the second occurrence leaves 9 of 18 hours and a €450 refund.
+Rounding remains open under FIN-16.
 
 The session's price does not follow the training's indicative price, and the price does not change after the first enrollment: ADR 0124 and ADR 0125 rejected both options.
 

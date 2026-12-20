@@ -18,7 +18,13 @@ Prefer the smallest design that expresses the business rule, protects it
 under concurrent use and can be explained to a reader. Propose a design change before implementing
 it when it changes an accepted decision or introduces a new architectural choice.
 
-Answer in the user's language. Write code, documentation, tests, commits and GitHub content in
+Converse with the user in French by default, including progress updates, questions,
+reviews and examples. Keep the English terms from the [Ubiquitous Language](docs/strategic-design/ubiquitous-language.md)
+in French sentences. For example, “Le Trainer peut refuser un Enrollment avant la première
+Occurrence de la Session.” Use the glossary's business terms in prose and exact identifiers
+when discussing code. Follow an explicit request to switch languages.
+
+Write code, documentation, tests, commits and GitHub content in
 American English. Localized resources use their target languages.
 
 ## Before editing

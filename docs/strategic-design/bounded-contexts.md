@@ -808,6 +808,10 @@ The remaining gaps are listed here. The
 - **Financial retention and trainer alerts.** The [retention policy](../functional/participant-retention.md)
   leaves two decisions open. How long must financial evidence remain linked to an enrollment
   (OPEN-15)? How long can a negative entry affect an alert (OPEN-25)?
+- **Refusal and exclusion.** The session trainer can end one enrollment before the
+  first start by refusal or during the session by exclusion. The planned refund covers
+  the full agreed price for refusal and the remaining instructional hours for exclusion.
+  Personal absence leaves delivered hours consumed (ENR-35, ENR-44, FIN-23–24).
 - **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.
