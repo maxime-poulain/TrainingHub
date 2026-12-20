@@ -52,6 +52,45 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
+    public Notification OccurrencePostponed(string? language, string recipient, string? title, DateTimeOffset startsAt)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        return Compose(language, () => new Notification(
+            localizer["OccurrencePostponedSubject"],
+            Paragraphs(
+                localizer["OccurrenceRescheduledGreeting", recipient],
+                Postponement(title, startsAt, Resolve(language)),
+                localizer["OccurrencePostponedInstructions"])));
+    }
+
+    /// <inheritdoc />
+    public string OccurrencePostponedText(string? language, string? title, DateTimeOffset startsAt)
+        => Compose(language, () => localizer["OccurrencePostponedText", Postponement(title, startsAt, Resolve(language))].Value);
+
+    private string Postponement(string? title, DateTimeOffset startsAt, CultureInfo culture)
+    {
+        var start = TimeZoneInfo.ConvertTime(startsAt, Brussels).ToString("g", culture);
+        return string.IsNullOrWhiteSpace(title)
+            ? localizer["OccurrencePostponedBodyUntitled", start]
+            : localizer["OccurrencePostponedBody", title, start];
+    }
+
+    /// <inheritdoc />
+    public Notification SessionMaintained(string? language, string recipient, string? title, DateTimeOffset startsAt)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        var culture = Resolve(language);
+        return Compose(language, () => new Notification(
+            localizer["SessionMaintainedSubject"],
+            Paragraphs(
+                localizer["SessionCompletedGreeting", recipient],
+                string.IsNullOrWhiteSpace(title)
+                    ? localizer["SessionMaintainedBodyUntitled"]
+                    : localizer["SessionMaintainedBody", title],
+                localizer["SessionMaintainedDetails", Day(startsAt, culture), Time(startsAt, culture)])));
+    }
+
+    /// <inheritdoc />
     public Notification SessionCompleted(string? language, string recipient)
     {
         ArgumentNullException.ThrowIfNull(recipient);

@@ -60,6 +60,21 @@
   <data name="ContactMessageSubjectAbout" xml:space="preserve">
     <value>{0} contacted you about “{1}”</value>
   </data>
+  <data name="OccurrencePostponedBody" xml:space="preserve">
+    <value>The “{0}” class scheduled for {1} (Brussels time) is postponed.</value>
+  </data>
+  <data name="OccurrencePostponedBodyUntitled" xml:space="preserve">
+    <value>Your class scheduled for {0} (Brussels time) is postponed.</value>
+  </data>
+  <data name="OccurrencePostponedInstructions" xml:space="preserve">
+    <value>Do not travel to the venue or join online at that time. A new date has not been set yet.</value>
+  </data>
+  <data name="OccurrencePostponedSubject" xml:space="preserve">
+    <value>Your TrainingHub class has been postponed</value>
+  </data>
+  <data name="OccurrencePostponedText" xml:space="preserve">
+    <value>TrainingHub — {0} Do not travel or connect. New date pending.</value>
+  </data>
   <data name="OccurrenceRescheduledBody" xml:space="preserve">
     <value>An occurrence of “{0}” has been rescheduled. It was planned for {1} from {2} to {3}. It now takes place on {4} from {5} to {6}, Brussels time.</value>
   </data>
@@ -479,6 +494,18 @@
   </data>
   <data name="SessionCompletedSubject" xml:space="preserve">
     <value>Your TrainingHub session has ended</value>
+  </data>
+  <data name="SessionMaintainedBody" xml:space="preserve">
+    <value>“{0}” no longer appears in the public catalog. Your session remains on schedule.</value>
+  </data>
+  <data name="SessionMaintainedBodyUntitled" xml:space="preserve">
+    <value>Your training no longer appears in the public catalog. Your session remains on schedule.</value>
+  </data>
+  <data name="SessionMaintainedDetails" xml:space="preserve">
+    <value>Your enrollment for the session of {0} at {1} (Brussels time) is still valid. No action is needed.</value>
+  </data>
+  <data name="SessionMaintainedSubject" xml:space="preserve">
+    <value>Your TrainingHub session remains on schedule</value>
   </data>
   <data name="SessionCompletedGreeting" xml:space="preserve">
     <value>Hello {0},</value>

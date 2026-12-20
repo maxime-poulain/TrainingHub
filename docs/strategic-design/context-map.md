@@ -195,17 +195,24 @@ trainers because it is never shown one.
 `PasswordResetRequestedIntegrationEvent`, `EmailVerificationRequestedIntegrationEvent`,
 `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
 `TrainingSessionCompletedIntegrationEvent`, `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
+`TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
 `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
 `ParticipantChangedSeatIntegrationEvent`,
 `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by twenty-one producers, counting one producer per distinct fact type consumed by Notification.
+outbox by twenty-three producers when the workflow in #256 is included.
+That workflow supplies the pending producer for a postponement without a date, either
+by direct declaration or through a replacement request.
+Its fact carries the session, occurrence and training identifiers and the original start.
+The reason, trainer names and replacement proposals stay private.
 The contracts live in `src/Shared/TrainingHub.Shared.Application/IntegrationEvents/`.
 Scheduling also consumes the enrollment fact to alert the trainer when the participant
 has a negative record (ENR-39). The fact carries no assessment or alert count.
 Six facts come from `Shared.Catalog.Application/EventHandlers/` and nine from
 `Shared.Scheduling.Application/EventHandlers/`, which writes to Scheduling's own outbox (ADR 0132).
-The reminder batch stages one more (ADR 0140). The remaining five go through the Catalog outbox
+The reminder batch stages one more (ADR 0140). The consumer of training unpublication
+stages the maintained session ID with the decision to keep the session (NOT-12).
+The remaining five go through the Catalog outbox
 from the contact, password reset request, password change, verification and account erasure flows
 (ADRs 0002, 0024, 0056, 0082, 0084, 0085 and 0090). Scheduling uses the same published language.
 A session's participants are told of its cancellation and of a moved day, and
@@ -215,7 +222,8 @@ same two are written when a participant changes seat for one day (ADR 0143); and
 participants in a session's remote room are given its new address when it changes (ADR 0139), and
 every participant is reminded a day before each occurrence (ADR 0140). When a session completes, Scheduling
 publishes the session ID so Notification can thank confirmed participants. Attendance
-marks and outcomes stay inside Scheduling (NOT-29, ADR 0180).
+marks and outcomes stay inside Scheduling. Even when all occurrences were marked
+not given, administrative completion triggers the thank-you (NOT-29, ADR 0180).
 Scheduling derives enrollment activity on each read. No activity event crosses a context
 boundary and completion says nothing about individual attendance (ADR 0166).
 A second port sits beside the sender for the notices to a trainer, `ITrainerAccountQuery`, among
@@ -235,7 +243,8 @@ read wherever that consumer reads their address, and never taken from whoever ca
 ([ADR 0091](../adr/0091-write-to-everyone-in-the-language-they-read.md)).
 The integration suites read delivered email back from the SMTP server.
 
-For a rescheduled occurrence, another consumer uses `ISmsSender` to simulate a text
+For a dated move or a postponement without a new date, an independent consumer uses
+`ISmsSender` to simulate a text
 for each confirmed account in its own language. `SimulatedSmsSender` retains only the
 account ID and message during the delivery scope. No phone number, external provider
 or durable SMS store is involved (NOT-32).

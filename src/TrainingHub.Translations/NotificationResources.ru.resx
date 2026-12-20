@@ -60,6 +60,21 @@
   <data name="ContactMessageSubjectAbout" xml:space="preserve">
     <value>{0} связался(-ась) с вами по поводу «{1}»</value>
   </data>
+  <data name="OccurrencePostponedBody" xml:space="preserve">
+    <value>Занятие по курсу «{0}» ({1} по брюссельскому времени) переносится.</value>
+  </data>
+  <data name="OccurrencePostponedBodyUntitled" xml:space="preserve">
+    <value>Ваше занятие ({0} по брюссельскому времени) переносится.</value>
+  </data>
+  <data name="OccurrencePostponedInstructions" xml:space="preserve">
+    <value>В это время не приезжайте и не подключайтесь к занятию. Новая дата пока не назначена.</value>
+  </data>
+  <data name="OccurrencePostponedSubject" xml:space="preserve">
+    <value>Ваше занятие в TrainingHub переносится</value>
+  </data>
+  <data name="OccurrencePostponedText" xml:space="preserve">
+    <value>TrainingHub — {0} Не приезжайте и не подключайтесь. Новая дата пока не назначена.</value>
+  </data>
   <data name="OccurrenceRescheduledBody" xml:space="preserve">
     <value>Занятие курса «{0}» перенесено. Оно должно было пройти {1} с {2} до {3}. Теперь оно пройдёт {4} с {5} до {6} по брюссельскому времени.</value>
   </data>
@@ -479,6 +494,18 @@
   </data>
   <data name="SessionCompletedSubject" xml:space="preserve">
     <value>Ваша сессия TrainingHub завершена</value>
+  </data>
+  <data name="SessionMaintainedBody" xml:space="preserve">
+    <value>Курс «{0}» больше не отображается в открытом каталоге. Расписание вашей сессии не изменилось.</value>
+  </data>
+  <data name="SessionMaintainedBodyUntitled" xml:space="preserve">
+    <value>Ваш курс больше не отображается в открытом каталоге. Расписание вашей сессии не изменилось.</value>
+  </data>
+  <data name="SessionMaintainedDetails" xml:space="preserve">
+    <value>Ваша запись на сессию с началом {0} в {1} (по брюссельскому времени) остается в силе. Вам ничего не нужно делать.</value>
+  </data>
+  <data name="SessionMaintainedSubject" xml:space="preserve">
+    <value>Расписание вашей сессии TrainingHub не изменилось</value>
   </data>
   <data name="SessionCompletedGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>

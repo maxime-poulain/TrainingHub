@@ -160,12 +160,18 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ISessionCancellationDeliveryQuery, SessionCancellationDeliveryQuery>()
             .AddScoped<IEnrollmentRefundQuery, EnrollmentRefundQuery>()
             .AddScoped<IExclusionRefundQuery, ExclusionRefundQuery>()
+            .AddScoped<IIntegrationEventHandler<TrainingSessionMaintainedIntegrationEvent>,
+                NotifyParticipantsWhenTrainingSessionMaintainedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCompletedIntegrationEvent>,
                 ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrencePostponedIntegrationEvent>,
+                TextParticipantsWhenTrainingOccurrencePostponedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrencePostponedIntegrationEvent>,
+                NotifyParticipantsWhenTrainingOccurrencePostponedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingOccurrenceRescheduledIntegrationEvent>,
                 TextParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingOccurrenceRescheduledIntegrationEvent>,

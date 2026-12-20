@@ -30,6 +30,9 @@ public sealed record ParticipantAccountDto(
     public string Addressee => Firstname is null || Lastname is null ? EmailAddress : $"{Firstname} {Lastname}";
 }
 
+/// <summary>The current schedule and confirmed recipients of a session kept after unpublication.</summary>
+public sealed record MaintainedSessionDto(Guid TrainingId, DateTimeOffset StartsAt, IReadOnlyList<ParticipantAccountDto> Participants);
+
 /// <summary>
 /// Reads the accounts of the members who hold a seat in a session, or held one when it was
 /// canceled, for the notices a cancellation or a moved occurrence produces.
@@ -48,6 +51,22 @@ public sealed record ParticipantAccountDto(
 /// </remarks>
 public interface IParticipantAccountQuery
 {
+    /// <summary>Reads the current start and recipients only while the maintained session is still running or upcoming.</summary>
+    Task<MaintainedSessionDto?> GetMaintainedSessionAsync(
+        Guid trainingSessionId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads confirmed accounts only while the postponed occurrence still has its original start.
+    /// A retry after a dated move must not say that the new date is unknown.
+    /// </summary>
+    Task<IReadOnlyList<ParticipantAccountDto>> GetForPostponementAsync(
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        DateTimeOffset startsAt,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// The accounts holding a seat in the session, in no promised order; an account with no
     /// address on file is left out, since no notice can reach it.

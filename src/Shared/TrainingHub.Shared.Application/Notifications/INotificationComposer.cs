@@ -32,6 +32,15 @@ public interface INotificationComposer
     /// <summary>Summarizes a schedule change without personal details or access instructions.</summary>
     string RescheduleText(string? language, DateTimeOffset previousStart, DateTimeOffset newStart);
 
+    /// <summary>Warns a participant that an occurrence is postponed with no new date yet.</summary>
+    Notification OccurrencePostponed(string? language, string recipient, string? title, DateTimeOffset startsAt);
+
+    /// <summary>Summarizes the undated postponement for a simulated text, without the recipient's name.</summary>
+    string OccurrencePostponedText(string? language, string? title, DateTimeOffset startsAt);
+
+    /// <summary>Reassures a confirmed participant whose session continues after a training leaves the catalog.</summary>
+    Notification SessionMaintained(string? language, string recipient, string? title, DateTimeOffset startsAt);
+
     /// <summary>Thanks a member for their enrollment after the session ends.</summary>
     Notification SessionCompleted(string? language, string recipient);
 

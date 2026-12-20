@@ -19,7 +19,8 @@ public sealed class WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandl
     ITrainingSessionRepository sessionRepository,
     ITrainerCalendarRepository calendarRepository,
     ISchedulingUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IIntegrationEventPublisher<ISchedulingUnitOfWork> publisher)
     : IIntegrationEventHandler<TrainingUnpublishedIntegrationEvent>
 {
     /// <inheritdoc />
@@ -38,6 +39,10 @@ public sealed class WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandl
         var sessions = await sessionRepository.GetByTrainingIdAsync(
             TrainingId.Create(integrationEvent.TrainingId), cancellationToken);
 
+        // A replay sees the committed flag. Only the transition caused by this unpublication
+        // belongs to this notice, even though deletion and moderation can keep sessions too.
+        var candidates = sessions.Where(session => !session.KeptForItsParticipants).ToList();
+
         await SessionDecisions.ApplyAsync(
             sessions,
             (session, calendar) => TrainingSessionPlanningDomainService.WithdrawTraining(
@@ -45,6 +50,15 @@ public sealed class WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandl
             sessionRepository,
             calendarRepository,
             unitOfWork,
-            cancellationToken);
+            cancellationToken,
+            beforeCommit: token => PublishMaintainedAsync(candidates, token));
+    }
+
+    private async Task PublishMaintainedAsync(IEnumerable<TrainingSession> candidates, CancellationToken cancellationToken)
+    {
+        foreach (var session in candidates.Where(candidate => candidate.KeptForItsParticipants))
+        {
+            await publisher.PublishAsync(new TrainingSessionMaintainedIntegrationEvent(session.Id.Value), cancellationToken);
+        }
     }
 }

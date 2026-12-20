@@ -442,12 +442,23 @@ to the participants who follow at least one occurrence remotely, until the sessi
 (ADR 0139, ADR 0142).
 The fourth is `TrainingSessionCompletedDomainEvent`, raised by a worker, never by a person, when a
 published session's every occurrence has an outcome (ADR 0145). The handler stages the session ID
-for a thank-you email. The email makes no claim about attendance (ADR 0180, NOT-29).
+for a thank-you email even when every outcome is `NotGiven`. The email makes no
+claim about attendance (ADR 0180, NOT-29).
 Recording an interruption sends no additional notice beyond the usual cancellation
 message (NOT-28). A change of trainer alone stays private (NOT-31).
 For a reschedule with both starts still ahead, a second consumer simulates a text
-message independently of the email (NOT-32). The decision to alert participants
-when no replacement date is known still needs a source of that fact (NOT-27).
+message independently of the email (NOT-32).
+
+The trainer or an administrator can confirm that the original time is impossible
+before the scheduled start, even without a replacement proposal. If no new date
+is known, the replacement workflow (#256, PR #303) stages
+`TrainingOccurrencePostponedIntegrationEvent` for the consumers in PR #302 (NOT-27).
+While a colleague can still accept that time, participants hear nothing. If nobody
+has accepted by the start, the decision is due then. The email and simulated text
+consumers look up confirmed participants at delivery, including for a decision made
+at the scheduled start. Both say to skip the trip or connection and that the new
+date is pending. A known replacement date uses the dated reschedule policy (NOT-05).
+
 Adapting a module while preserving the learning objectives, logistics and financial
 commitments requires no Scheduling command. The choice produces no email or SMS
 (NOT-33).
@@ -491,6 +502,12 @@ records no individual attendance ([ADR 0166](../adr/0166-separate-enrollment-act
 **Catalog withdrawals.** When a training leaves the catalog, Scheduling keeps published
 sessions with occupied seats for their current participants and cancels empty ones unless
 already over. Losing the trainer cancels even sessions with participants unless already over.
+
+When unpublishing a training first causes a session to be kept for its participants,
+Scheduling stages `TrainingSessionMaintainedIntegrationEvent` with only the session
+ID in the same transaction. The consumer checks that the session is still published
+and has not ended. It emails confirmed participants that the session continues as
+planned (NOT-12). No SMS accompanies this email.
 
 A reversible withdrawal (`TrainingUnpublished`, `TrainingWithheld` or `TrainerSuspended`)
 keeps drafts and their calendar reservations. A final withdrawal (`TrainingDeleted`,
@@ -632,8 +649,9 @@ Scheduling's nine domain events are answered by thirteen handlers. Four act insi
 canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
 canceled it (ADR 0135, ADR 0149), a rescheduled occurrence takes its sheet along (ADR 0150), and a completed
 session is logged. The others each
-commit an integration event to Scheduling's own outbox (ADR 0132), and one more fact is staged with
-no domain event behind it, by the reminders (ADR 0140).
+commit an integration event to Scheduling's own outbox (ADR 0132). Reminders (ADR 0140)
+and confirmations that a session continues (NOT-12) go directly to that outbox
+without a domain event.
 
 The commands in italics have no human behind them. Each is a reaction that commits, run after a
 fact or on a timer, and named for what it does:
@@ -642,7 +660,7 @@ fact or on a timer, and named for what it does:
 |---|---|---|
 | `TrainingDeletedIntegrationEvent` | `WithdrawSessionsWhenTrainingDeletedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for good |
 | `TrainingTransferredIntegrationEvent` | `WithdrawSessionsWhenTrainingTransferredIntegrationEventHandler` | The same, for the sessions not given by the training's current owner, read through `ITrainingOwnerQuery` |
-| `TrainingUnpublishedIntegrationEvent` | `WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
+| `TrainingUnpublishedIntegrationEvent` | `WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler` | `TrainingSessionPlanningDomainService` for reversible withdrawal. Stage `TrainingSessionMaintainedIntegrationEvent` when Scheduling first keeps a session for its participants (NOT-12) |
 | `TrainingWithheldIntegrationEvent` | `WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
 | `TrainerDeletedIntegrationEvent` | `WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for good |
 | `TrainerSuspendedIntegrationEvent` | `WithdrawSessionsWhenTrainerSuspendedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
@@ -656,8 +674,10 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | Fact | Consumers |
 |---|---|
 | `TrainingSessionCompletedIntegrationEvent` | `ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler` |
+| `TrainingSessionMaintainedIntegrationEvent` | `NotifyParticipantsWhenTrainingSessionMaintainedIntegrationEventHandler` |
 | `TrainingSessionCanceledIntegrationEvent` | `NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler`, `NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler` |
 | `TrainingOccurrenceRescheduledIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler`, `TextParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler` |
+| `TrainingOccurrencePostponedIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrencePostponedIntegrationEventHandler`, `TextParticipantsWhenTrainingOccurrencePostponedIntegrationEventHandler` |
 | `TrainingSessionRemoteAccessChangedIntegrationEvent` | `NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler` |
 | `ParticipantEnrolledIntegrationEvent` | `AlertTrainerWhenParticipantEnrolledIntegrationEventHandler`, `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
 | `SeatOfferedIntegrationEvent` | `InviteMemberWhenSeatOfferedIntegrationEventHandler` |
