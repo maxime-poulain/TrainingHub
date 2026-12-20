@@ -95,6 +95,7 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         page.WaitForAssertion(() => page.Find(".th-attendance-name").TextContent.Should().Be("Ada Lovelace"));
         page.Find(".th-attendance-row").TextContent.Should().Contain("Remote");
         page.Find(".th-attendance-mark").TextContent.Should().Be("Not recorded");
+        page.FindAll(".th-observation-add, .th-corrections-toggle, .th-observations-toggle").Should().BeEmpty();
         _attendance.Verify(client => client.OpenAttendanceSheetAsync(_session.Id, _day.Id), Times.Once);
     }
 
@@ -188,8 +189,175 @@ public sealed class AttendanceSheetPageTests : ComponentTest
 
         page.Find(".th-attendance-outcome").TextContent.Should().Contain(wording);
         page.FindAll(".th-attendance-settlement").Should().BeEmpty();
-        page.FindAll(".th-mark-Late").Should().ContainSingle();
+        page.FindAll(".th-mark-Late").Count.Should().Be(kind == "Given" ? 1 : 0);
     }
+
+    /// <summary>An open history stays with its enrollment if rows move during a correction.</summary>
+    [Fact]
+    public void CorrectingAMarkReloadsTheHistoryForThatEnrollment()
+    {
+        _entry.Mark = "Late";
+        _entry.Corrections = [Correction("Absent", "Late", _day.StartsAt)];
+        var other = new AttendanceEntryHttpResponse
+        {
+            EnrollmentId = Guid.CreateVersion7(),
+            Firstname = "Grace",
+            Lastname = "Hopper",
+            Seat = "Remote",
+            Mark = "Absent",
+            Corrections = [Correction("Present", "Absent", _day.StartsAt)]
+        };
+        var first = Sheet();
+        first.Entries.Add(other);
+        var second = Sheet();
+        second.Entries = [other, new AttendanceEntryHttpResponse
+        {
+            EnrollmentId = _entry.EnrollmentId,
+            Firstname = _entry.Firstname,
+            Lastname = _entry.Lastname,
+            Seat = _entry.Seat,
+            Mark = "Present",
+            Corrections = [.. _entry.Corrections, Correction("Late", "Present", _day.EndsAt)]
+        }];
+        _attendance.SetupSequence(client => client.GetAttendanceSheetAsync(_session.Id, _day.Id))
+            .ReturnsAsync(first).ReturnsAsync(second);
+        var page = Page();
+        page.Find(".th-corrections-toggle").Click();
+
+        page.Find(".th-mark-Present").Click();
+
+        page.WaitForAssertion(() => page.FindAll(".th-attendance-correction").Count.Should().Be(2));
+        var histories = page.FindAll(".th-attendance-history");
+        histories[0].GetAttribute("aria-label").Should().Be("Grace Hopper");
+        histories[0].TextContent.Should().NotContain("From");
+        histories[1].GetAttribute("aria-label").Should().Be("Ada Lovelace");
+        histories[1].TextContent.Should().Contain("From “Late” to “Present”");
+        _attendance.Verify(client => client.RecordAttendanceMarkAsync(_session.Id, _day.Id, _entry.EnrollmentId,
+            It.Is<RecordAttendanceMarkHttpRequest>(request => request.Mark == "Present")), Times.Once);
+    }
+
+    /// <summary>Completion preserves the occurrence deadline. Private observations need no grade.</summary>
+    [Theory]
+    [InlineData("Absent")]
+    [InlineData("Late")]
+    [InlineData("Present")]
+    public async Task PrivateObservationsAreIndependentOfGrades(string mark)
+    {
+        _session.Status = "Completed";
+        _entry.Mark = mark;
+        var sheet = Sheet("Given");
+        var updated = Sheet("Given");
+        const string text = "Did not contact reception.";
+        updated.Entries = [new AttendanceEntryHttpResponse
+        {
+            EnrollmentId = _entry.EnrollmentId,
+            Firstname = _entry.Firstname,
+            Lastname = _entry.Lastname,
+            Mark = mark,
+            Seat = _entry.Seat,
+            Observations = [new AttendanceObservationHttpResponse { Text = text, RecordedAt = _day.EndsAt }]
+        }];
+        _attendance.SetupSequence(client => client.GetAttendanceSheetAsync(_session.Id, _day.Id))
+            .ReturnsAsync(sheet).ReturnsAsync(updated);
+        var page = Page();
+        page.Find(".th-attendance-deadline").TextContent.Should().Contain(SessionTimes.Day(sheet.RecordingClosesAt))
+            .And.Contain(SessionTimes.Time(sheet.RecordingClosesAt));
+
+        page.Find(".th-observation-add").Click();
+        page.Find(".th-attendance-history").TextContent.Should().Contain("Private observation about Ada Lovelace");
+        await TypeObservationAsync(page, "  ");
+        page.Find(".th-observation-save").HasAttribute("disabled").Should().BeTrue();
+        page.Find(".th-observation-cancel").Click();
+        page.FindAll(".th-observation-input").Should().BeEmpty();
+
+        page.Find(".th-observation-add").Click();
+        await TypeObservationAsync(page, $"  {text}  ");
+        page.Find(".th-observation-save").Click();
+
+        page.WaitForAssertion(() => page.Find(".th-observation-text").TextContent.Should().Be(text));
+        page.FindAll(".th-observation-input").Should().BeEmpty();
+        page.Find(".th-observations-toggle").Click();
+        page.FindAll(".th-attendance-observation").Should().BeEmpty();
+        page.Find(".th-attendance-mark").TextContent.Should().Be(mark);
+        page.Find(".th-observation-add").Click();
+        await TypeObservationAsync(page, text);
+        page.Find(".th-observation-save").HasAttribute("disabled").Should().BeTrue();
+        _attendance.Verify(client => client.RecordAttendanceObservationAsync(_session.Id, _day.Id, _entry.EnrollmentId,
+            It.Is<RecordAttendanceObservationHttpRequest>(body => body.Text == text)), Times.Once);
+    }
+
+    /// <summary>History remains readable after the deadline and during suspension.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReadOnlyHistoryShowsBothMarksAndTheAuthorsRole(bool suspended)
+    {
+        _entry.Mark = "Late";
+        _entry.Corrections =
+        [
+            Correction("Present", "Absent", _day.StartsAt),
+            Correction("Absent", "Late", _day.EndsAt)
+        ];
+        _entry.Observations = [new AttendanceObservationHttpResponse { Text = "Called ahead.", RecordedAt = _day.EndsAt }];
+        var sheet = Sheet("Given");
+        if (suspended)
+        {
+            Standing.Setup(source => source.GetAsync()).ReturnsAsync(new TrainerStanding(true, "Paused"));
+        }
+        else
+        {
+            // The page can outlive a response whose permission was true at read time.
+            sheet.RecordingClosesAt = DateTimeOffset.UtcNow.AddSeconds(-1);
+        }
+
+        Read(sheet);
+        var page = Page();
+        page.FindAll(".th-attendance-deadline, .th-mark-Present, .th-observation-add").Should().BeEmpty();
+        page.FindAll(".th-attendance-correction, .th-attendance-observation").Should().BeEmpty();
+        page.Find(".th-corrections-toggle").GetAttribute("aria-expanded").Should().Be("false");
+
+        page.Find(".th-corrections-toggle").Click();
+        page.Find(".th-observations-toggle").Click();
+
+        var changes = page.FindAll(".th-attendance-correction");
+        changes.Count.Should().Be(2);
+        changes[0].TextContent.Should().Contain("From “Present” to “Absent”").And.Contain("Trainer")
+            .And.Contain(SessionTimes.Time(_day.StartsAt));
+        changes[1].TextContent.Should().Contain("From “Absent” to “Late”").And.Contain(SessionTimes.Time(_day.EndsAt));
+        page.Find(".th-corrections-toggle").GetAttribute("aria-expanded").Should().Be("true");
+        page.Find(".th-observation-text").TextContent.Should().Be("Called ahead.");
+        page.Find(".th-corrections-toggle").Click();
+        page.FindAll(".th-attendance-correction").Should().BeEmpty();
+    }
+
+    /// <summary>A stale editor cannot retry after the server reports the cutoff.</summary>
+    [Fact]
+    public async Task LateObservationReloadsTheLockedSheet()
+    {
+        _entry.Mark = "Absent";
+        var locked = Sheet("Given");
+        locked.CanRecord = false;
+        _attendance.SetupSequence(client => client.GetAttendanceSheetAsync(_session.Id, _day.Id))
+            .ReturnsAsync(Sheet("Given")).ReturnsAsync(locked);
+        _attendance.Setup(client => client.RecordAttendanceObservationAsync(_session.Id, _day.Id, _entry.EnrollmentId,
+            It.IsAny<RecordAttendanceObservationHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, "The deadline has passed."));
+        var page = Page();
+        page.Find(".th-observation-add").Click();
+        await TypeObservationAsync(page, "Called the center.");
+
+        page.Find(".th-observation-save").Click();
+
+        page.WaitForAssertion(() => page.Find(".th-attendance-error").TextContent.Should().Contain("The deadline has passed."));
+        page.FindAll(".th-attendance-locked").Should().ContainSingle();
+        page.FindAll(".th-observation-add, .th-observation-save, .th-mark-Late").Should().BeEmpty();
+    }
+
+    private static AttendanceCorrectionHttpResponse Correction(string before, string after, DateTimeOffset instant) =>
+        new() { PreviousMark = before, NewMark = after, AuthorRole = "Trainer", CorrectedAt = instant };
+
+    private static Task TypeObservationAsync(IRenderedComponent<AttendanceSheetPage> page, string text) =>
+        page.InvokeAsync(() => page.FindComponent<MudTextField<string>>().Instance.ValueChanged.InvokeAsync(text));
 
     /// <summary>A suspended trainer can read an existing roster but can never create one.</summary>
     [Theory]
@@ -325,6 +493,8 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         TrainingOccurrenceId = _day.Id,
         StartsAt = _day.StartsAt,
         EndsAt = _day.EndsAt,
+        CanRecord = (outcome is null or "Given") && _day.StartsAt <= DateTimeOffset.UtcNow,
+        RecordingClosesAt = _day.EndsAt.AddDays(7),
         Entries = [_entry],
         Outcome = outcome is null ? null : new DayOutcomeHttpResponse
         {

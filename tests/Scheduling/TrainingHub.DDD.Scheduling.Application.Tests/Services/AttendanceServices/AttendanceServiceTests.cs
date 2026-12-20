@@ -158,6 +158,8 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         {
             await OpenAsync(session, day),
             await MarkAsync(session, day, enrollment, "Present"),
+            await _fixture.RunAttendanceAsync(service => service.RecordObservationAsync(
+                session, day, enrollment, new AttendanceObservationRequest { Text = "Absent" })),
             await CloseAsync(session, day),
             await DeclareAsync(session, day, "Other"),
             (await GetAsync(session, day)).Match(_ => Result.Success(), Result.Failure)
@@ -226,6 +228,45 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         var final = (await _fixture.RunAttendanceAsync(service => service.GetEvaluationsAsync(session))).ShouldBeSuccess();
         final.Entries.Single().Average.Should().Be(6m);
         final.Entries.Single().IsProvisional.Should().BeFalse();
+    }
+
+    /// <summary>Correcting to absent removes even an extreme grade from every visible calculation.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10)]
+    public async Task Correction_AfterCompletion_ExcludesAndRestoresTheGrade(int score)
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = AfterTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        (await CloseAsync(session, day)).ShouldBeSuccess();
+        await _fixture.CompleteAsync(session);
+        var sheet = (await GetAsync(session, day)).ShouldBeSuccess();
+        sheet.CanRecord.Should().BeTrue();
+        sheet.RecordingClosesAt.Should().Be(sheet.EndsAt.AddDays(7));
+        var enrollment = sheet.Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Present")).ShouldBeSuccess();
+        (await _fixture.RunAttendanceAsync(service => service.EvaluateAsync(session, day, enrollment,
+            new EvaluationRequest { Score = score, Comment = "Review" }))).ShouldBeSuccess();
+
+        (await MarkAsync(session, day, enrollment, "Absent")).ShouldBeSuccess();
+        (await _fixture.RunAttendanceAsync(service => service.RecordObservationAsync(session, day, enrollment,
+            new AttendanceObservationRequest { Text = "Second absence" }))).ShouldBeSuccess();
+        var register = (await _fixture.RunAttendanceAsync(service => service.GetEvaluationsAsync(session))).ShouldBeSuccess();
+        register.Entries.Should().BeEmpty();
+
+        _fixture.Now = sheet.RecordingClosesAt.AddTicks(-1);
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+        var restored = (await _fixture.RunAttendanceAsync(service => service.GetEvaluationsAsync(session))).ShouldBeSuccess();
+        restored.Entries.Single().Average.Should().Be(score);
+        var line = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single();
+        line.Corrections.Select(change => change.NewMark).Should().Equal("Absent", "Late");
+        line.Observations.Single().Text.Should().Be("Second absence");
+
+        _fixture.Now = sheet.RecordingClosesAt;
+        (await _fixture.RunAttendanceAsync(service => service.RecordMarkAsync(session, day, enrollment,
+            new AttendanceMarkRequest { Mark = "Absent" }), saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
     }
 
     private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync(string firstname, string lastname)

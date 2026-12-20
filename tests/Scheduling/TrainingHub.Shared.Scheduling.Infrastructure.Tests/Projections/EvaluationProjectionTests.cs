@@ -28,8 +28,8 @@ public sealed class EvaluationProjectionTests
             .ToArray();
         foreach (var sheet in sheets)
         {
-            sheet.RecordMark(ada.Id, AttendanceMark.Late, sheet.Schedule.StartsAt).ShouldBeSuccess();
-            sheet.RecordMark(grace.Id, AttendanceMark.Present, sheet.Schedule.StartsAt).ShouldBeSuccess();
+            sheet.RecordMark(ada.Id, AttendanceMark.Late, UserId.Generate(), sheet.Schedule.StartsAt).ShouldBeSuccess();
+            sheet.RecordMark(grace.Id, AttendanceMark.Present, UserId.Generate(), sheet.Schedule.StartsAt).ShouldBeSuccess();
         }
 
         var first = sheets[0];
@@ -59,7 +59,7 @@ public sealed class EvaluationProjectionTests
             row.IsProvisional.Should().BeFalse();
         });
 
-        second.RecordMark(ada.Id, AttendanceMark.Absent, first.EvaluationDeadline).ShouldBeSuccess();
+        second.RecordMark(ada.Id, AttendanceMark.Absent, UserId.Generate(), first.EvaluationDeadline).ShouldBeSuccess();
         second.Evaluate(grace.Id, 9, null, [], session.Status, first.EvaluationDeadline).ShouldBeSuccess();
         first.Evaluate(grace.Id, 7, null, [], session.Status, first.EvaluationDeadline)
             .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);

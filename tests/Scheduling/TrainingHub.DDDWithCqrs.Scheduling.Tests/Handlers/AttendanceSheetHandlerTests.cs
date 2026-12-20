@@ -4,6 +4,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.D
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 using TrainingHub.Shared.Common;
@@ -157,6 +158,10 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         {
             await OpenAsync(session, day),
             await MarkAsync(session, day, enrollment, "Present"),
+            await _fixture.SendAsync(new RecordAttendanceObservationCommand
+            {
+                TrainingSessionId = session, TrainingOccurrenceId = day, EnrollmentId = enrollment, Text = "Late"
+            }),
             await CloseAsync(session, day),
             await DeclareAsync(session, day, "Other")
         };
@@ -225,6 +230,42 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         _fixture.SignInAsAnotherTrainer();
         (await _fixture.GetEvaluationsAsync(session)).Should().BeNull();
         (await _fixture.SendAsync(Grade(9))).ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>The shared projection reports the window and both histories to the sheet's trainer.</summary>
+    [Fact]
+    public async Task Observe_RecordsAnAbsenceWithoutAGradeAndRejectsLateWrites()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var sheet = (await _fixture.GetAttendanceSheetAsync(session, day))!;
+        var enrollment = sheet.Entries.Single().EnrollmentId;
+        var observation = new RecordAttendanceObservationCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            Text = "  Absent again  "
+        };
+        (await _fixture.SendAsync(observation, saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.MarkRequired);
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+        (await MarkAsync(session, day, enrollment, "Absent")).ShouldBeSuccess();
+        (await _fixture.SendAsync(observation)).ShouldBeSuccess();
+
+        _fixture.Now = sheet.RecordingClosesAt;
+        (await _fixture.SendAsync(observation, saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
+        var final = (await _fixture.GetAttendanceSheetAsync(session, day))!;
+        final.CanRecord.Should().BeFalse();
+        var entry = final.Entries.Single();
+        var change = entry.Corrections.Should().ContainSingle().Which;
+        (change.PreviousMark, change.NewMark, change.AuthorRole, change.CorrectedAt)
+            .Should().Be(("Late", "Absent", "Trainer", DuringTheDay));
+        var note = entry.Observations.Should().ContainSingle().Which;
+        (note.Text, note.RecordedAt).Should().Be(("Absent again", DuringTheDay));
+        (await _fixture.GetEvaluationsAsync(session))!.Entries.Should().BeEmpty();
     }
 
     private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync()

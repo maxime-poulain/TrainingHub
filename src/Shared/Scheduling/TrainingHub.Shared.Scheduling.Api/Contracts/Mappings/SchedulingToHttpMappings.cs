@@ -31,6 +31,8 @@ public static class SchedulingToHttpMappings
             TrainingOccurrenceId = sheet.TrainingOccurrenceId,
             StartsAt = sheet.StartsAt,
             EndsAt = sheet.EndsAt,
+            CanRecord = sheet.CanRecord,
+            RecordingClosesAt = sheet.RecordingClosesAt,
             Entries =
             [
                 .. sheet.Entries.Select(entry => new AttendanceEntryHttpResponse
@@ -39,7 +41,19 @@ public static class SchedulingToHttpMappings
                     Firstname = entry.Firstname,
                     Lastname = entry.Lastname,
                     Seat = entry.Seat,
-                    Mark = entry.Mark
+                    Mark = entry.Mark,
+                    Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionHttpResponse
+                    {
+                        PreviousMark = change.PreviousMark,
+                        NewMark = change.NewMark,
+                        AuthorRole = change.AuthorRole,
+                        CorrectedAt = change.CorrectedAt
+                    })],
+                    Observations = [.. entry.Observations.Select(note => new AttendanceObservationHttpResponse
+                    {
+                        Text = note.Text,
+                        RecordedAt = note.RecordedAt
+                    })]
                 })
             ],
             Outcome = sheet.Outcome is null

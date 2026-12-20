@@ -1,5 +1,6 @@
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
@@ -14,6 +15,17 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggrega
 /// </remarks>
 public sealed class AttendanceMark : ValueObject
 {
+    /// <summary>The time allowed for recording after the current end of a day.</summary>
+    public static readonly TimeSpan RecordingPeriod = TimeSpan.FromDays(7);
+
+    /// <summary>Completion leaves the window intact. Interrupted and undelivered days are frozen.</summary>
+    public static bool CanRecord(OccurrenceSchedule schedule, DayOutcome? outcome, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+        return outcome?.Kind is null or DayOutcome.GivenName
+            && schedule.StartsAt <= now && now < schedule.EndsAt + RecordingPeriod;
+    }
+
     /// <summary>Nothing was recorded of the participant yet.</summary>
     public static readonly AttendanceMark NotRecorded = new("NotRecorded");
 

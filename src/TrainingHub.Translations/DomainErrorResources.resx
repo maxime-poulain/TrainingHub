@@ -33,6 +33,18 @@
   <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
     <value>These parts do not make an outcome a day can have.</value>
   </data>
+  <data name="AttendanceSheet.RecordingClosed" xml:space="preserve">
+    <value>Attendance recording is closed for this occurrence.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
+    <value>The correction must replace a recorded mark with a different mark.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidObservation" xml:space="preserve">
+    <value>Enter an observation of 1 to 500 characters.</value>
+  </data>
+  <data name="AttendanceSheet.MarkRequired" xml:space="preserve">
+    <value>Record attendance before adding an observation.</value>
+  </data>
   <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
     <value>This is not a cause for a day not given: TrainerUnavailable, VenueUnavailable or Other.</value>
   </data>

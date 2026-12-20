@@ -15,6 +15,9 @@
   <data name="Absent" xml:space="preserve">
     <value>Отсутствует</value>
   </data>
+  <data name="AddObservation" xml:space="preserve">
+    <value>Добавить наблюдение</value>
+  </data>
   <data name="AfterEnd" xml:space="preserve">
     <value>Закрыть лист или указать, что занятие не состоялось, можно с {0} по брюссельскому времени.</value>
   </data>
@@ -29,6 +32,12 @@
   </data>
   <data name="ConfirmNotGiven" xml:space="preserve">
     <value>Укажите, почему занятие не состоялось. Это решение окончательное.</value>
+  </data>
+  <data name="CorrectedBy" xml:space="preserve">
+    <value>{0}, {1} в {2} по брюссельскому времени.</value>
+  </data>
+  <data name="Corrections" xml:space="preserve">
+    <value>История исправлений ({0})</value>
   </data>
   <data name="Declare" xml:space="preserve">
     <value>Отметить, что занятие не состоялось</value>
@@ -48,6 +57,9 @@
   <data name="LoadFailed" xml:space="preserve">
     <value>Не удалось загрузить лист. Обновите страницу.</value>
   </data>
+  <data name="MarkChange" xml:space="preserve">
+    <value>С «{0}» на «{1}»</value>
+  </data>
   <data name="Missing" xml:space="preserve">
     <value>Без отметки: {0}. После закрытия эти отметки останутся пустыми и не будут считаться пропусками.</value>
   </data>
@@ -56,6 +68,15 @@
   </data>
   <data name="NotRecorded" xml:space="preserve">
     <value>Нет отметки</value>
+  </data>
+  <data name="ObservationFor" xml:space="preserve">
+    <value>Конфиденциальное наблюдение о {0}</value>
+  </data>
+  <data name="ObservationHint" xml:space="preserve">
+    <value>Участники не видят это наблюдение. Оно сохраняется в истории и не влияет на оценки.</value>
+  </data>
+  <data name="Observations" xml:space="preserve">
+    <value>Конфиденциальные наблюдения ({0})</value>
   </data>
   <data name="Open" xml:space="preserve">
     <value>Начать перекличку</value>
@@ -75,14 +96,26 @@
   <data name="Recorded" xml:space="preserve">
     <value>Записано {0} в {1} по брюссельскому времени.</value>
   </data>
+  <data name="RecordingLocked" xml:space="preserve">
+    <value>Отметки и наблюдения за этот день доступны только для чтения.</value>
+  </data>
+  <data name="RecordingUntil" xml:space="preserve">
+    <value>Отмечать посещаемость и добавлять наблюдения можно до {0}, {1} по брюссельскому времени.</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>Обновить</value>
   </data>
   <data name="SaveFailed" xml:space="preserve">
     <value>Не удалось подтвердить изменение. Проверьте лист перед повторной попыткой.</value>
   </data>
+  <data name="SaveObservation" xml:space="preserve">
+    <value>Сохранить наблюдение</value>
+  </data>
   <data name="Title" xml:space="preserve">
     <value>Лист посещаемости</value>
+  </data>
+  <data name="Trainer" xml:space="preserve">
+    <value>Преподаватель</value>
   </data>
   <data name="Unavailable" xml:space="preserve">
     <value>Для этого занятия нет доступного листа.</value>

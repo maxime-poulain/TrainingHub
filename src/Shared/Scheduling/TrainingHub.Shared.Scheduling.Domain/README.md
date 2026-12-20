@@ -71,7 +71,11 @@ stacks are compared at equal business scope.
   and never changes: `Given` when the trainer closes the sheet once the day has ended, `NotGiven`
   with a `NotGivenCause` and an optional confidential note, `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` when nobody said
   anything for seven days (`AttendanceSheet.PresumptionDelay`). No mark is taken before the day has
-  begun. A sheet is opened by its trainer's first gesture, by the cancellation of a session for each
+  begun. The trainer has until seven days after its scheduled end to mark, correct and append
+  private observations, even after completion. Interrupted and undelivered days freeze immediately.
+  Each entry keeps its corrections and observations. Absence excludes any grade from calculations
+  ([ADR 0168](../../../../docs/adr/0168-keep-attendance-corrections-for-each-occurrence.md)).
+  A sheet is opened by its trainer's first gesture, by the cancellation of a session for each
   day begun, or by the settlement for a day it presumes, and by nothing else. It keeps the schedule
   of its day: `Reschedule` moves it with a day rescheduled after it was opened, its marks kept. A
   published session whose every day has an outcome is `Completed`, by the settlement alone, and

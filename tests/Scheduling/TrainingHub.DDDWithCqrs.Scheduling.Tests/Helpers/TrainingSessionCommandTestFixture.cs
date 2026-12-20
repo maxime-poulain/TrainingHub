@@ -6,6 +6,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.G
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetByOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
@@ -222,6 +223,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             EvaluateParticipantCommand evaluation => await new EvaluateParticipantCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(evaluation, CancellationToken.None),
+            RecordAttendanceObservationCommand observation => await new RecordAttendanceObservationCommandHandler(
+                sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(observation, CancellationToken.None),
             RecordAttendanceMarkCommand mark => await new RecordAttendanceMarkCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(mark, CancellationToken.None),
@@ -291,7 +295,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
-                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames))
+                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames), new FixedClock(Now))
             .Handle(
                 new GetAttendanceSheetByTrainingOccurrenceIdQuery
                 {

@@ -127,6 +127,26 @@ public sealed class AttendanceRules
         return calls.Where(call => call.Owner != owner).Select(call => (call.Caller, call.Called));
     }
 
+    /// <summary>The occurrence controls both edits to a mark and private observations.</summary>
+    [Fact]
+    [ArchitectureRule("0168", "Attendance recording closes exactly seven days after the occurrence ends")]
+    public void AttendanceRecordingUsesTheCurrentOccurrenceWindow()
+    {
+        var (session, _) = Sessions.Published();
+        var schedule = session.Occurrences.Single().Schedule;
+        var end = schedule.EndsAt;
+        var deadline = end.AddDays(7);
+        var given = DayOutcome.Given(end);
+        AttendanceMark.CanRecord(schedule, null, schedule.StartsAt.AddTicks(-1)).Should().BeFalse();
+        AttendanceMark.CanRecord(schedule, null, schedule.StartsAt).Should().BeTrue();
+        AttendanceMark.CanRecord(schedule, given, deadline.AddTicks(-1)).Should().BeTrue();
+        AttendanceMark.CanRecord(schedule, given, deadline).Should().BeFalse();
+        AttendanceMark.CanRecord(schedule, null, deadline.AddTicks(1)).Should().BeFalse();
+        AttendanceMark.CanRecord(schedule, DayOutcome.Interrupted(schedule.StartsAt), end).Should().BeFalse();
+        AttendanceMark.CanRecord(schedule, DayOutcome.NotGiven(NotGivenCause.Other, null, end), end).Should().BeFalse();
+        AttendanceMark.CanRecord(schedule, DayOutcome.PresumedGiven(deadline), deadline).Should().BeFalse();
+    }
+
     /// <summary>Completion must leave the trainer the full window for each occurrence.</summary>
     [Fact]
     [ArchitectureRule("0148", "only the occurrence clock closes grading on a completed session")]

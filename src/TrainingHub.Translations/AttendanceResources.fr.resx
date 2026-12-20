@@ -15,6 +15,9 @@
   <data name="Absent" xml:space="preserve">
     <value>Absent</value>
   </data>
+  <data name="AddObservation" xml:space="preserve">
+    <value>Ajouter une observation</value>
+  </data>
   <data name="AfterEnd" xml:space="preserve">
     <value>Vous pourrez clôturer la feuille ou déclarer la journée non dispensée à partir de {0} (heure de Bruxelles).</value>
   </data>
@@ -29,6 +32,12 @@
   </data>
   <data name="ConfirmNotGiven" xml:space="preserve">
     <value>Indiquez pourquoi cette journée n’a pas été dispensée. Cette décision est définitive.</value>
+  </data>
+  <data name="CorrectedBy" xml:space="preserve">
+    <value>{0}, le {1} à {2} (heure de Bruxelles).</value>
+  </data>
+  <data name="Corrections" xml:space="preserve">
+    <value>Historique des corrections ({0})</value>
   </data>
   <data name="Declare" xml:space="preserve">
     <value>Déclarer la journée non dispensée</value>
@@ -48,6 +57,9 @@
   <data name="LoadFailed" xml:space="preserve">
     <value>Impossible de charger la feuille. Actualisez pour réessayer.</value>
   </data>
+  <data name="MarkChange" xml:space="preserve">
+    <value>De « {0} » à « {1} »</value>
+  </data>
   <data name="Missing" xml:space="preserve">
     <value>Présences non renseignées : {0}. Elles resteront inconnues et ne compteront pas comme des absences.</value>
   </data>
@@ -56,6 +68,15 @@
   </data>
   <data name="NotRecorded" xml:space="preserve">
     <value>Non renseigné</value>
+  </data>
+  <data name="ObservationFor" xml:space="preserve">
+    <value>Observation confidentielle sur {0}</value>
+  </data>
+  <data name="ObservationHint" xml:space="preserve">
+    <value>Les participants ne verront pas cette observation. Elle restera dans l’historique sans affecter les notes.</value>
+  </data>
+  <data name="Observations" xml:space="preserve">
+    <value>Observations confidentielles ({0})</value>
   </data>
   <data name="Open" xml:space="preserve">
     <value>Commencer l’appel</value>
@@ -75,14 +96,26 @@
   <data name="Recorded" xml:space="preserve">
     <value>Enregistré le {0} à {1} (heure de Bruxelles).</value>
   </data>
+  <data name="RecordingLocked" xml:space="preserve">
+    <value>Les présences et les observations de cette journée sont en lecture seule.</value>
+  </data>
+  <data name="RecordingUntil" xml:space="preserve">
+    <value>Vous pouvez saisir les présences et les observations jusqu’au {0} à {1} (heure de Bruxelles).</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>Actualiser</value>
   </data>
   <data name="SaveFailed" xml:space="preserve">
     <value>La modification n’a pas pu être confirmée. Vérifiez la feuille avant de réessayer.</value>
   </data>
+  <data name="SaveObservation" xml:space="preserve">
+    <value>Enregistrer l’observation</value>
+  </data>
   <data name="Title" xml:space="preserve">
     <value>Feuille de présence</value>
+  </data>
+  <data name="Trainer" xml:space="preserve">
+    <value>Formateur</value>
   </data>
   <data name="Unavailable" xml:space="preserve">
     <value>Aucune feuille n’est disponible pour cette journée.</value>

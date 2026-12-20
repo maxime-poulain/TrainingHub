@@ -5,6 +5,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.O
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
@@ -491,6 +492,20 @@ public static class HttpToApplicationMappings
             Score = request.Score,
             Comment = request.Comment,
             Motives = request.Motives
+        };
+    }
+
+    /// <summary>Address the observation to the entry named in the route.</summary>
+    public static RecordAttendanceObservationCommand ToCommand(this RecordAttendanceObservationHttpRequest request,
+        Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new RecordAttendanceObservationCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            Text = request.Text
         };
     }
 }

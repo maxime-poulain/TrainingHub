@@ -15,6 +15,9 @@
   <data name="Absent" xml:space="preserve">
     <value>Absent</value>
   </data>
+  <data name="AddObservation" xml:space="preserve">
+    <value>Add observation</value>
+  </data>
   <data name="AfterEnd" xml:space="preserve">
     <value>You can close the sheet or declare the day not given from {0} (Brussels time).</value>
   </data>
@@ -29,6 +32,12 @@
   </data>
   <data name="ConfirmNotGiven" xml:space="preserve">
     <value>Choose why this day did not take place. This decision is final.</value>
+  </data>
+  <data name="CorrectedBy" xml:space="preserve">
+    <value>{0} on {1} at {2} (Brussels time).</value>
+  </data>
+  <data name="Corrections" xml:space="preserve">
+    <value>Correction history ({0})</value>
   </data>
   <data name="Declare" xml:space="preserve">
     <value>Declare day not given</value>
@@ -48,6 +57,9 @@
   <data name="LoadFailed" xml:space="preserve">
     <value>The sheet could not be loaded. Refresh to try again.</value>
   </data>
+  <data name="MarkChange" xml:space="preserve">
+    <value>From “{0}” to “{1}”</value>
+  </data>
   <data name="Missing" xml:space="preserve">
     <value>Unrecorded marks: {0}. Closing leaves them unknown and counts no absences for them.</value>
   </data>
@@ -56,6 +68,15 @@
   </data>
   <data name="NotRecorded" xml:space="preserve">
     <value>Not recorded</value>
+  </data>
+  <data name="ObservationFor" xml:space="preserve">
+    <value>Private observation about {0}</value>
+  </data>
+  <data name="ObservationHint" xml:space="preserve">
+    <value>Participants cannot see this observation. It is saved in the history and does not affect grades.</value>
+  </data>
+  <data name="Observations" xml:space="preserve">
+    <value>Private observations ({0})</value>
   </data>
   <data name="Open" xml:space="preserve">
     <value>Start taking attendance</value>
@@ -75,14 +96,26 @@
   <data name="Recorded" xml:space="preserve">
     <value>Recorded on {0} at {1} (Brussels time).</value>
   </data>
+  <data name="RecordingLocked" xml:space="preserve">
+    <value>Marks and observations are read-only for this day.</value>
+  </data>
+  <data name="RecordingUntil" xml:space="preserve">
+    <value>You can record attendance and observations until {0} at {1} (Brussels time).</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>Refresh</value>
   </data>
   <data name="SaveFailed" xml:space="preserve">
     <value>Could not confirm the change. Check the sheet before trying again.</value>
   </data>
+  <data name="SaveObservation" xml:space="preserve">
+    <value>Save observation</value>
+  </data>
   <data name="Title" xml:space="preserve">
     <value>Attendance sheet</value>
+  </data>
+  <data name="Trainer" xml:space="preserve">
+    <value>Trainer</value>
   </data>
   <data name="Unavailable" xml:space="preserve">
     <value>No sheet is available for this day.</value>

@@ -32,7 +32,7 @@ Read them in this order: each stops where the next begins.
   decided rule), *Open* (waits for a decision) and *Withdrawn*. A status may carry a qualifier in
   parentheses that narrows it, such as *Implemented (screen only)* or *Open (OPEN-nn)*.
   *Decided* records a business agreement. The design for delivering it can still be *Proposed*,
-  as in ADRs 0146 and 0147 for attendance corrections and admission.
+  as in ADRs 0146 and 0147 for administrative corrections and admission.
 - **Evidence.** *Source* names the records (`ADR 0127`) and pull requests (`#179`); *Tests* names
   the tests that prove the rule, as `ClassName.MethodName`. A test of the TestKit runs against both
   hosts.
@@ -81,6 +81,9 @@ Read them in this order: each stops where the next begins.
    one, refuses changes to its schedule. From Planning the trainer opens a sheet for each
    started occurrence. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for a day that did not take place (ATT-24).
+   The trainer can correct a mark and add a private observation without grading, even for
+   an absence. The sheet shows each change and its time. Recording closes seven days after
+   the occurrence ends, or immediately if interrupted or declared not given (ATT-05, ATT-26–27).
    On the Evaluations tab, the trainer grades each present or late participant for each occurrence.
    The deadline is seven days after that occurrence ends, even for a completed session.
    Only recorded grades count toward the session average (EVA-01 to EVA-05).

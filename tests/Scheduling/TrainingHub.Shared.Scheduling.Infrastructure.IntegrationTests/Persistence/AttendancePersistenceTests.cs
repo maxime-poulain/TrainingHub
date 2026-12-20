@@ -61,9 +61,9 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         var readByFirst = (await first.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
         var readBySecond = (await second.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
 
-        readByFirst.RecordMark(enrollment.Id, AttendanceMark.Present, TheDayStarts).ShouldBeSuccess();
+        readByFirst.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), TheDayStarts).ShouldBeSuccess();
         await CommitAsync(first, readByFirst);
-        readBySecond.RecordMark(enrollment.Id, AttendanceMark.Absent, TheDayStarts).ShouldBeSuccess();
+        readBySecond.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), TheDayStarts).ShouldBeSuccess();
         var commit = () => CommitAsync(second, readBySecond);
 
         await commit.Should().ThrowAsync<ConcurrencyConflictException>();
@@ -77,14 +77,15 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         var (session, enrollment) = AnEnrolledSession();
         var day = session.OnlyOccurrenceId();
         var sheet = AttendanceSheet.Open(session, day, [enrollment], TheDayStarts).ShouldBeSuccess();
-        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, TheDayStarts).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), TheDayStarts).ShouldBeSuccess();
         await AddAsync(sheet);
 
         await using var first = database.OpenScope();
         await using var second = database.OpenScope();
         var register = (await first.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
         var grading = (await second.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
-        register.RecordMark(enrollment.Id, AttendanceMark.Absent, TheDayStarts).ShouldBeSuccess();
+        var author = UserId.Generate();
+        register.RecordMark(enrollment.Id, AttendanceMark.Absent, author, TheDayStarts).ShouldBeSuccess();
         await CommitAsync(first, register);
         grading.Evaluate(enrollment.Id, 10, null, [], session.Status, TheDayStarts).ShouldBeSuccess();
         var save = () => CommitAsync(second, grading);
@@ -92,6 +93,7 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         await save.Should().ThrowAsync<ConcurrencyConflictException>();
         var persisted = (await ReadSheetAsync(day))!;
         persisted.Entries.Single().Mark.Should().Be(AttendanceMark.Absent);
+        persisted.Entries.Single().Corrections.Should().ContainSingle().Which.Author.Should().Be(author);
         persisted.Evaluations.Should().BeEmpty();
     }
 

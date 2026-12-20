@@ -1,6 +1,7 @@
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
@@ -20,12 +21,14 @@ public static class AttendanceSheetProjections
     /// <param name="sheet">The sheet.</param>
     /// <param name="enrollments">The enrollments of the sheet's session, which say whose each seat is.</param>
     /// <param name="accountNames">Where the names live.</param>
+    /// <param name="now">The instant used to determine whether recording is open.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The sheet, each entry named, in the order the sheet keeps them.</returns>
     public static async Task<AttendanceSheetDto> ToDtoAsync(
         this AttendanceSheet sheet,
         IReadOnlyCollection<Enrollment> enrollments,
         IAccountNameStore accountNames,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(sheet);
@@ -44,6 +47,8 @@ public static class AttendanceSheetProjections
             TrainingOccurrenceId = sheet.TrainingOccurrenceId.Value,
             StartsAt = sheet.Schedule.StartsAt,
             EndsAt = sheet.Schedule.EndsAt,
+            CanRecord = AttendanceMark.CanRecord(sheet.Schedule, sheet.Outcome, now),
+            RecordingClosesAt = sheet.RecordingClosesAt,
             Entries =
             [
                 .. sheet.Entries.Select(entry =>
@@ -59,7 +64,19 @@ public static class AttendanceSheetProjections
                         Firstname = name?.Firstname,
                         Lastname = name?.Lastname,
                         Seat = entry.Seat.Name,
-                        Mark = entry.Mark.Name
+                        Mark = entry.Mark.Name,
+                        Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionDto
+                        {
+                            PreviousMark = change.PreviousMark.Name,
+                            NewMark = change.NewMark.Name,
+                            AuthorRole = change.AuthorRole,
+                            CorrectedAt = change.CorrectedAt
+                        })],
+                        Observations = [.. entry.Observations.Select(note => new AttendanceObservationDto
+                        {
+                            Text = note.Text,
+                            RecordedAt = note.RecordedAt
+                        })]
                     };
                 })
             ],

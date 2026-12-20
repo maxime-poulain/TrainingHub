@@ -127,37 +127,52 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
                 () => Result<AttendanceSheet>.Success(sheet),
                 Result<AttendanceSheet>.Failure));
 
-    /// <summary>
-    /// Takes, or takes again, the mark of one participant.
-    /// </summary>
-    /// <remarks>
-    /// Allowed from the start of the occurrence and whatever the outcome: a trainer's mistake is
-    /// corrected through the marks, never through the outcome (ADR 0145). Until when is OPEN-08.
-    /// </remarks>
-    /// <param name="enrollmentId">The enrollment the mark is about.</param>
-    /// <param name="mark">The mark.</param>
-    /// <param name="now">The present instant.</param>
-    /// <returns>Success, or a refusal when the day has not started or the enrollment is not on the sheet.</returns>
-    public Result RecordMark(EnrollmentId enrollmentId, AttendanceMark mark, DateTimeOffset now)
+    /// <summary>Exclusive deadline for first marks, corrections and private observations.</summary>
+    public DateTimeOffset RecordingClosesAt => Schedule.EndsAt + AttendanceMark.RecordingPeriod;
+
+    /// <summary>Record a first mark or retain both marks and the caller on a correction.</summary>
+    public Result RecordMark(EnrollmentId enrollmentId, AttendanceMark mark, UserId author, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(author);
+        return ChangeEntry(enrollmentId, now, entry => entry.WithMark(mark, author, now));
+    }
+
+    /// <summary>Append a private observation even for an absence, without assigning a score.</summary>
+    public Result RecordObservation(EnrollmentId enrollmentId, string text, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return ChangeEntry(enrollmentId, now, entry => entry.WithObservation(text, now));
+    }
+
+    private Result ChangeEntry(EnrollmentId enrollmentId, DateTimeOffset now,
+        Func<AttendanceEntry, Result<AttendanceEntry>> change)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
-        ArgumentNullException.ThrowIfNull(mark);
 
         if (Schedule.StartsAt > now)
         {
             return Result.Failure(AttendanceSheetErrorCodes.NotStarted, "This occurrence has not started: its sheet is not opened and no mark is taken before.");
         }
 
-        var index = _entries.FindIndex(entry => entry.EnrollmentId == enrollmentId);
+        if (!AttendanceMark.CanRecord(Schedule, Outcome, now))
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.RecordingClosed, "Attendance recording is closed for this occurrence.");
+        }
 
+        var index = _entries.FindIndex(entry => entry.EnrollmentId == enrollmentId);
         if (index < 0)
         {
             return Result.Failure(AttendanceSheetErrorCodes.UnknownParticipant, "This enrollment held no seat on that day.");
         }
 
-        _entries[index] = _entries[index].WithMark(mark);
-
-        return Result.Success();
+        return change(_entries[index]).Match(
+            updated =>
+            {
+                _entries[index] = updated;
+                return Result.Success();
+            },
+            Result.Failure);
     }
 
     /// <summary>Record or revise the assessment of one attendee without changing the day's outcome.</summary>

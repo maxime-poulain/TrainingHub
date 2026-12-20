@@ -60,6 +60,7 @@ public sealed class RecordAttendanceMarkCommandHandler(
             request.TrainingSessionId,
             request.TrainingOccurrenceId,
             request.EnrollmentId,
+            UserId.Create(currentUserService.UserId),
             request.Mark,
             timeProvider.GetUtcNow(),
             cancellationToken);

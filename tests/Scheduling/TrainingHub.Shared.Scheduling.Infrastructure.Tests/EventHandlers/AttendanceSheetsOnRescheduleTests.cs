@@ -45,7 +45,7 @@ public sealed class AttendanceSheetsOnRescheduleTests : IAsyncLifetime
         var day = session.Occurrences.Single();
         var during = day.Schedule.StartsAt.AddHours(1);
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], during).ShouldBeSuccess();
-        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, during).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), during).ShouldBeSuccess();
         await AddSheetAsync(sheet);
         var later = Moments.ScheduleIn(days: 37);
 

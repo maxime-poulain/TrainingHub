@@ -23,8 +23,8 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 /// </para>
 /// <para>
 /// Opening is idempotent, so a trainer who reloads the screen, or two hosts that race, meet the same
-/// sheet. The other changes need it open, and write the sheet whole: a mark replaces the previous
-/// one, the outcome is written once and a second attempt is refused by the sheet.
+/// sheet. The other changes need it open, and write the sheet whole: a changed mark retains its
+/// history, the outcome is written once and a second attempt is refused by the sheet.
 /// </para>
 /// </remarks>
 public static class AttendanceChange
@@ -110,6 +110,7 @@ public static class AttendanceChange
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
     /// <param name="enrollmentId">The enrollment the mark is about.</param>
+    /// <param name="author">The signed-in account behind the trainer.</param>
     /// <param name="mark">The name of the mark.</param>
     /// <param name="now">The present instant (ADR 0113).</param>
     /// <param name="cancellationToken">A token to cancel the change.</param>
@@ -126,6 +127,7 @@ public static class AttendanceChange
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
         Guid enrollmentId,
+        UserId author,
         string mark,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
@@ -137,7 +139,7 @@ public static class AttendanceChange
             trainingSessionId,
             trainingOccurrenceId,
             (sheet, _) => AttendanceMark.Take(mark).Match(
-                taken => sheet.RecordMark(EnrollmentId.Create(enrollmentId), taken, now),
+                taken => sheet.RecordMark(EnrollmentId.Create(enrollmentId), taken, author, now),
                 Result.Failure),
             cancellationToken);
 
@@ -323,5 +325,15 @@ public static class AttendanceChange
         => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
             trainingSessionId, trainingOccurrenceId,
             (sheet, status) => sheet.Evaluate(EnrollmentId.Create(enrollmentId), score, comment, motives, status, now),
+            cancellationToken);
+
+    /// <summary>Record private words on a participant's line with the usual ownership and concurrency guards.</summary>
+    public static Task<Result> RecordObservationAsync(
+        ITrainingSessionRepository trainingSessionRepository, IAttendanceSheetRepository sheetRepository,
+        ISchedulingUnitOfWork unitOfWork, TrainerId trainerId, Guid trainingSessionId,
+        Guid trainingOccurrenceId, Guid enrollmentId, string text, DateTimeOffset now, CancellationToken cancellationToken)
+        => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
+            trainingSessionId, trainingOccurrenceId,
+            (sheet, _) => sheet.RecordObservation(EnrollmentId.Create(enrollmentId), text, now),
             cancellationToken);
 }

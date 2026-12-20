@@ -96,7 +96,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         var (session, enrollment) = await StoreASessionAsync();
         var day = session.Occurrences.Single();
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], TheDayEnds).ShouldBeSuccess();
-        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, TheDayEnds).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), TheDayEnds).ShouldBeSuccess();
         await AddSheetAsync(sheet);
 
         await SettleAsync(Presumable);

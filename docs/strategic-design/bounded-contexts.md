@@ -488,6 +488,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **EvaluationScore** | A grade for one attendee | Integer from 0 to 10. A grade below 6 requires an explanation. Below 3 it is negative. |
 | **OccurrenceEvaluation** | One revision of the trainer's assessment of an attendee | Grade, comment and conduct motives for one enrollment on one sheet. Only the latest eligible revision contributes to the session average (ADR 0167). |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
+| **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
+| **AttendanceObservation** | Private text about one participant on one occurrence | Requires a mark, including Absent. Independent of grades (ATT-27) |
 | **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
 | **DayOutcome** | What became of a day | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
 | **NotGivenCause** | Why a trainer says a day was not given | `TrainerUnavailable`, `VenueUnavailable` or `Other` |
@@ -629,6 +631,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - Present and late attendees require a grade per occurrence. Each evaluation window ends
   seven days after its occurrence. Missing grades never block completion or lower the
   average (EVA-01 through EVA-05, ADR 0167).
+- The scheduled start opens recording. Seven days after the scheduled end, first marks,
+  corrections and observations close together. Interruption and non-delivery freeze entries
+  immediately. A given day keeps its window after completion (ATT-26, ADR 0168).
 - A day is proven by the attendance sheet its trainer closes. No mark is taken before the day has
   begun, and the sheet is closed only once it has ended; a day nobody attests is presumed given
   seven days after it ended, by a worker; and a published session whose every day has an outcome is
@@ -713,7 +718,8 @@ Every one of them exists twice, once per application style.
 | Read the attendance sheet of one own day | Trainer | `AttendanceSheet`, each participant named by their account |
 | Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
 | Read evaluations | Session trainer | Latest eligible grades and their session mean per enrollment (EVA-05). |
-| Take the mark of one participant | Trainer | `AttendanceSheet`, once the day has begun; no window ends it yet (OPEN-08) |
+| Take the mark of one participant | Trainer | `AttendanceSheet`, first mark or correction within the occurrence window (ATT-05, ATT-26) |
+| Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
 | Close the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has ended; the day is `Given` |
 | Declare a day not given | Trainer | `AttendanceSheet`, once the day has ended, with a cause and an optional note |
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
@@ -796,8 +802,7 @@ The remaining gaps are listed here. The
 - **No correction by an administrator, no cross-trainer history of a member and
   no refusal of an enrollment.** These remain planned (the administrator's half of
   ADR 0146, ADR 0148, ADR 0147), and so is the warning a trainer would get of a participant's
-  negative record; which marks a
-  trainer may still correct, and until when, is not decided (OPEN-08). A session canceled before the
+  negative record. A session canceled before the
   attendance sheet existed has no sheet for the days it held (ADR 0149).
 - **No waiting list.** A full room refuses the seat.
 - **No recurrence.** Each occurrence is planned one by one.

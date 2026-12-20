@@ -24,7 +24,10 @@ internal static class AttendanceEntriesDocument
         => StoredDocument.Write(entries.ConvertAll(entry => new StoredEntry(
             entry.EnrollmentId.Value,
             entry.Seat.Name,
-            entry.Mark.Name)));
+            entry.Mark.Name,
+            [.. entry.Corrections.Select(change => new StoredCorrection(
+                change.PreviousMark.Name, change.NewMark.Name, change.Author.Value, change.CorrectedAt))],
+            [.. entry.Observations.Select(note => new StoredObservation(note.Text, note.RecordedAt))])));
 
     /// <summary>
     /// Rebuilds the lines of a sheet from its document.
@@ -34,8 +37,24 @@ internal static class AttendanceEntriesDocument
             AttendanceEntry.Create(
                 EnrollmentId.Create(stored.EnrollmentId),
                 DeliveryChoice.FromName(stored.Seat),
-                stored.Mark),
+                stored.Mark,
+                stored.Corrections?.ConvertAll(ReadCorrection),
+                stored.Observations?.ConvertAll(note => StoredValue.Read(
+                    AttendanceObservation.Create(note.Text, note.RecordedAt), Column))),
             Column));
 
-    private sealed record StoredEntry(Guid EnrollmentId, string Seat, string Mark);
+    private static AttendanceCorrection ReadCorrection(StoredCorrection change)
+        => StoredValue.Read(AttendanceCorrection.Create(
+            StoredValue.Read(AttendanceMark.Take(change.PreviousMark), Column),
+            StoredValue.Read(AttendanceMark.Take(change.NewMark), Column),
+            UserId.Create(change.Author),
+            change.CorrectedAt), Column);
+
+    // Sheets written before ADR 0168 only carry the first three fields.
+    private sealed record StoredEntry(Guid EnrollmentId, string Seat, string Mark,
+        List<StoredCorrection>? Corrections = null, List<StoredObservation>? Observations = null);
+
+    private sealed record StoredCorrection(string PreviousMark, string NewMark, Guid Author, DateTimeOffset CorrectedAt);
+
+    private sealed record StoredObservation(string Text, DateTimeOffset RecordedAt);
 }
