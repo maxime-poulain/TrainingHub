@@ -6,8 +6,10 @@ using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
@@ -65,6 +67,32 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
 
         result.ShouldBeFailure().Should().Contain(error => error.ErrorCode == AttendanceSheetErrorCodes.NotStarted);
         (await GetAsync(session, day)).ShouldBeFailure().Should().Contain(error => error.ErrorCode == ErrorCodes.NotFound);
+    }
+
+    /// <summary>
+    /// The fixture saves without cancellation handlers, reproducing a cancellation before sheets existed.
+    /// The trainer cannot turn the missing outcome into a presumption by opening the sheet later.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpenSheet_AfterCancellation_DoesNotRecreateAMissingSheet(bool canceledAtFirstStart)
+    {
+        var session = (await _fixture.APublishedSessionOverTwoDaysAsync()).Id;
+        var days = (await _fixture.ReadSessionAsync(session))!.Occurrences.OrderBy(item => item.FirstStart).ToArray();
+        var day = days[0].Id.Value;
+        _fixture.Now = canceledAtFirstStart ? days[0].FirstStart : AfterTheDay;
+        (await _fixture.RunAsync(service => service.CancelAsync(
+            session, new TrainingSessionCancellationRequest { Cause = "TrainerUnavailable" }))).ShouldBeSuccess();
+        _fixture.Now = AfterTheDay.AddDays(10);
+
+        (await OpenAsync(session, day)).ShouldContainError(TrainingSessionErrorCodes.Canceled);
+        (await GetAsync(session, day)).ShouldContainError(ErrorCodes.NotFound);
+
+        (await OpenAsync(session, days[1].Id.Value)).ShouldContainError(AttendanceSheetErrorCodes.OccurrenceNotHeld);
+
+        _fixture.SignInAsAnotherTrainer();
+        (await OpenAsync(session, day)).ShouldContainError(ErrorCodes.NotFound);
     }
 
     /// <summary>

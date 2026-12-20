@@ -39,7 +39,8 @@ public sealed class AttendanceController(IAttendanceApplicationService attendanc
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 204 No Content when the sheet is open.
-    /// 400 Bad Request when the day has not started, or the session was never held that day.
+    /// 400 Bad Request when the day has not started, the session was never held that day,
+    /// or the trainer requests a new sheet after cancellation.
     /// 403 Forbidden when the caller is suspended.
     /// 404 Not Found when the caller has no such session, or it no such occurrence.
     /// </returns>

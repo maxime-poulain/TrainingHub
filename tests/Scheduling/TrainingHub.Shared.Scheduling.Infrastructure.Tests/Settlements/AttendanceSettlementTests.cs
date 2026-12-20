@@ -8,6 +8,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
@@ -19,7 +20,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Settlements;
 /// session reads back (ADR 0145).
 /// </summary>
 /// <remarks>
-/// The sessions built here have one day, starting thirty days after <see cref="Moments.Now"/> and
+/// Unless otherwise stated, sessions have one day, starting thirty days after <see cref="Moments.Now"/> and
 /// lasting three hours, so the day ends at <see cref="TheDayEnds"/> and may be presumed given seven
 /// days later.
 /// </remarks>
@@ -116,6 +117,39 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
 
         (await SettleAsync(Presumable)).Should().Be(1);
         (await SettleAsync(Presumable.AddDays(1))).Should().Be(0);
+    }
+
+    /// <summary>
+    /// A historical cancellation left no sheet. Repeated settlement cannot establish delivery
+    /// or entitlement to a full refund from the missing record.
+    /// </summary>
+    [Fact]
+    public async Task ACanceledSessionWithoutASheet_StaysUnsettledAfterSevenDays()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+        var first = session.Occurrences.MinBy(day => day.FirstStart)!;
+        var end = first.Schedule.EndsAt;
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(end)).ShouldBeSuccess();
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+
+        // Persist a historical cancellation without dispatching the current cancellation handler.
+        await using (var context = _store.OpenSession())
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+            new EnrollmentRepository(context).Add(enrollment);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await SettleAsync(end + AttendanceSheet.PresumptionDelay)).Should().Be(0);
+        (await SettleAsync(end.AddDays(30))).Should().Be(0);
+
+        await using var read = _store.OpenSession();
+        (await new AttendanceSheetRepository(read).GetBySessionAsync(session.Id)).Should().BeEmpty();
+        (await ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Canceled);
+        var refunds = await new CancellationRefundQuery(read).GetByEnrollmentIdsAsync([enrollment.Id.Value]);
+        refunds[enrollment.Id.Value].Should().BeNull();
     }
 
     /// <summary>

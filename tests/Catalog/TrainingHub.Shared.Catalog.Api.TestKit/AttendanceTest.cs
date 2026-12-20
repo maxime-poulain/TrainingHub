@@ -220,6 +220,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         var interrupted = await trainer.GetFromJsonAsync<JsonElement>(sheet);
         interrupted.GetProperty("outcome").GetProperty("kind").GetString().Should().Be("Interrupted");
         interrupted.GetProperty("entries")[0].GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         Factory.Clock.Advance(TimeSpan.FromMinutes(10));
         await ShouldBeRefusedWithAsync(
             await trainer.PostAsync($"{sheet}/close", content: null), HttpStatusCode.Conflict, "AttendanceSheet.AlreadyHasOutcome");
