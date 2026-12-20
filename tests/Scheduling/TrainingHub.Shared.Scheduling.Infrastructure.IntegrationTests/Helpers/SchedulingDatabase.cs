@@ -20,7 +20,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Helpers;
 /// <see cref="SchedulingServiceCollectionExtensions.AddSchedulingInfrastructure"/>, the call both
 /// stacks make, and the schema comes from the migrations a host applies. What the suite proves is
 /// therefore what production runs, down to the table the migrations are recorded in. One
-/// container serves the whole class; no fact here counts rows, so none needs the others' cleared.
+/// container serves the whole class. A count is checked against its own baseline so earlier cases can keep their rows.
 /// </remarks>
 public sealed class SchedulingDatabase : IAsyncLifetime
 {

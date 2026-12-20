@@ -580,6 +580,63 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         restored.GetProperty("isActive").GetBoolean().Should().BeTrue();
     }
 
+    /// <summary>An administrative bookmark cannot outlive the account or the enrollment's operational window.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Exclusion_ClosesDisciplinaryAccessOnErasureOrExpiry(bool eraseAccount)
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(15));
+        var rosterUrl = $"/TrainingSession/{sessionId}/enrollments";
+        var decision = new { motive = "Theft", explanation = "Confidential account of the incident" };
+        (await trainer.PostAsJsonAsync($"{rosterUrl}/{enrollmentId}/exclude", decision))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var roster = await trainer.GetFromJsonAsync<JsonElement>(rosterUrl);
+        var row = roster.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        row.GetProperty("discipline").GetProperty("explanation").GetString().Should().Be(decision.explanation);
+        var first = Uri.EscapeDataString(row.GetProperty("firstname").GetString()!);
+        var last = Uri.EscapeDataString(row.GetProperty("lastname").GetString()!);
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        const string root = "/Administration/enrollments/participants";
+        var search = $"{root}?firstname={first}&lastname={last}";
+        var names = await administrator.GetFromJsonAsync<JsonElement>(search);
+        var participant = names.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        var bookmark = $"{root}/{participant.GetProperty("participantId").GetGuid()}/sessions";
+        var cases = await administrator.GetFromJsonAsync<JsonElement>(bookmark);
+        var item = cases.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        item.GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+        item.GetProperty("explanation").GetString().Should().Be(decision.explanation);
+
+        if (eraseAccount)
+        {
+            (await member.PostAsJsonAsync("/Auth/erase-account", new { password = AuthHelper.MemberPassword }))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var remaining = await trainer.GetFromJsonAsync<JsonElement>(rosterUrl);
+            var anonymous = remaining.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+            anonymous.GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+            anonymous.GetProperty("lastname").ValueKind.Should().Be(JsonValueKind.Null);
+            anonymous.GetProperty("discipline").ValueKind.Should().Be(JsonValueKind.Null);
+            anonymous.GetRawText().Should().NotContain(decision.explanation);
+        }
+        else
+        {
+            // The token issued before the trip would have expired too.
+            var cutoff = item.GetProperty("excludedAt").GetDateTimeOffset().AddMonths(24);
+            Factory.Clock.Advance(cutoff - Factory.Clock.GetUtcNow());
+            administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        }
+
+        foreach (var address in new[] { search, bookmark })
+        {
+            var empty = await administrator.GetFromJsonAsync<JsonElement>(address);
+            empty.GetProperty("totalCount").GetInt32().Should().Be(0);
+            empty.GetProperty("items").GetArrayLength().Should().Be(0);
+        }
+    }
+
     /// <summary>A mixed record permits confirmation only while both reprimands remain in force.</summary>
     [Fact]
     public async Task Reprimands_RequireReviewAndOnlyAdministrationCorrectsThem()

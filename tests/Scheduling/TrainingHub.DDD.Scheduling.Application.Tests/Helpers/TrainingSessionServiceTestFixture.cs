@@ -4,7 +4,6 @@ using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
@@ -38,7 +37,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     private readonly SchedulingStore _store;
     private readonly Dictionary<Guid, TrainerId> _trainingOwners = [];
     private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
-    private readonly Dictionary<Guid, AccountHolderName> _accountNames = [];
+    private readonly RosterAccounts _accounts = new();
     private readonly Dictionary<Guid, string> _trainingTitles = [];
     private readonly HashSet<Guid> _unverifiedAccounts = [];
 
@@ -108,8 +107,11 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(account);
 
-        _accountNames[account.Value] = new AccountHolderName(firstname, lastname);
+        _accounts.Register(account.Value, firstname, lastname);
     }
+
+    /// <summary>Remove the Identity account without changing anything in Scheduling.</summary>
+    public void EraseMemberAccount() => _accounts.Erase(Member.Value);
 
     /// <summary>Makes the accounts answer that an account has not proved its address.</summary>
     /// <param name="account">The account.</param>
@@ -172,7 +174,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new FixedClock(Now),
             unitOfWork,
             new EnrollmentRepository(context),
-            new AccountNames(_accountNames),
+            _accounts,
             new AttendanceSheetRepository(context),
             new TrainingTitles(_trainingTitles),
             new ExclusionRefundQuery(context));
@@ -206,7 +208,8 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainingTitles(_trainingTitles),
             new ExclusionRefundQuery(context),
             new EnrollmentRefundQuery(context),
-            new WaitingEntryQuery(context));
+            new WaitingEntryQuery(context),
+            _accounts);
 
         return await useCase(service);
     }
@@ -234,7 +237,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new SignedInUser(Caller, CallerAccount),
             new FixedClock(Now),
             unitOfWork,
-            new AccountNames(_accountNames));
+            _accounts);
 
         return await useCase(service);
     }
@@ -482,21 +485,6 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     {
         public Task<bool> IsVerifiedAsync(UserId participant, CancellationToken cancellationToken = default)
             => Task.FromResult(!unverified.Contains(participant.Value));
-    }
-
-    private sealed class AccountNames(Dictionary<Guid, AccountHolderName> names) : IAccountNameStore
-    {
-        public Task SetAsync(Guid userId, string firstname, string lastname, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException("Scheduling never names an account.");
-
-        public Task<AccountHolderName?> FindAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult(names.GetValueOrDefault(userId));
-
-        public Task<IReadOnlyDictionary<Guid, AccountHolderName>> FindManyAsync(
-            IReadOnlyCollection<Guid> userIds,
-            CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyDictionary<Guid, AccountHolderName>>(
-                userIds.Where(names.ContainsKey).ToDictionary(userId => userId, userId => names[userId]));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

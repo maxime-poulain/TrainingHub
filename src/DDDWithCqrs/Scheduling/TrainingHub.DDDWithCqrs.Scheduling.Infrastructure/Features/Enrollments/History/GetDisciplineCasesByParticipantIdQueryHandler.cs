@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.CQS;
@@ -16,7 +17,11 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 
 /// <summary>Review the selected participant's sessions for an administrative decision.</summary>
 public sealed class GetDisciplineCasesByParticipantIdQueryHandler(
-    SchedulingDbContext schedulingDbContext, ITrainingTitleQuery trainingTitles, IExclusionRefundQuery exclusions, TimeProvider timeProvider)
+    SchedulingDbContext schedulingDbContext,
+    ITrainingTitleQuery trainingTitles,
+    IExclusionRefundQuery exclusions,
+    TimeProvider timeProvider,
+    IAccountSearch accounts)
     : IQueryHandler<GetDisciplineCasesByParticipantIdQuery, PagedResult<DisciplineCaseDto>>
 {
     /// <inheritdoc />
@@ -24,6 +29,11 @@ public sealed class GetDisciplineCasesByParticipantIdQueryHandler(
         GetDisciplineCasesByParticipantIdQuery request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        if (!await accounts.ExistsAsync(request.ParticipantId, cancellationToken))
+        {
+            return new([], request.Paging.Page, request.Paging.PageSize, 0);
+        }
 
         var now = timeProvider.GetUtcNow();
         var page = await schedulingDbContext.ForDiscipline(UserId.Create(request.ParticipantId), now)

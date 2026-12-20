@@ -51,6 +51,8 @@ public static class SessionParticipantProjections
             .GetValueOrDefault(session.TrainingId.Value);
         var canRefuse = session.Status == TrainingSessionStatus.Published
             && session.Occurrences.All(occurrence => occurrence.FirstStart > now);
+        var inProgress = !canRefuse && session.Status == TrainingSessionStatus.Published
+            && session.Occurrences.Any(day => day.Schedule.EndsAt > now);
         var names = await accountNames.FindManyAsync(
             [.. enrollments.Items.Select(enrollment => enrollment.Participant.Value).Distinct()],
             cancellationToken);
@@ -58,15 +60,14 @@ public static class SessionParticipantProjections
         return enrollments.Map(enrollment =>
         {
             names.TryGetValue(enrollment.Participant.Value, out var name);
+            var hasCase = enrollment.Status == EnrollmentStatus.Excluded
+                || (enrollment.Status == EnrollmentStatus.Confirmed && inProgress);
 
             return new SessionParticipantDto
             {
                 EnrollmentId = enrollment.Id.Value,
                 CanRefuse = canRefuse && enrollment.Status == EnrollmentStatus.Confirmed,
-                Discipline = enrollment.Status == EnrollmentStatus.Excluded
-                    || (enrollment.Status == EnrollmentStatus.Confirmed && !canRefuse
-                    && session.Status == TrainingSessionStatus.Published
-                    && session.Occurrences.Any(day => day.Schedule.EndsAt > now))
+                Discipline = name is not null && hasCase
                     ? enrollment.ToDisciplineCase(session, title, now, amounts)
                     : null,
                 Firstname = name?.Firstname,

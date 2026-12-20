@@ -12,6 +12,15 @@ public static class EnrollmentVisibility
 {
     /// <summary>Keep the internal repository and financial evidence independent of display expiry.</summary>
     public static IQueryable<Enrollment> VisibleEnrollments(this SchedulingDbContext context, DateTimeOffset now)
+        => ByExpiry(context, now, expired: false);
+
+    // Keep identifiers out of the report. One enrollment contributes at most one row,
+    // even when a session has several occurrences or the enrollment holds multiple supporting records.
+    internal static Task<int> CountExpiredEnrollmentsAsync(
+        this SchedulingDbContext context, DateTimeOffset now, CancellationToken cancellationToken)
+        => ByExpiry(context, now, expired: true).CountAsync(cancellationToken);
+
+    private static IQueryable<Enrollment> ByExpiry(SchedulingDbContext context, DateTimeOffset now, bool expired)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -34,9 +43,9 @@ public static class EnrollmentVisibility
                     .OrderByDescending(occurrence => occurrence.Schedule.EndsAt)
                     .Select(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt)
                     .FirstOrDefault()
-            where end > cutoff
             select new { Enrollment = enrollment, End = end };
 
+        // Compare both sides explicitly. A missing end cannot establish either status.
         // February 28 and 29 can both expire on February 28, each at its own time of day.
         // Simply subtracting months would show the leap day's records for an extra day.
         if (cutoff is { Month: 2, Day: 28 } && DateTime.IsLeapYear(cutoff.Year)
@@ -44,7 +53,13 @@ public static class EnrollmentVisibility
         {
             var leapStart = new DateTimeOffset(cutoff.Year, 2, 29, 0, 0, 0, TimeSpan.Zero);
             var leapCutoff = cutoff.AddDays(1);
-            dated = dated.Where(row => row.End < leapStart || row.End > leapCutoff);
+            dated = expired
+                ? dated.Where(row => row.End <= cutoff || (row.End >= leapStart && row.End <= leapCutoff))
+                : dated.Where(row => row.End > cutoff && (row.End < leapStart || row.End > leapCutoff));
+        }
+        else
+        {
+            dated = expired ? dated.Where(row => row.End <= cutoff) : dated.Where(row => row.End > cutoff);
         }
 
         return dated.Select(row => row.Enrollment);
