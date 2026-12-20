@@ -1,5 +1,11 @@
 using System.Reflection;
+using AwesomeAssertions;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
+using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using Xunit;
@@ -38,4 +44,26 @@ public sealed class PriceRules
 
         onTheSession.Concat(inTheCatalog).ShouldHold();
     }
+
+    /// <summary>Both member reads and cancellation delivery must use the same Scheduling decision.</summary>
+    [Fact]
+    [ArchitectureRule("0173", "cancellation notices and enrollment reads share the Scheduling refund query")]
+    public void CancellationRefundsShareOneDecisionAcrossBothHostsAndNotices()
+    {
+        Type[] readers =
+        [
+            typeof(EnrollmentApplicationService),
+            typeof(GetEnrollmentByIdQueryHandler),
+            typeof(GetEnrollmentsByCurrentParticipantQueryHandler),
+            typeof(NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler)
+        ];
+
+        foreach (var reader in readers)
+        {
+            reader.GetConstructors().SelectMany(constructor => constructor.GetParameters())
+                .Should().Contain(parameter => parameter.ParameterType == typeof(ICancellationRefundQuery),
+                    "{0} needs the same refund decision as the other readers", reader.Name);
+        }
+    }
+
 }

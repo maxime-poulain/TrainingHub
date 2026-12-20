@@ -12,7 +12,7 @@ namespace TrainingHub.Shared.Infrastructure.Tests.Email;
 
 /// <summary>
 /// Behavior covered for the presenter that turns a language and a handful of facts into the
-/// twenty-one notices this application sends (ADR 0090, ADR 0091).
+/// notices this application sends (ADR 0090, ADR 0091).
 /// </summary>
 /// <remarks>
 /// Through the real localizer over the real resource files, because the property under test is
@@ -339,13 +339,7 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("Nous vous prions de nous excuser pour ce contretemps.");
     }
 
-    /// <summary>
-    /// Session canceled, says the enrollment is canceled with it, and promises no refund.
-    /// </summary>
-    /// <remarks>
-    /// The decided text says both. The enrollment does end with the session (ADR 0135), so that
-    /// sentence is written; no payment exists, so the refund is not promised.
-    /// </remarks>
+    /// <summary>Without an established entitlement, only the cancellation is confirmed.</summary>
     [Fact]
     public void SessionCanceled_SaysTheEnrollmentIsCanceled_AndPromisesNoRefund()
     {
@@ -354,6 +348,32 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain(
             "Votre inscription est annulée automatiquement : vous n'avez aucune démarche à effectuer.");
         notification.Body.Should().NotContain("rembours");
+    }
+
+    /// <summary>The participant reads the amount due without a promise of payment.</summary>
+    [Theory]
+    [InlineData("en", "You are owed a full refund of 544.50 € including VAT.")]
+    [InlineData("fr", "Un remboursement intégral de 544,50 € TVAC vous est dû.")]
+    [InlineData("ru", "Вам полагается полный возврат в размере 544,50 € с НДС.")]
+    public void SessionCanceled_StatesTheFullRefundDueInTheRecipientsLanguage(string language, string refund)
+    {
+        var delivery = new SessionCancellationDelivery("Studio 1", true);
+        var baseline = _sut.SessionCanceled(language, Recipient, "Advanced C#", TrainingId, SessionStart, "Other", delivery);
+        var notification = _sut.SessionCanceled(
+            language, Recipient, "Advanced C#", TrainingId, SessionStart, "Other", delivery, fullRefundDue: 544.50m);
+
+        notification.Subject.Should().Be(baseline.Subject);
+        notification.Body.Should().Contain(refund);
+        notification.Body.Replace("\n\n" + refund, string.Empty, StringComparison.Ordinal).Should().Be(baseline.Body);
+    }
+
+    /// <summary>A known zero amount identifies a free session, even without the training title.</summary>
+    [Fact]
+    public void SessionCanceled_ExplainsThatTheSessionWasFree()
+    {
+        var notification = _sut.SessionCanceled("en", Recipient, null, TrainingId, SessionStart, "Other", fullRefundDue: 0m);
+
+        notification.Body.Should().Contain("This session was free. There is no amount to refund.").And.NotContain("€");
     }
 
     /// <summary>
@@ -370,6 +390,35 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("Bonjour Alan Turing,");
         notification.Body.Should().Contain("Ada Lovelace s'est inscrit à votre session « C# avancé », qui commence le");
         notification.Body.Should().Contain("3 des 12 places en salle sont désormais occupées.");
+    }
+
+    /// <summary>The alert names the participant and counts negative entries. Only the linked history reveals details.</summary>
+    [Theory]
+    [InlineData("en", "Review a new participant’s history", "Hello Grace Hopper,",
+        "The record for Ada Lovelace includes 1 negative entry from another session.",
+        "The record for Ada Lovelace includes 21 negative entries from other sessions.",
+        "View participant history", "The TrainingHub team")]
+    [InlineData("fr", "Consultez l’historique d’un nouveau participant", "Bonjour Grace Hopper,",
+        "Pour Ada Lovelace, l’historique contient 1 entrée négative liée à une autre session.",
+        "Pour Ada Lovelace, l’historique contient 21 entrées négatives liées à d’autres sessions.",
+        "Voir l’historique du participant", "L'équipe TrainingHub")]
+    [InlineData("ru", "Проверьте историю нового участника", "Здравствуйте, Grace Hopper!",
+        "В истории участника Ada Lovelace есть 1 отрицательная запись по другой сессии.",
+        "В истории участника Ada Lovelace есть отрицательные записи по другим сессиям. Всего их 21.",
+        "Посмотреть историю участника", "Команда TrainingHub")]
+    public void NegativeRecordAlert_LeavesTheDetailsInTheLinkedHistory(
+        string language, string subject, string greeting, string singleEntry, string multipleEntries, string action, string signature)
+    {
+        var participantId = Guid.CreateVersion7();
+        var history = $"https://web.test/participants/{participantId}/history";
+
+        foreach (var (count, summary) in new[] { (1, singleEntry), (21, multipleEntries) })
+        {
+            var notification = _sut.NegativeRecordAlert(language, Recipient, "Ada Lovelace", count, participantId);
+
+            notification.Subject.Should().Be(subject);
+            notification.Body.Should().Be($"{greeting}\n\n{summary}\n\n{action}\n{history}\n\n{signature}");
+        }
     }
 
     /// <summary>
@@ -701,6 +750,7 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("has been canceled by the platform.");
         notification.Body.Should().Contain(aftermath);
         notification.Body.Should().Contain("those days are free again in your calendar.");
+        notification.Body.Should().NotContain("refund");
     }
 
     /// <summary>

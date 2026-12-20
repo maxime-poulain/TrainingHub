@@ -76,6 +76,54 @@ public sealed class EnrollmentsTests : ComponentTest
         page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim()
             .Should().Be("Session canceled: the minimum number of participants was not reached"));
         page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+        page.FindAll(".th-enrollment-refund").Should().BeEmpty();
+    }
+
+    /// <summary>The server supplies the amount owed to this participant, including VAT.</summary>
+    [Theory]
+    [InlineData("en", "You are owed a full refund of 544.50 € including VAT.")]
+    [InlineData("fr", "Un remboursement intégral de 544,50 € TVAC vous est dû.")]
+    [InlineData("ru", "Вам полагается полный возврат в размере 544,50 € с НДС.")]
+    public void ACanceledEnrollment_ShowsTheFullRefundDueInTheMembersLanguage(string language, string refund)
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUiCulture = CultureInfo.CurrentUICulture;
+        var culture = CultureInfo.GetCultureInfo(language);
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            var canceled = AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionStatus: "Canceled", cause: "Other", status: "Canceled");
+            canceled.CanceledAt = DateTimeOffset.UtcNow;
+            canceled.FullRefundDue = 544.50;
+            var withdrawn = AnEnrollment(Guid.CreateVersion7(), "Domain modeling", sessionStatus: "Canceled", cause: "Other", status: "Withdrawn");
+            Listing(canceled, withdrawn);
+
+            var page = Render<Enrollments>();
+
+            page.FindAll(".th-enrollment-refund").Should().ContainSingle().Which.TextContent.Trim().Should().Be(refund);
+            page.FindAll(".th-enrollment-canceled-on").Should().ContainSingle();
+            page.FindAll(".th-enrollment-withdraw, .th-enrollment-contact").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUiCulture;
+        }
+    }
+
+    /// <summary>A free session is distinct from a cancellation whose refund is still unknown.</summary>
+    [Fact]
+    public void AFreeSession_ShowsWhyThereIsNoMoneyToRefund()
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Canceled", sessionRead: false);
+        enrollment.AgreedPrice = new();
+        enrollment.FullRefundDue = 0;
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.Find(".th-enrollment-refund").TextContent.Trim().Should().Be("This session was free. There is no amount to refund.");
     }
 
     /// <summary>
@@ -499,6 +547,7 @@ public sealed class EnrollmentsTests : ComponentTest
             access: new SessionAccessHttpResponse { RemoteUrl = "https://meet.example.org/private" });
         enrollment.RefusedAt = refusedAt;
         enrollment.RefusedByTrainerId = trainerId;
+        enrollment.FullRefundDue = 544.50;
         enrollment.AdditionalProperties["refusalMotive"] = "DisturbsOthers";
         enrollment.AdditionalProperties["refusalExplanation"] = "Private observation";
         Listing(enrollment);
@@ -526,6 +575,7 @@ public sealed class EnrollmentsTests : ComponentTest
         {
             var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", status: "Refused");
             enrollment.RefusedByTrainerId = Guid.CreateVersion7();
+            enrollment.FullRefundDue = 544.50;
             Listing(enrollment);
 
             var page = Render<Enrollments>();

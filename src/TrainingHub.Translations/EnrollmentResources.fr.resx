@@ -225,8 +225,11 @@
   <data name="RefusedOn" xml:space="preserve">
     <value>Le formateur a refusé votre inscription le {0}.</value>
   </data>
+  <data name="FreeSession" xml:space="preserve">
+    <value>Cette session était gratuite. Aucune somme n’est à rembourser.</value>
+  </data>
   <data name="RefundDue" xml:space="preserve">
-    <value>Vous avez droit à un remboursement intégral de {0} €. Le versement se fait séparément.</value>
+    <value>Un remboursement intégral de {0} € TVAC vous est dû.</value>
   </data>
   <data name="StatusRefused" xml:space="preserve">
     <value>Refusée</value>

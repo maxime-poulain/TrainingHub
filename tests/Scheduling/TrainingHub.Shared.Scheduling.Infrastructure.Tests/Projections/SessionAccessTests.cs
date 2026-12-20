@@ -4,6 +4,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
@@ -99,9 +100,10 @@ public sealed class SessionAccessTests
         var (published, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid());
         var read = withEveryAccess(published) with { Id = sessionId };
 
+        var refunds = Mock.Of<ICancellationRefundQuery>();
         var betweenDays = read.Occurrences[0].EndsAt;
-        var remote = await Enrollment(sessionId, "Remote").WithSessionAsync(read, titles.Object, betweenDays);
-        var withdrawn = await Enrollment(sessionId, "Onsite", "Withdrawn").WithSessionAsync(read, titles.Object, betweenDays);
+        var remote = await Enrollment(sessionId, "Remote").WithSessionAsync(read, titles.Object, refunds, betweenDays);
+        var withdrawn = await Enrollment(sessionId, "Onsite", "Withdrawn").WithSessionAsync(read, titles.Object, refunds, betweenDays);
 
         remote.IsActive.Should().BeTrue();
         withdrawn.IsActive.Should().BeFalse();

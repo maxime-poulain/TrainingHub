@@ -533,9 +533,12 @@ answer (ADR 0052).
 
 ## Design level — Scheduling
 
-Two trainer decisions remain planned for individual enrollments (#244). Before the first
-start, refusing an enrollment entitles the participant to a full refund (FIN-23).
-Once the session starts, excluding a participant leaves a refund for the hours remaining
+When a session is canceled, Scheduling uses the agreed prices and day outcomes to
+determine each full refund due (FIN-11, ADR 0173). The cancellation notice reads the
+amount for its recipient. The event carries no amounts and no money changes hands.
+
+Before the first start, refusing an enrollment entitles the participant to a full refund
+(FIN-23, #244). The planned exclusion after the start leaves a refund for the hours remaining
 at that instant. An absence during delivered instruction does not increase it (FIN-24).
 Neither decision cancels the session.
 
@@ -607,7 +610,7 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `TrainingSessionCanceledIntegrationEvent` | `NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler`, `NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler` |
 | `TrainingOccurrenceRescheduledIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler` |
 | `TrainingSessionRemoteAccessChangedIntegrationEvent` | `NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler` |
-| `ParticipantEnrolledIntegrationEvent` | `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
+| `ParticipantEnrolledIntegrationEvent` | `AlertTrainerWhenParticipantEnrolledIntegrationEventHandler`, `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
 | `EnrollmentRefusedIntegrationEvent` | `NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler` |
 | `ParticipantWithdrewIntegrationEvent` | `NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler`, `NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler` |
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
@@ -622,13 +625,15 @@ Before paging, merge occurrence starts and refusal decisions in descending order
 refusals precede evaluations, with enrollment IDs ordering simultaneous refusals. This
 read emits no event and opens no session aggregate (ENR-38, ADR 0171).
 
-### Open question about a future alert
+### Negative record alert
 
-When a participant enrolls, the planned warning in ENR-39 needs a time limit for each
-qualifying entry. A correction to absent already excludes the grade (EVA-03).
-[OPEN-25](../functional/participant-retention.md#what-a-trainer-can-learn) proposes checking
-expiry again before delivery, so a delayed retry cannot disclose an expired assessment.
-The ordinary enrollment notice remains independent of that decision.
+After an enrollment commits, Scheduling considers earlier refusals and evaluations in
+other sessions. A provisional grade below 3/10 or a conduct motive qualifies immediately.
+Count each qualifying evaluation once. Recheck the latest revision, attendance corrections
+and the 12-month limit on every delivery attempt. Never add a later concern to the original
+alert. If the count is zero or an account has gone, stop. Otherwise email the trainer the
+participant's name, count and history link. The ordinary enrollment notice is independent.
+The trainer alone decides on a refusal (ENR-39, ADR 0147).
 
 ### Waiting list policy (decided, pending implementation)
 

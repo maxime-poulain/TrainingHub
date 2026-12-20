@@ -17,6 +17,9 @@ public sealed record ParticipantAccountDto(
     string? Lastname,
     string? Language)
 {
+    /// <summary>The enrollment that ended with the session, for a cancellation notice.</summary>
+    public Guid? CanceledEnrollmentId { get; init; }
+
     /// <summary>
     /// Who a greeting addresses: the account holder's name, or their address when the account
     /// states no name, which a member who registered before names were asked for may not.

@@ -168,14 +168,17 @@
                             <MudText Typo="Typo.body2" Class="th-enrollment-refusal">
                                 @(context.RefusedAt is { } refusedAt ? L["RefusedOn", SessionTimes.Day(refusedAt)] : L["RefusedByTrainer"])
                             </MudText>
-                            <MudText Typo="Typo.body2" Class="th-enrollment-refund">
-                                @L["RefundDue", SessionTimes.Euros(context.AgreedPrice.AmountIncludingVat)]
-                            </MudText>
                         }
                         else if (context.CanceledAt is { } canceledAt)
                         {
                             <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-canceled-on">
                                 @L["CanceledOn", SessionTimes.Day(canceledAt)]
+                            </MudText>
+                        }
+                        @if (context.FullRefundDue is { } amount)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-enrollment-refund">
+                                @(amount == 0 ? L["FreeSession"] : L["RefundDue", SessionTimes.Euros(amount)])
                             </MudText>
                         }
                     </div>
