@@ -10,10 +10,10 @@ namespace TrainingHub.Blazor.Client.Extensions;
 /// The browser's services. Registered by the WebAssembly entry point, and by nothing else.
 /// </summary>
 /// <remarks>
-/// The host that serves this application deliberately does not call these. It is the other side of
-/// what they describe — the origin they call, the identity they read — and adopting them there
-/// collided with the BFF's own API client under the shared name <c>Api</c>. Prerendering is off, so
-/// there is nothing server-side to render and nothing to register for.
+/// The host prerenders only the catalog routes, including <c>/</c> (ADR 0072 and ADR 0074).
+/// The host registers its own services for those pages and their layout in <c>Program.cs</c>.
+/// Keeping these registrations separate prevents the browser's <c>Api</c> client from
+/// interfering with the BFF's API client.
 /// </remarks>
 public static class ServiceCollectionExtensions
 {

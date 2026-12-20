@@ -10,10 +10,9 @@ namespace TrainingHub.Blazor.Client.Infrastructure;
 /// change the session screens make.
 /// </summary>
 /// <remarks>
-/// A session is edited on the version the page read, and the API answers 412 when another request
-/// changed it first (ADR 0010). The screen does not merge: it says so and reads the session again,
-/// which is also how it learns the next version, because a change answers the session without the
-/// header that carries it.
+/// The API returns the session's current <c>ETag</c> after a successful conditional edit
+/// (ADR 0010). The generated edit methods expose only the body, so the page reloads the
+/// session to get its version. A stale edit returns 412 and the page warns the trainer.
 /// </remarks>
 public static class SessionChanges
 {

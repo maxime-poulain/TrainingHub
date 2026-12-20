@@ -428,14 +428,15 @@ public Result EraseWithItsTrainer();
 Here the result **is** a `Result`, for the rules the aggregate cannot settle on its own — each
 one a fact in rows it cannot see, brought to the factory through a port named after its question
 (ADR 0030). A title must be unique among the trainings of the same trainer, asked through
-`IUniquenessTitleChecker`; a trainer publishes at most `Training.MaximumPerTrainer` (ten)
-trainings, asked through `ITrainingCounter` at creation, at publication and of the recipient of a transfer —
-editing changes a
-training, never how many there are — answering `Training.CatalogFull` when the catalog is full;
-a suspended trainer may not grow their public footprint, asked through `ITrainerStanding` and
-answering `Training.TrainerSuspended` (ADR 0053); and an account that never proved its address may
-not grow the catalog either, asked through `ITrainerVerification` at creation alone and answering
-`Training.TrainerUnverified` ([ADR 0090](docs/adr/0090-prove-the-address-before-the-catalog-grows.md)). Creation and
+`IUniquenessTitleChecker`. Published and withheld trainings count toward the trainer's quota
+of ten (`Training.MaximumPerTrainer`). Unpublished trainings do not count. Creation and
+republication ask `ITrainingCounter` for the count and return `Training.CatalogFull` at or
+above the quota. Editing leaves the count unchanged and skips this check.
+
+Creation and republication also check `ITrainerStanding` and return `Training.TrainerSuspended`
+for a suspended owner (ADR 0053). Creation checks `ITrainerVerification` and returns
+`Training.TrainerUnverified` if the owner has yet to verify their account email
+([ADR 0090](docs/adr/0090-prove-the-address-before-the-catalog-grows.md)). Creation and
 edition share a private `ApplyEditionAsync` that checks the title rule first and **mutates
 nothing when it fails** — so a rejected edition never leaves the aggregate half-changed. The
 uniqueness lookup only runs when the title actually changed. Topics are de-duplicated and fully
@@ -1301,9 +1302,11 @@ matches no row means somebody else got there first.
 
 A store-side token alone would not prevent the case that matters — two users editing from forms
 loaded at different times — because each request reloads the aggregate and would compare an
-already-current token. So the version travels to the client: reads publish it as an `ETag`, edits
-must send it back as `If-Match`, and the application compares it against the aggregate it just
-loaded.
+already-current token. When trainers read their own profile, an individual training they own
+or a session they teach, the API returns the version as an `ETag`. For a conditional edit,
+the client sends that tag back as `If-Match`. The application compares it with the version it
+just loaded. A successful conditional edit returns the updated representation and its `ETag`
+for the next edit.
 
 ```mermaid
 sequenceDiagram
@@ -1333,23 +1336,23 @@ check and the update. `DbUpdateConcurrencyException` is translated by
 `SaveChangesAsUnitOfWorkAsync`, the save every unit of work makes, into a storage-agnostic `ConcurrencyConflictException`, so the application layer never learns that EF
 Core or SQL Server are involved, and both paths surface the same `ConcurrencyConflict` error.
 
-At the HTTP edge, a missing `If-Match` answers **428 Precondition Required** — an unconditional
-write would let a caller overwrite changes they never saw — and a stale one answers **412
-Precondition Failed**. Weak validators and `*` are rejected: both would let a caller through
-without stating which version they read.
+On a conditional edit, a missing or invalid `If-Match` answers **428 Precondition Required**.
+The header must carry a single strong tag. A weak validator or `*` cannot identify the
+version the caller read. A stale tag answers **412 Precondition Failed**.
 
 On writes without a version precondition, a competing save answers **409 Conflict**.
-This applies to creation, publication, withdrawal, transfer, deletion, moderation,
-photo changes and the Catalog part of account erasure. Both hosts handle an uncaught
-`ConcurrencyConflictException` before their general 500 handler and return a problem
-document carrying `ConcurrencyConflict`. An edit still answers 412 even if the race
-happened after checking the version. See [ADR 0164](docs/adr/0164-distinguish-a-lost-write-from-a-failed-precondition.md).
+Examples include creating, publishing, unpublishing, transferring or deleting a training,
+as well as moderation, photo changes and the Catalog part of account erasure.
+Both hosts handle an uncaught `ConcurrencyConflictException` before their general 500
+handler and return a problem document carrying `ConcurrencyConflict`.
+A conditional edit still returns `412` if another
+request wins the race after the version check. See [ADR 0164](docs/adr/0164-distinguish-a-lost-write-from-a-failed-precondition.md).
 
 Both ends of that exchange are **declared in the OpenAPI document** — `If-Match` as a bound
-`[FromHeader]` parameter, `ETag` as a response header written in by a transformer — and asserted by
-`OpenApiDocumentTest` on both hosts. That is not documentation hygiene: while the header was merely
-read off `Request.Headers`, it never reached the document, the generated client had no parameter for
-it, and every edit from the front end came back 428 with nothing failing anywhere else. See
+`[FromHeader]` parameter and `ETag` as a response header written in by a transformer.
+`OpenApiDocumentTest` checks the GET and PUT headers for `/Training/{trainingId}` on both hosts.
+When the API read `If-Match` directly from `Request.Headers`, the generated client had no
+parameter for it and every edit from the front end came back 428. See
 [ADR 0010](docs/adr/0010-declare-the-conditional-request-contract-in-the-document.md).
 
 ### Repositories, unit of work and specifications
@@ -1626,12 +1629,17 @@ Both hosts expose the same routes. Authentication is required everywhere except 
 login, password recovery, address verification, and everything under `/Catalog` and
 `/OfferedSession`.
 
-Every authenticated route answers `401` without a body when no valid token is presented, and `403`
-the same way — on the trainer surface to a caller who is nobody's trainer, on its writes to a
-suspended trainer (ADR 0053), on the owner-only writes to a trainer who is not the owner, and on
-creating a training to one whose address is unproven (ADR 0090); on the member surface to an
-administrator (ADR 0126); under `/Administration` to anybody without the role. Both are declared in the document; neither carries a problem document, because
-neither carries anything. See ADR 0011.
+Protected routes return `401` without a body when the caller presents no valid token.
+An authenticated caller who lacks the required role or standing receives `403` without a body
+(ADR 0011). This includes a member without a trainer profile on trainer routes, an administrator
+on member routes (ADR 0126), and anyone without the administrator role under `/Administration`.
+An unverified trainer also receives `403` when creating a training (ADR 0090).
+
+When an active trainer tries to read or change another trainer's training through
+`/Training/{trainingId}`, the API returns `404` with Problem Details, just as for a missing training
+([ADR 0152](docs/adr/0152-answer-a-write-to-somebody-elses-training-as-not-found.md)).
+A suspended trainer still receives `403` on trainer writes, even when the training belongs to
+someone else (ADR 0053).
 
 Every error that *does* carry a body carries the same one — an RFC 7807 problem document, served as
 `application/problem+json`. A failure that broke a field names it under `errors`; a failure that
@@ -1655,7 +1663,7 @@ broke a business rule carries this API's own codes under `domainErrors`. See ADR
 | `GET` | `/Trainer/{id}/photo` | The caller's own portrait ([ADR 0153](docs/adr/0153-open-the-catalogs-doors-only-to-what-the-catalog-shows.md)), with a strong `ETag` and a year-long `max-age`. Not `immutable`: this address does not name the photo, so its bytes change when the owner replaces it and a stale cache has to revalidate (ADR 0063). `200`, `304`, `404` |
 | `PUT` | `/Trainer/me/photo` | `multipart/form-data`. Publishes **and** replaces. An active trainer only. `200` with the updated profile, `400`, `403` when suspended, `404`, `409` |
 | `DELETE` | `/Trainer/me/photo` | An active trainer only. `204`, `403` when suspended, `404`, `409` |
-| `POST` | `/Training` | An active trainer whose address is proven (ADR 0090). The body may carry an `indicativePrice` — an `amountExcludingVat` and a `vatRate` of 0, 6, 12 or 21 — that the catalog shows and a new session starts from; without one the training suggests no price ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). `201` with the new identifier, `409` on a duplicate title, `400` when the catalog is full (`Training.CatalogFull`, at ten **published** trainings) or the content is invalid (`Training.InvalidIndicativePrice`, `Training.UnknownVatRate` among others), `403` when the trainer is suspended or the address unproven |
+| `POST` | `/Training` | An active trainer whose address is proven (ADR 0090). The body may carry an `indicativePrice` — an `amountExcludingVat` and a `vatRate` of 0, 6, 12 or 21 — that the catalog shows and a new session starts from; without one the training suggests no price ([ADR 0125](docs/adr/0125-start-a-session-from-the-price-its-training-suggests.md)). `201` with the new identifier, `409` on a duplicate title, `400` when the trainer already has ten or more published and withheld trainings in total (`Training.CatalogFull`, [QUO-01–02](docs/functional/catalog-rules.md#5-catalog-quota-quo)) or the content is invalid (`Training.InvalidIndicativePrice`, `Training.UnknownVatRate` among others), `403` when the trainer is suspended or the address unproven |
 | `GET` | `/Training/my-trainings` | The caller's own trainings, newest first. Takes no identifier. One page on either host: `?page=` and `?pageSize=` (default 20, maximum 100), answered as `{ items, page, pageSize, totalCount, totalPages, hasNextPage, hasPreviousPage }`. `200`, `400` |
 | `GET` | `/Training/{trainingId}` | Owner only. `200` with an `ETag`, `400` on a malformed identifier, or `404` — including when the training exists but belongs to somebody else |
 | `PUT` | `/Training/{trainingId}` | Owner only, and an active one. Requires `If-Match`. The whole training, its `indicativePrice` included: an edit sending none withdraws the suggestion. `200` with the updated training and its new `ETag`, `400`, `403`, `404`, `409`, `412`, `428` |

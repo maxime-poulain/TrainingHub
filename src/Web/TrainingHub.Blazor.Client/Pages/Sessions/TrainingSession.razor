@@ -249,8 +249,8 @@
         }
     }
 
-    // Reads the session and the version the next edit is made on: an edit answers the session
-    // without the header, so reading it again is how the page stays on the API's version.
+    // The generated edit methods expose only the response body. Reload the session through
+    // the generated read method to get the ETag for the next edit.
     private async Task ReloadAsync()
     {
         var request = ++_request;
