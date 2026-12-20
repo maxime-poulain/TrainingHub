@@ -171,6 +171,7 @@ public static class SchedulingToHttpMappings
                 })
             ],
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
+            FullRefundDue = enrollment.FullRefundDue,
             EnrolledAt = enrollment.EnrolledAt,
             Status = enrollment.Status,
             IsActive = enrollment.IsActive,

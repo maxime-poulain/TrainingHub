@@ -339,13 +339,7 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("Nous vous prions de nous excuser pour ce contretemps.");
     }
 
-    /// <summary>
-    /// Session canceled, says the enrollment is canceled with it, and promises no refund.
-    /// </summary>
-    /// <remarks>
-    /// The decided text says both. The enrollment does end with the session (ADR 0135), so that
-    /// sentence is written; no payment exists, so the refund is not promised.
-    /// </remarks>
+    /// <summary>Without an established entitlement, only the cancellation is confirmed.</summary>
     [Fact]
     public void SessionCanceled_SaysTheEnrollmentIsCanceled_AndPromisesNoRefund()
     {
@@ -354,6 +348,32 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain(
             "Votre inscription est annulée automatiquement : vous n'avez aucune démarche à effectuer.");
         notification.Body.Should().NotContain("rembours");
+    }
+
+    /// <summary>The participant reads the amount due without a promise of payment.</summary>
+    [Theory]
+    [InlineData("en", "You are owed a full refund of 544.50 € including VAT.")]
+    [InlineData("fr", "Un remboursement intégral de 544,50 € TVAC vous est dû.")]
+    [InlineData("ru", "Вам полагается полный возврат в размере 544,50 € с НДС.")]
+    public void SessionCanceled_StatesTheFullRefundDueInTheRecipientsLanguage(string language, string refund)
+    {
+        var delivery = new SessionCancellationDelivery("Studio 1", true);
+        var baseline = _sut.SessionCanceled(language, Recipient, "Advanced C#", TrainingId, SessionStart, "Other", delivery);
+        var notification = _sut.SessionCanceled(
+            language, Recipient, "Advanced C#", TrainingId, SessionStart, "Other", delivery, fullRefundDue: 544.50m);
+
+        notification.Subject.Should().Be(baseline.Subject);
+        notification.Body.Should().Contain(refund);
+        notification.Body.Replace("\n\n" + refund, string.Empty, StringComparison.Ordinal).Should().Be(baseline.Body);
+    }
+
+    /// <summary>A known zero amount identifies a free session, even without the training title.</summary>
+    [Fact]
+    public void SessionCanceled_ExplainsThatTheSessionWasFree()
+    {
+        var notification = _sut.SessionCanceled("en", Recipient, null, TrainingId, SessionStart, "Other", fullRefundDue: 0m);
+
+        notification.Body.Should().Contain("This session was free. There is no amount to refund.").And.NotContain("€");
     }
 
     /// <summary>
@@ -730,6 +750,7 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("has been canceled by the platform.");
         notification.Body.Should().Contain(aftermath);
         notification.Body.Should().Contain("those days are free again in your calendar.");
+        notification.Body.Should().NotContain("refund");
     }
 
     /// <summary>

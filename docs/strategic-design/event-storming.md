@@ -533,9 +533,12 @@ answer (ADR 0052).
 
 ## Design level — Scheduling
 
-Two trainer decisions remain planned for individual enrollments (#244). Before the first
-start, refusing an enrollment entitles the participant to a full refund (FIN-23).
-Once the session starts, excluding a participant leaves a refund for the hours remaining
+When a session is canceled, Scheduling uses the agreed prices and day outcomes to
+determine each full refund due (FIN-11, ADR 0173). The cancellation notice reads the
+amount for its recipient. The event carries no amounts and no money changes hands.
+
+Before the first start, refusing an enrollment entitles the participant to a full refund
+(FIN-23, #244). The planned exclusion after the start leaves a refund for the hours remaining
 at that instant. An absence during delivered instruction does not increase it (FIN-24).
 Neither decision cancels the session.
 

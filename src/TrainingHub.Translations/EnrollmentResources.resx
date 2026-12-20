@@ -225,8 +225,11 @@
   <data name="RefusedOn" xml:space="preserve">
     <value>The trainer refused your enrollment on {0}.</value>
   </data>
+  <data name="FreeSession" xml:space="preserve">
+    <value>This session was free. There is no amount to refund.</value>
+  </data>
   <data name="RefundDue" xml:space="preserve">
-    <value>You are owed a full refund of {0} €. Payment is handled separately.</value>
+    <value>You are owed a full refund of {0} € including VAT.</value>
   </data>
   <data name="StatusRefused" xml:space="preserve">
     <value>Refused</value>

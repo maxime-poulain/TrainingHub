@@ -51,6 +51,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         _fixture.Now = deadline.AddTicks(-1);
         var detailResult = await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id));
         detailResult.ShouldBeSuccess().Status.Should().Be("Refused");
+        detailResult.ShouldBeSuccess().FullRefundDue.Should().Be(544.50m);
 
         _fixture.Now = deadline;
         (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldContainError(ErrorCodes.NotFound);
@@ -75,6 +76,19 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         var rosterResult = await _fixture.RunAsync(service => service.GetParticipantsAsync(session.Id, new PageRequest()));
         rosterResult.ShouldBeSuccess().TotalCount.Should().Be(0);
         (await _fixture.ReadEnrollmentAsync(enrolled.Id))!.AgreedPrice.AmountIncludingVat.Should().Be(enrolled.AgreedPrice.AmountIncludingVat);
+    }
+
+    /// <summary>Both member reads show the full amount owed on a cancellation before the first start.</summary>
+    [Fact]
+    public async Task BeforeTheFirstStart_CancellationShowsTheRefundOnBothReads()
+    {
+        var id = await _fixture.ACanceledEnrollmentAsync();
+
+        var detail = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(id))).ShouldBeSuccess();
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+
+        detail.FullRefundDue.Should().Be(544.50m);
+        page.Items.Should().ContainSingle().Which.FullRefundDue.Should().Be(detail.FullRefundDue);
     }
 
     /// <summary>The last end cuts off access even before the attendance worker completes the session.</summary>

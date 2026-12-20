@@ -300,6 +300,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var withdrawn = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
         withdrawn.GetProperty("status").GetString().Should().Be("Withdrawn");
         withdrawn.GetProperty("session").GetProperty("status").GetString().Should().Be("Canceled");
+        (withdrawn.TryGetProperty("fullRefundDue", out var amount) && amount.ValueKind != JsonValueKind.Null)
+            .Should().BeFalse("the participant had already withdrawn");
     }
 
     /// <summary>
@@ -316,6 +318,8 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var confirmed = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
         (confirmed.TryGetProperty("canceledAt", out var notYet) && notYet.ValueKind != JsonValueKind.Null)
             .Should().BeFalse("its session still stands");
+        (confirmed.TryGetProperty("fullRefundDue", out var amount) && amount.ValueKind != JsonValueKind.Null)
+            .Should().BeFalse();
 
         (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -325,10 +329,14 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var session = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
         canceled.GetProperty("canceledAt").GetDateTimeOffset()
             .Should().Be(session.GetProperty("cancellation").GetProperty("canceledAt").GetDateTimeOffset());
-        (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
-            .GetProperty("items").EnumerateArray().Should().ContainSingle()
-            .Which.GetProperty("canceledAt").GetDateTimeOffset()
-            .Should().Be(canceled.GetProperty("canceledAt").GetDateTimeOffset());
+        var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        listed.GetProperty("canceledAt").GetDateTimeOffset().Should().Be(canceled.GetProperty("canceledAt").GetDateTimeOffset());
+        foreach (var item in new[] { canceled, listed })
+        {
+            item.GetProperty("fullRefundDue").GetDecimal().Should().Be(544.50m);
+            item.GetRawText().Should().NotContain("outcome").And.NotContain("attendanceMark");
+        }
     }
 
     /// <summary>
@@ -467,6 +475,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             item.GetProperty("refusedByTrainerId").GetGuid().Should().NotBeEmpty();
             item.GetProperty("refusedAt").GetDateTimeOffset().Should().NotBe(default);
             item.GetProperty("agreedPrice").GetProperty("amountIncludingVat").GetDecimal().Should().Be(544.5m);
+            item.GetProperty("fullRefundDue").GetDecimal().Should().Be(544.50m);
             item.GetRawText().Should().NotContain("Confidential decision").And.NotContain("refusalMotive");
         }
     }

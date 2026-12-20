@@ -1,6 +1,6 @@
 # 0135 — Cancel the enrollments with their session
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0173](0173-derive-full-refunds-in-scheduling.md) for the cancellation refund notice
 - **Amends:** [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md), [0132](0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)
 - **Date:** 2026-12-17
 

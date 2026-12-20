@@ -13811,6 +13811,14 @@ namespace TrainingHub.GeneratedClients
         public TrainingSessionPriceHttpResponse AgreedPrice { get; set; } = new TrainingSessionPriceHttpResponse();
 
         /// <summary>
+        /// Full refund due in euros including VAT, or null when no full entitlement is established.
+        /// <br/>This amount does not indicate a payment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("fullRefundDue")]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)(?:\.\d+)?$")]
+        public double? FullRefundDue { get; set; } = default!;
+
+        /// <summary>
         /// When the participant enrolled.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("enrolledAt")]
