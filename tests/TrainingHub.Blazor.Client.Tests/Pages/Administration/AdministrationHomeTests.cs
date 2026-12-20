@@ -106,6 +106,7 @@ public sealed class AdministrationHomeTests : ComponentTest
         page.FindAll("a").Select(anchor => anchor.GetAttribute("href"))
             .Should().Contain("/administration/trainers")
             .And.Contain("/administration/trainings")
+            .And.Contain("/administration/attendance")
             .And.Contain("/administration/outbox");
     }
 

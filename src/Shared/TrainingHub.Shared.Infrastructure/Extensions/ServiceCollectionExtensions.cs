@@ -65,6 +65,7 @@ public static class ServiceCollectionExtensions
             // The holder's name (ADR 0126), the same mold again: a fact about the account, which a
             // member who is nobody's trainer needs as much as a trainer does.
             .AddScoped<IAccountNameStore, AccountNameStore>()
+            .AddScoped<IAccountSearch, AccountSearch>()
             // The four consumers that answer an account's own facts: the two that guard its
             // recovery (ADR 0084), the one that mails the verification link (ADR 0090), and the
             // farewell that closes its erasure (ADR 0085).

@@ -240,4 +240,49 @@
   <data name="WithholdTrainingTitle" xml:space="preserve">
     <value>Withhold training</value>
   </data>
+  <data name="AttendanceRequestFailed" xml:space="preserve">
+    <value>We could not complete the request. Please try again.</value>
+  </data>
+  <data name="BackToSearch" xml:space="preserve">
+    <value>Back to participants</value>
+  </data>
+  <data name="ConfirmCorrection" xml:space="preserve">
+    <value>Confirm correction</value>
+  </data>
+  <data name="ConfidentialReason" xml:space="preserve">
+    <value>Required. The reason is confidential. The trainer can see the change but cannot undo it.</value>
+  </data>
+  <data name="CorrectMark" xml:space="preserve">
+    <value>Correct</value>
+  </data>
+  <data name="FindParticipant" xml:space="preserve">
+    <value>Enter both names, then check the email address to identify the participant.</value>
+  </data>
+  <data name="MarkConflict" xml:space="preserve">
+    <value>The attendance record changed. Review the current mark before trying again.</value>
+  </data>
+  <data name="MarkSaved" xml:space="preserve">
+    <value>Attendance corrected.</value>
+  </data>
+  <data name="NoMarksFound" xml:space="preserve">
+    <value>No attendance entries for this participant.</value>
+  </data>
+  <data name="NoParticipantsFound" xml:space="preserve">
+    <value>No participants match these names.</value>
+  </data>
+  <data name="ReplaceWith" xml:space="preserve">
+    <value>New attendance mark</value>
+  </data>
+  <data name="ShowMarks" xml:space="preserve">
+    <value>View attendance</value>
+  </data>
+  <data name="ShowMarksFor" xml:space="preserve">
+    <value>View attendance for {0}</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>Training title unavailable</value>
+  </data>
+  <data name="CorrectMarkFor" xml:space="preserve">
+    <value>Correct attendance for {0} on {1} at {2}</value>
+  </data>
 </root>

@@ -21,11 +21,14 @@ public sealed class AttendanceEntry : ValueObject
     /// <summary>The kind of seat the enrollment held on that day.</summary>
     public DeliveryChoice Seat { get; private init; }
 
-    /// <summary>What the trainer recorded.</summary>
+    /// <summary>The current mark.</summary>
     public AttendanceMark Mark { get; private init; }
 
     /// <summary>Every change after the initial mark, in write order.</summary>
     public IReadOnlyList<AttendanceCorrection> Corrections { get; private init; }
+
+    /// <summary>Only an administrator can revise an administrative correction.</summary>
+    public bool IsMarkLocked => Corrections.Count > 0 && Corrections[^1].IsAdministrative;
 
     /// <summary>The trainer's private observations, in write order.</summary>
     public IReadOnlyList<AttendanceObservation> Observations { get; private init; }
@@ -102,12 +105,22 @@ public sealed class AttendanceEntry : ValueObject
             return Result<AttendanceEntry>.Success(this);
         }
 
+        if (IsMarkLocked)
+        {
+            return Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.MarkLocked,
+                "Only an administrator can change this mark.");
+        }
+
         return Mark == AttendanceMark.NotRecorded
             ? Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark, Corrections, Observations))
-            : AttendanceCorrection.Create(Mark, mark, author, now).Bind(correction =>
+            : WithCorrection(mark, author, now, null);
+    }
+
+    internal Result<AttendanceEntry> WithCorrection(AttendanceMark mark, UserId author, DateTimeOffset now,
+        AttendanceCorrectionReason? reason)
+        => AttendanceCorrection.Create(Mark, mark, author, now, reason).Bind(correction =>
                 Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark,
                     Array.AsReadOnly<AttendanceCorrection>([.. Corrections, correction]), Observations)));
-    }
 
     internal Result<AttendanceEntry> WithObservation(string text, DateTimeOffset now)
         => Mark == AttendanceMark.NotRecorded

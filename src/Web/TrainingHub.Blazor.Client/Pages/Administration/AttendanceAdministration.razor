@@ -1,0 +1,242 @@
+@page "/administration/attendance"
+@attribute [Authorize(Roles = SessionRoles.Administrator)]
+@using TrainingHub.Blazor.Client.Components.Administration
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IAttendanceAdministrationClient Attendance
+@inject IStringLocalizer<AdministrationResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AttendanceResources> Marks
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@Common["ManageAttendance"]</MudText>
+        @if (_selected is null)
+        {
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2" Class="mb-3">@L["FindParticipant"]</MudText>
+                <MudForm OnEnterPressed="StartSearchAsync">
+                    <MudGrid Class="align-center">
+                        <MudItem xs="12" sm="5">
+                            <MudTextField T="string" Label="@Common["LastName"]" @bind-Value="_lastname" Immediate="true"
+                                          @bind-Value:after="ResetSearch" Disabled="_busy" Variant="Variant.Outlined"
+                                          aria-required="true" MaxLength="50" />
+                        </MudItem>
+                        <MudItem xs="12" sm="5">
+                            <MudTextField T="string" Label="@Common["FirstName"]" @bind-Value="_firstname" Immediate="true"
+                                          @bind-Value:after="ResetSearch" Disabled="_busy" Variant="Variant.Outlined"
+                                          aria-required="true" MaxLength="50" />
+                        </MudItem>
+                        <MudItem xs="12" sm="2">
+                            <MudButton Class="th-person-search" Disabled="@(_busy || !CanSearch)" FullWidth="true"
+                                       Color="Color.Primary" Variant="Variant.Filled" OnClick="StartSearchAsync">
+                                @L["SearchLabel"]
+                            </MudButton>
+                        </MudItem>
+                    </MudGrid>
+                </MudForm>
+            </MudPaper>
+            @if (_people is { } people)
+            {
+                @if (people.Items.Count == 0)
+                {
+                    <MudText role="status">@L["NoParticipantsFound"]</MudText>
+                }
+                @foreach (var person in people.Items)
+                {
+                    <MudPaper Outlined="true" Class="pa-4" @key="person.ParticipantId">
+                        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                            <div>
+                                <MudText Typo="Typo.subtitle1">@person.Lastname @person.Firstname</MudText>
+                                <MudText Typo="Typo.body2" Class="text-break">@person.Email</MudText>
+                            </div>
+                            <MudButton Class="th-person-select" Disabled="_busy" Color="Color.Primary"
+                                       aria-label="@L["ShowMarksFor", person.Email]" OnClick="@(() => SelectAsync(person))">
+                                @L["ShowMarks"]
+                            </MudButton>
+                        </MudStack>
+                    </MudPaper>
+                }
+                @if (people.TotalPages > 1)
+                {
+                    <MudPagination Count="people.TotalPages" Selected="people.Page" SelectedChanged="SearchAsync" />
+                }
+            }
+        }
+        else
+        {
+            <MudButton OnClick="Back" Class="th-person-back align-self-start" Disabled="_busy"
+                       StartIcon="@Icons.Material.Filled.ArrowBack">@L["BackToSearch"]</MudButton>
+            <div>
+                <MudText Typo="Typo.h6" HtmlTag="h2">@_selected.Lastname @_selected.Firstname</MudText>
+                <MudText Typo="Typo.body2" Class="text-break">@_selected.Email</MudText>
+            </div>
+        }
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        @if (_notice is not null)
+        {
+            <MudAlert Severity="_severity" Class="th-mark-notice">@_notice</MudAlert>
+        }
+        @foreach (var message in _errors)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-mark-error">@message</MudAlert>
+        }
+        @if (_marks is { } marks)
+        {
+            @if (marks.Items.Count == 0)
+            {
+                <MudText role="status">@L["NoMarksFound"]</MudText>
+            }
+            @foreach (var row in marks.Items)
+            {
+                var title = row.TrainingTitle ?? L["UnknownTraining"].Value;
+                <MudPaper Outlined="true" Class="pa-4 th-person-day" @key="row">
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                        <DayTicket StartsAt="row.StartsAt" EndsAt="row.EndsAt" />
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@title</MudText>
+                            <MudText Typo="Typo.body2">@Marks[row.Mark]</MudText>
+                        </div>
+                        @if (row.CanCorrect && _editing is null)
+                        {
+                            <MudButton Class="th-mark-edit" Color="Color.Primary" Variant="Variant.Outlined"
+                                       aria-label="@L["CorrectMarkFor", title, SessionTimes.Day(row.StartsAt), SessionTimes.Time(row.StartsAt)]"
+                                       Disabled="_busy" OnClick="@(() => Edit(row))">@L["CorrectMark"]</MudButton>
+                        }
+                    </MudStack>
+                    @if (row == _editing)
+                    {
+                        <MarkCorrection Current="row" Busy="_busy" OnCancel="@(() => Edit(null))" OnConfirm="SaveAsync" />
+                    }
+                </MudPaper>
+            }
+            @if (marks.TotalPages > 1 && _editing is null)
+            {
+                <MudPagination Count="marks.TotalPages" Selected="marks.Page" SelectedChanged="LoadAsync" />
+            }
+        }
+        else if (!_busy && _selected is not null)
+        {
+            <MudButton OnClick="@(() => LoadAsync(_page))">@Marks["Refresh"]</MudButton>
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    private const int PageSize = 10;
+    private string? _lastname;
+    private string? _firstname;
+    private PagedHttpResponseOfAttendanceParticipantHttpResponse? _people;
+    private AttendanceParticipantHttpResponse? _selected;
+    private PagedHttpResponseOfParticipantMarkHttpResponse? _marks;
+    private ParticipantMarkHttpResponse? _editing;
+    private int _page;
+    private bool _busy;
+    private string[] _errors = [];
+    private string? _notice;
+    private Severity _severity;
+
+    private bool CanSearch => _lastname?.Trim().Length is > 0 and <= 50 && _firstname?.Trim().Length is > 0 and <= 50;
+
+    private void ResetSearch()
+    {
+        _people = null;
+        _errors = [];
+    }
+
+    private Task StartSearchAsync() => CanSearch ? SearchAsync(1) : Task.CompletedTask;
+
+    private Task SearchAsync(int page) => RunAsync(async () =>
+    {
+        ResetSearch();
+        if (CanSearch)
+        {
+            _people = await Attendance.SearchParticipantsAsync(_firstname!.Trim(), _lastname!.Trim(), page, PageSize);
+        }
+    });
+
+    private Task SelectAsync(AttendanceParticipantHttpResponse person) => RunAsync(() =>
+    {
+        _selected = person;
+        return ReadMarksAsync(1);
+    });
+
+    private void Back()
+    {
+        Edit(null);
+        _selected = null;
+        _marks = null;
+    }
+
+    private void Edit(ParticipantMarkHttpResponse? row)
+    {
+        _editing = row;
+        _notice = null;
+        _errors = [];
+    }
+
+    private Task LoadAsync(int page) => RunAsync(() => ReadMarksAsync(page));
+
+    private async Task ReadMarksAsync(int page)
+    {
+        _editing = null;
+        _marks = null;
+        _page = page;
+        _marks = await Attendance.GetParticipantMarksAsync(_selected!.ParticipantId, page, PageSize);
+    }
+
+    private Task SaveAsync(CorrectAttendanceMarkHttpRequest request) => RunAsync(async () =>
+    {
+        if (_editing is not { CanCorrect: true } row)
+        {
+            return;
+        }
+
+        try
+        {
+            await Attendance.CorrectMarkAsync(row.TrainingOccurrenceId, row.EnrollmentId, request);
+            _notice = L["MarkSaved"];
+            _severity = Severity.Success;
+        }
+        catch (ApiException exception) when (exception.StatusCode == 409)
+        {
+            _notice = L["MarkConflict"];
+            _severity = Severity.Warning;
+        }
+
+        await ReadMarksAsync(_page);
+    });
+
+    private async Task RunAsync(Func<Task> operation)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errors = [];
+        _notice = null;
+        try
+        {
+            await operation();
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["AttendanceRequestFailed"])];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _errors = [L["AttendanceRequestFailed"]];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

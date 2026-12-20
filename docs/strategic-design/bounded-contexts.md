@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker | Implemented — eight endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks | Implemented — eleven endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -489,6 +489,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **OccurrenceEvaluation** | One revision of the trainer's assessment of an attendee | Grade, comment and conduct motives for one enrollment on one sheet. Only the latest eligible revision contributes to the session average (ADR 0167). |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
 | **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
+| **AttendanceCorrectionReason** | The confidential justification for an administrative correction | Required for each administrative change, 1 to 500 characters after trimming. The trainer sees the change without the reason (ATT-13). |
 | **AttendanceObservation** | Private text about one participant on one occurrence | Requires a mark, including Absent. Independent of grades (ATT-27) |
 | **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
 | **DayOutcome** | What became of a day | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
@@ -632,7 +633,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   seven days after its occurrence. Missing grades never block completion or lower the
   average (EVA-01 through EVA-05, ADR 0167).
 - The scheduled start opens recording. Seven days after the scheduled end, first marks,
-  corrections and observations close together. Interruption and non-delivery freeze entries
+  trainer corrections and observations close together. Administrative corrections lock only the mark (ATT-13). Interruption and non-delivery freeze entries
   immediately. A given day keeps its window after completion (ATT-26, ADR 0168).
 - A day is proven by the attendance sheet its trainer closes. No mark is taken before the day has
   begun, and the sheet is closed only once it has ended; a day nobody attests is presumed given
@@ -674,6 +675,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 
 | Actor | What they may do | Status |
 |---|---|---|
+| **Administrator** | Find participants with recorded marks by both names and correct one mark with a confidential reason | Implemented on both stacks. Only the trainer may supply the first mark (ADM-07, ATT-13). |
 | **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of a day of their own session, take each participant's mark, close it or declare the day not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25). A session of somebody else's is not found rather than forbidden |
 | **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat day by day. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
@@ -718,6 +720,8 @@ Every one of them exists twice, once per application style.
 | Read the attendance sheet of one own day | Trainer | `AttendanceSheet`, each participant named by their account |
 | Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
 | Read evaluations | Session trainer | Latest eligible grades and their session mean per enrollment (EVA-05). |
+| Find a participant and read that person's marks | Administrator | Both names, then the selected account. No session roster (ADM-07). |
+| Correct a recorded mark | Administrator | `AttendanceSheet` requires a different mark and a confidential reason. Only administration may change that mark again. No deadline, first mark or outcome change (ATT-13). |
 | Take the mark of one participant | Trainer | `AttendanceSheet`, first mark or correction within the occurrence window (ATT-05, ATT-26) |
 | Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
 | Close the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has ended; the day is `Given` |
@@ -799,9 +803,8 @@ The remaining gaps are listed here. The
 - **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.
-- **No correction by an administrator, no cross-trainer history of a member and
-  no refusal of an enrollment.** These remain planned (the administrator's half of
-  ADR 0146, ADR 0148, ADR 0147), and so is the warning a trainer would get of a participant's
+- **No cross-trainer history of a member and no refusal of an enrollment.**
+  These remain planned (ADR 0148, ADR 0147), and so is the warning a trainer would get of a participant's
   negative record. A session canceled before the
   attendance sheet existed has no sheet for the days it held (ADR 0149).
 - **No waiting list.** A full room refuses the seat.

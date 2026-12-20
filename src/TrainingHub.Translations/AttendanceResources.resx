@@ -120,4 +120,10 @@
   <data name="Unavailable" xml:space="preserve">
     <value>No sheet is available for this day.</value>
   </data>
+  <data name="Administrator" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="AdministrativelyLocked" xml:space="preserve">
+    <value>The administration corrected this mark. Only an administrator can change it now.</value>
+  </data>
 </root>

@@ -32,7 +32,7 @@ Read them in this order: each stops where the next begins.
   decided rule), *Open* (waits for a decision) and *Withdrawn*. A status may carry a qualifier in
   parentheses that narrows it, such as *Implemented (screen only)* or *Open (OPEN-nn)*.
   *Decided* records a business agreement. The design for delivering it can still be *Proposed*,
-  as in ADRs 0146 and 0147 for administrative corrections and admission.
+  as in ADR 0147 for admission.
 - **Evidence.** *Source* names the records (`ADR 0127`) and pull requests (`#179`); *Tests* names
   the tests that prove the rule, as `ClassName.MethodName`. A test of the TestKit runs against both
   hosts.
@@ -84,6 +84,9 @@ Read them in this order: each stops where the next begins.
    The trainer can correct a mark and add a private observation without grading, even for
    an absence. The sheet shows each change and its time. Recording closes seven days after
    the occurrence ends, or immediately if interrupted or declared not given (ATT-05, ATT-26–27).
+   Administrators can correct a recorded mark with a confidential reason even after the
+   trainer deadline. Further changes to that mark require another administrative correction
+   (ATT-13, ADM-07).
    On the Evaluations tab, the trainer grades each present or late participant for each occurrence.
    The deadline is seven days after that occurrence ends, even for a completed session.
    Only recorded grades count toward the session average (EVA-01 to EVA-05).
@@ -101,7 +104,6 @@ Notices are written in their recipient's language: English, French or Russian.
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
-- an administrator's correction of a recorded mark (ADR 0146);
 - a member’s cross-trainer history and the warning of a
   negative record (ADR 0148, ADR 0147);
 - a trainer's refusal of an enrollment for a motive (ADR 0147);

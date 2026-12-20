@@ -85,6 +85,41 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         entry.Observations[^1].RecordedAt.Should().Be(at.AddMinutes(2));
     }
 
+    /// <summary>Corrections stored before roles existed belong to the trainer and survive a later administrative change.</summary>
+    [Fact]
+    public async Task AdministrativeCorrection_PreservesLegacyTrainerHistoryAndPrivateReason()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        await AddAsync(AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess());
+        var trainer = UserId.Generate();
+        var administrator = UserId.Generate();
+        var reason = AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess();
+        var now = AfterTheDay.AddDays(10);
+        await using (var context = _store.OpenSession())
+        {
+            var legacy = $$"""
+                [{"EnrollmentId":"{{enrollment.Id.Value}}","Seat":"Onsite","Mark":"Late","Corrections":[
+                    {"PreviousMark":"Absent","NewMark":"Late","Author":"{{trainer.Value}}","CorrectedAt":"{{AfterTheDay:O}}"}
+                ]}]
+                """;
+            await context.Database.ExecuteSqlAsync($"UPDATE [AttendanceSheet] SET [Entries] = {legacy}");
+            var repository = new AttendanceSheetRepository(context);
+            var sheet = (await repository.GetByOccurrenceAsync(day.Id))!;
+            sheet.Entries.Single().IsMarkLocked.Should().BeFalse();
+            sheet.CorrectMarkByAdministrator(enrollment.Id, AttendanceMark.Late, AttendanceMark.Present, reason, administrator, now)
+                .ShouldBeSuccess();
+            repository.Update(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var entry = (await ReadAsync(day.Id))!.Entries.Single();
+        entry.IsMarkLocked.Should().BeTrue();
+        entry.Corrections.Should().Equal(
+            AttendanceCorrection.Create(AttendanceMark.Absent, AttendanceMark.Late, trainer, AfterTheDay).ShouldBeSuccess(),
+            AttendanceCorrection.Create(AttendanceMark.Late, AttendanceMark.Present, administrator, now, reason).ShouldBeSuccess());
+    }
+
     /// <summary>Both the initial grade and its amendment survive different EF Core contexts.</summary>
     [Fact]
     public async Task Evaluations_RoundTripEveryRevision()

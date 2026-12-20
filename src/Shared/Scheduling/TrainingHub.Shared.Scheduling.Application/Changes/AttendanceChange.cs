@@ -288,7 +288,13 @@ public static class AttendanceChange
         }
 
         var (sheet, status) = found;
-        return await change(sheet, status).MatchAsync(
+        return await SaveAsync(sheetRepository, unitOfWork, sheet, change(sheet, status), cancellationToken);
+    }
+
+    internal static async Task<Result> SaveAsync(IAttendanceSheetRepository sheetRepository, ISchedulingUnitOfWork unitOfWork,
+        AttendanceSheet sheet, Result changeResult, CancellationToken cancellationToken)
+    {
+        return await changeResult.MatchAsync(
             async () =>
             {
                 sheetRepository.Update(sheet);

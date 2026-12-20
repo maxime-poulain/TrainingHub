@@ -127,6 +127,28 @@ public sealed class AttendanceRules
         return calls.Where(call => call.Owner != owner).Select(call => (call.Caller, call.Called));
     }
 
+    /// <summary>Both stacks use a single correction path that needs only the attendance sheet.</summary>
+    [Fact]
+    [ArchitectureRule("0146", "Only the sheet workflow may replace an existing mark on behalf of an administrator")]
+    [ArchitectureRule("0169", "Administrative correction stays independent of session ownership and the trainer deadline")]
+    public void AdministrativeCorrectionsNeedOnlyTheExistingSheet()
+    {
+        var workflow = typeof(TrainingHub.Shared.Scheduling.Application.Changes.AdministrativeAttendanceChange);
+        CallsOutside(workflow.FullName, (nameof(AttendanceSheet), nameof(AttendanceSheet.CorrectMarkByAdministrator)))
+            .Select(call => $"{call.Caller} bypasses the administrative correction workflow")
+            .ShouldHold();
+
+        var repositories = workflow.GetMethods().SelectMany(method => method.GetParameters())
+            .Select(parameter => parameter.ParameterType)
+            .Where(type => type.Name.EndsWith("Repository", StringComparison.Ordinal));
+        repositories.Should().Equal(typeof(IAttendanceSheetRepository));
+
+        var (session, _) = Sessions.Published();
+        var schedule = session.Occurrences.Single().Schedule;
+        var deadline = schedule.EndsAt.AddDays(7);
+        AttendanceMark.CanCorrectAsAdministrator(schedule, DayOutcome.PresumedGiven(deadline), deadline).Should().BeTrue();
+    }
+
     /// <summary>The occurrence controls both edits to a mark and private observations.</summary>
     [Fact]
     [ArchitectureRule("0168", "Attendance recording closes exactly seven days after the occurrence ends")]

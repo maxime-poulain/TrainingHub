@@ -353,6 +353,25 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         page.FindAll(".th-observation-add, .th-observation-save, .th-mark-Late").Should().BeEmpty();
     }
 
+    /// <summary>An administrative correction locks the mark while observations remain available.</summary>
+    [Fact]
+    public void AdministrativeCorrectionLeavesOnlyTheObservationEditor()
+    {
+        _entry.Mark = "Absent";
+        _entry.IsMarkLocked = true;
+        var correction = Correction("Late", "Absent", _day.EndsAt);
+        correction.AuthorRole = "Administrator";
+        _entry.Corrections = [correction];
+        Read(Sheet("Given"));
+
+        var page = Page();
+        page.FindAll(".th-mark-locked").Should().ContainSingle();
+        page.FindAll(".th-mark-Late, .th-mark-Present, .th-mark-Absent").Should().BeEmpty();
+        page.FindAll(".th-observation-add").Should().ContainSingle();
+        page.Find(".th-corrections-toggle").Click();
+        page.Find(".th-attendance-correction").TextContent.Should().Contain("Administrator");
+    }
+
     private static AttendanceCorrectionHttpResponse Correction(string before, string after, DateTimeOffset instant) =>
         new() { PreviousMark = before, NewMark = after, AuthorRole = "Trainer", CorrectedAt = instant };
 

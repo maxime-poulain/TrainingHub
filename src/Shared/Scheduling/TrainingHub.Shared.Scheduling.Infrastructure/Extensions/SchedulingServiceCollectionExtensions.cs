@@ -94,6 +94,7 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
             .AddScoped<IEnrollmentRepository, EnrollmentRepository>()
             .AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>()
+            .AddScoped<IAttendanceLookupRepository, AttendanceLookupRepository>()
             // Whether a member proved their address, asked of the store no context owns (ADR 0127).
             .AddScoped<IParticipantVerification, ParticipantVerification>()
             // Whether a session's training is on offer, asked by the session and passed on to the

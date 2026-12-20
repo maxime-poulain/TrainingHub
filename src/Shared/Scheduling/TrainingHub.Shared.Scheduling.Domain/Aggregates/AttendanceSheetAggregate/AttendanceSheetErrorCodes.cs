@@ -62,6 +62,12 @@ public static class AttendanceSheetErrorCodes
     /// <summary>The correction must replace a recorded mark with a different mark.</summary>
     public static readonly ErrorCode InvalidCorrection = new("AttendanceSheet.InvalidCorrection");
 
+    /// <summary>An administrative correction requires a reason of 1 to 500 characters.</summary>
+    public static readonly ErrorCode InvalidCorrectionReason = new("AttendanceSheet.InvalidCorrectionReason");
+
+    /// <summary>Only an administrator can change this mark.</summary>
+    public static readonly ErrorCode MarkLocked = new("AttendanceSheet.MarkLocked");
+
     /// <summary>Enter an observation of 1 to 500 characters.</summary>
     public static readonly ErrorCode InvalidObservation = new("AttendanceSheet.InvalidObservation");
 

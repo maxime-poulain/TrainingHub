@@ -240,4 +240,49 @@
   <data name="WithholdTrainingTitle" xml:space="preserve">
     <value>Изъять тренинг</value>
   </data>
+  <data name="AttendanceRequestFailed" xml:space="preserve">
+    <value>Не удалось выполнить запрос. Повторите попытку.</value>
+  </data>
+  <data name="BackToSearch" xml:space="preserve">
+    <value>К списку участников</value>
+  </data>
+  <data name="ConfirmCorrection" xml:space="preserve">
+    <value>Подтвердить исправление</value>
+  </data>
+  <data name="ConfidentialReason" xml:space="preserve">
+    <value>Причина обязательна и конфиденциальна. Преподаватель увидит исправление, но не сможет его отменить.</value>
+  </data>
+  <data name="CorrectMark" xml:space="preserve">
+    <value>Исправить</value>
+  </data>
+  <data name="FindParticipant" xml:space="preserve">
+    <value>Введите фамилию и имя, затем проверьте адрес электронной почты участника.</value>
+  </data>
+  <data name="MarkConflict" xml:space="preserve">
+    <value>Данные о посещении изменились. Проверьте текущую отметку перед повторной попыткой.</value>
+  </data>
+  <data name="MarkSaved" xml:space="preserve">
+    <value>Отметка исправлена.</value>
+  </data>
+  <data name="NoMarksFound" xml:space="preserve">
+    <value>Для этого участника нет записей о посещении.</value>
+  </data>
+  <data name="NoParticipantsFound" xml:space="preserve">
+    <value>Участников с такой фамилией и именем нет.</value>
+  </data>
+  <data name="ReplaceWith" xml:space="preserve">
+    <value>Новая отметка</value>
+  </data>
+  <data name="ShowMarks" xml:space="preserve">
+    <value>Посещаемость</value>
+  </data>
+  <data name="ShowMarksFor" xml:space="preserve">
+    <value>Посещаемость участника {0}</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>Название курса недоступно</value>
+  </data>
+  <data name="CorrectMarkFor" xml:space="preserve">
+    <value>Исправить отметку о посещении занятия «{0}» {1} в {2}</value>
+  </data>
 </root>

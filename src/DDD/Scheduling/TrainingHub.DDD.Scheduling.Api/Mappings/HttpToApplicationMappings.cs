@@ -217,4 +217,16 @@ public static class HttpToApplicationMappings
         ArgumentNullException.ThrowIfNull(request);
         return new AttendanceObservationRequest { Text = request.Text };
     }
+
+    /// <summary>Pass the expected mark and the proposed correction to Scheduling.</summary>
+    public static AttendanceCorrectionRequest ToApplicationRequest(this CorrectAttendanceMarkHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new AttendanceCorrectionRequest
+        {
+            ExpectedMark = request.ExpectedMark,
+            Mark = request.Mark,
+            Reason = request.Reason
+        };
+    }
 }

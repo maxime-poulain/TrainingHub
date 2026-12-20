@@ -1,0 +1,101 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+
+/// <summary>Namesakes in Identity, two marked sessions in Scheduling and a clock past the trainer's deadline.</summary>
+public sealed class AttendanceLookupFixture : TimeProvider, IAsyncLifetime, ITrainingTitleQuery
+{
+    private readonly TrainingIdentityDbContext _identity = new(new DbContextOptionsBuilder<TrainingIdentityDbContext>()
+        .UseSqlite("DataSource=:memory:").Options);
+
+    /// <summary>The participant with marks on both days.</summary>
+    public UserId Participant { get; } = UserId.Generate();
+
+    /// <summary>The database the handlers and services read through fresh sessions.</summary>
+    public SchedulingStore Store { get; private set; } = null!;
+
+    /// <summary>The account lookup through the actual Identity model.</summary>
+    public AccountSearch Accounts => new(_identity);
+
+    /// <inheritdoc />
+    public override DateTimeOffset GetUtcNow() => Moments.Now.AddDays(60);
+
+    /// <inheritdoc />
+    public async Task InitializeAsync()
+    {
+        Store = await SchedulingStore.CreateAsync();
+        await _identity.Database.OpenConnectionAsync();
+        await _identity.Database.EnsureCreatedAsync();
+
+        AddAccount(UserId.Generate(), "a-unenrolled");
+        var unmarked = UserId.Generate();
+        AddAccount(unmarked, "b-unmarked");
+        AddAccount(Participant, "c-participant");
+        var namesake = UserId.Generate();
+        AddAccount(namesake, "d-namesake");
+        await _identity.SaveChangesAsync();
+
+        await AddDayAsync(30, unmarked, namesake, AttendanceMark.Late);
+        await AddDayAsync(31, unmarked, namesake, AttendanceMark.Absent);
+    }
+
+    /// <inheritdoc />
+    public async Task DisposeAsync()
+    {
+        await _identity.DisposeAsync();
+        await Store.DisposeAsync();
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyDictionary<Guid, string>> FindTitlesAsync(
+        IReadOnlyCollection<Guid> trainingIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainingIds);
+        return Task.FromResult<IReadOnlyDictionary<Guid, string>>(trainingIds.ToDictionary(id => id, _ => "Design"));
+    }
+
+    private void AddAccount(UserId participant, string name)
+    {
+        _identity.Users.Add(new IdentityUser<Guid>
+        {
+            Id = participant.Value,
+            UserName = name,
+            Email = $"{name}@example.org"
+        });
+        _identity.Add(new AccountName(participant.Value, "Ada", "Lovelace"));
+    }
+
+    private async Task AddDayAsync(int days, UserId unmarked, UserId namesake, AttendanceMark mark)
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = PublishedSessions.Planned(calendar, days);
+        var enrollment = PublishedSessions.Enroll(session, Participant);
+        var other = PublishedSessions.Enroll(session, namesake);
+        var pending = PublishedSessions.Enroll(session, unmarked);
+        var day = session.Occurrences.Single();
+        var now = day.Schedule.EndsAt;
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment, other, pending], now).ShouldBeSuccess();
+        var trainer = UserId.Generate();
+        sheet.RecordMark(other.Id, AttendanceMark.Present, trainer, now).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, trainer, now).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, mark, trainer, now.AddMinutes(1)).ShouldBeSuccess();
+        sheet.RecordObservation(enrollment.Id, "Confidential", now.AddMinutes(2)).ShouldBeSuccess();
+
+        await using var context = Store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        context.Enrollments.AddRange(enrollment, other, pending);
+        new AttendanceSheetRepository(context).Add(sheet);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+}

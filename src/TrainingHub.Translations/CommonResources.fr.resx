@@ -153,4 +153,7 @@
   <data name="ChangeMyPassword" xml:space="preserve">
     <value>Changer mon mot de passe</value>
   </data>
+  <data name="ManageAttendance" xml:space="preserve">
+    <value>Corriger les présences</value>
+  </data>
 </root>

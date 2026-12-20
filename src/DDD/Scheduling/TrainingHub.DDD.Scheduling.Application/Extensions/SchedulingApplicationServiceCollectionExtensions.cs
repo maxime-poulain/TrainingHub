@@ -29,6 +29,8 @@ public static class SchedulingApplicationServiceCollectionExtensions
         services.AddTransient<IEnrollmentApplicationService, EnrollmentApplicationService>();
         services.AddTransient<IOfferedSessionApplicationService, OfferedSessionApplicationService>();
         services.AddTransient<IAttendanceApplicationService, AttendanceApplicationService>();
+        services.AddTransient<IAttendanceCorrectionApplicationService, AttendanceCorrectionApplicationService>();
+        services.AddTransient<IAttendanceLookupApplicationService, AttendanceLookupApplicationService>();
 
         return services;
     }

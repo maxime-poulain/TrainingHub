@@ -269,6 +269,53 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
             .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
     }
 
+    /// <summary>The administrator corrects the mark at the trainer's deadline, retaining the audit data.</summary>
+    [Fact]
+    public async Task CorrectMark_AtTheTrainerDeadline_UsesTheAdministratorAndServerClock()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var sheet = (await GetAsync(session, day)).ShouldBeSuccess();
+        var enrollment = sheet.Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Absent")).ShouldBeSuccess();
+        _fixture.Now = sheet.RecordingClosesAt;
+        var request = new AttendanceCorrectionRequest { ExpectedMark = "Absent", Mark = "Late", Reason = "  Signed register  " };
+
+        (await _fixture.CorrectMarkAsync(day, enrollment, request)).ShouldBeSuccess();
+
+        var entry = (await _fixture.ReadSheetAsync(day))!.Entries.Single();
+        entry.Mark.Should().Be(AttendanceMark.Late);
+        var correction = entry.Corrections.Should().ContainSingle().Which;
+        correction.Author.Should().Be(_fixture.Administrator);
+        correction.CorrectedAt.Should().Be(sheet.RecordingClosesAt);
+        correction.Reason!.Text.Should().Be("Signed register");
+        (await _fixture.CorrectMarkAsync(day, enrollment, request, saveFails: new InvalidOperationException()))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+    }
+
+    /// <summary>Invalid input reports all independent errors and never reaches the unit of work.</summary>
+    [Fact]
+    public async Task CorrectMark_CollectsMarkAndReasonErrorsWithoutSaving()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single().EnrollmentId;
+        var request = new AttendanceCorrectionRequest { ExpectedMark = "Unknown", Mark = "NotRecorded", Reason = "  " };
+
+        var result = await _fixture.CorrectMarkAsync(day, enrollment, request, saveFails: new InvalidOperationException());
+
+        ErrorCode[] expectedErrors =
+        [
+            AttendanceSheetErrorCodes.UnknownMark,
+            AttendanceSheetErrorCodes.UnknownMark,
+            AttendanceSheetErrorCodes.InvalidCorrectionReason
+        ];
+        result.ShouldBeFailure().Select(error => error.ErrorCode).Should().BeEquivalentTo(expectedErrors);
+        (await _fixture.ReadSheetAsync(day))!.Entries.Single().Corrections.Should().BeEmpty();
+    }
+
     private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync(string firstname, string lastname)
     {
         var session = await _fixture.APublishedSessionAsync();

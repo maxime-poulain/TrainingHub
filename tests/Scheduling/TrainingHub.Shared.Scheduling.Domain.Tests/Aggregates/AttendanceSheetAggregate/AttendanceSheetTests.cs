@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -20,6 +21,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.AttendanceSheetA
 /// </remarks>
 public sealed class AttendanceSheetTests
 {
+    private static readonly AttendanceCorrectionReason Reason = AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess();
     private static readonly UserId Author = UserId.Generate();
     private static readonly DateTimeOffset FirstDayStart = Moments.Now.AddDays(30);
     private static readonly DateTimeOffset FirstDayEnd = FirstDayStart.AddHours(3);
@@ -532,7 +534,7 @@ public sealed class AttendanceSheetTests
         current.Corrections.Should().Equal(
             AttendanceCorrection.Create(AttendanceMark.Absent, AttendanceMark.Late, Author, late).ShouldBeSuccess(),
             AttendanceCorrection.Create(AttendanceMark.Late, AttendanceMark.Present, Author, FirstDayEnd).ShouldBeSuccess());
-        current.Corrections[0].AuthorRole.Should().Be("Trainer");
+        current.Corrections[0].IsAdministrative.Should().BeFalse();
         sheet.DomainEvents.Should().BeEmpty();
     }
 
@@ -586,6 +588,8 @@ public sealed class AttendanceSheetTests
         var line = sheet.Entries.Single();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Late, Author, FirstDayEnd)
             .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
+        sheet.CorrectMarkByAdministrator(enrollment.Id, AttendanceMark.Present, AttendanceMark.Late, Reason, UserId.Generate(), FirstDayEnd)
+            .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
         sheet.RecordObservation(enrollment.Id, "Late", FirstDayEnd)
             .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
         sheet.Entries.Single().Should().BeSameAs(line);
@@ -635,6 +639,92 @@ public sealed class AttendanceSheetTests
         var note = AttendanceObservation.Create("No show", FirstDayStart).ShouldBeSuccess();
         AttendanceEntry.Create(id, DeliveryChoice.Remote, AttendanceMark.NotRecorded.Name, [], [note])
             .ShouldContainError(AttendanceSheetErrorCodes.MarkRequired);
+    }
+
+    /// <summary>Missing, excessive or inconsistent private reasons cannot enter the history.</summary>
+    [Fact]
+    public void AdministrativeReason_IsRequiredAndTrimmed()
+    {
+        var limit = new string('x', AttendanceCorrectionReason.MaximumLength);
+        AttendanceCorrectionReason.Create($" {limit} ").ShouldBeSuccess().Text.Should().Be(limit);
+        AttendanceCorrectionReason.Create("  ").ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
+        AttendanceCorrectionReason.Create(limit + "x").ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
+        AttendanceCorrection.Restore(AttendanceMark.Late, AttendanceMark.Absent, Author, FirstDayEnd, isAdministrative: true, reason: null)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
+        AttendanceCorrection.Restore(AttendanceMark.Late, AttendanceMark.Absent, Author, FirstDayEnd, isAdministrative: false, reason: limit)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
+    }
+
+    /// <summary>Only the mark is locked. The trainer may still explain an absence.</summary>
+    [Fact]
+    public async Task AdministrativeCorrection_ProtectsTheMarkAndPreservesObservations()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        var administrator = UserId.Generate();
+        sheet.RecordMark(id, AttendanceMark.Present, Author, FirstDayStart).ShouldBeSuccess();
+        sheet.CorrectMarkByAdministrator(id, AttendanceMark.Present, AttendanceMark.Absent, Reason, administrator, FirstDayStart)
+            .ShouldBeSuccess();
+
+        sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.MarkLocked);
+        sheet.RecordObservation(id, "Called later", FirstDayEnd).ShouldBeSuccess();
+        sheet.CorrectMarkByAdministrator(id, AttendanceMark.Absent, AttendanceMark.Late, Reason, administrator, FirstDayEnd)
+            .ShouldBeSuccess();
+
+        var entry = sheet.Entries.Single();
+        entry.IsMarkLocked.Should().BeTrue();
+        entry.Mark.Should().Be(AttendanceMark.Late);
+        entry.Observations.Should().ContainSingle().Which.Text.Should().Be("Called later");
+        entry.Corrections.Select(change => change.NewMark).Should().Equal(AttendanceMark.Absent, AttendanceMark.Late);
+        entry.Corrections[^1].Author.Should().Be(administrator);
+        entry.Corrections[^1].IsAdministrative.Should().BeTrue();
+        entry.Corrections[^1].Reason.Should().Be(Reason);
+        sheet.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>Settlement and expiry of the trainer's window leave administrative corrections open.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AdministrativeCorrection_AfterTheDeadline_PreservesTheOutcome(bool presumed)
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, Author, FirstDayStart).ShouldBeSuccess();
+        var settlementResult = presumed ? sheet.PresumeGiven(sheet.RecordingClosesAt) : sheet.Close(FirstDayEnd);
+        settlementResult.ShouldBeSuccess();
+        var outcome = sheet.Outcome;
+
+        sheet.CorrectMarkByAdministrator(enrollment.Id, AttendanceMark.Absent, AttendanceMark.Present,
+            Reason, UserId.Generate(), sheet.RecordingClosesAt.AddYears(1)).ShouldBeSuccess();
+
+        sheet.Outcome.Should().BeSameAs(outcome);
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
+    }
+
+    /// <summary>An administrator cannot enter a first mark or overwrite a change made since reading it.</summary>
+    [Fact]
+    public async Task AdministrativeCorrection_RequiresADifferentCurrentRecordedMark()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        var administrator = UserId.Generate();
+        var present = AttendanceMark.Present;
+        var late = AttendanceMark.Late;
+        sheet.CorrectMarkByAdministrator(id, present, late, Reason, administrator, FirstDayStart)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
+        sheet.RecordMark(id, present, Author, FirstDayStart).ShouldBeSuccess();
+        sheet.CorrectMarkByAdministrator(id, present, present, Reason, administrator, FirstDayStart)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
+        sheet.CorrectMarkByAdministrator(id, late, AttendanceMark.Absent, Reason, administrator, FirstDayStart)
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        sheet.CorrectMarkByAdministrator(EnrollmentId.Generate(), present, late, Reason, administrator, FirstDayStart)
+            .ShouldContainError(ErrorCodes.NotFound);
+        sheet.Reschedule(Moments.ScheduleIn(40)).ShouldBeSuccess();
+        sheet.CorrectMarkByAdministrator(id, present, late, Reason, administrator, FirstDayEnd)
+            .ShouldContainError(AttendanceSheetErrorCodes.NotStarted);
+
+        sheet.Entries.Single().Corrections.Should().BeEmpty();
+        sheet.Entries.Single().Mark.Should().Be(present);
     }
 
     private static async Task<(AttendanceSheet Sheet, Enrollment Enrollment)> OpenAsync()

@@ -71,6 +71,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IEnrollmentClient, EnrollmentClient>(HttpClientNames.Api);
         // The trainer's session screens: planning, describing and publishing a session (ADR 0117).
         services.AddHttpClient<IAttendanceClient, AttendanceClient>(HttpClientNames.Api);
+        services.AddHttpClient<IAttendanceAdministrationClient, AttendanceAdministrationClient>(HttpClientNames.Api);
         services.AddHttpClient<ITrainingSessionClient, TrainingSessionClient>(HttpClientNames.Api);
 
         return services;

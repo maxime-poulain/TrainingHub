@@ -9,7 +9,7 @@
 @* Where an administrator lands. It exists because the alternative was landing them on the
    trainer's space, which is a surface their account has no standing on at all (ADR 0078).
 
-   It shows what the three doors hold rather than repeating their names: a count of what is there
+   It shows what the three queues hold rather than repeating their names: a count of what is there
    and a count of what is waiting for a decision, which is the difference between a menu and a
    place worth arriving at. Nothing here is a new question of the API — every number comes from a
    list the administration already publishes, asked for one row so the total can be read off it. *@
@@ -64,6 +64,8 @@
             </MudItem>
         }
     </MudGrid>
+    <MudButton Href="/administration/attendance" Color="Color.Primary" Variant="Variant.Outlined"
+               StartIcon="@Icons.Material.Filled.FactCheck" Class="mt-6">@Common["ManageAttendance"]</MudButton>
 </MudContainer>
 
 @code {

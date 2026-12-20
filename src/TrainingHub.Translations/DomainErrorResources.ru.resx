@@ -39,6 +39,12 @@
   <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
     <value>Исправление должно заменять существующую отметку на другую.</value>
   </data>
+  <data name="AttendanceSheet.InvalidCorrectionReason" xml:space="preserve">
+    <value>Укажите причину длиной от 1 до 500 символов.</value>
+  </data>
+  <data name="AttendanceSheet.MarkLocked" xml:space="preserve">
+    <value>Только администратор может изменить эту отметку о посещении.</value>
+  </data>
   <data name="AttendanceSheet.InvalidObservation" xml:space="preserve">
     <value>Введите наблюдение длиной от 1 до 500 символов.</value>
   </data>

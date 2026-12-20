@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -14,8 +15,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggrega
 /// <remarks>
 /// <para>
 /// Each occurrence has at most one sheet. This aggregate lists the enrollments that held a seat
-/// that day, each with the seat held and one mark. Only the session's trainer records or changes
-/// a mark (ADR 0122). ADR 0146 proposes letting an administrator correct a recorded mark.
+/// that day, each with the seat held and one mark. The trainer records the initial mark. An
+/// administrator can correct it with a private reason (ADR 0146).
 /// </para>
 /// <para>
 /// The trainer may open the sheet once the day starts. Cancellation opens missing sheets for
@@ -127,7 +128,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
                 () => Result<AttendanceSheet>.Success(sheet),
                 Result<AttendanceSheet>.Failure));
 
-    /// <summary>Exclusive deadline for first marks, corrections and private observations.</summary>
+    /// <summary>Exclusive deadline for the trainer's marks, corrections and private observations.</summary>
     public DateTimeOffset RecordingClosesAt => Schedule.EndsAt + AttendanceMark.RecordingPeriod;
 
     /// <summary>Record a first mark or retain both marks and the caller on a correction.</summary>
@@ -136,6 +137,38 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         ArgumentNullException.ThrowIfNull(mark);
         ArgumentNullException.ThrowIfNull(author);
         return ChangeEntry(enrollmentId, now, entry => entry.WithMark(mark, author, now));
+    }
+
+    /// <summary>Correct an existing mark after checking the version the administrator reviewed.</summary>
+    public Result CorrectMarkByAdministrator(EnrollmentId enrollmentId, AttendanceMark expectedMark,
+        AttendanceMark mark, AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(enrollmentId);
+        ArgumentNullException.ThrowIfNull(expectedMark);
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(reason);
+        ArgumentNullException.ThrowIfNull(administratorId);
+
+        var index = _entries.FindIndex(entry => entry.EnrollmentId == enrollmentId);
+        if (index < 0)
+        {
+            return Result.Failure(ErrorCodes.NotFound, "This enrollment has no attendance entry.");
+        }
+
+        if (!AttendanceMark.CanCorrectAsAdministrator(Schedule, Outcome, now))
+        {
+            return Schedule.StartsAt > now
+                ? Result.Failure(AttendanceSheetErrorCodes.NotStarted, "This occurrence has not started.")
+                : Result.Failure(AttendanceSheetErrorCodes.RecordingClosed, "Attendance recording is closed for this occurrence.");
+        }
+
+        var entry = _entries[index];
+        if (entry.Mark != AttendanceMark.NotRecorded && entry.Mark != expectedMark)
+        {
+            return Result.Failure(ErrorCodes.ConcurrencyConflict, "The attendance mark changed. Read it again before correcting it.");
+        }
+
+        return ReplaceEntry(index, entry.WithCorrection(mark, administratorId, now, reason));
     }
 
     /// <summary>Append a private observation even for an absence, without assigning a score.</summary>
@@ -166,7 +199,12 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
             return Result.Failure(AttendanceSheetErrorCodes.UnknownParticipant, "This enrollment held no seat on that day.");
         }
 
-        return change(_entries[index]).Match(
+        return ReplaceEntry(index, change(_entries[index]));
+    }
+
+    private Result ReplaceEntry(int index, Result<AttendanceEntry> entryResult)
+    {
+        return entryResult.Match(
             updated =>
             {
                 _entries[index] = updated;

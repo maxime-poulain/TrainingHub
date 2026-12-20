@@ -120,4 +120,10 @@
   <data name="Unavailable" xml:space="preserve">
     <value>Aucune feuille n’est disponible pour cette journée.</value>
   </data>
+  <data name="Administrator" xml:space="preserve">
+    <value>Administrateur</value>
+  </data>
+  <data name="AdministrativelyLocked" xml:space="preserve">
+    <value>L’administration a corrigé cette présence. Seul un administrateur peut désormais la modifier.</value>
+  </data>
 </root>

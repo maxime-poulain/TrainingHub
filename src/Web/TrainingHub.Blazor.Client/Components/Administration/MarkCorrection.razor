@@ -1,0 +1,64 @@
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<AdministrationResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<AttendanceResources> Marks
+
+<MudDivider Class="my-4" />
+<MudStack Spacing="2">
+    <MudText Typo="Typo.caption" Class="th-cue-label">@L["ReplaceWith"]</MudText>
+    <MudStack Row="true" Wrap="Wrap.Wrap" role="group" aria-label="@L["ReplaceWith"]">
+        @foreach (var value in RecordedMarks.Where(mark => mark != Current.Mark))
+        {
+            <MudButton Disabled="Busy" Color="Color.Primary" Class="@($"th-replace-{value}")"
+                       Variant="@(_mark == value ? Variant.Filled : Variant.Outlined)"
+                       aria-pressed="@(_mark == value ? "true" : "false")" OnClick="@(() => _mark = value)">
+                @Marks[value]
+            </MudButton>
+        }
+    </MudStack>
+    <MudTextField T="string" @bind-Value="_reason" Immediate="true" Lines="3" MaxLength="500" Counter="500"
+                  Variant="Variant.Outlined" Disabled="Busy" Label="@L["ReasonLabel"]" HelperText="@L["ConfidentialReason"]" />
+    @if (_mark is not null)
+    {
+        <MudText role="status">@Marks["MarkChange", Marks[Current.Mark], Marks[_mark]]</MudText>
+    }
+    <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
+        <MudButton Disabled="Busy" Class="th-mark-cancel" OnClick="@(() => OnCancel.InvokeAsync())">@Common["Cancel"]</MudButton>
+        <MudButton Disabled="@(!CanConfirm)" Class="th-mark-confirm" OnClick="ConfirmAsync"
+                   Color="Color.Primary" Variant="Variant.Filled">@L["ConfirmCorrection"]</MudButton>
+    </MudStack>
+</MudStack>
+
+@code {
+    private static readonly string[] RecordedMarks = ["Present", "Late", "Absent"];
+    private string? _mark;
+    private string? _reason;
+
+    /// <summary>The attendance entry the administrator reviewed.</summary>
+    [Parameter, EditorRequired]
+    public ParticipantMarkHttpResponse Current { get; set; } = null!;
+
+    /// <summary>Whether a request is in progress.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Discard the unsaved correction.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnCancel { get; set; }
+
+    /// <summary>Submit the replacement together with the reviewed mark and confidential reason.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<CorrectAttendanceMarkHttpRequest> OnConfirm { get; set; }
+
+    private bool CanConfirm => !Busy && Current.CanCorrect && _mark is not null && _mark != Current.Mark
+        && _reason?.Trim().Length is > 0 and <= 500;
+
+    private Task ConfirmAsync() => CanConfirm
+        ? OnConfirm.InvokeAsync(new CorrectAttendanceMarkHttpRequest
+        {
+            ExpectedMark = Current.Mark,
+            Mark = _mark!,
+            Reason = _reason!.Trim()
+        })
+        : Task.CompletedTask;
+}
