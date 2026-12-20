@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks | Implemented — eleven endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks, review assignments and invite a colleague | Implemented — thirteen endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -317,7 +317,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-four consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-five consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
@@ -333,7 +333,7 @@ verification, the account's language, account erasure.
   `EmailVerificationRequestedIntegrationEvent`,
   `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
   `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
-  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`,
+  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`,
   `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
@@ -497,6 +497,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
 | **OccurrenceRepetition** | A preview of independent occurrences | Keep Brussels hours and the total count while skipping Sundays and Belgian statutory holidays |
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, by whom, at what instant, in which category, with what note |
+| **ReplacementOutcome** | An update on temporary teaching cover | `Pending`, `Accepted`, `Declined`, `Expired` or `Unavailable` for an invitation. `Postponed` for a class without confirmed cover at its start (ADR 0179). |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
 | **RescheduleNote** | What the person who moved an occurrence wrote about it | Optional; at most 500 characters |
 | **SessionCancellation** | Why and when a session was canceled, and by whom when a person did it | Recorded by every cancellation, the trainer's and the system's alike |
@@ -842,7 +843,9 @@ The remaining gaps are listed here. The
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
   do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
-- **No replacement of a trainer.** A session keeps the trainer it was created for.
+- **Temporary replacement.** The session keeps its responsible trainer. A colleague
+  accepts specific future occurrences and takes their attendance and evaluations.
+  An absence can be flagged before a colleague is known (ADR 0179).
 - **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor
   for an occurrence's outcome or a completed session. Only the occurrence's outcome can establish non-delivery.
 

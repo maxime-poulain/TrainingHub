@@ -1,4 +1,6 @@
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -18,7 +20,8 @@ namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 public sealed class OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler(
     ITrainingSessionRepository sessionRepository,
     IEnrollmentRepository enrollmentRepository,
-    IAttendanceSheetRepository sheetRepository)
+    IAttendanceSheetRepository sheetRepository,
+    ITrainerCalendarRepository? calendars = null)
     : IDomainEventHandler<TrainingSessionCanceledDomainEvent>
 {
     /// <summary>
@@ -33,12 +36,22 @@ public sealed class OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDoma
         var session = await sessionRepository.GetCanceledAsync(notification.TrainingSessionId, cancellationToken)
                       ?? throw new InvalidOperationException(
                           $"The session {notification.TrainingSessionId.Value} is said to be canceled and is not.");
+        foreach (var trainer in session.Occurrences.Select(item => item.ReplacementTrainerId).OfType<TrainerId>().Distinct())
+        {
+            ArgumentNullException.ThrowIfNull(calendars);
+            var calendar = await calendars.GetByTrainerIdAsync(trainer, cancellationToken)
+                ?? throw new InvalidOperationException("The assigned trainer has no calendar.");
+            TrainingSessionPlanningDomainService.ReleaseReplacement(session, calendar).Switch(
+                () => calendars.Update(calendar),
+                errors => throw Refused(errors));
+        }
+
         var canceledAt = session.Cancellation!.CanceledAt;
         var opened = (await sheetRepository.GetBySessionAsync(session.Id, cancellationToken))
             .ToDictionary(sheet => sheet.TrainingOccurrenceId);
         IReadOnlyList<Enrollment>? enrollments = null;
 
-        foreach (var occurrence in session.Occurrences.Where(candidate => candidate.FirstStart <= canceledAt))
+        foreach (var occurrence in session.Occurrences.Where(candidate => !candidate.NeedsReplacement && candidate.FirstStart <= canceledAt))
         {
             if (opened.TryGetValue(occurrence.Id, out var sheet))
             {

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Documents;
@@ -29,6 +30,10 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("TrainingOccurrence");
+        builder.Property(item => item.ReplacementTrainerId)
+            .HasConversion(id => id!.Value, value => TrainerId.Create(value));
+        builder.HasIndex(item => item.ReplacementTrainerId);
+        builder.Property(item => item.PostponedAt).HasPrecision(7);
 
         builder.HasKey(occurrence => occurrence.Id);
 

@@ -468,4 +468,10 @@
   <data name="EnrollmentRefusedContact" xml:space="preserve">
     <value>Vous pouvez écrire au formateur ici : {0}</value>
   </data>
+  <data name="ReplacementPending" xml:space="preserve"><value>Pouvez-vous assurer ces cours ? Répondez avant le premier début de cours.</value></data>
+  <data name="ReplacementAccepted" xml:space="preserve"><value>Remplacement confirmé aux horaires suivants</value></data>
+  <data name="ReplacementPostponed" xml:space="preserve"><value>Cours reporté. Une nouvelle date vous sera communiquée.</value></data>
+  <data name="ReplacementDeclined" xml:space="preserve"><value>Remplacement refusé</value></data>
+  <data name="ReplacementExpired" xml:space="preserve"><value>Proposition de remplacement expirée</value></data>
+  <data name="ReplacementUnavailable" xml:space="preserve"><value>Remplaçant indisponible</value></data>
 </root>

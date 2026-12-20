@@ -1,3 +1,5 @@
+using TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerCalendarServices;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainerCalendars;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
@@ -240,5 +242,13 @@ public static class HttpToApplicationMappings
             Mark = request.Mark,
             Reason = request.Reason
         };
+    }
+
+    /// <summary>Read the selected sessions and optional alternative date.</summary>
+    public static ReplacementProposalRequest ToApplicationRequest(this ReplacementProposalHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ReplacementProposalRequest(request.TrainingSessionId, request.CandidateId, request.OccurrenceIds,
+            request.Day, request.StartsAt, request.EndsAt);
     }
 }

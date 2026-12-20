@@ -14,6 +14,32 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 public abstract class TrainerCalendarTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
     where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
 {
+    /// <summary>Both hosts preserve the owner and transfer the duty only after the invited colleague agrees.</summary>
+    [Fact]
+    public async Task Replacement_RequiresTheColleaguesConsentAndKeepsTheSessionPrivate()
+    {
+        const string duties = "/TrainerReplacement";
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var candidateId = (await colleague.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var trainingSessionId = await APublishedSessionOfAsync(owner);
+        var occurrence = (await owner.GetFromJsonAsync<JsonElement>(duties)).GetProperty("items")[0].GetProperty("slots")[0];
+        var occurrenceIds = new[] { occurrence.GetProperty("occurrenceId").GetGuid() };
+
+        (await owner.PostAsJsonAsync(duties + "/propose", new { trainingSessionId, candidateId, occurrenceIds }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var invited = (await colleague.GetFromJsonAsync<JsonElement>(duties)).GetProperty("items")[0].GetProperty("slots")[0];
+        invited.GetProperty("assignedTrainerId").GetGuid().Should().NotBe(candidateId);
+        var answer = new { trainingSessionId, invitationId = invited.GetProperty("invitationId").GetGuid(), accept = true };
+        (await owner.PostAsJsonAsync(duties + "/answer", answer)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await colleague.PostAsJsonAsync(duties + "/answer", answer)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var assigned = (await owner.GetFromJsonAsync<JsonElement>(duties)).GetProperty("items")[0].GetProperty("slots")[0];
+        assigned.GetProperty("assignedTrainerId").GetGuid().Should().Be(candidateId);
+        (await colleague.GetAsync($"/TrainingSession/{trainingSessionId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await owner.GetAsync($"/TrainingSession/{trainingSessionId}")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     private const string Calendar = "/TrainerCalendar";
     private const string Periods = Calendar + "/unavailabilities";
 

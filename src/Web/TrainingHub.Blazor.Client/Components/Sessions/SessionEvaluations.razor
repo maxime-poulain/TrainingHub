@@ -27,7 +27,7 @@
         @foreach (var day in _register.Entries.GroupBy(entry => entry.TrainingOccurrenceId))
         {
             var first = day.First();
-            var occurrence = Session.Occurrences.FirstOrDefault(item => item.Id == day.Key);
+            var occurrence = Session?.Occurrences.FirstOrDefault(item => item.Id == day.Key);
             <MudPaper Outlined="true" Class="pa-4 th-evaluation-day">
                 <MudStack Spacing="2">
                     @if (occurrence is not null)
@@ -134,8 +134,14 @@
     private IReadOnlyList<string> _errors = [];
 
     /// <summary>The trainer's session, including its scheduled days.</summary>
-    [Parameter, EditorRequired]
-    public TrainingSessionHttpResponse Session { get; set; } = null!;
+    [Parameter]
+    public TrainingSessionHttpResponse? Session { get; set; }
+
+    /// <summary>A substitute has access to their own register without full session management.</summary>
+    [Parameter]
+    public Guid AssignedSessionId { get; set; }
+
+    private Guid SessionId => Session?.Id ?? AssignedSessionId;
 
     /// <summary>A suspended trainer keeps read access.</summary>
     [Parameter]
@@ -159,7 +165,7 @@
         _loading = true;
         try
         {
-            _register = await Attendance.GetSessionEvaluationsAsync(Session.Id);
+            _register = await Attendance.GetSessionEvaluationsAsync(SessionId);
         }
         catch (Exception exception)
         {
@@ -209,7 +215,7 @@
         _saving = true;
         try
         {
-            await Attendance.EvaluateParticipantAsync(Session.Id, _editing.TrainingOccurrenceId, _editing.EnrollmentId,
+            await Attendance.EvaluateParticipantAsync(SessionId, _editing.TrainingOccurrenceId, _editing.EnrollmentId,
                 new EvaluateParticipantHttpRequest { Score = score, Comment = _comment, Motives = [.. _motives] });
             Cancel();
             await LoadAsync();

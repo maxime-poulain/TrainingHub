@@ -47,6 +47,7 @@ public static class EnrollmentSessionProjections
         Id = occurrence.Id.Value,
         StartsAt = occurrence.Schedule.StartsAt,
         EndsAt = occurrence.Schedule.EndsAt,
+        Postponed = occurrence.PostponedAt.HasValue,
         InterruptedStart = occurrence.InterruptedStart
     };
 

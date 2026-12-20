@@ -1,0 +1,7 @@
+@page "/administration/replacements"
+@attribute [Authorize(Roles = SessionRoles.Administrator)]
+@using TrainingHub.Blazor.Client.Components.Sessions
+@inject IStringLocalizer<CommonResources> Common
+
+<PageTitle>@Common["Replacements"] — TrainingHub</PageTitle>
+<ReplacementSchedule Administration="true" />

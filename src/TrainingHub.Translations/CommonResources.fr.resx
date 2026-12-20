@@ -165,4 +165,5 @@
   <data name="Retry" xml:space="preserve">
     <value>Réessayer</value>
   </data>
+  <data name="Replacements" xml:space="preserve"><value>Remplacements de formateurs</value></data>
 </root>

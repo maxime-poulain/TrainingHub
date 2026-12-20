@@ -209,4 +209,7 @@ public static class TrainingSessionErrorCodes
 
     /// <summary>A change of seat was asked for less than forty-eight hours before the occurrence.</summary>
     public static readonly ErrorCode SeatChangeTooLate = new("TrainingSession.SeatChangeTooLate");
+
+    /// <summary>The selected occurrences or the proposed trainer cannot be used.</summary>
+    public static readonly ErrorCode InvalidReplacement = new("TrainingSession.InvalidReplacement");
 }

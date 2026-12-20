@@ -34,6 +34,36 @@ public sealed class EnrollmentNoticeConsumerTests
     private readonly List<EmailMessage> _sent = [];
     private readonly Mock<IEmailSender> _emailSender = new();
 
+    /// <summary>Participants learn of a postponement, never an invitation or a change of personnel.</summary>
+    [Theory]
+    [InlineData("Pending", false)]
+    [InlineData("Accepted", false)]
+    [InlineData("Declined", false)]
+    [InlineData("Expired", false)]
+    [InlineData("Unavailable", false)]
+    [InlineData("Postponed", true)]
+    public async Task Replacement_ContactsParticipantsOnlyForPostponement(string outcome, bool postponed)
+    {
+        var sessionId = Guid.CreateVersion7();
+        var fact = new TrainerReplacementChangedIntegrationEvent(sessionId, TrainingId, null, null, TrainerId,
+            null, outcome, StartsAt);
+        _participants.Setup(query => query.GetByTrainingSessionIdAsync(sessionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new ParticipantAccountDto("member@example.org", "A", "B", "fr"),
+                new ParticipantAccountDto("canceled@example.org", "C", "D", "en") { CanceledEnrollmentId = Guid.CreateVersion7() }
+            ]);
+        _composer.Setup(composer => composer.TrainerReplacement("fr", "A B", "Advanced C#", outcome, fact.FirstStart))
+            .Returns(new Notification("subject", "body"));
+        var handler = new NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHandler(
+            _participants.Object, _trainer.Object, _titles.Object, _composer.Object, _emailSender.Object);
+
+        await handler.HandleAsync(fact, CancellationToken.None);
+
+        _sent.Should().HaveCount(postponed ? 1 : 0);
+        _participants.Verify(query => query.GetByTrainingSessionIdAsync(sessionId, It.IsAny<CancellationToken>()),
+            postponed ? Times.Once() : Times.Never());
+    }
+
     /// <summary>Records every message sent, and answers the title every test reads.</summary>
     public EnrollmentNoticeConsumerTests()
     {

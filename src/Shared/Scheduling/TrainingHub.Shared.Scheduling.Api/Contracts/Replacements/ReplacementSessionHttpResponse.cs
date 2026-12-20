@@ -1,0 +1,14 @@
+namespace TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
+
+/// <summary>Occurrence-level replacement details.</summary>
+public sealed class ReplacementSessionHttpResponse
+{
+    /// <summary>TrainingSessionId.</summary>
+    public required Guid TrainingSessionId { get; init; }
+
+    /// <summary>Title.</summary>
+    public required string? Title { get; init; }
+
+    /// <summary>Slots.</summary>
+    public required List<ReplacementSlotHttpResponse> Slots { get; init; }
+}

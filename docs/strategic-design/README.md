@@ -98,7 +98,7 @@ or dependencies.
 ## An honest note on scale
 
 The catalog is a small domain: two aggregates, fourteen domain events, thirty use cases.
-Scheduling adds four aggregates of its own and eight domain events: four about a session that
+Scheduling adds four aggregates of its own and nine domain events: five about a session that
 already exists and four about a member's seat (ADR 0132, ADR 0136, ADR 0139, ADR 0143, ADR 0145). A
 strategic-design document for a system this size risks being longer
 than the model it describes, and risks inventing boundaries to fill the page.

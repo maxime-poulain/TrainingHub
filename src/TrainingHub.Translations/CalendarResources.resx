@@ -87,4 +87,23 @@
   <data name="Updated" xml:space="preserve">
     <value>Blocked time updated.</value>
   </data>
+  <data name="ReplacementHint" xml:space="preserve"><value>Select one or more classes. If no one accepts before a class starts, participants will be told it is postponed.</value></data>
+  <data name="SelectRemaining" xml:space="preserve"><value>Select all future classes</value></data>
+  <data name="SelectClass" xml:space="preserve"><value>Include this class</value></data>
+  <data name="WaitingForTrainer" xml:space="preserve"><value>Replacement needed</value></data>
+  <data name="WaitingForAnswer" xml:space="preserve"><value>Awaiting an answer</value></data>
+  <data name="Postponed" xml:space="preserve"><value>Postponed, new date pending</value></data>
+  <data name="NewSlot" xml:space="preserve"><value>Agree on a new time for this class</value></data>
+  <data name="NewTime" xml:space="preserve"><value>Proposed time</value></data>
+  <data name="ReplacementDeadline" xml:space="preserve"><value>Reply for all these classes before {0} at {1}.</value></data>
+  <data name="Colleague" xml:space="preserve"><value>Colleague’s profile link or trainer ID</value></data>
+  <data name="Invite" xml:space="preserve"><value>Invite colleague</value></data>
+  <data name="ReportAbsence" xml:space="preserve"><value>Report absence without a colleague</value></data>
+  <data name="AcceptInvitation" xml:space="preserve"><value>Accept all</value></data>
+  <data name="DeclineInvitation" xml:space="preserve"><value>Decline all</value></data>
+  <data name="ReplacementSaved" xml:space="preserve"><value>Your decision has been recorded.</value></data>
+  <data name="ReplacementFailed" xml:space="preserve"><value>Check the colleague, availability and times. Refresh if an invitation has expired.</value></data>
+  <data name="NoDuties" xml:space="preserve"><value>No classes or invitations.</value></data>
+  <data name="Sheet" xml:space="preserve"><value>Take attendance</value></data>
+  <data name="AssignedTrainer" xml:space="preserve"><value>Assigned trainer</value></data>
 </root>

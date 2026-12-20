@@ -26,6 +26,20 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed class SessionAndCalendarRules
 {
+    /// <summary>Both hosts use the same eligibility, calendar and concurrency guards.</summary>
+    [Fact]
+    [ArchitectureRule("0179", "apply the colleague's answer through one Scheduling change")]
+    public void BothStacks_AnswerInvitationsThroughOneSchedulingChange()
+    {
+        var answers = CompiledCalls.To(Solution.Backend, nameof(TrainerReplacementChange),
+            nameof(TrainerReplacementChange.AnswerAsync));
+        answers.Select(caller => $"{caller.Owner.Split('.')[^1]}.{caller.Name}")
+            .Should().BeEquivalentTo(["TrainerReplacementApplicationService.AnswerAsync", "AnswerTrainerReplacementCommandHandler.Handle"]);
+        CompiledCalls.To(Solution.Backend, nameof(TrainingSessionPlanningDomainService),
+                nameof(TrainingSessionPlanningDomainService.AnswerReplacement))
+            .Should().ContainSingle().Which.Owner.Should().Be(typeof(TrainerReplacementChange).FullName);
+    }
+
     private const BindingFlags PublicMembers =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 

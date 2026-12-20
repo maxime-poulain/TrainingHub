@@ -49,7 +49,8 @@ public sealed class GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
         var isTheCallers = await schedulingDbContext.TrainingSessions
-            .AnyAsync(session => session.Id == trainingSessionId && session.TrainerId == trainerId, cancellationToken);
+            .AnyAsync(session => session.Id == trainingSessionId && session.Occurrences.Any(
+                item => item.Id == trainingOccurrenceId && (item.ReplacementTrainerId ?? session.TrainerId) == trainerId), cancellationToken);
 
         if (!isTheCallers)
         {

@@ -33,7 +33,7 @@ public sealed class OccurrenceReminderLedger(SchedulingDbContext schedulingDbCon
             from session in schedulingDbContext.TrainingSessions
             where session.Status == TrainingSessionStatus.Published
             from occurrence in session.Occurrences
-            where occurrence.Schedule.StartsAt > now && occurrence.Schedule.StartsAt <= until
+            where !occurrence.NeedsReplacement && occurrence.Schedule.StartsAt > now && occurrence.Schedule.StartsAt <= until
             join enrollment in schedulingDbContext.Enrollments on session.Id equals enrollment.TrainingSessionId
             where enrollment.Status == EnrollmentStatus.Confirmed
                   && !schedulingDbContext.OccurrenceReminders.Any(reminder =>
@@ -47,7 +47,7 @@ public sealed class OccurrenceReminderLedger(SchedulingDbContext schedulingDbCon
                 SessionId = session.Id,
                 OccurrenceId = occurrence.Id,
                 session.TrainingId,
-                session.TrainerId,
+                TrainerId = occurrence.ReplacementTrainerId ?? session.TrainerId,
                 enrollment.Participant,
                 occurrence.Schedule.StartsAt,
                 enrollment.EnrolledAt,

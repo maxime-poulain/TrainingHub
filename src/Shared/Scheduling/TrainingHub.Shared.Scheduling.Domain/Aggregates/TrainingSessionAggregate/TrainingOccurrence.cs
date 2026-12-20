@@ -21,6 +21,26 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// When the occurrence takes place, as currently planned.
     /// </summary>
     public OccurrenceSchedule Schedule { get; private set; } = null!;
+    /// <summary>The colleague who accepted responsibility for this occurrence, if any.</summary>
+    public TrainerId? ReplacementTrainerId { get; private set; }
+
+    /// <summary>A colleague must agree before the occurrence can be taught.</summary>
+    public bool NeedsReplacement { get; private set; }
+
+    /// <summary>When the original start passed without a confirmed replacement.</summary>
+    public DateTimeOffset? PostponedAt { get; private set; }
+
+    internal void RequestReplacement() => NeedsReplacement = true;
+
+    internal void Postpone(DateTimeOffset now) => PostponedAt = now;
+
+    internal void AssignTo(TrainerId? trainerId, OccurrenceSchedule? schedule)
+    {
+        ReplacementTrainerId = trainerId;
+        Schedule = schedule ?? Schedule;
+        NeedsReplacement = false;
+        PostponedAt = null;
+    }
 
     /// <summary>
     /// Every reschedule this occurrence went through, oldest first. Read-only, and it only grows.

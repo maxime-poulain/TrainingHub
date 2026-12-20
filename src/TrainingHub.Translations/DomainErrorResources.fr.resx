@@ -288,4 +288,5 @@
   <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
     <value>Choisissez des dates consécutives ou hebdomadaires, un nombre de 1 à 1 000 et une date de départ permettant toute la sélection.</value>
   </data>
+  <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Choisissez un collègue habilité et des occurrences futures. Une seule occurrence peut changer de date à la fois.</value></data>
 </root>

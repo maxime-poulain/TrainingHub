@@ -87,4 +87,23 @@
   <data name="Updated" xml:space="preserve">
     <value>Время блокировки изменено.</value>
   </data>
+  <data name="ReplacementHint" xml:space="preserve"><value>Выберите одно или несколько занятий. Если до начала занятия никто не согласится, участникам сообщат о переносе.</value></data>
+  <data name="SelectRemaining" xml:space="preserve"><value>Выбрать все будущие занятия</value></data>
+  <data name="SelectClass" xml:space="preserve"><value>Выбрать занятие</value></data>
+  <data name="WaitingForTrainer" xml:space="preserve"><value>Требуется замена</value></data>
+  <data name="WaitingForAnswer" xml:space="preserve"><value>Ожидаем ответа</value></data>
+  <data name="Postponed" xml:space="preserve"><value>Перенесено, дата уточняется</value></data>
+  <data name="NewSlot" xml:space="preserve"><value>Согласовать новое время занятия</value></data>
+  <data name="NewTime" xml:space="preserve"><value>Предложенное время</value></data>
+  <data name="ReplacementDeadline" xml:space="preserve"><value>Ответьте по всем этим занятиям до {0} в {1}.</value></data>
+  <data name="Colleague" xml:space="preserve"><value>Ссылка на профиль коллеги или идентификатор преподавателя</value></data>
+  <data name="Invite" xml:space="preserve"><value>Пригласить коллегу</value></data>
+  <data name="ReportAbsence" xml:space="preserve"><value>Сообщить об отсутствии без предложения замены</value></data>
+  <data name="AcceptInvitation" xml:space="preserve"><value>Принять все</value></data>
+  <data name="DeclineInvitation" xml:space="preserve"><value>Отклонить все</value></data>
+  <data name="ReplacementSaved" xml:space="preserve"><value>Ваше решение сохранено.</value></data>
+  <data name="ReplacementFailed" xml:space="preserve"><value>Проверьте коллегу, доступность и время. Обновите страницу, если срок приглашения истёк.</value></data>
+  <data name="NoDuties" xml:space="preserve"><value>Нет занятий и приглашений.</value></data>
+  <data name="Sheet" xml:space="preserve"><value>Отметить присутствие</value></data>
+  <data name="AssignedTrainer" xml:space="preserve"><value>Назначенный преподаватель</value></data>
 </root>

@@ -30,7 +30,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// caller, not a business refusal, and it throws.
 /// </para>
 /// </remarks>
-public static class TrainingSessionPlanningDomainService
+public static partial class TrainingSessionPlanningDomainService
 {
     /// <summary>
     /// Plans a new occurrence of a session, and commits its trainer to it.

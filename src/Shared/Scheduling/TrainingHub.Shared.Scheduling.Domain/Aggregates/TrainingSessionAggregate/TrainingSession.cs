@@ -51,7 +51,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// (ADR 0002), so a fourth arrives with its first handler.
 /// </para>
 /// </remarks>
-public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
+public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 {
     /// <summary>
     /// How long before an occurrence starts a planned reschedule must be recorded.
@@ -338,7 +338,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (HasEverHadAnEnrollment && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
+        if ((HasEverHadAnEnrollment || HasReplacementActivity) && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
         {
             return Result.Failure(TrainingSessionErrorCodes.DeliveryFrozen,
                 "Somebody has enrolled: the delivery mode and the place can no longer change.");
@@ -607,6 +607,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <returns>Success, or the rule that refused it.</returns>
     public Result Unpublish(DateTimeOffset now)
         => EnsurePublished()
+            .Bind(() => !HasReplacementActivity ? Result.Success() : InvalidReplacement())
             .Bind(EnsureItTakesNewParticipants)
             .Bind(EnsureNobodyIsEnrolled)
             .Bind(EnsureNoEnrollmentHistory)
@@ -661,6 +662,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         if (occurrence is null)
         {
             return UnknownOccurrence();
+        }
+
+        if (occurrence.NeedsReplacement || occurrence.ReplacementTrainerId is not null)
+        {
+            return InvalidReplacement();
         }
 
         var previousSchedule = occurrence.Schedule;
@@ -727,6 +733,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     {
         Status = TrainingSessionStatus.Canceled;
         Cancellation = cancellation;
+        foreach (var proposal in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending))
+        {
+            proposal.Finish("Expired", cancellation.CanceledAt);
+            Announce(proposal);
+        }
 
         AddDomainEvent(new TrainingSessionCanceledDomainEvent(
             Id,
@@ -1132,14 +1143,14 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     private bool MeetsMinimum => MinimumParticipants is not null && Occupancy.Total >= MinimumParticipants.Count;
 
     private bool IsOver(DateTimeOffset now)
-        => _occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now);
+        => _occurrences.TrueForAll(occurrence => !occurrence.NeedsReplacement && occurrence.Schedule.EndsAt <= now);
 
     /// <summary>
     /// Whether any occurrence has reached its first start. Moving it later cannot reopen withdrawal
     /// or allow cancellation for falling below the minimum (ADR 0123, ADR 0162).
     /// </summary>
     internal bool HasBegun(DateTimeOffset now)
-        => _occurrences.Exists(occurrence => occurrence.FirstStart <= now);
+        => _occurrences.Exists(occurrence => !occurrence.NeedsReplacement && occurrence.FirstStart <= now);
 
     private Result EnsureItTakesNewParticipants()
     {
@@ -1163,8 +1174,15 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         return Result.Success();
     }
 
+    private bool HasReplacementActivity => _replacements.Count > 0 || _occurrences.Exists(item => item.NeedsReplacement);
+
     private Result EnsureTheScheduleCanBeEdited()
     {
+        if (HasReplacementActivity)
+        {
+            return InvalidReplacement();
+        }
+
         if (IsFinal)
         {
             return FinalSession();

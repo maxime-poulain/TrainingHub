@@ -17,7 +17,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 /// <remarks>
 /// <para>
 /// Only the session's trainer takes the sheet, and whose session it is is decided where it is for
-/// every use case, by <see cref="OwnTrainingSessionChange.FindOwnAsync"/> (ADR 0122): a session that
+/// every use case, by <see cref="OwnTrainingSessionChange.FindTeachingAsync"/> (ADR 0122): a session that
 /// is somebody else's, an occurrence it does not have and a sheet nobody opened answer the same
 /// not found, because to this caller they are the same thing.
 /// </para>
@@ -64,8 +64,8 @@ public static class AttendanceChange
         ArgumentNullException.ThrowIfNull(sheetRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        var session = await OwnTrainingSessionChange.FindOwnAsync(
-            trainingSessionRepository, trainerId, trainingSessionId, cancellationToken);
+        var session = await OwnTrainingSessionChange.FindTeachingAsync(
+            trainingSessionRepository, trainerId, trainingSessionId, trainingOccurrenceId, cancellationToken);
         var occurrenceId = TrainingOccurrenceId.Create(trainingOccurrenceId);
 
         if (session is null || session.Occurrences.All(occurrence => occurrence.Id != occurrenceId))
@@ -245,8 +245,8 @@ public static class AttendanceChange
     {
         ArgumentNullException.ThrowIfNull(sheetRepository);
 
-        var session = await OwnTrainingSessionChange.FindOwnAsync(
-            trainingSessionRepository, trainerId, trainingSessionId, cancellationToken);
+        var session = await OwnTrainingSessionChange.FindTeachingAsync(
+            trainingSessionRepository, trainerId, trainingSessionId, trainingOccurrenceId, cancellationToken);
 
         if (session is null)
         {

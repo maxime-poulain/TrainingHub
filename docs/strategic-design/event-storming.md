@@ -406,7 +406,7 @@ flowchart LR
     class INV,INV2,HIST,LEGACY invariant
 ```
 
-Scheduling raises eight events. Four are about sessions that already exist. Every cancellation goes
+Scheduling raises nine events. Five are about sessions that already exist. Every cancellation goes
 through `TrainingSession.RecordCancellation`, which raises `TrainingSessionCanceledDomainEvent`.
 A trainer can cancel a published session. The system can cancel it when enrollment falls short
 of the minimum at settlement (ADR 0121) or when a training or trainer leaves the catalog
@@ -520,7 +520,7 @@ into the outbox, to be acted on after the commit.
 No row carries *(no command yet)* any longer: the trainer-deletion row waited years for its
 command and got it at the account's own door rather than the administration's (ADR 0085). Four
 other commands changed hands along the way: suspending a trainer, reinstating one, withholding a
-training and releasing it are administrative decisions, and they are issued by four of the eleven endpoints
+training and releasing it are administrative decisions, and they are issued by four of the thirteen endpoints
 under `/Administration`. Two others list trainers and trainings, and two operate the outbox. The remaining three find participants, list their marks and correct one mark. Three of the four have since earned an integration event as well
 (ADR 0056): the excuse ADR 0050 recorded — no surface raises the sanction, no context consumes it
 — was retired by those endpoints and by the consumers now waiting, the notice to the trainer and
@@ -572,6 +572,7 @@ the reschedule notice. The reason for the absence stays private.
 | Discard a session | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft without enrollment history (LIF-07). The same commit releases its hours and removes it | *(none)* | — | — |
 | Cancel a session | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published and not over; a cause among those the trainer may choose | `TrainingSessionCanceledDomainEvent` | End the enrollments that still held a seat as `Canceled`, in the same save, through `EnrollmentDomainService` | `CancelEnrollmentsWhenTrainingSessionCanceledDomainEventHandler` |
 | Cancel a session | `TrainingSession` | — | `TrainingSessionCanceledDomainEvent` | Commit `TrainingSessionCanceledIntegrationEvent` to Scheduling's outbox; the worker tells the participants, and the trainer when the system decided | `PublishIntegrationEventWhenTrainingSessionCanceledDomainEventHandler` |
+| Invite, answer or postpone | `TrainingSession` with the calendars for the selected occurrences | Recheck eligibility and availability at consent. Past classes keep their teacher. | `TrainerReplacementChangedDomainEvent` | Stage `TrainerReplacementChangedIntegrationEvent` for the colleague or requester. A postponement reaches the participants. A schedule change also raises the existing rescheduling fact. | `PublishIntegrationEventWhenTrainerReplacementChangedDomainEventHandler` |
 | Reschedule an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published; the occurrence not over; 48 hours of notice unless unforeseen; the same duration; it fits the session and the trainer's calendar | `TrainingOccurrenceRescheduledDomainEvent` | Commit `TrainingOccurrenceRescheduledIntegrationEvent` to Scheduling's outbox; the worker tells the participants | `PublishIntegrationEventWhenTrainingOccurrenceRescheduledDomainEventHandler` |
 | Reschedule an occurrence | `AttendanceSheet` | — | `TrainingOccurrenceRescheduledDomainEvent` | Move the occurrence's sheet, if it was opened, to the new schedule, in the same save; its marks stay | `RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler` |
 | Enroll in a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any occurrence | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
@@ -594,7 +595,7 @@ the reschedule notice. The reason for the absence stays private.
 | Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 
-Scheduling's eight domain events are answered by eleven handlers. Four act inside the transaction: a
+Scheduling's nine domain events are answered by twelve handlers. Four act inside the transaction: a
 canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
 canceled it (ADR 0135, ADR 0149), a rescheduled occurrence takes its sheet along (ADR 0150), and a completed
 session is logged. The others each
@@ -625,6 +626,7 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `TrainingOccurrenceRescheduledIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler` |
 | `TrainingSessionRemoteAccessChangedIntegrationEvent` | `NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler` |
 | `ParticipantEnrolledIntegrationEvent` | `AlertTrainerWhenParticipantEnrolledIntegrationEventHandler`, `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
+| `TrainerReplacementChangedIntegrationEvent` | `NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHandler` |
 | `EnrollmentRefusedIntegrationEvent` | `NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler` |
 | `ParticipantWithdrewIntegrationEvent` | `NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler`, `NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler` |
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |

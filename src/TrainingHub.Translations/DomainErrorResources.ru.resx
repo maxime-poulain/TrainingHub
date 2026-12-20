@@ -288,4 +288,5 @@
   <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
     <value>Выберите повторение по дням или неделям, количество от 1 до 1000 и дату начала, позволяющую разместить все занятия.</value>
   </data>
+  <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Выберите подходящего коллегу и будущие занятия. Перенести можно только одно занятие за раз.</value></data>
 </root>

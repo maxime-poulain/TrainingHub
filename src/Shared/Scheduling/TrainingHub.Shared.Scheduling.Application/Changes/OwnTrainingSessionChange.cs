@@ -468,5 +468,17 @@ public static class OwnTrainingSessionChange
         return trainingSession is not null && trainingSession.TrainerId == trainerId ? trainingSession : null;
     }
 
+    /// <summary>Limit access to the occurrence taught by this trainer, including earlier assignments.</summary>
+    public static async Task<TrainingSession?> FindTeachingAsync(
+        ITrainingSessionRepository trainingSessionRepository, TrainerId trainerId,
+        Guid trainingSessionId, Guid? occurrenceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+        var session = await trainingSessionRepository.GetByIdAsync(TrainingSessionId.Create(trainingSessionId), cancellationToken);
+        return session is not null && ((occurrenceId is null && session.TrainerId == trainerId)
+            || session.Occurrences.Any(item => (occurrenceId is null || item.Id.Value == occurrenceId)
+                && (item.ReplacementTrainerId ?? session.TrainerId) == trainerId)) ? session : null;
+    }
+
     private static string NotFound(Guid trainingSessionId) => $"Training session with id `{trainingSessionId}` not found.";
 }

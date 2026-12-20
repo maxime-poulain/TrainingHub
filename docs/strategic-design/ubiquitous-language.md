@@ -125,7 +125,7 @@ Scheduling covers when a training takes place, who teaches it, who joins it, and
 
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
-| **Session** | One planned delivery of a training by one trainer, with its own schedule, price, and seats. A member's enrollment covers every occurrence in that session.<br>*Avoid* *course* or *training* for a scheduled delivery. | `TrainingSession`, `TrainingSessionId` | [SES-01–03][ses], [USR-07][usr], [ENR-01][enr] |
+| **Session** | One planned delivery of a training with one responsible trainer, with its own schedule, price, and seats. A member's enrollment covers every occurrence in that session.<br>*Avoid* *course* or *training* for a scheduled delivery. | `TrainingSession`, `TrainingSessionId` | [SES-01–03][ses], [USR-07][usr], [ENR-01][enr] |
 | **Session trainer** | The trainer who owned the training when they created the session. They plan its occurrences, take attendance, and grade attendees at each occurrence. Transferring the training leaves the session with this trainer. | `TrainingSession.TrainerId` | [USR-06–07][usr], [INT-02][int], [ATT-04][att], [EVA-01][eva] |
 | **Occurrence** | One scheduled part of a session. A morning class and an afternoon class on the same date can be separate occurrences, each with its own schedule and attendance sheet. Changing the schedule preserves the occurrence's identity.<br>*Avoid* *day* and *sitting* when naming an occurrence. | `TrainingOccurrence`, `TrainingOccurrenceId` | [SES-03–05][ses], [SES-09][ses], [SES-22][ses-freeze], [ATT-01][att] |
 | **Schedule** | When one occurrence starts and ends. The trainer enters one date and two times in Brussels time. The end must be later that day or exactly at the following midnight. For example, Saturday from 21:00 to 00:00 lasts three hours. | `OccurrenceSchedule` | [SES-04][ses], [SES-06–07][ses], [SES-22][ses-freeze] |
@@ -428,3 +428,11 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [usr]: ../functional/scheduling-rules.md#1-identity-members-and-trainers
 [ver]: ../functional/identity-and-access-rules.md#4-email-verification
 [xfr]: ../functional/catalog-rules.md#6-transfer-xfr
+
+### Temporary replacement
+
+The **responsible trainer** manages the session. The **assigned trainer** teaches
+an occurrence and records its attendance and evaluations. A **replacement invitation**
+names selected classes and requires the colleague's consent before any commitment moves.
+A **postponed occurrence** keeps its identity and its former slot for reference until
+a future slot is agreed. It has not been delivered (ADR 0179).
