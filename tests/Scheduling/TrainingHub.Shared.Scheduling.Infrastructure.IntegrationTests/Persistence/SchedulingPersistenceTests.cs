@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -153,6 +154,69 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         var commit = () => second.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
 
         await commit.Should().ThrowAsync<ConcurrencyConflictException>();
+    }
+
+    /// <summary>Even the first reservation is atomic when a single occurrence takes the last slot of a batch.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AConcurrentSingleReservation_RollsBackTheEntireBatch(bool firstReservation)
+    {
+        var (session, initial) = Sessions.Draft();
+        var other = Sessions.DraftFor(initial).Session;
+        await AddAsync(session);
+        await AddAsync(other);
+        if (!firstReservation)
+        {
+            await AddAsync(initial);
+        }
+
+        await using var batch = database.OpenScope();
+        var sessions = batch.ServiceProvider.GetRequiredService<ITrainingSessionRepository>();
+        var calendars = batch.ServiceProvider.GetRequiredService<ITrainerCalendarRepository>();
+        var stale = (await sessions.GetByIdAsync(session.Id))!;
+        var version = stale.RowVersion.ToArray();
+        var calendar = await calendars.GetByTrainerIdAsync(initial.Id) ?? TrainerCalendar.OpenFor(initial.Id);
+        var last = Moments.ScheduleIn(31);
+        TrainingSessionPlanningDomainService.AddOccurrences(stale, calendar,
+            [Result<OccurrenceSchedule>.Success(Moments.ScheduleIn(30)), Result<OccurrenceSchedule>.Success(last)],
+            Moments.Now).ShouldBeSuccess();
+        sessions.Update(stale);
+        if (firstReservation)
+        {
+            calendars.Add(calendar);
+        }
+        else
+        {
+            calendars.Update(calendar);
+        }
+
+        await using var single = database.OpenScope();
+        var services = single.ServiceProvider;
+        var result = await OwnTrainingSessionChange.DecideWithTheCalendarAsync(
+            services.GetRequiredService<ITrainingSessionRepository>(),
+            services.GetRequiredService<ITrainerCalendarRepository>(),
+            services.GetRequiredService<ISchedulingUnitOfWork>(), initial.Id, other.Id.Value,
+            (owner, current) => TrainingSessionPlanningDomainService.PlanOccurrence(
+                owner, current, TrainingOccurrenceId.Generate(), last, Moments.Now));
+        result.ShouldBeSuccess();
+
+        var commit = () => batch.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        if (firstReservation)
+        {
+            await commit.Should().ThrowAsync<UniqueConstraintViolationException>();
+        }
+        else
+        {
+            await commit.Should().ThrowAsync<ConcurrencyConflictException>();
+        }
+
+        var unchanged = await ReadAsync(session.Id);
+        unchanged.RowVersion.Should().Equal(version);
+        unchanged.Occurrences.Should().BeEmpty();
+        await using var fresh = database.OpenScope();
+        var stored = await fresh.ServiceProvider.GetRequiredService<ITrainerCalendarRepository>().GetByTrainerIdAsync(initial.Id);
+        stored!.Commitments.Single().TrainingSessionId.Should().Be(other.Id);
     }
 
     /// <summary>

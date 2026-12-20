@@ -206,18 +206,59 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
 
         return result.Match<ActionResult>(
             trainingOccurrenceId => CreatedAtAction("GetTrainingSessionById", new { trainingSessionId }, trainingOccurrenceId),
-            errors =>
-            {
-                if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
-                {
-                    return NotFound();
-                }
+            PlanningFailure);
+    }
 
-                return errors.Any(error => error.ErrorCode == TrainerCalendarErrorCodes.Overlap
-                                           || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
-                    ? this.Problem(StatusCodes.Status409Conflict, errors)
-                    : this.Problem(StatusCodes.Status400BadRequest, errors);
-            });
+    /// <summary>Previews the trainer's repeated dates without reserving them.</summary>
+    [HttpGet("{trainingSessionId:guid}/occurrences/preview")]
+    [ProducesResponseType(typeof(OccurrencePreviewHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetOccurrencePreviewAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromQuery] OccurrencePreviewHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var preview = await trainingSessionApplicationService.GetOccurrencePreviewAsync(
+            trainingSessionId, request.ToApplicationRequest(), cancellationToken);
+        if (preview is null)
+        {
+            return NotFound();
+        }
+
+        return preview.Errors is null
+            ? Ok(preview.ToHttp())
+            : this.Problem(StatusCodes.Status400BadRequest, preview.Errors);
+    }
+
+    /// <summary>Adds all confirmed occurrences and commitments together. Read the session again after success.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/occurrences/batch")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> AddTrainingOccurrencesAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [FromBody] AddTrainingOccurrencesHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await trainingSessionApplicationService.AddOccurrencesAsync(
+            trainingSessionId, request.ToApplicationRequest(), cancellationToken);
+        return result.Match<ActionResult>(NoContent, PlanningFailure);
+    }
+
+    private ActionResult PlanningFailure(IReadOnlyErrorCollection errors)
+    {
+        if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
+        {
+            return NotFound();
+        }
+
+        return errors.Any(error => error.ErrorCode == TrainerCalendarErrorCodes.Overlap
+                                   || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+            ? this.Problem(StatusCodes.Status409Conflict, errors)
+            : this.Problem(StatusCodes.Status400BadRequest, errors);
     }
 
     /// <summary>

@@ -270,4 +270,13 @@
   <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
     <value>Преподаватель отклонил вашу запись на эту сессию.</value>
   </data>
+  <data name="TrainingSession.OccurrenceEndsAfterMidnight" xml:space="preserve">
+    <value>Занятие должно закончиться не позднее полуночи по брюссельскому времени.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceDayUnavailable" xml:space="preserve">
+    <value>Занятие не может начинаться в воскресенье или официальный праздничный день в Бельгии.</value>
+  </data>
+  <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
+    <value>Выберите повторение по дням или неделям, количество от 1 до 1000 и дату начала, позволяющую разместить все занятия.</value>
+  </data>
 </root>

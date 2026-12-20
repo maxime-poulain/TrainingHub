@@ -270,4 +270,13 @@
   <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
     <value>The trainer refused your enrollment in this session.</value>
   </data>
+  <data name="TrainingSession.OccurrenceEndsAfterMidnight" xml:space="preserve">
+    <value>An occurrence must end by midnight in Brussels.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceDayUnavailable" xml:space="preserve">
+    <value>An occurrence cannot start on a Sunday or a Belgian public holiday.</value>
+  </data>
+  <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
+    <value>Choose consecutive or weekly dates, a count from 1 to 1,000 and a start date that allows the full selection.</value>
+  </data>
 </root>

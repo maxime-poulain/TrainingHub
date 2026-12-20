@@ -102,7 +102,7 @@ public sealed class TrainerCalendarTests
             .ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.PlanOccurrence(
-                second, calendar, occurrenceId, Moments.ScheduleIn(days: 20), Moments.Now)
+                second, calendar, occurrenceId, Moments.ScheduleIn(days: 21), Moments.Now)
             .ShouldContainError(TrainerCalendarErrorCodes.AlreadyReserved);
 
         second.Occurrences.Should().BeEmpty();
@@ -171,7 +171,7 @@ public sealed class TrainerCalendarTests
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 1), Moments.Now)
             .ShouldBeSuccess();
         TrainingSessionPlanningDomainService.PlanOccurrence(
-                other, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 20), later)
+                other, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 21), later)
             .ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
@@ -212,7 +212,7 @@ public sealed class TrainerCalendarTests
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 1), Moments.Now)
             .ShouldBeSuccess();
         TrainingSessionPlanningDomainService.PlanOccurrence(
-                other, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 20), Moments.Now.AddDays(2))
+                other, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 21), Moments.Now.AddDays(2))
             .ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId).ShouldBeSuccess();

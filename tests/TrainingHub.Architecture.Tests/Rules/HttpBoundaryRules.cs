@@ -978,6 +978,11 @@ public sealed partial class HttpBoundaryRules
             return new DateTime(2001, 2, 3, 4, 5, 6, DateTimeKind.Utc);
         }
 
+        if (bare == typeof(DateOnly))
+        {
+            return new DateOnly(2001, 2, 3);
+        }
+
         if (bare == typeof(DateTimeOffset))
         {
             return new DateTimeOffset(2001, 2, 3, 4, 5, 6, TimeSpan.Zero);

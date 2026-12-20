@@ -1,3 +1,5 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Lookup;
@@ -50,6 +52,16 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Api.Mappings;
 /// </remarks>
 public static class HttpToApplicationMappings
 {
+    /// <summary>Scopes the preview to the session in the route.</summary>
+    public static GetOccurrencePreviewByTrainingSessionIdQuery ToQuery(
+        this OccurrencePreviewHttpRequest request, Guid trainingSessionId)
+        => new(trainingSessionId, request.ToApplicationRequest());
+
+    /// <summary>Confirms the explicit schedules of the session in the route.</summary>
+    public static AddTrainingOccurrencesCommand ToCommand(
+        this AddTrainingOccurrencesHttpRequest request, Guid trainingSessionId)
+        => new(trainingSessionId, request.ToApplicationRequest());
+
     /// <summary>
     /// Builds the command that starts a session. The identifier of the session is minted with it.
     /// </summary>

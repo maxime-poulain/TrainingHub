@@ -25,9 +25,8 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 public abstract class TrainingSessionTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
     where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
 {
-    // A month ahead of whenever the suite runs, so the occurrence is never in the past, and at
-    // hours of the day the clocks never skip or repeat in Brussels.
-    private static readonly DateOnly Day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+    // An eligible week following the enrollment period.
+    private static readonly DateOnly Day = SessionJourneys.PlanningDay;
 
     // Enrollment opens tomorrow and closes three weeks later, at hours that always exist.
     private static readonly DateOnly EnrollmentOpensOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
@@ -203,6 +202,53 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         var session = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{second}");
         session.GetProperty("occurrences").GetArrayLength().Should().Be(0,
             "the session and the calendar are written together or not at all");
+    }
+
+    /// <summary>A conflicting last slot keeps the first free and preserves the session version.</summary>
+    [Fact]
+    public async Task RepeatedOccurrences_ConfirmTheEntireSelectionOrNothing()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await ASessionOfAsync(trainer);
+        var other = await ASessionOfAsync(trainer, "An evening class");
+        var url = $"/TrainingSession/{session}";
+        var preview = $"{url}/occurrences/preview?day={SessionJourneys.Iso(Day)}&startsAt=21:00:00&endsAt=00:00:00&count=2&pattern=Weekly";
+        var batch = $"{url}/occurrences/batch";
+        var first = new { day = Day, startsAt = "21:00:00", endsAt = "00:00:00" };
+        var last = new { day = Day.AddDays(7), startsAt = "21:00:00", endsAt = "00:00:00" };
+        var selection = new { occurrences = new[] { first, last } };
+        var version = await trainer.GetETagAsync(url);
+
+        (await stranger.GetAsync(preview)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await stranger.PostAsJsonAsync(batch, selection)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await trainer.PostAsJsonAsync(batch, new { occurrences = Array.Empty<object>() }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var dates = await trainer.GetFromJsonAsync<JsonElement>(preview);
+        dates.GetProperty("occurrences").EnumerateArray().Select(item => item.GetProperty("day").GetString())
+            .Should().Equal(SessionJourneys.Iso(first.day), SessionJourneys.Iso(last.day));
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{other}/occurrences", last))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var refused = await trainer.PostAsJsonAsync(batch, selection);
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var failure = (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("domainErrors")[0];
+        failure.GetProperty("errorCode").GetString().Should().Be("TrainerCalendar.Overlap");
+        failure.GetProperty("itemIndex").GetInt32().Should().Be(1);
+        (await trainer.GetETagAsync(url)).Should().Be(version);
+        (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences").GetArrayLength().Should().Be(0);
+        var updated = await trainer.GetFromJsonAsync<JsonElement>(preview);
+        updated.GetProperty("occurrences").EnumerateArray().Select(item => item.GetProperty("occupied").GetBoolean())
+            .Should().Equal(false, true);
+
+        var corrected = new { last.day, startsAt = "20:00:00", endsAt = "21:00:00" };
+        (await trainer.PostAsJsonAsync(batch, new { occurrences = new[] { first, corrected } }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetETagAsync(url)).Should().NotBe(version);
+        var stored = await trainer.GetFromJsonAsync<JsonElement>(url);
+        stored.GetProperty("occurrences").EnumerateArray().Select(item => item.GetProperty("id").GetGuid())
+            .Should().HaveCount(2).And.OnlyHaveUniqueItems();
     }
 
     /// <summary>

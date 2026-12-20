@@ -223,6 +223,53 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             .Tap(() => _occurrences.Add(TrainingOccurrence.Plan(occurrenceId, schedule)));
     }
 
+    // Keep each factory result at its original position. An invalid time must not hide a
+    // calendar conflict on another line, or shift the index the trainer needs to correct it.
+    internal Result AddOccurrences(
+        IReadOnlyList<Result<OccurrenceSchedule>> schedules,
+        DateTimeOffset now,
+        Func<TrainingOccurrenceId, OccurrenceSchedule, Result> checkReservation,
+        Func<Result> commitTheTrainer)
+    {
+        if (schedules.Count is < 1 or > OccurrenceRepetition.MaximumCount)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.InvalidRepetition,
+                "Choose between 1 and 1,000 occurrences.");
+        }
+
+        var errors = new ErrorCollection();
+        var pending = new List<TrainingOccurrence>();
+        var candidates = new List<(int Index, OccurrenceSchedule Schedule)>();
+        for (var index = 0; index < schedules.Count; index++)
+        {
+            schedules[index].Switch(
+                schedule => candidates.Add((index, schedule)),
+                failures => Report(index, failures));
+        }
+
+        foreach (var (index, schedule) in candidates)
+        {
+            var id = TrainingOccurrenceId.Generate();
+            var result = EnsureFits(schedule, now, moved: null)
+                .Bind(() => candidates.Exists(other => other.Index != index && schedule.Overlaps(other.Schedule))
+                    ? OverlappingOccurrences()
+                    : Result.Success())
+                .Bind(() => checkReservation(id, schedule));
+            result.Switch(
+                () => pending.Add(TrainingOccurrence.Plan(id, schedule)),
+                failures => Report(index, failures));
+        }
+
+        errors.AddErrors(EnsureTheScheduleCanBeEdited());
+        return errors.ToResult()
+            .Bind(commitTheTrainer)
+            .Tap(() => _occurrences.AddRange(pending));
+
+        void Report(int index, IReadOnlyErrorCollection failures)
+            => errors.AddErrors(failures.Select(error =>
+                new Error(error.ErrorCode, error.ErrorMessage) { ItemIndex = index }));
+    }
+
     /// <summary>
     /// Changes when an occurrence takes place, by an ordinary edit that leaves no trace, once the
     /// trainer's calendar has moved it too.
@@ -1140,6 +1187,21 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             return Result.Failure(TrainingSessionErrorCodes.OccurrenceInThePast, "An occurrence starts in the future.");
         }
 
+        var day = BrusselsTime.DayOf(schedule.StartsAt);
+        if (!BelgianCalendar.IsEligible(day))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.OccurrenceDayUnavailable,
+                "An occurrence cannot start on a Sunday or a Belgian public holiday.");
+        }
+
+        // A schedule can also arrive as two instants. Its exclusive end may be midnight,
+        // but the last instant it occupies must still belong to the start date in Brussels.
+        if (BrusselsTime.DayOf(schedule.EndsAt.AddTicks(-1)) != day)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.OccurrenceEndsAfterMidnight,
+                "An occurrence must end by midnight in Brussels.");
+        }
+
         var others = _occurrences
             .Where(occurrence => !ReferenceEquals(occurrence, moved))
             .Select(occurrence => occurrence.Schedule)
@@ -1147,8 +1209,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         if (others.Exists(schedule.Overlaps))
         {
-            return Result.Failure(TrainingSessionErrorCodes.OccurrencesOverlap,
-                "Two occurrences of the same session cannot overlap.");
+            return OverlappingOccurrences();
         }
 
         if (Status == TrainingSessionStatus.Published && EnrollmentPeriod is not null
@@ -1159,6 +1220,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return Result.Success();
     }
+
+    private static Result OverlappingOccurrences()
+        => Result.Failure(TrainingSessionErrorCodes.OccurrencesOverlap,
+            "Two occurrences of the same session cannot overlap.");
 
     private static Result EnsureTheNoticeIsGiven(OccurrenceSchedule current, RescheduleReason reason, DateTimeOffset now)
     {

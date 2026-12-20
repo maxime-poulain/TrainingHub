@@ -1,4 +1,6 @@
 using System.Reflection;
+using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -23,6 +25,24 @@ public sealed class SessionAndCalendarRules
 {
     private const BindingFlags PublicMembers =
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+    /// <summary>Both write paths submit the whole selection through the shared transaction.</summary>
+    [Fact]
+    [ArchitectureRule("0175", "accept or refuse the entire selection in one transaction")]
+    public void BothStacks_ConfirmTheEntireSelectionThroughOneDomainOperation()
+    {
+        var callers = CompiledCalls.To(Solution.Backend, nameof(TrainingSessionPlanningDomainService),
+            nameof(TrainingSessionPlanningDomainService.AddOccurrences));
+        var transactions = CompiledCalls.To(Solution.Backend, nameof(OwnTrainingSessionChange),
+            nameof(OwnTrainingSessionChange.DecideWithTheCalendarAsync));
+
+        callers.Select(caller => $"{caller.Owner.Split('.')[^1]}.{caller.Name}")
+            .Should().BeEquivalentTo(
+                ["TrainingSessionApplicationService.AddOccurrencesAsync", "AddTrainingOccurrencesCommandHandler.Handle"],
+                "each stack submits the selection to the same domain decision (ADR 0175)");
+        callers.Except(transactions).Should().BeEmpty(
+            "both decisions must use the shared ownership and calendar transaction (ADR 0175)");
+    }
 
     /// <summary>
     /// The trainer's calendar, changes only through the planning service.

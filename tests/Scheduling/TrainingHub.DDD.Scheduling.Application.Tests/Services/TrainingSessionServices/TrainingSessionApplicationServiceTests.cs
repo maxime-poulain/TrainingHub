@@ -852,6 +852,70 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadSessionAsync(session.Id))!.Occurrences.Single().Reschedules.Should().BeEmpty();
     }
 
+    /// <summary>Preview is a read. A conflict on the last row leaves the first free to be confirmed after correction.</summary>
+    [Fact]
+    public async Task RepeatedOccurrences_RecheckThePreviewBeforeSaving()
+    {
+        var id = (await ADraftAsync()).Id;
+        var other = (await ADraftAsync()).Id;
+        var request = new OccurrencePreviewRequest(Day, new TimeOnly(21, 0), TimeOnly.MinValue, 2, "Weekly");
+        var first = new TrainingOccurrencePlanningRequest { Day = Day, StartsAt = request.StartsAt, EndsAt = request.EndsAt };
+        var last = new TrainingOccurrencePlanningRequest { Day = Day.AddDays(7), StartsAt = request.StartsAt, EndsAt = request.EndsAt };
+
+        var preview = await _fixture.RunAsync(service => service.GetOccurrencePreviewAsync(id, request));
+        preview!.Occurrences.Select(item => item.Occupied).Should().Equal(false, false);
+        (await _fixture.ReadCalendarAsync(_fixture.Caller)).Should().BeNull();
+
+        (await _fixture.RunAsync(service => service.AddOccurrencesAsync(other, new([last])))).ShouldBeSuccess();
+        var result = await _fixture.RunAsync(service => service.AddOccurrencesAsync(id, new([first, last])));
+        result.ShouldContainError(TrainerCalendarErrorCodes.Overlap);
+        result.ShouldBeFailure().Single().ItemIndex.Should().Be(1);
+        (await _fixture.ReadSessionAsync(id))!.Occurrences.Should().BeEmpty();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().ContainSingle();
+        var updated = await _fixture.RunAsync(service => service.GetOccurrencePreviewAsync(id, request));
+        updated!.Occurrences.Select(item => item.Occupied).Should().Equal(false, true);
+
+        var correction = new TrainingOccurrencePlanningRequest
+        {
+            Day = last.Day,
+            StartsAt = new TimeOnly(20, 0),
+            EndsAt = last.StartsAt
+        };
+        (await _fixture.RunAsync(service => service.AddOccurrencesAsync(id, new([first, correction])))).ShouldBeSuccess();
+        (await _fixture.ReadSessionAsync(id))!.Occurrences.Should().HaveCount(2);
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().HaveCount(3);
+    }
+
+    /// <summary>Another trainer can neither preview nor confirm a selection for this session.</summary>
+    [Fact]
+    public async Task RepeatedOccurrences_HideSomebodyElsesSession()
+    {
+        var id = (await ADraftAsync()).Id;
+        _fixture.SignInAsAnotherTrainer();
+        var request = new OccurrencePreviewRequest(Day, new TimeOnly(21, 0), TimeOnly.MinValue, 1, "Weekly");
+        var first = new TrainingOccurrencePlanningRequest { Day = Day, StartsAt = request.StartsAt, EndsAt = request.EndsAt };
+
+        (await _fixture.RunAsync(service => service.GetOccurrencePreviewAsync(id, request))).Should().BeNull();
+        (await _fixture.RunAsync(service => service.AddOccurrencesAsync(id, new([first])))).ShouldContainError(ErrorCodes.NotFound);
+        (await _fixture.ReadSessionAsync(id))!.Occurrences.Should().BeEmpty();
+    }
+
+    /// <summary>Concurrent first reservations map to one conflict for the whole selection.</summary>
+    [Fact]
+    public async Task RepeatedOccurrences_AConcurrentFirstCalendarIsAConflict()
+    {
+        var id = (await ADraftAsync()).Id;
+        var first = new TrainingOccurrencePlanningRequest { Day = Day, StartsAt = new TimeOnly(21, 0), EndsAt = TimeOnly.MinValue };
+        var last = new TrainingOccurrencePlanningRequest { Day = Day.AddDays(7), StartsAt = first.StartsAt, EndsAt = first.EndsAt };
+        var collision = new UniqueConstraintViolationException("Taken.", new InvalidOperationException());
+
+        var result = await _fixture.RunAsync(service => service.AddOccurrencesAsync(id, new([first, last])), saveFails: collision);
+
+        result.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadSessionAsync(id))!.Occurrences.Should().BeEmpty();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller)).Should().BeNull();
+    }
+
     private async Task<Guid> OnlyOccurrenceIdAsync(Guid sessionId)
         => (await _fixture.ReadSessionAsync(sessionId))!.Occurrences.Single().Id.Value;
 

@@ -4,6 +4,7 @@
    in Brussels time by the API, which keeps them as two instants (ADR 0113, ADR 0117). Shared by
    every dialog that places a day, so planning one and rescheduling one ask the same way. *@
 <MudDatePicker Date="Day"
+               Disabled="Disabled"
                DateChanged="DayChanged"
                Label="@L["DayLabel"]"
                Required="true"
@@ -15,6 +16,7 @@
                    TimeChanged="StartsAtChanged"
                    Label="@L["StartsAtLabel"]"
                    AmPm="false"
+                   Disabled="Disabled"
                    Required="true"
                    RequiredError="@L["RequiredField"]"
                    Variant="Variant.Outlined"
@@ -23,14 +25,19 @@
                    TimeChanged="EndsAtChanged"
                    Label="@L["EndsAtLabel"]"
                    AmPm="false"
+                   Disabled="Disabled"
                    Required="true"
                    RequiredError="@L["RequiredField"]"
                    Variant="Variant.Outlined"
                    Class="th-hours-ends" />
 </MudStack>
-<MudText Typo="Typo.caption" Color="Color.Secondary">@L["BrusselsTimeHelper"]</MudText>
+<MudText Typo="Typo.caption" Color="Color.Secondary">@L["OccurrenceHoursHelper"]</MudText>
 
 @code {
+    /// <summary>Whether a request is using the current inputs.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
     /// <summary>The calendar day, or none yet.</summary>
     [Parameter]
     public DateTime? Day { get; set; }

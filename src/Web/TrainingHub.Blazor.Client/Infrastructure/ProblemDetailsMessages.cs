@@ -23,7 +23,12 @@ public static class ProblemDetailsMessages
     /// </summary>
     /// <param name="problem">The problem document the API answered.</param>
     /// <param name="fallback">What to say when the document names nothing better itself.</param>
-    public static IEnumerable<string> Read(ProblemDetails problem, string fallback)
+    public static IEnumerable<string> Read(ProblemDetails problem, string fallback) =>
+        ReadByItem(problem, fallback).Select(error => error.Message);
+
+    // Batch operations keep the request order so an indexed refusal can stay beside its input.
+    // A session-wide error is still shown even when a particular date was also refused.
+    internal static IEnumerable<(int? ItemIndex, string Message)> ReadByItem(ProblemDetails problem, string fallback)
     {
         ArgumentNullException.ThrowIfNull(problem);
 
@@ -35,7 +40,7 @@ public static class ProblemDetailsMessages
                 .SelectMany(field => field.Value.EnumerateArray())
                 .Select(message => message.GetString())
                 .Where(message => !string.IsNullOrWhiteSpace(message))
-                .Select(message => message!)
+                .Select(message => ((int?)null, message!))
                 .ToList();
 
             if (messages.Count > 0)
@@ -47,15 +52,23 @@ public static class ProblemDetailsMessages
         if (problem.AdditionalProperties.TryGetValue("domainErrors", out var extension)
             && extension is JsonElement { ValueKind: JsonValueKind.Array } domainErrors)
         {
-            var messages = domainErrors
-                .EnumerateArray()
-                .Where(error => error.ValueKind == JsonValueKind.Object)
-                .Select(error => error.TryGetProperty("errorMessage", out var message)
-                    ? message.GetString()
-                    : null)
-                .Where(message => !string.IsNullOrWhiteSpace(message))
-                .Select(message => message!)
-                .ToList();
+            var messages = new List<(int?, string)>();
+            foreach (var error in domainErrors.EnumerateArray())
+            {
+                if (error.ValueKind != JsonValueKind.Object
+                    || !error.TryGetProperty("errorMessage", out var message)
+                    || message.ValueKind != JsonValueKind.String
+                    || string.IsNullOrWhiteSpace(message.GetString()))
+                {
+                    continue;
+                }
+
+                var index = error.TryGetProperty("itemIndex", out var item)
+                    && item.ValueKind == JsonValueKind.Number && item.TryGetInt32(out var value)
+                        ? value
+                        : (int?)null;
+                messages.Add((index, message.GetString()!));
+            }
 
             if (messages.Count > 0)
             {
@@ -63,6 +76,6 @@ public static class ProblemDetailsMessages
             }
         }
 
-        return [problem.Detail ?? problem.Title ?? fallback];
+        return [(null, problem.Detail ?? problem.Title ?? fallback)];
     }
 }

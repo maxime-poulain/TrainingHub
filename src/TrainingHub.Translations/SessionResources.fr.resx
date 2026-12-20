@@ -21,6 +21,69 @@
   <data name="PlanOccurrenceTitle" xml:space="preserve">
     <value>Planifier une séance pour cette session</value>
   </data>
+  <data name="PlanRepeated" xml:space="preserve">
+    <value>Planifier plusieurs séances</value>
+  </data>
+  <data name="RepeatedPlanned" xml:space="preserve">
+    <value>Planning enregistré.</value>
+  </data>
+  <data name="OccurrenceHoursHelper" xml:space="preserve">
+    <value>Indiquez les heures de Bruxelles. Pour terminer à minuit à la fin du jour choisi, saisissez 00:00.</value>
+  </data>
+  <data name="RepeatPattern" xml:space="preserve">
+    <value>Répétition</value>
+  </data>
+  <data name="RepeatConsecutive" xml:space="preserve">
+    <value>Plusieurs jours de suite</value>
+  </data>
+  <data name="RepeatWeekly" xml:space="preserve">
+    <value>Chaque semaine, le même jour</value>
+  </data>
+  <data name="RepeatCount" xml:space="preserve">
+    <value>Nombre total de séances</value>
+  </data>
+  <data name="RepeatCountHelp" xml:space="preserve">
+    <value>Comptez la première séance. Choisissez un nombre de 1 à {0}.</value>
+  </data>
+  <data name="RepeatSkipped" xml:space="preserve">
+    <value>Les dimanches et jours fériés belges sont exclus. En cas de répétition hebdomadaire, un jour férié reporte la séance à la semaine suivante.</value>
+  </data>
+  <data name="RepeatSunday" xml:space="preserve">
+    <value>Choisissez un autre jour de la semaine. Une séance hebdomadaire ne peut pas commencer le dimanche.</value>
+  </data>
+  <data name="RepeatPreview" xml:space="preserve">
+    <value>Voir les dates</value>
+  </data>
+  <data name="RepeatReview" xml:space="preserve">
+    <value>Nombre de séances à l’heure de Bruxelles : {0}. Vérifiez les dates. Aucun créneau n’est réservé avant l’enregistrement de l’ensemble.</value>
+  </data>
+  <data name="RepeatPreviewFailed" xml:space="preserve">
+    <value>Impossible de charger toutes les dates. Vérifiez vos choix et réessayez.</value>
+  </data>
+  <data name="RepeatRefused" xml:space="preserve">
+    <value>Aucune date n’a été enregistrée. Vérifiez les dates signalées et réessayez.</value>
+  </data>
+  <data name="RepeatOccupied" xml:space="preserve">
+    <value>Ce créneau est déjà pris dans votre calendrier. Choisissez une autre date ou un autre horaire.</value>
+  </data>
+  <data name="RepeatEditFor" xml:space="preserve">
+    <value>Modifier la séance du {0} à {1}</value>
+  </data>
+  <data name="RepeatEdit" xml:space="preserve">
+    <value>Modifier la date ou l’horaire</value>
+  </data>
+  <data name="RepeatApply" xml:space="preserve">
+    <value>Actualiser l’aperçu</value>
+  </data>
+  <data name="RepeatBusy" xml:space="preserve">
+    <value>Vérification des dates</value>
+  </data>
+  <data name="RepeatStartOver" xml:space="preserve">
+    <value>Recommencer</value>
+  </data>
+  <data name="RepeatSave" xml:space="preserve">
+    <value>Enregistrer toutes les dates</value>
+  </data>
   <data name="AmountLabel" xml:space="preserve">
     <value>Montant HTVA (€)</value>
   </data>

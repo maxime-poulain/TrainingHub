@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace TrainingHub.Shared.Api.Contracts.Errors;
 
 /// <summary>
@@ -28,4 +30,8 @@ public sealed class ErrorHttpResponse
     /// The machine-readable code a client branches on, for example <c>Training.DuplicateTitle</c>.
     /// </summary>
     public required string ErrorCode { get; init; }
+
+    /// <summary>The zero-based item that failed, when a request submitted a collection.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ItemIndex { get; init; }
 }

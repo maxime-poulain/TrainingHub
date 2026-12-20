@@ -88,7 +88,7 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
             TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                     session, stored, moved, Moments.ScheduleIn(days: 12), Moments.Now)
                 .ShouldBeSuccess();
-            Plan(session, stored, added, Moments.ScheduleIn(days: 13)).ShouldBeSuccess();
+            Plan(session, stored, added, Moments.ScheduleIn(days: 14)).ShouldBeSuccess();
 
             repository.Update(stored);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
@@ -98,7 +98,7 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
         reread!.Commitments.Should().BeEquivalentTo(
         [
             CalendarCommitment.Create(session.Id, moved, Moments.ScheduleIn(days: 12)).ShouldBeSuccess(),
-            CalendarCommitment.Create(session.Id, added, Moments.ScheduleIn(days: 13)).ShouldBeSuccess(),
+            CalendarCommitment.Create(session.Id, added, Moments.ScheduleIn(days: 14)).ShouldBeSuccess(),
         ]);
     }
 

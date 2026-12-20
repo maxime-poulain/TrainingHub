@@ -127,7 +127,7 @@ public sealed class SessionPlanningTests : ComponentTest
         var planning = Render<SessionPlanning>(parameters => parameters
             .Add(view => view.Session, session)
             .Add(view => view.Reschedulable, true));
-        planning.FindAll(".th-planning-move, .th-planning-remove, .th-planning-add").Should().BeEmpty();
+        planning.FindAll(".th-planning-move, .th-planning-remove, .th-planning-add, .th-planning-repeat").Should().BeEmpty();
 
         planning.FindAll(".th-planning-reschedule")[0].Click();
 
@@ -260,6 +260,6 @@ public sealed class SessionPlanningTests : ComponentTest
             .Add(view => view.Editable, false));
 
         planning.FindAll(".th-planning-day").Should().HaveCount(2);
-        planning.FindAll(".th-planning-move, .th-planning-remove, .th-planning-add").Should().BeEmpty();
+        planning.FindAll(".th-planning-move, .th-planning-remove, .th-planning-add, .th-planning-repeat").Should().BeEmpty();
     }
 }

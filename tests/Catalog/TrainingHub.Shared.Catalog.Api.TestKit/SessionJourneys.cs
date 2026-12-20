@@ -10,6 +10,12 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </summary>
 internal static class SessionJourneys
 {
+    // The first Monday of next February leaves a whole week free of Belgian holidays,
+    // even when the suite runs in December and enrollment closes in January.
+    internal static DateOnly PlanningDay { get; } = Enumerable.Range(1, 7)
+        .Select(day => new DateOnly(DateTime.UtcNow.Year + 1, 2, day))
+        .First(day => day.DayOfWeek == DayOfWeek.Monday);
+
     // Each session delivers a training of its own, titled apart: one trainer cannot hold two
     // trainings of the same title.
     internal static async Task<Guid> ASessionOfAsync(HttpClient trainer, string title)
@@ -23,13 +29,13 @@ internal static class SessionJourneys
         return await created.Content.ReadFromJsonAsync<Guid>();
     }
 
-    // A hybrid session a month ahead, open for enrollment since yesterday, published.
+    // A hybrid session next February, open for enrollment since yesterday, published.
     internal static Task<Guid> APublishedSessionOfAsync(HttpClient trainer)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         return APublishedSessionOfAsync(trainer, "A training to enroll in", new SessionPlan(
-            Day: today.AddDays(30), StartsAt: "09:00:00", EndsAt: "12:00:00",
+            Day: PlanningDay, StartsAt: "09:00:00", EndsAt: "12:00:00",
             OpensOn: today.AddDays(-1), OpensAt: "09:00:00",
             ClosesOn: today.AddDays(20), ClosesAt: "18:00:00",
             MinimumParticipants: 2));

@@ -495,6 +495,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **OccurrenceOutcome** | What happened during one occurrence | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts an occurrence short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
 | **NotGivenCause** | Why a trainer says an occurrence was not given | `TrainerUnavailable`, `VenueUnavailable` or `Other` |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
+| **OccurrenceRepetition** | A preview of independent occurrences | Keep Brussels hours and the total count while skipping Sundays and Belgian statutory holidays |
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, by whom, at what instant, in which category, with what note |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
 | **RescheduleNote** | What the person who moved an occurrence wrote about it | Optional; at most 500 characters |
@@ -567,6 +568,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - An occurrence ends after it starts, is not planned in the past, and overlaps no other occurrence
   of its session.
 - A trainer is never committed to two occurrences at once, across all their sessions.
+- Scheduling previews dates without reserving them and saves a selection in one transaction
+  (SES-08, SES-23–27). Each occurrence starts on an eligible Brussels date and ends no later
+  than the following midnight. Sundays and Belgian statutory holidays are excluded.
 - The schedule freezes at the first enrollment, not at publication, and stays frozen even if that
   seat is released. From then on an occurrence moves only by a reschedule, which keeps its
   duration and records itself.
@@ -834,10 +838,6 @@ The remaining gaps are listed here. The
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
   do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
-- **Repetition (decided, #255).** The trainer will choose a total number of daily or
-  weekly occurrences in Planning. Skip Sundays and Belgian statutory holidays. Scheduling
-  validates the entire selection before reserving any time. Each occurrence keeps its own
-  ID and may end at the following midnight (SES-08, SES-22–27).
 - **Trainer availability (decided, #257).** Scheduling will require 60 minutes for travel
   between locations. Declared unavailability blocks new bookings and flags commitments
   to reschedule. Medical evidence stays with reception (CAL-08–11).

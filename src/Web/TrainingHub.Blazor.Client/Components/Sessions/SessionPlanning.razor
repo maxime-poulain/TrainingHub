@@ -8,7 +8,7 @@
 @inject IStringLocalizer<CommonResources> Common
 
 @* The occurrences of a session, the earliest first, and the ways to change them: while
-   nobody has enrolled, plan one, move one, remove one; once somebody has, reschedule one, which is
+   nobody has enrolled, plan one or more, move one, remove one; once somebody has, reschedule one, which is
    recorded beside the occurrence rather than written over it. Each goes through the trainer's calendar
    with the session (ADR 0117), so a time slot already taken elsewhere is refused by name. *@
 <MudStack Spacing="3" Class="pt-4">
@@ -65,7 +65,7 @@
                         <MudButton Size="Size.Small"
                                    Variant="Variant.Text"
                                    StartIcon="@Icons.Material.Filled.EditCalendar"
-                                   Disabled="_isBusy"
+                                   Disabled="@(_isBusy || _repeating)"
                                    OnClick="@(() => MoveAsync(occurrence))"
                                    Class="th-planning-move">
                             @L["MoveOccurrence"]
@@ -74,7 +74,7 @@
                                    Variant="Variant.Text"
                                    Color="Color.Error"
                                    StartIcon="@Icons.Material.Filled.EventBusy"
-                                   Disabled="_isBusy"
+                                   Disabled="@(_isBusy || _repeating)"
                                    OnClick="@(() => RemoveAsync(occurrence))"
                                    Class="th-planning-remove">
                             @L["RemoveOccurrence"]
@@ -111,16 +111,26 @@
 
     @if (Editable)
     {
-        <div>
-            <MudButton Variant="Variant.Outlined"
-                       Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.Add"
-                       Disabled="_isBusy"
-                       OnClick="PlanAsync"
-                       Class="th-planning-add">
-                @L["PlanOccurrence"]
-            </MudButton>
-        </div>
+        @if (_repeating)
+        {
+            <RepeatedOccurrences @key="Session.Id" SessionId="Session.Id" Saved="AfterPlanningAsync"
+                                 Canceled="@(() => _repeating = false)" />
+        }
+        else
+        {
+            <MudStack Row="true" Wrap="Wrap.Wrap">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add" Disabled="_isBusy"
+                           OnClick="PlanAsync" Class="th-planning-add">
+                    @L["PlanOccurrence"]
+                </MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.EventRepeat" Disabled="_isBusy"
+                           OnClick="@(() => _repeating = true)" Class="th-planning-repeat">
+                    @L["PlanRepeated"]
+                </MudButton>
+            </MudStack>
+        }
     }
 </MudStack>
 
@@ -129,6 +139,7 @@
     private const string Published = "Published";
 
     private bool _isBusy;
+    private bool _repeating;
 
     /// <summary>The session, as last read.</summary>
     [Parameter, EditorRequired]
@@ -149,9 +160,16 @@
     [Parameter]
     public bool Reschedulable { get; set; }
 
-    /// <summary>Raised after every change, accepted or not, so the page reads the session again.</summary>
+    /// <summary>Refreshes the session after a single change or a confirmed batch.</summary>
     [Parameter]
     public EventCallback Changed { get; set; }
+
+    private async Task AfterPlanningAsync()
+    {
+        _repeating = false;
+        Snackbar.Add(L["RepeatedPlanned"], Severity.Success);
+        await Changed.InvokeAsync();
+    }
 
     private async Task PlanAsync()
     {

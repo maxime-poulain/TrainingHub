@@ -115,7 +115,7 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
     public async Task CanceledRosterExpiresAtTheLeapDayAnniversary()
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
-        var session = PublishedSessions.Planned(calendar, days: 370);
+        var session = PublishedSessions.Planned(calendar, days: 371);
         var confirmed = PublishedSessions.Enroll(session, UserId.Generate());
         await StoreAsync(calendar, session, confirmed);
         var canceledAt = new DateTimeOffset(2028, 2, 29, 8, 0, 0, TimeSpan.Zero);

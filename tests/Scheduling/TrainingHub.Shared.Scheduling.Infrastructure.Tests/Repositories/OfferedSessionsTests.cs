@@ -38,7 +38,7 @@ public sealed class OfferedSessionsTests : IAsyncLifetime
         var closingSooner = Planned(calendar, training, days: 31, closesInDays: 10);
         var closed = Planned(calendar, training, days: 32, closesInDays: 2);
         var draft = Planned(calendar, training, days: 33, closesInDays: 5, publish: false);
-        var canceled = Planned(calendar, training, days: 34, closesInDays: 6);
+        var canceled = Planned(calendar, training, days: 36, closesInDays: 6);
         TrainingSessionPlanningDomainService.Cancel(canceled, calendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
         var otherTraining = Planned(calendar, TrainingId.Generate(), days: 35, closesInDays: 7);
         await StoreAsync(calendar, closingLater, closingSooner, closed, draft, canceled, otherTraining);
