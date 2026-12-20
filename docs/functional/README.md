@@ -62,13 +62,15 @@ Read them in this order: each stops where the next begins.
 6. **A member with a proven address enrolls**, holding one seat per session, in the room while it
    has one left on every day, or remotely. They may change the seat they hold for one day until
    forty-eight hours before it, and withdraw until the first day begins. The member and the trainer
-   are told of every seat taken, changed or given back.
+   are told of every seat taken, changed or given back. A withdrawal releases the seat and keeps
+   the enrollment in the member's history. Even after everyone withdraws, the trainer can no
+   longer return the session to draft or discard it (LIF-05, LIF-07).
 7. **When enrollment closes, the session is held to its minimum once**: canceled below it unless it
    has already begun, confirmed at or above it. A day before each day, every participant is
    reminded, with the way in from the seat they hold that day.
 8. **A trainer may reschedule a day** — with forty-eight hours of notice, or without for an
    unforeseen reason — **or cancel the session** for a cause they choose; the participants are
-   told, and a canceled session ends their enrollments.
+   told, and cancellation ends only the enrollments that still hold a seat.
 9. **Each day is proven by its attendance sheet.** From the start of the day the trainer opens it,
    marks each participant present, late or absent, and once the day has ended attests it as given
    or declares it not given, with a cause. A day nobody attests is presumed given seven days after
@@ -98,7 +100,7 @@ The pages carry these as *Decided* or *Open*, so that a reader does not take the
 
 ## Where else to look
 
-- [Business glossary](../ubiquitous-language.md) defines the terms used across the contexts.
+- [Business glossary](../strategic-design/ubiquitous-language.md) defines the terms used across the contexts.
 - [`docs/adr/`](../adr/README.md): how the system is built, decision by decision.
 - [`docs/strategic-design/`](../strategic-design/README.md): the bounded contexts, their language,
   their map and the event storming.

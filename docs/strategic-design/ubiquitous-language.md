@@ -15,7 +15,7 @@ Read the first two columns for the business vocabulary. Use the other two when y
 - **Term** gives the name used in the current context. The same word can have different meanings in different contexts.
 - **Meaning** explains the concept. *Avoid* flags wording that could cause confusion.
 - **In the code** points to a type or member that represents the concept. A dash means there is no direct equivalent. *Planned* marks a business concept whose implementation is still pending.
-- **Rules** links to the relevant section of the [functional documentation](functional/README.md). Each identifier points to a rule within that section.
+- **Rules** links to the relevant section of the [functional documentation](../functional/README.md). Each identifier points to a rule within that section.
 
 [Across the boundaries](#5-across-the-boundaries) connects the vocabulary of different contexts. [Words to decide](#6-words-to-decide) separates agreed meanings from terminology still under review.
 
@@ -110,13 +110,13 @@ Scheduling covers when a training takes place, who teaches it, who joins it, and
 | **Occurrence** | One scheduled part of a session. It can last a full day, half a day, or just part of a day. A morning class and an afternoon class on the same date can be separate occurrences, each with its own start, end, and attendance sheet. Moving an occurrence preserves its identity.<br>*Avoid* *day* and *sitting* when naming an occurrence. | `TrainingOccurrence`, `TrainingOccurrenceId` | [SES-03–05][ses], [SES-09][ses], [SES-22][ses-freeze], [ATT-01][att] |
 | **Schedule** | The date and start and end times of one occurrence, expressed in Brussels time. The occurrence ends on the same local date it starts. | `OccurrenceSchedule` | [SES-04][ses], [SES-06–07][ses], [SES-22][ses-freeze] |
 | **Status (of a session)** | The stage a session has reached. The possible statuses are draft, published, canceled, completed, and discarded. | `TrainingSessionStatus` | [LIF-08–09][lif] |
-| **Draft** | A session the trainer is preparing. Nobody can enroll yet. The trainer reserves time on their calendar as soon as they add occurrences. | `TrainingSessionStatus.Draft` | [LIF-01][lif], [SES-03][ses], [CAL-03][cal] |
+| **Draft** | A session the trainer is preparing. Members cannot enroll while the session is a draft. The trainer reserves time on their calendar as soon as they add occurrences. | `TrainingSessionStatus.Draft` | [LIF-01][lif], [SES-03][ses], [CAL-03][cal] |
 | **Published (session)** | A session the trainer has made available on a defined schedule and set of terms. It can remain published before enrollment opens, after enrollment closes, or while it continues only for existing participants. | `TrainingSessionStatus.Published` | [LIF-02–04][lif], [PUB-08][pub], [INT-10][int-invariants] |
 | **Offered session** | A published session that appears in the catalog for prospective participants until enrollment closes. It can appear before enrollment opens. The list excludes sessions kept for existing participants. | `OfferedSessionDto` | [ENR-22][enr], [INT-10][int-invariants] |
 | **Kept for its participants** | A published session that continues with its original trainer after that trainer stops offering the training. It permanently closes to newcomers. Participants can still withdraw before the session begins. | `TrainingSession.KeptForItsParticipants` | [INT-01–04][int], [INT-10–11][int-invariants], [MIN-08][min] |
-| **Canceled (session)** | A published session called off before it starts or while it is in progress. The session remains on record along with the details of its cancellation. | `TrainingSessionStatus.Canceled` | [LIF-06][lif], [LIF-12][lif], [CAN-01][can], [CAN-06][can] |
+| **Canceled (session)** | A session called off before it starts or while it is in progress. The session remains on record along with the details of its cancellation. | `TrainingSessionStatus.Canceled` | [LIF-06][lif], [LIF-12][lif], [CAN-01][can], [CAN-06][can] |
 | **Completed** | A session that TrainingHub closes automatically once every occurrence has an outcome. An occurrence declared *not given* counts toward completion. Individual attendance marks can still be missing. | `TrainingSessionStatus.Completed` | [LIF-13][lif], [ATT-07][att], [ATT-12][att] |
-| **Discarded** | A draft that has been removed. The reserved time becomes available again, and the draft disappears from the session list. | `TrainingSessionStatus.Discarded` | [LIF-07][lif], [LIF-09][lif] |
+| **Discarded** | A draft removed before anyone ever enrolled. The reserved time becomes available again, and the draft disappears from the session list. | `TrainingSessionStatus.Discarded` | [LIF-07][lif], [LIF-09][lif] |
 | **Final** | A canceled or completed session. Its planning details can no longer change. The trainer can still correct attendance marks on an existing sheet. | `TrainingSession.EnsureNotFinal` | [LIF-12–14][lif], [ATT-04][att] |
 | **Take back to draft** | The trainer returns an eligible published session to preparation. Its calendar reservations remain in place. The first enrollment rules out this transition, even after everyone withdraws. | `TrainingSession.Unpublish` | [LIF-05][lif], [SES-15–16][ses-freeze] |
 | **Plan an occurrence** | The trainer adds a scheduled part to a session and reserves the corresponding time on their calendar.<br>*Avoid* *schedule* as a competing name for this action. | `TrainingSessionPlanningDomainService.ScheduleOccurrence` | [SES-10–11][ses], [CAL-03–04][cal] |
@@ -176,7 +176,7 @@ On Monday, the same trainer teaches *Domain-Driven Design* to Team A from 9 a.m.
 | **Enroll** | A member joins a session and chooses an available seat kind for all its occurrences. | `EnrollmentDomainService.EnrollAsync` | [ENR-04–06][enr], [ENR-18][enr] |
 | **Status (of an enrollment)** | An enrollment begins as confirmed. It can become withdrawn or canceled. Either change ends that enrollment. | `EnrollmentStatus` | [ENR-14–15][enr] |
 | **Confirmed (enrollment)** | A member has secured a place in the session. The enrollment remains confirmed after completion, even if the member missed an occurrence. Attendance is recorded separately.<br>*Avoid* *verified* for an enrollment. | `EnrollmentStatus.Confirmed` | [FIN-03][fin], [ENR-15][enr], [ATT-01][att] |
-| **Withdraw** | A participant chooses to leave the whole session before it begins. This returns the seats they held for each occurrence.<br>*Avoid* *cancel* for a participant's own decision to leave. | `EnrollmentDomainService.Withdraw` | [ENR-07][enr], [ENR-10–11][enr] |
+| **Withdraw** | A participant chooses to leave the whole session before it begins. This frees the seats they held for each occurrence. The participant can still see the session in their enrollment history.<br>*Avoid* *cancel* for a participant's own decision to leave. | `EnrollmentDomainService.Withdraw` | [ENR-07][enr], [ENR-10–11][enr], [ENR-23][enr] |
 | **Withdrawn** | An enrollment that ended because the participant withdrew or their account was erased before the session began. A later session cancellation leaves this status unchanged. | `EnrollmentStatus.Withdrawn` | [ENR-07][enr], [ENR-20–21][enr] |
 | **Canceled (enrollment)** | An enrollment that ended when its session was canceled. The participant stays on the historical roster and loses access to joining details. | `EnrollmentStatus.Canceled` | [ENR-21][enr], [ENR-24][enr], [DEL-13][del] |
 | **Seat change** | A participant switches between onsite and remote attendance for one occurrence of a hybrid session. The other occurrences, enrollment, and agreed price stay the same. | `OccurrenceSeatChange` | [ENR-13][enr], [ENR-26–31][enr] |
@@ -224,7 +224,7 @@ A **mark** answers “Did this participant attend?” An **outcome** answers “
 
 ### Participant evaluation
 
-These terms describe the planned assessment of a participant. [ADR 0148](adr/0148-let-a-trainer-evaluate-a-participant-during-a-session.md) also proposes sharing evaluation history across trainers. That separate proposal grants no access today.
+These terms describe the planned assessment of a participant. [ADR 0148](../adr/0148-let-a-trainer-evaluate-a-participant-during-a-session.md) also proposes sharing evaluation history across trainers. That separate proposal grants no access today.
 
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
@@ -265,6 +265,8 @@ Catalog describes the offer. Identity and Access describes the account. Scheduli
 | A member's account is erased. | The member gives back seats in published sessions that have yet to begin. Enrollments in sessions already underway remain as history. | [ENR-20][enr], [ERA-05][era] |
 | A member verifies their account email. | The member meets the email verification requirement for enrollment. Seat availability and other enrollment conditions still apply. | [VER-11][ver], [ENR-04–06][enr], [ENR-17–18][enr] |
 
+Older drafts can have enrollment history. When a training or trainer is permanently withdrawn, Scheduling frees the trainer's time and preserves that history. It cancels the draft only if at least one occurrence has yet to end. See [INT-01–02][int], [INT-05][int] and [ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md).
+
 ## 6. Words to decide
 
 The glossary uses the meanings in the middle column. The last column identifies wording that still needs attention in screens, code, or team discussions. These notes do not change business behavior.
@@ -286,47 +288,47 @@ The glossary uses the meanings in the middle column. The last column identifies 
 
 | Looking for | Read |
 | --- | --- |
-| Conditions, deadlines, edge cases, and examples | [Functional rules](functional/README.md) for [Identity and Access](functional/identity-and-access-rules.md), [Catalog](functional/catalog-rules.md), and [Scheduling](functional/scheduling-rules.md) |
-| Which context owns a concept and why | [Bounded contexts](strategic-design/bounded-contexts.md) and the [context map](strategic-design/context-map.md) |
-| Events and the actions they trigger | [Event storming](strategic-design/event-storming.md) |
-| HTTP, CQRS, the outbox, authorization policies, projects, and hosts | [Engineering reference](../.claude/references/engineering.md) |
-| The reasoning behind a design decision | [Architecture decision records](adr/README.md) |
+| Conditions, deadlines, edge cases, and examples | [Functional rules](../functional/README.md) for [Identity and Access](../functional/identity-and-access-rules.md), [Catalog](../functional/catalog-rules.md), and [Scheduling](../functional/scheduling-rules.md) |
+| Which context owns a concept and why | [Bounded contexts](bounded-contexts.md) and the [context map](context-map.md) |
+| Events and the actions they trigger | [Event storming](event-storming.md) |
+| HTTP, CQRS, the outbox, authorization policies, projects, and hosts | [Engineering reference](../../.claude/references/engineering.md) |
+| The reasoning behind a design decision | [Architecture decision records](../adr/README.md) |
 
-[acc]: functional/identity-and-access-rules.md#1-registration-and-the-account
-[adm]: functional/identity-and-access-rules.md#9-the-administrator
-[att]: functional/scheduling-rules.md#12-attendance
-[auth]: functional/identity-and-access-rules.md#2-signing-in-and-the-token
-[cal]: functional/scheduling-rules.md#6-trainercalendar-and-availability
-[can]: functional/scheduling-rules.md#31-cancellation-and-its-cause
-[con]: functional/catalog-rules.md#11-contacting-a-trainer-con
-[del]: functional/scheduling-rules.md#7-delivery-capacity-and-access
-[dsc]: functional/catalog-rules.md#10-public-catalog-dsc
-[enr]: functional/scheduling-rules.md#8-enrollment-and-withdrawal
-[era]: functional/identity-and-access-rules.md#6-erasing-ones-account
-[eva]: functional/scheduling-rules.md#evaluation
-[fin]: functional/scheduling-rules.md#9-price-and-refunds
-[int]: functional/scheduling-rules.md#51-withdrawal-rules
-[int-invariants]: functional/scheduling-rules.md#52-invariants-and-integration
-[lif]: functional/scheduling-rules.md#3-lifecycle-of-a-training-session
-[lng]: functional/identity-and-access-rules.md#12-languages
-[min]: functional/scheduling-rules.md#11-minimum-of-participants-and-settlement
-[not]: functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer
-[ntc]: functional/identity-and-access-rules.md#13-notices-to-accounts
-[ntf]: functional/catalog-rules.md#12-notices-ntf
-[own]: functional/catalog-rules.md#7-who-may-do-what-own
-[por]: functional/catalog-rules.md#2-portrait-por
-[prf]: functional/catalog-rules.md#1-trainer-becoming-one-profile-erasure-prf
-[pub]: functional/scheduling-rules.md#4-publication-and-the-catalog
-[pwd]: functional/identity-and-access-rules.md#5-password-recovery-and-change
-[quo]: functional/catalog-rules.md#5-catalog-quota-quo
-[res]: functional/scheduling-rules.md#10-rescheduling-an-occurrence
-[san]: functional/catalog-rules.md#8-sanctions-san
-[ses]: functional/scheduling-rules.md#2-sessions-and-occurrences
-[ses-freeze]: functional/scheduling-rules.md#freeze-details
-[sta]: functional/catalog-rules.md#4-training-lifecycle-sta
-[sus]: functional/identity-and-access-rules.md#8-suspension-and-access
-[trg]: functional/catalog-rules.md#3-training-content-trg
-[trn]: functional/identity-and-access-rules.md#3-becoming-a-trainer
-[usr]: functional/scheduling-rules.md#1-identity-members-and-trainers
-[ver]: functional/identity-and-access-rules.md#4-email-verification
-[xfr]: functional/catalog-rules.md#6-transfer-xfr
+[acc]: ../functional/identity-and-access-rules.md#1-registration-and-the-account
+[adm]: ../functional/identity-and-access-rules.md#9-the-administrator
+[att]: ../functional/scheduling-rules.md#12-attendance
+[auth]: ../functional/identity-and-access-rules.md#2-signing-in-and-the-token
+[cal]: ../functional/scheduling-rules.md#6-trainercalendar-and-availability
+[can]: ../functional/scheduling-rules.md#31-cancellation-and-its-cause
+[con]: ../functional/catalog-rules.md#11-contacting-a-trainer-con
+[del]: ../functional/scheduling-rules.md#7-delivery-capacity-and-access
+[dsc]: ../functional/catalog-rules.md#10-public-catalog-dsc
+[enr]: ../functional/scheduling-rules.md#8-enrollment-and-withdrawal
+[era]: ../functional/identity-and-access-rules.md#6-erasing-ones-account
+[eva]: ../functional/scheduling-rules.md#evaluation
+[fin]: ../functional/scheduling-rules.md#9-price-and-refunds
+[int]: ../functional/scheduling-rules.md#51-withdrawal-rules
+[int-invariants]: ../functional/scheduling-rules.md#52-invariants-and-integration
+[lif]: ../functional/scheduling-rules.md#3-lifecycle-of-a-training-session
+[lng]: ../functional/identity-and-access-rules.md#12-languages
+[min]: ../functional/scheduling-rules.md#11-minimum-of-participants-and-settlement
+[not]: ../functional/scheduling-rules.md#13-notices-to-participants-and-the-trainer
+[ntc]: ../functional/identity-and-access-rules.md#13-notices-to-accounts
+[ntf]: ../functional/catalog-rules.md#12-notices-ntf
+[own]: ../functional/catalog-rules.md#7-who-may-do-what-own
+[por]: ../functional/catalog-rules.md#2-portrait-por
+[prf]: ../functional/catalog-rules.md#1-trainer-becoming-one-profile-erasure-prf
+[pub]: ../functional/scheduling-rules.md#4-publication-and-the-catalog
+[pwd]: ../functional/identity-and-access-rules.md#5-password-recovery-and-change
+[quo]: ../functional/catalog-rules.md#5-catalog-quota-quo
+[res]: ../functional/scheduling-rules.md#10-rescheduling-an-occurrence
+[san]: ../functional/catalog-rules.md#8-sanctions-san
+[ses]: ../functional/scheduling-rules.md#2-sessions-and-occurrences
+[ses-freeze]: ../functional/scheduling-rules.md#freeze-details
+[sta]: ../functional/catalog-rules.md#4-training-lifecycle-sta
+[sus]: ../functional/identity-and-access-rules.md#8-suspension-and-access
+[trg]: ../functional/catalog-rules.md#3-training-content-trg
+[trn]: ../functional/identity-and-access-rules.md#3-becoming-a-trainer
+[usr]: ../functional/scheduling-rules.md#1-identity-members-and-trainers
+[ver]: ../functional/identity-and-access-rules.md#4-email-verification
+[xfr]: ../functional/catalog-rules.md#6-transfer-xfr

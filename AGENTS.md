@@ -54,7 +54,7 @@ the defect first when possible and check both stacks for callers of the shared c
 1. Read the relevant [README](README.md) sections, [strategic design](docs/strategic-design/README.md)
    and [functional rules](docs/functional/README.md). Name the actor, context and invariant.
    Catalog owns the offer. Scheduling owns the dated session, its actual price and seats.
-   Use the [business glossary](docs/ubiquitous-language.md) to distinguish terms such as
+   Use the [business glossary](docs/strategic-design/ubiquitous-language.md) to distinguish terms such as
    training, session and occurrence before reading the code.
 2. Follow the [ADR index](docs/adr/README.md) through amendments and replacements. Check the
    corresponding architecture tests and the closest use case in each stack. Distinguish proposed
@@ -104,6 +104,10 @@ contracts, ADR numbers and functional IDs before editing. Review the combined di
 interactions between changes before claiming compatibility.
 
 ## Delivery
+
+For every new or changed business rule, update the functional rules and their test evidence.
+Follow the [documentation guide](docs/AGENTS.md) to check where the same rule appears in
+the strategic design, even when the change adds no domain type.
 
 Answer in the user's language. Use American English for code, documentation, tests, Git and
 GitHub. Keep localized content in its target language. Report the tests that actually ran,

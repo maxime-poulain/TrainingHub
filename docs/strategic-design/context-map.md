@@ -136,11 +136,15 @@ second question itself, so no caller can answer it for the wrong training.
 
 **What it costs.** The two contexts commit apart, so what the catalog does to a training reaches
 its sessions after the fact, through the outbox. Scheduling answers each fact in a consumer of its
-own that commits through `ISchedulingUnitOfWork`: a session somebody joined is kept for them and
-takes nobody new, the others follow their training, and a transfer is resolved by asking the port
-who owns the training now rather than trusting the fact's payload
-([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)). The delay is the outbox's: a training unpublished and published again within
-seconds may still lose the sessions nobody had joined.
+own that commits through `ISchedulingUnitOfWork`. On transfer, the consumer asks the port
+who owns the training now. When a training leaves the catalog, Scheduling keeps published
+sessions with occupied seats for their current participants and accepts nobody new. Even a
+brief unpublication can cancel an empty published session that has yet to end
+([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
+Scheduling alone knows whether anyone ever enrolled. It uses that fact to protect legacy drafts
+from deletion without changing the Catalog's messages
+([ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md)).
+
 
 ---
 
