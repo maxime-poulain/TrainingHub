@@ -1,0 +1,238 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IAttendanceClient Attendance
+@inject IStringLocalizer<EvaluationResources> L
+@inject IStringLocalizer<SessionResources> SessionText
+
+<MudStack Spacing="3" Class="pt-4">
+    @foreach (var error in _errors)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-evaluation-refused">@error</MudAlert>
+    }
+    @if (_loading)
+    {
+        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="th-evaluations-loading" />
+    }
+    else if (_register is null)
+    {
+        <MudText Color="Color.Error" Class="th-evaluations-failed">@L["LoadFailed"]</MudText>
+        <MudButton OnClick="LoadAsync" Class="th-evaluations-retry">@L["Retry"]</MudButton>
+    }
+    else if (_register.Entries.Count == 0)
+    {
+        <MudText Class="th-evaluations-empty">@L["Empty"]</MudText>
+    }
+    else
+    {
+        @foreach (var day in _register.Entries.GroupBy(entry => entry.TrainingOccurrenceId))
+        {
+            var first = day.First();
+            var occurrence = Session.Occurrences.FirstOrDefault(item => item.Id == day.Key);
+            <MudPaper Outlined="true" Class="pa-4 th-evaluation-day">
+                <MudStack Spacing="2">
+                    @if (occurrence is not null)
+                    {
+                        <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt" />
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.h6">@SessionTimes.Day(first.StartsAt)</MudText>
+                    }
+                    @if (first.CanEvaluate && !Suspended)
+                    {
+                        <MudText Typo="Typo.body2" Class="th-evaluation-deadline">
+                            @L["Deadline", SessionTimes.Day(first.Deadline), SessionTimes.Time(first.Deadline)]
+                        </MudText>
+                    }
+                    @foreach (var entry in day)
+                    {
+                        <MudDivider />
+                        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                            <div>
+                                <MudText Typo="Typo.subtitle1" Class="th-evaluation-name">@NameOf(entry)</MudText>
+                                <MudText Typo="Typo.caption" Class="th-evaluation-average">
+                                    @(entry.Average is { } mean ? L["Average", mean, entry.GradeCount] : L["NoAverage"])
+                                </MudText>
+                            </div>
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                                @if (entry.Score is { } score)
+                                {
+                                    <MudText Typo="Typo.h6" Class="th-evaluation-score">@L["Grade", score]</MudText>
+                                    <MudText Typo="Typo.caption" Class="th-evaluation-status">@L[entry.IsProvisional ? "Provisional" : "Final"]</MudText>
+                                    @if (entry.IsNegative)
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="th-evaluation-negative">@L["Negative"]</MudChip>
+                                    }
+                                }
+                                else
+                                {
+                                    <MudText Class="th-evaluation-missing">@L[entry.CanEvaluate ? "Pending" : "Excluded"]</MudText>
+                                }
+                                @if (!Suspended && entry.CanEvaluate && _editing is null)
+                                {
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => Edit(entry))" Class="th-evaluation-edit">
+                                        @L[entry.Score.HasValue ? "Edit" : "Evaluate"]
+                                    </MudButton>
+                                }
+                            </MudStack>
+                        </MudStack>
+                        @if (_editing == entry && !Suspended)
+                        {
+                            <MudSelect T="int?" @bind-Value="_score" Label="@L["Score"]" Variant="Variant.Outlined" Disabled="_saving" Class="th-evaluation-grade">
+                                @foreach (var value in Enumerable.Range(0, 11))
+                                {
+                                    <MudSelectItem T="int?" Value="@((int?)value)">@L["Grade", value]</MudSelectItem>
+                                }
+                            </MudSelect>
+                            <MudText Typo="Typo.caption" Class="th-cue-label">@L["Conduct"]</MudText>
+                            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+                                @foreach (var motive in Motives)
+                                {
+                                    <MudCheckBox T="bool" Label="@L[motive]" Value="@_motives.Contains(motive)"
+                                                 ValueChanged="@((bool selected) => SetMotive(motive, selected))"
+                                                 Disabled="_saving" Class="th-evaluation-motive" />
+                                }
+                            </MudStack>
+                            <MudTextField T="string" @bind-Value="_comment" Immediate="true" Lines="3"
+                                          Label="@L["Comment"]" HelperText="@L[NeedsComment ? "Explain" : "Optional"]"
+                                          Variant="Variant.Outlined" Disabled="_saving" Class="th-evaluation-comment" />
+                            <MudStack Row="true" Justify="Justify.FlexEnd" Wrap="Wrap.Wrap">
+                                <MudButton OnClick="Cancel" Disabled="_saving" Class="th-evaluation-cancel">@L["Cancel"]</MudButton>
+                                <MudButton OnClick="SaveAsync" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSave)" Class="th-evaluation-save">
+                                    @L["Save"]
+                                </MudButton>
+                            </MudStack>
+                        }
+                        else
+                        {
+                            @if (!string.IsNullOrWhiteSpace(entry.Comment))
+                            {
+                                <MudText Class="th-evaluation-explanation">@entry.Comment</MudText>
+                            }
+                            @if (entry.Motives.Count > 0)
+                            {
+                                <MudText Typo="Typo.body2" Class="th-evaluation-conduct">@(string.Join(", ", entry.Motives.Select(motive => L[motive].Value)))</MudText>
+                            }
+                        }
+                    }
+                </MudStack>
+            </MudPaper>
+        }
+    }
+</MudStack>
+
+@code {
+    private static readonly string[] Motives =
+    [
+        "NotActive", "NotProactive", "DisturbsOthers", "ArrivesLate",
+        "RepeatedAbsences", "DisrespectfulBehavior", "Other"
+    ];
+
+    private SessionEvaluationsHttpResponse? _register;
+    private ParticipantEvaluationHttpResponse? _editing;
+    private HashSet<string> _motives = [];
+    private int? _score;
+    private string? _comment;
+    private bool _saving;
+    private bool _loading;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>The trainer's session, including its scheduled days.</summary>
+    [Parameter, EditorRequired]
+    public TrainingSessionHttpResponse Session { get; set; } = null!;
+
+    /// <summary>A suspended trainer keeps read access.</summary>
+    [Parameter]
+    public bool Suspended { get; set; }
+
+    private bool NeedsComment => _score < 6 || _motives.Contains("Other");
+
+    private bool CanSave => !Suspended && !_saving && _score.HasValue
+        && (!NeedsComment || !string.IsNullOrWhiteSpace(_comment));
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private string NameOf(ParticipantEvaluationHttpResponse entry) =>
+        string.IsNullOrWhiteSpace(entry.Firstname) && string.IsNullOrWhiteSpace(entry.Lastname)
+            ? SessionText["UnnamedParticipant"]
+            : $"{entry.Firstname} {entry.Lastname}".Trim();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _register = await Attendance.GetSessionEvaluationsAsync(Session.Id);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _register = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Edit(ParticipantEvaluationHttpResponse entry)
+    {
+        _errors = [];
+        _editing = entry;
+        _score = entry.Score;
+        _comment = entry.Comment;
+        _motives = [.. entry.Motives];
+    }
+
+    private void SetMotive(string motive, bool selected)
+    {
+        if (selected)
+        {
+            _motives.Add(motive);
+        }
+        else
+        {
+            _motives.Remove(motive);
+        }
+    }
+
+    private void Cancel()
+    {
+        _editing = null;
+        _errors = [];
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!CanSave || _editing is null || _score is not { } score)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            await Attendance.EvaluateParticipantAsync(Session.Id, _editing.TrainingOccurrenceId, _editing.EnrollmentId,
+                new EvaluateParticipantHttpRequest { Score = score, Comment = _comment, Motives = [.. _motives] });
+            Cancel();
+            await LoadAsync();
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["SaveFailed"])];
+            // The attendance mark or the evaluation window may have changed since the tab opened.
+            _editing = null;
+            await LoadAsync();
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _errors = [L["SaveFailed"]];
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

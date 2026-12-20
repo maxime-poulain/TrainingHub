@@ -203,4 +203,11 @@ public static class HttpToApplicationMappings
 
         return new DayNotGivenRequest { Cause = request.Cause, Note = request.Note };
     }
+
+    /// <summary>Translate the trainer's revision.</summary>
+    public static EvaluationRequest ToApplicationRequest(this EvaluateParticipantHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new EvaluationRequest { Score = request.Score, Comment = request.Comment, Motives = request.Motives };
+    }
 }

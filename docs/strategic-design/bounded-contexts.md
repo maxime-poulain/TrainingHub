@@ -485,6 +485,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`. Canceled and completed sessions refuse every change. Only drafts without enrollment history can be discarded. The same commit removes them |
 | **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the day began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day. The trainer can close it after the day ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
+| **EvaluationScore** | A grade for one attendee | Integer from 0 to 10. A grade below 6 requires an explanation. Below 3 it is negative. |
+| **OccurrenceEvaluation** | One revision of the trainer's assessment of an attendee | Grade, comment and conduct motives for one enrollment on one sheet. Only the latest eligible revision contributes to the session average (ADR 0167). |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
 | **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
 | **DayOutcome** | What became of a day | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
@@ -624,6 +626,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   inactive at the last scheduled end. Scheduling stops returning joining details then, even
   when the attendance worker is still waiting for a day outcome. Individual participation
   depends on marks and day outcomes (ENR-42–43, [ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
+- Present and late attendees require a grade per occurrence. Each evaluation window ends
+  seven days after its occurrence. Missing grades never block completion or lower the
+  average (EVA-01 through EVA-05, ADR 0167).
 - A day is proven by the attendance sheet its trainer closes. No mark is taken before the day has
   begun, and the sheet is closed only once it has ended; a day nobody attests is presumed given
   seven days after it ended, by a worker; and a published session whose every day has an outcome is
@@ -706,6 +711,8 @@ Every one of them exists twice, once per application style.
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
 | Open the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has begun; asking again changes nothing |
 | Read the attendance sheet of one own day | Trainer | `AttendanceSheet`, each participant named by their account |
+| Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
+| Read evaluations | Session trainer | Latest eligible grades and their session mean per enrollment (EVA-05). |
 | Take the mark of one participant | Trainer | `AttendanceSheet`, once the day has begun; no window ends it yet (OPEN-08) |
 | Close the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has ended; the day is `Given` |
 | Declare a day not given | Trainer | `AttendanceSheet`, once the day has ended, with a cause and an optional note |
@@ -789,7 +796,7 @@ serves. What is absent is listed here, and the
   each agreed price stay on record for that day.
 - **No screen for the attendance sheet.** Both hosts publish its use cases and the generated client
   carries them, but the trainer's page that takes the marks is not built (ADR 0145).
-- **No correction by an administrator, no evaluation of a participant, no history of a member and
+- **No correction by an administrator, no cross-trainer history of a member and
   no refusal of an enrollment.** All are proposed and not built (the administrator's half of
   ADR 0146, ADR 0148, ADR 0147), and so is the warning a trainer would get of a participant's
   negative record; which marks a

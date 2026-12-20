@@ -1,0 +1,78 @@
+using AwesomeAssertions;
+using Moq;
+using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Projections;
+
+/// <summary>Grades are averaged by enrollment after checking attendance on each occurrence.</summary>
+public sealed class EvaluationProjectionTests
+{
+    /// <summary>A missing grade contributes nothing. Zero counts, and revisions do not increase the divisor.</summary>
+    [Fact]
+    public async Task TheMeanCountsOnlyTheLatestRecordedGradeForEachDay()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var ada = PublishedSessions.Enroll(session, UserId.Generate());
+        var grace = PublishedSessions.Enroll(session, UserId.Generate());
+        var accounts = new Mock<IAccountNameStore>();
+        accounts.Setup(store => store.FindManyAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, AccountHolderName> { [ada.Participant.Value] = new("Ada", "Lovelace") });
+        var sheets = session.Occurrences.OrderBy(day => day.Schedule.StartsAt)
+            .Select(day => AttendanceSheet.Open(session, day.Id, [ada, grace], day.Schedule.StartsAt).ShouldBeSuccess())
+            .ToArray();
+        foreach (var sheet in sheets)
+        {
+            sheet.RecordMark(ada.Id, AttendanceMark.Late, sheet.Schedule.StartsAt).ShouldBeSuccess();
+            sheet.RecordMark(grace.Id, AttendanceMark.Present, sheet.Schedule.StartsAt).ShouldBeSuccess();
+        }
+
+        var first = sheets[0];
+        var second = sheets[1];
+        first.Evaluate(ada.Id, 0, "Review", [], session.Status, first.Schedule.StartsAt).ShouldBeSuccess();
+        second.Evaluate(ada.Id, 8, null, [], session.Status, second.Schedule.StartsAt).ShouldBeSuccess();
+        second.Evaluate(ada.Id, 7, null, [], session.Status, second.Schedule.EndsAt).ShouldBeSuccess();
+        var register = await sheets.ToEvaluationsAsync([ada, grace], session.Status, accounts.Object,
+            first.EvaluationDeadline, CancellationToken.None);
+
+        var rows = register.Entries.Where(row => row.EnrollmentId == ada.Id.Value).ToList();
+        rows.Select(row => row.Score).Should().Equal(0, 7);
+        rows.Select(row => row.IsProvisional).Should().Equal(false, true);
+        rows.Should().AllSatisfy(row =>
+        {
+            row.Firstname.Should().Be("Ada");
+            row.GradeCount.Should().Be(2);
+            row.Average.Should().Be(3.5m);
+        });
+        var ungraded = register.Entries.Where(row => row.EnrollmentId == grace.Id.Value).ToList();
+        ungraded.Should().HaveCount(2);
+        ungraded.Should().AllSatisfy(row =>
+        {
+            row.Score.Should().BeNull();
+            row.Average.Should().BeNull();
+            row.GradeCount.Should().Be(0);
+            row.IsProvisional.Should().BeFalse();
+        });
+
+        second.RecordMark(ada.Id, AttendanceMark.Absent, first.EvaluationDeadline).ShouldBeSuccess();
+        second.Evaluate(grace.Id, 9, null, [], session.Status, first.EvaluationDeadline).ShouldBeSuccess();
+        first.Evaluate(grace.Id, 7, null, [], session.Status, first.EvaluationDeadline)
+            .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
+        var final = await sheets.ToEvaluationsAsync([ada, grace], session.Status, accounts.Object,
+            second.EvaluationDeadline, CancellationToken.None);
+        var onlyGrade = final.Entries.Should().ContainSingle(row => row.EnrollmentId == ada.Id.Value).Which;
+        onlyGrade.Average.Should().Be(0m);
+        onlyGrade.GradeCount.Should().Be(1);
+        final.Entries.Where(row => row.EnrollmentId == grace.Id.Value).Should().AllSatisfy(row =>
+        {
+            row.Average.Should().Be(9m);
+            row.GradeCount.Should().Be(1);
+            row.CanEvaluate.Should().BeFalse();
+        });
+    }
+}

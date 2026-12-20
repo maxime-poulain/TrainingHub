@@ -70,6 +70,31 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         (await ReadSheetAsync(day))!.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
     }
 
+    /// <summary>A stale evaluation cannot overwrite an intervening correction of the attendance mark.</summary>
+    [Fact]
+    public async Task AGradeBasedOnAStaleMark_LosesTheSheetRace()
+    {
+        var (session, enrollment) = AnEnrolledSession();
+        var day = session.OnlyOccurrenceId();
+        var sheet = AttendanceSheet.Open(session, day, [enrollment], TheDayStarts).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, TheDayStarts).ShouldBeSuccess();
+        await AddAsync(sheet);
+
+        await using var first = database.OpenScope();
+        await using var second = database.OpenScope();
+        var register = (await first.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
+        var grading = (await second.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
+        register.RecordMark(enrollment.Id, AttendanceMark.Absent, TheDayStarts).ShouldBeSuccess();
+        await CommitAsync(first, register);
+        grading.Evaluate(enrollment.Id, 10, null, [], session.Status, TheDayStarts).ShouldBeSuccess();
+        var save = () => CommitAsync(second, grading);
+
+        await save.Should().ThrowAsync<ConcurrencyConflictException>();
+        var persisted = (await ReadSheetAsync(day))!;
+        persisted.Entries.Single().Mark.Should().Be(AttendanceMark.Absent);
+        persisted.Evaluations.Should().BeEmpty();
+    }
+
     /// <summary>
     /// A week after its only day ended, a session nobody attested is presumed given and completed,
     /// through the three questions the settlement asks the server.

@@ -273,6 +273,48 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             HttpStatusCode.BadRequest, "TrainingSession.Completed");
     }
 
+    /// <summary>Only the session trainer can evaluate the attendee on this day and read the register.</summary>
+    [Fact]
+    public async Task TheTrainerEvaluatesAnAttendeeAndAmendsTheGrade()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(15));
+        var sheet = Sheet(sessionId, dayId);
+        var url = $"{sheet}/evaluations/{enrollmentId}";
+        var register = $"/Attendance/{sessionId}/evaluations";
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await trainer.PutAsJsonAsync(url, new { score = 7 }),
+            HttpStatusCode.BadRequest, "AttendanceSheet.AttendanceRequired");
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Present" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync(url, new { comment = "No grade" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        await ShouldBeRefusedWithAsync(await trainer.PutAsJsonAsync(url, new { score = 5 }),
+            HttpStatusCode.BadRequest, "AttendanceSheet.MissingComment");
+        (await trainer.PutAsJsonAsync(url, new { score = 0, comment = "Review" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync(url, new { score = 8, comment = "Improved", motives = new[] { "ArrivesLate" } }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var row = (await trainer.GetFromJsonAsync<JsonElement>(register))
+            .GetProperty("entries").EnumerateArray().Should().ContainSingle().Which;
+        row.GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+        row.GetProperty("trainingOccurrenceId").GetGuid().Should().Be(dayId);
+        row.GetProperty("score").GetInt32().Should().Be(8);
+        row.GetProperty("average").GetDecimal().Should().Be(8m);
+        row.GetProperty("gradeCount").GetInt32().Should().Be(1);
+        row.GetProperty("isProvisional").GetBoolean().Should().BeTrue();
+        row.GetProperty("isNegative").GetBoolean().Should().BeTrue();
+        row.GetProperty("comment").GetString().Should().Be("Improved");
+        row.GetProperty("motives")[0].GetString().Should().Be("ArrivesLate");
+
+        (await member.GetAsync(register)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await member.PutAsJsonAsync(url, new { score = 10 })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var outsider = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        (await outsider.GetAsync(register)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await outsider.PutAsJsonAsync(url, new { score = 10 })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     // Eight o'clock tomorrow morning in Brussels: far enough from midnight for a short day to fit in
     // one date, and reached before anybody signs in, so every token is issued on the moved clock.
     private IDisposable TravelToAMorningInBrussels()

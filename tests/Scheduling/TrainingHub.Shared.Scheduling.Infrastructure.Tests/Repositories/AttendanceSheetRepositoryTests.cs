@@ -53,6 +53,33 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
             .Which.Should().Be(AttendanceEntry.Create(enrollment.Id, DeliveryChoice.Onsite, AttendanceMark.Late.Name).ShouldBeSuccess());
     }
 
+    /// <summary>Both the initial grade and its amendment survive different EF Core contexts.</summary>
+    [Fact]
+    public async Task Evaluations_RoundTripEveryRevision()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, AfterTheDay).ShouldBeSuccess();
+        sheet.Evaluate(enrollment.Id, 6, null, [], session.Status, AfterTheDay).ShouldBeSuccess();
+        await AddAsync(sheet);
+        var amended = AfterTheDay.AddMinutes(2);
+
+        await using (var context = _store.OpenSession())
+        {
+            var repository = new AttendanceSheetRepository(context);
+            var loaded = (await repository.GetByOccurrenceAsync(day.Id))!;
+            loaded.Evaluate(enrollment.Id, 2, "More practice", ["NotActive"], session.Status, amended).ShouldBeSuccess();
+            repository.Update(loaded);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var revisions = (await ReadAsync(day.Id))!.Evaluations;
+        revisions.Should().Equal(
+            OccurrenceEvaluation.Create(enrollment.Id, 6, null, [], AfterTheDay).ShouldBeSuccess(),
+            OccurrenceEvaluation.Create(enrollment.Id, 2, "More practice", ["NotActive"], amended).ShouldBeSuccess());
+    }
+
     /// <summary>
     /// What a trainer declares comes back whole: the outcome, its cause and its note.
     /// </summary>

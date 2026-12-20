@@ -2,6 +2,8 @@ using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using Xunit;
@@ -21,6 +23,15 @@ public sealed class AttendanceSheetValidatorTests
         var session = Guid.NewGuid();
         var day = Guid.NewGuid();
 
+        (await new EvaluateParticipantCommandValidator().ValidateAsync(new EvaluateParticipantCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            EnrollmentId = Guid.NewGuid(),
+            Score = 0
+        })).IsValid.Should().BeTrue();
+        (await new GetEvaluationsByTrainingSessionIdQueryValidator().ValidateAsync(
+            new GetEvaluationsByTrainingSessionIdQuery { TrainingSessionId = session })).IsValid.Should().BeTrue();
         (await new OpenAttendanceSheetCommandValidator().ValidateAsync(
             new OpenAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day })).IsValid.Should().BeTrue();
         (await new CloseAttendanceSheetCommandValidator().ValidateAsync(
@@ -43,6 +54,10 @@ public sealed class AttendanceSheetValidatorTests
     [Fact]
     public async Task Messages_WithEmptyIdentifiers_HaveAnErrorForEach()
     {
+        (await new EvaluateParticipantCommandValidator().ValidateAsync(
+            new EvaluateParticipantCommand { Score = 6 })).Errors.Should().HaveCount(3);
+        (await new GetEvaluationsByTrainingSessionIdQueryValidator().ValidateAsync(
+            new GetEvaluationsByTrainingSessionIdQuery())).Errors.Should().ContainSingle();
         var result = await new RecordAttendanceMarkCommandValidator().ValidateAsync(new RecordAttendanceMarkCommand { Mark = "Present" });
 
         result.Errors.Select(error => error.PropertyName).Should().BeEquivalentTo(

@@ -109,6 +109,33 @@ public sealed class AttendanceController(IAttendanceApplicationService attendanc
         => Acted(await attendanceApplicationService.RecordMarkAsync(
             trainingSessionId, trainingOccurrenceId, enrollmentId, request.ToApplicationRequest(), cancellationToken));
 
+    /// <summary>Read eligible participants, their latest assessments and their session averages.</summary>
+    [HttpGet("{trainingSessionId:guid}/evaluations")]
+    [ProducesResponseType(typeof(SessionEvaluationsHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetSessionEvaluationsAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId, CancellationToken cancellationToken = default)
+    {
+        var result = await attendanceApplicationService.GetEvaluationsAsync(trainingSessionId, cancellationToken);
+        return result.Match<ActionResult>(register => Ok(register.ToHttp()), _ => NotFound());
+    }
+
+    /// <summary>Evaluate one participant on one occurrence.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/evaluations/{enrollmentId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EvaluateParticipantAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] EvaluateParticipantHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => Acted(await attendanceApplicationService.EvaluateAsync(
+            trainingSessionId, trainingOccurrenceId, enrollmentId, request.ToApplicationRequest(), cancellationToken));
+
     /// <summary>
     /// Closes the sheet, which attests that the day was given.
     /// </summary>

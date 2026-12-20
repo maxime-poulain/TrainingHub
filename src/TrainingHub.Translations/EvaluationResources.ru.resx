@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ArrivesLate" xml:space="preserve">
+    <value>Опаздывает</value>
+  </data>
+  <data name="Average" xml:space="preserve">
+    <value>Средний балл за сессию {0:F2}/10 · Количество оценок: {1}</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Comment" xml:space="preserve">
+    <value>Комментарий</value>
+  </data>
+  <data name="Conduct" xml:space="preserve">
+    <value>Замечания по поведению (необязательно)</value>
+  </data>
+  <data name="Deadline" xml:space="preserve">
+    <value>Оцените каждого участника до {1} по брюссельскому времени ({0}).</value>
+  </data>
+  <data name="DisrespectfulBehavior" xml:space="preserve">
+    <value>Проявляет неуважение</value>
+  </data>
+  <data name="DisturbsOthers" xml:space="preserve">
+    <value>Мешает другим</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Изменить оценку</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Здесь появятся участники, которых отметили в журнале как присутствующих или опоздавших.</value>
+  </data>
+  <data name="Evaluate" xml:space="preserve">
+    <value>Оценить</value>
+  </data>
+  <data name="Excluded" xml:space="preserve">
+    <value>Нет оценки. В среднем балле не учитывается.</value>
+  </data>
+  <data name="Explain" xml:space="preserve">
+    <value>Объясните оценку ниже 6 или причину «Другое».</value>
+  </data>
+  <data name="Final" xml:space="preserve">
+    <value>Окончательная</value>
+  </data>
+  <data name="Grade" xml:space="preserve">
+    <value>{0}/10</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить оценки.</value>
+  </data>
+  <data name="Negative" xml:space="preserve">
+    <value>Отрицательная оценка</value>
+  </data>
+  <data name="NoAverage" xml:space="preserve">
+    <value>Средний балл за сессию пока не рассчитан</value>
+  </data>
+  <data name="NotActive" xml:space="preserve">
+    <value>Не участвует</value>
+  </data>
+  <data name="NotProactive" xml:space="preserve">
+    <value>Не проявляет инициативу</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>Для этой оценки комментарий необязателен.</value>
+  </data>
+  <data name="Other" xml:space="preserve">
+    <value>Другое</value>
+  </data>
+  <data name="Pending" xml:space="preserve">
+    <value>Нужно выставить оценку</value>
+  </data>
+  <data name="Provisional" xml:space="preserve">
+    <value>Предварительная</value>
+  </data>
+  <data name="RepeatedAbsences" xml:space="preserve">
+    <value>Регулярно пропускает занятия</value>
+  </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Повторить</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить оценку. Повторите попытку.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Сохранить оценку</value>
+  </data>
+  <data name="Score" xml:space="preserve">
+    <value>Балл из 10</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Оценки</value>
+  </data>
+</root>

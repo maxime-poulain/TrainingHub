@@ -30,6 +30,14 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     /// </summary>
     public static readonly TimeSpan PresumptionDelay = TimeSpan.FromDays(7);
 
+    private readonly List<OccurrenceEvaluation> _evaluations = [];
+
+    /// <summary>Every submitted revision, in write order, including superseded grades.</summary>
+    public IReadOnlyList<OccurrenceEvaluation> Evaluations => _evaluations.AsReadOnly();
+
+    /// <summary>The exclusive deadline follows the current schedule, independently of completion.</summary>
+    public DateTimeOffset EvaluationDeadline => Schedule.EndsAt + OccurrenceEvaluation.GracePeriod;
+
     private readonly List<AttendanceEntry> _entries = [];
 
     /// <summary>
@@ -150,6 +158,36 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         _entries[index] = _entries[index].WithMark(mark);
 
         return Result.Success();
+    }
+
+    /// <summary>Record or revise the assessment of one attendee without changing the day's outcome.</summary>
+    public Result Evaluate(EnrollmentId enrollmentId, int score, string? comment, IReadOnlyCollection<string> motives,
+        TrainingSessionStatus status, DateTimeOffset now)
+    {
+        if (!OccurrenceEvaluation.IsOpenAt(status, Schedule, now))
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.EvaluationClosed, "Evaluation is closed for this occurrence.");
+        }
+
+        var entry = _entries.Find(candidate => candidate.EnrollmentId == enrollmentId);
+        if (entry is null || !OccurrenceEvaluation.Accepts(entry.Mark, Outcome))
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.AttendanceRequired, "Record attendance before grading.");
+        }
+
+        return OccurrenceEvaluation.Create(enrollmentId, score, comment, motives, now).Match(
+            revision =>
+            {
+                var previous = _evaluations.FindLast(item => item.EnrollmentId == enrollmentId);
+                if (previous is null || previous.Score != revision.Score || previous.Comment != revision.Comment
+                    || !previous.Motives.SequenceEqual(revision.Motives))
+                {
+                    _evaluations.Add(revision);
+                }
+
+                return Result.Success();
+            },
+            Result.Failure);
     }
 
     /// <summary>

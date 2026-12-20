@@ -119,10 +119,13 @@ Three choices keep it from doing that:
   sections the rules read. The lifecycle is built, so the section is gone and the terms sit in the
   language table where every other term does. The category was never meant to have residents for
   long. Decided work that is not built yet — the administrator's correction of a sheet, the
-  evaluation of a participant and the history a trainer reads, the refusal of an enrollment
+  cross-trainer history of evaluations and the refusal of an enrollment
   (ADR 0146, ADR 0148, ADR 0147) — is listed under Scheduling's *What this context does not do
   yet*, never among the terms of the language.
 - **The documents answer to a test.** See below.
+
+Scheduling keeps each evaluation on the attendance sheet of its occurrence. The evaluation
+window is independent of session completion. See [EVA-01 to EVA-05](../functional/scheduling-rules.md#evaluation).
 
 ## How this stays true
 

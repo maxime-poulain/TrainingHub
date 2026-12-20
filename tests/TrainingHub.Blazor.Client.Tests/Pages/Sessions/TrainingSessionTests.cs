@@ -26,6 +26,7 @@ public sealed class TrainingSessionTests : ComponentTest
     public TrainingSessionTests()
     {
         Services.AddSingleton(_sessions.Object);
+        Services.AddSingleton(Mock.Of<IAttendanceClient>());
         Services.AddSingleton(_trainings.Object);
         _trainings
             .Setup(client => client.GetTrainingByIdAsync(TrainingId))
@@ -268,6 +269,7 @@ public sealed class TrainingSessionTests : ComponentTest
 
         page.WaitForAssertion(() => page.FindAll(".th-planning-reschedule").Should().HaveCount(2));
         page.Markup.Should().Contain("Participants");
+        page.Markup.Should().Contain("Evaluations");
     }
 
     /// <summary>A draft was offered to nobody, so it has no participants to list.</summary>
@@ -280,6 +282,7 @@ public sealed class TrainingSessionTests : ComponentTest
 
         page.WaitForAssertion(() => page.FindAll(".th-session-publish").Should().ContainSingle());
         page.Markup.Should().NotContain("Participants");
+        page.Markup.Should().NotContain("Evaluations");
         page.FindAll(".th-session-cancel, .th-planning-reschedule").Should().BeEmpty();
     }
 

@@ -18,6 +18,13 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 /// </summary>
 public interface IAttendanceApplicationService
 {
+    /// <summary>Read the caller's session evaluations.</summary>
+    Task<Result<SessionEvaluationsDto>> GetEvaluationsAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>Write or amend an attendee's evaluation.</summary>
+    Task<Result> EvaluateAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
+        EvaluationRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Opens the sheet of one day of the caller's session, for the caller to take.
     /// </summary>
@@ -195,5 +202,31 @@ public sealed class AttendanceApplicationService(
         var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(sheet.TrainingSessionId, cancellationToken);
 
         return Result<AttendanceSheetDto>.Success(await sheet.ToDtoAsync(enrollments, accountNames, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public Task<Result> EvaluateAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
+        EvaluationRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AttendanceChange.EvaluateAsync(trainingSessionRepository, sheetRepository, unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId), trainingSessionId, trainingOccurrenceId, enrollmentId,
+            request.Score, request.Comment, request.Motives, timeProvider.GetUtcNow(), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<SessionEvaluationsDto>> GetEvaluationsAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
+    {
+        var session = await OwnTrainingSessionChange.FindOwnAsync(trainingSessionRepository,
+            TrainerId.Create(currentUserService.TrainerId), trainingSessionId, cancellationToken);
+        if (session is null)
+        {
+            return Result<SessionEvaluationsDto>.Failure(ErrorCodes.NotFound, "Session not found.");
+        }
+
+        var sheets = await sheetRepository.GetBySessionAsync(session.Id, cancellationToken);
+        var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
+        return Result<SessionEvaluationsDto>.Success(await sheets.ToEvaluationsAsync(
+            enrollments, session.Status, accountNames, timeProvider.GetUtcNow(), cancellationToken));
     }
 }

@@ -6,7 +6,7 @@ TrainingHub is a platform where trainers publish what they teach and schedule se
 
 A **training** describes what a trainer teaches. A **session** is one delivery of that training to a group. An **occurrence** is one scheduled part of the session.
 
-For example, a trainer offers *Project Management* in March and again in June. These are two sessions of the same training. The March session has two occurrences, one in the morning and one in the afternoon. A member enrolls once. The trainer takes attendance twice. The planned participant evaluation covers the whole session.
+For example, a trainer offers *Project Management* in March and again in June. These are two sessions of the same training. The March session has two occurrences, one in the morning and one in the afternoon. A member enrolls once. The trainer takes attendance twice. If the member attended both occurrences, the trainer gives two grades. The session average uses the grades recorded.
 
 ## How to read this page
 
@@ -106,7 +106,7 @@ Scheduling covers when a training takes place, who teaches it, who joins it, and
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
 | **Session** | One planned delivery of a training by a particular trainer. A member enrolls for the whole session, which can span several occurrences. The session keeps the same training and trainer throughout its life.<br>*Avoid* *course* or *training* for a scheduled delivery. | `TrainingSession`, `TrainingSessionId` | [SES-01–03][ses], [USR-07][usr], [ENR-01][enr] |
-| **Session trainer** | The trainer responsible for this particular session. They plan the occurrences and take attendance. They would also write participant evaluations under the planned evaluation rules. If the training changes owners, the original trainer remains responsible for the session. | `TrainingSession.TrainerId` | [USR-06–07][usr], [INT-02][int], [ATT-04][att], [EVA-01][eva] |
+| **Session trainer** | The trainer responsible for this particular session. They plan the occurrences and take attendance. They grade attendees separately for each occurrence. If the training changes owners, the original trainer remains responsible for the session. | `TrainingSession.TrainerId` | [USR-06–07][usr], [INT-02][int], [ATT-04][att], [EVA-01][eva] |
 | **Occurrence** | One scheduled part of a session. It can last a full day, half a day, or just part of a day. A morning class and an afternoon class on the same date can be separate occurrences, each with its own start, end, and attendance sheet. Moving an occurrence preserves its identity.<br>*Avoid* *day* and *sitting* when naming an occurrence. | `TrainingOccurrence`, `TrainingOccurrenceId` | [SES-03–05][ses], [SES-09][ses], [SES-22][ses-freeze], [ATT-01][att] |
 | **Schedule** | The date and start and end times of one occurrence, expressed in Brussels time. The occurrence ends on the same local date it starts. | `OccurrenceSchedule` | [SES-04][ses], [SES-06–07][ses], [SES-22][ses-freeze] |
 | **Status (of a session)** | The stage a session has reached. The possible statuses are draft, published, canceled, completed, and discarded. | `TrainingSessionStatus` | [LIF-08–09][lif] |
@@ -226,17 +226,18 @@ A **mark** answers “Did this participant attend?” An **outcome** answers “
 
 ### Participant evaluation
 
-These terms describe the planned assessment of a participant. [ADR 0148](../adr/0148-let-a-trainer-evaluate-a-participant-during-a-session.md) also proposes sharing evaluation history across trainers. That separate proposal grants no access today.
+The session trainer reads the register. Cross-trainer history remains planned under ENR-38.
 
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
-| **Session evaluation** | The session trainer's optional assessment of one participant for the whole session. It belongs to the enrollment. The trainer must provide a grade, a comment, one or more conduct motives, or a combination of these. | *Planned* | [EVA-01][eva], [EVA-03][eva] |
-| **Evaluation window** | The time when the session trainer can save or replace an evaluation. It opens at the session's first start and closes exactly 24 hours after the last occurrence ends. Completion leaves that deadline intact. Cancellation ends editing immediately. | *Planned* | [EVA-02–03][eva] |
-| **Provisional evaluation** | An assessment recorded while the evaluation window is open. A new submission replaces the previous assessment in full. | *Planned* | [EVA-01–02][eva] |
-| **Final evaluation** | The assessment on file when the evaluation window closes. The session trainer can still read it. | *Planned* | [EVA-02–03][eva] |
-| **Grade** | An optional numerical assessment of a participant's work. The grading scale remains an open question. | *Planned* | [EVA-01][eva], [EVA-04][eva] |
-| **Evaluation comment** | The trainer's written assessment of the participant's work or behavior. A comment can stand on its own. | *Planned* | [EVA-01][eva] |
-| **Conduct motive** | A category the trainer selects to describe observed behavior, such as repeated absences. Recording someone as *late* on one sheet does not automatically add a motive to their evaluation. Selecting *Other* requires an explanation. | *Planned* | [EVA-01][eva], [ATT-02][att] |
+| **Occurrence evaluation** | One attendee’s grade, comment and conduct motives for one occurrence. The sheet keeps each revision. | `OccurrenceEvaluation` | [EVA-01][eva] |
+| **Evaluation window** | From the scheduled start until exactly seven days after the scheduled end. Cancellation stops edits. Completion leaves the window unchanged. | `OccurrenceEvaluation.IsOpenAt` | [EVA-02][eva] |
+| **Provisional evaluation** | The trainer can still amend this evaluation. | `IsProvisional` | [EVA-02][eva] |
+| **Final evaluation** | The window has closed. Nobody can change the evaluation. | `EvaluationDeadline` | [EVA-02][eva] |
+| **Grade** | A whole number from 0 to 10. A grade below 3 is negative. | `EvaluationScore` | [EVA-04][eva] |
+| **Evaluation comment** | An explanation required for grades below 6 or the motive Other. | `OccurrenceEvaluation.Comment` | [EVA-04][eva] |
+| **Conduct motive** | A reason for a negative behavioral assessment on this occurrence, independent of the grade. A late attendance mark alone adds no motive. | `OccurrenceEvaluation.Motives` | [EVA-04][eva] |
+| **Session average** | The mean of the participant’s recorded grades, one per eligible occurrence. Zero counts. Missing grades do not. | `EvaluationProjections` | [EVA-05][eva] |
 
 ### Time words
 

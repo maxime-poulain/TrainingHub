@@ -1,10 +1,13 @@
 using TrainingHub.Shared.CQS;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetByOccurrence;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
@@ -216,6 +219,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new EnrollmentRepository(context), new AttendanceSheetRepository(context), caller,
                 new FixedClock(Now), unitOfWork)
                 .Handle(open, CancellationToken.None),
+            EvaluateParticipantCommand evaluation => await new EvaluateParticipantCommandHandler(
+                sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(evaluation, CancellationToken.None),
             RecordAttendanceMarkCommand mark => await new RecordAttendanceMarkCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(mark, CancellationToken.None),
@@ -265,6 +271,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetParticipantsByTrainingSessionIdQueryHandler(
                 context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames))
             .Handle(new GetParticipantsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
+    }
+
+    /// <summary>Read the session's evaluations through the owner-scoped query handler.</summary>
+    public async Task<SessionEvaluationsDto?> GetEvaluationsAsync(Guid trainingSessionId)
+    {
+        await using var context = _store.OpenSession();
+        return await new GetEvaluationsByTrainingSessionIdQueryHandler(
+                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames), new FixedClock(Now))
+            .Handle(new GetEvaluationsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
     }
 
     /// <summary>Reads the attendance sheet of one day of the caller's sessions, as its query handler does.</summary>

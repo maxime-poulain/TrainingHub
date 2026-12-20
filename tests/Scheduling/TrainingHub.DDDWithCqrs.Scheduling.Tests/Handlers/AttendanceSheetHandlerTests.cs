@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
@@ -193,6 +194,37 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             saveFails: new ConcurrencyConflictException("Lost.", new InvalidOperationException()));
 
         result.ShouldBeFailure().Should().Contain(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict);
+    }
+
+    /// <summary>Invalid amendments never commit, and another trainer sees neither the grade nor the session.</summary>
+    [Fact]
+    public async Task Evaluate_RefusesInvalidChangesAndReadsTheLatestGrade()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Present")).ShouldBeSuccess();
+        EvaluateParticipantCommand Grade(int score) => new()
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            Score = score
+        };
+
+        (await _fixture.SendAsync(Grade(6))).ShouldBeSuccess();
+        (await _fixture.SendAsync(Grade(8))).ShouldBeSuccess();
+        (await _fixture.SendAsync(Grade(5), saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        var row = (await _fixture.GetEvaluationsAsync(session))!.Entries.Should().ContainSingle().Which;
+        row.Score.Should().Be(8);
+        row.Average.Should().Be(8m);
+        row.IsProvisional.Should().BeTrue();
+
+        _fixture.SignInAsAnotherTrainer();
+        (await _fixture.GetEvaluationsAsync(session)).Should().BeNull();
+        (await _fixture.SendAsync(Grade(9))).ShouldContainError(ErrorCodes.NotFound);
     }
 
     private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync()

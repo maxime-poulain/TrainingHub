@@ -136,7 +136,7 @@ public static class AttendanceChange
             trainerId,
             trainingSessionId,
             trainingOccurrenceId,
-            sheet => AttendanceMark.Take(mark).Match(
+            (sheet, _) => AttendanceMark.Take(mark).Match(
                 taken => sheet.RecordMark(EnrollmentId.Create(enrollmentId), taken, now),
                 Result.Failure),
             cancellationToken);
@@ -169,7 +169,7 @@ public static class AttendanceChange
             trainerId,
             trainingSessionId,
             trainingOccurrenceId,
-            sheet => sheet.Close(now),
+            (sheet, _) => sheet.Close(now),
             cancellationToken);
 
     /// <summary>
@@ -204,7 +204,7 @@ public static class AttendanceChange
             trainerId,
             trainingSessionId,
             trainingOccurrenceId,
-            sheet => NotGivenCause.Choose(cause).Match(
+            (sheet, _) => NotGivenCause.Choose(cause).Match(
                 chosen => string.IsNullOrWhiteSpace(note)
                     ? sheet.DeclareNotGiven(chosen, null, now)
                     : CancellationNote.Create(note).Match(
@@ -230,6 +230,16 @@ public static class AttendanceChange
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
         CancellationToken cancellationToken = default)
+        => (await FindOwnWithStatusAsync(trainingSessionRepository, sheetRepository, trainerId,
+            trainingSessionId, trainingOccurrenceId, cancellationToken))?.Sheet;
+
+    private static async Task<(AttendanceSheet Sheet, TrainingSessionStatus Status)?> FindOwnWithStatusAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IAttendanceSheetRepository sheetRepository,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(sheetRepository);
 
@@ -243,7 +253,7 @@ public static class AttendanceChange
 
         var sheet = await sheetRepository.GetByOccurrenceAsync(TrainingOccurrenceId.Create(trainingOccurrenceId), cancellationToken);
 
-        return sheet is not null && sheet.TrainingSessionId == session.Id ? sheet : null;
+        return sheet is not null && sheet.TrainingSessionId == session.Id ? (sheet, session.Status) : null;
     }
 
     /// <summary>
@@ -262,21 +272,21 @@ public static class AttendanceChange
         TrainerId trainerId,
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
-        Func<AttendanceSheet, Result> change,
+        Func<AttendanceSheet, TrainingSessionStatus, Result> change,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(change);
 
-        var sheet = await FindOwnAsync(
+        var owned = await FindOwnWithStatusAsync(
             trainingSessionRepository, sheetRepository, trainerId, trainingSessionId, trainingOccurrenceId, cancellationToken);
-
-        if (sheet is null)
+        if (owned is not { } found)
         {
             return Result.Failure(ErrorCodes.NotFound, NotFound(trainingSessionId, trainingOccurrenceId));
         }
 
-        return await change(sheet).MatchAsync(
+        var (sheet, status) = found;
+        return await change(sheet, status).MatchAsync(
             async () =>
             {
                 sheetRepository.Update(sheet);
@@ -295,4 +305,23 @@ public static class AttendanceChange
             },
             Result.FailureAsync);
     }
+
+    /// <summary>Save the trainer's revision against the same sheet version as the attendance mark.</summary>
+    public static Task<Result> EvaluateAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IAttendanceSheetRepository sheetRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        Guid trainingOccurrenceId,
+        Guid enrollmentId,
+        int score,
+        string? comment,
+        IReadOnlyList<string> motives,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+        => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
+            trainingSessionId, trainingOccurrenceId,
+            (sheet, status) => sheet.Evaluate(EnrollmentId.Create(enrollmentId), score, comment, motives, status, now),
+            cancellationToken);
 }

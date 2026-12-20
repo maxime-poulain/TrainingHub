@@ -228,4 +228,19 @@
   <data name="TrainingSession.UnknownOccurrence" xml:space="preserve">
     <value>This session has no such occurrence.</value>
   </data>
+  <data name="AttendanceSheet.InvalidScore" xml:space="preserve">
+    <value>Enter a whole number from 0 to 10.</value>
+  </data>
+  <data name="AttendanceSheet.MissingComment" xml:space="preserve">
+    <value>Explain a score below 6 or the reason for selecting Other.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidMotive" xml:space="preserve">
+    <value>Select a listed conduct reason.</value>
+  </data>
+  <data name="AttendanceSheet.EvaluationClosed" xml:space="preserve">
+    <value>The evaluation window is closed for this occurrence.</value>
+  </data>
+  <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
+    <value>Only participants marked present or late can be evaluated.</value>
+  </data>
 </root>
