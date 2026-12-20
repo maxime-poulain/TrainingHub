@@ -12,6 +12,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.IntegrationTests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
 
@@ -435,6 +436,25 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         saved.EnrollmentSettled.Should().BeTrue();
         saved.Occupancy.Total.Should().Be(1);
         withdrawn.WithdrawnAt.Should().Be(close.AddSeconds(5));
+    }
+
+    /// <summary>SQL Server counts one enrollment when its last scheduled occurrence reaches the cutoff.</summary>
+    [Fact]
+    public async Task RetentionReport_UsesTheLastOccurrenceAndCountsTheEnrollmentOnlyOnce()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        var cutoff = session.Occurrences.Max(day => day.Schedule.EndsAt).AddMonths(24);
+        await using var review = database.OpenScope();
+        var report = review.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>();
+        var before = cutoff.AddTicks(-1);
+        var beforeCount = await report.CountRetainedEnrollmentsAsync(before);
+        var cutoffCount = await report.CountRetainedEnrollmentsAsync(cutoff);
+
+        await AddAsync(session, enrollment);
+
+        (await report.CountRetainedEnrollmentsAsync(before)).Should().Be(beforeCount);
+        (await report.CountRetainedEnrollmentsAsync(cutoff)).Should().Be(cutoffCount + 1);
     }
 
     private static Enrollment Enroll(TrainingSession session, DeliveryChoice seat)

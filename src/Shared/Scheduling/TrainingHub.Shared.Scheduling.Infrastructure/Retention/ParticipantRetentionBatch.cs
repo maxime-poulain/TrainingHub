@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Retention;
@@ -13,6 +14,10 @@ public sealed class ParticipantRetentionBatch(
     IEnrollmentRepository enrollments,
     ISchedulingUnitOfWork unitOfWork)
 {
+    /// <summary>Count retained enrollment evidence after operational access ends, including held sessions.</summary>
+    public Task<int> CountRetainedEnrollmentsAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+        => context.CountExpiredEnrollmentsAsync(now, cancellationToken);
+
     /// <summary>Count expired documents and optionally clear them in a single optimistic commit.</summary>
     public async Task<(int Scanned, int Due, int Reminders)> ProcessAsync(
         DateTimeOffset now, ParticipantRetentionOptions settings, int offset,

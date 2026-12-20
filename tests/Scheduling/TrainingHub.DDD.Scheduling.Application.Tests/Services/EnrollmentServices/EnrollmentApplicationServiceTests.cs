@@ -22,6 +22,52 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
 {
     private TrainingSessionServiceTestFixture _fixture = null!;
 
+    /// <summary>Neither the administrator's saved link nor the trainer's roster can reveal a former member's case.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DisciplineReads_StopAtAccountErasureOrEnrollmentExpiry(bool erase)
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        _fixture.Now = enrolled.Session!.Occurrences.Single().StartsAt;
+        (await _fixture.RunAsync(service => service.ExcludeEnrollmentAsync(
+            session.Id, enrolled.Id, "DeathThreat", "Private explanation"))).ShouldBeSuccess();
+
+        _fixture.ActingForCenter = true;
+        var expiry = _fixture.Now.AddMonths(24);
+        _fixture.Now = expiry.AddTicks(-1);
+        var visible = await _fixture.RunAsMemberAsync(service => service.GetDisciplineCasesAsync(_fixture.Member.Value, new PageRequest()));
+        visible.Items.Single().Explanation.Should().Be("Private explanation");
+        if (erase)
+        {
+            _fixture.EraseMemberAccount();
+        }
+        else
+        {
+            _fixture.Now = expiry;
+        }
+
+        var hidden = await _fixture.RunAsMemberAsync(service => service.GetDisciplineCasesAsync(_fixture.Member.Value, new PageRequest()));
+        hidden.Items.Should().BeEmpty();
+        hidden.TotalCount.Should().Be(0);
+        _fixture.ActingForCenter = false;
+        var roster = (await _fixture.RunAsync(service => service.GetParticipantsAsync(session.Id, new PageRequest()))).ShouldBeSuccess();
+        if (erase)
+        {
+            roster.Items.Single().Discipline.Should().BeNull();
+        }
+        else
+        {
+            roster.Items.Should().BeEmpty();
+        }
+
+        var retained = (await _fixture.ReadEnrollmentAsync(enrolled.Id))!;
+        retained.ExclusionMotive!.Explanation.Should().Be("Private explanation");
+        retained.AgreedPrice.AmountIncludingVat.Should().Be(544.50m);
+    }
+
     /// <summary>The trainer cannot take the session back to draft after the last withdrawal.</summary>
     [Fact]
     public async Task AfterTheLastWithdrawal_UnpublishDoesNotSave()
@@ -41,6 +87,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     [Fact]
     public async Task Exclusion_KeepsTheAgreedPriceAndHidesAccessAtTheFirstStart()
     {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
         var session = await _fixture.APublishedSessionAsync();
         var enrolled = await EnrolledAsync(session.Id, "Remote");
         _fixture.Now = enrolled.Session!.Occurrences.Min(day => day.StartsAt);

@@ -84,13 +84,17 @@ that no longer exists fails the build
 
 [Participant retention](docs/functional/participant-retention.md) limits access to grades and
 private observations to 12 months and to attendance and operational enrollment history to
-24 months. Enrollment IDs and financial evidence remain linked.
+24 months. Enrollment IDs and financial evidence remain linked. After account erasure,
+administrative links and trainer rosters stop showing the participant’s disciplinary case.
 
 Both APIs run a nightly review at 02:00 UTC in batches of 50 sheets. Configure
 `ParticipantRetention:HourUtc`, `BatchSize` and `HeldSessionIds` in the same section on each host.
 Keep `ParticipantRetention:ReportOnly` at its default of `true` until the deployment owner
 has reviewed overdue counts, backups and holds. Setting it to `false` enables irreversible
 removal of expired sheet details and linked reminders. Holds protect storage only.
+Each host reports `RetainedEnrollments` as a single count of enrollments past the
+operational deadline, including held sessions. Both modes preserve these enrollments.
+Compare successive counts on one host. Adding totals across hosts would double count them.
 
 ---
 

@@ -54,7 +54,6 @@ using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.OfferedSessions
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetParticipants;
 using TrainingHub.Shared;
-using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
@@ -84,7 +83,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     private readonly SchedulingStore _store;
     private readonly Dictionary<Guid, TrainerId> _trainingOwners = [];
     private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
-    private readonly Dictionary<Guid, AccountHolderName> _accountNames = [];
+    private readonly RosterAccounts _accounts = new();
     private readonly Dictionary<Guid, string> _trainingTitles = [];
 
     private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
@@ -172,8 +171,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(account);
 
-        _accountNames[account.Value] = new AccountHolderName(firstname, lastname);
+        _accounts.Register(account.Value, firstname, lastname);
     }
+
+    /// <summary>Remove the Identity account without changing anything in Scheduling.</summary>
+    public void EraseMemberAccount() => _accounts.Erase(Member.Value);
 
     /// <summary>Queries the caller's private calendar in a separate request.</summary>
     public async Task<TrainerCalendarDto> GetCalendarAsync()
@@ -321,7 +323,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         await using var context = _store.OpenSession();
         return await new GetDisciplineCasesByParticipantIdQueryHandler(
-                context, new TrainingTitles(_trainingTitles), new ExclusionRefundQuery(context), new FixedClock(Now))
+                context, new TrainingTitles(_trainingTitles), new ExclusionRefundQuery(context), new FixedClock(Now), _accounts)
             .Handle(new GetDisciplineCasesByParticipantIdQuery { ParticipantId = Member.Value }, CancellationToken.None);
     }
 
@@ -345,7 +347,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetParticipantsByTrainingSessionIdQueryHandler(
-                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames), new FixedClock(Now),
+                context, new SignedInUser(Caller, CallerAccount), _accounts, new FixedClock(Now),
                 new TrainingTitles(_trainingTitles), new ExclusionRefundQuery(context))
             .Handle(new GetParticipantsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
     }
@@ -355,7 +357,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         await using var context = _store.OpenSession();
         return await new GetEvaluationsByTrainingSessionIdQueryHandler(
-                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames), new FixedClock(Now))
+                context, new SignedInUser(Caller, CallerAccount), _accounts, new FixedClock(Now))
             .Handle(new GetEvaluationsByTrainingSessionIdQuery { TrainingSessionId = trainingSessionId }, CancellationToken.None);
     }
 
@@ -368,7 +370,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
-                context, new SignedInUser(Caller, CallerAccount), new AccountNames(_accountNames), new FixedClock(Now))
+                context, new SignedInUser(Caller, CallerAccount), _accounts, new FixedClock(Now))
             .Handle(
                 new GetAttendanceSheetByTrainingOccurrenceIdQuery
                 {
@@ -517,21 +519,6 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         public Task<bool> IsVerifiedAsync(UserId participant, CancellationToken cancellationToken = default)
             => Task.FromResult(isVerified);
-    }
-
-    private sealed class AccountNames(Dictionary<Guid, AccountHolderName> names) : IAccountNameStore
-    {
-        public Task SetAsync(Guid userId, string firstname, string lastname, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException("Scheduling never names an account.");
-
-        public Task<AccountHolderName?> FindAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult(names.GetValueOrDefault(userId));
-
-        public Task<IReadOnlyDictionary<Guid, AccountHolderName>> FindManyAsync(
-            IReadOnlyCollection<Guid> userIds,
-            CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyDictionary<Guid, AccountHolderName>>(
-                userIds.Where(names.ContainsKey).ToDictionary(userId => userId, userId => names[userId]));
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider

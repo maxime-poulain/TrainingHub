@@ -1,4 +1,5 @@
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
@@ -96,6 +97,7 @@ public interface IEnrollmentApplicationService
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
 /// <param name="trainingTitles">What the Catalog calls a training, for the participant's read (ADR 0128).</param>
+/// <param name="accounts">Check the participant account before an administrative read.</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
@@ -109,7 +111,8 @@ public sealed class EnrollmentApplicationService(
     ITrainingTitleQuery trainingTitles,
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
-    IWaitingEntryQuery waitingEntries)
+    IWaitingEntryQuery waitingEntries,
+    IAccountSearch accounts)
     : IEnrollmentApplicationService
 {
     /// <inheritdoc />
@@ -205,6 +208,11 @@ public sealed class EnrollmentApplicationService(
         Guid participantId, PageRequest paging, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(paging);
+
+        if (!await accounts.ExistsAsync(participantId, cancellationToken))
+        {
+            return new([], paging.Page, paging.PageSize, 0);
+        }
 
         var now = timeProvider.GetUtcNow();
         var page = await enrollmentRepository.GetDisciplinePageByParticipantAsync(

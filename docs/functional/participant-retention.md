@@ -60,6 +60,15 @@ including a refusal on hold. The enrollment remains searchable for 24 months. Th
 
 The deployment owner must document backup rotation and how to reapply erasures before restoring access. The repository defines no backup expiry schedule.
 
+## Reading a disciplinary case
+
+Administration checks that the account still exists before reading a participant’s cases.
+After erasure, even a saved link returns an empty page with a zero total. A trainer may
+still see the seat on the session roster (ENR-20). A row without an account name omits
+the entire case, including reprimands, the explanation, the signature record and the
+amount due. The 24-month enrollment limit also applies to both reads. The separate
+12-month limit on the neutral history entry and alert remains in force (ENR-39).
+
 ## What happens at expiry
 
 Both hosts filter enrollment lists before counting and paging. The attendance and
@@ -74,6 +83,18 @@ revisions, observations and outcome text at 12 months. At 24 months it removes a
 entries, corrections, their reasons and linked occurrence reminders. It keeps the outcome,
 the enrollment freeze and financial records. A hold skips physical cleanup only. Releasing
 a hold applies the original dates on the next pass. Apply identical settings on every host.
+
+Each successful nightly pass also reports one count of retained enrollments whose operational
+window has closed (RET-05). Both hosts use the same UTC cutoff as their enrollment lists.
+This is a snapshot per host. Do not add host totals together. Two enrollments by one person
+count twice. A session with multiple occurrences or seat changes still contributes only one
+row per enrollment. Held sessions count too. An enrollment with no known end stays out of
+the count for separate review. The log contains no participant or enrollment identifiers,
+names, amounts, case details or per-session breakdown.
+
+This count runs in both modes. Neither mode removes or unlinks an enrollment, changes
+the agreed price or purges its financial evidence. The 24-month threshold ends operational
+access. OPEN-15 still requires a separate legal decision on retaining the linked records.
 
 An earlier correction can change eligibility under EVA-03 only while the evaluation survives.
 

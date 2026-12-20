@@ -21,10 +21,64 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
 {
     private TrainingSessionCommandTestFixture _fixture = null!;
 
+    /// <summary>Neither the administrator's saved link nor the trainer's roster can reveal a former member's case.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DisciplineReads_StopAtAccountErasureOrEnrollmentExpiry(bool erase)
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var sessionId = await _fixture.APublishedSessionAsync();
+        var enrolled = new EnrollInTrainingSessionCommand { TrainingSessionId = sessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enrolled)).ShouldBeSuccess();
+        var before = (await _fixture.GetEnrollmentAsync(enrolled.EnrollmentId))!;
+        _fixture.Now = before.Session!.Occurrences.Single().StartsAt;
+        (await _fixture.SendAsync(new ExcludeEnrollmentCommand
+        {
+            TrainingSessionId = sessionId,
+            EnrollmentId = enrolled.EnrollmentId,
+            Motive = "DeathThreat",
+            Explanation = "Private explanation"
+        })).ShouldBeSuccess();
+
+        _fixture.ActingForCenter = true;
+        var expiry = _fixture.Now.AddMonths(24);
+        _fixture.Now = expiry.AddTicks(-1);
+        var visible = await _fixture.GetDisciplineCasesAsync();
+        visible.Items.Single().Explanation.Should().Be("Private explanation");
+        if (erase)
+        {
+            _fixture.EraseMemberAccount();
+        }
+        else
+        {
+            _fixture.Now = expiry;
+        }
+
+        var hidden = await _fixture.GetDisciplineCasesAsync();
+        hidden.Items.Should().BeEmpty();
+        hidden.TotalCount.Should().Be(0);
+        _fixture.ActingForCenter = false;
+        var roster = (await _fixture.GetParticipantsAsync(sessionId))!;
+        if (erase)
+        {
+            roster.Items.Single().Discipline.Should().BeNull();
+        }
+        else
+        {
+            roster.Items.Should().BeEmpty();
+        }
+
+        var retained = (await _fixture.ReadEnrollmentAsync(enrolled.EnrollmentId))!;
+        retained.ExclusionMotive!.Explanation.Should().Be("Private explanation");
+        retained.AgreedPrice.AmountIncludingVat.Should().Be(544.50m);
+    }
+
     /// <summary>Exclusion takes effect immediately on both queries. Only administrators can reverse it.</summary>
     [Fact]
     public async Task Exclusion_StopsAccessAndShowsTheAmountOnBothQueries()
     {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
         var sessionId = await _fixture.APublishedSessionAsync();
         var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = sessionId, Seat = "Onsite" };
         (await _fixture.SendAsync(enroll)).ShouldBeSuccess();

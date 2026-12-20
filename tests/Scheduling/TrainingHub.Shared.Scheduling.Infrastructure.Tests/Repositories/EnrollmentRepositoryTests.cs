@@ -9,6 +9,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
 
@@ -41,6 +42,71 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         second.Items.Should().BeEmpty();
         second.TotalCount.Should().Be(1);
         (await ReadAsync(repository => repository.GetByIdAsync(withdrawn.Id)))!.AgreedPrice.Should().Be(withdrawn.AgreedPrice);
+    }
+
+    /// <summary>Only a known end starts the clock. The report counts enrollments, without reading their details.</summary>
+    [Fact]
+    public async Task RetentionReport_CountsEachEnrollmentOnceAndKeepsItsEvidence()
+    {
+        var (session, first, second) = await APublishedSessionOverTwoDaysAsync();
+        var participant = UserId.Generate();
+        var withdrawn = await EnrollAsync(session, participant);
+        await WithdrawAsync(session, withdrawn.Id);
+        var held = await EnrollAsync(session, participant, seat: DeliveryChoice.Remote);
+        await ChangeSeatAsync(session, held.Id, first, DeliveryChoice.Onsite, Moments.Now.AddDays(1));
+        await ChangeSeatAsync(session, held.Id, second, DeliveryChoice.Onsite, Moments.Now.AddDays(2));
+
+        // A legacy enrollment whose session is missing has no reliable deadline.
+        await using (var setup = _store.OpenSession())
+        {
+            new EnrollmentRepository(setup).Add(PublishedSessions.Enroll(Sessions.Published().Session, UserId.Generate()));
+            await new SchedulingUnitOfWork(setup).SaveChangesAsync();
+        }
+
+        var lastEnd = (await ReadSessionAsync(session)).Occurrences.Max(day => day.Schedule.EndsAt);
+        var cutoff = lastEnd.AddMonths(24);
+        (await CountRetainedAsync(Moments.Now.AddMonths(24).AddTicks(-1))).Should().Be(0);
+        (await CountRetainedAsync(Moments.Now.AddMonths(24))).Should().Be(1);
+        (await CountRetainedAsync(cutoff.AddTicks(-1))).Should().Be(1);
+        (await CountRetainedAsync(cutoff.ToOffset(TimeSpan.FromHours(2)))).Should().Be(2);
+        (await CountRetainedAsync(cutoff)).Should().Be(2);
+
+        var stored = (await ReadAsync(repository => repository.GetByIdAsync(held.Id)))!;
+        stored.Participant.Should().Be(participant);
+        stored.SeatChanges.Should().HaveCount(2);
+        stored.AgreedPrice.Should().Be(held.AgreedPrice);
+    }
+
+    /// <summary>A leap-day refusal reaches its two-year anniversary on February 28 at the same UTC time.</summary>
+    [Fact]
+    public async Task RetentionReport_RespectsTheLeapDayAnniversary()
+    {
+        var session = PublishedSessions.Planned(TrainerCalendar.OpenFor(TrainerId.Generate()), days: 1100);
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+        var refusedAt = new DateTimeOffset(2028, 2, 29, 15, 0, 0, TimeSpan.Zero);
+        var motive = ConductMotive.Create("ArrivesLate", null).ShouldBeSuccess();
+        EnrollmentDomainService.Refuse(session, enrollment, motive, refusedAt).ShouldBeSuccess();
+        await using (var setup = _store.OpenSession())
+        {
+            new TrainingSessionRepository(setup).Add(session);
+            new EnrollmentRepository(setup).Add(enrollment);
+            await new SchedulingUnitOfWork(setup).SaveChangesAsync();
+        }
+
+        var cutoff = refusedAt.AddMonths(24);
+        (await CountRetainedAsync(cutoff.AddTicks(-1))).Should().Be(0);
+        (await CountRetainedAsync(cutoff)).Should().Be(1);
+        (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!.RefusalMotive.Should().Be(motive);
+    }
+
+    private async Task<int> CountRetainedAsync(DateTimeOffset now)
+    {
+        await using var context = _store.OpenSession();
+        var batch = new ParticipantRetentionBatch(context, new AttendanceSheetRepository(context),
+            new EnrollmentRepository(context), new SchedulingUnitOfWork(context));
+        var count = await batch.CountRetainedEnrollmentsAsync(now);
+        context.ChangeTracker.Entries().Should().BeEmpty();
+        return count;
     }
 
     /// <summary>Builds the database this test runs against.</summary>
@@ -168,6 +234,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         expired.TotalCount.Should().Be(0);
         expired.Items.Should().BeEmpty();
         visible.Items.Should().ContainSingle().Which.Id.Should().Be(later.Id);
+        (await CountRetainedAsync(leapDay)).Should().Be(1);
     }
 
     /// <summary>

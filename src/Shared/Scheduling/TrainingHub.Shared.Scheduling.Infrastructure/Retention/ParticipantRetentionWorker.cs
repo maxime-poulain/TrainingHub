@@ -59,9 +59,13 @@ public sealed class ParticipantRetentionWorker(
                     }
                 }
 
+                await using var reviewScope = scopeFactory.CreateAsyncScope();
+                var review = reviewScope.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>();
+                var retained = await review.CountRetainedEnrollmentsAsync(cutoff, stoppingToken);
                 logger.LogInformation(
-                    "Participant retention reviewed {Scanned} sheets. Due sheets {Due}, reminders {Reminders}, refusal motives {Motives}, report only {ReportOnly}.",
-                    offset, due, reminders, motives, settings.ReportOnly);
+                    "Participant retention reviewed {Scanned} sheets. Due sheets {Due}, reminders {Reminders}, " +
+                    "refusal motives {Motives}, report only {ReportOnly}. Retained enrollments past operational expiry {RetainedEnrollments}.",
+                    offset, due, reminders, motives, settings.ReportOnly, retained);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
