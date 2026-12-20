@@ -141,7 +141,7 @@ public interface INotificationComposer
     /// or to the catalog when the training is withdrawn or gone (ADR 0137).
     /// </remarks>
     /// <param name="language">The language its reader reads in.</param>
-    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="firstName">The participant's first name, or null for a greeting without a name.</param>
     /// <param name="title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
     /// <param name="trainingId">The session's training, whose public page the notice links to (ADR 0137).</param>
     /// <param name="startsAt">When the session's first day was to begin.</param>
@@ -150,7 +150,7 @@ public interface INotificationComposer
     /// <param name="fullRefundDue">The amount owed in euros including VAT, or null if no full refund is established.</param>
     Notification SessionCanceled(
         string? language,
-        string recipient,
+        string? firstName,
         string? title,
         Guid trainingId,
         DateTimeOffset startsAt,

@@ -171,6 +171,9 @@
   <data name="SessionCanceledGreeting" xml:space="preserve">
     <value>Hello {0},</value>
   </data>
+  <data name="SessionCanceledGreetingWithoutName" xml:space="preserve">
+    <value>Hello,</value>
+  </data>
   <data name="SessionCanceledEnrollment" xml:space="preserve">
     <value>Your enrollment is canceled automatically: there is nothing you need to do.</value>
   </data>

@@ -171,6 +171,9 @@
   <data name="SessionCanceledGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
   </data>
+  <data name="SessionCanceledGreetingWithoutName" xml:space="preserve">
+    <value>Здравствуйте!</value>
+  </data>
   <data name="SessionCanceledEnrollment" xml:space="preserve">
     <value>Ваша запись отменена автоматически: вам ничего не нужно делать.</value>
   </data>

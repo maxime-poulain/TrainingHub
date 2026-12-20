@@ -61,7 +61,7 @@ public sealed class NotifyParticipantsWhenTrainingSessionCanceledIntegrationEven
         {
             var notification = composer.SessionCanceled(
                 participant.Language,
-                participant.Addressee,
+                participant.Firstname,
                 title,
                 integrationEvent.TrainingId,
                 integrationEvent.StartsAt,

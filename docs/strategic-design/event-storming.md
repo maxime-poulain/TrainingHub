@@ -418,7 +418,9 @@ An occurrence moves through
 translated into a fact staged in Scheduling's own outbox, written by the save that decided it, and
 the notices to the participants, and to the trainer when the system decided a cancellation, wait
 on it (ADR 0132). Both carry the cause or the reason, never the note a trainer wrote: the note is
-confidential, and a notice reads the category. Three seat events follow a member’s own actions. `ParticipantEnrolledDomainEvent` when they take a seat,
+confidential, and a notice reads the category. On cancellation, the participant email
+uses the first name when available and gives the first start in Brussels time (NOT-13).
+Three seat events follow a member’s own actions. `ParticipantEnrolledDomainEvent` when they take a seat,
 `ParticipantWithdrewDomainEvent` when they give it back by their own choice, and
 `ParticipantChangedSeatDomainEvent` when they change the seat they hold for one occurrence. A seat given
 back for an erased account raises nothing, because the member chose nothing, and a request for the

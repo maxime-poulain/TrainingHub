@@ -334,9 +334,9 @@ public sealed class NotificationComposerTests
     public void SessionCanceled_DescribesItsDeliveryWhenKnown(
         string language, string? venue, bool online, string? supplement)
     {
-        var baseline = _sut.SessionCanceled(language, Recipient, "Advanced C#", TrainingId, SessionStart, "BelowMinimum");
+        var baseline = _sut.SessionCanceled(language, "Grace", "Advanced C#", TrainingId, SessionStart, "BelowMinimum");
         var delivery = supplement is null ? null : new SessionCancellationDelivery(venue, online);
-        var notification = _sut.SessionCanceled(language, Recipient, "Advanced C#", TrainingId, SessionStart, "BelowMinimum", delivery);
+        var notification = _sut.SessionCanceled(language, "Grace", "Advanced C#", TrainingId, SessionStart, "BelowMinimum", delivery);
 
         notification.Subject.Should().Be(baseline.Subject);
         if (supplement is null)
@@ -352,6 +352,26 @@ public sealed class NotificationComposerTests
     private static string InBrussels(DateTime local, string format, string language) =>
         local.ToString(format, CultureInfo.GetCultureInfo(language));
 
+    /// <summary>Only the greeting changes when a participant has no first name.</summary>
+    [Theory]
+    [InlineData("en", "Hello Grace,", "Hello,", "Brussels time")]
+    [InlineData("fr", "Bonjour Grace,", "Bonjour,", "heure de Bruxelles")]
+    [InlineData("ru", "Здравствуйте, Grace!", "Здравствуйте!", "по брюссельскому времени")]
+    public void SessionCanceled_GreetsByFirstNameOrWithoutAName(
+        string language, string named, string unnamed, string timeZone)
+    {
+        var time = InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", language);
+        var notice = _sut.SessionCanceled(language, "Grace", "C#", TrainingId, SessionStart, "Other");
+
+        notice.Body.Should().StartWith(named + "\n\n").And.Contain(time).And.Contain(timeZone);
+        foreach (var missing in new string?[] { null, string.Empty, " " })
+        {
+            var generic = _sut.SessionCanceled(language, missing, "C#", TrainingId, SessionStart, "Other");
+            generic.Subject.Should().Be(notice.Subject);
+            generic.Body.Should().Be(unnamed + notice.Body[named.Length..]);
+        }
+    }
+
     /// <summary>
     /// Session canceled, follows the decided text: the training and its first day in the subject
     /// and the body, as Brussels reads them, and the cause's own sentence.
@@ -360,10 +380,10 @@ public sealed class NotificationComposerTests
     public void SessionCanceled_FollowsTheDecidedText()
     {
         var day = InBrussels(new DateTime(2027, 3, 31), "D", "fr");
-        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", TrainingId, SessionStart, "BelowMinimum");
+        var notification = _sut.SessionCanceled("fr", "Grace", "C# avancé", TrainingId, SessionStart, "BelowMinimum");
 
         notification.Subject.Should().Be($"Annulation de la session « C# avancé » du {day}");
-        notification.Body.Should().Contain($"Bonjour {Recipient},");
+        notification.Body.Should().Contain("Bonjour Grace,");
         notification.Body.Should().Contain(
             $"Nous sommes au regret de vous informer que la session de la formation « C# avancé », prévue à partir du {day} à {InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", "fr")}, heure de Bruxelles, est annulée.",
             "a participant reads the time the clocks show where the session takes place, in their own language");
@@ -375,7 +395,7 @@ public sealed class NotificationComposerTests
     [Fact]
     public void SessionCanceled_SaysTheEnrollmentIsCanceled_AndPromisesNoRefund()
     {
-        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", TrainingId, SessionStart, "Other");
+        var notification = _sut.SessionCanceled("fr", "Grace", "C# avancé", TrainingId, SessionStart, "Other");
 
         notification.Body.Should().Contain(
             "Votre inscription est annulée automatiquement : vous n'avez aucune démarche à effectuer.");
@@ -390,9 +410,9 @@ public sealed class NotificationComposerTests
     public void SessionCanceled_StatesTheFullRefundDueInTheRecipientsLanguage(string language, string refund)
     {
         var delivery = new SessionCancellationDelivery("Studio 1", true);
-        var baseline = _sut.SessionCanceled(language, Recipient, "Advanced C#", TrainingId, SessionStart, "Other", delivery);
+        var baseline = _sut.SessionCanceled(language, "Grace", "Advanced C#", TrainingId, SessionStart, "Other", delivery);
         var notification = _sut.SessionCanceled(
-            language, Recipient, "Advanced C#", TrainingId, SessionStart, "Other", delivery, fullRefundDue: 544.50m);
+            language, "Grace", "Advanced C#", TrainingId, SessionStart, "Other", delivery, fullRefundDue: 544.50m);
 
         notification.Subject.Should().Be(baseline.Subject);
         notification.Body.Should().Contain(refund);
@@ -403,7 +423,7 @@ public sealed class NotificationComposerTests
     [Fact]
     public void SessionCanceled_ExplainsThatTheSessionWasFree()
     {
-        var notification = _sut.SessionCanceled("en", Recipient, null, TrainingId, SessionStart, "Other", fullRefundDue: 0m);
+        var notification = _sut.SessionCanceled("en", "Grace", null, TrainingId, SessionStart, "Other", fullRefundDue: 0m);
 
         notification.Body.Should().Contain("This session was free. There is no amount to refund.").And.NotContain("€");
     }
@@ -701,7 +721,7 @@ public sealed class NotificationComposerTests
     [Fact]
     public void SessionCanceled_LinksToTheTrainingsPage()
     {
-        var notification = _sut.SessionCanceled("fr", Recipient, "C# avancé", TrainingId, SessionStart, "TrainerUnavailable");
+        var notification = _sut.SessionCanceled("fr", "Grace", "C# avancé", TrainingId, SessionStart, "TrainerUnavailable");
 
         notification.Body.Should().Contain(
             $"D'autres sessions de cette formation sont peut-être disponibles : https://web.test/catalog/{TrainingId}");
@@ -718,7 +738,7 @@ public sealed class NotificationComposerTests
     [InlineData(null, "TrainerUnavailable")]
     public void SessionCanceled_OfATrainingNoLongerOffered_LinksToTheCatalog(string? title, string cause)
     {
-        var notification = _sut.SessionCanceled("en", Recipient, title, TrainingId, SessionStart, cause);
+        var notification = _sut.SessionCanceled("en", "Grace", title, TrainingId, SessionStart, cause);
 
         notification.Body.Should().Contain("Other trainings may be waiting for you in the catalog: https://web.test/catalog")
             .And.NotContain(TrainingId.ToString());
@@ -730,7 +750,7 @@ public sealed class NotificationComposerTests
     [Fact]
     public void SessionCanceled_WithoutATitle_SaysYourSessionRatherThanATitle()
     {
-        var notification = _sut.SessionCanceled("en", Recipient, null, TrainingId, SessionStart, "TrainingWithdrawn");
+        var notification = _sut.SessionCanceled("en", "Grace", null, TrainingId, SessionStart, "TrainingWithdrawn");
 
         notification.Subject.Should().StartWith("Your session on ");
         notification.Body.Should().Contain("We regret to inform you that your session, scheduled to begin on");
@@ -756,7 +776,7 @@ public sealed class NotificationComposerTests
     [InlineData("TrainerWithdrawn", "Le formateur n'est plus en mesure de dispenser cette session.")]
     [InlineData("ACauseNotYetTranslated", "Cette annulation est due à des circonstances indépendantes de notre volonté.")]
     public void EveryCancellationCause_HasItsDecidedSentence(string cause, string sentence) =>
-        _sut.SessionCanceled("fr", Recipient, "C# avancé", TrainingId, SessionStart, cause)
+        _sut.SessionCanceled("fr", "Grace", "C# avancé", TrainingId, SessionStart, cause)
             .Body.Should().Contain(sentence);
 
     /// <summary>
