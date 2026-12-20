@@ -197,6 +197,54 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         (await trainer.GetAsync(history)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>A trainer reads a colleague's refusal and its explanation without gaining access to the session.</summary>
+    [Fact]
+    public async Task AnotherTrainerReadsTheRefusalMotiveAndExplanationInParticipantHistory()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var author = await owner.GetFromJsonAsync<JsonElement>("/Auth/me");
+        var sessionId = await APublishedSessionOfAsync(owner);
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var participant = await member.GetFromJsonAsync<JsonElement>("/Auth/me");
+        var lastname = participant.GetProperty("lastname").GetString()!;
+        using var enrolled = await EnrollAsync(member, sessionId, "Remote");
+        enrolled.StatusCode.Should().Be(HttpStatusCode.Created);
+        var enrollmentId = await enrolled.Content.ReadFromJsonAsync<Guid>();
+        const string explanation = "Repeatedly shared private workshop materials.";
+        using var refused = await owner.PostAsJsonAsync(
+            $"/TrainingSession/{sessionId}/enrollments/{enrollmentId}/refuse", new { motive = "Other", explanation });
+        refused.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var reader = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        const string root = "/ParticipantHistory/participants";
+        var matches = await reader.GetFromJsonAsync<JsonElement>(
+            $"{root}?firstname=Ada&lastname={Uri.EscapeDataString(lastname)}");
+        var person = matches.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        var history = $"{root}/{person.GetProperty("participantId").GetGuid()}/history";
+        using var response = await reader.GetAsync(history);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        var page = await response.Content.ReadFromJsonAsync<JsonElement>();
+        page.GetProperty("totalCount").GetInt32().Should().Be(1);
+        var entry = page.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        entry.GetProperty("refusalMotive").GetString().Should().Be("Other");
+        entry.GetProperty("refusalExplanation").GetString().Should().Be(explanation);
+        entry.GetProperty("trainingTitle").GetString().Should().Be("A training to enroll in");
+        entry.GetProperty("trainerFirstname").GetString().Should().Be(author.GetProperty("firstname").GetString());
+        entry.GetProperty("trainerLastname").GetString().Should().Be(author.GetProperty("lastname").GetString());
+        entry.GetProperty("participantFirstname").GetString().Should().Be("Ada");
+        entry.GetProperty("participantLastname").GetString().Should().Be(lastname);
+        entry.GetProperty("isProvisional").GetBoolean().Should().BeFalse();
+        entry.GetProperty("motives").EnumerateArray().Should().BeEmpty();
+        (entry.TryGetProperty("score", out var score) && score.ValueKind != JsonValueKind.Null).Should().BeFalse();
+        (entry.TryGetProperty("comment", out var comment) && comment.ValueKind != JsonValueKind.Null).Should().BeFalse();
+        entry.TryGetProperty("mark", out _).Should().BeFalse();
+        entry.TryGetProperty("observations", out _).Should().BeFalse();
+        entry.TryGetProperty("note", out _).Should().BeFalse();
+        (await reader.GetAsync($"/TrainingSession/{sessionId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.GetAsync(history)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     /// <summary>A former participant remains searchable without exposing their enrollment or implying a refusal.</summary>
     [Fact]
     public async Task WithdrawalKeepsTheParticipantSearchableWithoutGeneratingARefusal()

@@ -617,7 +617,9 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 
 A trainer searches by first and last name, then selects the account. Scheduling checks
 enrollment visibility and current account existence on direct access too. It projects
-the latest eligible evaluations with current author names and training titles. This
+eligible evaluations and unexpired refusal motives with current author names and training titles.
+Before paging, merge occurrence starts and refusal decisions in descending order. At a tie,
+refusals precede evaluations, with enrollment IDs ordering simultaneous refusals. This
 read emits no event and opens no session aggregate (ENR-38, ADR 0171).
 
 ### Open question about a future alert

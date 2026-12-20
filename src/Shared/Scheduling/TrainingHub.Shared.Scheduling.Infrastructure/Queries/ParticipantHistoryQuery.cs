@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
 
@@ -25,7 +26,7 @@ public static class ParticipantHistoryQuery
             .ConfigureAwait(false);
     }
 
-    /// <summary>Read the current revision for each eligible seat before counting and paging.</summary>
+    /// <summary>Merge retained refusals with eligible evaluations before counting and paging.</summary>
     public static async IAsyncEnumerable<ParticipantAssessment> GetAssessmentsAsync(
         this SchedulingDbContext context, UserId participant, DateTimeOffset now,
         [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -33,12 +34,17 @@ public static class ParticipantHistoryQuery
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(participant);
 
+        // Materialize the short refusal window first. The database can then stream the
+        // attendance documents without opening a second reader on the same connection.
+        var refusals = await RefusalsAsync(context, participant, now, cancellationToken).ConfigureAwait(false);
+
         // Skip old documents in SQL. The domain checks the exact UTC anniversary below,
         // including the shorter February after a leap day.
         var cutoff = now.ToUniversalTime().AddMonths(-ParticipantRetention.EvaluationMonths);
         var candidates =
             from enrollment in context.VisibleEnrollments(now).AsNoTracking()
             where enrollment.Participant == participant
+                && (enrollment.Status == EnrollmentStatus.Confirmed || enrollment.Status == EnrollmentStatus.Canceled)
             join sheet in context.AttendanceSheets.AsNoTracking() on enrollment.TrainingSessionId equals sheet.TrainingSessionId
             where sheet.Schedule.EndsAt > cutoff
             join session in context.TrainingSessions.AsNoTracking() on enrollment.TrainingSessionId equals session.Id
@@ -66,13 +72,59 @@ public static class ParticipantHistoryQuery
                 continue;
             }
 
+            // The occurrence start orders grades. At a tie, refusals come first in enrollment ID order.
+            while (refusals.TryPeek(out var refusal) && refusal.RecordedAt >= row.Schedule.StartsAt)
+            {
+                yield return refusals.Dequeue();
+            }
+
             yield return new ParticipantAssessment
             {
                 TrainerId = row.TrainerId,
                 TrainingId = row.TrainingId,
                 Evaluation = evaluation,
+                RecordedAt = evaluation.RecordedAt,
                 IsProvisional = OccurrenceEvaluation.IsOpenAt(row.Status, row.Schedule, now)
             };
         }
+
+        while (refusals.TryDequeue(out var remaining))
+        {
+            yield return remaining;
+        }
+    }
+
+    private static async Task<Queue<ParticipantAssessment>> RefusalsAsync(
+        SchedulingDbContext context, UserId participant, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var cutoff = now.ToUniversalTime().AddMonths(-ParticipantRetention.RefusalMonths);
+        var candidates =
+            from enrollment in context.Enrollments.AsNoTracking()
+            where enrollment.Participant == participant && enrollment.Status == EnrollmentStatus.Refused
+                && enrollment.RefusedAt > cutoff
+            join session in context.TrainingSessions.AsNoTracking() on enrollment.TrainingSessionId equals session.Id
+            orderby enrollment.RefusedAt descending, enrollment.Id
+            select new { session.TrainerId, session.TrainingId, enrollment.RefusedAt, enrollment.RefusalMotive };
+
+        var refusals = new Queue<ParticipantAssessment>();
+        await foreach (var row in candidates.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            if (row.RefusalMotive is null || row.RefusedAt is not { } refusedAt
+                || ParticipantRetention.RefusalExpired(refusedAt, now))
+            {
+                continue;
+            }
+
+            refusals.Enqueue(new ParticipantAssessment
+            {
+                TrainerId = row.TrainerId,
+                TrainingId = row.TrainingId,
+                RecordedAt = refusedAt,
+                Refusal = row.RefusalMotive,
+                IsProvisional = false
+            });
+        }
+
+        return refusals;
     }
 }

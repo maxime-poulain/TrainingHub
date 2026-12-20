@@ -30,8 +30,8 @@ session from the date a seat was booked.
 ## What a trainer can learn
 
 Both hosts require a visible enrollment for trainer search and direct history access.
-Evaluation history follows the 12-month deadline. The history of refusal motives and alert delivery
-follow in #246 and #247.
+Evaluation history follows the 12-month deadline. History hides each refusal at its 12-month deadline,
+including a refusal on hold. The enrollment remains searchable for 24 months. Alerts follow in #247.
 
 - Limit history to unexpired evaluations and refusals under ENR-38. Exclude attendance marks,
   private observations, administrative reasons, financial evidence and restricted copies.

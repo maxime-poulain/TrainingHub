@@ -10,7 +10,7 @@ public interface IParticipantHistoryRepository
     Task<IReadOnlyCollection<UserId>> FindEnrolledAsync(
         IReadOnlyCollection<UserId> participants, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>Latest eligible assessment per occurrence, newest occurrence first.</summary>
+    /// <summary>Latest eligible evaluation per occurrence and retained refusals, newest first.</summary>
     IAsyncEnumerable<ParticipantAssessment> GetAssessmentsAsync(
         UserId participant, DateTimeOffset now, CancellationToken cancellationToken);
 }
@@ -18,14 +18,20 @@ public interface IParticipantHistoryRepository
 /// <summary>One assessment and the keys needed to resolve its author and subject.</summary>
 public sealed class ParticipantAssessment
 {
-    /// <summary>The trainer responsible for this occurrence.</summary>
+    /// <summary>The trainer who evaluated the participant or refused the enrollment.</summary>
     public required TrainerId TrainerId { get; init; }
 
     /// <summary>The training whose title appears in the history.</summary>
     public required TrainingId TrainingId { get; init; }
 
     /// <summary>Last eligible revision in write order.</summary>
-    public required OccurrenceEvaluation Evaluation { get; init; }
+    public OccurrenceEvaluation? Evaluation { get; init; }
+
+    /// <summary>The refusal decision, when the entry records a refused enrollment.</summary>
+    public ConductMotive? Refusal { get; init; }
+
+    /// <summary>When the author saved the grade or refused the enrollment.</summary>
+    public required DateTimeOffset RecordedAt { get; init; }
 
     /// <summary>Whether the evaluation window is still open.</summary>
     public required bool IsProvisional { get; init; }

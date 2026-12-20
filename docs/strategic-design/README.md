@@ -129,7 +129,7 @@ even after session completion (ATT-05, ATT-26–27). An administrator may correc
 mark with a confidential reason after that window closes until attendance expires (ATT-13, RET-03, ADM-07).
 Scheduling keeps each evaluation on the attendance sheet of its occurrence. The evaluation
 window is independent of session completion. Trainers can also find a participant by
-both names and read eligible assessments across sessions without seeing another
+both names and read eligible evaluations and refusals across sessions without seeing another
 trainer's attendance sheet (ENR-38, ADR 0171). See [EVA-01 to EVA-05](../functional/scheduling-rules.md#evaluation).
 
 ## How this stays true

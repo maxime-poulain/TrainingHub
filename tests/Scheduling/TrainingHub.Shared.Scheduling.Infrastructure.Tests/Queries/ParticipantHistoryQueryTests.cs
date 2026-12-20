@@ -6,12 +6,17 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
 
@@ -70,8 +75,8 @@ public sealed class ParticipantHistoryQueryTests
         await using var read = store.OpenSession();
         var history = await read.GetAssessmentsAsync(participant, second.Schedule.EndsAt, CancellationToken.None).ToListAsync();
         var grade = history.Should().ContainSingle().Which;
-        grade.Evaluation.EnrollmentId.Should().Be(enrollment.Id);
-        grade.Evaluation.Score.Value.Should().Be(0);
+        grade.Evaluation!.EnrollmentId.Should().Be(enrollment.Id);
+        grade.Evaluation!.Score.Value.Should().Be(0);
         grade.IsProvisional.Should().Be(!interrupted);
         var deadline = await read.GetAssessmentsAsync(participant, first.EvaluationDeadline, CancellationToken.None).ToListAsync();
         deadline.Should().ContainSingle().Which.IsProvisional.Should().BeFalse();
@@ -84,6 +89,67 @@ public sealed class ParticipantHistoryQueryTests
             .Should().Equal(participant);
         (await read.FindEnrolledAsync([participant], end.AddMonths(24), CancellationToken.None)).Should().BeEmpty();
         read.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    /// <summary>A hold preserves a leap-day refusal without granting an extra day of visibility.</summary>
+    [Fact]
+    public async Task RefusalExpiresUnderHoldAndCleanupRemovesOnlyTheMotiveOnce()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var session = PublishedSessions.Planned(TrainerCalendar.OpenFor(TrainerId.Generate()), days: 400);
+        var participant = UserId.Generate();
+        var enrollment = PublishedSessions.Enroll(session, participant);
+        var refusedAt = new DateTimeOffset(2028, 2, 29, 10, 0, 0, TimeSpan.Zero);
+        var motive = ConductMotive.Create("Other", "Private explanation").ShouldBeSuccess();
+        EnrollmentDomainService.Refuse(session, enrollment, motive, refusedAt).ShouldBeSuccess();
+        await using (var write = store.OpenSession())
+        {
+            write.TrainingSessions.Add(session);
+            write.Enrollments.Add(enrollment);
+            await new SchedulingUnitOfWork(write).SaveChangesAsync();
+        }
+
+        var settings = new ParticipantRetentionOptions();
+        var expiry = new DateTimeOffset(2029, 2, 28, 10, 0, 0, TimeSpan.Zero);
+        var before = expiry.AddTicks(-1);
+        (await ReviewAsync(before)).Should().Be((1, 0));
+        (await ReviewAsync(expiry)).Should().Be((1, 1));
+        settings.ReportOnly = false;
+        settings.HeldSessionIds = [session.Id.Value];
+        (await ReviewAsync(expiry)).Should().Be((1, 0));
+
+        await using (var read = store.OpenSession())
+        {
+            var history = await read.GetAssessmentsAsync(participant, before, CancellationToken.None).ToListAsync();
+            var refusal = history.Should().ContainSingle().Which;
+            refusal.TrainerId.Should().Be(session.TrainerId);
+            refusal.TrainingId.Should().Be(session.TrainingId);
+            refusal.RecordedAt.Should().Be(refusedAt);
+            refusal.Refusal.Should().Be(motive);
+            refusal.Evaluation.Should().BeNull();
+            (await read.GetAssessmentsAsync(participant, expiry, CancellationToken.None).ToListAsync()).Should().BeEmpty();
+            read.ChangeTracker.Entries().Should().BeEmpty();
+            (await read.Enrollments.SingleAsync()).RefusalMotive.Should().Be(motive);
+        }
+
+        settings.HeldSessionIds = [];
+        (await ReviewAsync(expiry)).Should().Be((1, 1));
+        (await ReviewAsync(expiry)).Should().Be((1, 0));
+        await using var after = store.OpenSession();
+        var cleaned = await after.Enrollments.SingleAsync();
+        cleaned.RefusalMotive.Should().BeNull();
+        (await after.Enrollments.Select(row => row.RefusalMotive!.Explanation).SingleAsync()).Should().BeNull();
+        cleaned.Status.Should().Be(EnrollmentStatus.Refused);
+        cleaned.RefusedAt.Should().Be(refusedAt);
+        cleaned.RefusalRefundDue.Should().Be(enrollment.AgreedPrice);
+
+        async Task<(int Scanned, int Due)> ReviewAsync(DateTimeOffset now)
+        {
+            await using var context = store.OpenSession();
+            var batch = new ParticipantRetentionBatch(context, new AttendanceSheetRepository(context),
+                new EnrollmentRepository(context), new SchedulingUnitOfWork(context));
+            return await batch.ProcessRefusalsAsync(now, settings, 0);
+        }
     }
 
     /// <summary>Search pages include only current accounts with retained seats, even across batches of namesakes.</summary>
@@ -115,11 +181,16 @@ public sealed class ParticipantHistoryQueryTests
         var sheet = AttendanceSheet.Open(session, session.OnlyOccurrenceId(), [enrollment], now).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, Cancellations.Trainer, now).ShouldBeSuccess();
         sheet.Evaluate(enrollment.Id, 8, null, [], session.Status, now).ShouldBeSuccess();
+        var (otherSession, _) = Sessions.Published();
+        var refused = PublishedSessions.Enroll(otherSession, participant);
+        var motive = ConductMotive.Create("Other", "Keep private after erasure").ShouldBeSuccess();
+        EnrollmentDomainService.Refuse(otherSession, refused, motive, Moments.Now).ShouldBeSuccess();
+
         await using var store = await SchedulingStore.CreateAsync();
         await using (var write = store.OpenSession())
         {
-            write.TrainingSessions.Add(session);
-            write.Enrollments.AddRange(withdrawn, enrollment);
+            write.TrainingSessions.AddRange(session, otherSession);
+            write.Enrollments.AddRange(withdrawn, enrollment, refused);
             write.AttendanceSheets.Add(sheet);
             await new SchedulingUnitOfWork(write).SaveChangesAsync();
         }
@@ -142,7 +213,9 @@ public sealed class ParticipantHistoryQueryTests
         var assessments = read.GetAssessmentsAsync(participant, now, CancellationToken.None);
         var history = await assessments.ToHistoryAsync(
             participant.Value, new PageRequest(), accounts, names, trainers.Object, titles.Object, CancellationToken.None);
-        var entry = history.Items.Should().ContainSingle().Which;
+        history.Items.Should().HaveCount(2);
+        history.Items[1].RefusalExplanation.Should().Be(motive.Explanation);
+        var entry = history.Items[0];
         entry.Author.Should().BeNull();
         entry.TrainingTitle.Should().BeNull();
         entry.Score.Should().Be(8);
@@ -161,6 +234,6 @@ public sealed class ParticipantHistoryQueryTests
             It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()), Times.Once);
         titles.Verify(query => query.FindTitlesAsync(
             It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()), Times.Once);
-        (await assessments.ToListAsync()).Should().ContainSingle("the sheet still holds the grade");
+        (await assessments.ToListAsync()).Should().HaveCount(2, "Scheduling still holds the grade and refusal");
     }
 }

@@ -111,7 +111,9 @@
                             }
                             @if (entry.Motives.Count > 0)
                             {
-                                <MudText Typo="Typo.body2" Class="th-evaluation-conduct">@(string.Join(", ", entry.Motives.Select(motive => L[motive].Value)))</MudText>
+                                <MudText Typo="Typo.body2" Class="th-evaluation-conduct">
+                                    @(string.Join(", ", entry.Motives.Select(motive => ConductMotives.Label(motive, L))))
+                                </MudText>
                             }
                         }
                     }

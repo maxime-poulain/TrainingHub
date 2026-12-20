@@ -15503,13 +15503,13 @@ namespace TrainingHub.GeneratedClients
         public System.Collections.Generic.List<string> Motives { get; set; } = new System.Collections.Generic.List<string>();
 
         /// <summary>
-        /// Reserved for the motive of a recorded refusal. Evaluations leave it empty.
+        /// The trainer's motive for refusing the enrollment, absent on evaluations.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("refusalMotive")]
         public string? RefusalMotive { get; set; } = default!;
 
         /// <summary>
-        /// Reserved for the explanation of an unlisted refusal motive.
+        /// The explanation for an unlisted refusal motive.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("refusalExplanation")]
         public string? RefusalExplanation { get; set; } = default!;

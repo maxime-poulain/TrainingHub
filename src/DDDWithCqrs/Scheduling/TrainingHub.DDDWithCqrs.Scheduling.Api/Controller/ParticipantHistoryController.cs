@@ -37,7 +37,7 @@ public sealed class ParticipantHistoryController(
         return Ok(page.ToHttp(items => items.ToHttp()));
     }
 
-    /// <summary>Read the participant’s latest eligible evaluations across sessions, newest occurrence first.</summary>
+    /// <summary>Read the participant's eligible evaluations and refusals across sessions, newest first.</summary>
     [HttpGet("participants/{participantId:guid}/history")]
     [ProducesResponseType(typeof(PagedHttpResponse<ParticipantHistoryEntryHttpResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

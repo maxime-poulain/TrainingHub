@@ -94,7 +94,7 @@ OPEN-25, the data each covers and the decisions needed before sharing a particip
    The deadline is seven days after that occurrence ends, even for a completed session.
    Only recorded grades count toward the session average (EVA-01 to EVA-05).
    A trainer can also find an enrolled member by both names and read assessments
-   across trainers without seeing the attendance sheet (ENR-38). Before the first occurrence,
+   and refusal motives across trainers without seeing the attendance sheet (ENR-38). Before the first occurrence,
    the session trainer can refuse an enrollment for a confidential motive. The member sees how
    to contact the trainer and the refund due (ENR-35–37, FIN-23).
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and

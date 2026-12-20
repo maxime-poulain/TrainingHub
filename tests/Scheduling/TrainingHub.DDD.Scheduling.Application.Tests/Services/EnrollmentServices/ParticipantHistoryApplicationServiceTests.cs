@@ -3,7 +3,10 @@ using Moq;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
@@ -53,6 +56,47 @@ public sealed class ParticipantHistoryApplicationServiceTests(AttendanceLookupFi
         {
             historyResult.Items.Should().ContainSingle().Which.IsProvisional.Should().BeTrue();
         }
+    }
+
+    /// <summary>One refusal qualifies a participant for search for two years and history for one.</summary>
+    [Fact]
+    public async Task RefusalExpiresBeforeEnrollmentSearch()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var (session, _) = Sessions.Published();
+        var enrollment = PublishedSessions.Enroll(session, fixture.Participant);
+        var refusedAt = Moments.Now.AddDays(1);
+        var motive = ConductMotive.Create("Other", "Explain the decision").ShouldBeSuccess();
+        EnrollmentDomainService.Refuse(session, enrollment, motive, refusedAt).ShouldBeSuccess();
+        await using (var write = store.OpenSession())
+        {
+            write.TrainingSessions.Add(session);
+            write.Enrollments.Add(enrollment);
+            await new SchedulingUnitOfWork(write).SaveChangesAsync();
+        }
+
+        await using var read = store.OpenSession();
+        var expiry = refusedAt.AddMonths(12);
+        var history = await AtTime(expiry.AddTicks(-1)).GetParticipantHistoryAsync(fixture.Participant.Value, new PageRequest());
+        var entry = history.Items.Should().ContainSingle().Which;
+        entry.RefusalMotive.Should().Be("Other");
+        entry.RefusalExplanation.Should().Be("Explain the decision");
+        entry.RecordedAt.Should().Be(refusedAt);
+        entry.Score.Should().BeNull();
+        entry.Comment.Should().BeNull();
+        entry.Motives.Should().BeEmpty();
+        entry.IsProvisional.Should().BeFalse();
+
+        var expired = await AtTime(expiry).GetParticipantHistoryAsync(fixture.Participant.Value, new PageRequest());
+        expired.TotalCount.Should().Be(0);
+        var search = await AtTime(expiry).SearchParticipantsAsync("Ada", "Lovelace", new PageRequest());
+        search.Items.Should().ContainSingle().Which.ParticipantId.Should().Be(fixture.Participant.Value);
+        var forgotten = await AtTime(refusedAt.AddMonths(24)).SearchParticipantsAsync("Ada", "Lovelace", new PageRequest());
+        forgotten.TotalCount.Should().Be(0);
+        read.ChangeTracker.Entries().Should().BeEmpty();
+
+        ParticipantHistoryApplicationService AtTime(DateTimeOffset now)
+            => new(new ParticipantHistoryRepository(read), fixture.Accounts, fixture.Names, fixture.Authors, fixture, new At(now));
     }
 
     /// <summary>A deleted trainer and training leave no stale names on an otherwise eligible assessment.</summary>

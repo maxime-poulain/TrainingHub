@@ -118,7 +118,7 @@
     <value>Не удалось загрузить данные участников. Повторите попытку.</value>
   </data>
   <data name="NoHistory" xml:space="preserve">
-    <value>Нет доступных записей об этом участнике.</value>
+    <value>Для этого участника нет доступных оценок или отказов в записи.</value>
   </data>
   <data name="NoMatch" xml:space="preserve">
     <value>Участники не найдены. Проверьте написание фамилии и имени.</value>
@@ -134,6 +134,9 @@
   </data>
   <data name="SearchParticipants" xml:space="preserve">
     <value>Найти</value>
+  </data>
+  <data name="UnavailableMotive" xml:space="preserve">
+    <value>Причина недоступна</value>
   </data>
   <data name="UnavailableTrainer" xml:space="preserve">
     <value>Имя преподавателя недоступно</value>
