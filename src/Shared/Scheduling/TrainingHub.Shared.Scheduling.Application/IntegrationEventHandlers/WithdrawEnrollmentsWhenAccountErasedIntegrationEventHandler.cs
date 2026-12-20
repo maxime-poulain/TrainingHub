@@ -43,7 +43,7 @@ public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
         var now = timeProvider.GetUtcNow();
-        var enrollments = await enrollmentRepository.GetActiveByParticipantAsync(
+        var enrollments = await enrollmentRepository.GetConfirmedByParticipantAsync(
             UserId.Create(integrationEvent.UserId), cancellationToken);
 
         foreach (var enrollment in enrollments)

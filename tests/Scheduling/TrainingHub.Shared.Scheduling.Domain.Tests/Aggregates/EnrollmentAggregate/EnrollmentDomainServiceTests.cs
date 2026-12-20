@@ -11,7 +11,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.EnrollmentAggreg
 
 /// <summary>
 /// Behavior covered for <see cref="EnrollmentDomainService"/>: a member enrolls and withdraws, the
-/// seats a session counts stay its active enrollments (ADR 0127), and a canceled session ends the
+/// seats a session counts stay its confirmed enrollments (ADR 0127), and a canceled session ends the
 /// enrollments it still held (ADR 0135).
 /// </summary>
 public sealed class EnrollmentDomainServiceTests

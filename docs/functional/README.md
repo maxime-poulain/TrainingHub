@@ -65,6 +65,8 @@ Read them in this order: each stops where the next begins.
    are told of every seat taken, changed or given back. A withdrawal releases the seat and keeps
    the enrollment in the member's history. Even after everyone withdraws, the trainer can no
    longer return the session to draft or discard it (LIF-05, LIF-07).
+   At the last scheduled end the enrollment remains confirmed but loses access to joining
+   details. Participation is recorded separately for each occurrence (ENR-42–43).
 7. **When enrollment closes, the session is held to its minimum once**: canceled below it unless it
    has already begun, confirmed at or above it. A day before each day, every participant is
    reminded, with the way in from the seat they hold that day.

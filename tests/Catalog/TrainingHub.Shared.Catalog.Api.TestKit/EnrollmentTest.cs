@@ -41,6 +41,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         enrolled.Headers.Location!.AbsolutePath.Should().Be($"/Enrollment/{enrollmentId}");
         var enrollment = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
         enrollment.GetProperty("status").GetString().Should().Be("Confirmed");
+        enrollment.GetProperty("isActive").GetBoolean().Should().BeTrue();
         enrollment.GetProperty("seat").GetString().Should().Be("Remote");
         enrollment.GetProperty("agreedPrice").GetProperty("amountIncludingVat").GetDecimal().Should().Be(544.5m);
         (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))

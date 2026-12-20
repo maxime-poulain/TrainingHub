@@ -132,7 +132,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         var held = await EnrollAsync(session, participant);
 
         (await ReadAsync(repository => repository.HoldsASeatAsync(session, participant))).Should().BeTrue();
-        (await ReadAsync(repository => repository.GetActiveByParticipantAsync(participant)))
+        (await ReadAsync(repository => repository.GetConfirmedByParticipantAsync(participant)))
             .Select(enrollment => enrollment.Id).Should().Equal(held.Id);
         (await ReadAsync(repository => repository.GetParticipantPageBySessionAsync(session, new PageRequest())))
             .Items.Select(enrollment => enrollment.Id).Should().Equal(held.Id);

@@ -23,7 +23,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Changes;
 /// <para>
 /// A race on the last seat is the session's version: the other request took it first, and the
 /// answer is a conflict to read again. A race on the member's own seat is the unique index over the
-/// active enrollments: the member enrolled from another tab, and the answer is the one the check
+/// confirmed enrollments: the member enrolled from another tab, and the answer is the one the check
 /// gives. A change of seat races for the last seat of the room the same way, on the session's
 /// version (ADR 0142).
 /// </para>

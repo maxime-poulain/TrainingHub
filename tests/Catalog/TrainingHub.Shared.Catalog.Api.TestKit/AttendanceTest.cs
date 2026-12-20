@@ -250,6 +250,18 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         }
 
         status.Should().Be("Completed", "the attendance worker completes a session whose every day has an outcome");
+        var detail = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        var history = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        foreach (var enrollment in new[] { detail, history })
+        {
+            enrollment.GetProperty("isActive").GetBoolean().Should().BeFalse();
+            enrollment.GetProperty("status").GetString().Should().Be("Confirmed");
+            var session = enrollment.GetProperty("session");
+            session.GetProperty("status").GetString().Should().Be("Completed");
+            (session.TryGetProperty("access", out var access) && access.ValueKind != JsonValueKind.Null).Should().BeFalse();
+        }
+
         await ShouldBeRefusedWithAsync(
             await trainer.PutWithIfMatchAsync($"{url}/price", new { amountExcludingVat = 500m, vatRate = 21 }, await trainer.GetETagAsync(url)),
             HttpStatusCode.BadRequest, "TrainingSession.Completed");

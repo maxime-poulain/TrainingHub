@@ -240,7 +240,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetEnrollmentByIdQueryHandler(
-                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles))
+                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles), new FixedClock(Now))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
     }
 
@@ -251,7 +251,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetEnrollmentsByCurrentParticipantQueryHandler(
-                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles))
+                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles), new FixedClock(Now))
             .Handle(new GetEnrollmentsByCurrentParticipantQuery(), CancellationToken.None);
     }
 

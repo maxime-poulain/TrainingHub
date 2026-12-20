@@ -20,7 +20,7 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
             .ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Enrollment>> GetActiveByParticipantAsync(
+    public async Task<IReadOnlyList<Enrollment>> GetConfirmedByParticipantAsync(
         UserId participant,
         CancellationToken cancellationToken = default)
         => await schedulingDbContext.Enrollments
@@ -41,7 +41,7 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
             .ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Enrollment>> GetActiveBySessionAsync(
+    public async Task<IReadOnlyList<Enrollment>> GetConfirmedBySessionAsync(
         TrainingSessionId trainingSessionId,
         CancellationToken cancellationToken = default)
         => await schedulingDbContext.Enrollments

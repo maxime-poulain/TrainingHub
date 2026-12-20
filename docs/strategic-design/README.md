@@ -41,6 +41,10 @@ The first enrollment makes the session part of the participant's history. Even w
 participant withdraws, Scheduling keeps the session and prevents its return to draft
 ([ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md)).
 
+A confirmed enrollment becomes inactive when the last occurrence ends, even if the trainer
+has yet to close the attendance sheet. Only attendance records show who actually came
+([ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
+
 **Every write is scoped to its owner, and the reading is not.** A trainer edits their own profile
 and their own trainings, and nothing else. What a visitor may *read* is a different question, and
 it now has a different answer: the catalog is public, it is the front door — the root address

@@ -158,6 +158,7 @@ public static class SchedulingToHttpMappings
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
             EnrolledAt = enrollment.EnrolledAt,
             Status = enrollment.Status,
+            IsActive = enrollment.IsActive,
             WithdrawnAt = enrollment.WithdrawnAt,
             CanceledAt = enrollment.CanceledAt,
             Session = enrollment.Session is null ? null : new EnrollmentSessionHttpResponse

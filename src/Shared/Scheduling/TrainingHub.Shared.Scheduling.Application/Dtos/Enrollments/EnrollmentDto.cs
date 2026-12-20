@@ -34,6 +34,9 @@ public sealed record EnrollmentDto
     /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, or <c>Canceled</c> with its session.</summary>
     public required string Status { get; init; }
 
+    /// <summary>Whether the enrollment is confirmed in a published session whose last occurrence has yet to end.</summary>
+    public bool IsActive { get; init; }
+
     /// <summary>When the participant gave the seat back, or <see langword="null"/>.</summary>
     public DateTimeOffset? WithdrawnAt { get; init; }
 

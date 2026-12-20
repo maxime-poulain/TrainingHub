@@ -117,6 +117,9 @@
   <data name="SignInToEnroll" xml:space="preserve">
     <value>Se connecter pour s'inscrire</value>
   </data>
+  <data name="StatusSessionEnded" xml:space="preserve">
+    <value>Session terminée</value>
+  </data>
   <data name="StatusConfirmed" xml:space="preserve">
     <value>Confirmée</value>
   </data>

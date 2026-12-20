@@ -41,7 +41,7 @@ public sealed class CancelEnrollmentsWhenTrainingSessionCanceledDomainEventHandl
                       ?? throw new InvalidOperationException(
                           $"The session {notification.TrainingSessionId.Value} is said to be canceled and is not.");
 
-        foreach (var enrollment in await enrollmentRepository.GetActiveBySessionAsync(session.Id, cancellationToken))
+        foreach (var enrollment in await enrollmentRepository.GetConfirmedBySessionAsync(session.Id, cancellationToken))
         {
             EnrollmentDomainService.CancelWithItsSession(session, enrollment).Switch(
                 () => enrollmentRepository.Update(enrollment),

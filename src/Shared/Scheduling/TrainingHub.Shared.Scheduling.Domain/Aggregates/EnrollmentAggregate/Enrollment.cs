@@ -26,7 +26,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// with its session, and a member who joins again makes a new enrollment, so each episode keeps its
 /// own price and its own history. It changes through <see cref="EnrollmentDomainService"/> alone,
 /// which changes the session's seats in the same change, so the seats a session counts are always
-/// its active enrollments — and, once the session is canceled, the enrollments that ended with it
+/// its confirmed enrollments — and, once the session is canceled, the enrollments that ended with it
 /// (ADR 0135).
 /// </para>
 /// </remarks>

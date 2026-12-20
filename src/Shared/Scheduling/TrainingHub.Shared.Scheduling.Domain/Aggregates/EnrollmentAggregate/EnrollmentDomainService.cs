@@ -11,7 +11,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// <remarks>
 /// <para>
 /// The session owns its capacity and the count of its seats; an enrollment owns who holds one. The
-/// invariant between them — the seats a session counts are its active enrollments — belongs to
+/// invariant between them — the seats a session counts are its confirmed enrollments — belongs to
 /// neither, so it is kept here, the way <see cref="TrainingSessionPlanningDomainService"/> keeps a
 /// session and its trainer's calendar in step (ADR 0117, ADR 0127). Both aggregates are saved by
 /// the use case in one commit; the session's version settles two members racing for the last seat.

@@ -37,6 +37,29 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
+    /// <summary>The last end cuts off access even before the attendance worker completes the session.</summary>
+    [Fact]
+    public async Task AtTheLastEnd_ConfirmedHistoryLosesAccessOnBothReads()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        enrolled.Session!.Access.Should().NotBeNull();
+        _fixture.Now = enrolled.Session.Occurrences.Max(day => day.EndsAt);
+
+        var detail = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+
+        foreach (var history in new[] { detail, page.Items.Single() })
+        {
+            history.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
+            history.IsActive.Should().BeFalse();
+            history.Session!.Status.Should().Be("Published");
+            history.Session.Access.Should().BeNull();
+        }
+
+        enrolled.IsActive.Should().BeTrue();
+    }
+
     /// <summary>Builds the database this test runs against.</summary>
     public async Task InitializeAsync() => _fixture = await TrainingSessionServiceTestFixture.CreateAsync();
 

@@ -512,7 +512,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
 | **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw or the session is canceled | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
 | **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on a day is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
-| **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, or `Canceled` with its session; only a confirmed enrollment holds a seat |
+| **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, or `Canceled` with its session; confirmation survives the last occurrence and carries no attendance verdict |
 | **EnrollmentDomainService** | The one way a seat is taken, changed for a day or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each day's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding. A published session with occupied seats stays open only to its current participants |
@@ -620,6 +620,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   before anything the enrollment says (ENR-40). An erased account gives back its seats in sessions not begun, and its
   enrollments stay as history
   ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
+- A confirmed enrollment in a published session stays active between occurrences and becomes
+  inactive at the last scheduled end. Scheduling stops returning joining details then, even
+  when the attendance worker is still waiting for a day outcome. Individual participation
+  depends on marks and day outcomes (ENR-42–43, [ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
 - A day is proven by the attendance sheet its trainer closes. No mark is taken before the day has
   begun, and the sheet is closed only once it has ended; a day nobody attests is presumed given
   seven days after it ended, by a worker; and a published session whose every day has an outcome is

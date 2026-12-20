@@ -21,7 +21,7 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false) : IEnrollmentRe
         => Task.FromResult<Enrollment?>(null);
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<Enrollment>> GetActiveByParticipantAsync(UserId participant, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Enrollment>> GetConfirmedByParticipantAsync(UserId participant, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Enrollment>>([]);
 
     /// <inheritdoc />
@@ -32,7 +32,7 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false) : IEnrollmentRe
         => throw new NotSupportedException("No test reads a page through this repository.");
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<Enrollment>> GetActiveBySessionAsync(
+    public Task<IReadOnlyList<Enrollment>> GetConfirmedBySessionAsync(
         TrainingSessionId trainingSessionId,
         CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Enrollment>>([]);

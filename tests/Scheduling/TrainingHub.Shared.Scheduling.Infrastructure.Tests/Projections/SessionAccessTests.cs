@@ -11,7 +11,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Projections;
 
 /// <summary>
 /// Which of a session's access details an enrollment reads: the part of its seat, while it is
-/// confirmed, and nothing else (ADR 0138).
+/// active (ADR 0138, ADR 0166).
 /// </summary>
 public sealed class SessionAccessTests
 {
@@ -96,12 +96,15 @@ public sealed class SessionAccessTests
         titles
             .Setup(query => query.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, string>());
-        var (published, _) = Sessions.Published(Deliveries.Hybrid());
+        var (published, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid());
         var read = withEveryAccess(published) with { Id = sessionId };
 
-        var remote = await Enrollment(sessionId, "Remote").WithSessionAsync(read, titles.Object);
-        var withdrawn = await Enrollment(sessionId, "Onsite", "Withdrawn").WithSessionAsync(read, titles.Object);
+        var betweenDays = read.Occurrences[0].EndsAt;
+        var remote = await Enrollment(sessionId, "Remote").WithSessionAsync(read, titles.Object, betweenDays);
+        var withdrawn = await Enrollment(sessionId, "Onsite", "Withdrawn").WithSessionAsync(read, titles.Object, betweenDays);
 
+        remote.IsActive.Should().BeTrue();
+        withdrawn.IsActive.Should().BeFalse();
         remote.Session!.Access!.RemoteUrl.Should().Be("https://meet.example.com/room-1");
         remote.Session.Access.Street.Should().BeNull();
         withdrawn.Session!.Access.Should().BeNull();
