@@ -196,11 +196,11 @@ trainers because it is never shown one.
 `ParticipantChangedSeatIntegrationEvent`,
 `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by twenty producers, counting one producer per distinct fact type consumed by Notification.
+outbox by twenty-one producers, counting one producer per distinct fact type consumed by Notification.
 The contracts live in `src/Shared/TrainingHub.Shared.Application/IntegrationEvents/`.
 Scheduling also consumes the enrollment fact to alert the trainer when the participant
 has a negative record (ENR-39). The fact carries no assessment or alert count.
-Six facts come from `Shared.Catalog.Application/EventHandlers/` and eight from
+Six facts come from `Shared.Catalog.Application/EventHandlers/` and nine from
 `Shared.Scheduling.Application/EventHandlers/`, which writes to Scheduling's own outbox (ADR 0132).
 The reminder batch stages one more (ADR 0140). The remaining five go through the Catalog outbox
 from the contact, password reset request, password change, verification and account erasure flows

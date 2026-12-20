@@ -317,13 +317,13 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-five consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-six consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
   line.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
-  changes, the account's erasure, a session completed or canceled, an occurrence moved, a seat taken, given back or
+  changes, the account's erasure, a session completed or canceled, an occurrence moved, a seat offered, taken, given back or
   changed for one occurrence, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
