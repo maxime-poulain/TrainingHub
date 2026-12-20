@@ -542,6 +542,19 @@ Before the first start, refusing an enrollment entitles the participant to a ful
 at that instant. An absence during delivered instruction does not increase it (FIN-24).
 Neither decision cancels the session.
 
+**Planning repeated occurrences (decided, #255).** A trainer chooses consecutive days
+or weekly repetition and a total count. Skip Sundays and Belgian statutory holidays.
+The trainer corrects any conflicts before saving the whole selection together
+(SES-23–27). Each resulting occurrence reserves time on the
+trainer’s calendar under its own ID. An occurrence from Thursday at 21:00 to Friday
+at 00:00 reserves one interval. A later reschedule targets that occurrence alone.
+
+**Trainer availability (decided, #257).** Planning checks the 60 minutes needed for
+travel between locations (CAL-08). When a trainer declares unavailability, the calendar
+blocks new bookings and shows which occurrences need to move (CAL-09–11). Existing
+commitments stay in place until the trainer acts. Only an actual reschedule triggers
+the reschedule notice. The reason for the absence stays private.
+
 | Command | Aggregate | Rule it must satisfy | Event raised | Policy | Handler |
 |---|---|---|---|---|---|
 | Create a session | `TrainingSession` | The caller owns the training, asked of the catalog through `ITrainingOwnerQuery`; somebody else's and an unknown one are refused alike. The session starts from the price its training suggests | *(none)* | — | — |

@@ -126,11 +126,11 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 - A session canceled before the sheet existed has no sheet for the occurrences it held (ATT-17).
 - The [waiting list](#waiting-list) for a full room is planned (WAI-01 to WAI-11).
 - Trainers read evaluations and refusals across sessions (ENR-38). The trainer can refuse a seat before the first start (ENR-35 to ENR-37). Negative records in other sessions trigger a private alert (ENR-39).
-- No recurrence: each occurrence is planned one by one.
+- Planning still adds one occurrence at a time. [Repetition](#planning-repeated-occurrences)
+  and an end at the following midnight are decided and await implementation (#255).
 - No replacement of a trainer: a session keeps the trainer it was created for.
-- No travel or rest time between two occurrences of one trainer: two slots back to back are
-  accepted, since only an overlap is refused (AC-SES-06).
-- No management of a trainer's leave or absence.
+- The calendar currently checks only overlaps (AC-SES-06). The [travel and unavailability
+  rules](#travel-and-unavailability) await implementation (#257).
 
 ### Glossary
 
@@ -229,6 +229,26 @@ suspension's effect on access — are the subject of
 | SES-22 | An occurrence is entered as one day and two Brussels times: it ends the day it starts, and an end before the start is refused rather than read as the next day. Moving an occurrence onto a slot overlapping its own former one is accepted. | Implemented | — | `OccurrenceScheduleTests.CreateInBrusselsTime_AnEndBeforeTheStart_IsRefusedRatherThanReadAsPastMidnight`, `TrainingSessionDraftTests.ChangeOccurrenceSchedule_ASlotOverlappingItsOwnPreviousOne_IsAccepted`, `TrainingSessionTest.AnOccurrence_MissingItsDayOrATime_IsRefusedByTheContract` |
 
 The freeze is triggered by the first seat taken, not by publication: a published session nobody has enrolled in still changes by an ordinary edit. The price freezes at the same moment (`TrainingSession.PriceFrozen`, ADR 0124).
+
+#### Planning repeated occurrences
+
+The trainer will be able to repeat an occurrence on consecutive eligible dates or
+on the same weekday each week (SES-08). Planning a single occurrence remains available.
+SES-22 describes the current same-day restriction. SES-25 adds one exception at
+midnight for both individual and repeated occurrences.
+
+Each saved occurrence has its own identity, calendar
+commitment and attendance sheet under the usual rules (SES-03, SES-05, CAL-03, ATT-01).
+[ADR 0175](../adr/0175-plan-repeated-occurrences-in-one-operation.md) proposes how
+Planning previews the dates and Scheduling handles the entire selection.
+
+| ID | Rule | Status | Source | Tests |
+|---|---|---|---|---|
+| SES-23 | The trainer supplies a total count, including the first occurrence, with no end date. Consecutive repetition advances to the next eligible date. Weekly repetition keeps the chosen weekday and skips ineligible weeks. Skipped dates never consume the count. | Decided | #255 | — |
+| SES-24 | Repeat both wall-clock times in Europe/Brussels. Resolve each start and end separately for its date (SES-06–07). A missing or ambiguous time is invalid. The trainer must be able to identify the affected date. | Decided | #255 | — |
+| SES-25 | For a start after 00:00, an end of 00:00 means the next local midnight. Equal times remain invalid, including 00:00 to 00:00. An earlier end other than 00:00 remains invalid. A valid interval has one occurrence ID, including when it ends at midnight. | Decided | #255 | — |
+| SES-26 | An occurrence may start Monday through Saturday, except on Belgian statutory public holidays, in Brussels time. This applies to single, repeated, moved and rescheduled occurrences. A Saturday may end exactly at the start of Sunday. | Decided | #255 | — |
+| SES-27 | Before saving, the trainer can review the dates and correct conflicts. An occupied date stays visible for correction. Confirmation rechecks every date. A refusal saves no occurrences or commitments. | Decided | #255 | — |
 
 ### 3. Lifecycle of a training session
 
@@ -333,6 +353,19 @@ Every session these consumers cancel goes through `TrainingSession.Cancel` and p
 | CAL-05 | Commitments that have ended may be dropped when the calendar is written; the history stays in the sessions. | Implemented | ADR 0117 | `TrainerCalendarTests.AWrite_DropsTheCommitmentsThatHaveEndedAndKeepsTheOneUnderWay` |
 | CAL-06 | Two concurrent writers of the same calendar cannot both commit the same slot while ignoring the other's version change. | Implemented | ADR 0114 | `SchedulingPersistenceTests.TwoReservationsOfOneCalendar_TheSecondLosesTheRace`, `TrainerCalendarRepositoryTests.ACalendarChangedUnderTheUnitOfWork_IsAConcurrencyConflict`, `TrainingSessionTest.TwoOccurrences_TakingTheSameSlotAtOnce_LetExactlyOneThrough` |
 | CAL-07 | A calendar holds one commitment per occurrence: reserving an occurrence it already holds is refused (`TrainerCalendar.AlreadyReserved`), whichever session asks. | Implemented | ADR 0117 | `TrainerCalendarTests.PlanningAnOccurrence_AnIdentifierAnotherSessionAlreadyCommittedTheTrainerTo_IsRefused` |
+
+#### Travel and unavailability
+
+These rules extend the overlap check. [ADR 0176](../adr/0176-check-travel-and-unavailability-on-the-trainers-calendar.md)
+proposes how the calendar will enforce them. The 60 minutes apply when the trainer
+has to travel. How to compare places and account for remote teaching is part of the proposal.
+
+| ID | Rule | Status | Source | Tests |
+|---|---|---|---|---|
+| CAL-08 | Allow at least 60 minutes for travel when the trainer must change locations between occurrences, including across sessions. | Decided | #257 | — |
+| CAL-09 | A trainer can declare an interval of unavailability even when it overlaps a commitment. Block new occurrences and moves into the interval. | Decided | #257 | — |
+| CAL-10 | Flag every overlapping occurrence for the trainer to reschedule. Preserve the existing commitment, session and enrollments. Declaring unavailability triggers neither automatic cancellation nor a participant notice. A subsequent reschedule follows the usual notice rules. | Decided | #257 | — |
+| CAL-11 | Keep medical evidence outside TrainingHub. The trainer hands the certificate to reception. Participants receive no explanation of the trainer's personal circumstances. | Decided | #257 | — |
 
 ### 7. Delivery, capacity and access
 
@@ -637,6 +670,14 @@ Each scenario is written as the business would check it. Its status says whether
 | AC-SES-03 | **Given** two sessions of the same trainer, **when** a new occurrence overlaps a commitment already in the trainer's calendar, **then** the planning is refused with `TrainerCalendar.Overlap`, the session is not changed and no active commitment of the calendar is modified. Commitments that have already ended may be dropped in memory; nothing is committed. | Implemented | ADR 0117 | `TrainingSessionPlanningDomainServiceTests.PlanOccurrence_RefusedByTheCalendar_LeavesTheSessionAsItWas`, `TrainerCalendarTests.PlanningAnOccurrence_ASlotOverlappingAnOccurrenceOfAnotherSession_IsRefused`, `TrainingSessionTest.AnOccurrence_WhileTheTrainerIsTakenByAnotherSession_IsAConflict` |
 | AC-SES-04 | **Given** a draft that already holds an occurrence, **when** another session of the same trainer reserves the same slot, **then** the calendar refuses the second reservation: a draft already holds its trainer's hours. | Implemented | ADR 0117 | `TrainingSessionApplicationServiceTests.PlanOccurrence_WhileTheTrainerIsTakenByAnotherSession_IsRefusedAndWritesNothing`, `PlanTrainingOccurrenceCommandHandlerTests.WhileTheTrainerIsTakenByAnotherSession_IsRefusedAndWritesNothing` |
 | AC-SES-05 | **Given** a session and its trainer's calendar, **when** a coordinated change is refused by the calendar, **then** the session does not keep a changed occurrence without the matching commitment. | Implemented | ADR 0117 | `TrainingSessionPlanningDomainServiceTests.ChangeOccurrenceSchedule_RefusedByTheCalendar_LeavesTheOccurrenceWhereItWas`, `TrainingSessionPlanningDomainServiceTests.RescheduleOccurrence_RefusedByTheCalendar_LeavesNoTraceAndTheOccurrenceWhereItWas`, `SessionAndCalendarRules.TheTrainersCalendar_ChangesOnlyThroughThePlanningService` |
+| AC-SES-08 | **Given** a daily count of three starting Friday, February 5, 2027, **when** the trainer previews the dates, **then** the list contains February 5, 6 and 8. Sunday does not consume a place. | Decided | #255 | — |
+| AC-SES-09 | **Given** a weekly count of three starting Thursday, March 18, 2027, from 21:00 to midnight, **when** the trainer confirms, **then** March 18, March 25 and April 1 each start at 21:00 Brussels time and end at 00:00 the following Friday. Each occurrence lasts three hours despite the offset change between weeks. | Decided | #255 | — |
+| AC-SES-10 | **Given** a start at 21:00, **when** the trainer selects 00:15 as the end, **then** Scheduling refuses it. An end of 00:00 is allowed. | Decided | #255 | — |
+| AC-SES-11 | **Given** a weekly count of three starting Thursday, November 4, 2027, **when** the trainer previews the dates, **then** the list contains November 4, 18 and 25. Armistice Day on November 11 is skipped. | Decided | #255 | — |
+| AC-SES-12 | **Given** a third date taken by another session after preview, **when** the trainer confirms, **then** no date is saved. The trainer sees the conflict and can correct the selection before retrying. | Decided | #255 | — |
+| AC-SES-13 | **Given** a Saturday outside a holiday, **when** an occurrence runs from 21:00 to 00:00, **then** it ends at the Sunday boundary. An occurrence starting on Sunday or a Belgian statutory holiday is refused. | Decided | #255 | — |
+| AC-CAL-01 | **Given** a class ending at noon and travel to another location, **when** the trainer starts the next class at 12:59, **then** the gap is too short. 13:00 meets the travel rule. | Decided | #257 | — |
+| AC-CAL-02 | **Given** an occurrence on Tuesday from 09:00 to noon, **when** its trainer declares Tuesday unavailable, **then** the declaration succeeds, the occurrence stays scheduled and is flagged for rescheduling, and a new Tuesday afternoon occurrence is refused. | Decided | #257 | — |
 
 ### 3. Publication and freeze
 
@@ -836,7 +877,6 @@ status *Open*, and the code does what the last column says, which is not a decis
 | OPEN-10 | Which data of a training stays readable in Scheduling's history? | A training's title is read when a session is read, never copied (ADR 0128); a deleted training has no title left (NOT-09). | NOT-09 |
 | OPEN-11 | Which refund policy applies when a trainer is suspended or removed? | Nothing: no payment exists. | INT rules on the trainer |
 | OPEN-13 | How are the refunds of a session canceled for its minimum carried out? | The notices are sent, because the settlement cancels through `TrainingSession.Cancel` (MIN-11, ADR 0132); refunds are not. | MIN-11 |
-| OPEN-14 | Should the interface offer a recurring schedule? | No model of recurrence exists; each occurrence is entered on its own. | — |
 | OPEN-15 | When may financial evidence and linked enrollment identifiers be removed? | The account name disappears, but the ID and linked history remain. RET-01 through RET-04 limit access and sheet retention. See the [retention policy](participant-retention.md). | ENR-20, ENR-38, FIN-05, ATT-05, EVA-02 |
 
 ### Settled questions
@@ -845,6 +885,7 @@ Kept so that an identifier met elsewhere still leads somewhere.
 
 | ID | Question | Settled by |
 |---|---|---|
+| ~~OPEN-14~~ | Should the interface offer a recurring schedule? | Yes. A trainer chooses consecutive days or weekly repetition with a total count. Each occurrence remains explicit (SES-08, SES-22–27, #255). |
 | ~~OPEN-25~~ | How long does a negative entry count? | 12 calendar months, matching the [history deadline](participant-retention.md#what-a-trainer-can-learn) for the source refusal or evaluation (ENR-39, #247). |
 | ~~OPEN-01~~ | How does a member become a trainer? | ADR 0126: registration opens a member, who becomes a trainer by choice (USR-08). |
 | ~~OPEN-02~~ | Where does the current price of a session live? | ADR 0124 and ADR 0125: on the session, started once from the training's suggested price; an enrollment keeps a copy (FIN-05, FIN-18, FIN-19). |

@@ -834,7 +834,13 @@ The remaining gaps are listed here. The
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
   do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
-- **No recurrence.** Each occurrence is planned one by one.
+- **Repetition (decided, #255).** The trainer will choose a total number of daily or
+  weekly occurrences in Planning. Skip Sundays and Belgian statutory holidays. Scheduling
+  validates the entire selection before reserving any time. Each occurrence keeps its own
+  ID and may end at the following midnight (SES-08, SES-22–27).
+- **Trainer availability (decided, #257).** Scheduling will require 60 minutes for travel
+  between locations. Declared unavailability blocks new bookings and flags commitments
+  to reschedule. Medical evidence stays with reception (CAL-08–11).
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor
   for an occurrence's outcome or a completed session. Only the occurrence's outcome can establish non-delivery.

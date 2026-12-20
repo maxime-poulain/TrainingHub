@@ -128,7 +128,8 @@ Scheduling covers when a training takes place, who teaches it, who joins it, and
 | **Session** | One planned delivery of a training by one trainer, with its own schedule, price, and seats. A member's enrollment covers every occurrence in that session.<br>*Avoid* *course* or *training* for a scheduled delivery. | `TrainingSession`, `TrainingSessionId` | [SES-01–03][ses], [USR-07][usr], [ENR-01][enr] |
 | **Session trainer** | The trainer who owned the training when they created the session. They plan its occurrences, take attendance, and grade attendees at each occurrence. Transferring the training leaves the session with this trainer. | `TrainingSession.TrainerId` | [USR-06–07][usr], [INT-02][int], [ATT-04][att], [EVA-01][eva] |
 | **Occurrence** | One scheduled part of a session. A morning class and an afternoon class on the same date can be separate occurrences, each with its own schedule and attendance sheet. Changing the schedule preserves the occurrence's identity.<br>*Avoid* *day* and *sitting* when naming an occurrence. | `TrainingOccurrence`, `TrainingOccurrenceId` | [SES-03–05][ses], [SES-09][ses], [SES-22][ses-freeze], [ATT-01][att] |
-| **Schedule** | When one occurrence starts and ends. The trainer enters one date and two times in Brussels time. The end must be later on that same date. | `OccurrenceSchedule` | [SES-04][ses], [SES-06–07][ses], [SES-22][ses-freeze] |
+| **Schedule** | When one occurrence starts and ends. The trainer enters one date and two times in Brussels time. The end must be later that day. Ending exactly at the following midnight is decided and awaits implementation (#255). | `OccurrenceSchedule` | [SES-04][ses], [SES-06–07][ses], [SES-22][ses-freeze] |
+| **Repetition** | A planning aid for adding independent occurrences to one session on consecutive eligible dates or the same weekday each week. A count of three includes the first occurrence and skips Sundays and Belgian statutory holidays. Changing one saved occurrence leaves the others unchanged. | Planned | [SES-08][ses], [SES-23–27][repetition] |
 | **Status (of a session)** | The stage a session has reached. A saved session is draft, published, canceled, or completed. A draft becomes discarded only as TrainingHub removes it. | `TrainingSessionStatus` | [LIF-08–09][lif] |
 | **Draft** | A session the trainer is preparing. It starts without occurrences. Each occurrence the trainer adds reserves time on their calendar. Members cannot enroll in a draft. | `TrainingSessionStatus.Draft` | [LIF-01][lif], [SES-03][ses], [CAL-03][cal] |
 | **Publish (a session)** | The trainer makes a draft public. The training must be on offer. The draft needs one or more occurrences, all in the future, plus delivery details, a minimum, a price, and an enrollment period that has yet to close. | `TrainingSession.PublishAsync` | [LIF-02–04][lif], [PUB-03–04][pub], [PUB-06–09][pub] |
@@ -202,7 +203,9 @@ On Monday, the same trainer teaches *Domain-Driven Design* to Team A from 9 a.m.
 | --- | --- | --- | --- |
 | **Calendar** | Each trainer has one calendar for all their sessions and trainings. It prevents double booking. When an occurrence changes time, its calendar commitment changes with it. | `TrainerCalendar` | [CAL-01–04][cal] |
 | **Commitment** | The time a trainer reserves for one occurrence of a specific session, even in a draft. Each occurrence can have only one commitment on the calendar.<br>*Avoid* *slot* or *hours* for the commitment itself. | `CalendarCommitment` | [CAL-03][cal], [CAL-07][cal] |
-| **Calendar conflict** | A proposed occurrence overlaps another commitment on the same trainer's calendar. In the example above, starting the second class at 11 a.m. would conflict with the morning class. Starting at noon would work because the first class ends then. | `OccurrenceSchedule.Overlaps`, `TrainerCalendar.Reserve` | [CAL-02][cal], [SES-09][ses] |
+| **Calendar conflict** | A proposed occurrence overlaps another commitment on the same trainer's calendar. In the example above, starting the second class at 11 a.m. would conflict with the morning class. Starting at noon passes the current overlap check. The planned travel rule also checks whether the trainer must change locations. | `OccurrenceSchedule.Overlaps`, `TrainerCalendar.Reserve` | [CAL-02][cal], [SES-09][ses] |
+| **Travel time** | The 60 minutes a trainer needs to move between teaching locations. | Planned | [CAL-08][cal] |
+| **Unavailability** | A period the trainer blocks against new bookings. An existing occurrence in that period stays on the calendar and needs to be rescheduled. Medical evidence stays with reception. | Planned | [CAL-09–11][cal] |
 | **Free the trainer** | Canceling or discarding a session frees the time reserved for all its occurrences. Removing one occurrence frees only its time. Taking a session back to draft keeps every commitment.<br>*Avoid* *release* alone when the trainer's time is meant. | `TrainerCalendar.ReleaseSession` | [CAL-04][cal], [LIF-05–07][lif] |
 
 ### Enrollment
@@ -416,6 +419,7 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [ret]: ../functional/scheduling-rules.md#participant-retention
 [san]: ../functional/catalog-rules.md#8-sanctions-san
 [ses]: ../functional/scheduling-rules.md#2-sessions-and-occurrences
+[repetition]: ../functional/scheduling-rules.md#planning-repeated-occurrences
 [ses-freeze]: ../functional/scheduling-rules.md#freeze-details
 [sta]: ../functional/catalog-rules.md#4-training-lifecycle-sta
 [sus]: ../functional/identity-and-access-rules.md#8-suspension-and-access
