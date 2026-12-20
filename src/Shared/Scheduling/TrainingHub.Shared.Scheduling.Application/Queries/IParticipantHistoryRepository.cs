@@ -1,5 +1,6 @@
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Specifications;
 
 namespace TrainingHub.Shared.Scheduling.Application.Queries;
 
@@ -16,7 +17,7 @@ public interface IParticipantHistoryRepository
 }
 
 /// <summary>One assessment and the keys needed to resolve its author and subject.</summary>
-public sealed class ParticipantAssessment
+public sealed class ParticipantAssessment : IAssessmentForAlert
 {
     /// <summary>The trainer who evaluated the participant or refused the enrollment.</summary>
     public required TrainerId TrainerId { get; init; }
@@ -26,6 +27,9 @@ public sealed class ParticipantAssessment
 
     /// <summary>Last eligible revision in write order.</summary>
     public OccurrenceEvaluation? Evaluation { get; init; }
+
+    /// <summary>Prior revision for the enrollment alert only. History pages never request it.</summary>
+    public OccurrenceEvaluation? EvaluationAtEnrollment { get; init; }
 
     /// <summary>The refusal decision, when the entry records a refused enrollment.</summary>
     public ConductMotive? Refusal { get; init; }

@@ -169,6 +169,10 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>,
                 NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler>()
+            // The warning has its own delivery ledger entry, independent of both ordinary notices.
+            .AddScoped<INegativeRecordQuery, NegativeRecordQuery>()
+            .AddScoped<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>,
+                AlertTrainerWhenParticipantEnrolledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<EnrollmentRefusedIntegrationEvent>,
                 NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,

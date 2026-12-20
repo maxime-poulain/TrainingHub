@@ -302,6 +302,18 @@ public sealed class NotificationComposer(
                localizer["EnrolledForTheTrainerBody", participant, seat.Title, day, time]));
 
     /// <inheritdoc />
+    public Notification NegativeRecordAlert(string? language, string recipient, string participant, int count, Guid participantId)
+        => Compose(language, () => new Notification(
+            localizer["NegativeRecordAlertSubject"],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                count == 1
+                    ? localizer["NegativeRecordAlertSingleEntry", participant, count]
+                    : localizer["NegativeRecordAlertMultipleEntries", participant, count],
+                localizer["NegativeRecordAlertHistory", publicSite.Value.LinkTo($"/participants/{participantId}/history")],
+                localizer["EnrollmentNoticeSignature"])));
+
+    /// <inheritdoc />
     public Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
         => ForTheTrainer(language, recipient, seat, (day, time) => seat.Title is null
             ? (localizer["WithdrewForTheTrainerSubjectUntitled", day],

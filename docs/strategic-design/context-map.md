@@ -198,6 +198,8 @@ trainers because it is never shown one.
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
 outbox by nineteen producers, counting one producer per distinct fact type consumed by Notification.
 The contracts live in `src/Shared/TrainingHub.Shared.Application/IntegrationEvents/`.
+Scheduling also consumes the enrollment fact to alert the trainer when the participant
+has a negative record (ENR-39). The fact carries no assessment or alert count.
 Six facts come from `Shared.Catalog.Application/EventHandlers/` and seven from
 `Shared.Scheduling.Application/EventHandlers/`, which writes to Scheduling's own outbox (ADR 0132).
 The reminder batch stages one more (ADR 0140). The remaining five go through the Catalog outbox

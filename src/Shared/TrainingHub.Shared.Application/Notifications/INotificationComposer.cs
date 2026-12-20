@@ -17,10 +17,7 @@ public sealed record Notification(string Subject, string Body);
 /// it never inspects. The application layer knows no language, exactly as it knows no URL and no
 /// SMTP host (ADR 0090, generalized to every notice by ADR 0091).
 /// <para>
-/// One port with twenty-one methods rather than twenty-one ports with one, and they are one
-/// concept: the words this system says to a person. What keeps that from becoming a bag of
-/// unrelated methods is the rule beside it — every consumer that sends an email composes through
-/// here, and none writes a subject or a body of its own.
+/// Every consumer that sends an email uses this port to compose the subject and body.
 /// </para>
 /// <para>
 /// Every method takes the language first, and every caller passes the language it read where it
@@ -200,6 +197,14 @@ public interface INotificationComposer
     /// <param name="participant">The participant's name, or their address when the account states none.</param>
     /// <param name="seat">The session, the kind of seat and the seats as the change left them.</param>
     Notification ParticipantEnrolledForTheTrainer(string? language, string recipient, string participant, SeatNotice seat);
+
+    /// <summary>Alerts the session trainer to a new participant's negative record in other sessions.</summary>
+    /// <param name="language">The trainer's correspondence language.</param>
+    /// <param name="recipient">The session trainer's name for the greeting.</param>
+    /// <param name="participant">The participant's name.</param>
+    /// <param name="count">The number of negative entries, without their details.</param>
+    /// <param name="participantId">The participant's account ID for the history link.</param>
+    Notification NegativeRecordAlert(string? language, string recipient, string participant, int count, Guid participantId);
 
     /// <summary>Tells a trainer that a participant gave their seat in one of their sessions back.</summary>
     /// <remarks>

@@ -267,6 +267,18 @@
   <data name="EnrolledForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} s'est inscrit à votre session qui commence le {1} à {2}, heure de Bruxelles.</value>
   </data>
+  <data name="NegativeRecordAlertSubject" xml:space="preserve">
+    <value>Consultez l’historique d’un nouveau participant</value>
+  </data>
+  <data name="NegativeRecordAlertSingleEntry" xml:space="preserve">
+    <value>Pour {0}, l’historique contient {1} entrée négative liée à une autre session.</value>
+  </data>
+  <data name="NegativeRecordAlertMultipleEntries" xml:space="preserve">
+    <value>Pour {0}, l’historique contient {1} entrées négatives liées à d’autres sessions.</value>
+  </data>
+  <data name="NegativeRecordAlertHistory" xml:space="preserve">
+    <value>Voir l’historique du participant&#10;{0}</value>
+  </data>
   <data name="WithdrewForTheTrainerSubject" xml:space="preserve">
     <value>Un participant s'est désinscrit de « {0} » du {1}</value>
   </data>

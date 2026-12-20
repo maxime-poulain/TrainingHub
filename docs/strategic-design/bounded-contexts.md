@@ -317,7 +317,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-three consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-four consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
@@ -805,6 +805,11 @@ session the system canceled, to the member and the trainer for a seat taken, cha
 given back, to the participants who follow remotely for a new room, and the reminder (ADR 0132,
 ADR 0136, ADR 0139, ADR 0140, ADR 0143).
 
+On enrollment, Scheduling checks the participant's negative record in other sessions
+(ENR-39). Its specification counts an eligible refusal or negative evaluation only once.
+The trainer receives a separate alert with a count and a protected link. Notification
+never receives the underlying entries. The 12-month window follows the history deadline.
+
 A trainer can refuse an enrollment before the first start (ENR-35–37). The enrollment and
 the session change in one save. The participant alone receives an email. The agreed price
 determines the full refund due (FIN-23). The decision survives expiry of the motive.
@@ -814,15 +819,14 @@ determines the full refund due (FIN-23). The decision survives expiry of the mot
 The remaining gaps are listed here. The
 [functional rules](../functional/scheduling-rules.md) carry each item's status:
 
-- **Financial retention and trainer alerts.** The [retention policy](../functional/participant-retention.md)
-  leaves two decisions open. How long must financial evidence remain linked to an enrollment
-  (OPEN-15)? How long can a negative entry affect an alert (OPEN-25)?
+- **Financial retention.** How long must financial evidence remain linked to an enrollment
+  ([OPEN-15](../functional/participant-retention.md))?
 - **Exclusion.** After the first start, the planned refund covers remaining instructional
   hours. Personal absence leaves delivered hours consumed (ENR-44, FIN-24).
 - **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.
-- **Negative record alerts.** The warning to the trainer (#247) remains planned. A session canceled before the
+- **Older attendance sheets.** A session canceled before the
   attendance sheet existed has no sheet for the days it held (ADR 0149).
 - **Waiting list (decided, WAI-01–11).** Today a full room refuses an onsite seat. Scheduling
   will keep the order of requests per session and reserve room capacity for the first eligible
