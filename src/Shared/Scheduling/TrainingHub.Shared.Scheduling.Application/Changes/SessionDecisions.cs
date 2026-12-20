@@ -37,7 +37,7 @@ internal static class SessionDecisions
     /// <param name="calendarRepository">The calendars' repository.</param>
     /// <param name="unitOfWork">The unit of work the reaction commits through.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
-    /// <param name="deletedTrainer">Whose private declarations to erase, even without sessions.</param>
+    /// <param name="withdrawal">The trainer whose temporary assignments also need review.</param>
     /// <param name="beforeCommit">Stages facts about the decisions in this same transaction.</param>
     internal static async Task ApplyAsync(
         IReadOnlyCollection<TrainingSession> sessions,
@@ -46,14 +46,16 @@ internal static class SessionDecisions
         ITrainerCalendarRepository calendarRepository,
         ISchedulingUnitOfWork unitOfWork,
         CancellationToken cancellationToken,
-        TrainerId? deletedTrainer = null,
+        (TrainerId Trainer, TrainerWithdrawal Kind, DateTimeOffset At)? withdrawal = null,
         Func<CancellationToken, Task>? beforeCommit = null)
     {
         var sessionsByTrainer = sessions.ToLookup(session => session.TrainerId);
         var trainers = sessionsByTrainer.Select(group => group.Key).ToHashSet();
-        if (deletedTrainer is not null)
+        IReadOnlyList<TrainingSession> duties = [];
+        if (withdrawal is { } departure)
         {
-            trainers.Add(deletedTrainer);
+            trainers.Add(departure.Trainer);
+            duties = await sessionRepository.GetReplacementDutiesAsync(departure.Trainer, departure.At, cancellationToken);
         }
 
         var staged = false;
@@ -70,15 +72,12 @@ internal static class SessionDecisions
                         $"A session refused a decision the domain never refuses: {string.Join(", ", errors.Select(error => error.ErrorCode))}."));
             }
 
-            var hasDeclarations = trainer == deletedTrainer && calendar.Unavailabilities.Count > 0;
-            if (hasDeclarations)
+            if (withdrawal is { } removal && trainer == removal.Trainer)
             {
-                calendar.EraseUnavailabilities().Switch(
-                    () => calendarRepository.Update(calendar),
-                    _ => throw new InvalidOperationException("A calendar refused to erase a deleted trainer's declarations."));
-                staged = true;
+                staged = WithdrawAssignments(removal.Kind, removal.At, calendar, duties, sessionRepository);
             }
-            else if (storedCalendar is not null && sessionsByTrainer.Contains(trainer))
+
+            if (storedCalendar is not null && (sessionsByTrainer.Contains(trainer) || (trainer == withdrawal?.Trainer && staged)))
             {
                 calendarRepository.Update(storedCalendar);
             }
@@ -93,6 +92,26 @@ internal static class SessionDecisions
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    private static bool WithdrawAssignments(TrainerWithdrawal kind, DateTimeOffset now, TrainerCalendar calendar,
+        IReadOnlyList<TrainingSession> duties, ITrainingSessionRepository sessionRepository)
+    {
+        foreach (var session in duties)
+        {
+            TrainingSessionPlanningDomainService.WithdrawSubstitute(session, calendar, now).Switch(
+                () => sessionRepository.Update(session),
+                _ => throw new InvalidOperationException("The substitute's assignment could not be withdrawn."));
+        }
+
+        if (kind != TrainerWithdrawal.Final || calendar.Unavailabilities.Count == 0)
+        {
+            return duties.Count > 0;
+        }
+
+        return calendar.EraseUnavailabilities().Match(
+            () => true,
+            _ => throw new InvalidOperationException("A calendar refused to erase a deleted trainer's declarations."));
     }
 
     private static void Stage(TrainingSession session, ITrainingSessionRepository sessionRepository)

@@ -168,4 +168,5 @@
   <data name="ManageExclusions" xml:space="preserve">
     <value>Исключение участников</value>
   </data>
+  <data name="Replacements" xml:space="preserve"><value>Замены преподавателей</value></data>
 </root>

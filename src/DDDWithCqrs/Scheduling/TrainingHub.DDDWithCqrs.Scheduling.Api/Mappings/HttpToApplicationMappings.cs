@@ -1,6 +1,12 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
+using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Propose;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Postpone;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Answer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Get;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
@@ -748,4 +754,35 @@ public static class HttpToApplicationMappings
     /// <summary>Look up reviewable teaching time by Brussels day.</summary>
     public static GetTeachingTimesByDayQuery ToTeachingTimesQuery(DateOnly day, PaginationHttpRequest? pagination) =>
         new() { Day = day, Paging = pagination.ToPageRequest() };
+
+    /// <summary>Only the policy-protected center endpoint can supply administrative scope.</summary>
+    public static PostponeOccurrenceCommand ToCommand(this PostponeOccurrenceHttpRequest request, bool administration)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new PostponeOccurrenceCommand(
+            new PostponeOccurrenceRequest(request.TrainingSessionId, request.OccurrenceId, request.ExpectedStart), administration);
+    }
+
+    /// <summary>Read the selected sessions and optional alternative date.</summary>
+    public static ReplacementProposalRequest ToApplicationRequest(this ReplacementProposalHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ReplacementProposalRequest(request.TrainingSessionId, request.CandidateId, request.OccurrenceIds,
+            request.Day, request.StartsAt, request.EndsAt, request.QualificationConfirmed);
+    }
+
+    /// <summary>Scope is fixed by the authorized endpoint.</summary>
+    public static ProposeTrainerReplacementCommand ToCommand(this ReplacementProposalHttpRequest request, bool administration)
+        => new(request.ToApplicationRequest(), administration);
+
+    /// <summary>The invited colleague's explicit answer.</summary>
+    public static AnswerTrainerReplacementCommand ToCommand(this ReplacementAnswerHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new AnswerTrainerReplacementCommand(request.TrainingSessionId, request.InvitationId, request.Accept.GetValueOrDefault());
+    }
+
+    /// <summary>Scope is fixed by the authorized endpoint.</summary>
+    public static GetReplacementSessionsByScopeQuery ToReplacementQuery(this PaginationHttpRequest? paging, bool administration)
+        => new(administration, paging.ToPageRequest());
 }

@@ -121,7 +121,8 @@ public static class EnrollmentDomainService
         ArgumentNullException.ThrowIfNull(verification);
         ArgumentNullException.ThrowIfNull(enrollments);
 
-        if (participantAsTrainer is not null && participantAsTrainer == trainingSession.TrainerId)
+        if (participantAsTrainer is not null && (participantAsTrainer == trainingSession.TrainerId
+            || trainingSession.Occurrences.Any(item => item.ReplacementTrainerId == participantAsTrainer)))
         {
             return Result.Failure(EnrollmentErrorCodes.OwnSession,
                 "A trainer does not enroll in their own session.");

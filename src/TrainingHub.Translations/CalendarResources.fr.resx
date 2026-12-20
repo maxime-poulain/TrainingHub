@@ -87,4 +87,27 @@
   <data name="Updated" xml:space="preserve">
     <value>Indisponibilité modifiée.</value>
   </data>
+  <data name="ReplacementHint" xml:space="preserve"><value>Sélectionnez un ou plusieurs cours. Sans accord avant le début du cours, les participants seront avertis de son report.</value></data>
+  <data name="SelectRemaining" xml:space="preserve"><value>Sélectionner tous les cours à venir</value></data>
+  <data name="SelectClass" xml:space="preserve"><value>Inclure ce cours</value></data>
+  <data name="WaitingForTrainer" xml:space="preserve"><value>Remplaçant recherché</value></data>
+  <data name="WaitingForAnswer" xml:space="preserve"><value>En attente de réponse</value></data>
+  <data name="Postponed" xml:space="preserve"><value>Reporté, nouvelle date à convenir</value></data>
+  <data name="NewSlot" xml:space="preserve"><value>Convenir d’un autre horaire pour ce cours</value></data>
+  <data name="NewTime" xml:space="preserve"><value>Horaire proposé</value></data>
+  <data name="ReplacementDeadline" xml:space="preserve"><value>Répondez pour cet ensemble de cours avant le {0} à {1}.</value></data>
+  <data name="Colleague" xml:space="preserve"><value>Lien du profil du collègue ou identifiant formateur</value></data>
+  <data name="Invite" xml:space="preserve"><value>Proposer au collègue</value></data>
+  <data name="ReportAbsence" xml:space="preserve"><value>Signaler une absence sans proposer de collègue</value></data>
+  <data name="AcceptInvitation" xml:space="preserve"><value>Tout accepter</value></data>
+  <data name="DeclineInvitation" xml:space="preserve"><value>Tout refuser</value></data>
+  <data name="ReplacementSaved" xml:space="preserve"><value>Votre décision a été enregistrée.</value></data>
+  <data name="ReplacementFailed" xml:space="preserve"><value>Vérifiez le collègue, les disponibilités et les horaires. Actualisez si une invitation a expiré.</value></data>
+  <data name="NoDuties" xml:space="preserve"><value>Aucun cours ni invitation.</value></data>
+  <data name="Sheet" xml:space="preserve"><value>Faire l’appel</value></data>
+  <data name="AssignedTrainer" xml:space="preserve"><value>Formateur affecté</value></data>
+  <data name="QualificationConfirmed" xml:space="preserve"><value>Je confirme que ce collègue est habilité à assurer les séances sélectionnées.</value></data>
+  <data name="PostponeTitle" xml:space="preserve"><value>Reporter cette séance ?</value></data>
+  <data name="PostponeExplanation" xml:space="preserve"><value>La séance du {0} à {1} ne peut pas avoir lieu. Les participants seront avertis immédiatement du report et de la date à convenir. Aucun remplaçant ne sera recherché.</value></data>
+  <data name="PostponeNow" xml:space="preserve"><value>Reporter maintenant</value></data>
 </root>

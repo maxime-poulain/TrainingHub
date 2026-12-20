@@ -6,6 +6,7 @@
 @inject IScrollManager ScrollManager
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CalendarResources> CalendarText
 @inject IStringLocalizer<AttendanceResources> AttendanceText
 @inject IStringLocalizer<CommonResources> Common
 
@@ -43,6 +44,10 @@
                         }
                     }
                 </DayTicket>
+                @if (occurrence.Postponed)
+                {
+                    <MudText Color="Color.Warning">@CalendarText["Postponed"]</MudText>
+                }
                 @if (AttendanceAccess.HasBegun(Session, occurrence, DateTimeOffset.UtcNow))
                 {
                     <MudButton Href="@($"/sessions/{Session.Id}/attendance/{occurrence.Id}")"
@@ -51,7 +56,7 @@
                         @AttendanceText["Title"]
                     </MudButton>
                 }
-                @if (Reschedulable && occurrence.EndsAt > DateTimeOffset.UtcNow)
+                @if (occurrence.Postponed ? Reschedulable || Editable : Reschedulable && occurrence.EndsAt > DateTimeOffset.UtcNow)
                 {
                     <MudButton Size="Size.Small"
                                Variant="Variant.Text"

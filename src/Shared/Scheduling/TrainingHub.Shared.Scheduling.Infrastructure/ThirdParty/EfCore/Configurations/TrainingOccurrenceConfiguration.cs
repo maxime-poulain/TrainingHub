@@ -30,6 +30,7 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
         ArgumentNullException.ThrowIfNull(builder);
 
         builder.ToTable("TrainingOccurrence");
+        builder.Property(item => item.PostponedAt).HasPrecision(7);
 
         builder.HasKey(occurrence => occurrence.Id);
         builder.Property(item => item.ReplacementTrainerId)

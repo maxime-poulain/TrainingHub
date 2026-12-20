@@ -46,7 +46,8 @@ public sealed class GetEvaluationsByTrainingSessionIdQueryHandler(
         var trainingSessionId = TrainingSessionId.Create(request.TrainingSessionId);
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
         var status = await schedulingDbContext.TrainingSessions
-            .Where(session => session.Id == trainingSessionId && session.TrainerId == trainerId)
+            .Where(session => session.Id == trainingSessionId && (session.TrainerId == trainerId
+                || session.Occurrences.Any(item => item.ReplacementTrainerId == trainerId)))
             .Select(session => session.Status)
             .SingleOrDefaultAsync(cancellationToken);
         if (status is null)
@@ -55,7 +56,7 @@ public sealed class GetEvaluationsByTrainingSessionIdQueryHandler(
         }
 
         var sheets = await schedulingDbContext.AttendanceSheets.AsNoTracking()
-            .Where(sheet => sheet.TrainingSessionId == trainingSessionId)
+            .Where(sheet => sheet.TrainingSessionId == trainingSessionId && sheet.TrainerId == trainerId)
             .ToListAsync(cancellationToken);
 
         var enrollments = await schedulingDbContext.Enrollments

@@ -1,0 +1,37 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Answer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Get;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Postpone;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerReplacements.Propose;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainerReplacements.Get;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Replacements;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+
+namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Features.TrainerReplacements;
+
+/// <summary>Run the consent and assignment window scenario through both commands and the read handler.</summary>
+public sealed class TrainerReplacementHandlerTests : TrainerReplacementChangeTests
+{
+    /// <inheritdoc />
+    protected override Task<Result> PostponeAsync(SchedulingDbContext context, PostponeOccurrenceRequest request, bool administration)
+        => new PostponeOccurrenceCommandHandler(Change(context))
+            .Handle(new PostponeOccurrenceCommand(request, administration), CancellationToken.None).AsTask();
+
+    /// <inheritdoc />
+    protected override Task<Result> ProposeAsync(SchedulingDbContext context, ReplacementProposalRequest request, bool administration)
+        => new ProposeTrainerReplacementCommandHandler(Change(context))
+            .Handle(new ProposeTrainerReplacementCommand(request, administration), CancellationToken.None).AsTask();
+
+    /// <inheritdoc />
+    protected override Task<Result> AcceptAsync(SchedulingDbContext context, Guid sessionId, Guid invitationId)
+        => new AnswerTrainerReplacementCommandHandler(Change(context))
+            .Handle(new AnswerTrainerReplacementCommand(sessionId, invitationId, true), CancellationToken.None).AsTask();
+
+    /// <inheritdoc />
+    protected override Task<PagedResult<ReplacementSessionDto>> ReadAsync(SchedulingDbContext context, bool administration)
+        => new GetReplacementSessionsByScopeQueryHandler(Read(context))
+            .Handle(new GetReplacementSessionsByScopeQuery(administration, new PageRequest()), CancellationToken.None).AsTask();
+}

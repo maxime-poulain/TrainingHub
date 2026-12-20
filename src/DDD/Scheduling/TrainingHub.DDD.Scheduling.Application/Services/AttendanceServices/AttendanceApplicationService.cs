@@ -226,8 +226,9 @@ public sealed class AttendanceApplicationService(
     /// <inheritdoc />
     public async Task<Result<SessionEvaluationsDto>> GetEvaluationsAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
     {
-        var session = await OwnTrainingSessionChange.FindOwnAsync(trainingSessionRepository,
-            TrainerId.Create(currentUserService.TrainerId), trainingSessionId, cancellationToken);
+        var trainerId = TrainerId.Create(currentUserService.TrainerId);
+        var session = await OwnTrainingSessionChange.FindTeachingAsync(trainingSessionRepository,
+            trainerId, trainingSessionId, null, cancellationToken);
         if (session is null)
         {
             return Result<SessionEvaluationsDto>.Failure(ErrorCodes.NotFound, "Session not found.");
@@ -235,7 +236,7 @@ public sealed class AttendanceApplicationService(
 
         var sheets = await sheetRepository.GetBySessionAsync(session.Id, cancellationToken);
         var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
-        return Result<SessionEvaluationsDto>.Success(await sheets.ToEvaluationsAsync(
+        return Result<SessionEvaluationsDto>.Success(await sheets.Where(sheet => sheet.TrainerId == trainerId).ToList().ToEvaluationsAsync(
             enrollments, session.Status, accountNames, timeProvider.GetUtcNow(), cancellationToken));
     }
 

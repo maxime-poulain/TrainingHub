@@ -58,6 +58,18 @@ public sealed class OccurrenceReminderQueryTests : IAsyncLifetime
         forTheSeatInTheRoom.Access.RemoteUrl.Should().BeNull("a seat in the room does not read the remote room (ADR 0138)");
     }
 
+    /// <summary>Even a reminder queued before the absence cannot announce an uncovered occurrence.</summary>
+    [Fact]
+    public async Task AwaitingCover_AnAlreadyQueuedReminderReadsNothing()
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        session.RequestReplacement([session.OnlyOccurrenceId()], Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, session, enrollment);
+
+        (await AskAsync(enrollment.Id, session.OnlyOccurrenceId())).Should().BeNull();
+    }
+
     /// <summary>
     /// A seat changed for one day, reads that day's seat and its way in; the other day reads the
     /// seat enrolled in (ADR 0142).

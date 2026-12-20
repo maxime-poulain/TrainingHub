@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.DDD.Scheduling.Application.Services.TrainerReplacementServices;
 using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
@@ -26,6 +27,7 @@ public static class SchedulingApplicationServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddTransient<ITrainerReplacementApplicationService, TrainerReplacementApplicationService>();
         services.AddTransient<ITrainerCalendarApplicationService, TrainerCalendarApplicationService>();
         services.AddTransient<ITrainingSessionApplicationService, TrainingSessionApplicationService>();
         services.AddTransient<IEnrollmentApplicationService, EnrollmentApplicationService>();

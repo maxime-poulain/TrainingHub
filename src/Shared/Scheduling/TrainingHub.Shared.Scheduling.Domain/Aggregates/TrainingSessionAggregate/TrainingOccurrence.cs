@@ -25,6 +25,31 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// <summary>The colleague who accepted responsibility for this occurrence, if any (#256).</summary>
     public TrainerId? ReplacementTrainerId { get; private set; }
 
+    /// <summary>Teaching is on hold pending consent from a colleague or a new appointment.</summary>
+    public bool NeedsReplacement { get; private set; }
+
+    /// <summary>When the current appointment was called off without a new date.</summary>
+    public DateTimeOffset? PostponedAt { get; private set; }
+
+    /// <summary>Prevent teaching until a colleague accepts.</summary>
+    internal void RequestReplacement() => NeedsReplacement = true;
+
+    /// <summary>The former assignment ends with the appointment it covered.</summary>
+    internal void Postpone(DateTimeOffset now)
+    {
+        NeedsReplacement = true;
+        ReplacementTrainerId = null;
+        PostponedAt = now;
+    }
+
+    /// <summary>Apply a confirmed assignment or return the class to its principal trainer.</summary>
+    internal void AssignTo(TrainerId? trainerId)
+    {
+        ReplacementTrainerId = trainerId;
+        NeedsReplacement = false;
+        PostponedAt = null;
+    }
+
     /// <summary>
     /// Every reschedule this occurrence went through, oldest first. Read-only, and it only grows.
     /// </summary>
@@ -35,7 +60,7 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// before anyone could attend has no bearing on withdrawal or seats (ADR 0162).
     /// </summary>
     public DateTimeOffset? InterruptedStart => _reschedules
-        .Find(move => move.RescheduledAt >= move.PreviousSchedule.StartsAt)?.PreviousSchedule.StartsAt;
+        .Find(move => move.PostponedAt is null && move.RescheduledAt >= move.PreviousSchedule.StartsAt)?.PreviousSchedule.StartsAt;
 
     /// <summary>
     /// The first start already reached, or the current scheduled start if it has yet to begin.

@@ -31,6 +31,25 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetReplacementDutiesAsync(
+        TrainerId trainer, DateTimeOffset now, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .Where(session => session.Status == TrainingSessionStatus.Published
+                && (session.Replacements.Any(item => item.CandidateId == trainer && item.Outcome == TrainerReplacement.Pending)
+                    || session.Occurrences.Any(item => item.ReplacementTrainerId == trainer && item.Schedule.StartsAt > now)))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetWithDueReplacementsAsync(
+        DateTimeOffset now, int count, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .Where(session => session.Status == TrainingSessionStatus.Published
+                && (session.Replacements.Any(item => item.Outcome == TrainerReplacement.Pending && item.ExpiresAt <= now)
+                    || session.Occurrences.Any(item => item.NeedsReplacement && item.PostponedAt == null && item.Schedule.StartsAt <= now)))
+            .OrderBy(session => session.Id).Take(count).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public async Task<TrainingSession?> GetCanceledAsync(
         TrainingSessionId id,
         CancellationToken cancellationToken = default)
@@ -159,7 +178,7 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
         => await schedulingDbContext.TrainingSessions
             .Where(session => session.Status == TrainingSessionStatus.Published
                               && session.Occurrences.Any(occurrence =>
-                                  occurrence.Schedule.EndsAt <= endedBefore
+                                  !occurrence.NeedsReplacement && occurrence.Schedule.EndsAt <= endedBefore
                                   && !schedulingDbContext.AttendanceSheets.Any(sheet => sheet.TrainingOccurrenceId == occurrence.Id)))
             .OrderBy(session => session.CreatedOn)
             .Take(count)

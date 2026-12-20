@@ -147,7 +147,7 @@ public sealed class EnrollmentStatus : ValueObject
 
     private static long? DeliveredTicks(TrainingOccurrence occurrence, OccurrenceOutcome? outcome, DateTimeOffset decision)
     {
-        if (decision <= occurrence.FirstStart)
+        if (decision <= occurrence.FirstStart || (occurrence.NeedsReplacement && outcome is null))
         {
             return 0;
         }
@@ -169,7 +169,7 @@ public sealed class EnrollmentStatus : ValueObject
                 break;
             }
 
-            previouslyInterrupted |= move.RescheduledAt > move.PreviousSchedule.StartsAt;
+            previouslyInterrupted |= move.PostponedAt is null && move.RescheduledAt > move.PreviousSchedule.StartsAt;
         }
 
         // A declaration can cover the interrupted sitting before a missed replacement.

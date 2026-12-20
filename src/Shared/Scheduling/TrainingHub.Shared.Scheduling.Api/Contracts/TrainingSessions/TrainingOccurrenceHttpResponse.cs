@@ -15,6 +15,9 @@ public sealed class TrainingOccurrenceHttpResponse
     /// </summary>
     public required Guid Id { get; init; }
 
+    /// <summary>The date shown is the missed slot until the principal sets a new one.</summary>
+    public required bool Postponed { get; init; }
+
     /// <summary>
     /// The instant the occurrence starts.
     /// </summary>

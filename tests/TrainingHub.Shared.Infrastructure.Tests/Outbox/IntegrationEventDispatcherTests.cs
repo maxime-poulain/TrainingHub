@@ -60,6 +60,9 @@ public sealed class IntegrationEventDispatcherTests
         new ParticipantEnrolledIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Onsite", 3, 12, DateTimeOffset.UnixEpoch),
         new SeatOfferedIntegrationEvent(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+        new TrainerReplacementChangedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            "Accepted", DateTimeOffset.UnixEpoch),
         new EnrollmentRefusedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
         new ParticipantWithdrewIntegrationEvent(
@@ -85,7 +88,7 @@ public sealed class IntegrationEventDispatcherTests
 
     private static IntegrationEventDispatcher CreateSut(
         params IIntegrationEventHandler<TrainerCreatedIntegrationEvent>[] consumers) =>
-        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
     private static Mock<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>> CreateConsumer(string name)
     {

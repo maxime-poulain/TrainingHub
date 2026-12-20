@@ -89,6 +89,7 @@ public static class SchedulingToHttpMappings
                 .. trainingSession.Occurrences.Select(occurrence => new TrainingOccurrenceHttpResponse
                 {
                     Id = occurrence.Id,
+                    Postponed = occurrence.Postponed,
                     StartsAt = occurrence.StartsAt,
                     EndsAt = occurrence.EndsAt,
                     OnsiteSeatsTaken = occurrence.OnsiteSeatsTaken,
@@ -103,6 +104,7 @@ public static class SchedulingToHttpMappings
                             EndsAt = reschedule.EndsAt,
                             Reason = reschedule.Reason,
                             RescheduledAt = reschedule.RescheduledAt,
+                            PostponedAt = reschedule.PostponedAt,
                             Note = reschedule.Note
                         })
                     ]
@@ -202,6 +204,7 @@ public static class SchedulingToHttpMappings
                         Id = occurrence.Id,
                         StartsAt = occurrence.StartsAt,
                         EndsAt = occurrence.EndsAt,
+                        Postponed = occurrence.Postponed,
                         InterruptedStart = occurrence.InterruptedStart,
                         Seat = occurrence.Seat ?? enrollment.Seat,
                         SeatChangesUntil = occurrence.SeatChangesUntil

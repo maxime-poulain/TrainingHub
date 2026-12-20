@@ -160,7 +160,11 @@
     private Timer? _boundaryTimer;
     private bool _disposed;
 
-    /// <summary>The session the trainer owns.</summary>
+    /// <summary>Open a duty from the replacement register without requesting the owner's full session.</summary>
+    [Parameter]
+    public bool AssignedDuty { get; set; }
+
+    /// <summary>The session the trainer teaches.</summary>
     [Parameter, EditorRequired]
     public Guid SessionId { get; set; }
 
@@ -195,7 +199,7 @@
 
     private bool NeedsTeachingTime(DayOutcomeHttpResponse outcome)
         => outcome.Kind == "Interrupted" || (outcome.Kind == "NotGiven"
-            && _day?.Reschedules.Any(move => move.RescheduledAt >= move.PreviousStartsAt) == true);
+            && _day?.Reschedules.Any(move => move.PostponedAt is null && move.RescheduledAt >= move.PreviousStartsAt) == true);
 
     private Task SaveMinutesAsync() => _minutes is >= 0 and { } minutes
         ? RunAsync(() => Attendance.DeclareTaughtMinutesAsync(SessionId, OccurrenceId,
@@ -221,6 +225,13 @@
             if (write is null)
             {
                 _readOnly = (await Standing.GetAsync()).IsSuspended;
+                if (AssignedDuty)
+                {
+                    _canOpen = true;
+                    await ReadSheetAsync();
+                    return;
+                }
+
                 var session = (await Sessions.GetTrainingSessionByIdAsync(SessionId)).Result;
                 _day = session.Occurrences.FirstOrDefault(day => day.Id == OccurrenceId);
                 if (_day is null || !AttendanceAccess.HasBegun(session, _day, DateTimeOffset.UtcNow))

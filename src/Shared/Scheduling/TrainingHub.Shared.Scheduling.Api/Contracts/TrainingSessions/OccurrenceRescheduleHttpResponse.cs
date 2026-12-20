@@ -25,4 +25,7 @@ public sealed class OccurrenceRescheduleHttpResponse
 
     /// <summary>What was written about the move, or absent when nothing was. Confidential.</summary>
     public string? Note { get; init; }
+
+    /// <summary>When the old appointment was postponed without a date, if it never began.</summary>
+    public DateTimeOffset? PostponedAt { get; init; }
 }

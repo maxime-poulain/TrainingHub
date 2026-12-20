@@ -32,7 +32,8 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
     /// <summary>
     /// The migrations put every table in the <c>scheduling</c> schema and record themselves there,
     /// in a history table no other context shares (ADR 0114), the outbox's two (ADR 0132), the
-    /// reminder ledger (ADR 0140), attendance sheets (ADR 0145) and waiting entries (ADR 0172) included.
+    /// reminder ledger (ADR 0140), attendance sheets (ADR 0145), waiting entries (ADR 0172)
+    /// and temporary trainer assignments (ADR 0183) included.
     /// </summary>
     [Fact]
     public async Task TheMigrations_PutTheTablesAndTheirOwnHistoryInTheSchedulingSchema()
@@ -54,6 +55,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.OccurrenceReminder",
             "scheduling.AttendanceSheet",
             "scheduling.WaitingEntry",
+            "scheduling.TrainerReplacement",
             "scheduling.__EFMigrationsHistory");
     }
 

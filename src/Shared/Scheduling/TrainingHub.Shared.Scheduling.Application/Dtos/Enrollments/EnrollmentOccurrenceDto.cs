@@ -21,6 +21,9 @@ public sealed record EnrollmentOccurrenceDto
     /// <summary>The first start if the occurrence was moved while under way, otherwise null.</summary>
     public DateTimeOffset? InterruptedStart { get; init; }
 
+    /// <summary>The displayed slot was postponed and a replacement date has yet to be confirmed.</summary>
+    public bool Postponed { get; init; }
+
     /// <summary>When it ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
 

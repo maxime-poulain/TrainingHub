@@ -37,11 +37,11 @@ public sealed class ParticipantAccountQuery(
             .AsNoTracking()
             .Where(session => session.Id == id && session.Status == TrainingSessionStatus.Published && session.KeptForItsParticipants)
             .SelectMany(session => session.Occurrences, (session, day) =>
-                new { session.TrainingId, day.Schedule.StartsAt, day.Schedule.EndsAt })
+                new { session.TrainingId, day.Schedule.StartsAt, day.Schedule.EndsAt, day.PostponedAt })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        if (days.All(day => day.EndsAt <= now))
+        if (days.All(day => day.EndsAt <= now) || days.Any(day => day.PostponedAt.HasValue))
         {
             return null;
         }
@@ -70,7 +70,8 @@ public sealed class ParticipantAccountQuery(
                                  && schedulingDbContext.TrainingSessions.Any(session =>
                                      session.Id == sessionId && session.Status == TrainingSessionStatus.Published
                                      && session.Occurrences.Any(occurrence =>
-                                         occurrence.Id == occurrenceId && occurrence.Schedule.StartsAt == startsAt)))
+                                         occurrence.Id == occurrenceId && occurrence.PostponedAt != null
+                                         && occurrence.Schedule.StartsAt == startsAt)))
             .Select(enrollment => enrollment.Participant)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -397,6 +397,30 @@ public sealed class NotificationComposer(
                [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]]));
 
     /// <inheritdoc />
+    public Notification TrainerReplacement(string? language, string recipient, string? title, string outcome, DateTimeOffset firstStart)
+    {
+        return Compose(language, () =>
+        {
+            var culture = CultureInfo.CurrentUICulture;
+            var dates = $"{Day(firstStart, culture)} {Time(firstStart, culture)}";
+            var subject = outcome switch
+            {
+                "Pending" => localizer["ReplacementPending"],
+                "Accepted" => localizer["ReplacementAccepted"],
+                "Declined" => localizer["ReplacementDeclined"],
+                "Unavailable" => localizer["ReplacementUnavailable"],
+                "Expired" => localizer["ReplacementExpired"],
+                "Postponed" => localizer["ReplacementPostponed"],
+                _ => throw new ArgumentOutOfRangeException(nameof(outcome))
+            };
+            return new Notification(subject, Paragraphs(localizer["SessionCanceledGreeting", recipient],
+                title ?? string.Empty, subject, dates,
+                outcome == "Pending" ? publicSite.Value.LinkTo("/replacements").ToString() : string.Empty,
+                localizer["SessionCanceledSignature"]));
+        });
+    }
+
+    /// <inheritdoc />
     public Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId)
         => Compose(language, () => new Notification(
             localizer["EnrollmentRefusedSubject"],

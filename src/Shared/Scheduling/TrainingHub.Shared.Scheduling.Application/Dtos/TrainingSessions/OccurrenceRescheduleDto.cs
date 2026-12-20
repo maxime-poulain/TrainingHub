@@ -43,4 +43,7 @@ public sealed class OccurrenceRescheduleDto
     /// What was written about the move, or <see langword="null"/> when nothing was.
     /// </summary>
     public string? Note { get; init; }
+
+    /// <summary>When the old appointment was postponed without a date, if it never began.</summary>
+    public DateTimeOffset? PostponedAt { get; init; }
 }

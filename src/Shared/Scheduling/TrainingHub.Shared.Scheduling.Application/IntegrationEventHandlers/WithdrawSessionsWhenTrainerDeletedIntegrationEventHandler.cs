@@ -55,6 +55,6 @@ public sealed class WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler(
             calendarRepository,
             unitOfWork,
             cancellationToken,
-            deletedTrainer: trainerId);
+            withdrawal: (trainerId, TrainerWithdrawal.Final, now));
     }
 }

@@ -1,0 +1,63 @@
+using TrainingHub.DDD.Scheduling.Application.Services.TrainerReplacementServices;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using TrainingHub.DDD.Scheduling.Api.Mappings;
+using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.Shared.Api.Contracts.Pagination;
+using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Http;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Replacements;
+
+namespace TrainingHub.DDD.Scheduling.Api.Controller;
+
+/// <summary>Temporary teaching assignments for selected occurrences.</summary>
+[Route("Administration/replacements")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class TrainerReplacementAdministrationController(ITrainerReplacementApplicationService service) : AdministrationControllerBase
+{
+    /// <summary>See published duties and invitations.</summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(PagedHttpResponse<ReplacementSessionHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedHttpResponse<ReplacementSessionHttpResponse>>> GetReplacementSessionsForAdministrationAsync(
+        [FromQuery] PaginationHttpRequest? pagination, CancellationToken cancellationToken = default)
+    {
+        var page = await service.GetAsync(true, pagination.ToPageRequest(), cancellationToken);
+        return Ok(page.ToHttp(items => items.ToHttp()));
+    }
+
+    /// <summary>Propose a replacement invitation.</summary>
+    [HttpPost("propose")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ProposeTrainerReplacementForAdministrationAsync(
+        [FromBody] ReplacementProposalHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await service.ProposeAsync(request.ToApplicationRequest(), true, cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
+    /// <summary>Confirm a postponement now, without proposing a replacement or a new date.</summary>
+    [HttpPost("postpone")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> PostponeOccurrenceForAdministrationAsync(
+        [FromBody] PostponeOccurrenceHttpRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await service.PostponeAsync(request.ToApplicationRequest(), true, cancellationToken);
+        return result.Match<ActionResult>(NoContent, Refused);
+    }
+
+    private ActionResult Refused(IReadOnlyErrorCollection errors)
+        => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound)
+            ? NotFound()
+            : this.Problem(errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                ? StatusCodes.Status409Conflict
+                : StatusCodes.Status400BadRequest, errors);
+}

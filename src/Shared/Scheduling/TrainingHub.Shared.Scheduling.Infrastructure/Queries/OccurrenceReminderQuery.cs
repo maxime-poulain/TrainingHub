@@ -46,7 +46,7 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
         var occurrences = session.Occurrences.OrderBy(candidate => candidate.Schedule.StartsAt).ToList();
         var index = occurrences.FindIndex(candidate => candidate.Id.Value == trainingOccurrenceId);
 
-        if (index < 0)
+        if (index < 0 || occurrences[index].NeedsReplacement)
         {
             return null;
         }

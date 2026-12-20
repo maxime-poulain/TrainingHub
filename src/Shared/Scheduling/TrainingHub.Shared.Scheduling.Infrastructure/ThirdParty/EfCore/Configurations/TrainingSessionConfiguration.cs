@@ -136,6 +136,10 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
         // with the session: removed from it, an occurrence is deleted, and deleting the session
         // deletes them all. Always loaded with it, because every rule about one occurrence needs
         // the others — a session read without them would be an aggregate that cannot decide.
+        builder.HasMany(session => session.Replacements).WithOne().HasForeignKey(OccurrenceForeignKey)
+            .IsRequired().OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(session => session.Replacements).AutoInclude();
+
         builder.HasMany(session => session.Occurrences)
             .WithOne()
             .HasForeignKey(OccurrenceForeignKey)

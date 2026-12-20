@@ -125,6 +125,26 @@ public sealed class WaitingListTests
         session.LeaveWaitingList(First, old, Moments.Now).ShouldContainError(ErrorCodes.NotFound);
     }
 
+    /// <summary>Only confirmed teaching releases the candidate's onsite offer to the next member.</summary>
+    [Fact]
+    public async Task AnswerReplacement_ConfirmedColleagueReleasesTheirWaitingPlace()
+    {
+        var (session, participant, calendar) = await FullSessionAsync();
+        EnrollmentDomainService.Withdraw(session, participant, Moments.Now).ShouldBeSuccess();
+        var candidate = TrainerCalendar.OpenFor(TrainerId.Generate());
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, candidate, NewMember(),
+            [session.Occurrences.First().Id], Moments.Now).ShouldBeSuccess();
+        session.WaitingEntries.Single(item => item.Member == First).ExpiresAt.Should().NotBeNull();
+
+        TrainingSessionPlanningDomainService.AnswerReplacement(session, candidate, session.Replacements.Single().Id,
+            true, true, new Dictionary<TrainerId, TrainerCalendar> { [calendar.Id] = calendar }, Moments.Now, First)
+            .ShouldBeSuccess();
+
+        var next = session.WaitingEntries.Should().ContainSingle().Which;
+        next.Member.Should().Be(Second);
+        next.ExpiresAt.Should().Be(Moments.Now.AddHours(24));
+    }
+
     private static UserId NewMember() => UserId.Create(Guid.NewGuid());
 
     private static async Task<(TrainingSession Session, Enrollment Participant, TrainerCalendar Calendar)> FullSessionAsync()

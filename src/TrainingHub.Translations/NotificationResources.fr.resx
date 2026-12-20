@@ -522,4 +522,10 @@
   <data name="SessionCanceledPartialRefundDue" xml:space="preserve">
     <value>Un remboursement partiel de {0} € TVAC vous est dû.</value>
   </data>
+  <data name="ReplacementPending" xml:space="preserve"><value>Pouvez-vous assurer ces cours ? Répondez avant le début de la première séance.</value></data>
+  <data name="ReplacementAccepted" xml:space="preserve"><value>Remplacement confirmé à partir de la séance indiquée</value></data>
+  <data name="ReplacementPostponed" xml:space="preserve"><value>Cours reporté. Une nouvelle date vous sera communiquée.</value></data>
+  <data name="ReplacementDeclined" xml:space="preserve"><value>Remplacement refusé</value></data>
+  <data name="ReplacementExpired" xml:space="preserve"><value>Proposition de remplacement expirée</value></data>
+  <data name="ReplacementUnavailable" xml:space="preserve"><value>Remplaçant indisponible</value></data>
 </root>

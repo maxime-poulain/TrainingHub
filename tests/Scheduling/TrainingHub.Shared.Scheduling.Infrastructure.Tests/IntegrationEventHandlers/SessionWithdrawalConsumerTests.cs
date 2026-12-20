@@ -232,6 +232,39 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         (await ReadAsync(colleagues.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
+    /// <summary>Only the withdrawn colleague's future duty needs a new invitation.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WithdrawingASubstitute_ReopensTheSearchAndKeepsTheSession(bool suspended)
+    {
+        var principal = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = Planned(principal, TrainingId.Generate(), days: 30, enroll: true);
+        var occurrence = session.Occurrences.Single();
+        TrainingSessionPlanningDomainService.ProposeReplacement(
+            session, colleague, UserId.Generate(), [occurrence.Id], Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.AnswerReplacement(
+            session, colleague, session.Replacements.Single().Id, true, true,
+            new Dictionary<TrainerId, TrainerCalendar> { [principal.Id] = principal }, Moments.Now, UserId.Generate()).ShouldBeSuccess();
+        await StoreAsync(principal, session);
+        await StoreAsync(colleague);
+        IntegrationEvent fact = suspended
+            ? new TrainerSuspendedIntegrationEvent(colleague.Id.Value, "Repeated breaches.")
+            : new TrainerDeletedIntegrationEvent(colleague.Id.Value, PhotoId: null);
+
+        await DeliverAsync(fact);
+        await DeliverAsync(fact);
+
+        var stored = (await ReadAsync(session.Id))!;
+        stored.Status.Should().Be(TrainingSessionStatus.Published);
+        var uncovered = stored.Occurrences.Single();
+        uncovered.NeedsReplacement.Should().BeTrue();
+        uncovered.PostponedAt.Should().BeNull();
+        uncovered.ReplacementTrainerId.Should().BeNull();
+        (await ReadCalendarAsync(colleague.Id)).Commitments.Should().BeEmpty();
+    }
+
     /// <summary>A trainer can have a private calendar without having any sessions at all.</summary>
     [Theory]
     [InlineData(true)]

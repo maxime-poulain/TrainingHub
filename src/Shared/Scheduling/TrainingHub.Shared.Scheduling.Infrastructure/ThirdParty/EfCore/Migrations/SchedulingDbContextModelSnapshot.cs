@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220203445_RecordExclusionDecisions";
+    public override string LastMigrationId => "20261220215535_ConfirmTrainerReplacement";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -345,6 +345,74 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("TrainerCalendar", "scheduling");
             });
 
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainerReplacement", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("AnsweredAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid>("CandidateId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid>("RequestedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("TrainingSessionId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("_selection")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("Selection");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "ProposedSchedule", "TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainerReplacement.ProposedSchedule#OccurrenceSchedule", b1 =>
+                    {
+                        b1.Property<DateTimeOffset>("EndsAt")
+                            .HasPrecision(7)
+                            .HasColumnType("datetimeoffset(7)")
+                            .HasColumnName("ProposedEnd");
+
+                        b1.Property<DateTimeOffset>("StartsAt")
+                            .HasPrecision(7)
+                            .HasColumnType("datetimeoffset(7)")
+                            .HasColumnName("ProposedStart");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("CandidateId");
+
+                b.HasIndex("TrainingSessionId");
+
+                b.HasIndex("Outcome", "ExpiresAt");
+
+                b.ToTable("TrainerReplacement", "scheduling");
+            });
+
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingOccurrence", b =>
             {
                 b.Property<Guid>("Id")
@@ -357,6 +425,13 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("ModifiedOn")
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
+
+                b.Property<bool>("NeedsReplacement")
+                    .HasColumnType("bit");
+
+                b.Property<DateTimeOffset?>("PostponedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
 
                 b.Property<Guid?>("ReplacementTrainerId")
                     .HasColumnType("uniqueidentifier");
@@ -580,6 +655,15 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainerReplacement", b =>
+            {
+                b.HasOne("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession", null)
+                    .WithMany("Replacements")
+                    .HasForeignKey("TrainingSessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingOccurrence", b =>
             {
                 b.HasOne("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession", null)
@@ -601,6 +685,8 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession", b =>
             {
                 b.Navigation("Occurrences");
+
+                b.Navigation("Replacements");
 
                 b.Navigation("WaitingEntries");
             });
