@@ -163,7 +163,7 @@ simpler from the outside.
 | [0132](0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md) | Stage each context's facts in an outbox of its own | Accepted — amended by [0135](0135-cancel-the-enrollments-with-their-session.md): the cancellation notice says the enrollment is canceled with the session |
 | [0133](0133-build-the-images-beside-the-tests-one-runner-per-image.md) | Build the images beside the tests, one runner per image | Accepted |
 | [0134](0134-hold-the-functional-rules-to-the-code.md) | Hold the functional rules to the code | Accepted |
-| [0135](0135-cancel-the-enrollments-with-their-session.md) | Cancel the enrollments with their session | Accepted |
+| [0135](0135-cancel-the-enrollments-with-their-session.md) | Cancel the enrollments with their session | Accepted — amended by [0173](0173-derive-full-refunds-in-scheduling.md) for the cancellation refund notice |
 | [0136](0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md) | Tell the trainer and the member of every seat taken or given back | Accepted — amended by [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md): the member's confirmation carries how to get in from their seat; amended by [0141](0141-give-only-the-room-a-capacity.md): a seat fact carries the capacity of the room alone, and a remote seat is counted against none; amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): a seat fact counts the seats of its kind taken on the day that has most of them |
 | [0137](0137-build-every-emailed-link-on-one-public-address.md) | Build every emailed link on one public address | Accepted |
 | [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md) | Give each participant the way in from their own seat | Accepted — amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): the way in follows the seats held over the days, so a participant who follows some days in the room and others remotely reads both halves — amended by [0166](0166-separate-enrollment-activity-from-attendance.md) |
@@ -201,3 +201,4 @@ simpler from the outside.
 | [0170](0170-expire-participant-data-by-purpose.md) | Expire participant data by purpose | Accepted |
 | [0171](0171-read-participant-history-across-trainers.md) | Read participant history across trainers | Accepted |
 | [0172](0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md) | Offer a place in a full room to the next waiting member | Proposed |
+| [0173](0173-derive-full-refunds-in-scheduling.md) | Derive full refunds in Scheduling | Accepted |

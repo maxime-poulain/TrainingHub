@@ -6,6 +6,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -79,6 +80,7 @@ public interface IEnrollmentApplicationService
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
 /// <param name="trainingTitles">What the Catalog calls a training, for the participant's read (ADR 0128).</param>
+/// <param name="refunds">Cancellation refunds for the participant's enrollments.</param>
 public sealed class EnrollmentApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     IEnrollmentRepository enrollmentRepository,
@@ -86,7 +88,8 @@ public sealed class EnrollmentApplicationService(
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
-    ITrainingTitleQuery trainingTitles)
+    ITrainingTitleQuery trainingTitles,
+    ICancellationRefundQuery refunds)
     : IEnrollmentApplicationService
 {
     /// <inheritdoc />
@@ -171,6 +174,7 @@ public sealed class EnrollmentApplicationService(
         return await page.Map(enrollment => enrollment.ToDto()).WithSessionsAsync(
             sessions.ToDictionary(session => session.Id.Value, session => session.ToEnrollmentSessionDto()),
             trainingTitles,
+            refunds,
             now,
             cancellationToken);
     }
@@ -191,6 +195,6 @@ public sealed class EnrollmentApplicationService(
         }
 
         return await enrollment.ToDto().WithSessionAsync(
-            session?.ToEnrollmentSessionDto(), trainingTitles, now, cancellationToken);
+            session?.ToEnrollmentSessionDto(), trainingTitles, refunds, now, cancellationToken);
     }
 }

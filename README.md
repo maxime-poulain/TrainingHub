@@ -567,6 +567,13 @@ Scheduling publishes from an outbox of its own; a completion leaves only an audi
 never the note a trainer wrote
 ([ADR 0132](docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)).
 
+When a session is canceled before any teaching took place, My enrollments and the
+cancellation email show the full refund due at the agreed price including VAT. Each
+started occurrence needs a recorded *not given* outcome and must have ended by
+cancellation. A free session is identified as such. If the evidence is incomplete or
+the policy is still open, the amount stays blank. No funds move
+([ADR 0173](docs/adr/0173-derive-full-refunds-in-scheduling.md)).
+
 Before the first occurrence starts, the active trainer can refuse an enrollment from the roster.
 The refusal frees the seat, preserves the freeze and bars a new enrollment in that session.
 The participant sees the full refund due and a contact link in My enrollments and receives

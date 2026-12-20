@@ -17,6 +17,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 
@@ -184,7 +185,8 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new SignedInMember(Member, MemberAsTrainer),
             new FixedClock(Now),
             unitOfWork,
-            new TrainingTitles(_trainingTitles));
+            new TrainingTitles(_trainingTitles),
+            new CancellationRefundQuery(context));
 
         return await useCase(service);
     }
@@ -252,6 +254,9 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
         return await read(new OfferedSessionApplicationService(new TrainingSessionRepository(context), new FixedClock(Now)));
     }
+
+    /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
+    public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
 
     /// <summary>Reads an enrollment back through a session of its own.</summary>
     /// <param name="enrollmentId">The enrollment to read.</param>

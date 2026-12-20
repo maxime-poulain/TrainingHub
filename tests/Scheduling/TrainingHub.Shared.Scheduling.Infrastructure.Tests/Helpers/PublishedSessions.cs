@@ -4,6 +4,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 
@@ -30,6 +31,24 @@ public static class PublishedSessions
         session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
 
         return session;
+    }
+
+    /// <summary>Stores an enrollment canceled with its session before the first start.</summary>
+    public static async Task<Guid> CanceledEnrollmentAsync(SchedulingStore store, UserId member)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var (session, calendar) = Sessions.Published();
+        var enrollment = Enroll(session, member);
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)).ShouldBeSuccess();
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+
+        await using var context = store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        new EnrollmentRepository(context).Add(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return enrollment.Id.Value;
     }
 
     /// <summary>An on-site seat taken in a session by a verified member.</summary>

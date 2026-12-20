@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -13,8 +14,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 /// read before it — written once for both stacks (ADR 0128).
 /// </summary>
 /// <remarks>
-/// Three reads, each from the one that owns the fact: the enrollments, then their sessions in one
-/// query, then the trainings' titles from the Catalog in one question. Nothing is copied onto the
+/// The sessions, training titles and cancellation refunds are each read in batches. Nothing is copied onto the
 /// enrollment, so a session moved or canceled since, or a training renamed, is read as it is now.
 /// </remarks>
 public static class EnrollmentSessionProjections
@@ -67,6 +67,7 @@ public static class EnrollmentSessionProjections
     /// <param name="page">The enrollments, as read.</param>
     /// <param name="sessions">Their sessions' facts, by session.</param>
     /// <param name="titles">Where a training's title is asked.</param>
+    /// <param name="refunds">Full refunds established for canceled enrollments.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The same page, each enrollment with its session.</returns>
@@ -74,16 +75,22 @@ public static class EnrollmentSessionProjections
         this PagedResult<EnrollmentDto> page,
         IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
         ITrainingTitleQuery titles,
+        ICancellationRefundQuery refunds,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(titles);
+        ArgumentNullException.ThrowIfNull(refunds);
 
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
-        return page.Map(enrollment => ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), now));
+        var amounts = await refunds.GetByEnrollmentIdsAsync(
+            [.. page.Items.Where(item => item.CanceledAt.HasValue).Select(item => item.Id)], cancellationToken);
+
+        return page.Map(enrollment => ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId),
+            amounts.GetValueOrDefault(enrollment.Id), now));
     }
 
     /// <summary>
@@ -92,6 +99,7 @@ public static class EnrollmentSessionProjections
     /// <param name="enrollment">The enrollment, as read.</param>
     /// <param name="session">Its session's facts, or <see langword="null"/> when none was found.</param>
     /// <param name="titles">Where a training's title is asked.</param>
+    /// <param name="refunds">Full refunds established for canceled enrollments.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The enrollment with its session.</returns>
@@ -99,11 +107,13 @@ public static class EnrollmentSessionProjections
         this EnrollmentDto enrollment,
         EnrollmentSessionDto? session,
         ITrainingTitleQuery titles,
+        ICancellationRefundQuery refunds,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(enrollment);
         ArgumentNullException.ThrowIfNull(titles);
+        ArgumentNullException.ThrowIfNull(refunds);
 
         Dictionary<Guid, EnrollmentSessionDto> sessions = [];
 
@@ -114,7 +124,11 @@ public static class EnrollmentSessionProjections
 
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
-        return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), now);
+        var amount = enrollment.CanceledAt.HasValue
+            ? (await refunds.GetByEnrollmentIdsAsync([enrollment.Id], cancellationToken)).GetValueOrDefault(enrollment.Id)
+            : null;
+
+        return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), amount, now);
     }
 
     // One question to the Catalog for every training the sessions deliver.
@@ -139,7 +153,11 @@ public static class EnrollmentSessionProjections
     // The session as this enrollment's holder reads it: each day with the seat they hold for it
     // (ADR 0142), the access of those seats while they take part, and never what the session gives
     // every seat (ADR 0138).
-    private static EnrollmentDto ReadBy(EnrollmentDto enrollment, EnrollmentSessionDto? session, DateTimeOffset now)
+    private static EnrollmentDto ReadBy(
+        EnrollmentDto enrollment,
+        EnrollmentSessionDto? session,
+        decimal? cancellationRefund,
+        DateTimeOffset now)
     {
         if (session is null)
         {
@@ -154,6 +172,7 @@ public static class EnrollmentSessionProjections
         return enrollment with
         {
             IsActive = active,
+            FullRefundDue = enrollment.FullRefundDue ?? cancellationRefund,
             RefusedByTrainerId = enrollment.RefusedAt.HasValue ? session.TrainerId : null,
             Session = session with
             {

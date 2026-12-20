@@ -24,6 +24,7 @@ public sealed class NotifyParticipantsWhenTrainingSessionCanceledIntegrationEven
     IParticipantAccountQuery participantQuery,
     ITrainingTitleQuery titleQuery,
     ISessionCancellationDeliveryQuery deliveryQuery,
+    ICancellationRefundQuery refunds,
     INotificationComposer composer,
     IEmailSender emailSender)
     : IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>
@@ -53,6 +54,9 @@ public sealed class NotifyParticipantsWhenTrainingSessionCanceledIntegrationEven
 
         var delivery = await deliveryQuery.GetByTrainingSessionIdAsync(integrationEvent.TrainingSessionId, cancellationToken);
 
+        var amounts = await refunds.GetByEnrollmentIdsAsync(
+            [.. participants.Select(participant => participant.CanceledEnrollmentId).OfType<Guid>()], cancellationToken);
+
         foreach (var participant in participants)
         {
             var notification = composer.SessionCanceled(
@@ -62,7 +66,8 @@ public sealed class NotifyParticipantsWhenTrainingSessionCanceledIntegrationEven
                 integrationEvent.TrainingId,
                 integrationEvent.StartsAt,
                 integrationEvent.Cause,
-                delivery);
+                delivery,
+                participant.CanceledEnrollmentId is { } id ? amounts.GetValueOrDefault(id) : null);
 
             await emailSender.SendAsync(
                 new EmailMessage(participant.EmailAddress, notification.Subject, notification.Body),

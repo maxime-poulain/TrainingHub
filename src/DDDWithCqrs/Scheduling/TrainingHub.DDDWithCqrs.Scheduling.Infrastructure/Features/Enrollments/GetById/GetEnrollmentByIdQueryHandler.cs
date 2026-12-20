@@ -5,6 +5,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -22,11 +23,13 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="trainingTitles">What the Catalog calls a training (ADR 0128).</param>
+/// <param name="refunds">Cancellation refunds for the participant's enrollments.</param>
 /// <param name="timeProvider">The clock for enrollment activity and access.</param>
 public sealed class GetEnrollmentByIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService,
     ITrainingTitleQuery trainingTitles,
+    ICancellationRefundQuery refunds,
     TimeProvider timeProvider)
     : IQueryHandler<GetEnrollmentByIdQuery, EnrollmentDto?>
 {
@@ -62,6 +65,6 @@ public sealed class GetEnrollmentByIdQueryHandler(
             .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return await enrollment.WithSessionAsync(session, trainingTitles, now, cancellationToken);
+        return await enrollment.WithSessionAsync(session, trainingTitles, refunds, now, cancellationToken);
     }
 }

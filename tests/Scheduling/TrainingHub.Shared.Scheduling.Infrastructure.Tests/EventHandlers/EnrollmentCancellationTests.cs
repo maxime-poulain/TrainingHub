@@ -7,12 +7,15 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
@@ -58,6 +61,53 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
         stillWithdrawn.Status.Should().Be(EnrollmentStatus.Withdrawn);
         stillWithdrawn.CanceledAt.Should().BeNull("a withdrawn enrollment was not ended by the session");
         (await ReadSessionAsync(session.Id))!.Occupancy.Total.Should().Be(1, "the seat is kept as a record of who held one");
+    }
+
+    /// <summary>A missing sheet and an absence leave delivery unknown until the outcome is recorded.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AfterAStartedDay_OnlyNotGivenEstablishesTheFullRefund(bool given)
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var first = session.Occurrences.MinBy(day => day.FirstStart)!;
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+        await StoreAsync(calendar, session, enrollment);
+        var end = first.Schedule.EndsAt;
+
+        // Only the enrollment reaction runs in this fixture, reproducing a legacy missing sheet.
+        await CancelAsync(session.Id, calendar.Id, end);
+        (await ReadRefundAsync(enrollment.Id)).Should().BeNull();
+
+        var sheet = AttendanceSheet.Open(session, first.Id, [enrollment], first.FirstStart).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), first.FirstStart).ShouldBeSuccess();
+        await using (var context = _store.OpenSession())
+        {
+            new AttendanceSheetRepository(context).Add(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await ReadRefundAsync(enrollment.Id)).Should().BeNull("an absence says nothing about delivery");
+        await using (var context = _store.OpenSession())
+        {
+            var sheets = new AttendanceSheetRepository(context);
+            var stored = (await sheets.GetByOccurrenceAsync(first.Id))!;
+            var result = given
+                ? stored.Close(end.AddHours(1))
+                : stored.DeclareNotGiven(NotGivenCause.Other, null, end.AddHours(1));
+            result.ShouldBeSuccess();
+            sheets.Update(stored);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await ReadRefundAsync(enrollment.Id)).Should().Be(given ? null : 544.50m);
+    }
+
+    private async Task<decimal?> ReadRefundAsync(EnrollmentId id)
+    {
+        await using var context = _store.OpenSession();
+        var amounts = await new CancellationRefundQuery(context).GetByEnrollmentIdsAsync([id.Value]);
+        return amounts[id.Value];
     }
 
     /// <summary>Cancellation on leap day expires before the planned end, at the same UTC time on February 28.</summary>

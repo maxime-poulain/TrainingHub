@@ -819,8 +819,9 @@ The remaining gaps are listed here. The
   (OPEN-15)? How long can a negative entry affect an alert (OPEN-25)?
 - **Exclusion.** After the first start, the planned refund covers remaining instructional
   hours. Personal absence leaves delivered hours consumed (ENR-44, FIN-24).
-- **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
-  with participants owes them a refund this platform does not compute yet; the seats it took and
+- **Payments and partial refunds.** Scheduling determines full refunds on cancellation
+  from agreed prices and day outcomes (FIN-11, ADR 0173). Splitting prices across days
+  and transferring money remain open. Even for a canceled day, the seats held and
   each agreed price stay on record for that day.
 - **Negative record alerts.** The warning to the trainer (#247) remains planned. A session canceled before the
   attendance sheet existed has no sheet for the days it held (ADR 0149).
@@ -832,7 +833,7 @@ The remaining gaps are listed here. The
 - **No recurrence.** Each occurrence is planned one by one.
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor
-  for a day's outcome or a completed session: no notice and no refund reads a mark or an outcome yet.
+  for a day's outcome or a completed session. Only the day's outcome can establish non-delivery.
 
 ---
 

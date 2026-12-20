@@ -23,6 +23,7 @@ public static class EnrollmentProjections
         Seat = enrollment.Seat.Name,
         SeatChanges = SeatChangesOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
+        FullRefundDue = RefundOnRefusal(enrollment),
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,
         WithdrawnAt = enrollment.WithdrawnAt,
@@ -38,6 +39,8 @@ public static class EnrollmentProjections
     /// <param name="enrollment">The enrollment.</param>
     /// <returns>The read model.</returns>
     public static EnrollmentDto ToDto(this Enrollment enrollment) => Compiled(enrollment);
+
+    private static decimal? RefundOnRefusal(Enrollment enrollment) => enrollment.RefusalRefundDue?.AmountIncludingVat;
 
     // A method rather than an initializer inside the expression: the changes are one stored
     // document on the enrollment's row, mapped through a field the expression cannot name, so the

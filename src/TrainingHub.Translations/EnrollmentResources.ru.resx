@@ -225,8 +225,11 @@
   <data name="RefusedOn" xml:space="preserve">
     <value>Тренер отказал вам в записи {0}.</value>
   </data>
+  <data name="FreeSession" xml:space="preserve">
+    <value>Сессия была бесплатной, поэтому возврат средств не требуется.</value>
+  </data>
   <data name="RefundDue" xml:space="preserve">
-    <value>Вам полагается полный возврат в размере {0} €. Выплата оформляется отдельно.</value>
+    <value>Вам полагается полный возврат в размере {0} € с НДС.</value>
   </data>
   <data name="StatusRefused" xml:space="preserve">
     <value>Отказано</value>

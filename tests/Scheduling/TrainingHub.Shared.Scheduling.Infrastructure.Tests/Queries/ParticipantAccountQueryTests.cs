@@ -113,6 +113,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
 
         var participants = await AskAsync(sessionId);
         participants.Select(account => account.EmailAddress).Should().Equal(["told@example.org"]);
+        participants.Single().CanceledEnrollmentId.Should().Be(enrollmentId.Value);
     }
 
     /// <summary>

@@ -174,6 +174,12 @@
   <data name="SessionCanceledEnrollment" xml:space="preserve">
     <value>Votre inscription est annulée automatiquement : vous n'avez aucune démarche à effectuer.</value>
   </data>
+  <data name="SessionCanceledFree" xml:space="preserve">
+    <value>Cette session était gratuite. Aucune somme n’est à rembourser.</value>
+  </data>
+  <data name="SessionCanceledRefundDue" xml:space="preserve">
+    <value>Un remboursement intégral de {0} € TVAC vous est dû.</value>
+  </data>
   <data name="SessionCanceledNextCatalog" xml:space="preserve">
     <value>D'autres formations vous attendent peut-être dans le catalogue : {0}</value>
   </data>
