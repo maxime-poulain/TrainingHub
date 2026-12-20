@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks | Implemented — eleven endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants, correct recorded marks and review disputed teaching minutes | Implemented — thirteen endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -498,6 +498,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AttendanceObservation** | Private text about one participant on one occurrence | Requires a mark, including Absent. Independent of grades (ATT-27) |
 | **AttendanceMark** | What the trainer saw of one participant during one occurrence | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the occurrence and refunds nothing |
 | **OccurrenceOutcome** | What happened during one occurrence | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts an occurrence short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
+| **TeachingRecord** | Actual minutes taught excluding breaks | One trainer declaration after interruption. Administrative corrections retain the reviewed history, author, instant and private reason. A disputed presumption may be corrected directly. Only the latest minutes count toward delivery, up to the planned duration (ATT-11, ATT-23, FIN-12, ADR 0182) |
 | **NotGivenCause** | Why a trainer says an occurrence was not given | `TrainerUnavailable`, `VenueUnavailable` or `Other` |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
 | **OccurrenceRepetition** | A preview of independent occurrences | Keep Brussels hours and the total count while skipping Sundays and Belgian statutory holidays |
@@ -522,6 +523,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its own seats; moved by the session alone, when `EnrollmentDomainService` asks; on no occurrence above the room's capacity for the seats in the room |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | A session and occurrence ID, a schedule and the physical address when known. Only the calendar reserves a commitment. |
 | **Unavailability** | A private period when a trainer cannot teach | Identified by `UnavailabilityId`, with its start included and end excluded. Existing commitments remain until the trainer moves them. |
+| **RefundEntitlement** | What a participant is owed for undelivered teaching at cancellation or completion | Weight each occurrence once by duration. Round the undelivered share of the agreed price including VAT up to the cent. An absence changes nothing. Insufficient evidence leaves the amount pending (FIN-07–13, FIN-16, ADR 0182) |
 | **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw or the session is canceled | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
 | **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on an occurrence is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
@@ -850,10 +852,8 @@ The remaining gaps are listed here. The
   ([OPEN-15](../functional/participant-retention.md))?
 - **Exclusion.** After the first start, the planned refund covers remaining instructional
   hours. Personal absence leaves delivered hours consumed (ENR-44, FIN-24).
-- **Payments and partial refunds.** Scheduling determines full refunds on cancellation
-  from agreed prices and occurrence outcomes (FIN-11, ADR 0173). Splitting prices across occurrences
-  and transferring money remain open. Even for a canceled occurrence, the seats held and
-  each agreed price stay on record for that occurrence.
+- **Payments.** Scheduling calculates entitlements. Transferring funds remains open.
+  A canceled enrollment keeps its agreed price and its seat history.
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **Participant logistics (#258).** An alert about an occurrence that cannot take place must
   precede travel whenever the decision is known in time (NOT-27). An attendance outcome

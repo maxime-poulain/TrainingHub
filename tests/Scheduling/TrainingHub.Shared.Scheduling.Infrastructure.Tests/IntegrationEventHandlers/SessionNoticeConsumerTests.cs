@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using TrainingHub.Shared.Application.IntegrationEvents;
@@ -30,7 +31,7 @@ public sealed class SessionNoticeConsumerTests
     private readonly Mock<ITrainerAccountQuery> _trainer = new();
     private readonly Mock<ITrainingTitleQuery> _titles = new();
     private readonly Mock<ISessionCancellationDeliveryQuery> _delivery = new();
-    private readonly Mock<ICancellationRefundQuery> _refunds = new();
+    private readonly Mock<IEnrollmentRefundQuery> _refunds = new();
     private readonly Mock<INotificationComposer> _composer = new(MockBehavior.Strict);
     private readonly List<EmailMessage> _sent = [];
     private readonly Mock<IEmailSender> _emailSender = new();
@@ -57,17 +58,21 @@ public sealed class SessionNoticeConsumerTests
             new ParticipantAccountDto("grace@example.org", null, lastNameWithoutFirstName, null) { CanceledEnrollmentId = second });
         _refunds.Setup(query => query.GetByEnrollmentIdsAsync(
                 It.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { first, second })), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<Guid, decimal?> { [first] = 544.50m, [second] = null });
+            .ReturnsAsync(new Dictionary<Guid, EnrollmentRefundDto>
+            {
+                [first] = new(544.50m, null, false),
+                [second] = new(null, null, true)
+            });
         Titled("Advanced C#");
         var delivery = new SessionCancellationDelivery("Brussels Hall", true);
         _delivery
             .Setup(query => query.GetByTrainingSessionIdAsync(SessionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(delivery);
         _composer
-            .Setup(composer => composer.SessionCanceled("fr", "Ada", "Advanced C#", TrainingId, StartsAt, "BelowMinimum", delivery, 544.50m))
+            .Setup(composer => composer.SessionCanceled("fr", "Ada", "Advanced C#", TrainingId, StartsAt, "BelowMinimum", delivery, 544.50m, null))
             .Returns(new Notification("subject fr", "body fr"));
         _composer
-            .Setup(composer => composer.SessionCanceled(null, null, "Advanced C#", TrainingId, StartsAt, "BelowMinimum", delivery, null))
+            .Setup(composer => composer.SessionCanceled(null, null, "Advanced C#", TrainingId, StartsAt, "BelowMinimum", delivery, null, null))
             .Returns(new Notification("subject en", "body en"));
 
         await ParticipantsOfACancellation().HandleAsync(Canceled("BelowMinimum", byTheSystem: true), CancellationToken.None);
@@ -80,6 +85,26 @@ public sealed class SessionNoticeConsumerTests
             new EmailMessage("ada@example.org", "subject fr", "body fr"),
             new EmailMessage("grace@example.org", "subject en", "body en")
         ]);
+    }
+
+    /// <summary>Only the partial amount is included and the existing cancellation email is sent once.</summary>
+    [Fact]
+    public async Task ACancellation_WithPartialTeaching_UsesTheSingleExistingNotice()
+    {
+        var id = Guid.CreateVersion7();
+        Holding(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { CanceledEnrollmentId = id });
+        _refunds.Setup(query => query.GetByEnrollmentIdsAsync(
+                It.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == id), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, EnrollmentRefundDto> { [id] = new(null, 33.34m, false) });
+        Titled("Advanced C#");
+        _composer
+            .Setup(composer => composer.SessionCanceled("fr", "Ada", "Advanced C#", TrainingId, StartsAt,
+                "Other", null, null, 33.34m))
+            .Returns(new Notification("subject", "partial refund"));
+
+        await ParticipantsOfACancellation().HandleAsync(Canceled("Other", byTheSystem: false), CancellationToken.None);
+
+        _sent.Should().Equal([new EmailMessage("ada@example.org", "subject", "partial refund")]);
     }
 
     /// <summary>
@@ -95,7 +120,7 @@ public sealed class SessionNoticeConsumerTests
             new ParticipantAccountDto("grace@example.org", null, null, null));
         Titled("Advanced C#");
         _composer
-            .Setup(composer => composer.SessionCanceled(It.IsAny<string?>(), It.IsAny<string?>(), "Advanced C#", TrainingId, StartsAt, "BelowMinimum", null, null))
+            .Setup(composer => composer.SessionCanceled(It.IsAny<string?>(), It.IsAny<string?>(), "Advanced C#", TrainingId, StartsAt, "BelowMinimum", null, null, null))
             .Returns(new Notification("subject", "body"));
         var relayFailedOnce = false;
         _emailSender
@@ -148,7 +173,7 @@ public sealed class SessionNoticeConsumerTests
         Holding(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"));
         Titled(null);
         _composer
-            .Setup(composer => composer.SessionCanceled("en", "Ada", null, TrainingId, StartsAt, "TrainingWithdrawn", null, null))
+            .Setup(composer => composer.SessionCanceled("en", "Ada", null, TrainingId, StartsAt, "TrainingWithdrawn", null, null, null))
             .Returns(new Notification("subject", "body"));
 
         await ParticipantsOfACancellation().HandleAsync(Canceled("TrainingWithdrawn", byTheSystem: true), CancellationToken.None);

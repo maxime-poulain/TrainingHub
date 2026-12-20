@@ -158,7 +158,7 @@ public static class SchedulingServiceCollectionExtensions
             // The remote room in force, read when its participants are told it changed (ADR 0139).
             .AddScoped<IRemoteRoomQuery, RemoteRoomQuery>()
             .AddScoped<ISessionCancellationDeliveryQuery, SessionCancellationDeliveryQuery>()
-            .AddScoped<ICancellationRefundQuery, CancellationRefundQuery>()
+            .AddScoped<IEnrollmentRefundQuery, EnrollmentRefundQuery>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCompletedIntegrationEvent>,
                 ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,

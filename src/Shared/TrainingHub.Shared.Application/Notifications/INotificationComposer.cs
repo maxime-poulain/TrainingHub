@@ -148,6 +148,7 @@ public interface INotificationComposer
     /// <param name="cause">The name of the cancellation cause, such as <c>TrainerUnavailable</c>.</param>
     /// <param name="delivery">How the session was to be delivered, if known.</param>
     /// <param name="fullRefundDue">The amount owed in euros including VAT, or null if no full refund is established.</param>
+    /// <param name="partialRefundDue">Prorated amount in euros including VAT when only part of the teaching was delivered.</param>
     Notification SessionCanceled(
         string? language,
         string? firstName,
@@ -156,7 +157,8 @@ public interface INotificationComposer
         DateTimeOffset startsAt,
         string cause,
         SessionCancellationDelivery? delivery = null,
-        decimal? fullRefundDue = null);
+        decimal? fullRefundDue = null,
+        decimal? partialRefundDue = null);
 
     /// <summary>Tells a trainer that the system has called off one of their sessions, and why.</summary>
     /// <param name="language">The language its reader reads in.</param>

@@ -34,6 +34,12 @@ public sealed class EnrollmentHttpResponse
     /// </summary>
     public decimal? FullRefundDue { get; init; }
 
+    /// <summary>Partial refund in euros including VAT, established from the undelivered instruction.</summary>
+    public decimal? PartialRefundDue { get; init; }
+
+    /// <summary>Whether evidence of the instruction delivered is still needed.</summary>
+    public bool RefundPending { get; init; }
+
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 

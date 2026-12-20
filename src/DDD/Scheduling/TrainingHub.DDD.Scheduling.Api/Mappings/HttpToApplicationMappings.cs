@@ -241,4 +241,26 @@ public static class HttpToApplicationMappings
             Reason = request.Reason
         };
     }
+
+    /// <summary>Declare how many minutes of an interrupted occurrence were taught.</summary>
+    public static DeclareTaughtMinutesRequest ToApplicationRequest(this DeclareTaughtMinutesHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new DeclareTaughtMinutesRequest
+        {
+            Minutes = request.Minutes
+        };
+    }
+
+    /// <summary>Correct the teaching time for a disputed occurrence.</summary>
+    public static CorrectTaughtMinutesRequest ToApplicationRequest(this CorrectTaughtMinutesHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new CorrectTaughtMinutesRequest
+        {
+            Minutes = request.Minutes,
+            ExpectedMinutes = request.ExpectedMinutes,
+            Reason = request.Reason
+        };
+    }
 }

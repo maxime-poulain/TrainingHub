@@ -10,6 +10,8 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.TrainerCalendars;
 using TrainingHub.Shared.CQS;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTaughtMinutes;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareTaughtMinutes;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
@@ -258,6 +260,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             RecordAttendanceObservationCommand observation => await new RecordAttendanceObservationCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(observation, CancellationToken.None),
+            CorrectTaughtMinutesCommand corrected => await new CorrectTaughtMinutesCommandHandler(
+                new AttendanceSheetRepository(context), unitOfWork, new SignedInMember(UserId.Generate(), null), new FixedClock(Now))
+                .Handle(corrected, CancellationToken.None),
+            DeclareTaughtMinutesCommand declared => await new DeclareTaughtMinutesCommandHandler(
+                sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(declared, CancellationToken.None),
             CorrectAttendanceMarkCommand correction => await new CorrectAttendanceMarkCommandHandler(
                 new AttendanceSheetRepository(context), unitOfWork, new SignedInMember(UserId.Generate(), null), new FixedClock(Now))
                 .Handle(correction, CancellationToken.None),
@@ -286,7 +294,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
         return await new GetEnrollmentByIdQueryHandler(
                 context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
-                new CancellationRefundQuery(context), new FixedClock(Now))
+                new EnrollmentRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
     }
 
@@ -298,7 +306,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
         return await new GetEnrollmentsByCurrentParticipantQueryHandler(
                 context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
-                new CancellationRefundQuery(context), new FixedClock(Now))
+                new EnrollmentRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentsByCurrentParticipantQuery(), CancellationToken.None);
     }
 
@@ -375,6 +383,10 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
     public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
+
+    /// <summary>One of two occurrences was delivered before cancellation or completion.</summary>
+    public Task<Guid> APartlyDeliveredEnrollmentAsync(bool canceled)
+        => PublishedSessions.PartlyDeliveredEnrollmentAsync(_store, Member, canceled);
 
     /// <summary>Reads an enrollment back through a session of its own.</summary>
     /// <param name="enrollmentId">The enrollment to read.</param>
@@ -501,5 +513,16 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     {
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
             => Task.FromException<int>(exception);
+    }
+
+    /// <summary>Simulate the settlement worker against an open sheet after the seven-day wait.</summary>
+    public async Task PresumeAsync(Guid day)
+    {
+        await using var context = _store.OpenSession();
+        var sheets = new AttendanceSheetRepository(context);
+        var sheet = await sheets.GetByOccurrenceAsync(TrainingOccurrenceId.Create(day));
+        sheet!.PresumeGiven(Now).ShouldBeSuccess();
+        sheets.Update(sheet);
+        await context.SaveChangesAsync();
     }
 }

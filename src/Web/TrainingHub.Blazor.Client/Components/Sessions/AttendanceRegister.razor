@@ -44,7 +44,25 @@
                         <MudText Class="th-attendance-note">@Words["YourNote", outcome.Note]</MudText>
                     }
                 }
+                @if (outcome.TaughtMinutes is { } minutes)
+                {
+                    <MudText Class="th-taught-minutes">@L["TeachingDeclared", minutes]</MudText>
+                }
             </MudAlert>
+            @if (!_readOnly && outcome.TaughtMinutes is null && NeedsTeachingTime(outcome))
+            {
+                <MudPaper Outlined="true" Class="pa-4">
+                    <MudStack Spacing="2">
+                        <MudNumericField T="int?" @bind-Value="_minutes" Immediate="true" Disabled="_busy"
+                                         Label="@L["TeachingMinutes"]" HelperText="@L["TeachingHelp"]"
+                                         Variant="Variant.Outlined" Class="th-teaching-input" />
+                        <MudButton Color="Color.Primary" Variant="Variant.Filled" Class="th-teaching-save align-self-start"
+                                   Disabled="@(_busy || _minutes is not >= 0)" OnClick="SaveMinutesAsync">
+                            @L["TeachingSubmit"]
+                        </MudButton>
+                    </MudStack>
+                </MudPaper>
+            }
         }
         @if (sheet.Entries.Count == 0)
         {
@@ -134,6 +152,7 @@
     private AttendanceSheetHttpResponse? _sheet;
     private TrainingOccurrenceHttpResponse? _day;
     private string? _title;
+    private int? _minutes;
     private bool _canOpen;
     private bool _readOnly;
     private bool _busy;
@@ -173,6 +192,15 @@
     private Task ObserveAsync(AttendanceEntryHttpResponse entry, string text) =>
         RunAsync(() => Attendance.RecordAttendanceObservationAsync(
             SessionId, OccurrenceId, entry.EnrollmentId, new RecordAttendanceObservationHttpRequest { Text = text }));
+
+    private bool NeedsTeachingTime(DayOutcomeHttpResponse outcome)
+        => outcome.Kind == "Interrupted" || (outcome.Kind == "NotGiven"
+            && _day?.Reschedules.Any(move => move.RescheduledAt >= move.PreviousStartsAt) == true);
+
+    private Task SaveMinutesAsync() => _minutes is >= 0 and { } minutes
+        ? RunAsync(() => Attendance.DeclareTaughtMinutesAsync(SessionId, OccurrenceId,
+            new DeclareTaughtMinutesHttpRequest { Minutes = minutes }))
+        : Task.CompletedTask;
 
     private Task CloseAsync() => RunAsync(() => Attendance.CloseAttendanceSheetAsync(SessionId, OccurrenceId));
 

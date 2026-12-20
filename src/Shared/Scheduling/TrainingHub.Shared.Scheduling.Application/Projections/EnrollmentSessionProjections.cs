@@ -14,7 +14,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 /// read before it — written once for both stacks (ADR 0128).
 /// </summary>
 /// <remarks>
-/// The sessions, training titles and cancellation refunds are each read in batches. Nothing is copied onto the
+/// The sessions, training titles and refunds are each read in batches. Nothing is copied onto the
 /// enrollment, so a session moved or canceled since, or a training renamed, is read as it is now.
 /// </remarks>
 public static class EnrollmentSessionProjections
@@ -67,7 +67,7 @@ public static class EnrollmentSessionProjections
     /// <param name="page">The enrollments, as read.</param>
     /// <param name="sessions">Their sessions' facts, by session.</param>
     /// <param name="titles">Where a training's title is asked.</param>
-    /// <param name="refunds">Full refunds established for canceled enrollments.</param>
+    /// <param name="refunds">Refunds after cancellation or completion.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The same page, each enrollment with its session.</returns>
@@ -75,7 +75,7 @@ public static class EnrollmentSessionProjections
         this PagedResult<EnrollmentDto> page,
         IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
         ITrainingTitleQuery titles,
-        ICancellationRefundQuery refunds,
+        IEnrollmentRefundQuery refunds,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
@@ -87,7 +87,7 @@ public static class EnrollmentSessionProjections
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
         var amounts = await refunds.GetByEnrollmentIdsAsync(
-            [.. page.Items.Where(item => item.CanceledAt.HasValue).Select(item => item.Id)], cancellationToken);
+            [.. page.Items.Where(item => NeedsRefundDecision(item, sessions.GetValueOrDefault(item.TrainingSessionId))).Select(item => item.Id)], cancellationToken);
 
         return page.Map(enrollment => ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId),
             amounts.GetValueOrDefault(enrollment.Id), now));
@@ -99,7 +99,7 @@ public static class EnrollmentSessionProjections
     /// <param name="enrollment">The enrollment, as read.</param>
     /// <param name="session">Its session's facts, or <see langword="null"/> when none was found.</param>
     /// <param name="titles">Where a training's title is asked.</param>
-    /// <param name="refunds">Full refunds established for canceled enrollments.</param>
+    /// <param name="refunds">Refunds after cancellation or completion.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The enrollment with its session.</returns>
@@ -107,7 +107,7 @@ public static class EnrollmentSessionProjections
         this EnrollmentDto enrollment,
         EnrollmentSessionDto? session,
         ITrainingTitleQuery titles,
-        ICancellationRefundQuery refunds,
+        IEnrollmentRefundQuery refunds,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
@@ -124,12 +124,16 @@ public static class EnrollmentSessionProjections
 
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
-        var amount = enrollment.CanceledAt.HasValue
+        var amount = NeedsRefundDecision(enrollment, session)
             ? (await refunds.GetByEnrollmentIdsAsync([enrollment.Id], cancellationToken)).GetValueOrDefault(enrollment.Id)
             : null;
 
         return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), amount, now);
     }
+
+    private static bool NeedsRefundDecision(EnrollmentDto enrollment, EnrollmentSessionDto? session) =>
+        enrollment.CanceledAt.HasValue ||
+        (enrollment.Status == EnrollmentStatus.Confirmed.Name && session?.Status == TrainingSessionStatus.Completed.Name);
 
     // One question to the Catalog for every training the sessions deliver.
     private static async Task<IReadOnlyDictionary<Guid, EnrollmentSessionDto>> TitledAsync(
@@ -156,7 +160,7 @@ public static class EnrollmentSessionProjections
     private static EnrollmentDto ReadBy(
         EnrollmentDto enrollment,
         EnrollmentSessionDto? session,
-        decimal? cancellationRefund,
+        EnrollmentRefundDto? refund,
         DateTimeOffset now)
     {
         if (session is null)
@@ -172,7 +176,9 @@ public static class EnrollmentSessionProjections
         return enrollment with
         {
             IsActive = active,
-            FullRefundDue = enrollment.FullRefundDue ?? cancellationRefund,
+            FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
+            PartialRefundDue = refund?.PartialRefundDue,
+            RefundPending = refund?.RefundPending ?? false,
             RefusedByTrainerId = enrollment.RefusedAt.HasValue ? session.TrainerId : null,
             Session = session with
             {

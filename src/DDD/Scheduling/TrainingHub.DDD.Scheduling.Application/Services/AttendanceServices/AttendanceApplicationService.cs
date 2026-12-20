@@ -88,6 +88,10 @@ public interface IAttendanceApplicationService
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The sheet; <see cref="ErrorCodes.NotFound"/> when the caller has none for that occurrence.</returns>
     Task<Result<AttendanceSheetDto>> GetSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default);
+
+    /// <summary>Declare how many minutes of an interrupted occurrence were taught.</summary>
+    Task<Result> DeclareTaughtMinutesAsync(Guid trainingSessionId, Guid trainingOccurrenceId,
+        DeclareTaughtMinutesRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc />
@@ -243,5 +247,15 @@ public sealed class AttendanceApplicationService(
         return AttendanceChange.RecordObservationAsync(trainingSessionRepository, sheetRepository, unitOfWork,
             TrainerId.Create(currentUserService.TrainerId), trainingSessionId, trainingOccurrenceId, enrollmentId,
             request.Text, timeProvider.GetUtcNow(), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> DeclareTaughtMinutesAsync(Guid trainingSessionId, Guid trainingOccurrenceId,
+        DeclareTaughtMinutesRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AttendanceChange.DeclareTaughtMinutesAsync(trainingSessionRepository, sheetRepository, unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId), trainingSessionId, trainingOccurrenceId, request.Minutes,
+            UserId.Create(currentUserService.UserId), timeProvider.GetUtcNow(), cancellationToken);
     }
 }

@@ -63,4 +63,21 @@ public sealed class AttendanceLookupApplicationServiceTests(AttendanceLookupFixt
     {
         public override DateTimeOffset GetUtcNow() => Moments.ScheduleIn(31).EndsAt.AddMonths(24);
     }
+
+    /// <summary>Time review includes a presumed day even if no participant has a mark.</summary>
+    [Fact]
+    public async Task ReviewFindsAnUnmarkedPresumptionByDate()
+    {
+        var day = await fixture.AddPresumedDayAsync();
+        await using var context = fixture.Store.OpenSession();
+        var service = new AttendanceLookupApplicationService(
+            new AttendanceLookupRepository(context), fixture.Accounts, fixture, fixture);
+
+        var pageResult = await service.GetTeachingTimesAsync(day, new PageRequest());
+        var occurrence = pageResult.Items.Should().ContainSingle().Which;
+        occurrence.Kind.Should().Be("PresumedGiven");
+        occurrence.TaughtMinutes.Should().BeNull();
+        occurrence.TrainingTitle.Should().Be("Design");
+        (await service.GetTeachingTimesAsync(day.AddDays(1), new PageRequest())).Items.Should().BeEmpty();
+    }
 }

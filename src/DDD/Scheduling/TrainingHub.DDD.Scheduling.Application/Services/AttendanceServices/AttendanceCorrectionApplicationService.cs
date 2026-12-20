@@ -13,6 +13,10 @@ public interface IAttendanceCorrectionApplicationService
     /// <summary>Replace a recorded mark with a confidential reason.</summary>
     Task<Result> CorrectMarkAsync(Guid trainingOccurrenceId, Guid enrollmentId,
         AttendanceCorrectionRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Correct the teaching time for a disputed occurrence.</summary>
+    Task<Result> CorrectTaughtMinutesAsync(Guid trainingOccurrenceId,
+        CorrectTaughtMinutesRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Apply a correction with the administrator's account and the server instant.</summary>
@@ -29,6 +33,16 @@ public sealed class AttendanceCorrectionApplicationService(
         ArgumentNullException.ThrowIfNull(request);
         return await AdministrativeAttendanceChange.CorrectAsync(sheets, unitOfWork, UserId.Create(currentUser.UserId),
             trainingOccurrenceId, enrollmentId, request.ExpectedMark, request.Mark, request.Reason,
+            timeProvider.GetUtcNow(), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> CorrectTaughtMinutesAsync(Guid trainingOccurrenceId,
+        CorrectTaughtMinutesRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AdministrativeAttendanceChange.CorrectTaughtMinutesAsync(sheets, unitOfWork, UserId.Create(currentUser.UserId),
+            trainingOccurrenceId, request.ExpectedMinutes, request.Minutes, request.Reason,
             timeProvider.GetUtcNow(), cancellationToken);
     }
 }

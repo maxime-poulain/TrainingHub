@@ -11,6 +11,10 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 /// <summary>Administrative lookup of recorded attendance across sessions.</summary>
 public interface IAttendanceLookupApplicationService
 {
+    /// <summary>List teaching times open to review on a given day.</summary>
+    Task<PagedResult<TeachingTimeDto>> GetTeachingTimesAsync(
+        DateOnly day, PageRequest paging, CancellationToken cancellationToken = default);
+
     /// <summary>Finds participants by both names.</summary>
     Task<PagedResult<AttendanceParticipantDto>> SearchParticipantsAsync(
         string firstname, string lastname, PageRequest paging, CancellationToken cancellationToken = default);
@@ -38,4 +42,10 @@ public sealed class AttendanceLookupApplicationService(
         Guid participantId, PageRequest paging, CancellationToken cancellationToken = default)
         => repository.GetRecordedAsync([UserId.Create(participantId)], cancellationToken)
             .ToParticipantMarksAsync(paging, participantId, accounts, trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<PagedResult<TeachingTimeDto>> GetTeachingTimesAsync(
+        DateOnly day, PageRequest paging, CancellationToken cancellationToken = default)
+        => repository.GetTeachingAsync(day, cancellationToken)
+            .ToTeachingTimesAsync(paging, trainingTitles, cancellationToken);
 }

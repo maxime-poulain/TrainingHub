@@ -51,6 +51,26 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         page.Items.Should().ContainSingle().Which.FullRefundDue.Should().Be(detail.FullRefundDue);
     }
 
+    /// <summary>Both member reads show the undelivered share for either end of a session.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PartialRefund_AppearsOnBothReadsAfterCancellationOrCompletion(bool canceled)
+    {
+        var id = await _fixture.APartlyDeliveredEnrollmentAsync(canceled);
+
+        var detail = (await _fixture.GetEnrollmentAsync(id))!;
+        var page = await _fixture.GetMemberEnrollmentsAsync();
+
+        foreach (var item in new[] { detail, page.Items.Single() })
+        {
+            item.PartialRefundDue.Should().Be(272.25m);
+            item.FullRefundDue.Should().BeNull();
+            item.RefundPending.Should().BeFalse();
+            item.Status.Should().Be(canceled ? "Canceled" : "Confirmed");
+        }
+    }
+
     /// <summary>The last end cuts off access even before the attendance worker completes the session.</summary>
     [Fact]
     public async Task AtTheLastEnd_ConfirmedHistoryLosesAccessOnBothReads()

@@ -1,4 +1,6 @@
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -48,6 +50,39 @@ public static class PublishedSessions
         new EnrollmentRepository(context).Add(enrollment);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
 
+        return enrollment.Id.Value;
+    }
+
+    /// <summary>One taught occurrence and another lost to cancellation or explicitly not given.</summary>
+    public static async Task<Guid> PartlyDeliveredEnrollmentAsync(SchedulingStore store, UserId member, bool canceled)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = Enroll(session, member);
+        var days = session.Occurrences.OrderBy(day => day.FirstStart).ToArray();
+        var first = AttendanceSheet.Open(session, days[0].Id, [enrollment], days[0].FirstStart).ShouldBeSuccess();
+        first.Close(days[0].Schedule.EndsAt).ShouldBeSuccess();
+        await using var context = store.OpenSession();
+        var sheets = new AttendanceSheetRepository(context);
+        sheets.Add(first);
+        if (canceled)
+        {
+            TrainingSessionPlanningDomainService.Cancel(
+                session, calendar, Cancellations.ByTheTrainer(days[0].Schedule.EndsAt)).ShouldBeSuccess();
+            EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+        }
+        else
+        {
+            var second = AttendanceSheet.Open(session, days[1].Id, [enrollment], days[1].FirstStart).ShouldBeSuccess();
+            second.DeclareNotGiven(NotGivenCause.Other, null, days[1].Schedule.EndsAt).ShouldBeSuccess();
+            sheets.Add(second);
+            session.Complete([days[0].Id, days[1].Id]).ShouldBeSuccess();
+        }
+
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        new EnrollmentRepository(context).Add(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
         return enrollment.Id.Value;
     }
 

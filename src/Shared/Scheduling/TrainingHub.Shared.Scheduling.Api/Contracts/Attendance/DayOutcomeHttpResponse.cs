@@ -16,4 +16,7 @@ public sealed class DayOutcomeHttpResponse
 
     /// <summary>What the trainer wrote, or <see langword="null"/>. Confidential: only the trainer reads it.</summary>
     public string? Note { get; init; }
+
+    /// <summary>Declared or corrected teaching time, excluding breaks. Zero is an explicit declaration.</summary>
+    public int? TaughtMinutes { get; init; }
 }

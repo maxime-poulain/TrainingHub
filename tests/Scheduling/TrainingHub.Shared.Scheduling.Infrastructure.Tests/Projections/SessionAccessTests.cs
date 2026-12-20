@@ -100,7 +100,7 @@ public sealed class SessionAccessTests
         var (published, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid());
         var read = withEveryAccess(published) with { Id = sessionId };
 
-        var refunds = Mock.Of<ICancellationRefundQuery>();
+        var refunds = Mock.Of<IEnrollmentRefundQuery>();
         var betweenDays = read.Occurrences[0].EndsAt;
         var remote = await Enrollment(sessionId, "Remote").WithSessionAsync(read, titles.Object, refunds, betweenDays);
         var withdrawn = await Enrollment(sessionId, "Onsite", "Withdrawn").WithSessionAsync(read, titles.Object, refunds, betweenDays);

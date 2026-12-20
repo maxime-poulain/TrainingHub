@@ -151,14 +151,18 @@ public sealed class AttendanceRules
     public void AdministrativeCorrectionsNeedOnlyTheExistingSheet()
     {
         var workflow = typeof(TrainingHub.Shared.Scheduling.Application.Changes.AdministrativeAttendanceChange);
-        CallsOutside(workflow.FullName, (nameof(AttendanceSheet), nameof(AttendanceSheet.CorrectMarkByAdministrator)))
+        CallsOutside(workflow.FullName,
+                (nameof(AttendanceSheet), nameof(AttendanceSheet.CorrectMarkByAdministrator)),
+                (nameof(AttendanceSheet), nameof(AttendanceSheet.CorrectTaughtMinutesByAdministrator)))
             .Select(call => $"{call.Caller} bypasses the administrative correction workflow")
             .ShouldHold();
 
-        var repositories = workflow.GetMethods().SelectMany(method => method.GetParameters())
-            .Select(parameter => parameter.ParameterType)
-            .Where(type => type.Name.EndsWith("Repository", StringComparison.Ordinal));
-        repositories.Should().Equal(typeof(IAttendanceSheetRepository));
+        foreach (var method in workflow.GetMethods().Where(method => method.IsStatic))
+        {
+            var repositories = method.GetParameters().Select(parameter => parameter.ParameterType)
+                .Where(type => type.Name.EndsWith("Repository", StringComparison.Ordinal));
+            repositories.Should().Equal(typeof(IAttendanceSheetRepository));
+        }
 
         var (session, _) = Sessions.Published();
         var schedule = session.Occurrences.Single().Schedule;

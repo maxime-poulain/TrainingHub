@@ -132,4 +132,24 @@ public sealed class AttendanceLookupFixture : TimeProvider, IAsyncLifetime, ITra
         new AttendanceSheetRepository(context).Add(sheet);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }
+
+    /// <summary>A presumed day with no recorded marks, absent from participant mark searches.</summary>
+    public async Task<DateOnly> AddPresumedDayAsync()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = PublishedSessions.Planned(calendar, days: 45);
+        var enrollment = PublishedSessions.Enroll(session, Participant);
+        var occurrence = session.Occurrences.Single();
+        var end = occurrence.Schedule.EndsAt;
+        var sheet = AttendanceSheet.Open(session, occurrence.Id, [enrollment], end).ShouldBeSuccess();
+        sheet.PresumeGiven(end.AddDays(7)).ShouldBeSuccess();
+
+        await using var context = Store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        new EnrollmentRepository(context).Add(enrollment);
+        new AttendanceSheetRepository(context).Add(sheet);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return DateOnly.FromDateTime(occurrence.Schedule.StartsAt.UtcDateTime);
+    }
 }

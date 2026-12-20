@@ -552,9 +552,15 @@ answer (ADR 0052).
 
 ## Design level — Scheduling
 
-When a session is canceled, Scheduling uses the agreed prices and occurrence outcomes to
-determine each full refund due (FIN-11, ADR 0173). The cancellation notice reads the
-amount for its recipient. The event carries no amounts and no money changes hands.
+At cancellation or completion, Scheduling derives the refund on each eligible
+enrollment read (FIN-11–13, FIN-16, ADR 0182). It weights the undelivered part of
+the agreed price including VAT by teaching duration. Missing evidence leaves the
+decision pending. A trainer can declare minutes after interruption. An administrator
+can correct that declaration or a disputed presumption. Both write the existing
+sheet with its version, keeping the verdict and the history. Neither action raises
+a new notification. Later evidence changes the next read. The cancellation notice
+uses the same decision once, including the amount when known. Neither event
+carries amounts or attendance marks. No money changes hands.
 
 Before the first start, refusing an enrollment entitles the participant to a full refund
 (FIN-23, #244). The planned exclusion after the start leaves a refund for the hours remaining

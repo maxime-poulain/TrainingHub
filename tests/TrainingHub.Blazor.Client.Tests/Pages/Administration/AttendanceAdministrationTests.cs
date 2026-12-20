@@ -194,4 +194,72 @@ public sealed class AttendanceAdministrationTests : ComponentTest
             ]
         };
     }
+
+    /// <summary>Reviewing a duration needs no attendance marks and rechecks the value after a race.</summary>
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, 25)]
+    public async Task DisputedTeachingTime_ReloadsAfterConfirmationOrConflict(bool conflict, int? previous)
+    {
+        var day = new DateTimeOffset(2027, 3, 15, 0, 0, 0, TimeSpan.Zero);
+        PagedHttpResponseOfTeachingTimeHttpResponse TimesFor(int? minutes) => new()
+        {
+            Page = 1,
+            TotalPages = 1,
+            Items =
+            [
+                new TeachingTimeHttpResponse
+                {
+                    TrainingOccurrenceId = _occurrenceId,
+                    TrainingSessionId = Guid.CreateVersion7(),
+                    StartsAt = day.AddHours(8),
+                    EndsAt = day.AddHours(9),
+                    TaughtMinutes = minutes,
+                    Kind = previous.HasValue ? "Interrupted" : "PresumedGiven"
+                }
+            ]
+        };
+        _client.SetupSequence(client => client.GetTeachingTimesAsync(day, 1, 10))
+            .ReturnsAsync(TimesFor(previous)).ReturnsAsync(TimesFor(conflict ? 55 : 30));
+        if (conflict)
+        {
+            _client.Setup(client => client.CorrectTaughtMinutesAsync(_occurrenceId, It.IsAny<CorrectTaughtMinutesHttpRequest>()))
+                .ThrowsAsync(ApiExceptions.Refused(409, "Conflict"));
+        }
+
+        var page = Render<AttendanceAdministration>();
+        page.Find(".th-teaching-review").Click();
+        await page.InvokeAsync(() => page.FindComponent<MudDatePicker>().Instance.DateChanged.InvokeAsync(day.Date));
+        page.Find(".th-teaching-search").Click();
+        page.Find(".th-teaching-edit").Click();
+        await page.InvokeAsync(() => page.FindComponent<MudNumericField<int?>>().Instance.ValueChanged.InvokeAsync(30));
+        page.Find(".th-teaching-confirm").HasAttribute("disabled").Should().BeTrue();
+        await page.InvokeAsync(() => page.FindComponents<MudTextField<string>>()
+            .Single(component => component.Instance.Class == "th-teaching-reason")
+            .Instance.ValueChanged.InvokeAsync("  Instructor confirmed  "));
+        page.Find(".th-teaching-confirm").Click();
+
+        _client.Verify(client => client.CorrectTaughtMinutesAsync(_occurrenceId,
+            It.Is<CorrectTaughtMinutesHttpRequest>(body =>
+                body.Minutes == 30 && body.ExpectedMinutes == previous && body.Reason == "Instructor confirmed")), Times.Once);
+        page.Find(".th-time-reviewed").TextContent.Should().Contain(conflict ? "55 min" : "30 min");
+        page.Find(".th-teaching-notice").TextContent.Should().Contain(conflict ? "changed" : "updated");
+        page.FindAll(".th-teaching-confirm").Should().BeEmpty();
+    }
+
+    /// <summary>The administrator can distinguish a failed search from a date with no eligible sheet.</summary>
+    [Fact]
+    public async Task FailedTeachingTimeSearchCanBeRetried()
+    {
+        _client.SetupSequence(client => client.GetTeachingTimesAsync(It.IsAny<DateTimeOffset>(), 1, 10))
+            .ThrowsAsync(ApiExceptions.Unreachable()).ReturnsAsync(new PagedHttpResponseOfTeachingTimeHttpResponse());
+        var page = Render<AttendanceAdministration>();
+        page.Find(".th-teaching-review").Click();
+        await page.InvokeAsync(() => page.FindComponent<MudDatePicker>().Instance.DateChanged.InvokeAsync(new DateTime(2027, 3, 15)));
+        page.Find(".th-teaching-search").Click();
+        page.Find(".th-teaching-notice").TextContent.Should().Contain("Please try again");
+        page.Find(".th-teaching-search").Click();
+        page.Markup.Should().Contain("No teaching times");
+        page.FindAll(".th-teaching-notice").Should().BeEmpty();
+    }
 }

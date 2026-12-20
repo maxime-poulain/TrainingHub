@@ -201,10 +201,11 @@ simpler from the outside.
 | [0170](0170-expire-participant-data-by-purpose.md) | Expire participant data by purpose | Accepted |
 | [0171](0171-read-participant-history-across-trainers.md) | Read participant history across trainers | Accepted |
 | [0172](0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md) | Offer a place in a full room to the next waiting member | Proposed |
-| [0173](0173-derive-full-refunds-in-scheduling.md) | Derive full refunds in Scheduling | Accepted |
+| [0173](0173-derive-full-refunds-in-scheduling.md) | Derive full refunds in Scheduling | Accepted — amended by [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) for partial refunds and completion |
 | [0174](0174-clarify-the-language-of-scheduling.md) | Clarify the language of Scheduling | Accepted |
 | [0175](0175-plan-repeated-occurrences-in-one-operation.md) | Plan repeated occurrences in one operation | Accepted — amended by [0177](0177-generate-the-planning-preview-in-scheduling.md) for server-side date generation |
 | [0176](0176-check-travel-and-unavailability-on-the-trainers-calendar.md) | Check travel and unavailability on the trainer's calendar | Accepted |
 | [0177](0177-generate-the-planning-preview-in-scheduling.md) | Generate the planning preview in Scheduling | Accepted |
 | [0178](0178-keep-unavailability-on-the-trainers-own-calendar.md) | Keep unavailability on the trainer's own calendar | Accepted |
 | [0180](0180-thank-participants-when-a-session-completes.md) | Thank participants when a session completes | Accepted |
+| [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) | Prorate refunds by undelivered teaching time | Accepted |

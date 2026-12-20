@@ -267,4 +267,10 @@
   <data name="WaitingRefresh" xml:space="preserve">
     <value>Vérifier ma demande</value>
   </data>
+  <data name="PartialRefundDue" xml:space="preserve">
+    <value>Un remboursement partiel de {0} € TVAC vous est dû.</value>
+  </data>
+  <data name="RefundPending" xml:space="preserve">
+    <value>Le montant du remboursement reste en attente de confirmation des heures de cours données.</value>
+  </data>
 </root>

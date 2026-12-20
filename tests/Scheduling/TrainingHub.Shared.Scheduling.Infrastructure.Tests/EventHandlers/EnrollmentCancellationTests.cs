@@ -77,7 +77,10 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
 
         // Only the enrollment reaction runs in this fixture, reproducing a legacy missing sheet.
         await CancelAsync(session.Id, calendar.Id, end);
-        (await ReadRefundAsync(enrollment.Id)).Should().BeNull();
+        var missing = await ReadRefundAsync(enrollment.Id);
+        missing.RefundPending.Should().BeTrue();
+        missing.FullRefundDue.Should().BeNull();
+        missing.PartialRefundDue.Should().BeNull();
 
         var sheet = AttendanceSheet.Open(session, first.Id, [enrollment], first.FirstStart).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, UserId.Generate(), first.FirstStart).ShouldBeSuccess();
@@ -87,7 +90,7 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
 
-        (await ReadRefundAsync(enrollment.Id)).Should().BeNull("an absence says nothing about delivery");
+        (await ReadRefundAsync(enrollment.Id)).RefundPending.Should().BeTrue("an absence says nothing about delivery");
         await using (var context = _store.OpenSession())
         {
             var sheets = new AttendanceSheetRepository(context);
@@ -100,13 +103,16 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
 
-        (await ReadRefundAsync(enrollment.Id)).Should().Be(given ? null : 544.50m);
+        var established = await ReadRefundAsync(enrollment.Id);
+        established.RefundPending.Should().BeFalse();
+        established.FullRefundDue.Should().Be(given ? null : 544.50m);
+        established.PartialRefundDue.Should().Be(given ? 272.25m : null);
     }
 
-    private async Task<decimal?> ReadRefundAsync(EnrollmentId id)
+    private async Task<EnrollmentRefundDto> ReadRefundAsync(EnrollmentId id)
     {
         await using var context = _store.OpenSession();
-        var amounts = await new CancellationRefundQuery(context).GetByEnrollmentIdsAsync([id.Value]);
+        var amounts = await new EnrollmentRefundQuery(context).GetByEnrollmentIdsAsync([id.Value]);
         return amounts[id.Value];
     }
 

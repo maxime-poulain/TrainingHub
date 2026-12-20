@@ -148,9 +148,9 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         }
 
         _evaluations.Clear();
-        if (Outcome is { Note: not null, Cause: { } cause } outcome)
+        if (Outcome is { Note: not null } outcome)
         {
-            Outcome = OccurrenceOutcome.NotGiven(cause, null, outcome.RecordedAt);
+            Outcome = outcome.WithoutNote();
         }
 
         if (ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
@@ -167,6 +167,65 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// Declare instruction actually given before an interruption, excluding breaks. A missed replacement
+    /// leaves the original sitting unaccounted for when a move interrupted it.
+    /// </summary>
+    public Result DeclareTaughtMinutes(TrainingSession session, int minutes, UserId author, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var occurrence = session.Occurrences.FirstOrDefault(day => day.Id == TrainingOccurrenceId);
+        if (session.Id != TrainingSessionId || occurrence is null)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.UnknownOccurrence, "This sheet belongs to another occurrence.");
+        }
+
+        if (Outcome is null || (Outcome.Kind != OccurrenceOutcome.InterruptedName
+            && !(Outcome.Kind == OccurrenceOutcome.NotGivenName && occurrence.InterruptedStart.HasValue)))
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.NotInterrupted, "Only an interrupted sitting needs teaching minutes.");
+        }
+
+        if (Outcome.TaughtMinutes.HasValue)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.TeachingAlreadyRecorded, "Teaching minutes have already been declared.");
+        }
+
+        return RecordTeaching(Outcome, TeachingRecord.Create(minutes, author, now));
+    }
+
+    /// <summary>Resolve a disputed presumption or correct declared minutes without overwriting prior evidence.</summary>
+    public Result CorrectTaughtMinutesByAdministrator(int? expectedMinutes, int minutes,
+        AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(reason);
+        if (Outcome is not { CanCorrectTaughtMinutes: true })
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.InvalidOutcome,
+                "Only a presumption or declared teaching minutes can be corrected.");
+        }
+
+        if (Outcome.TaughtMinutes != expectedMinutes)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.TeachingRecordChanged,
+                "The teaching minutes changed. Read the occurrence again before correcting it.");
+        }
+
+        if (minutes == expectedMinutes)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.InvalidCorrection, "A correction must change the teaching minutes.");
+        }
+
+        return RecordTeaching(Outcome, TeachingRecord.Create(minutes, administratorId, now, reason));
+    }
+
+    private Result RecordTeaching(OccurrenceOutcome outcome, Result<TeachingRecord> record)
+        => record.Match(value =>
+        {
+            Outcome = outcome.WithTeachingRecord(value);
+            return Result.Success();
+        }, Result.Failure);
 
     /// <summary>Correct an existing mark after checking the version the administrator reviewed.</summary>
     public Result CorrectMarkByAdministrator(EnrollmentId enrollmentId, AttendanceMark expectedMark,

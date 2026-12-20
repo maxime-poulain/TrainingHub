@@ -62,6 +62,7 @@ public static class SchedulingToHttpMappings
                 : new DayOutcomeHttpResponse
                 {
                     Kind = sheet.Outcome.Kind,
+                    TaughtMinutes = sheet.Outcome.TaughtMinutes,
                     RecordedAt = sheet.Outcome.RecordedAt,
                     Cause = sheet.Outcome.Cause,
                     Note = sheet.Outcome.Note
@@ -172,6 +173,8 @@ public static class SchedulingToHttpMappings
             ],
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
             FullRefundDue = enrollment.FullRefundDue,
+            PartialRefundDue = enrollment.PartialRefundDue,
+            RefundPending = enrollment.RefundPending,
             EnrolledAt = enrollment.EnrolledAt,
             Status = enrollment.Status,
             IsActive = enrollment.IsActive,
@@ -412,5 +415,21 @@ public static class SchedulingToHttpMappings
             AmountIncludingVat = entry.AmountIncludingVat,
             Occurrences = [.. entry.Occurrences.Select(occurrence => occurrence.ToHttp())]
         };
+    }
+
+    /// <summary>Only the information needed to identify the occurrence and review teaching time.</summary>
+    public static List<TeachingTimeHttpResponse> ToHttp(this IEnumerable<TeachingTimeDto> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return [.. items.Select(item => new TeachingTimeHttpResponse
+        {
+            TrainingOccurrenceId = item.TrainingOccurrenceId,
+            TrainingSessionId = item.TrainingSessionId,
+            TrainingTitle = item.TrainingTitle,
+            StartsAt = item.StartsAt,
+            EndsAt = item.EndsAt,
+            Kind = item.Kind,
+            TaughtMinutes = item.TaughtMinutes
+        })];
     }
 }

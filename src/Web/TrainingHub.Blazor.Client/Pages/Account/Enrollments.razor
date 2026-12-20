@@ -181,6 +181,18 @@
                                 @(amount == 0 ? L["FreeSession"] : L["RefundDue", SessionTimes.Euros(amount)])
                             </MudText>
                         }
+                        else if (context.PartialRefundDue is { } partial)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-enrollment-refund">
+                                @L["PartialRefundDue", SessionTimes.Euros(partial)]
+                            </MudText>
+                        }
+                        else if (context.RefundPending)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-enrollment-refund-pending">
+                                @L["RefundPending"]
+                            </MudText>
+                        }
                     </div>
                 </MudTd>
                 <MudTd DataLabel="@L["ActionsHeader"]">

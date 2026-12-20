@@ -4,6 +4,8 @@ using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -45,6 +47,19 @@ public sealed class PriceRules
         onTheSession.Concat(inTheCatalog).ShouldHold();
     }
 
+    /// <summary>The participant must never see a partial amount presented as a full refund or a free session.</summary>
+    [Fact]
+    [ArchitectureRule("0182", "full, partial and pending refund decisions stay distinct on both member reads")]
+    public void PartialRefundsKeepTheAmountAndPendingStateSeparate()
+    {
+        foreach (var contract in new[] { typeof(EnrollmentDto), typeof(EnrollmentHttpResponse) })
+        {
+            (contract.GetProperty("FullRefundDue")?.PropertyType).Should().Be(typeof(decimal?));
+            (contract.GetProperty("PartialRefundDue")?.PropertyType).Should().Be(typeof(decimal?));
+            (contract.GetProperty("RefundPending")?.PropertyType).Should().Be(typeof(bool));
+        }
+    }
+
     /// <summary>Both member reads and cancellation delivery must use the same Scheduling decision.</summary>
     [Fact]
     [ArchitectureRule("0173", "cancellation notices and enrollment reads share the Scheduling refund query")]
@@ -61,7 +76,7 @@ public sealed class PriceRules
         foreach (var reader in readers)
         {
             reader.GetConstructors().SelectMany(constructor => constructor.GetParameters())
-                .Should().Contain(parameter => parameter.ParameterType == typeof(ICancellationRefundQuery),
+                .Should().Contain(parameter => parameter.ParameterType == typeof(IEnrollmentRefundQuery),
                     "{0} needs the same refund decision as the other readers", reader.Name);
         }
     }

@@ -1,0 +1,166 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.GeneratedClients
+@inject IAttendanceAdministrationClient Attendance
+@inject IStringLocalizer<AttendanceResources> L
+@inject IStringLocalizer<AdministrationResources> Admin
+@inject IStringLocalizer<CommonResources> Common
+
+<MudPaper Outlined="true" Class="pa-4">
+    <MudStack Spacing="2">
+        <MudButton Class="th-teaching-review align-self-start" Color="Color.Primary" Disabled="_busy"
+                   aria-expanded="@(_open ? "true" : "false")" OnClick="Toggle">
+            @L["TeachingReview"]
+        </MudButton>
+        @if (_open)
+        {
+            <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                <MudDatePicker @bind-Date="_day" @bind-Date:after="Reset" Label="@L["TeachingDate"]"
+                               Variant="Variant.Outlined" Disabled="_busy" Class="th-teaching-date" />
+                <MudButton Disabled="@(_busy || _day is null)" Color="Color.Primary" Variant="Variant.Filled"
+                           Class="th-teaching-search" OnClick="@(() => LoadAsync(1))">@Admin["SearchLabel"]</MudButton>
+            </MudStack>
+            @if (_busy)
+            {
+                <MudProgressLinear Indeterminate="true" />
+            }
+            @if (_notice is not null)
+            {
+                <MudAlert Severity="_severity" Class="th-teaching-notice">@_notice</MudAlert>
+            }
+            @if (_page is { } page)
+            {
+                @if (page.Items.Count == 0)
+                {
+                    <MudText role="status">@L["TeachingNoMatches"]</MudText>
+                }
+                @foreach (var row in page.Items)
+                {
+                    <MudDivider />
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" @key="row">
+                        <DayTicket StartsAt="row.StartsAt" EndsAt="row.EndsAt" />
+                        <div>
+                            <MudText Typo="Typo.subtitle1">@(row.TrainingTitle ?? Admin["UnknownTraining"].Value)</MudText>
+                            <MudText Typo="Typo.caption" Class="text-break">@L["TeachingReference", row.TrainingSessionId]</MudText>
+                            <MudText Typo="Typo.body2">@L[row.Kind]</MudText>
+                            @if (row.TaughtMinutes is { } minutes)
+                            {
+                                <MudText Class="th-time-reviewed">@L["TeachingDeclared", minutes]</MudText>
+                            }
+                        </div>
+                        @if (_editing is null)
+                        {
+                            <MudButton Disabled="_busy" Class="th-teaching-edit" Variant="Variant.Outlined"
+                                       Color="Color.Primary" OnClick="@(() => Edit(row))">@L["TeachingCorrect"]</MudButton>
+                        }
+                    </MudStack>
+                    @if (row == _editing)
+                    {
+                        <MudText Typo="Typo.body2">@L["TeachingApplies"]</MudText>
+                        <MudNumericField T="int?" @bind-Value="_minutes" Immediate="true" Disabled="_busy"
+                                         Label="@L["TeachingMinutes"]" Variant="Variant.Outlined" Class="th-teaching-input" />
+                        <MudTextField T="string" @bind-Value="_reason" Immediate="true" Lines="2" MaxLength="500"
+                                      Variant="Variant.Outlined" Disabled="_busy" Class="th-teaching-reason"
+                                      Label="@Admin["ReasonLabel"]" HelperText="@Admin["ConfidentialReason"]" />
+                        <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
+                            <MudButton Disabled="_busy" Class="th-teaching-cancel" OnClick="@(() => Edit(null))">@Common["Cancel"]</MudButton>
+                            <MudButton Disabled="@(!CanSave)" Class="th-teaching-confirm" OnClick="SaveAsync"
+                                       Color="Color.Primary" Variant="Variant.Filled">@Admin["ConfirmCorrection"]</MudButton>
+                        </MudStack>
+                    }
+                }
+                @if (page.TotalPages > 1 && _editing is null)
+                {
+                    <MudPagination Count="page.TotalPages" Selected="page.Page" SelectedChanged="LoadAsync" />
+                }
+            }
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    private bool _open;
+    private DateTime? _day;
+    private PagedHttpResponseOfTeachingTimeHttpResponse? _page;
+    private TeachingTimeHttpResponse? _editing;
+    private int? _minutes;
+    private string? _reason;
+    private bool _busy;
+    private string? _notice;
+    private Severity _severity;
+
+    private bool CanSave => !_busy && _editing is not null && _minutes is >= 0
+        && _minutes != _editing.TaughtMinutes && _reason?.Trim().Length is > 0 and <= 500;
+
+    private void Toggle()
+    {
+        _open = !_open;
+        Reset();
+    }
+
+    private void Reset()
+    {
+        Edit(null);
+        _page = null;
+    }
+
+    private void Edit(TeachingTimeHttpResponse? row)
+    {
+        _editing = row;
+        _minutes = null;
+        _reason = null;
+        _notice = null;
+    }
+
+    private Task LoadAsync(int page) => RunAsync(page, null);
+
+    private Task SaveAsync() => CanSave ? RunAsync(_page!.Page, _editing) : Task.CompletedTask;
+
+    private async Task RunAsync(int page, TeachingTimeHttpResponse? correction)
+    {
+        if (_busy || _day is not { } day)
+        {
+            return;
+        }
+
+        _busy = true;
+        _notice = null;
+        try
+        {
+            if (correction is not null)
+            {
+                try
+                {
+                    await Attendance.CorrectTaughtMinutesAsync(correction.TrainingOccurrenceId, new CorrectTaughtMinutesHttpRequest
+                    {
+                        ExpectedMinutes = correction.TaughtMinutes,
+                        Minutes = _minutes!.Value,
+                        Reason = _reason!.Trim()
+                    });
+                    _notice = L["TeachingSaved"];
+                    _severity = Severity.Success;
+                }
+                catch (ApiException exception) when (exception.StatusCode == 409)
+                {
+                    _notice = L["TeachingChanged"];
+                    _severity = Severity.Warning;
+                }
+            }
+
+            _editing = null;
+            _reason = null;
+            _page = null;
+            _page = await Attendance.GetTeachingTimesAsync(new DateTimeOffset(DateTime.SpecifyKind(day, DateTimeKind.Utc)), page, 10);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _severity = Severity.Error;
+            _notice = Admin["AttendanceRequestFailed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

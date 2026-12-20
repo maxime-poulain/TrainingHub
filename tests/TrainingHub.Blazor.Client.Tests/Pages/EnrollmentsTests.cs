@@ -123,6 +123,38 @@ public sealed class EnrollmentsTests : ComponentTest
         }
     }
 
+    /// <summary>Show the prorated amount separately from an unresolved interruption.</summary>
+    [Theory]
+    [InlineData("en", "You are owed a partial refund of 33.34 € including VAT.", "confirm how much instruction")]
+    [InlineData("fr", "Un remboursement partiel de 33,34 € TVAC vous est dû.", "en attente de confirmation")]
+    [InlineData("ru", "Вам полагается частичный возврат в размере 33,34 € с НДС.", "подтвердить количество")]
+    public void PartialAndPendingRefunds_AreDistinctInTheMembersLanguage(string language, string refund, string pending)
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUiCulture = CultureInfo.CurrentUICulture;
+        var culture = CultureInfo.GetCultureInfo(language);
+        CultureInfo.CurrentCulture = culture;
+        CultureInfo.CurrentUICulture = culture;
+        try
+        {
+            var completed = AnEnrollment(Guid.CreateVersion7(), "Design", sessionStatus: "Completed");
+            completed.PartialRefundDue = 33.34;
+            var canceled = AnEnrollment(Guid.CreateVersion7(), "Databases", sessionStatus: "Canceled", status: "Canceled");
+            canceled.RefundPending = true;
+            Listing(completed, canceled);
+
+            var page = Render<Enrollments>();
+
+            page.FindAll(".th-enrollment-refund").Should().ContainSingle().Which.TextContent.Trim().Should().Be(refund);
+            page.Find(".th-enrollment-refund-pending").TextContent.Should().Contain(pending).And.NotContain("€");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUiCulture;
+        }
+    }
+
     /// <summary>A free session is distinct from a cancellation whose refund is still unknown.</summary>
     [Fact]
     public void AFreeSession_ShowsWhyThereIsNoMoneyToRefund()

@@ -20,7 +20,9 @@ internal static class OccurrenceOutcomeDocument
     /// Writes an outcome as the document its column holds.
     /// </summary>
     public static string Write(OccurrenceOutcome outcome)
-        => StoredDocument.Write(new StoredOutcome(outcome.Kind, outcome.RecordedAt, outcome.Cause?.Name, outcome.Note?.Value));
+        => StoredDocument.Write(new StoredOutcome(outcome.Kind, outcome.RecordedAt, outcome.Cause?.Name, outcome.Note?.Value,
+            [.. outcome.TeachingRecords.Select(record => new StoredTeachingRecord(
+                record.Minutes, record.AuthorId.Value, record.RecordedAt, record.Reason?.Text))]));
 
     /// <summary>
     /// Rebuilds an outcome from the document its column holds.
@@ -34,9 +36,18 @@ internal static class OccurrenceOutcomeDocument
                 stored.Kind,
                 stored.RecordedAt,
                 stored.Cause is null ? null : NotGivenCause.FromName(stored.Cause),
-                stored.Note is null ? null : StoredValue.Read(CancellationNote.Create(stored.Note), Column)),
+                stored.Note is null ? null : StoredValue.Read(CancellationNote.Create(stored.Note), Column),
+                stored.TeachingRecords?.ConvertAll(ReadTeachingRecord)),
             Column);
     }
 
-    private sealed record StoredOutcome(string Kind, DateTimeOffset RecordedAt, string? Cause, string? Note);
+    private static TeachingRecord ReadTeachingRecord(StoredTeachingRecord record)
+        => StoredValue.Read(TeachingRecord.Create(record.Minutes, UserId.Create(record.AuthorId), record.RecordedAt,
+            record.Reason is null ? null : StoredValue.Read(AttendanceCorrectionReason.Create(record.Reason), Column)), Column);
+
+    // Older outcomes have no teaching declarations. Reading them must not invent one.
+    private sealed record StoredOutcome(string Kind, DateTimeOffset RecordedAt, string? Cause, string? Note,
+        List<StoredTeachingRecord>? TeachingRecords = null);
+
+    private sealed record StoredTeachingRecord(int Minutes, Guid AuthorId, DateTimeOffset RecordedAt, string? Reason);
 }

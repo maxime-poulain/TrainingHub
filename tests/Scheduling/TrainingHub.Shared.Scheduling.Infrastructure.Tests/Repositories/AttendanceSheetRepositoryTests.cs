@@ -8,6 +8,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
@@ -301,6 +302,69 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
             var batch = new ParticipantRetentionBatch(context,
                 new AttendanceSheetRepository(context), new EnrollmentRepository(context), new SchedulingUnitOfWork(context));
             return await batch.ProcessAsync(now, settings, 0);
+        }
+    }
+
+    /// <summary>A legacy interruption reads as pending until actual minutes arrive. Read every change afresh.</summary>
+    [Fact]
+    public async Task InterruptedTeachingAndCorrections_SurviveReloadAndRepriceTheEnrollment()
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+        var day = session.Occurrences.Single();
+        var at = day.FirstStart.AddMinutes(85);
+        var trainer = Cancellations.Trainer;
+        var administrator = UserId.Generate();
+        var reason = AttendanceCorrectionReason.Create("Break originally counted as instruction").ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(at)).ShouldBeSuccess();
+        EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+        await using (var context = _store.OpenSession())
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+            new EnrollmentRepository(context).Add(enrollment);
+            new AttendanceSheetRepository(context).Add(AttendanceSheet.Open(session, day.Id, [enrollment], at).ShouldBeSuccess());
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var legacy = $$"""{"Kind":"Interrupted","RecordedAt":"{{at:O}}","Cause":null,"Note":null}""";
+        await _store.ExecuteAsync($"UPDATE [AttendanceSheet] SET [Outcome] = {legacy}");
+        await CheckRefundAsync(null, pending: true);
+        await using (var context = _store.OpenSession())
+        {
+            var repository = new AttendanceSheetRepository(context);
+            var sheet = (await repository.GetByOccurrenceAsync(day.Id))!;
+            sheet.Outcome!.TeachingRecords.Should().BeEmpty();
+            sheet.DeclareTaughtMinutes(session, 60, trainer, at).ShouldBeSuccess();
+            repository.Update(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await CheckRefundAsync(363m, pending: false);
+        await using (var context = _store.OpenSession())
+        {
+            var repository = new AttendanceSheetRepository(context);
+            var sheet = (await repository.GetByOccurrenceAsync(day.Id))!;
+            sheet.CorrectTaughtMinutesByAdministrator(60, 30, reason, administrator, at.AddDays(1)).ShouldBeSuccess();
+            repository.Update(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await CheckRefundAsync(453.75m, pending: false);
+        var read = (await ReadAsync(day.Id))!.Outcome!;
+        read.Kind.Should().Be(OccurrenceOutcome.InterruptedName);
+        read.TeachingRecords.Should().Equal(
+            TeachingRecord.Create(60, trainer, at).ShouldBeSuccess(),
+            TeachingRecord.Create(30, administrator, at.AddDays(1), reason).ShouldBeSuccess());
+
+        async Task CheckRefundAsync(decimal? expected, bool pending)
+        {
+            await using var context = _store.OpenSession();
+            var refunds = await new EnrollmentRefundQuery(context).GetByEnrollmentIdsAsync([enrollment.Id.Value]);
+            var refund = refunds[enrollment.Id.Value];
+            refund.RefundPending.Should().Be(pending);
+            refund.FullRefundDue.Should().BeNull();
+            refund.PartialRefundDue.Should().Be(expected);
         }
     }
 

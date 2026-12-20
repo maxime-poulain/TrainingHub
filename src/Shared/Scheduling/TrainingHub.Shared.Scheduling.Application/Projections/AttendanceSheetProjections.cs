@@ -90,6 +90,7 @@ public static class AttendanceSheetProjections
                 : new OccurrenceOutcomeDto
                 {
                     Kind = sheet.Outcome.Kind,
+                    TaughtMinutes = sheet.Outcome.TaughtMinutes,
                     RecordedAt = sheet.Outcome.RecordedAt,
                     Cause = sheet.Outcome.Cause?.Name,
                     Note = notesExpired ? null : sheet.Outcome.Note?.Value
