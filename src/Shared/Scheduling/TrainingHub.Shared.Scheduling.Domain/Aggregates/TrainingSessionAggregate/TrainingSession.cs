@@ -537,14 +537,13 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
-    /// Takes an empty published session back to a draft before its first occurrence starts.
+    /// Returns a published session to draft before its first enrollment and first occurrence.
     /// </summary>
     /// <remarks>
     /// <para>
     /// The session stops taking enrollments and keeps everything it says: its occurrences, and the
     /// hours they hold in its trainer's calendar, its delivery, its enrollment period and its
-    /// minimum. A schedule frozen by an enrollment since released stays frozen: the session was
-    /// promised to somebody once, and unpublishing does not undo that.
+    /// minimum. Even a withdrawn enrollment needs its session for the participant's history (ADR 0165).
     /// </para>
     /// <para>
     /// A session that has begun cannot return to a draft, even if nobody joined and the worker
@@ -558,6 +557,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         => EnsurePublished()
             .Bind(EnsureItTakesNewParticipants)
             .Bind(EnsureNobodyIsEnrolled)
+            .Bind(EnsureNoEnrollmentHistory)
             .Bind(() => EnsureNotOver(now))
             .Bind(() => HasStarted(now)
                 ? Result.Failure(TrainingSessionErrorCodes.AlreadyStarted,
@@ -638,9 +638,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Only a published session is canceled: a draft was promised to nobody, so it is discarded
-    /// instead (<see cref="Discard"/>). What becomes of the enrollments is not decided here: the
-    /// session only says that it will not take place.
+    /// A trainer can cancel only a published session. The cancellation event lets other
+    /// aggregates decide what happens to the enrollments.
     /// </para>
     /// <para>
     /// A session whose every occurrence is over is not canceled either. It was delivered or it was
@@ -669,20 +668,20 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return EnsurePublished()
             .Bind(() => EnsureNotOver(cancellation.CanceledAt))
-            .Tap(() =>
-            {
-                Status = TrainingSessionStatus.Canceled;
-                Cancellation = cancellation;
+            .Tap(() => RecordCancellation(cancellation));
+    }
 
-                // A published session holds at least one occurrence, which publishing demanded and
-                // removing the last one refuses, so the first day always exists.
-                AddDomainEvent(new TrainingSessionCanceledDomainEvent(
-                    Id,
-                    TrainingId,
-                    TrainerId,
-                    cancellation.Cause,
-                    _occurrences.Select(occurrence => occurrence.Schedule).MinBy(schedule => schedule.StartsAt)!));
-            });
+    private void RecordCancellation(SessionCancellation cancellation)
+    {
+        Status = TrainingSessionStatus.Canceled;
+        Cancellation = cancellation;
+
+        AddDomainEvent(new TrainingSessionCanceledDomainEvent(
+            Id,
+            TrainingId,
+            TrainerId,
+            cancellation.Cause,
+            _occurrences.Select(occurrence => occurrence.Schedule).MinBy(schedule => schedule.StartsAt)!));
     }
 
     /// <summary>
@@ -715,14 +714,14 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// Discards the session, which only a draft can be.
     /// </summary>
     /// <remarks>
-    /// A draft was promised to nobody, so it leaves no trace: it becomes
+    /// Only a draft without enrollment history can be discarded. It becomes
     /// <see cref="TrainingSessionStatus.Discarded"/> and the repository removes it, under this
     /// rule. A published session is canceled instead, and a canceled one
     /// is kept, because somebody was told it would take place. Reached through
     /// <see cref="TrainingSessionPlanningDomainService.Discard"/>, which frees the trainer of every
     /// occurrence the draft held.
     /// </remarks>
-    /// <returns>Success, or a refusal when the session is not a draft.</returns>
+    /// <returns>Success, or a refusal for a non-draft or a draft with enrollment history.</returns>
     internal Result Discard()
     {
         if (Status != TrainingSessionStatus.Draft)
@@ -731,7 +730,29 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
                 "Only a draft is discarded: a published session is canceled, and a canceled one is kept.");
         }
 
-        Status = TrainingSessionStatus.Discarded;
+        return EnsureNoEnrollmentHistory()
+            .Tap(() => Status = TrainingSessionStatus.Discarded);
+    }
+
+    private Result EnsureNoEnrollmentHistory()
+        => EnrollmentHasBegun
+            ? Result.Failure(TrainingSessionErrorCodes.EnrollmentHasBegun,
+                "A session that received an enrollment cannot return to draft or be discarded.")
+            : Result.Success();
+
+    // Before ADR 0165 a trainer could return a session to draft after the last withdrawal.
+    // A final withdrawal must still release the calendar without deleting enrollment history.
+    private Result EndDraft(CancellationCause cause, DateTimeOffset now)
+    {
+        if (!EnrollmentHasBegun)
+        {
+            return Discard();
+        }
+
+        if (!IsOver(now))
+        {
+            RecordCancellation(SessionCancellation.ByTheSystem(cause, now));
+        }
 
         return Result.Success();
     }
@@ -743,7 +764,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <para>
     /// A session with at least one participant is delivered whatever became of its training,
     /// because somebody paid for it: it is kept, and takes nobody new. A published session with
-    /// nobody in it is called off, unless it is already over. A draft is thrown away when the
+    /// nobody in it is called off, unless it is already over. A draft without enrollment history is discarded when the
     /// withdrawal is <see cref="TrainingWithdrawal.Final"/>, and left as it is when the training
     /// may come back. A canceled session no longer changes (ADR 0118).
     /// </para>
@@ -765,7 +786,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         if (Status == TrainingSessionStatus.Draft)
         {
             return withdrawal.Equals(TrainingWithdrawal.Final)
-                ? Discard().Bind(freeTheTrainer)
+                ? EndDraft(CancellationCause.TrainingWithdrawn, now).Bind(freeTheTrainer)
                 : Result.Success();
         }
 
@@ -833,7 +854,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <remarks>
     /// Nobody is left to deliver it, so the one exception to a session with participants being
     /// delivered: a published session is called off, whoever enrolled, unless it is already over.
-    /// A draft is thrown away when the withdrawal is <see cref="TrainerWithdrawal.Final"/>, and
+    /// A draft without enrollment history is discarded when the withdrawal is <see cref="TrainerWithdrawal.Final"/>, and
     /// left as it is when the trainer may come back; a canceled session no longer changes, and a
     /// reinstatement brings none back. It cannot refuse, for the reason
     /// <see cref="LoseItsTraining"/> cannot. Reached through
@@ -851,7 +872,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         if (Status == TrainingSessionStatus.Draft)
         {
             return withdrawal.Equals(TrainerWithdrawal.Final)
-                ? Discard().Bind(freeTheTrainer)
+                ? EndDraft(CancellationCause.TrainerWithdrawn, now).Bind(freeTheTrainer)
                 : Result.Success();
         }
 

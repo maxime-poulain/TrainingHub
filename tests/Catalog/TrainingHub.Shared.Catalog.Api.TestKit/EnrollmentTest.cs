@@ -153,6 +153,38 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             "Enrollment.NotActive");
     }
 
+    /// <summary>The last withdrawal leaves the session available and the enrollment history intact.</summary>
+    [Fact]
+    public async Task AfterTheLastWithdrawal_TheSessionCannotBeUnpublishedOrDiscarded()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var url = $"/TrainingSession/{sessionId}";
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        (await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        await ShouldBeRefusedWithAsync(await trainer.PostAsync($"{url}/unpublish", content: null),
+            HttpStatusCode.BadRequest, "TrainingSession.EnrollmentHasBegun");
+        await ShouldBeRefusedWithAsync(await trainer.DeleteAsync(url), HttpStatusCode.Conflict, "TrainingSession.NotDraft");
+
+        var history = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        history.GetProperty("id").GetGuid().Should().Be(enrollmentId);
+        history.GetProperty("trainingSessionId").GetGuid().Should().Be(sessionId);
+        history.GetProperty("status").GetString().Should().Be("Withdrawn");
+        history.GetProperty("session").GetProperty("status").GetString().Should().Be("Published");
+
+        var another = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await EnrollAsync(another, sessionId, "Onsite")).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await trainer.PostAsJsonAsync($"{url}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var withdrawn = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        withdrawn.GetProperty("status").GetString().Should().Be("Withdrawn");
+        withdrawn.GetProperty("session").GetProperty("status").GetString().Should().Be("Canceled");
+    }
+
     /// <summary>
     /// A member whose session is canceled reads their enrollment canceled with it, and when: the
     /// instant the session itself reads (ADR 0135). Until then the enrollment says no such instant.

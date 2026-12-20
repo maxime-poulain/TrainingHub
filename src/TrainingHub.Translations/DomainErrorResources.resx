@@ -153,6 +153,9 @@
   <data name="TrainingSession.EnrollmentPeriodFrozen" xml:space="preserve">
     <value>The enrollment period cannot change after the first enrollment or settlement.</value>
   </data>
+  <data name="TrainingSession.EnrollmentHasBegun" xml:space="preserve">
+    <value>A session that received an enrollment cannot return to draft or be discarded.</value>
+  </data>
   <data name="TrainingSession.HasParticipants" xml:space="preserve">
     <value>Somebody is enrolled in this session: it can no longer be taken back to a draft.</value>
   </data>

@@ -153,6 +153,9 @@
   <data name="TrainingSession.EnrollmentPeriodFrozen" xml:space="preserve">
     <value>Период записи нельзя изменить после первой записи или проверки минимального числа участников.</value>
   </data>
+  <data name="TrainingSession.EnrollmentHasBegun" xml:space="preserve">
+    <value>На эту сессию уже записывались. Её нельзя вернуть в черновики или удалить.</value>
+  </data>
   <data name="TrainingSession.HasParticipants" xml:space="preserve">
     <value>На эту сессию кто-то записан: её больше нельзя вернуть в черновик.</value>
   </data>

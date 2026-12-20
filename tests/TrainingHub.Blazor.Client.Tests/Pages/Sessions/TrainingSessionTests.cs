@@ -47,6 +47,23 @@ public sealed class TrainingSessionTests : ComponentTest
         page.FindAll(".th-planning-move").Should().ContainSingle();
     }
 
+    /// <summary>Even with no seats taken, enrollment history rules out both destructive transitions.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EnrollmentHistory_PreventsReturningToDraftAndDiscarding(bool legacyDraft)
+    {
+        var session = legacyDraft ? TrainingSessionSamples.Draft(TrainingId) : TrainingSessionSamples.Published(TrainingId);
+        session.EnrollmentHasBegun = true;
+        Reading(session);
+
+        var page = Render<TrainingSession>(parameters => parameters.Add(view => view.TrainingSessionId, session.Id));
+
+        page.WaitForAssertion(() => page.FindAll(".th-session-frozen").Should().ContainSingle());
+        page.FindAll(".th-session-unpublish").Should().BeEmpty();
+        page.FindAll(".th-session-discard").Should().BeEmpty();
+    }
+
     /// <summary>
     /// Publishing a draft that lacks something lists every rule at once, where the tabs can still
     /// be filled, and reads the session again.

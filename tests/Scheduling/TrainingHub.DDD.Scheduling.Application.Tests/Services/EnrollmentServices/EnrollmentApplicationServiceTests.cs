@@ -8,6 +8,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
@@ -20,6 +21,21 @@ namespace TrainingHub.DDD.Scheduling.Application.Tests.Services.EnrollmentServic
 public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
 {
     private TrainingSessionServiceTestFixture _fixture = null!;
+
+    /// <summary>The trainer cannot take the session back to draft after the last withdrawal.</summary>
+    [Fact]
+    public async Task AfterTheLastWithdrawal_UnpublishDoesNotSave()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(enrolled.Id))).ShouldBeSuccess();
+
+        var result = await _fixture.RunAsync(service => service.UnpublishAsync(session.Id),
+            saveFails: new InvalidOperationException());
+
+        result.ShouldContainError(TrainingSessionErrorCodes.EnrollmentHasBegun);
+        (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
+    }
 
     /// <summary>Builds the database this test runs against.</summary>
     public async Task InitializeAsync() => _fixture = await TrainingSessionServiceTestFixture.CreateAsync();

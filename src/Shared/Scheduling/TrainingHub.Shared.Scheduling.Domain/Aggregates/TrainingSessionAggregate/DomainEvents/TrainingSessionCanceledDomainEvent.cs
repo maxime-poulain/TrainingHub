@@ -4,11 +4,11 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 
 /// <summary>
-/// Raised when a published <see cref="TrainingSession"/> has been called off, whoever decided it:
+/// Raised when a <see cref="TrainingSession"/> has been called off, whoever decided it:
 /// its trainer, or the system for a cause only the system records.
 /// </summary>
 /// <remarks>
-/// Raised by <see cref="TrainingSession.Cancel"/>, the one way a session becomes canceled, so every
+/// Raised whenever the session records a cancellation, including a legacy draft with history (ADR 0165). Every
 /// road to a cancellation announces it: the trainer's decision, a session below its minimum when
 /// its enrollment closes (ADR 0121), and a training or a trainer leaving the catalog (ADR 0118).
 /// It travels outward as <c>TrainingSessionCanceledIntegrationEvent</c>, and the notices to the

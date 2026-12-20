@@ -38,6 +38,18 @@ public sealed class EnrollmentSettlementRules
         session.EnrollmentSettled.Should().BeTrue("the session is judged once, even late");
     }
 
+    /// <summary>Releasing the last seat never makes a session disposable again.</summary>
+    [Fact]
+    [ArchitectureRule("0165", "a session with enrollment history cannot return to draft")]
+    public void AWithdrawalCannotMakeASessionDisposable()
+    {
+        var (session, _) = Sessions.WithAnEnrollment();
+        session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
+
+        session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.EnrollmentHasBegun);
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+    }
+
     /// <summary>Even an empty session settled at its start cannot take that verdict into a new draft.</summary>
     [Fact]
     [ArchitectureRule("0161", "a settled session that has begun cannot return to a draft")]

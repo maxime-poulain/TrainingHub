@@ -12,8 +12,8 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessio
 /// Discards one of the caller's drafts, which leaves no trace.
 /// </summary>
 /// <remarks>
-/// An action rather than an edit, so it carries no version (ADR 0010). Only a draft is discarded:
-/// it was promised to nobody, while a published session is canceled instead.
+/// An action rather than an edit, so it carries no version (ADR 0010). Only a draft without
+/// enrollment history can be discarded (ADR 0165).
 /// </remarks>
 public sealed class DiscardTrainingSessionCommand : ICommand<Result>
 {

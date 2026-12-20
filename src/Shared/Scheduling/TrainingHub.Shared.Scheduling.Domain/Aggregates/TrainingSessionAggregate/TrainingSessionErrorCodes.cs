@@ -142,6 +142,9 @@ public static class TrainingSessionErrorCodes
     /// </summary>
     public static readonly ErrorCode TrainingNotOnOffer = new("TrainingSession.TrainingNotOnOffer");
 
+    /// <summary>A past enrollment prevents returning to draft or discarding the session.</summary>
+    public static readonly ErrorCode EnrollmentHasBegun = new("TrainingSession.EnrollmentHasBegun");
+
     /// <summary>Somebody is enrolled in the session, so it can no longer be taken back to a draft.</summary>
     public static readonly ErrorCode HasParticipants = new("TrainingSession.HasParticipants");
 

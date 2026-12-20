@@ -1,6 +1,6 @@
 # 0161 — Preserve the enrollment verdict at the close
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0165](0165-preserve-a-session-after-its-first-enrollment.md)
 - **Amends:** [0121](0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md)
 - **Date:** 2026-12-19
 
