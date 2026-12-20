@@ -4,15 +4,18 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggrega
 /// Reads and stages the calendar of a trainer, commitments included.
 /// </summary>
 /// <remarks>
-/// The two writing methods only stage a change; nothing reaches the store until the use case
+/// The writing methods only stage a change; nothing reaches the store until the use case
 /// commits through <see cref="ISchedulingUnitOfWork"/>. A calendar is never removed: one whose
 /// commitments have all ended is an empty calendar, and the next reservation finds it.
 /// </remarks>
 public interface ITrainerCalendarRepository
 {
+    /// <summary>Reads the trainer's calendar without tracking it for a change.</summary>
+    Task<TrainerCalendar?> ReadByTrainerIdAsync(TrainerId trainerId, CancellationToken cancellationToken = default);
+
     /// <summary>
-    /// Finds the calendar of a trainer, or <see langword="null"/> when that trainer was never
-    /// committed to anything.
+    /// Finds the calendar of a trainer, or <see langword="null"/> before the trainer first
+    /// reserves a slot or declares unavailability.
     /// </summary>
     /// <param name="trainerId">The trainer.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>

@@ -314,13 +314,13 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
                 .ShouldBeSuccess();
         }
 
-        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(
                 EnrollmentPeriod.Create(Moments.Now.AddDays(-7), starts.Min()).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(1).ShouldBeSuccess()).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
 
         return new PlannedSession(session, calendar);
     }

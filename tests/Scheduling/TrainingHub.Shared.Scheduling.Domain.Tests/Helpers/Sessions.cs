@@ -32,7 +32,7 @@ public static class Sessions
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(delivery ?? Deliveries.Onsite()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, delivery ?? Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
@@ -47,7 +47,7 @@ public static class Sessions
     {
         var planned = ReadyDraft(delivery);
 
-        planned.Session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        planned.Session.PublishOnOffer(planned.Calendar, Moments.Now).ShouldBeSuccess();
 
         return planned;
     }
@@ -65,7 +65,7 @@ public static class Sessions
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 planned.Session, planned.Calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 31), Moments.Now)
             .ShouldBeSuccess();
-        planned.Session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        planned.Session.PublishOnOffer(planned.Calendar, Moments.Now).ShouldBeSuccess();
 
         return planned;
     }

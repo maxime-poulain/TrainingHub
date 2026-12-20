@@ -18,9 +18,9 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void Publish_ACompleteDraft_PublishesTheSession()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
 
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Published);
     }
@@ -32,9 +32,9 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public async Task Publish_AnEmptyDraftOfATrainingNotOnOffer_ReportsEverythingThatIsMissingAtOnce()
     {
-        var (session, _) = Sessions.Draft();
+        var (session, calendar) = Sessions.Draft();
 
-        var errors = (await session.PublishAsync(Offers.NotOnOffer, Moments.Now)).ShouldBeFailure();
+        var errors = (await TrainingSessionPlanningDomainService.PublishAsync(session, calendar, Offers.NotOnOffer, Moments.Now)).ShouldBeFailure();
 
         errors.Select(error => error.ErrorCode).Should().BeEquivalentTo(
         [
@@ -54,9 +54,9 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public async Task Publish_ACompleteDraftOfATrainingNotOnOffer_IsRefused()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
 
-        (await session.PublishAsync(Offers.NotOnOffer, Moments.Now))
+        (await TrainingSessionPlanningDomainService.PublishAsync(session, calendar, Offers.NotOnOffer, Moments.Now))
             .ShouldContainError(TrainingSessionErrorCodes.TrainingNotOnOffer);
 
         session.Status.Should().Be(TrainingSessionStatus.Draft);
@@ -68,10 +68,10 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public async Task Publish_AsksAboutTheSessionsOwnTraining()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         var asked = new List<TrainingId>();
 
-        (await session.PublishAsync(new RecordingOffer(asked), Moments.Now)).ShouldBeSuccess();
+        (await TrainingSessionPlanningDomainService.PublishAsync(session, calendar, new RecordingOffer(asked), Moments.Now)).ShouldBeSuccess();
 
         asked.Should().Equal(session.TrainingId);
     }
@@ -86,11 +86,11 @@ public sealed class TrainingSessionPublicationTests
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
-        var errors = session.PublishOnOffer(Moments.Now).ShouldBeFailure();
+        var errors = session.PublishOnOffer(calendar, Moments.Now).ShouldBeFailure();
 
         errors.Select(error => error.ErrorCode).Should().Equal(TrainingSessionErrorCodes.NoMinimumParticipants);
     }
@@ -101,9 +101,9 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void Publish_AnOccurrenceThatHasStartedSinceItWasWritten_IsRefused()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
 
-        session.PublishOnOffer(Moments.Now.AddDays(30))
+        session.PublishOnOffer(calendar, Moments.Now.AddDays(30))
             .ShouldContainError(TrainingSessionErrorCodes.OccurrenceInThePast);
     }
 
@@ -113,11 +113,11 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void Publish_AnEnrollmentPeriodStillOpenWhenTheFirstOccurrenceStarts_IsRefused()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(31)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
 
-        session.PublishOnOffer(Moments.Now)
+        session.PublishOnOffer(calendar, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosesAfterFirstOccurrence);
     }
 
@@ -127,11 +127,11 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void Publish_AnEnrollmentPeriodClosingAsTheFirstOccurrenceStarts_IsAccepted()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(30)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
 
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
     }
 
     /// <summary>
@@ -141,12 +141,12 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void Publish_AnEnrollmentPeriodThatHasAlreadyClosed_IsRefused()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         session.ChangeEnrollmentPeriod(
                 EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddDays(-1)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
 
-        session.PublishOnOffer(Moments.Now)
+        session.PublishOnOffer(calendar, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentAlreadyClosed);
 
         session.Status.Should().Be(TrainingSessionStatus.Draft);
@@ -159,12 +159,12 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void Publish_AnEnrollmentPeriodClosingAtTheInstantOfPublication_IsRefused()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         session.ChangeEnrollmentPeriod(
                 EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddDays(10)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
 
-        session.PublishOnOffer(Moments.Now.AddDays(10))
+        session.PublishOnOffer(calendar, Moments.Now.AddDays(10))
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentAlreadyClosed);
     }
 
@@ -175,12 +175,12 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void Publish_AnEnrollmentPeriodThatOpenedInThePast_OpensEnrollmentAtOnce()
     {
-        var (session, _) = Sessions.ReadyDraft();
+        var (session, calendar) = Sessions.ReadyDraft();
         session.ChangeEnrollmentPeriod(
                 EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddTicks(1)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
 
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
 
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
     }
@@ -211,9 +211,9 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void Publish_ASessionAlreadyPublished_IsRefused()
     {
-        var (session, _) = Sessions.Published();
+        var (session, calendar) = Sessions.Published();
 
-        session.PublishOnOffer(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.NotDraft);
+        session.PublishOnOffer(calendar, Moments.Now).ShouldContainError(TrainingSessionErrorCodes.NotDraft);
     }
 
     /// <summary>
@@ -231,7 +231,7 @@ public sealed class TrainingSessionPublicationTests
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 36), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Remote()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Remote(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(10)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(3).ShouldBeSuccess()).ShouldBeSuccess();
@@ -293,10 +293,10 @@ public sealed class TrainingSessionPublicationTests
     [Fact]
     public void AnUnpublishedSession_IsPublishedAgain()
     {
-        var (session, _) = Sessions.Published();
+        var (session, calendar) = Sessions.Published();
         session.Unpublish(Moments.Now).ShouldBeSuccess();
 
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
 
         session.Status.Should().Be(TrainingSessionStatus.Published);
     }
@@ -451,7 +451,7 @@ public sealed class TrainingSessionPublicationTests
         Result[] refusals =
         [
             TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)),
-            await session.PublishAsync(Offers.OnOffer, Moments.Now),
+            await TrainingSessionPlanningDomainService.PublishAsync(session, calendar, Offers.OnOffer, Moments.Now),
             session.Unpublish(Moments.Now),
             TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now),
@@ -461,7 +461,7 @@ public sealed class TrainingSessionPublicationTests
             TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, calendar,
                 occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned, UserId.Generate(), Moments.Now),
-            session.ChangeDelivery(Deliveries.Remote()),
+            TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Remote(), Moments.Now),
             session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now),
             session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()),
             session.ChangePrice(Prices.Standard),

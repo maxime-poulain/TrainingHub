@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Added" xml:space="preserve">
+    <value>Время заблокировано.</value>
+  </data>
+  <data name="BlockTime" xml:space="preserve">
+    <value>Заблокировать время</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>Не удалось подтвердить изменение. Перед повторной попыткой проверьте календарь.</value>
+  </data>
+  <data name="ChangedElsewhere" xml:space="preserve">
+    <value>Календарь изменился. Проверьте обновлённые даты и повторите попытку.</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Нет заблокированных периодов. Добавьте даты, когда вы не можете вести занятия.</value>
+  </data>
+  <data name="EndDate" xml:space="preserve">
+    <value>Дата окончания</value>
+  </data>
+  <data name="ExclusiveEnd" xml:space="preserve">
+    <value>Занятие можно запланировать с момента окончания этого периода.</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>С {0} в {1}</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить календарь.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Загружаем ваш календарь…</value>
+  </data>
+  <data name="OpenPlanning" xml:space="preserve">
+    <value>Открыть расписание</value>
+  </data>
+  <data name="Private" xml:space="preserve">
+    <value>Только вы видите эти периоды. В это время нельзя планировать новые занятия. Медицинскую справку передайте на стойку регистрации.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="RemoveBody" xml:space="preserve">
+    <value>Убрать блокировку с {0} в {1} до {2} в {3}? Даты запланированных занятий не изменятся.</value>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>Удалить блокировку?</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Блокировка удалена.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="StartDate" xml:space="preserve">
+    <value>Дата начала</value>
+  </data>
+  <data name="StillScheduled" xml:space="preserve">
+    <value>Эти занятия остаются в расписании. При блокировке времени участники не получают уведомлений. Откройте каждую сессию и выберите новое время.</value>
+  </data>
+  <data name="ToReschedule" xml:space="preserve">
+    <value>Занятия для переноса</value>
+  </data>
+  <data name="TravelTime" xml:space="preserve">
+    <value>Оставьте не менее 60 минут на дорогу между разными адресами. Время онлайн-занятий в эти 60 минут не входит.</value>
+  </data>
+  <data name="Unavailability" xml:space="preserve">
+    <value>Когда я недоступен</value>
+  </data>
+  <data name="Until" xml:space="preserve">
+    <value>До {0} в {1}</value>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Время блокировки изменено.</value>
+  </data>
+</root>

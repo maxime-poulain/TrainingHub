@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Added" xml:space="preserve">
+    <value>Time blocked.</value>
+  </data>
+  <data name="BlockTime" xml:space="preserve">
+    <value>Block time</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>We couldn’t confirm the change. Check your calendar before trying again.</value>
+  </data>
+  <data name="ChangedElsewhere" xml:space="preserve">
+    <value>Your calendar changed. Review the updated dates before trying again.</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>No time blocked. Add the dates when you can’t teach.</value>
+  </data>
+  <data name="EndDate" xml:space="preserve">
+    <value>End date</value>
+  </data>
+  <data name="ExclusiveEnd" xml:space="preserve">
+    <value>You can plan an occurrence starting at the end time.</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>From {0} at {1}</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Your calendar couldn’t load.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading your calendar…</value>
+  </data>
+  <data name="OpenPlanning" xml:space="preserve">
+    <value>Open planning</value>
+  </data>
+  <data name="Private" xml:space="preserve">
+    <value>Only you can see these periods. Blocking time prevents new bookings. Give any medical certificate directly to reception.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RemoveBody" xml:space="preserve">
+    <value>Remove the block from {0} at {1} to {2} at {3}? Existing occurrences will keep their dates.</value>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>Remove this block?</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Block removed.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="StartDate" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="StillScheduled" xml:space="preserve">
+    <value>These occurrences are still scheduled. Blocking time does not notify participants. Open each session to choose a new time.</value>
+  </data>
+  <data name="ToReschedule" xml:space="preserve">
+    <value>Occurrences to reschedule</value>
+  </data>
+  <data name="TravelTime" xml:space="preserve">
+    <value>Allow at least 60 minutes to travel between different addresses. Time spent teaching online doesn’t count.</value>
+  </data>
+  <data name="Unavailability" xml:space="preserve">
+    <value>When I’m unavailable</value>
+  </data>
+  <data name="Until" xml:space="preserve">
+    <value>Until {0} at {1}</value>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Blocked time updated.</value>
+  </data>
+</root>

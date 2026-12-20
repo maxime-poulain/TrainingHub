@@ -3,6 +3,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
@@ -31,12 +32,14 @@ public sealed class PublishTrainingSessionCommand : ICommand<Result>
 /// guards and saves it.
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
+/// <param name="trainerCalendarRepository">Where the trainer's commitments are checked.</param>
 /// <param name="currentUserService">The caller, as a trainer, who must be the session's.</param>
 /// <param name="trainingOffer">The Catalog's answer to whether a training is on offer.</param>
 /// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class PublishTrainingSessionCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
+    ITrainerCalendarRepository trainerCalendarRepository,
     ICurrentUserService currentUserService,
     ITrainingOffer trainingOffer,
     TimeProvider timeProvider,
@@ -50,14 +53,14 @@ public sealed class PublishTrainingSessionCommandHandler(
 
         var now = timeProvider.GetUtcNow();
 
-        var publicationResult = await OwnTrainingSessionChange.ActAsync(
+        return await OwnTrainingSessionChange.PublishAsync(
             trainingSessionRepository,
+            trainerCalendarRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,
-            trainingSession => trainingSession.PublishAsync(trainingOffer, now, cancellationToken),
+            trainingOffer,
+            now,
             cancellationToken);
-
-        return publicationResult.Match(_ => Result.Success(), Result.Failure);
     }
 }

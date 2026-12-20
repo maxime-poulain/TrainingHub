@@ -68,7 +68,7 @@ public sealed class EnrollmentSettlementRules
         var start = session.Occurrences.Single().Schedule.StartsAt;
         var period = EnrollmentPeriod.Create(Moments.Now, start).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(period, Moments.Now).ShouldBeSuccess();
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
         TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, start).ShouldBeSuccess();
 
         session.Unpublish(start).ShouldContainError(TrainingSessionErrorCodes.AlreadyStarted);

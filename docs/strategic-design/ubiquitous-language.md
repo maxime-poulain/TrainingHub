@@ -203,9 +203,9 @@ On Monday, the same trainer teaches *Domain-Driven Design* to Team A from 9 a.m.
 | --- | --- | --- | --- |
 | **Calendar** | Each trainer has one calendar for all their sessions and trainings. It prevents double booking. When an occurrence changes time, its calendar commitment changes with it. | `TrainerCalendar` | [CAL-01–04][cal] |
 | **Commitment** | The time a trainer reserves for one occurrence of a specific session, even in a draft. Each occurrence can have only one commitment on the calendar.<br>*Avoid* *slot* or *hours* for the commitment itself. | `CalendarCommitment` | [CAL-03][cal], [CAL-07][cal] |
-| **Calendar conflict** | A proposed occurrence overlaps another commitment on the same trainer's calendar. In the example above, starting the second class at 11 a.m. would conflict with the morning class. Starting at noon passes the current overlap check. The planned travel rule also checks whether the trainer must change locations. | `OccurrenceSchedule.Overlaps`, `TrainerCalendar.Reserve` | [CAL-02][cal], [SES-09][ses] |
-| **Travel time** | The 60 minutes a trainer needs to move between teaching locations. | Planned | [CAL-08][cal] |
-| **Unavailability** | A period the trainer blocks against new bookings. An existing occurrence in that period stays on the calendar and needs to be rescheduled. Medical evidence stays with reception. | Planned | [CAL-09–11][cal] |
+| **Calendar conflict** | A proposed occurrence overlaps another commitment on the same trainer's calendar. In the example above, starting the second class at 11 a.m. would conflict with the morning class. Starting at noon passes the current overlap check. The travel rule also checks whether the trainer must change locations. | `OccurrenceSchedule.Overlaps`, `TrainerCalendar.Reserve` | [CAL-02][cal], [SES-09][ses] |
+| **Travel time** | The 60 minutes a trainer needs to move between teaching locations. | `TrainerCalendar.TravelTime` | [CAL-08][cal] |
+| **Unavailability** | A period the trainer blocks against new bookings. An existing occurrence in that period stays on the calendar and needs to be rescheduled. Medical evidence stays with reception. | `Unavailability`, `UnavailabilityId` | [CAL-09–11][cal] |
 | **Free the trainer** | Canceling or discarding a session frees the time reserved for all its occurrences. Removing one occurrence frees only its time. Taking a session back to draft keeps every commitment.<br>*Avoid* *release* alone when the trainer's time is meant. | `TrainerCalendar.ReleaseSession` | [CAL-04][cal], [LIF-05–07][lif] |
 
 ### Enrollment

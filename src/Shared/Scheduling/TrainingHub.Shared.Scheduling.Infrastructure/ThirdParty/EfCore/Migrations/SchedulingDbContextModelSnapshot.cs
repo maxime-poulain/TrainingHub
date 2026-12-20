@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220145341_RecordEnrollmentRefusals";
+    public override string LastMigrationId => "20261220170513_ProtectTrainerAvailability";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -302,6 +302,11 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(max)")
                     .HasColumnName("Commitments");
 
+                b.Property<string>("_unavailabilities")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("Unavailabilities");
+
                 b.HasKey("Id");
 
                 b.ToTable("TrainerCalendar", "scheduling");
@@ -379,11 +384,12 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Delivery")
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<bool>("EnrollmentHasBegun")
-                    .HasColumnType("bit");
-
                 b.Property<bool>("EnrollmentSettled")
                     .HasColumnType("bit");
+
+                b.Property<bool>("HasEverHadAnEnrollment")
+                    .HasColumnType("bit")
+                    .HasColumnName("EnrollmentHasBegun");
 
                 b.Property<bool>("KeptForItsParticipants")
                     .HasColumnType("bit");

@@ -2,6 +2,8 @@
 @using TrainingHub.GeneratedClients
 @inject ITrainingSessionClient SessionClient
 @inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject IScrollManager ScrollManager
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SessionResources> L
 @inject IStringLocalizer<AttendanceResources> AttendanceText
@@ -19,7 +21,8 @@
 
     @foreach (var occurrence in Session.Occurrences)
     {
-        <MudPaper Outlined="true" Class="pa-3 th-planning-day">
+        var anchor = $"occurrence-{occurrence.Id}";
+        <MudPaper Outlined="true" Class="@($"pa-3 th-planning-day {(anchor == _target ? "th-planning-target" : null)}")" id="@anchor">
             <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Wrap="Wrap.Wrap">
                 <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt">
                     @if (Session.Status == Published)
@@ -140,6 +143,7 @@
 
     private bool _isBusy;
     private bool _repeating;
+    private string? _target;
 
     /// <summary>The session, as last read.</summary>
     [Parameter, EditorRequired]
@@ -169,6 +173,24 @@
         _repeating = false;
         Snackbar.Add(L["RepeatedPlanned"], Severity.Success);
         await Changed.InvokeAsync();
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        var fragment = Navigation.ToAbsoluteUri(Navigation.Uri).Fragment;
+        _target = Session.Occurrences.Select(occurrence => $"occurrence-{occurrence.Id}")
+            .FirstOrDefault(anchor => fragment == $"#{anchor}");
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A calendar link can arrive before the session has loaded its tickets.
+        if (firstRender && _target is not null)
+        {
+            await ScrollManager.ScrollIntoViewAsync($"#{_target}", ScrollBehavior.Auto);
+        }
     }
 
     private async Task PlanAsync()

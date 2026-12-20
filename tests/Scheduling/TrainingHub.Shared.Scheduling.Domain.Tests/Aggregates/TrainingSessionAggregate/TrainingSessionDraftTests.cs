@@ -220,12 +220,12 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeMinimumParticipants_WithARemoteRoom_IsNotBoundedByTheRoom()
     {
-        var (session, _) = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats: 4));
+        var (session, calendar) = Sessions.ReadyDraft(Deliveries.Hybrid(onsiteSeats: 4));
 
         session.ChangeMinimumParticipants(MinimumParticipants.Create(50).ShouldBeSuccess()).ShouldBeSuccess();
 
         session.MinimumParticipants!.Count.Should().Be(50);
-        session.ChangeDelivery(Deliveries.Onsite(seats: 4))
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(seats: 4), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
     }
 
@@ -235,10 +235,10 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeDelivery_FewerSeatsThanTheMinimum_IsRefused()
     {
-        var (session, _) = Sessions.ReadyDraft(Deliveries.Onsite(seats: 10));
+        var (session, calendar) = Sessions.ReadyDraft(Deliveries.Onsite(seats: 10));
         session.ChangeMinimumParticipants(MinimumParticipants.Create(8).ShouldBeSuccess()).ShouldBeSuccess();
 
-        session.ChangeDelivery(Deliveries.Onsite(seats: 6))
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(seats: 6), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
 
         session.Delivery.Should().Be(Deliveries.Onsite(seats: 10));
@@ -250,9 +250,9 @@ public sealed class TrainingSessionDraftTests
     [Fact]
     public void ChangeDelivery_OnADraft_MayChangeTheModeAndThePlace()
     {
-        var (session, _) = Sessions.ReadyDraft(Deliveries.Onsite());
+        var (session, calendar) = Sessions.ReadyDraft(Deliveries.Onsite());
 
-        session.ChangeDelivery(Deliveries.Remote()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Remote(), Moments.Now).ShouldBeSuccess();
 
         session.Delivery!.Mode.Should().Be(DeliveryMode.Remote);
     }

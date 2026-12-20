@@ -1,6 +1,6 @@
 # 0117 — Change a session and its trainer's calendar through one domain service
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0178](0178-keep-unavailability-on-the-trainers-own-calendar.md) for private intervals, delivery and publication
 - **Date:** 2026-12-14
 - **Amends:** [0036](0036-model-the-decision-that-has-no-home-as-a-domain-service.md)
 

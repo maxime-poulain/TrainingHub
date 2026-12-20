@@ -327,8 +327,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// a seat for: the room's capacity going up, or the address of the remote room.
     /// </remarks>
     /// <param name="delivery">The delivery configuration.</param>
+    /// <param name="changePlace">Checks and updates the calendar before changing the session.</param>
     /// <returns>Success, or every rule that refused the change.</returns>
-    public Result ChangeDelivery(DeliveryConfiguration delivery)
+    internal Result ChangeDelivery(DeliveryConfiguration delivery, Func<Result> changePlace)
     {
         ArgumentNullException.ThrowIfNull(delivery);
 
@@ -358,6 +359,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         return errors.ToResult()
+            .Bind(changePlace)
             .Tap(() =>
             {
                 // Somebody may hold a seat in the remote room: a changed address or instructions is
@@ -503,13 +505,15 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// without answering that question does not compile (ADR 0030, ADR 0119).
     /// </para>
     /// </remarks>
+    /// <param name="checkCalendar">Verifies travel and availability before publication.</param>
     /// <param name="trainingOffer">Answers whether the session's training is on offer.</param>
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the question.</param>
     /// <returns>Success, or every rule the draft does not satisfy yet.</returns>
-    public async Task<Result> PublishAsync(
+    internal async Task<Result> PublishAsync(
         ITrainingOffer trainingOffer,
         DateTimeOffset now,
+        Func<Result> checkCalendar,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(trainingOffer);
@@ -580,6 +584,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         return errors.ToResult()
+            .Bind(checkCalendar)
             .Tap(() => Status = TrainingSessionStatus.Published);
     }
 

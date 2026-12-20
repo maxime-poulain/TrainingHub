@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -6,56 +7,30 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 
-/// <summary>
-/// Everything one trainer is committed to deliver, and the one place that can say a trainer is
-/// never in two occurrences at once.
-/// </summary>
+/// <summary>One trainer's commitments and private periods of unavailability.</summary>
 /// <remarks>
-/// <para>
-/// <b>Why an aggregate.</b> A session cannot see the other sessions of its trainer, so the rule
-/// has no home there, and a query run before the write would let two requests both find the slot
-/// free. Here the rule is an invariant of one consistency boundary: both requests change the same
-/// calendar, its version moves, and the second one loses.
-/// </para>
-/// <para>
-/// <b>One per trainer, identified by the trainer.</b> There is nothing else to find it
-/// by, and a second calendar for the same trainer would defeat its purpose.
-/// </para>
-/// <para>
-/// <b>It forgets the past.</b> A commitment that has ended can no longer conflict with anything,
-/// so every write drops those first. The calendar stays the size of what is still ahead, and what
-/// happened stays where it is kept anyway — on the sessions.
-/// </para>
-/// <para>
-/// A slot is taken from the draft onward: a trainer preparing two sessions for the same morning
-/// learns it while writing the second, not on the day one of them is published.
-/// </para>
-/// <para>
-/// <b>It never changes alone.</b> A commitment exists because a session holds an occurrence, so
-/// every behavior here is internal and is reached through
-/// <see cref="TrainingSessionPlanningDomainService"/>, which changes a session and its trainer's
-/// calendar as one (ADR 0117). Only opening an empty calendar is public.
-/// </para>
+/// Commitments change alongside their occurrences through <see cref="TrainingSessionPlanningDomainService"/>.
+/// A declaration changes the calendar alone. Both kinds of write contend for the same version.
 /// </remarks>
 public sealed class TrainerCalendar : AggregateRoot<TrainerId>
 {
-    private readonly List<CalendarCommitment> _commitments = [];
+    /// <summary>The minimum free time needed to reach another physical address.</summary>
+    public static readonly TimeSpan TravelTime = TimeSpan.FromMinutes(60);
 
-    /// <summary>
-    /// What the trainer is committed to. Read-only: it changes only alongside a session, through
-    /// <see cref="TrainingSessionPlanningDomainService"/>.
-    /// </summary>
+    private readonly List<CalendarCommitment> _commitments = [];
+    private readonly List<Unavailability> _unavailabilities = [];
+
+    /// <summary>Occurrences reserving the trainer's time, including those still relevant for travel.</summary>
     public IReadOnlyCollection<CalendarCommitment> Commitments => _commitments.AsReadOnly();
+
+    /// <summary>The trainer's private declarations.</summary>
+    public IReadOnlyCollection<Unavailability> Unavailabilities => _unavailabilities.AsReadOnly();
 
     private TrainerCalendar(TrainerId id) : base(id)
     {
     }
 
-    /// <summary>
-    /// Opens the calendar of a trainer, empty.
-    /// </summary>
-    /// <param name="trainerId">The trainer.</param>
-    /// <returns>The calendar.</returns>
+    /// <summary>Opens the calendar of a trainer, empty.</summary>
     public static TrainerCalendar OpenFor(TrainerId trainerId)
     {
         ArgumentNullException.ThrowIfNull(trainerId);
@@ -63,116 +38,218 @@ public sealed class TrainerCalendar : AggregateRoot<TrainerId>
         return new TrainerCalendar(trainerId);
     }
 
-    /// <summary>
-    /// Commits the trainer to an occurrence.
-    /// </summary>
-    /// <remarks>
-    /// Reached through <see cref="TrainingSessionPlanningDomainService.PlanOccurrence"/>, once
-    /// the session has accepted the occurrence and before it adds it (ADR 0117).
-    /// </remarks>
-    /// <param name="trainingSessionId">The session the occurrence belongs to.</param>
-    /// <param name="trainingOccurrenceId">The occurrence.</param>
-    /// <param name="schedule">When it takes place.</param>
-    /// <param name="now">The present instant.</param>
-    /// <returns>
-    /// Success, or a refusal: the occurrence is already in the calendar, or the trainer is
-    /// committed elsewhere during that time.
-    /// </returns>
-    internal Result Reserve(
-        TrainingSessionId trainingSessionId,
-        TrainingOccurrenceId trainingOccurrenceId,
-        OccurrenceSchedule schedule,
-        DateTimeOffset now)
+    /// <summary>Blocks new bookings. Existing commitments remain until the trainer moves them.</summary>
+    public Result DeclareUnavailability(Unavailability interval, DateTimeOffset now)
     {
-        var pending = new List<CalendarCommitment>();
-        return CheckReservation(trainingSessionId, trainingOccurrenceId, schedule, now, pending)
-            .Bind(() => ReserveAll(pending, now));
+        ArgumentNullException.ThrowIfNull(interval);
+
+        if (interval.EndsAt <= now)
+        {
+            return Result.Failure(TrainerCalendarErrorCodes.InvalidUnavailability,
+                "Unavailability must end in the future.");
+        }
+
+        if (_unavailabilities.Exists(current => current.Id == interval.Id))
+        {
+            return Result.Failure(ErrorCodes.ConcurrencyConflict, "This declaration already exists.");
+        }
+
+        ForgetPastDeclarations(now);
+        _unavailabilities.Add(interval);
+        return Result.Success();
     }
 
-    // Only the pending list changes here. A later refusal must leave even ended commitments intact.
+    /// <summary>Replaces the interval of one of this trainer's declarations.</summary>
+    public Result ChangeUnavailability(Unavailability interval, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(interval);
+
+        if (interval.EndsAt <= now)
+        {
+            return Result.Failure(TrainerCalendarErrorCodes.InvalidUnavailability,
+                "Unavailability must end in the future.");
+        }
+
+        var index = _unavailabilities.FindIndex(current => current.Id == interval.Id);
+        if (index < 0)
+        {
+            return UnknownDeclaration();
+        }
+
+        _unavailabilities[index] = interval;
+        ForgetPastDeclarations(now);
+        return Result.Success();
+    }
+
+    /// <summary>Removes a block without changing any occurrence.</summary>
+    public Result RemoveUnavailability(UnavailabilityId id, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+
+        if (_unavailabilities.RemoveAll(current => current.Id == id) == 0)
+        {
+            return UnknownDeclaration();
+        }
+
+        ForgetPastDeclarations(now);
+        return Result.Success();
+    }
+
+    /// <summary>Erases every private declaration when this trainer leaves the catalog.</summary>
+    public Result EraseUnavailabilities()
+    {
+        _unavailabilities.Clear();
+        return Result.Success();
+    }
+
+    private void ForgetPastDeclarations(DateTimeOffset now)
+    {
+        _unavailabilities.RemoveAll(interval => interval.EndsAt <= now);
+    }
+
+    private static Result UnknownDeclaration()
+        => Result.Failure(ErrorCodes.NotFound, "This declaration of unavailability was not found.");
+
+    // Keep the checked commitments local to the pending selection until all rows pass.
     internal Result CheckReservation(
         TrainingSessionId sessionId,
         TrainingOccurrenceId occurrenceId,
         OccurrenceSchedule schedule,
-        DateTimeOffset now,
+        PostalAddress? address,
         List<CalendarCommitment> pending)
-    {
-        if (_commitments.Exists(commitment => commitment.Schedule.EndsAt > now && commitment.TrainingOccurrenceId == occurrenceId))
-        {
-            return Result.Failure(TrainerCalendarErrorCodes.AlreadyReserved,
-                "The calendar already holds a commitment for this occurrence.");
-        }
-
-        return CalendarAvailability.Check(_commitments, schedule)
-            .Bind(() => CalendarCommitment.Create(sessionId, occurrenceId, schedule)
+        => CalendarAvailability.Check(_commitments, _unavailabilities, schedule, address)
+            .Bind(() => CalendarCommitment.Create(sessionId, occurrenceId, schedule, address)
                 .Match(commitment =>
                 {
                     pending.Add(commitment);
                     return Result.Success();
                 }, Result.Failure));
-    }
 
-    internal Result ReserveAll(IReadOnlyCollection<CalendarCommitment> pending, DateTimeOffset now)
+    internal Result ReserveAll(List<CalendarCommitment> pending, DateTimeOffset now)
     {
-        ForgetWhatHasEnded(now);
-        _commitments.AddRange(pending);
-        return Result.Success();
+        // Several remote occurrences can jointly consume the time needed for one trip.
+        var ids = pending.Select(item => item.TrainingOccurrenceId).ToHashSet();
+        return Accept(_commitments.Concat(pending), item => ids.Contains(item.TrainingOccurrenceId), now);
     }
 
-    /// <summary>
-    /// Moves a commitment to the new schedule of its occurrence.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// One operation rather than a release followed by a reservation: a refusal leaves the
-    /// trainer committed where they were, instead of committed nowhere.
-    /// </para>
-    /// <para>
-    /// An occurrence whose old schedule is over may hold no commitment anymore, because the
-    /// calendar forgets what has ended. A draft still holds such an occurrence until somebody moves
-    /// it, so the move takes the new schedule as a fresh commitment rather than refusing a change
-    /// the session allows. Reached through
-    /// <see cref="TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule"/> and
-    /// <see cref="TrainingSessionPlanningDomainService.RescheduleOccurrence"/> (ADR 0117).
-    /// </para>
-    /// </remarks>
-    /// <param name="trainingSessionId">The session the occurrence belongs to.</param>
-    /// <param name="trainingOccurrenceId">The occurrence that moves.</param>
-    /// <param name="newSchedule">When it will take place instead.</param>
-    /// <param name="now">The present instant.</param>
-    /// <returns>
-    /// Success, or a refusal when the trainer is committed elsewhere during the new time.
-    /// </returns>
-    internal Result Move(
-        TrainingSessionId trainingSessionId,
-        TrainingOccurrenceId trainingOccurrenceId,
-        OccurrenceSchedule newSchedule,
+    internal Result Reserve(
+        TrainingSessionId sessionId,
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule schedule,
+        PostalAddress? address,
         DateTimeOffset now)
     {
-        var current = _commitments.Find(commitment => commitment.TrainingOccurrenceId == trainingOccurrenceId);
-        return CalendarAvailability.Check(_commitments, newSchedule, trainingOccurrenceId)
-            .Bind(() => Commit(trainingSessionId, trainingOccurrenceId, newSchedule))
-            .Tap(() =>
-            {
-                ForgetWhatHasEnded(now);
-                if (current is not null)
-                {
-                    _commitments.Remove(current);
-                }
-            });
+        if (_commitments.Exists(commitment => commitment.TrainingOccurrenceId == occurrenceId))
+        {
+            return Result.Failure(TrainerCalendarErrorCodes.AlreadyReserved,
+                "The calendar already holds a commitment for this occurrence.");
+        }
+
+        return Move(sessionId, occurrenceId, schedule, address, now);
     }
 
-    /// <summary>
-    /// Frees the trainer from an occurrence that was removed from its session.
-    /// </summary>
-    /// <remarks>
-    /// Nothing refuses it today, for the reason nothing refuses <see cref="ReleaseSession"/>: an
-    /// occurrence that is over holds nothing here anymore, and giving back nothing is not a
-    /// failure. Reached through <see cref="TrainingSessionPlanningDomainService.RemoveOccurrence"/>
-    /// (ADR 0117), which chains on its answer like on any other (ADR 0130).
-    /// </remarks>
-    /// <param name="trainingOccurrenceId">The occurrence.</param>
-    /// <returns>Success: nothing refuses a release today.</returns>
+    // A draft's expired commitment may have been pruned. A move then reserves the new hours afresh.
+    internal Result Move(
+        TrainingSessionId sessionId,
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule schedule,
+        PostalAddress? address,
+        DateTimeOffset now)
+    {
+        if (_commitments.Exists(commitment =>
+                commitment.TrainingOccurrenceId != occurrenceId && commitment.Schedule.Overlaps(schedule)))
+        {
+            return Result.Failure(TrainerCalendarErrorCodes.Overlap,
+                "The trainer is already committed to another occurrence during that time.");
+        }
+
+        if (_unavailabilities.Exists(interval => interval.Overlaps(schedule)))
+        {
+            return Unavailable();
+        }
+
+        return CalendarCommitment.Create(sessionId, occurrenceId, schedule, address)
+            .Match(
+                candidate => Accept(
+                    _commitments.Where(current => current.TrainingOccurrenceId != occurrenceId).Append(candidate),
+                    commitment => commitment.TrainingOccurrenceId == occurrenceId, now),
+                Result.Failure);
+    }
+
+    internal Result ChangePlace(TrainingSessionId sessionId, PostalAddress? address, DateTimeOffset now)
+    {
+        var proposed = _commitments.ConvertAll(commitment =>
+            commitment.TrainingSessionId == sessionId && commitment.Schedule.EndsAt > now
+                ? commitment.At(address)
+                : commitment);
+
+        return Accept(proposed, commitment => commitment.TrainingSessionId == sessionId, now);
+    }
+
+    internal Result CheckPublication(TrainingSessionId sessionId, DateTimeOffset now)
+    {
+        if (_commitments.Exists(commitment => commitment.TrainingSessionId == sessionId
+                && _unavailabilities.Exists(interval => interval.Overlaps(commitment.Schedule))))
+        {
+            return Unavailable();
+        }
+
+        return Accept(_commitments, commitment => commitment.TrainingSessionId == sessionId, now);
+    }
+
+    private static Result Unavailable()
+        => Result.Failure(TrainerCalendarErrorCodes.Unavailable, "The trainer is unavailable during this occurrence.");
+
+    // Only judge journeys touched by this change. A preexisting conflict elsewhere on a migrated
+    // calendar must not prevent a trainer from correcting the schedule one occurrence at a time.
+    private Result Accept(
+        IEnumerable<CalendarCommitment> proposed,
+        Func<CalendarCommitment, bool> affected,
+        DateTimeOffset now)
+    {
+        var timeline = proposed.OrderBy(commitment => commitment.Schedule.StartsAt).ToList();
+        var travelResult = CalendarAvailability.CheckJourneys(
+            timeline.Select(item => (item.Schedule, item.Address, affected(item))), now);
+        return travelResult.Tap(() => Commit(timeline, now));
+    }
+
+    private void Commit(List<CalendarCommitment> timeline, DateTimeOffset now)
+    {
+        ForgetPastJourneys(timeline, now);
+        ForgetPastDeclarations(now);
+        _commitments.Clear();
+        _commitments.AddRange(timeline);
+    }
+
+    // Retain the last place and any intervening online teaching while the trip still matters.
+    private static void ForgetPastJourneys(List<CalendarCommitment> timeline, DateTimeOffset now)
+    {
+        var firstToKeep = timeline.FindLastIndex(item => item.Schedule.EndsAt <= now) + 1;
+        var freeUntil = firstToKeep < timeline.Count && timeline[firstToKeep].Schedule.StartsAt < now
+            ? timeline[firstToKeep].Schedule.StartsAt
+            : now;
+        var free = TimeSpan.Zero;
+        for (var index = firstToKeep - 1; index >= 0; index--)
+        {
+            var item = timeline[index];
+            free += freeUntil - item.Schedule.EndsAt;
+            if (free >= TravelTime)
+            {
+                break;
+            }
+
+            if (item.Address is not null)
+            {
+                firstToKeep = index;
+                break;
+            }
+
+            freeUntil = item.Schedule.StartsAt;
+        }
+
+        timeline.RemoveRange(0, firstToKeep);
+    }
+
     internal Result Release(TrainingOccurrenceId trainingOccurrenceId)
     {
         _commitments.RemoveAll(commitment => commitment.TrainingOccurrenceId == trainingOccurrenceId);
@@ -201,21 +278,4 @@ public sealed class TrainerCalendar : AggregateRoot<TrainerId>
 
         return Result.Success();
     }
-
-    private Result Commit(
-        TrainingSessionId trainingSessionId,
-        TrainingOccurrenceId trainingOccurrenceId,
-        OccurrenceSchedule schedule)
-        => CalendarCommitment.Create(trainingSessionId, trainingOccurrenceId, schedule)
-            .Match(
-                commitment =>
-                {
-                    _commitments.Add(commitment);
-
-                    return Result.Success();
-                },
-                Result.Failure);
-
-    private void ForgetWhatHasEnded(DateTimeOffset now)
-        => _commitments.RemoveAll(commitment => commitment.Schedule.EndsAt <= now);
 }

@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -23,10 +24,11 @@ public static class Offers
     /// thread waits on anything here.
     /// </remarks>
     /// <param name="session">The session to publish.</param>
+    /// <param name="calendar">The trainer’s calendar.</param>
     /// <param name="now">The present instant.</param>
-    /// <returns>What <see cref="TrainingSession.PublishAsync"/> answered.</returns>
-    public static Result PublishOnOffer(this TrainingSession session, DateTimeOffset now)
-        => session.PublishAsync(OnOffer, now).GetAwaiter().GetResult();
+    /// <returns>What <see cref="TrainingSessionPlanningDomainService.PublishAsync"/> answered.</returns>
+    public static Result PublishOnOffer(this TrainingSession session, TrainerCalendar calendar, DateTimeOffset now)
+        => TrainingSessionPlanningDomainService.PublishAsync(session, calendar, OnOffer, now).GetAwaiter().GetResult();
 
     private sealed class Fixed(bool isOnOffer) : ITrainingOffer
     {

@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -217,6 +218,41 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         await using var fresh = database.OpenScope();
         var stored = await fresh.ServiceProvider.GetRequiredService<ITrainerCalendarRepository>().GetByTrainerIdAsync(initial.Id);
         stored!.Commitments.Single().TrainingSessionId.Should().Be(other.Id);
+    }
+
+    /// <summary>Two writers reading the same calendar cannot commit both a block and a conflicting reservation.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADeclarationAndAReservation_CompeteForTheSameVersion(bool declarationFirst)
+    {
+        var trainer = TrainerId.Generate();
+        await AddAsync(TrainerCalendar.OpenFor(trainer));
+        await using var declaration = database.OpenScope();
+        await using var reservation = database.OpenScope();
+        var declarations = declaration.ServiceProvider.GetRequiredService<ITrainerCalendarRepository>();
+        var reservations = reservation.ServiceProvider.GetRequiredService<ITrainerCalendarRepository>();
+        var blocking = (await declarations.GetByTrainerIdAsync(trainer))!;
+        var booking = (await reservations.GetByTrainerIdAsync(trainer))!;
+        var slot = Moments.ScheduleIn(10);
+        var interval = Unavailability.Create(UnavailabilityId.Generate(), slot.StartsAt, slot.EndsAt).ShouldBeSuccess();
+        blocking.DeclareUnavailability(interval, Moments.Now).ShouldBeSuccess();
+        declarations.Update(blocking);
+        TrainingSessionPlanningDomainService.PlanOccurrence(
+            Sessions.DraftFor(booking).Session, booking, TrainingOccurrenceId.Generate(), slot, Moments.Now).ShouldBeSuccess();
+        reservations.Update(booking);
+
+        var winner = declarationFirst ? declaration.ServiceProvider : reservation.ServiceProvider;
+        var loser = declarationFirst ? reservation.ServiceProvider : declaration.ServiceProvider;
+        await winner.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        var commit = () => loser.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        await commit.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var check = database.OpenScope();
+        var repository = check.ServiceProvider.GetRequiredService<ITrainerCalendarRepository>();
+        var stored = (await repository.GetByTrainerIdAsync(trainer))!;
+        stored.Unavailabilities.Should().HaveCount(declarationFirst ? 1 : 0);
+        stored.Commitments.Should().HaveCount(declarationFirst ? 0 : 1);
     }
 
     /// <summary>

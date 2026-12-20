@@ -102,6 +102,15 @@
   <data name="Trainer.SuspensionReasonEmpty" xml:space="preserve">
     <value>Приостановка должна указывать причину.</value>
   </data>
+  <data name="TrainerCalendar.InsufficientTravelTime" xml:space="preserve">
+    <value>Оставьте не менее 60 минут свободного времени для переезда между местами проведения занятий.</value>
+  </data>
+  <data name="TrainerCalendar.Unavailable" xml:space="preserve">
+    <value>В это время вы недоступны для проведения занятия.</value>
+  </data>
+  <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
+    <value>Период недоступности должен заканчиваться после начала и в будущем.</value>
+  </data>
   <data name="TrainerCalendar.Overlap" xml:space="preserve">
     <value>Тренер в это время уже занят на другом занятии.</value>
   </data>

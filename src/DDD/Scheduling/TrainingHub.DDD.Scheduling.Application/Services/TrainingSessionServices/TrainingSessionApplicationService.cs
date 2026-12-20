@@ -440,7 +440,7 @@ public sealed class TrainingSessionApplicationService(
         }
 
         var calendar = await trainerCalendarRepository.GetByTrainerIdAsync(trainerId, cancellationToken);
-        return request.Preview(calendar?.Commitments ?? []);
+        return request.Preview(calendar?.Commitments ?? [], calendar?.Unavailabilities ?? [], session.Delivery?.Location?.Address);
     }
 
     /// <inheritdoc />
@@ -494,12 +494,14 @@ public sealed class TrainingSessionApplicationService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return await ChangeAsync(
+        var now = timeProvider.GetUtcNow();
+        return await EditWithTheCalendarAsync(
             trainingSessionId,
             expectedVersion,
-            trainingSession => DeliveryConfigurationFactory
+            (trainingSession, trainerCalendar) => DeliveryConfigurationFactory
                 .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom)
-                .Match(trainingSession.ChangeDelivery, Result.Failure),
+                .Match(delivery => TrainingSessionPlanningDomainService.ChangeDelivery(
+                    trainingSession, trainerCalendar, delivery, now), Result.Failure),
             cancellationToken);
     }
 
@@ -560,9 +562,14 @@ public sealed class TrainingSessionApplicationService(
     {
         var now = timeProvider.GetUtcNow();
 
-        return await ActAsync(
+        return await OwnTrainingSessionChange.PublishAsync(
+            trainingSessionRepository,
+            trainerCalendarRepository,
+            unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId),
             trainingSessionId,
-            trainingSession => trainingSession.PublishAsync(trainingOffer, now, cancellationToken),
+            trainingOffer,
+            now,
             cancellationToken);
     }
 

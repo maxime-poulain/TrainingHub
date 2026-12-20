@@ -9,7 +9,10 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 public sealed record OccurrencePreviewRequest(DateOnly Day, TimeOnly StartsAt, TimeOnly EndsAt, int Count, string Pattern)
 {
     /// <summary>Shows occupied slots without reserving any or disclosing the other sessions.</summary>
-    public OccurrencePreviewDto Preview(IReadOnlyCollection<CalendarCommitment> commitments)
+    public OccurrencePreviewDto Preview(
+        IReadOnlyCollection<CalendarCommitment> commitments,
+        IReadOnlyCollection<Unavailability> declarations,
+        PostalAddress? address)
     {
         ArgumentNullException.ThrowIfNull(commitments);
 
@@ -17,7 +20,7 @@ public sealed record OccurrencePreviewRequest(DateOnly Day, TimeOnly StartsAt, T
             repetition => new OccurrencePreviewDto
             {
                 Occurrences = [.. repetition.Occurrences.Select(item => new OccurrencePreviewItemDto(
-                    item.Day, CalendarAvailability.Check(commitments, item.Schedule).Match(() => false, _ => true)))]
+                    item.Day, CalendarAvailability.Check(commitments, declarations, item.Schedule, address).Match(() => false, _ => true)))]
             },
             errors => new OccurrencePreviewDto(errors));
     }

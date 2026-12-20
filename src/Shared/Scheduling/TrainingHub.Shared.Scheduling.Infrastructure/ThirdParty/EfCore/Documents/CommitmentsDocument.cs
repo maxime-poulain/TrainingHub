@@ -1,6 +1,7 @@
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Documents;
 
@@ -25,7 +26,8 @@ internal static class CommitmentsDocument
         => StoredDocument.Write(commitments.ConvertAll(commitment => new StoredCommitment(
             commitment.TrainingSessionId.Value,
             commitment.TrainingOccurrenceId.Value,
-            StoredSchedule.From(commitment.Schedule))));
+            StoredSchedule.From(commitment.Schedule),
+            commitment.Address is { } address ? new StoredAddress(address.Street, address.PostalCode, address.City) : null)));
 
     /// <summary>
     /// Rebuilds the commitments of a calendar from their document, through the domain's factories.
@@ -38,8 +40,14 @@ internal static class CommitmentsDocument
             CalendarCommitment.Create(
                 TrainingSessionId.Create(stored.TrainingSessionId),
                 TrainingOccurrenceId.Create(stored.TrainingOccurrenceId),
-                stored.Schedule.ToSchedule(Column)),
+                stored.Schedule.ToSchedule(Column),
+                stored.Address is { } address
+                    ? StoredValue.Read(PostalAddress.Create(address.Street, address.PostalCode, address.City), Column)
+                    : null),
             Column);
 
-    private sealed record StoredCommitment(Guid TrainingSessionId, Guid TrainingOccurrenceId, StoredSchedule Schedule);
+    private sealed record StoredCommitment(
+        Guid TrainingSessionId, Guid TrainingOccurrenceId, StoredSchedule Schedule, StoredAddress? Address);
+
+    private sealed record StoredAddress(string Street, string PostalCode, string City);
 }
