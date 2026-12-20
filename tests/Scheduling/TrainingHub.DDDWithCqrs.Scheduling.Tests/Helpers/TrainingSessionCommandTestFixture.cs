@@ -50,6 +50,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 
@@ -254,7 +255,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetEnrollmentByIdQueryHandler(
-                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles), new FixedClock(Now))
+                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
+                new CancellationRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
     }
 
@@ -265,7 +267,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetEnrollmentsByCurrentParticipantQueryHandler(
-                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles), new FixedClock(Now))
+                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
+                new CancellationRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentsByCurrentParticipantQuery(), CancellationToken.None);
     }
 
@@ -330,6 +333,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetOfferedSessionsByTrainingIdQueryHandler(context, new FixedClock(Moments.Now))
             .Handle(new GetOfferedSessionsByTrainingIdQuery { TrainingId = trainingId }, CancellationToken.None);
     }
+
+    /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
+    public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
 
     /// <summary>Reads an enrollment back through a session of its own.</summary>
     /// <param name="enrollmentId">The enrollment to read.</param>

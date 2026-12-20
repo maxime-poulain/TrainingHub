@@ -7,6 +7,7 @@ using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -21,11 +22,13 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="trainingTitles">What the Catalog calls a training.</param>
+/// <param name="refunds">Cancellation refunds for the participant's enrollments.</param>
 /// <param name="timeProvider">The clock for enrollment activity and access.</param>
 public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService,
     ITrainingTitleQuery trainingTitles,
+    ICancellationRefundQuery refunds,
     TimeProvider timeProvider)
     : IQueryHandler<GetEnrollmentsByCurrentParticipantQuery, PagedResult<EnrollmentDto>>
 {
@@ -57,6 +60,6 @@ public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
             .ToListAsync(cancellationToken);
 
         return await page.WithSessionsAsync(
-            sessions.ToDictionary(session => session.Id), trainingTitles, now, cancellationToken);
+            sessions.ToDictionary(session => session.Id), trainingTitles, refunds, now, cancellationToken);
     }
 }

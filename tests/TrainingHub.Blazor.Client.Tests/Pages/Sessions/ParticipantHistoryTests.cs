@@ -3,11 +3,13 @@ using System.Reflection;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
 using MudBlazor.Extensions;
 using TrainingHub.Blazor.Client.Authorization;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Sessions;
 using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
@@ -29,6 +31,26 @@ public sealed class ParticipantHistoryTests : ComponentTest
     public void TheHistoryPageRequiresTheTrainerAndMemberPolicies() =>
         typeof(ParticipantHistory).GetCustomAttributes<AuthorizeAttribute>().Select(attribute => attribute.Policy)
             .Should().Contain(SessionPolicies.Trainer).And.Contain(SessionPolicies.Member);
+
+    /// <summary>The alert links directly to the participant even if the last negative entry has since expired.</summary>
+    [Fact]
+    public void TheAlertLinkReadsCurrentHistoryWithoutANameSearch()
+    {
+        Services.AddSingleton(Mock.Of<IBffSessionClient>());
+        Services.AddSingleton(Mock.Of<IAuthenticationStateNotifier>());
+        var authorization = this.AddAuthorization();
+        authorization.SetAuthorized("Alan Turing");
+        authorization.SetPolicies(SessionPolicies.Trainer, SessionPolicies.Member);
+        _history.Setup(client => client.GetParticipantHistoryAsync(_participantId, 1, null)).ReturnsAsync(Entries());
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/participants/{_participantId}/history");
+
+        var page = Render<Routes>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-history-empty").Should().ContainSingle());
+        page.Find(".th-history-back").GetAttribute("href").Should().Be("/participants");
+        _history.Verify(client => client.GetParticipantHistoryAsync(_participantId, 1, null), Times.Once);
+        _history.VerifyNoOtherCalls();
+    }
 
     /// <summary>A trainer has to supply both names before a search can run.</summary>
     [Fact]

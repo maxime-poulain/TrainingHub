@@ -28,6 +28,12 @@ public sealed record EnrollmentDto
     /// <summary>What the session cost when the participant enrolled, frozen there.</summary>
     public required TrainingSessionPriceDto AgreedPrice { get; init; }
 
+    /// <summary>
+    /// Full refund due in euros including VAT, or null when no full entitlement is established.
+    /// This amount does not indicate a payment.
+    /// </summary>
+    public decimal? FullRefundDue { get; init; }
+
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 

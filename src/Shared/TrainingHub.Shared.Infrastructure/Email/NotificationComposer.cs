@@ -241,7 +241,8 @@ public sealed class NotificationComposer(
         Guid trainingId,
         DateTimeOffset startsAt,
         string cause,
-        SessionCancellationDelivery? delivery = null)
+        SessionCancellationDelivery? delivery = null,
+        decimal? fullRefundDue = null)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(cause);
@@ -253,17 +254,20 @@ public sealed class NotificationComposer(
                 ? localizer["SessionCanceledSubjectUntitled", Day(startsAt, culture)]
                 : localizer["SessionCanceledSubject", title, Day(startsAt, culture)],
             Paragraphs(
+            [
                 localizer["SessionCanceledGreeting", recipient],
                 CancellationOpening(title, startsAt, culture, delivery),
                 BecauseOf(cause),
                 localizer["SessionCanceledEnrollment"],
+                .. CancellationRefund(fullRefundDue, culture),
                 // The training's own page, where its other sessions are offered; the catalog when
                 // the training is withdrawn or gone, whose page offers nothing (ADR 0137).
                 title is null || cause == "TrainingWithdrawn"
                     ? localizer["SessionCanceledNextCatalog", publicSite.Value.LinkTo("/catalog")]
                     : localizer["SessionCanceledNext", publicSite.Value.LinkTo($"/catalog/{trainingId}")],
                 localizer["SessionCanceledApology"],
-                localizer["SessionCanceledSignature"])));
+                localizer["SessionCanceledSignature"]
+            ])));
     }
 
     /// <inheritdoc />
@@ -300,6 +304,18 @@ public sealed class NotificationComposer(
                localizer["EnrolledForTheTrainerBodyUntitled", participant, day, time])
             : (localizer["EnrolledForTheTrainerSubject", seat.Title, day],
                localizer["EnrolledForTheTrainerBody", participant, seat.Title, day, time]));
+
+    /// <inheritdoc />
+    public Notification NegativeRecordAlert(string? language, string recipient, string participant, int count, Guid participantId)
+        => Compose(language, () => new Notification(
+            localizer["NegativeRecordAlertSubject"],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                count == 1
+                    ? localizer["NegativeRecordAlertSingleEntry", participant, count]
+                    : localizer["NegativeRecordAlertMultipleEntries", participant, count],
+                localizer["NegativeRecordAlertHistory", publicSite.Value.LinkTo($"/participants/{participantId}/history")],
+                localizer["EnrollmentNoticeSignature"])));
 
     /// <inheritdoc />
     public Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
@@ -622,6 +638,13 @@ public sealed class NotificationComposer(
             ? localizer["SessionCanceledBodyUntitled", Day(startsAt, culture), Time(startsAt, culture), suffix]
             : localizer["SessionCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture), suffix];
     }
+
+    private string[] CancellationRefund(decimal? fullRefundDue, CultureInfo culture) => fullRefundDue switch
+    {
+        null => [],
+        0 => [localizer["SessionCanceledFree"]],
+        { } amount => [localizer["SessionCanceledRefundDue", amount.ToString("N2", culture)]]
+    };
 
     /// <summary>Joins the paragraphs of a plain-text body.</summary>
     private static string Paragraphs(params string[] paragraphs) =>

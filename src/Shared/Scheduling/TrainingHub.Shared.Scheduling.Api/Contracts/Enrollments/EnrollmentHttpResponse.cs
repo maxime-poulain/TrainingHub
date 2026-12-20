@@ -28,6 +28,12 @@ public sealed class EnrollmentHttpResponse
     /// <summary>The price agreed to when enrolling, which the session's later price does not move.</summary>
     public required TrainingSessionPriceHttpResponse AgreedPrice { get; init; }
 
+    /// <summary>
+    /// Full refund due in euros including VAT, or null when no full entitlement is established.
+    /// This amount does not indicate a payment.
+    /// </summary>
+    public decimal? FullRefundDue { get; init; }
+
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 

@@ -157,6 +157,7 @@ public static class SchedulingServiceCollectionExtensions
             // The remote room in force, read when its participants are told it changed (ADR 0139).
             .AddScoped<IRemoteRoomQuery, RemoteRoomQuery>()
             .AddScoped<ISessionCancellationDeliveryQuery, SessionCancellationDeliveryQuery>()
+            .AddScoped<ICancellationRefundQuery, CancellationRefundQuery>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
@@ -169,6 +170,10 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>,
                 NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler>()
+            // The warning has its own delivery ledger entry, independent of both ordinary notices.
+            .AddScoped<INegativeRecordQuery, NegativeRecordQuery>()
+            .AddScoped<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>,
+                AlertTrainerWhenParticipantEnrolledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<EnrollmentRefusedIntegrationEvent>,
                 NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,

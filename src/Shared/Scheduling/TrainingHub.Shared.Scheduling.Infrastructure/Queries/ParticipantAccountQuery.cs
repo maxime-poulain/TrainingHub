@@ -38,7 +38,7 @@ public sealed class ParticipantAccountQuery(
             .Where(enrollment => enrollment.TrainingSessionId == sessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed
                                      || enrollment.Status == EnrollmentStatus.Canceled))
-            .Select(enrollment => enrollment.Participant)
+            .Select(enrollment => new { enrollment.Participant, enrollment.Id, enrollment.CanceledAt })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -47,7 +47,10 @@ public sealed class ParticipantAccountQuery(
             return [];
         }
 
-        return await AccountsOfAsync(participants.ConvertAll(participant => participant.Value), cancellationToken)
+        var canceled = participants
+            .Where(item => item.CanceledAt.HasValue)
+            .ToDictionary(item => item.Participant.Value, item => item.Id.Value);
+        return await AccountsOfAsync(participants.ConvertAll(item => item.Participant.Value), cancellationToken, canceled)
             .ConfigureAwait(false);
     }
 
@@ -94,7 +97,8 @@ public sealed class ParticipantAccountQuery(
 
     private async Task<IReadOnlyList<ParticipantAccountDto>> AccountsOfAsync(
         List<Guid> userIds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<Guid, Guid>? canceled = null)
     {
         // The address, the name and the language in one projection: a notice needs all three, and
         // they are columns of the same store (ADR 0091). The name and the preference are outer
@@ -102,23 +106,30 @@ public sealed class ParticipantAccountQuery(
         var accounts = await identityContext.Users
             .AsNoTracking()
             .Where(user => userIds.Contains(user.Id) && user.Email != null && user.Email != "")
-            .Select(user => new ParticipantAccountDto(
-                user.Email!,
-                identityContext.Set<AccountName>()
+            .Select(user => new
+            {
+                user.Id,
+                Email = user.Email!,
+                Firstname = identityContext.Set<AccountName>()
                     .Where(name => name.UserId == user.Id)
                     .Select(name => name.Firstname)
                     .FirstOrDefault(),
-                identityContext.Set<AccountName>()
+                Lastname = identityContext.Set<AccountName>()
                     .Where(name => name.UserId == user.Id)
                     .Select(name => name.Lastname)
                     .FirstOrDefault(),
-                identityContext.Set<AccountLanguage>()
+                Language = identityContext.Set<AccountLanguage>()
                     .Where(preference => preference.UserId == user.Id)
                     .Select(preference => preference.Language)
-                    .FirstOrDefault()))
+                    .FirstOrDefault()
+            })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return accounts;
+        return accounts.ConvertAll(account => new ParticipantAccountDto(
+            account.Email, account.Firstname, account.Lastname, account.Language)
+        {
+            CanceledEnrollmentId = canceled is not null && canceled.TryGetValue(account.Id, out var id) ? id : null
+        });
     }
 }

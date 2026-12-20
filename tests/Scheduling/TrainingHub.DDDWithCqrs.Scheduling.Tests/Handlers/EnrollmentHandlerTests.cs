@@ -38,6 +38,19 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         (await _fixture.ReadEnrollmentAsync(command.EnrollmentId)).Should().NotBeNull();
     }
 
+    /// <summary>Both member reads show the full amount owed on a cancellation before the first start.</summary>
+    [Fact]
+    public async Task BeforeTheFirstStart_CancellationShowsTheRefundOnBothReads()
+    {
+        var id = await _fixture.ACanceledEnrollmentAsync();
+
+        var detail = (await _fixture.GetEnrollmentAsync(id))!;
+        var page = await _fixture.GetMemberEnrollmentsAsync();
+
+        detail.FullRefundDue.Should().Be(544.50m);
+        page.Items.Should().ContainSingle().Which.FullRefundDue.Should().Be(detail.FullRefundDue);
+    }
+
     /// <summary>The last end cuts off access even before the attendance worker completes the session.</summary>
     [Fact]
     public async Task AtTheLastEnd_ConfirmedHistoryLosesAccessOnBothReads()

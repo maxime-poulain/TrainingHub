@@ -1,4 +1,7 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
@@ -59,6 +62,53 @@ public sealed class EnrollmentStatus : ValueObject
     /// <returns>Whether the participant still has an active enrollment.</returns>
     public bool IsActiveAt(TrainingSessionStatus sessionStatus, DateTimeOffset? lastEnd, DateTimeOffset now)
         => this == Confirmed && sessionStatus == TrainingSessionStatus.Published && now < lastEnd;
+
+    /// <summary>
+    /// Determines the full refund owed when no occurrence was delivered (FIN-07, FIN-10, FIN-11).
+    /// Attendance marks have no bearing on delivery.
+    /// </summary>
+    /// <param name="agreedPrice">The price frozen on this enrollment.</param>
+    /// <param name="canceledAt">When the enrollment was canceled with its session.</param>
+    /// <param name="sessionStatus">The session's status.</param>
+    /// <param name="cancellation">The session's cancellation, if recorded.</param>
+    /// <param name="days">Every occurrence and its recorded outcome, if any.</param>
+    /// <returns>The agreed price, or null when a full refund cannot be established.</returns>
+    public Result<Price?> FullRefundDueOnCancellation(
+        Price agreedPrice,
+        DateTimeOffset? canceledAt,
+        TrainingSessionStatus sessionStatus,
+        SessionCancellation? cancellation,
+        IReadOnlyCollection<(TrainingOccurrence Occurrence, DayOutcome? Outcome)> days)
+    {
+        ArgumentNullException.ThrowIfNull(agreedPrice);
+        ArgumentNullException.ThrowIfNull(sessionStatus);
+        ArgumentNullException.ThrowIfNull(days);
+
+        if (this != Canceled || sessionStatus != TrainingSessionStatus.Canceled ||
+            cancellation is null || canceledAt != cancellation.CanceledAt || days.Count == 0 ||
+            cancellation.Cause == CancellationCause.TrainerWithdrawn)
+        {
+            return Result<Price?>.Success<Price?>(null);
+        }
+
+        // A move after the first start cannot make a sitting that began disappear (ATT-23).
+        // A missing sheet, an open sheet and an interruption prove no entitlement.
+        foreach (var (occurrence, outcome) in days)
+        {
+            if (occurrence.FirstStart > cancellation.CanceledAt && outcome is null)
+            {
+                continue;
+            }
+
+            if (cancellation.Cause == CancellationCause.TrainingWithdrawn ||
+                occurrence.Schedule.EndsAt > cancellation.CanceledAt || outcome?.Kind != DayOutcome.NotGivenName)
+            {
+                return Result<Price?>.Success<Price?>(null);
+            }
+        }
+
+        return Result<Price?>.Success<Price?>(agreedPrice);
+    }
 
     /// <summary>
     /// Resolves a status from the exact name stored for it.

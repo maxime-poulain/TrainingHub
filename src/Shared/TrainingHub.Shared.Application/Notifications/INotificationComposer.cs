@@ -17,10 +17,7 @@ public sealed record Notification(string Subject, string Body);
 /// it never inspects. The application layer knows no language, exactly as it knows no URL and no
 /// SMTP host (ADR 0090, generalized to every notice by ADR 0091).
 /// <para>
-/// One port with twenty-one methods rather than twenty-one ports with one, and they are one
-/// concept: the words this system says to a person. What keeps that from becoming a bag of
-/// unrelated methods is the rule beside it — every consumer that sends an email composes through
-/// here, and none writes a subject or a body of its own.
+/// Every consumer that sends an email uses this port to compose the subject and body.
 /// </para>
 /// <para>
 /// Every method takes the language first, and every caller passes the language it read where it
@@ -133,9 +130,9 @@ public interface INotificationComposer
     /// It follows the text decided for this notice (OPEN-20): one neutral sentence per cause, which
     /// never reveals a sanction, and never the note a trainer may have written (ADR 0132). The time
     /// is written as the clocks in Brussels read it, where every session of this product takes place.
-    /// It says the enrollment is canceled with the session, which the product does (ADR 0135), and
-    /// promises nothing it does not do yet: no refund. It links to the training's public page, or to
-    /// the catalog when the training is withdrawn or gone (ADR 0137).
+    /// It confirms the enrollment ended with the session (ADR 0135) and states the full refund
+    /// due when known, without announcing a payment. It links to the training's public page,
+    /// or to the catalog when the training is withdrawn or gone (ADR 0137).
     /// </remarks>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The participant's name, as the greeting should say it.</param>
@@ -144,6 +141,7 @@ public interface INotificationComposer
     /// <param name="startsAt">When the session's first day was to begin.</param>
     /// <param name="cause">The name of the cancellation cause, such as <c>TrainerUnavailable</c>.</param>
     /// <param name="delivery">How the session was to be delivered, if known.</param>
+    /// <param name="fullRefundDue">The amount owed in euros including VAT, or null if no full refund is established.</param>
     Notification SessionCanceled(
         string? language,
         string recipient,
@@ -151,7 +149,8 @@ public interface INotificationComposer
         Guid trainingId,
         DateTimeOffset startsAt,
         string cause,
-        SessionCancellationDelivery? delivery = null);
+        SessionCancellationDelivery? delivery = null,
+        decimal? fullRefundDue = null);
 
     /// <summary>Tells a trainer that the system has called off one of their sessions, and why.</summary>
     /// <param name="language">The language its reader reads in.</param>
@@ -200,6 +199,14 @@ public interface INotificationComposer
     /// <param name="participant">The participant's name, or their address when the account states none.</param>
     /// <param name="seat">The session, the kind of seat and the seats as the change left them.</param>
     Notification ParticipantEnrolledForTheTrainer(string? language, string recipient, string participant, SeatNotice seat);
+
+    /// <summary>Alerts the session trainer to a new participant's negative record in other sessions.</summary>
+    /// <param name="language">The trainer's correspondence language.</param>
+    /// <param name="recipient">The session trainer's name for the greeting.</param>
+    /// <param name="participant">The participant's name.</param>
+    /// <param name="count">The number of negative entries, without their details.</param>
+    /// <param name="participantId">The participant's account ID for the history link.</param>
+    Notification NegativeRecordAlert(string? language, string recipient, string participant, int count, Guid participantId);
 
     /// <summary>Tells a trainer that a participant gave their seat in one of their sessions back.</summary>
     /// <remarks>
