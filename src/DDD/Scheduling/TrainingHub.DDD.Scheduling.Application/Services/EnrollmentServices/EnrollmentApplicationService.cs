@@ -216,18 +216,18 @@ public sealed class EnrollmentApplicationService(
     public Task<Result> JoinWaitingListAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
         => EnrollmentChange.ChangeWaitingListAsync(
             trainingSessionRepository, enrollmentRepository, participantVerification, unitOfWork,
-            trainingSessionId, null,
-            UserId.Create(currentUserService.UserId),
-            currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
+            new WaitingListRequest(trainingSessionId, null,
+                UserId.Create(currentUserService.UserId),
+                currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null),
             timeProvider.GetUtcNow(), cancellationToken);
 
     /// <inheritdoc />
     public Task<Result> LeaveWaitingListAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default)
         => EnrollmentChange.ChangeWaitingListAsync(
             trainingSessionRepository, enrollmentRepository, participantVerification, unitOfWork,
-            trainingSessionId, waitingEntryId,
-            UserId.Create(currentUserService.UserId),
-            currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
+            new WaitingListRequest(trainingSessionId, waitingEntryId,
+                UserId.Create(currentUserService.UserId),
+                currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null),
             timeProvider.GetUtcNow(), cancellationToken);
 
     /// <inheritdoc />

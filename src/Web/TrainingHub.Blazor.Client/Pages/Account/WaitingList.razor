@@ -99,7 +99,7 @@
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine(exception.GetType().Name);
+            await Console.Error.WriteLineAsync(exception.GetType().Name);
             _failed = true;
             _notice = L["WaitingFailed"];
         }
@@ -143,15 +143,19 @@
         catch (ApiException exception)
         {
             await ReadAsync();
-            _notice = accepting && (_entry?.ExpiresAt is null || _entry.Id != WaitingEntryId && WaitingEntryId.HasValue)
-                ? L["OfferExpired"]
-                : exception is ApiException<ProblemDetails> { Result: { } problem }
-                    ? ProblemDetailsMessages.Read(problem, L["WaitingFailed"]).First()
-                    : L["WaitingFailed"];
+            if (accepting && (_entry?.ExpiresAt is null || WaitingEntryId.HasValue && _entry.Id != WaitingEntryId))
+            {
+                _notice = L["OfferExpired"];
+                return;
+            }
+
+            _notice = exception is ApiException<ProblemDetails> { Result: { } problem }
+                ? ProblemDetailsMessages.Read(problem, L["WaitingFailed"]).First()
+                : L["WaitingFailed"];
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine(exception.GetType().Name);
+            await Console.Error.WriteLineAsync(exception.GetType().Name);
             _notice = L["WaitingFailed"];
         }
         finally

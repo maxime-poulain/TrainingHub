@@ -24,9 +24,9 @@ public sealed class JoinWaitingListCommandHandler(
         ArgumentNullException.ThrowIfNull(request);
         return await EnrollmentChange.ChangeWaitingListAsync(
             trainingSessionRepository, enrollmentRepository, participantVerification, unitOfWork,
-            request.TrainingSessionId, null,
-            UserId.Create(currentUserService.UserId),
-            currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
+            new WaitingListRequest(request.TrainingSessionId, null,
+                UserId.Create(currentUserService.UserId),
+                currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null),
             timeProvider.GetUtcNow(), cancellationToken);
     }
 }

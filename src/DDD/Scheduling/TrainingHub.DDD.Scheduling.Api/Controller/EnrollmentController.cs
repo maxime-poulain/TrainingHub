@@ -208,11 +208,7 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
 
         return result.Match<ActionResult>(
             NoContent,
-            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
-                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
-                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
-                    ? this.Problem(StatusCodes.Status409Conflict, errors)
-                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+            WaitingListFailure);
     }
 
     /// <summary>Removes the caller’s request, declining any offer.</summary>
@@ -230,11 +226,7 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
 
         return result.Match<ActionResult>(
             NoContent,
-            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
-                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
-                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
-                    ? this.Problem(StatusCodes.Status409Conflict, errors)
-                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+            WaitingListFailure);
     }
 
     /// <summary>Accepts a specific invitation and enrolls onsite.</summary>
@@ -252,11 +244,7 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
 
         return result.Match<ActionResult>(
             enrollmentId => CreatedAtAction("GetEnrollmentById", new { enrollmentId }, enrollmentId),
-            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
-                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
-                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
-                    ? this.Problem(StatusCodes.Status409Conflict, errors)
-                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+            WaitingListFailure);
     }
 
     /// <summary>Gets the caller’s active request and deadline.</summary>
@@ -270,5 +258,18 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
     {
         var entry = await enrollmentApplicationService.GetWaitingEntryAsync(trainingSessionId, cancellationToken);
         return entry is null ? NotFound() : Ok(entry.ToHttp());
+    }
+
+    private ActionResult WaitingListFailure(IReadOnlyErrorCollection errors)
+    {
+        if (errors.Any(error => error.ErrorCode == ErrorCodes.NotFound))
+        {
+            return NotFound();
+        }
+
+        return errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
+                                   || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+            ? this.Problem(StatusCodes.Status409Conflict, errors)
+            : this.Problem(StatusCodes.Status400BadRequest, errors);
     }
 }
