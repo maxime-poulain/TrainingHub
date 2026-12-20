@@ -4,6 +4,7 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<AttendanceResources> AttendanceText
 @inject IStringLocalizer<CommonResources> Common
 
 @* The days a session is delivered on, the earliest first, and the ways to change them: while
@@ -39,6 +40,14 @@
                         }
                     }
                 </DayTicket>
+                @if (AttendanceAccess.HasBegun(Session, occurrence, DateTimeOffset.UtcNow))
+                {
+                    <MudButton Href="@($"/sessions/{Session.Id}/attendance/{occurrence.Id}")"
+                               StartIcon="@Icons.Material.Filled.FactCheck" Variant="Variant.Outlined"
+                               Color="Color.Primary" Class="th-planning-attendance">
+                        @AttendanceText["Title"]
+                    </MudButton>
+                }
                 @if (Reschedulable && occurrence.EndsAt > DateTimeOffset.UtcNow)
                 {
                     <MudButton Size="Size.Small"

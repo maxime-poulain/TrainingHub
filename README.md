@@ -586,8 +586,11 @@ schedule of its day, and moves with the day when the day is rescheduled after it
 marks kept ([ADR 0150](docs/adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)). A published
 session whose every day has an outcome becomes `Completed`, which only that worker decides, and a
 canceled session never does. A completed session, like a canceled one, refuses every change
-(`TrainingSession.Completed`). Beyond completing the session and the trainer's own reading of the
-sheet, nothing reads the outcome yet: no refund, no screen, and no notice.
+(`TrainingSession.Completed`). The trainer opens each started occurrence's attendance sheet from Planning. The page
+shows the seat held on that day and saves a mark immediately. Closing warns about missing
+marks without treating them as absences. A day declared not given needs a reason and may
+include a private note. The recorded outcome is final. No notice or refund is triggered
+by this screen. See [the attendance rules](docs/functional/scheduling-rules.md#12-attendance).
 
 ```csharp
 public static Result<AttendanceSheet> Open(

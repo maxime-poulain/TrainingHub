@@ -669,7 +669,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 
 | Actor | What they may do | Status |
 |---|---|---|
-| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of a day of their own session, take each participant's mark, close it or declare the day not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet through the API only, with no screen yet (ADR 0145). A session of somebody else's is not found rather than forbidden |
+| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of a day of their own session, take each participant's mark, close it or declare the day not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25). A session of somebody else's is not found rather than forbidden |
 | **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat day by day. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
@@ -787,17 +787,14 @@ ADR 0136, ADR 0139, ADR 0140, ADR 0143).
 
 ### What this context does not do yet
 
-Everything above is reachable from the browser, except the attendance sheet, which only the API
-serves. What is absent is listed here, and the
+The remaining gaps are listed here. The
 [functional rules](../functional/scheduling-rules.md) carry each item's status:
 
 - **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.
-- **No screen for the attendance sheet.** Both hosts publish its use cases and the generated client
-  carries them, but the trainer's page that takes the marks is not built (ADR 0145).
 - **No correction by an administrator, no cross-trainer history of a member and
-  no refusal of an enrollment.** All are proposed and not built (the administrator's half of
+  no refusal of an enrollment.** These remain planned (the administrator's half of
   ADR 0146, ADR 0148, ADR 0147), and so is the warning a trainer would get of a participant's
   negative record; which marks a
   trainer may still correct, and until when, is not decided (OPEN-08). A session canceled before the

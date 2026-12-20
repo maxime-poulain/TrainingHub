@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Absent" xml:space="preserve">
+    <value>Absent</value>
+  </data>
+  <data name="AfterEnd" xml:space="preserve">
+    <value>Vous pourrez clôturer la feuille ou déclarer la journée non dispensée à partir de {0} (heure de Bruxelles).</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Retour à la session</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Clôturer la feuille</value>
+  </data>
+  <data name="ConfirmGiven" xml:space="preserve">
+    <value>La clôture confirme que cette journée a été dispensée. Cette décision est définitive.</value>
+  </data>
+  <data name="ConfirmNotGiven" xml:space="preserve">
+    <value>Indiquez pourquoi cette journée n’a pas été dispensée. Cette décision est définitive.</value>
+  </data>
+  <data name="Declare" xml:space="preserve">
+    <value>Déclarer la journée non dispensée</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Aucun participant n’était inscrit pour cette journée.</value>
+  </data>
+  <data name="Given" xml:space="preserve">
+    <value>Journée dispensée</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>Journée interrompue</value>
+  </data>
+  <data name="Late" xml:space="preserve">
+    <value>En retard</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Impossible de charger la feuille. Actualisez pour réessayer.</value>
+  </data>
+  <data name="Missing" xml:space="preserve">
+    <value>Présences non renseignées : {0}. Elles resteront inconnues et ne compteront pas comme des absences.</value>
+  </data>
+  <data name="NotGiven" xml:space="preserve">
+    <value>Journée non dispensée</value>
+  </data>
+  <data name="NotRecorded" xml:space="preserve">
+    <value>Non renseigné</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Commencer l’appel</value>
+  </data>
+  <data name="Present" xml:space="preserve">
+    <value>Présent</value>
+  </data>
+  <data name="PresumedGiven" xml:space="preserve">
+    <value>Journée présumée dispensée</value>
+  </data>
+  <data name="Progress" xml:space="preserve">
+    <value>Présences renseignées : {0} sur {1}</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Votre compte formateur est suspendu. Vous pouvez uniquement consulter cette feuille.</value>
+  </data>
+  <data name="Recorded" xml:space="preserve">
+    <value>Enregistré le {0} à {1} (heure de Bruxelles).</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Actualiser</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>La modification n’a pas pu être confirmée. Vérifiez la feuille avant de réessayer.</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Feuille de présence</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>Aucune feuille n’est disponible pour cette journée.</value>
+  </data>
+</root>

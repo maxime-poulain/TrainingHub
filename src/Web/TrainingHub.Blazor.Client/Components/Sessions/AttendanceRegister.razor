@@ -1,0 +1,274 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IAttendanceClient Attendance
+@inject ITrainingSessionClient Sessions
+@inject ITrainingClient Trainings
+@inject ITrainerStandingSource Standing
+@inject IStringLocalizer<AttendanceResources> L
+@inject IStringLocalizer<SessionResources> Words
+@implements IDisposable
+
+<MudStack Spacing="3">
+    @foreach (var message in _errors)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-attendance-error">@message</MudAlert>
+    }
+    @if (_busy)
+    {
+        <MudProgressLinear Indeterminate="true" Class="th-attendance-busy" />
+    }
+    @if (_readOnly)
+    {
+        <MudAlert Severity="Severity.Info" Class="th-attendance-readonly">@L["ReadOnly"]</MudAlert>
+    }
+    @if (!string.IsNullOrWhiteSpace(_title))
+    {
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-attendance-course">@_title</MudText>
+    }
+    @if (_day is { } day)
+    {
+        <DayTicket StartsAt="@(_sheet?.StartsAt ?? day.StartsAt)" EndsAt="@(_sheet?.EndsAt ?? day.EndsAt)" />
+    }
+    @if (_sheet is { } sheet)
+    {
+        @if (sheet.Outcome is { } outcome)
+        {
+            <MudAlert Severity="Severity.Info" Class="th-attendance-outcome">
+                <MudText Typo="Typo.subtitle1">@L[outcome.Kind]</MudText>
+                <MudText Typo="Typo.body2">@L["Recorded", SessionTimes.Day(outcome.RecordedAt), SessionTimes.Time(outcome.RecordedAt)]</MudText>
+                @if (outcome.Kind == "NotGiven")
+                {
+                    <MudText>@SessionCauses.Name(outcome.Cause, Words)</MudText>
+                    @if (!string.IsNullOrWhiteSpace(outcome.Note))
+                    {
+                        <MudText Class="th-attendance-note">@Words["YourNote", outcome.Note]</MudText>
+                    }
+                }
+            </MudAlert>
+        }
+        @if (sheet.Entries.Count == 0)
+        {
+            <MudText Class="th-attendance-empty">@L["Empty"]</MudText>
+        }
+        else
+        {
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.caption" Class="th-cue-label th-attendance-count" aria-live="polite">
+                    @L["Progress", sheet.Entries.Count - Missing, sheet.Entries.Count]
+                </MudText>
+                @foreach (var entry in sheet.Entries)
+                {
+                    <MudDivider Class="my-3" />
+                    <MudStack @key="entry.EnrollmentId" Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="th-attendance-row">
+                        <div>
+                            <MudText Typo="Typo.subtitle1" Class="th-attendance-name">@NameOf(entry)</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@Words[entry.Seat == "Remote" ? "SeatRemote" : "SeatOnsite"]</MudText>
+                            <MudText Typo="Typo.body2" Class="th-attendance-mark" aria-live="polite">@L[entry.Mark]</MudText>
+                        </div>
+                        @if (MayMark(sheet))
+                        {
+                            <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap" role="group" aria-label="@NameOf(entry)">
+                                @foreach (var mark in Marks)
+                                {
+                                    var selected = mark == entry.Mark;
+                                    <MudButton Variant="@(selected ? Variant.Filled : Variant.Outlined)"
+                                               Color="Color.Primary" Disabled="_busy" aria-pressed="@(selected ? "true" : "false")"
+                                               Class="@($"th-mark-{mark}")" OnClick="@(() => MarkAsync(entry, mark))">
+                                        @L[mark]
+                                    </MudButton>
+                                }
+                            </MudStack>
+                        }
+                    </MudStack>
+                }
+            </MudPaper>
+        }
+        @if (!_readOnly && sheet.Outcome is null)
+        {
+            @if (sheet.EndsAt <= DateTimeOffset.UtcNow)
+            {
+                <AttendanceSettlementForm Missing="Missing" Busy="_busy" OnClose="CloseAsync" OnDeclare="DeclareAsync" />
+            }
+            else
+            {
+                <MudText Class="th-attendance-underway">@L["AfterEnd", SessionTimes.Time(sheet.EndsAt)]</MudText>
+            }
+        }
+    }
+    else if (_canOpen && !_readOnly)
+    {
+        <MudButton Disabled="_busy" OnClick="OpenAsync" Variant="Variant.Filled" Color="Color.Primary" Class="th-attendance-open">
+            @L["Open"]
+        </MudButton>
+    }
+    else if (!_busy && _errors.Count == 0)
+    {
+        <MudText Class="th-attendance-unavailable">@L["Unavailable"]</MudText>
+    }
+    <MudButton Disabled="_busy" OnClick="ReloadAsync" StartIcon="@Icons.Material.Filled.Refresh" Class="th-attendance-refresh">
+        @L["Refresh"]
+    </MudButton>
+</MudStack>
+
+@code {
+    private static readonly string[] Marks = ["Present", "Late", "Absent"];
+    private AttendanceSheetHttpResponse? _sheet;
+    private TrainingOccurrenceHttpResponse? _day;
+    private string? _title;
+    private bool _canOpen;
+    private bool _readOnly;
+    private bool _busy;
+    private IReadOnlyList<string> _errors = [];
+    private Timer? _endTimer;
+    private bool _disposed;
+
+    /// <summary>The session the trainer owns.</summary>
+    [Parameter, EditorRequired]
+    public Guid SessionId { get; set; }
+
+    /// <summary>The day being read or marked.</summary>
+    [Parameter, EditorRequired]
+    public Guid OccurrenceId { get; set; }
+
+    private int Missing => _sheet?.Entries.Count(entry => entry.Mark == "NotRecorded") ?? 0;
+
+    private string NameOf(AttendanceEntryHttpResponse entry) =>
+        string.IsNullOrWhiteSpace(entry.Firstname) && string.IsNullOrWhiteSpace(entry.Lastname)
+            ? Words["UnnamedParticipant"]
+            : $"{entry.Firstname} {entry.Lastname}".Trim();
+
+    private bool MayMark(AttendanceSheetHttpResponse sheet) =>
+        !_readOnly && sheet.StartsAt <= DateTimeOffset.UtcNow;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => ReloadAsync();
+
+    private Task ReloadAsync() => RunAsync(null);
+
+    private Task OpenAsync() => RunAsync(() => Attendance.OpenAttendanceSheetAsync(SessionId, OccurrenceId));
+
+    private Task MarkAsync(AttendanceEntryHttpResponse entry, string mark) =>
+        entry.Mark == mark ? Task.CompletedTask : RunAsync(() => Attendance.RecordAttendanceMarkAsync(
+            SessionId, OccurrenceId, entry.EnrollmentId, new RecordAttendanceMarkHttpRequest { Mark = mark }));
+
+    private Task CloseAsync() => RunAsync(() => Attendance.CloseAttendanceSheetAsync(SessionId, OccurrenceId));
+
+    private Task DeclareAsync(DeclareDayNotGivenHttpRequest request) =>
+        RunAsync(() => Attendance.DeclareDayNotGivenAsync(SessionId, OccurrenceId, request));
+
+    private async Task RunAsync(Func<Task>? write)
+    {
+        if (_busy || (write is not null && _readOnly))
+        {
+            return;
+        }
+
+        _busy = true;
+        _errors = [];
+        try
+        {
+            if (write is null)
+            {
+                _readOnly = (await Standing.GetAsync()).IsSuspended;
+                var session = (await Sessions.GetTrainingSessionByIdAsync(SessionId)).Result;
+                _day = session.Occurrences.FirstOrDefault(day => day.Id == OccurrenceId);
+                if (_day is null || !AttendanceAccess.HasBegun(session, _day, DateTimeOffset.UtcNow))
+                {
+                    _sheet = null;
+                    _canOpen = false;
+                    return;
+                }
+
+                _title ??= await ReadTitleAsync(session.TrainingId);
+                _canOpen = session.Status == "Published" && _day.StartsAt <= DateTimeOffset.UtcNow;
+            }
+            else
+            {
+                await TryWriteAsync(write);
+            }
+
+            await ReadSheetAsync();
+        }
+        catch (ApiException exception) when (exception.StatusCode == 404)
+        {
+            _sheet = null;
+            _canOpen = false;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _sheet = null;
+            _canOpen = false;
+            _errors = [L["LoadFailed"]];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // A withdrawn training can be unavailable while its attendance history is still readable.
+    private async Task<string?> ReadTitleAsync(Guid trainingId)
+    {
+        try
+        {
+            return (await Trainings.GetTrainingByIdAsync(trainingId)).Result.Title;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            return null;
+        }
+    }
+
+    private async Task ReadSheetAsync()
+    {
+        _endTimer?.Dispose();
+        try
+        {
+            _sheet = await Attendance.GetAttendanceSheetAsync(SessionId, OccurrenceId);
+        }
+        catch (ApiException exception) when (exception.StatusCode == 404)
+        {
+            // Reading a link never creates a sheet. The trainer explicitly starts the roll call.
+            _sheet = null;
+            return;
+        }
+
+        var untilEnd = _sheet.EndsAt - DateTimeOffset.UtcNow;
+        if (!_disposed && _sheet.Outcome is null && untilEnd > TimeSpan.Zero && untilEnd <= TimeSpan.FromDays(49))
+        {
+            _endTimer = new Timer(state => { _ = InvokeAsync(StateHasChanged); }, null,
+                untilEnd + TimeSpan.FromMilliseconds(50), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private async Task TryWriteAsync(Func<Task> write)
+    {
+        try
+        {
+            await write();
+        }
+        catch (ApiException exception) when (exception.StatusCode == 403)
+        {
+            _readOnly = true;
+            await Standing.RefreshAsync();
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["SaveFailed"])];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _errors = [L["SaveFailed"]];
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _disposed = true;
+        _endTimer?.Dispose();
+    }
+}

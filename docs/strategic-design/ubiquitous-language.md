@@ -207,7 +207,7 @@ A **mark** answers “Did this participant attend?” An **outcome** answers “
 
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
-| **Attendance sheet** | The session trainer's record of who attended one occurrence and whether it took place. Each occurrence has at most one sheet. Two occurrences on the same date have separate sheets. | `AttendanceSheet` | [ATT-01][att], [ATT-04][att], [ATT-15–16][att] |
+| **Attendance sheet** | The session trainer's record of who attended one occurrence and whether it took place. Each occurrence has at most one sheet. Two occurrences on the same date have separate sheets, each reached from its day in Planning. | `AttendanceSheet` | [ATT-01][att], [ATT-04][att], [ATT-15–16][att], [ATT-24][att] |
 | **Entry** | One participant's line on a sheet. It identifies the enrollment, the seat held for this occurrence, and the current attendance mark. | `AttendanceEntry` | [ATT-01–02][att], [ENR-32][enr] |
 | **Mark** | The attendance status of one participant for one occurrence. Every entry begins as *not recorded*. Only the session trainer can record the first mark, starting when the occurrence begins. | `AttendanceMark` | [ATT-02][att], [ATT-04][att], [ATT-08][att] |
 | **Not recorded** | The trainer has yet to record whether the participant attended. A missing mark stays *not recorded* even after the sheet is closed. It never becomes an absence automatically. | `AttendanceMark.NotRecorded` | [ATT-02][att], [ATT-09–10][att], [ATT-14][att] |

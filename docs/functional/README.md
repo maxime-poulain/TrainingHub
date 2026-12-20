@@ -14,7 +14,7 @@ Read them in this order: each stops where the next begins.
 |---|---|
 | [identity-and-access-rules.md](identity-and-access-rules.md) | Accounts: registering as a member, signing in and the token, proving an address, recovering a password, erasing one's account, the roles and policies, what a suspension takes away, the administrator, the browser session, anti-abuse, languages and the account notices |
 | [catalog-rules.md](catalog-rules.md) | The Catalog: becoming a trainer and the trainer's profile and portrait, trainings and their life, the quota of ten, the transfer of a training, the public catalog, contacting a trainer, the administration's sanctions, and the notices and facts the Catalog causes |
-| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their days, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, the attendance sheet and the completion of a session, the notices to participants and trainers, and what was decided and not built yet (evaluation, refusal, refunds) |
+| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their days, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (cross-trainer history, refusal, refunds) |
 
 ## How to read a rule
 
@@ -78,7 +78,9 @@ Read them in this order: each stops where the next begins.
    or declares it not given, with a cause. A day nobody attests is presumed given seven days after
    it ends. Canceling during a sitting records it as interrupted and preserves the marks.
    A session whose every day has an outcome is completed, and from then on, like a canceled
-   one, refuses every change. The trainer reaches the sheet through the API; no screen takes it yet.
+   one, refuses changes to its schedule. From Planning the trainer opens a sheet for each
+   started occurrence. The page saves individual marks immediately. The trainer confirms
+   delivery or gives a reason for a day that did not take place (ATT-24).
    On the Evaluations tab, the trainer grades each present or late participant for each occurrence.
    The deadline is seven days after that occurrence ends, even for a completed session.
    Only recorded grades count toward the session average (EVA-01 to EVA-05).
@@ -96,7 +98,6 @@ Notices are written in their recipient's language: English, French or Russian.
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
-- the screen on which a trainer takes the attendance sheet;
 - an administrator's correction of a recorded mark (ADR 0146);
 - a member’s cross-trainer history and the warning of a
   negative record (ADR 0148, ADR 0147);

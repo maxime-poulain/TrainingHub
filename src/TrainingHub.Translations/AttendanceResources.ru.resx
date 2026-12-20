@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Absent" xml:space="preserve">
+    <value>Отсутствует</value>
+  </data>
+  <data name="AfterEnd" xml:space="preserve">
+    <value>Закрыть лист или указать, что занятие не состоялось, можно с {0} по брюссельскому времени.</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Вернуться к сессии</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрыть лист</value>
+  </data>
+  <data name="ConfirmGiven" xml:space="preserve">
+    <value>Закрывая лист, вы подтверждаете, что занятие состоялось. Это решение окончательное.</value>
+  </data>
+  <data name="ConfirmNotGiven" xml:space="preserve">
+    <value>Укажите, почему занятие не состоялось. Это решение окончательное.</value>
+  </data>
+  <data name="Declare" xml:space="preserve">
+    <value>Отметить, что занятие не состоялось</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>На это занятие никто не записался.</value>
+  </data>
+  <data name="Given" xml:space="preserve">
+    <value>Занятие проведено</value>
+  </data>
+  <data name="Interrupted" xml:space="preserve">
+    <value>Занятие прервано</value>
+  </data>
+  <data name="Late" xml:space="preserve">
+    <value>Опоздал</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить лист. Обновите страницу.</value>
+  </data>
+  <data name="Missing" xml:space="preserve">
+    <value>Без отметки: {0}. После закрытия эти отметки останутся пустыми и не будут считаться пропусками.</value>
+  </data>
+  <data name="NotGiven" xml:space="preserve">
+    <value>Занятие не состоялось</value>
+  </data>
+  <data name="NotRecorded" xml:space="preserve">
+    <value>Нет отметки</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Начать перекличку</value>
+  </data>
+  <data name="Present" xml:space="preserve">
+    <value>Присутствует</value>
+  </data>
+  <data name="PresumedGiven" xml:space="preserve">
+    <value>Занятие считается проведённым</value>
+  </data>
+  <data name="Progress" xml:space="preserve">
+    <value>Посещаемость отмечена у {0} из {1}</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Ваша учётная запись преподавателя приостановлена. Лист доступен только для чтения.</value>
+  </data>
+  <data name="Recorded" xml:space="preserve">
+    <value>Записано {0} в {1} по брюссельскому времени.</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>Не удалось подтвердить изменение. Проверьте лист перед повторной попыткой.</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Лист посещаемости</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>Для этого занятия нет доступного листа.</value>
+  </data>
+</root>
