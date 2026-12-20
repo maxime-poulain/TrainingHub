@@ -62,7 +62,7 @@ public sealed class OfferedSessionsTests : IAsyncLifetime
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(
                 EnrollmentPeriod.Create(Moments.Now.AddDays(-7), Moments.Now.AddDays(closesInDays)).ShouldBeSuccess(),
                 Moments.Now)
@@ -72,7 +72,7 @@ public sealed class OfferedSessionsTests : IAsyncLifetime
 
         if (publish)
         {
-            session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+            session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
         }
 
         return session;

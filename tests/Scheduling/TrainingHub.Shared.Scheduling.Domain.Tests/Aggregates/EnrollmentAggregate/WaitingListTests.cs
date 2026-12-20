@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -20,7 +21,7 @@ public sealed class WaitingListTests
     [Fact]
     public async Task ChangeSeat_WhenEveryDayHasRoom_OffersOnlyTheFirstMember()
     {
-        var (session, participant) = await FullSessionAsync();
+        var (session, participant, _) = await FullSessionAsync();
         var days = session.Occurrences.OrderBy(item => item.Schedule.StartsAt).ToArray();
         await JoinAsync(session, First);
         session.WaitingEntries.Should().HaveCount(2);
@@ -41,7 +42,7 @@ public sealed class WaitingListTests
     [InlineData(2)]
     public async Task ExpireOffers_AtOrAfterTwentyFourHours_NeverExtendsEnrollment(int delay)
     {
-        var (session, participant) = await FullSessionAsync();
+        var (session, participant, _) = await FullSessionAsync();
         var close = session.EnrollmentPeriod!.ClosesAt;
         var expires = close.AddHours(-6);
         EnrollmentDomainService.Withdraw(session, participant, close.AddHours(-30)).ShouldBeSuccess();
@@ -78,7 +79,7 @@ public sealed class WaitingListTests
     [Fact]
     public async Task EnrollAsync_ReservedSeat_OnlyTheInvitedMemberCanAcceptOnce()
     {
-        var (session, participant) = await FullSessionAsync();
+        var (session, participant, _) = await FullSessionAsync();
         var remote = (await EnrollAsync(session, NewMember(), Moments.Now, remote: true)).ShouldBeSuccess();
         EnrollmentDomainService.Withdraw(session, participant, Moments.Now).ShouldBeSuccess();
         var id = session.WaitingEntries.Single(entry => entry.Member == First).Id;
@@ -97,7 +98,7 @@ public sealed class WaitingListTests
     [Fact]
     public async Task EnrollAsync_RemoteInstead_OffersTheNextMember()
     {
-        var (session, participant) = await FullSessionAsync();
+        var (session, participant, _) = await FullSessionAsync();
         EnrollmentDomainService.Withdraw(session, participant, Moments.Now).ShouldBeSuccess();
         var id = session.WaitingEntries.Single(entry => entry.Member == First).Id;
 
@@ -112,28 +113,28 @@ public sealed class WaitingListTests
     [Fact]
     public async Task ChangeDelivery_MoreSeats_ReservesEachAndProtectsAgainstReduction()
     {
-        var (session, _) = await FullSessionAsync();
+        var (session, _, calendar) = await FullSessionAsync();
         var old = session.WaitingEntries.Single(entry => entry.Member == First).Id;
         session.LeaveWaitingList(First, old, Moments.Now).ShouldBeSuccess();
         await JoinAsync(session, First);
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 4), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(onsiteSeats: 4), Moments.Now).ShouldBeSuccess();
 
         session.DomainEvents.OfType<SeatOfferedDomainEvent>().Select(item => item.Member).Should().Equal(Second, First);
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 3), Moments.Now)
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(onsiteSeats: 3), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.CapacityBelowOccupancy);
         session.LeaveWaitingList(First, old, Moments.Now).ShouldContainError(ErrorCodes.NotFound);
     }
 
     private static UserId NewMember() => UserId.Create(Guid.NewGuid());
 
-    private static async Task<(TrainingSession Session, Enrollment Participant)> FullSessionAsync()
+    private static async Task<(TrainingSession Session, Enrollment Participant, TrainerCalendar Calendar)> FullSessionAsync()
     {
-        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
         var participant = (await EnrollAsync(session, NewMember(), Moments.Now)).ShouldBeSuccess();
         (await EnrollAsync(session, NewMember(), Moments.Now)).ShouldBeSuccess();
         await JoinAsync(session, First);
         await JoinAsync(session, Second);
-        return (session, participant);
+        return (session, participant, calendar);
     }
 
     private static async Task JoinAsync(TrainingSession session, UserId member)
@@ -150,7 +151,7 @@ public sealed class WaitingListTests
     [Fact]
     public async Task JoinWaitingListAsync_IneligibleMember_LeavesTheQueueUnchanged()
     {
-        var (session, _) = await FullSessionAsync();
+        var (session, _, _) = await FullSessionAsync();
         session.ClearDomainEvents();
         var member = NewMember();
         (await EnrollmentDomainService.JoinWaitingListAsync(session, member, session.TrainerId,

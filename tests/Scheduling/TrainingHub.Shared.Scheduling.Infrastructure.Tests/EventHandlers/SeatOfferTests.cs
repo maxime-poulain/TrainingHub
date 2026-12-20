@@ -7,6 +7,7 @@ using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -24,7 +25,7 @@ public sealed class SeatOfferTests
     public async Task RecheckBeforeCommit_SkipsAnIneligibleMemberAndStagesOnlyTheSuccessor()
     {
         await using var store = await SchedulingStore.CreateAsync();
-        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
         var first = UserId.Generate();
@@ -51,7 +52,7 @@ public sealed class SeatOfferTests
             dispatcher.Handler = new PublishIntegrationEventWhenSeatOfferedDomainEventHandler(
                 sessions, Mock.Of<ITrainerIdentityQuery>(), verification.Object, new EnrollmentRepository(context), publisher.Object);
             var current = (await sessions.GetPublishedAsync(session.Id))!;
-            current.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 3), Moments.Now).ShouldBeSuccess();
+            TrainingSessionPlanningDomainService.ChangeDelivery(current, calendar, Deliveries.Hybrid(onsiteSeats: 3), Moments.Now).ShouldBeSuccess();
             sessions.Update(current);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }

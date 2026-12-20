@@ -81,11 +81,11 @@ public sealed class TrainingSessionPriceTests
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
 
-        session.PublishOnOffer(Moments.Now).ShouldBeFailure()
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeFailure()
             .Select(error => error.ErrorCode).Should().Equal(TrainingSessionErrorCodes.NoPrice);
     }
 

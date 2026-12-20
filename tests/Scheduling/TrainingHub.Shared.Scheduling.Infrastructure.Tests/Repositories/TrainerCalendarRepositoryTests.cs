@@ -17,7 +17,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Repositories;
 /// A trainer calendar written through its repository and read back through another session.
 /// </summary>
 /// <remarks>
-/// A calendar changes only alongside a session, through <c>TrainingSessionPlanningDomainService</c>
+/// A commitment changes only alongside a session, through <c>TrainingSessionPlanningDomainService</c>
 /// (ADR 0117), so its commitments are made by planning occurrences of sessions of its trainer.
 /// Those sessions stay in memory: what is written and read here is the calendar.
 /// </remarks>
@@ -128,6 +128,36 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
         var save = () => new SchedulingUnitOfWork(context).SaveChangesAsync();
 
         await save.Should().ThrowAsync<ConcurrencyConflictException>();
+    }
+
+    /// <summary>Both documents retain the values needed for scheduling in another context.</summary>
+    [Fact]
+    public async Task TheCalendar_RetainsThePhysicalAddressAndPrivateIntervals()
+    {
+        var (_, calendar) = Sessions.ReadyDraft(Deliveries.Hybrid());
+        var interval = Unavailability.Create(UnavailabilityId.Generate(), Moments.Now, Moments.Now.AddDays(1))
+            .ShouldBeSuccess();
+        calendar.DeclareUnavailability(interval, Moments.Now).ShouldBeSuccess();
+        await AddAsync(calendar);
+
+        var stored = await ReadAsync(calendar.Id);
+
+        stored!.Commitments.Single().Address.Should().Be(Deliveries.Location().Address);
+        stored.Unavailabilities.Should().Equal(interval);
+    }
+
+    /// <summary>A reversed interval in storage fails through the same factory as a new declaration.</summary>
+    [Fact]
+    public async Task AnInvalidStoredInterval_NamesItsColumn()
+    {
+        var (_, calendar) = Sessions.Draft();
+        await AddAsync(calendar);
+        const string broken = """[{"Id":"cb15af2c-e2b8-4136-9f63-cfa4906c9cec","StartsAt":"2027-03-03T08:00:00Z","EndsAt":"2027-03-02T08:00:00Z"}]""";
+        await _store.ExecuteAsync($"""UPDATE "TrainerCalendar" SET "Unavailabilities" = {broken}""");
+
+        var read = () => ReadAsync(calendar.Id);
+
+        await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Unavailabilities*");
     }
 
     private static Result Plan(

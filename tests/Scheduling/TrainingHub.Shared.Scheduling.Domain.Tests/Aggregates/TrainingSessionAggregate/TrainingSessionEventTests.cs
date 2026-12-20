@@ -126,10 +126,10 @@ public sealed class TrainingSessionEventTests
     [InlineData("https://meet.example.com/room-1", "Code 4521.")]
     public void ChangeDelivery_ANewRemoteRoomAfterTheFirstSeat_IsAnnounced(string url, string? instructions)
     {
-        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
+        var (session, calendar) = Sessions.WithAnEnrollment(Deliveries.Remote());
         session.ClearDomainEvents();
 
-        session.ChangeDelivery(RemoteIn(url, instructions), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, RemoteIn(url, instructions), Moments.Now).ShouldBeSuccess();
 
         session.DomainEvents.Should().ContainSingle().Which.Should().Be(
             new RemoteAccessChangedDomainEvent(session.Id, session.TrainingId));
@@ -141,10 +141,10 @@ public sealed class TrainingSessionEventTests
     [Fact]
     public void ChangeDelivery_TheSameRemoteRoom_AnnouncesNothing()
     {
-        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Hybrid());
+        var (session, calendar) = Sessions.WithAnEnrollment(Deliveries.Hybrid());
         session.ClearDomainEvents();
 
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 20), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(onsiteSeats: 20), Moments.Now).ShouldBeSuccess();
 
         session.DomainEvents.Should().BeEmpty();
     }
@@ -158,10 +158,10 @@ public sealed class TrainingSessionEventTests
     [InlineData(false)]
     public void ChangeDelivery_ANewRemoteRoomBeforeTheFirstSeat_AnnouncesNothing(bool published)
     {
-        var (session, _) = published ? Sessions.Published(Deliveries.Remote()) : Sessions.ReadyDraft(Deliveries.Remote());
+        var (session, calendar) = published ? Sessions.Published(Deliveries.Remote()) : Sessions.ReadyDraft(Deliveries.Remote());
         session.ClearDomainEvents();
 
-        session.ChangeDelivery(RemoteIn("https://meet.example.com/room-2", null), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, RemoteIn("https://meet.example.com/room-2", null), Moments.Now).ShouldBeSuccess();
 
         session.DomainEvents.Should().BeEmpty();
     }

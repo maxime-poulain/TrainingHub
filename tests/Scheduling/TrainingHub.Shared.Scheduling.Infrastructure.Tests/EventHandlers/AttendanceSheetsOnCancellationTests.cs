@@ -143,11 +143,11 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
                 .ShouldBeSuccess();
         }
 
-        session.ChangeDelivery(Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
         var enrollment = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
 
         await using var context = _store.OpenSession();

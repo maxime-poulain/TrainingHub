@@ -122,14 +122,14 @@ public sealed class EnrollmentSettlementTests : IAsyncLifetime
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
         if (publish)
         {
-            session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+            session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
         }
 
         for (var seat = 0; seat < participants; seat++)
@@ -200,7 +200,7 @@ public sealed class EnrollmentSettlementTests : IAsyncLifetime
                 new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldBeSuccess();
         }
 
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 3), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(onsiteSeats: 3), Moments.Now).ShouldBeSuccess();
         await StoreAsync(calendar, session);
         var expires = Moments.Now.AddHours(24);
         await using var context = _store.OpenSession();

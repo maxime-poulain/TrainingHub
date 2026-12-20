@@ -37,6 +37,11 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.R
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.ChangeUnavailability;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.CreateUnavailability;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.GetByCurrentTrainer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.RemoveUnavailability;
+using TrainingHub.Shared.Scheduling.Api.Contracts.TrainerCalendars;
 using TrainingHub.Shared.Api.Contracts.Mappings;
 using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
@@ -64,6 +69,45 @@ public static class HttpToApplicationMappings
     public static AddTrainingOccurrencesCommand ToCommand(
         this AddTrainingOccurrencesHttpRequest request, Guid trainingSessionId)
         => new(trainingSessionId, request.ToApplicationRequest());
+
+    /// <summary>Queries the caller's own calendar.</summary>
+    public static GetTrainerCalendarByCurrentTrainerQuery ToGetTrainerCalendarByCurrentTrainerQuery() => new();
+
+    /// <summary>Declares a period of unavailability.</summary>
+    public static CreateUnavailabilityCommand ToCommand(this UnavailabilityHttpRequest request, byte[] expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new CreateUnavailabilityCommand
+        {
+            ExpectedVersion = expectedVersion,
+            StartDay = request.StartDay.GetValueOrDefault(),
+            StartsAt = request.StartsAt.GetValueOrDefault(),
+            EndDay = request.EndDay.GetValueOrDefault(),
+            EndsAt = request.EndsAt.GetValueOrDefault()
+        };
+    }
+
+    /// <summary>Revises a declaration on the caller's calendar.</summary>
+    public static ChangeUnavailabilityCommand ToCommand(
+        this UnavailabilityHttpRequest request, Guid id, byte[] expectedVersion)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new ChangeUnavailabilityCommand
+        {
+            UnavailabilityId = id,
+            ExpectedVersion = expectedVersion,
+            StartDay = request.StartDay.GetValueOrDefault(),
+            StartsAt = request.StartsAt.GetValueOrDefault(),
+            EndDay = request.EndDay.GetValueOrDefault(),
+            EndsAt = request.EndsAt.GetValueOrDefault()
+        };
+    }
+
+    /// <summary>Removes the caller's declaration.</summary>
+    public static RemoveUnavailabilityCommand ToRemoveUnavailabilityCommand(Guid id, byte[] expectedVersion)
+        => new() { UnavailabilityId = id, ExpectedVersion = expectedVersion };
 
     /// <summary>
     /// Builds the command that starts a session. The identifier of the session is minted with it.

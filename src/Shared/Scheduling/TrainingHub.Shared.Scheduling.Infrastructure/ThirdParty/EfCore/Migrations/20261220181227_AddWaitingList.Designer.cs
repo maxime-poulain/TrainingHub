@@ -300,6 +300,11 @@ partial class _20261220181227_AddWaitingList
                     .HasColumnType("nvarchar(max)")
                     .HasColumnName("Commitments");
 
+                b.Property<string>("_unavailabilities")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("Unavailabilities");
+
                 b.HasKey("Id");
 
                 b.ToTable("TrainerCalendar", "scheduling");

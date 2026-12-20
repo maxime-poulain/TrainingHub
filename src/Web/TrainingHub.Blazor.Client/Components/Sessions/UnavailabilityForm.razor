@@ -1,0 +1,94 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<CalendarResources> L
+@inject IStringLocalizer<SessionResources> Sessions
+@inject IStringLocalizer<CommonResources> Common
+
+<MudStack Spacing="3">
+    <MudForm OnEnterPressed="SaveAsync" autocomplete="off">
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="7">
+                <MudDatePicker @bind-Date="_startDay" Label="@L["StartDate"]" Variant="Variant.Outlined"
+                               Required="true" RequiredError="@Sessions["RequiredField"]" Disabled="Busy" Class="th-calendar-start-day" />
+            </MudItem>
+            <MudItem xs="12" sm="5">
+                <MudTimePicker @bind-Time="_startsAt" AmPm="false" Label="@Sessions["StartsAtLabel"]" Variant="Variant.Outlined"
+                               Required="true" RequiredError="@Sessions["RequiredField"]" Disabled="Busy" Class="th-calendar-start-time" />
+            </MudItem>
+            <MudItem xs="12" sm="7">
+                <MudDatePicker @bind-Date="_endDay" Label="@L["EndDate"]" Variant="Variant.Outlined"
+                               Required="true" RequiredError="@Sessions["RequiredField"]" Disabled="Busy" Class="th-calendar-end-day" />
+            </MudItem>
+            <MudItem xs="12" sm="5">
+                <MudTimePicker @bind-Time="_endsAt" AmPm="false" Label="@Sessions["EndsAtLabel"]" Variant="Variant.Outlined"
+                               Required="true" RequiredError="@Sessions["RequiredField"]" Disabled="Busy" Class="th-calendar-end-time" />
+            </MudItem>
+        </MudGrid>
+    </MudForm>
+    <MudText Typo="Typo.body2">@L["ExclusiveEnd"]</MudText>
+    @foreach (var error in Errors)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-calendar-error">@error</MudAlert>
+    }
+    <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
+        <MudButton Disabled="Busy" OnClick="OnCancel" Class="th-calendar-cancel">@Common["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanSave)" Class="th-calendar-save" OnClick="SaveAsync">
+            @if (Busy)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            @L["Save"]
+        </MudButton>
+    </MudStack>
+</MudStack>
+
+@code {
+    private DateTime? _startDay;
+    private TimeSpan? _startsAt;
+    private DateTime? _endDay;
+    private TimeSpan? _endsAt;
+
+    /// <summary>The blocked period being edited, or none for a new one.</summary>
+    [Parameter]
+    public UnavailabilityHttpResponse? Initial { get; set; }
+
+    /// <summary>Whether a save is in progress.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Refusals of the last attempt.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Errors { get; set; } = [];
+
+    /// <summary>Submit just the dates and hours, without any personal details.</summary>
+    [Parameter]
+    public EventCallback<UnavailabilityHttpRequest> OnSave { get; set; }
+
+    /// <summary>Discard the input and go back to the calendar.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private bool CanSave => !Busy && _startDay.HasValue && _startsAt.HasValue && _endDay.HasValue && _endsAt.HasValue;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        if (Initial is not null)
+        {
+            _startDay = SessionTimes.LocalDay(Initial.StartsAt);
+            _startsAt = SessionTimes.LocalTime(Initial.StartsAt);
+            _endDay = SessionTimes.LocalDay(Initial.EndsAt);
+            _endsAt = SessionTimes.LocalTime(Initial.EndsAt);
+        }
+    }
+
+    private Task SaveAsync() => CanSave
+        ? OnSave.InvokeAsync(new UnavailabilityHttpRequest
+        {
+            StartDay = SessionTimes.AsApiDay(_startDay!.Value),
+            StartsAt = _startsAt!.Value,
+            EndDay = SessionTimes.AsApiDay(_endDay!.Value),
+            EndsAt = _endsAt!.Value
+        })
+        : Task.CompletedTask;
+}

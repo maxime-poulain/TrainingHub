@@ -1,6 +1,12 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetOccurrencePreview;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.CreateUnavailability;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.ChangeUnavailability;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.RemoveUnavailability;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainerCalendars.GetByCurrentTrainer;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainerCalendars.GetByCurrentTrainer;
+using TrainingHub.Shared.Scheduling.Application.Dtos.TrainerCalendars;
 using TrainingHub.Shared.CQS;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
@@ -157,6 +163,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         _accountNames[account.Value] = new AccountHolderName(firstname, lastname);
     }
 
+    /// <summary>Queries the caller's private calendar in a separate request.</summary>
+    public async Task<TrainerCalendarDto> GetCalendarAsync()
+    {
+        await using var context = _store.OpenSession();
+        return await new GetTrainerCalendarByCurrentTrainerQueryHandler(
+                context, new SignedInUser(Caller, CallerAccount), new FixedClock(Now))
+            .Handle(new GetTrainerCalendarByCurrentTrainerQuery(), CancellationToken.None);
+    }
+
     /// <summary>Handles one command in a scope of its own, as a request would.</summary>
     /// <param name="command">The command.</param>
     /// <param name="saveFails">The exception the save throws, to play a lost race.</param>
@@ -175,6 +190,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
         return command switch
         {
+            CreateUnavailabilityCommand createBlock => await new CreateUnavailabilityCommandHandler(
+                new TrainerCalendarRepository(context), caller, unitOfWork, new FixedClock(Now))
+                .Handle(createBlock, CancellationToken.None),
+            ChangeUnavailabilityCommand changeBlock => await new ChangeUnavailabilityCommandHandler(
+                new TrainerCalendarRepository(context), caller, unitOfWork, new FixedClock(Now))
+                .Handle(changeBlock, CancellationToken.None),
+            RemoveUnavailabilityCommand removeBlock => await new RemoveUnavailabilityCommandHandler(
+                new TrainerCalendarRepository(context), caller, unitOfWork, new FixedClock(Now))
+                .Handle(removeBlock, CancellationToken.None),
             CreateTrainingSessionCommand create => await new CreateTrainingSessionCommandHandler(
                 sessions, new TrainingOwners(_trainingOwners), new IndicativePrices(_suggestedPrices), caller, unitOfWork)
                 .Handle(create, CancellationToken.None),
@@ -185,7 +209,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(plan, CancellationToken.None),
             ChangeTrainingSessionDeliveryCommand delivery => await new ChangeTrainingSessionDeliveryCommandHandler(
-                sessions, caller, new FixedClock(Now), unitOfWork)
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(delivery, CancellationToken.None),
             ChangeTrainingSessionEnrollmentPeriodCommand enrollment => await new ChangeTrainingSessionEnrollmentPeriodCommandHandler(
                 sessions, caller, new FixedClock(Moments.Now), unitOfWork)
@@ -197,7 +221,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, caller, unitOfWork)
                 .Handle(price, CancellationToken.None),
             PublishTrainingSessionCommand publish => await new PublishTrainingSessionCommandHandler(
-                sessions, caller, new CatalogOffer(TrainingsAreOnOffer), new FixedClock(Moments.Now), unitOfWork)
+                sessions, new TrainerCalendarRepository(context), caller, new CatalogOffer(TrainingsAreOnOffer), new FixedClock(Moments.Now), unitOfWork)
                 .Handle(publish, CancellationToken.None),
             CancelTrainingSessionCommand cancel => await new CancelTrainingSessionCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)

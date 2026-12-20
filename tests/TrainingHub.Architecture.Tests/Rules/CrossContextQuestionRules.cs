@@ -1,3 +1,4 @@
+using System.Reflection;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -119,7 +120,7 @@ public sealed class CrossContextQuestionRules
             .ToArray();
 
         string[] unasked = typeof(TrainingSession)
-            .GetMethod(nameof(TrainingSession.PublishAsync))!
+            .GetMethod(nameof(TrainingSessionPlanningDomainService.PublishAsync), BindingFlags.Instance | BindingFlags.NonPublic)!
             .GetParameters()
             .Any(parameter => parameter.ParameterType == domainPort)
             ? []

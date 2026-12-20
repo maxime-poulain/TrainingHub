@@ -556,7 +556,7 @@ The trainer corrects any conflicts in the preview. Scheduling rechecks and saves
 trainer’s calendar under its own ID. An occurrence from Thursday at 21:00 to Friday
 at 00:00 reserves one interval. A later reschedule targets that occurrence alone.
 
-**Trainer availability (decided, #257).** Planning checks the 60 minutes needed for
+**Trainer availability (ADR 0176, ADR 0178).** Planning checks the 60 minutes needed for
 travel between locations (CAL-08). When a trainer declares unavailability, the calendar
 blocks new bookings and shows which occurrences need to move (CAL-09–11). Existing
 commitments stay in place until the trainer acts. Only an actual reschedule triggers
@@ -568,7 +568,8 @@ the reschedule notice. The reason for the absence stays private.
 | Plan an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Neither canceled nor completed; nobody has enrolled yet; it starts in the future and overlaps no other occurrence of its session; once published, enrollment still closes no later than the first occurrence; the trainer is free | *(none)* | — | — |
 | Move an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | The same as planning one | *(none)* | — | — |
 | Remove an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Neither canceled nor completed; nobody has enrolled yet; a published session keeps at least one | *(none)* | — | — |
-| Say how a session is delivered | `TrainingSession` | Neither canceled nor completed; once somebody has enrolled, the mode and the place no longer change; the room seats everybody already in it at the occurrence with the highest onsite occupancy, and the minimum | *(none)* | — | — |
+| Declare, change or remove unavailability | `TrainerCalendar` | The trainer edits their own private interval on the version read. Show affected occurrences without moving them. | *(none)* | — | — |
+| Say how a session is delivered | `TrainingSession` and `TrainerCalendar` | Neither canceled nor completed; once somebody has enrolled, the mode and the place no longer change; the room seats everybody already in it at the occurrence with the highest onsite occupancy, and the minimum | *(none)* | — | — |
 | Change the remote room | `TrainingSession` | The same command, on a published session somebody has enrolled in, when the address or the instructions of the remote room differ | `RemoteAccessChangedDomainEvent` | Commit `TrainingSessionRemoteAccessChangedIntegrationEvent` to Scheduling's outbox; the worker gives the new room to the participants who follow at least one occurrence remotely | `PublishIntegrationEventWhenRemoteAccessChangedDomainEventHandler` |
 | Say when a session can be enrolled in | `TrainingSession` | Neither canceled nor completed; nobody has enrolled yet; once published, not closed already and closing no later than the first occurrence | *(none)* | — | — |
 | Set a session's minimum of participants | `TrainingSession` | Neither canceled nor completed; nobody has enrolled yet; the delivery can seat it | *(none)* | — | — |

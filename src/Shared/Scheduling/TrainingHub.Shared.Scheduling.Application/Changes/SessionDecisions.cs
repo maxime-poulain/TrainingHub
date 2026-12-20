@@ -37,25 +37,30 @@ internal static class SessionDecisions
     /// <param name="calendarRepository">The calendars' repository.</param>
     /// <param name="unitOfWork">The unit of work the reaction commits through.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <param name="deletedTrainer">Whose private declarations to erase, even without sessions.</param>
     internal static async Task ApplyAsync(
         IReadOnlyCollection<TrainingSession> sessions,
         Func<TrainingSession, TrainerCalendar, Result> decide,
         ITrainingSessionRepository sessionRepository,
         ITrainerCalendarRepository calendarRepository,
         ISchedulingUnitOfWork unitOfWork,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TrainerId? deletedTrainer = null)
     {
-        if (sessions.Count == 0)
+        var sessionsByTrainer = sessions.ToLookup(session => session.TrainerId);
+        var trainers = sessionsByTrainer.Select(group => group.Key).ToHashSet();
+        if (deletedTrainer is not null)
         {
-            return;
+            trainers.Add(deletedTrainer);
         }
 
-        foreach (var sessionsOfOneTrainer in sessions.GroupBy(session => session.TrainerId))
+        var staged = false;
+        foreach (var trainer in trainers)
         {
-            var storedCalendar = await calendarRepository.GetByTrainerIdAsync(sessionsOfOneTrainer.Key, cancellationToken);
-            var calendar = storedCalendar ?? TrainerCalendar.OpenFor(sessionsOfOneTrainer.Key);
+            var storedCalendar = await calendarRepository.GetByTrainerIdAsync(trainer, cancellationToken);
+            var calendar = storedCalendar ?? TrainerCalendar.OpenFor(trainer);
 
-            foreach (var session in sessionsOfOneTrainer)
+            foreach (var session in sessionsByTrainer[trainer])
             {
                 decide(session, calendar).Switch(
                     () => Stage(session, sessionRepository),
@@ -63,13 +68,24 @@ internal static class SessionDecisions
                         $"A session refused a decision the domain never refuses: {string.Join(", ", errors.Select(error => error.ErrorCode))}."));
             }
 
-            if (storedCalendar is not null)
+            var hasDeclarations = trainer == deletedTrainer && calendar.Unavailabilities.Count > 0;
+            if (hasDeclarations)
+            {
+                calendar.EraseUnavailabilities().Switch(
+                    () => calendarRepository.Update(calendar),
+                    _ => throw new InvalidOperationException("A calendar refused to erase a deleted trainer's declarations."));
+                staged = true;
+            }
+            else if (storedCalendar is not null && sessionsByTrainer.Contains(trainer))
             {
                 calendarRepository.Update(storedCalendar);
             }
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (sessions.Count > 0 || staged)
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private static void Stage(TrainingSession session, ITrainingSessionRepository sessionRepository)

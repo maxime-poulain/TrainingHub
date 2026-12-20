@@ -4,6 +4,7 @@ using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -59,11 +60,13 @@ public sealed class ChangeTrainingSessionDeliveryCommand : ICommand<Result>
 /// caller read, and refuses a session that moved since rather than overwriting it (ADR 0010).
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
+/// <param name="trainerCalendarRepository">Where the trainer's commitments are checked.</param>
 /// <param name="currentUserService">The caller, as a trainer, who must be the session's.</param>
-/// <param name="timeProvider">The instant of the change.</param>
+/// <param name="timeProvider">The clock, read once for the whole change.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class ChangeTrainingSessionDeliveryCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
+    ITrainerCalendarRepository trainerCalendarRepository,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
@@ -74,15 +77,18 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var changeResult = await OwnTrainingSessionChange.EditAsync(
+        var now = timeProvider.GetUtcNow();
+        var changeResult = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
             trainingSessionRepository,
+            trainerCalendarRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,
             request.ExpectedVersion,
-            trainingSession => DeliveryConfigurationFactory
+            (trainingSession, trainerCalendar) => DeliveryConfigurationFactory
                 .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom)
-                .Match(delivery => trainingSession.ChangeDelivery(delivery, timeProvider.GetUtcNow()), Result.Failure),
+                .Match(delivery => TrainingSessionPlanningDomainService.ChangeDelivery(
+                    trainingSession, trainerCalendar, delivery, now), Result.Failure),
             cancellationToken);
 
         return changeResult.Match(_ => Result.Success(), Result.Failure);

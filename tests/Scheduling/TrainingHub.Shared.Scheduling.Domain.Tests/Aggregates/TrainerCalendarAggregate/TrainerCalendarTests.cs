@@ -12,7 +12,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.TrainerCalendarA
 /// Behavior covered for <c>TrainerCalendar</c>.
 /// </summary>
 /// <remarks>
-/// Every behavior of the calendar is internal and is reached through
+/// Every change of a commitment is internal and is reached through
 /// <c>TrainingSessionPlanningDomainService</c> (ADR 0117), so these facts plan, move and release
 /// occurrences of real sessions of one trainer, and read what the calendar holds afterwards.
 /// </remarks>

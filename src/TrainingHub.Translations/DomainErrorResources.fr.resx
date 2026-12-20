@@ -102,6 +102,15 @@
   <data name="Trainer.SuspensionReasonEmpty" xml:space="preserve">
     <value>Une suspension doit dire pourquoi.</value>
   </data>
+  <data name="TrainerCalendar.InsufficientTravelTime" xml:space="preserve">
+    <value>Prévoyez au moins 60 minutes libres pour vous déplacer entre deux lieux.</value>
+  </data>
+  <data name="TrainerCalendar.Unavailable" xml:space="preserve">
+    <value>Vous êtes indisponible pendant cette occurrence.</value>
+  </data>
+  <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
+    <value>L’indisponibilité doit se terminer après son début et dans le futur.</value>
+  </data>
   <data name="TrainerCalendar.Overlap" xml:space="preserve">
     <value>Le formateur est déjà engagé sur une autre séance à ce moment-là.</value>
   </data>

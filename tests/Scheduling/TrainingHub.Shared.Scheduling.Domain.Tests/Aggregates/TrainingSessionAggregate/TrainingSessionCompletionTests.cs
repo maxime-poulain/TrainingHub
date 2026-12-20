@@ -74,7 +74,7 @@ public sealed class TrainingSessionCompletionTests
         Result[] refusals =
         [
             TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)),
-            await session.PublishAsync(Offers.OnOffer, Moments.Now),
+            await TrainingSessionPlanningDomainService.PublishAsync(session, calendar, Offers.OnOffer, Moments.Now),
             session.Unpublish(Moments.Now),
             TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now),
@@ -84,7 +84,7 @@ public sealed class TrainingSessionCompletionTests
             TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, calendar,
                 occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned, UserId.Generate(), Moments.Now),
-            session.ChangeDelivery(Deliveries.Remote(), Moments.Now),
+            TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Remote(), Moments.Now),
             session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now),
             session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()),
             session.ChangePrice(Prices.Standard),
