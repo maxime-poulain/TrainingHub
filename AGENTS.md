@@ -10,14 +10,26 @@ One domain model serves both. Keep the two application styles visible to a reade
 | Read | Service retrieval method over a named repository operation | Every query projects a DTO, list or page of DTOs. Never expose an aggregate, even inside a DTO. |
 | Creation | The service returns `Result<Guid>` | The command carries its ID and returns `Result` |
 
-## Model the business rule
+## Essential conventions
 
-Check for primitive obsession. Give identity a typed ID and a business value with its own
-rules, equality or behavior an immutable value object. Keep transport primitives at the
-boundary. Let the aggregate guard rules across values. Raise a domain event only for a
-business fact that occurred. Test refusals for unchanged state and no new events.
+Apply these rules to design proposals and code examples as well as implementation and tests.
+Before proposing code, read the [applicable skills](#choose-a-workflow) and the reference
+files they point to for the task. Check the relevant ADRs and a neighboring implementation.
+Each agent must do this for its own scope, even when another agent has summarized the rules.
 
-## Choose the business result before writing the method
+### Model the business rule
+
+- Check for primitive obsession. Keep transport primitives at the boundary.
+  Use strongly typed identifiers in the domain. For example, pass `TrainingSessionId` when
+  referring to a session from another aggregate.
+- Model a business value with its own rules, equality or behavior as an immutable
+  `sealed class` deriving from `ValueObject`. Never use a `record` or `struct` for a domain
+  value object. Give it one private constructor, a factory returning `Result<T>` and
+  `GetEqualityComponents()`. Follow [values and identifiers](.claude/skills/traininghub-domain/references/values-and-identifiers.md).
+- Let the aggregate guard rules across values. Raise a domain event only for a business
+  fact that occurred. Test refusals for unchanged state and no new events.
+
+### Choose the business result before writing the method
 
 Apply Railway Oriented Programming to **every public business method**. The deciding
 question is whether success carries a value, even if failure is impossible today.
@@ -27,7 +39,13 @@ question is whether success carries a value, even if failure is impossible today
 - If the operation produces a value, return `Result<T>`. Success carries the value and
   failure carries the collection of errors. Async equivalents are `Task<Result>` and
   `Task<Result<T>>`. Keep the creation contracts in the table above.
-- Return the result to the caller or handle it. Chain another operation with `Bind`.
+- Name every local variable holding `Result` or `Result<T>` either `result` or a noun
+  followed by `Result`, such as `markResult` or `reasonResult`. This includes `var` and
+  awaited results in both `src/` and `tests/` ([ADR 0131](docs/adr/0131-say-result-in-the-name-of-a-variable-that-holds-one.md)).
+- Run independent validations and collect all refusals in `ErrorCollection` before changing
+  state. For example, report both an invalid attendance mark and a missing reason in one
+  response. Use `Bind` only when the next operation depends on the previous success.
+- Return the result to the caller or handle it.
   Use `Match` or `MatchAsync` to produce an answer and `Switch` to handle both branches
   for effects. Save only on success. Never discard a result or use `Tap` to hide one.
 
@@ -38,6 +56,13 @@ on aggregate roots. Keep that specific guard scoped to roots.
 
 When an existing signature differs, identify the contract and trace callers in both stacks
 before changing it. Technical callback and test signatures do not define business conventions.
+
+### Document business changes in the same pull request
+
+For every new or changed business rule, update the functional rules and their test evidence.
+Follow the [documentation guide](docs/AGENTS.md) to update the affected bounded contexts,
+event storming and [ubiquitous language](docs/strategic-design/ubiquitous-language.md),
+even when the change adds no domain type.
 
 ## Scope the task
 
@@ -104,10 +129,6 @@ contracts, ADR numbers and functional IDs before editing. Review the combined di
 interactions between changes before claiming compatibility.
 
 ## Delivery
-
-For every new or changed business rule, update the functional rules and their test evidence.
-Follow the [documentation guide](docs/AGENTS.md) to check where the same rule appears in
-the strategic design, even when the change adds no domain type.
 
 Answer in the user's language. Use American English for code, documentation, tests, Git and
 GitHub. Keep localized content in its target language. Report the tests that actually ran,
