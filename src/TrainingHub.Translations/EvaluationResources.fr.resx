@@ -102,4 +102,46 @@
   <data name="Tab" xml:space="preserve">
     <value>Évaluations</value>
   </data>
+  <data name="BackToParticipants" xml:space="preserve">
+    <value>Retour à la recherche de participants</value>
+  </data>
+  <data name="EnrollmentRefused" xml:space="preserve">
+    <value>Inscription refusée</value>
+  </data>
+  <data name="FindByName" xml:space="preserve">
+    <value>Saisissez le nom et le prénom d’une personne qui a déjà été inscrite à une session.</value>
+  </data>
+  <data name="HistoryDenied" xml:space="preserve">
+    <value>Votre compte ne permet pas de consulter l’historique des participants.</value>
+  </data>
+  <data name="HistoryLoadFailed" xml:space="preserve">
+    <value>Impossible de charger les données des participants. Réessayez.</value>
+  </data>
+  <data name="NoHistory" xml:space="preserve">
+    <value>Aucune évaluation ni aucun refus d’inscription disponible pour ce participant.</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>Aucun participant trouvé. Vérifiez le nom et le prénom.</value>
+  </data>
+  <data name="OpenHistory" xml:space="preserve">
+    <value>Voir l’historique</value>
+  </data>
+  <data name="OpenHistoryFor" xml:space="preserve">
+    <value>Voir l’historique de {0} {1}</value>
+  </data>
+  <data name="RecordedAt" xml:space="preserve">
+    <value>{0} à {1} (heure de Bruxelles)</value>
+  </data>
+  <data name="RecordedBy" xml:space="preserve">
+    <value>Saisi par {0} {1}</value>
+  </data>
+  <data name="SearchParticipants" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
+  <data name="UnavailableTrainer" xml:space="preserve">
+    <value>Nom du formateur indisponible</value>
+  </data>
+  <data name="UnavailableTraining" xml:space="preserve">
+    <value>Formation indisponible</value>
+  </data>
 </root>

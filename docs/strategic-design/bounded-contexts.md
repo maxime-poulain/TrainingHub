@@ -629,6 +629,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   inactive at the last scheduled end. Scheduling stops returning joining details then, even
   when the attendance worker is still waiting for a day outcome. Individual participation
   depends on marks and day outcomes (ENR-42–43, [ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
+- A trainer can read another trainer's latest eligible assessment by participant. The
+  history excludes attendance marks, correction reasons and private observations. Names
+  and titles come from the current accounts and Catalog (ENR-38, ADR 0171).
 - Present and late attendees require a grade per occurrence. Each evaluation window ends
   seven days after its occurrence. Missing grades never block completion or lower the
   average (EVA-01 through EVA-05, ADR 0167).
@@ -724,6 +727,7 @@ Every one of them exists twice, once per application style.
 | Open the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has begun; asking again changes nothing |
 | Read the attendance sheet of one own day | Trainer | `AttendanceSheet`, each participant named by their account |
 | Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
+| Find a participant and read their history | Any trainer | Match both names against retained enrollments. Read eligible assessments by account, including provisional grades, without opening a session (ENR-38). |
 | Read evaluations | Session trainer | Latest eligible grades and their session mean per enrollment (EVA-05). |
 | Find a participant and read that person's marks | Administrator | Both names, then the selected account. No session roster (ADM-07). |
 | Correct a recorded mark | Administrator | `AttendanceSheet` requires a different mark and a confidential reason. Only administration may change that mark again. Corrections stop after 24 months and cannot create a first mark or change the outcome (ATT-13). |
@@ -811,9 +815,8 @@ The remaining gaps are listed here. The
 - **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.
-- **No cross-trainer history of a member and no refusal of an enrollment.**
-  These remain planned (ADR 0148, ADR 0147), and so is the warning a trainer would get of a participant's
-  negative record. A session canceled before the
+- **Enrollment refusals and alerts.** The refusal workflow (#244) and warning about a
+  negative record (#247) remain planned. A session canceled before the
   attendance sheet existed has no sheet for the days it held (ADR 0149).
 - **No waiting list.** A full room refuses the seat.
 - **No recurrence.** Each occurrence is planned one by one.

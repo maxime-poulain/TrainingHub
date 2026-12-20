@@ -154,6 +154,31 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             "Enrollment.NotActive");
     }
 
+    /// <summary>A former participant remains searchable without exposing their enrollment or implying a refusal.</summary>
+    [Fact]
+    public async Task WithdrawalKeepsTheParticipantSearchableWithoutGeneratingARefusal()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(owner);
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var roster = await owner.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments");
+        var lastname = Uri.EscapeDataString(roster.GetProperty("items")[0].GetProperty("lastname").GetString()!);
+        (await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var reader = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        const string root = "/ParticipantHistory/participants";
+        var matches = await reader.GetFromJsonAsync<JsonElement>($"{root}?firstname=Ada&lastname={lastname}");
+        var person = matches.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        var participantId = person.GetProperty("participantId").GetGuid();
+        using var history = await reader.GetAsync($"{root}/{participantId}/history");
+
+        history.StatusCode.Should().Be(HttpStatusCode.OK);
+        history.Headers.CacheControl!.NoStore.Should().BeTrue();
+        (await history.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalCount").GetInt32().Should().Be(0);
+    }
+
     /// <summary>The last withdrawal leaves the session available and the enrollment history intact.</summary>
     [Fact]
     public async Task AfterTheLastWithdrawal_TheSessionCannotBeUnpublishedOrDiscarded()

@@ -24,6 +24,9 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
     /// </summary>
     internal const string EntriesField = "_entries";
 
+    /// <summary>The field containing the ordered evaluation revisions.</summary>
+    internal const string EvaluationsField = "_evaluations";
+
     /// <summary>
     /// Maps the sheet's identifiers, its day, its lines and its outcome.
     /// </summary>
@@ -67,7 +70,7 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
         builder.Ignore(sheet => sheet.RecordingClosesAt);
         builder.Ignore(sheet => sheet.EvaluationDeadline);
         builder.Ignore(sheet => sheet.Evaluations);
-        builder.Property<List<OccurrenceEvaluation>>("_evaluations")
+        builder.Property<List<OccurrenceEvaluation>>(EvaluationsField)
             .HasColumnName("Evaluations")
             .HasConversion(
                 evaluations => EvaluationsDocument.Write(evaluations),

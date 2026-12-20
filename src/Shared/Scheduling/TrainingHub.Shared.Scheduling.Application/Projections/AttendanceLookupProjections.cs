@@ -23,16 +23,9 @@ public static class AttendanceLookupProjections
     {
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(read);
-        var page = new Page<AttendanceParticipantDto>(paging);
-        for (var offset = 0; ; offset += PageRequest.MaxPageSize)
+        var page = new StreamingPage<AttendanceParticipantDto>(paging);
+        await foreach (var batch in Namesakes.FindAsync(firstname, lastname, accounts, cancellationToken))
         {
-            var batch = await accounts.FindByNameAsync(
-                firstname, lastname, offset, PageRequest.MaxPageSize, cancellationToken);
-            if (batch.Count == 0)
-            {
-                break;
-            }
-
             var participants = batch.Select(account => UserId.Create(account.UserId)).ToArray();
             var recorded = new HashSet<Guid>();
             await foreach (var row in read(participants, cancellationToken))
@@ -59,11 +52,6 @@ public static class AttendanceLookupProjections
                     Email = account.Email
                 });
             }
-
-            if (batch.Count < PageRequest.MaxPageSize)
-            {
-                break;
-            }
         }
 
         return page.ToPagedResult();
@@ -87,7 +75,7 @@ public static class AttendanceLookupProjections
             return new PagedResult<ParticipantMarkDto>([], paging.Page, paging.PageSize, 0);
         }
 
-        var page = new Page<RecordedAttendance>(paging);
+        var page = new StreamingPage<RecordedAttendance>(paging);
         await foreach (var mark in marks.WithCancellation(cancellationToken))
         {
             if (!ParticipantRetention.AttendanceExpired(mark.Schedule.EndsAt, mark.Outcome, now))
@@ -110,26 +98,5 @@ public static class AttendanceLookupProjections
             Mark = mark.Mark.Name,
             CanCorrect = AttendanceMark.CanCorrectAsAdministrator(mark.Schedule, mark.Outcome, now)
         });
-    }
-
-    // Entries live in a converted column. Count the matches as they stream through, retaining
-    // at most the requested page across all the sheets and all the batches of namesakes.
-    private sealed class Page<T>(PageRequest paging)
-    {
-        private readonly List<T> _items = [];
-        private readonly long _skip = (paging.Page - 1L) * paging.PageSize;
-        private int _total;
-
-        public void Include(T item)
-        {
-            if (_total >= _skip && _items.Count < paging.PageSize)
-            {
-                _items.Add(item);
-            }
-
-            _total++;
-        }
-
-        public PagedResult<T> ToPagedResult() => new(_items, paging.Page, paging.PageSize, _total);
     }
 }

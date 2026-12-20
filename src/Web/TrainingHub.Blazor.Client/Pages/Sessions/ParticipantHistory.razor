@@ -1,0 +1,182 @@
+@page "/participants"
+@page "/participants/{ParticipantId:guid}/history"
+@attribute [Authorize(Policy = SessionPolicies.Trainer)]
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.GeneratedClients
+@inject IParticipantHistoryClient History
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<EvaluationResources> L
+
+<PageTitle>@Common["ParticipantHistory"] — TrainingHub</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudStack Spacing="3">
+        @if (ParticipantId.HasValue)
+        {
+            <MudButton Href="/participants" Class="th-back align-self-start" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.ArrowBack">@L["BackToParticipants"]</MudButton>
+        }
+        <MudText Typo="Typo.h4" HtmlTag="h1" Class="th-history-title text-break">
+            @if (_entries?.Items is [var first, ..])
+            {
+                @($"{first.ParticipantFirstname} {first.ParticipantLastname}")
+            }
+            else
+            {
+                @Common["ParticipantHistory"]
+            }
+        </MudText>
+
+        @if (!ParticipantId.HasValue)
+        {
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2" Class="mb-2">@L["FindByName"]</MudText>
+                <MudForm OnEnterPressed="SearchAsync">
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                        <MudTextField T="string" Class="th-history-lastname" Label="@Common["LastName"]"
+                                      @bind-Value="_lastname" @bind-Value:after="Reset" Immediate="true"
+                                      MaxLength="50" Variant="Variant.Outlined" aria-required="true" />
+                        <MudTextField T="string" Class="th-history-firstname" Label="@Common["FirstName"]"
+                                      @bind-Value="_firstname" @bind-Value:after="Reset" Immediate="true"
+                                      MaxLength="50" Variant="Variant.Outlined" aria-required="true" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search"
+                                   Disabled="@(!CanSearch || _loading)" Class="th-history-search" OnClick="SearchAsync">
+                            @L["SearchParticipants"]
+                        </MudButton>
+                    </MudStack>
+                </MudForm>
+            </MudPaper>
+        }
+
+        @if (_loading)
+        {
+            <MudProgressCircular Indeterminate="true" Class="th-history-loading align-self-center" />
+        }
+        else if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-history-error">@L[_error]</MudAlert>
+            @if (_error == "HistoryLoadFailed")
+            {
+                <MudButton Class="th-history-retry align-self-start" OnClick="@(() => LoadAsync(_page))">@L["Retry"]</MudButton>
+            }
+        }
+        else if (_people is { } people)
+        {
+            @if (people.Items.Count == 0)
+            {
+                <MudText role="status" Class="th-history-no-match">@L["NoMatch"]</MudText>
+            }
+            @foreach (var person in people.Items)
+            {
+                <MudPaper Outlined="true" Class="pa-4" @key="person.ParticipantId">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Justify="Justify.SpaceBetween">
+                        <MudText Typo="Typo.h6" HtmlTag="h2" Class="text-break">@person.Lastname @person.Firstname</MudText>
+                        <MudButton Href="@($"/participants/{person.ParticipantId}/history")" Color="Color.Primary"
+                                   Class="th-history-open" aria-label="@L["OpenHistoryFor", person.Firstname, person.Lastname]">
+                            @L["OpenHistory"]
+                        </MudButton>
+                    </MudStack>
+                </MudPaper>
+            }
+        }
+        else if (_entries is { } entries)
+        {
+            @if (entries.Items.Count == 0)
+            {
+                <MudText role="status" Class="th-history-empty">@L["NoHistory"]</MudText>
+            }
+            @foreach (var entry in entries.Items)
+            {
+                <ParticipantHistoryEntry Entry="entry" />
+            }
+        }
+        @if (TotalPages > 1)
+        {
+            <MudPagination Count="TotalPages" Selected="_page" SelectedChanged="LoadAsync" Class="align-self-center" />
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    /// <summary>The participant whose history the trainer opened, or null on the search page.</summary>
+    [Parameter]
+    public Guid? ParticipantId { get; set; }
+
+    private string? _firstname;
+    private string? _lastname;
+    private PagedHttpResponseOfEnrolledParticipantHttpResponse? _people;
+    private PagedHttpResponseOfParticipantHistoryEntryHttpResponse? _entries;
+    private int _page;
+    private int _request;
+    private bool _loading;
+    private string? _error;
+
+    private int TotalPages => _people?.TotalPages ?? _entries?.TotalPages ?? 0;
+    private bool CanSearch => !string.IsNullOrWhiteSpace(_firstname) && !string.IsNullOrWhiteSpace(_lastname);
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (ParticipantId.HasValue)
+        {
+            return LoadAsync(1);
+        }
+
+        Reset();
+        return Task.CompletedTask;
+    }
+
+    private Task SearchAsync() => CanSearch && !_loading ? LoadAsync(1) : Task.CompletedTask;
+
+    // Editing a name or opening a new route invalidates even a response already on its way.
+    private void Reset()
+    {
+        _request++;
+        _people = null;
+        _entries = null;
+        _loading = false;
+        _error = null;
+    }
+
+    private async Task LoadAsync(int page)
+    {
+        Reset();
+        var request = _request;
+        _page = page;
+        _loading = true;
+        try
+        {
+            if (ParticipantId is { } id)
+            {
+                var entries = await History.GetParticipantHistoryAsync(id, page, null);
+                if (request == _request)
+                {
+                    _entries = entries;
+                    _page = entries.Page;
+                }
+            }
+            else
+            {
+                var people = await History.SearchEnrolledParticipantsAsync(_firstname!.Trim(), _lastname!.Trim(), page, null);
+                if (request == _request)
+                {
+                    _people = people;
+                    _page = people.Page;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            if (request == _request)
+            {
+                _error = exception is ApiException { StatusCode: 401 or 403 } ? "HistoryDenied" : "HistoryLoadFailed";
+            }
+        }
+        finally
+        {
+            if (request == _request)
+            {
+                _loading = false;
+            }
+        }
+    }
+}

@@ -601,6 +601,13 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
 | `TrainingOccurrenceReminderDueIntegrationEvent` | `RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler` |
 
+### Participant history
+
+A trainer searches by first and last name, then selects the account. Scheduling checks
+enrollment visibility and current account existence on direct access too. It projects
+the latest eligible evaluations with current author names and training titles. This
+read emits no event and opens no session aggregate (ENR-38, ADR 0171).
+
 ### Open question about a future alert
 
 When a participant enrolls, the planned warning in ENR-39 needs a time limit for each

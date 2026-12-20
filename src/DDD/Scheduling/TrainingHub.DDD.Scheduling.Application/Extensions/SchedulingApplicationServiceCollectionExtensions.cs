@@ -30,6 +30,7 @@ public static class SchedulingApplicationServiceCollectionExtensions
         services.AddTransient<IOfferedSessionApplicationService, OfferedSessionApplicationService>();
         services.AddTransient<IAttendanceApplicationService, AttendanceApplicationService>();
         services.AddTransient<IAttendanceCorrectionApplicationService, AttendanceCorrectionApplicationService>();
+        services.AddTransient<IParticipantHistoryApplicationService, ParticipantHistoryApplicationService>();
         services.AddTransient<IAttendanceLookupApplicationService, AttendanceLookupApplicationService>();
 
         return services;
