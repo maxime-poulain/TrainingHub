@@ -483,7 +483,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 |---|---|---|
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
-| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`; a draft is discarded, only a published session is canceled or completed, a completed session refuses every change, as a canceled one does, and a discarded session is removed in the commit that discarded it |
+| **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`. Canceled and completed sessions refuse every change. Only drafts without enrollment history can be discarded. The same commit removes them |
 | **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the day began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day. The trainer can close it after the day ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
 | **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
@@ -515,8 +515,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, or `Canceled` with its session; only a confirmed enrollment holds a seat |
 | **EnrollmentDomainService** | The one way a seat is taken, changed for a day or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each day's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
-| **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding; a session somebody joined is kept for them either way and takes nobody new |
-| **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension; a published session is canceled either way unless already over, whoever enrolled, and a draft is kept only through a suspension |
+| **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding. A published session with occupied seats stays open only to its current participants |
+| **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension. Either cancels published sessions unless already over. Suspension preserves all drafts |
 
 Three of those words are worth pausing on.
 
@@ -545,7 +545,7 @@ onward.
 ### Aggregates
 
 - `TrainingSession` — the occurrences, the delivery, the enrollment period, the minimum of
-  participants, the price and the seats taken.
+  participants, the price, the seats taken and whether anyone has ever enrolled.
 - `TrainerCalendar` — the commitments still ahead of one trainer.
 - `Enrollment` — one member's seat in one session, and what became of it.
 - `AttendanceSheet` — what was recorded of one day of a session, and whether it was given.
@@ -572,7 +572,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A published session keeps at least one occurrence.
 - A planned reschedule gives 48 hours of notice; an unforeseen one does not. Only an occurrence of
   a published session that is not over yet is rescheduled.
-- Only a draft is discarded. A published session is canceled instead, unless every one of its
+- Only a draft without enrollment history can be discarded (LIF-07). A published session is canceled instead, unless every one of its
   occurrences is already over; a session still under way may be canceled.
 - Every cancellation records why, and when: a cause the trainer chose among four, with an optional
   confidential note and the account that canceled, or a cause only the system records — a
@@ -588,14 +588,17 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   A period that opened already is accepted, and enrollment is open from publication; one that has
   closed is refused, on publication and on any later change, since nobody could join the session
   and it would only wait to be canceled below its minimum.
-- Before its first occurrence starts, a published session can return to draft if nobody holds
-  a seat and the session is not kept for its participants. Its calendar commitments remain.
-- A session somebody joined is delivered whatever becomes of its training, and from then on takes
-  no new participant. An empty published session is canceled unless it is already over. A draft is
-  discarded when its training is deleted or transferred, and kept when unpublished or withheld.
-  Losing the trainer through account erasure or suspension cancels every published session that
-  has yet to end, even with participants. Drafts are discarded with the account and kept through
-  a suspension. Reinstatement brings no canceled session back
+- A trainer can return a published session to draft only before the first occurrence starts,
+  before anyone has enrolled and unless the session is kept for its participants. Its calendar
+  commitments remain. The first enrollment permanently rules out both a return to draft and
+  deletion. Even the last withdrawal only frees a seat. The session remains available under its
+  usual enrollment rules, and the member can still read it in My enrollments
+  ([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
+  [ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
+- When a training leaves the catalog, published sessions with occupied seats continue for the
+  remaining participants and accept nobody new. Empty published sessions are canceled unless
+  already over. Account erasure or suspension cancels every published session the trainer has
+  yet to finish, even with participants. Reinstatement brings no canceled session back
   ([ADR 0118](../adr/0118-let-scheduling-answer-what-happens-to-a-training-in-a-consumer-of-its-own.md)).
 - A session is held to its minimum once, when its enrollment closes: canceled below it, whoever
   enrolled, and confirmed at or above it. A departure at or after the close preserves a reached
@@ -657,14 +660,15 @@ needs from the catalog, and of an account, arrives through the layers no context
 
 | Actor | What they may do | Status |
 |---|---|---|
-| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it and take it back to a draft, discard a draft, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of a day of their own session, take each participant's mark, close it or declare the day not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet through the API only, with no screen yet (ADR 0145). A session of somebody else's is not found rather than forbidden |
+| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of a day of their own session, take each participant's mark, close it or declare the day not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet through the API only, with no screen yet (ADR 0145). A session of somebody else's is not found rather than forbidden |
 | **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat day by day. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Business capabilities
 
 - Plan a session of one's own training: its days, its delivery, its enrollment period, its minimum
-  and its price, then publish it, take it back to a draft, discard or cancel it.
+  and its price, then publish it. Before the first enrollment, return it to draft and discard
+  the draft. Cancel a published session until its last occurrence ends.
 - Move a day before anybody enrolls, and reschedule it afterwards, with notice.
 - Enroll in a session, change the seat held for one day, withdraw before it starts.
 - Hold each session to its minimum once its enrollment closes (ADR 0121).
@@ -690,8 +694,8 @@ Every one of them exists twice, once per application style.
 | Set a session's minimum of participants | Trainer | `TrainingSession`, on the version the caller read |
 | Set a session's price | Trainer | `TrainingSession`, on the version the caller read |
 | Publish a session | Trainer | `TrainingSession`, which asks the Catalog through `ITrainingOffer` whether its training is on offer |
-| Unpublish a session | Trainer | `TrainingSession`; the calendar keeps its hours |
-| Discard a session | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`; a draft only, removed in that commit |
+| Unpublish a session | Trainer | `TrainingSession` before the first enrollment and first start (LIF-05). The calendar keeps its hours |
+| Discard a session | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`. The same commit removes a draft without enrollment history (LIF-07) |
 | Cancel a session | Trainer | `TrainingSession`, `TrainerCalendar` and its `Enrollment`s, in one transaction; announced to the participants |
 | Read one own session | Trainer | `TrainingSession` |
 | Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
@@ -711,13 +715,21 @@ And six reactions, written once for both stacks, each run by the outbox after th
 answers was committed. A session canceled or discarded by any of them gives its trainer's hours
 back, through `TrainingSessionPlanningDomainService`.
 
+**Drafts on final withdrawal.** Deleting or transferring the training or deleting the trainer
+releases the draft's calendar reservations. Scheduling discards the draft only if nobody ever
+enrolled. Earlier versions allowed a return to draft after the last withdrawal. Scheduling
+cancels such a legacy draft unless all its occurrences have ended, in which case it remains
+a draft. Both outcomes preserve enrollment history
+([INT-01, INT-02 and INT-05](../functional/scheduling-rules.md#5-withdrawal-of-a-training-or-a-trainer-the-scheduling-consumers),
+[ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md)).
+
 | Fact | What happens to the sessions |
 |---|---|
-| `TrainingDeleted` | Kept if somebody joined or it is already over. Other published sessions are canceled. Drafts are discarded. |
+| `TrainingDeleted` | Empty published sessions are canceled unless already over. Sessions with occupied seats close to newcomers. Drafts follow the final withdrawal rule above. |
 | `TrainingTransferred` | The same, for every session not given by the training's current owner, who plans their own |
-| `TrainingUnpublished` | Kept if somebody joined or it is already over. Other published sessions are canceled. Drafts are kept. |
+| `TrainingUnpublished` | Empty published sessions are canceled unless already over. Sessions with occupied seats close to newcomers. Drafts are kept. |
 | `TrainingWithheld` | The same as an unpublication |
-| `TrainerDeleted` | Published sessions still to end are canceled, even with participants. Drafts are discarded. Only an erased account deletes a trainer |
+| `TrainerDeleted` | Published sessions still to end are canceled, even with participants. Drafts follow the final withdrawal rule above. Only an erased account deletes a trainer |
 | `TrainerSuspended` | Published sessions still to end are canceled, even with participants. Drafts keep their hours. A reinstatement brings none back |
 
 And one reaction to a fact no context owns: `AccountErased` gives back the account's seats in the

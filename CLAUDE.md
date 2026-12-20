@@ -25,7 +25,7 @@ American English. Localized resources use their target languages.
 
 1. Read the relevant sections of README.md and docs/strategic-design/. Identify the actor, the
    context, the business operation and what must remain true after it. Use the
-   [business glossary](docs/ubiquitous-language.md) to distinguish terms such as training,
+   [business glossary](docs/strategic-design/ubiquitous-language.md) to distinguish terms such as training,
    session and occurrence before reading the code.
 2. Follow docs/adr/README.md to the relevant decisions, including amendments and replacements.
    Accepted decisions govern the code. A proposal describes possible work. A conflicting
@@ -128,8 +128,9 @@ The [plugin guide](.claude/references/plugins.md) covers setup, prerequisites an
 
 - When committing for Maxime Poulain, use his Outlook Belgium address for both Git identities.
   Never add his alternate address as a co-author. Follow the [commit checks](.claude/references/engineering.md#commits).
-- Update affected functional rows with stable IDs and test evidence. Keep the strategic map,
-  event storming, README graph and module documentation aligned with the change.
+- Document new and changed business rules with stable functional IDs and test evidence.
+  Check affected invariants in bounded contexts and event storming, even when no domain type
+  changes. Keep the context map, glossary, README graph and module documentation in sync.
 - A new architectural decision needs an ADR, its index row and an executable rule or a documented
   exception. Prove a new rule catches a compiling violation. Preserve merged ADR bodies.
 - Use AwesomeAssertions, bUnit for screens and the shared HTTP TestKit for both hosts.

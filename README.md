@@ -61,14 +61,13 @@ demonstrates:
 
 ## Strategic design
 
-Everything below this line is the tactical half of Domain-Driven Design — what the model is made of.
-The strategic half is what decides where the lines are, and it lives in
-**[`docs/strategic-design/`](docs/strategic-design/)**: the bounded contexts and their ubiquitous
-language, a context map that names where each seam is visible in the code, and an event storming of
-the three main flows. The [business glossary](docs/ubiquitous-language.md) explains the difference
-between a training, a session and an occurrence, with examples and links to the functional rules.
+The [strategic design](docs/strategic-design/README.md) explains what each bounded context owns
+and how the contexts work together. Start with the
+[business glossary](docs/strategic-design/ubiquitous-language.md) to distinguish a training,
+a session and an occurrence. Then follow the links to the context map, the event storming
+boards and the functional rules.
 
-Start there if you want the business before the architecture. Six architecture rules keep those
+Six architecture rules keep those
 documents answerable to the model — an aggregate nobody placed in a context fails the build, and so
 does a term the document and the code spell differently. See
 [ADR 0023](docs/adr/0023-document-the-strategic-design-and-hold-it-to-the-model.md); what those

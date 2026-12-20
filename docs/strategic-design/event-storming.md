@@ -281,8 +281,8 @@ the entry is filed under, and withdrawing is not deleting however identical the 
 the index — and a consumer that cares about the difference must not have to guess it back out of a
 merged message. That consumer has since arrived. Scheduling hears five of the nine, and to it a
 deletion and a transfer withdraw a training for good while an unpublication and a withholding
-withdraw it for now, which decides whether a draft session is discarded or kept (ADR 0118); the
-notices hear three more, to tell an owner what the administration decided (ADR 0056).
+withdraw it for now. A final withdrawal discards only drafts without enrollment history
+(ADR 0118, ADR 0165). The notices hear three more, to tell an owner what the administration decided (ADR 0056).
 
 **Publication and withdrawal both update the index.** An owner can delete a training only after
 withdrawing it. The list offers deletion in that state (ADR 0144) and the aggregate enforces it
@@ -319,6 +319,9 @@ flowchart LR
     A(["👤 Trainer"]) --> C1["🔵 Cancel a session"]
     A --> C2["🔵 Reschedule a day"]
     A --> C10["🔵 Plan, move or remove a day;<br/>discard a draft"]
+    A --> C14["🔵 Return a session to draft"]
+    C14 --> AG
+    AG --> HIST{{"⚠ First enrollment prevents<br/>return to draft and discard"}}
     A --> C7["🔵 Change the remote room"]
     C7 --> AG
     A --> C12["🔵 Open, mark and close a day;<br/>declare it not given"]
@@ -360,12 +363,14 @@ flowchart LR
 
     AG --> INV{{"⚠ Published and not over;<br/>a day moved keeps its length<br/>and its notice"}}
     INV --> E1["🟠 TrainingSessionCanceledDomainEvent"]
+    AG --> LEGACY{{"⚠ Final withdrawal of a legacy draft<br/>with enrollment history and time left"}}
+    LEGACY --> E1
     INV --> E2["🟠 TrainingOccurrenceRescheduledDomainEvent"]
     AG --> INV2{{"⚠ Published, and somebody<br/>has enrolled"}}
     INV2 --> E6["🟠 RemoteAccessChangedDomainEvent"]
     E6 --> P7["🟣 Publish TrainingSessionRemoteAccessChangedIntegrationEvent"]
     P7 --> OB
-    E1 --> P8["🟣 Cancel the session's enrollments,<br/>in the same transaction"]
+    E1 --> P8["🟣 Cancel confirmed enrollments,<br/>in the same transaction"]
     P8 --> ES
     E1 --> P10["🟣 Open the sheets of the days held,<br/>in the same transaction"]
     P10 --> SH
@@ -389,18 +394,20 @@ flowchart LR
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
     class E1,E2,E3,E4,E5,E6,E7 event
-    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13 command
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14 command
     class AG,CAL,DS,ES,EN,SH aggregate
     class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11 policy
     class A,W,M,RW,AW actor
     class CF,AF,OB,NO external
-    class INV,INV2 invariant
+    class INV,INV2,HIST,LEGACY invariant
 ```
 
-Scheduling raises seven events. Four are about sessions that already exist. A session becomes
-canceled one way, `TrainingSession.Cancel`, whoever decides it: the trainer, the settlement of a
-session below its minimum (ADR 0121), or a training or a trainer leaving the catalog (ADR 0118).
-So `TrainingSessionCanceledDomainEvent` reaches every road at once. A day moves through
+Scheduling raises seven events. Four are about sessions that already exist. Every cancellation goes
+through `TrainingSession.RecordCancellation`, which raises `TrainingSessionCanceledDomainEvent`.
+A trainer can cancel a published session. The system can cancel it when enrollment falls short
+of the minimum at settlement (ADR 0121) or when a training or trainer leaves the catalog
+(ADR 0118). The same event covers the legacy draft exception (ADR 0165).
+A day moves through
 `RescheduleOccurrence`, which raises `TrainingOccurrenceRescheduledDomainEvent`. Each is
 translated into a fact staged in Scheduling's own outbox, written by the save that decided it, and
 the notices to the participants, and to the trainer when the system decided a cancellation, wait
@@ -446,14 +453,26 @@ session is canceled: `CancelEnrollmentsWhenTrainingSessionCanceledDomainEventHan
 inside the canceling transaction, asks it for each confirmed enrollment, so no participant is left
 holding a seat in a canceled session (ADR 0135).
 
-Scheduling does sit at the end of the catalog's board, as a policy that reacts to its facts.
-`TrainingDeleted` and `TrainingTransferred` withdraw a training for good, `TrainingUnpublished` and
-`TrainingWithheld` for now; `TrainerDeleted` and `TrainerSuspended` withdraw a trainer, for good and
-for now. Each reaches the sessions of that training or that trainer through the same service, which
-keeps a session somebody joined when only its training goes. Losing the trainer cancels even
-sessions with participants. Neither withdrawal cancels a session already over. A final withdrawal
-discards drafts and a reversible one keeps them (ADR 0118). A session it
-cancels that way is announced like any other, through the board above.
+**The last withdrawal frees a seat.** The session stays published and can accept another
+member under the usual rules. The first enrollment permanently sets `EnrollmentHasBegun`,
+so the trainer cannot return the session to draft and discard it. The withdrawn enrollment
+still leads to the session in My enrollments. A refused command raises no event
+([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
+[ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
+
+**Catalog withdrawals.** When a training leaves the catalog, Scheduling keeps published
+sessions with occupied seats for their current participants and cancels empty ones unless
+already over. Losing the trainer cancels even sessions with participants unless already over.
+
+A reversible withdrawal (`TrainingUnpublished`, `TrainingWithheld` or `TrainerSuspended`)
+keeps drafts and their calendar reservations. A final withdrawal (`TrainingDeleted`,
+`TrainingTransferred` or `TrainerDeleted`) releases those reservations and discards drafts
+without enrollment history. For a legacy draft with history, Scheduling records a cancellation
+and raises `TrainingSessionCanceledDomainEvent` unless every occurrence has ended. In that case
+it preserves the draft without announcing a cancellation
+([INT-01–06](../functional/scheduling-rules.md#5-withdrawal-of-a-training-or-a-trainer-the-scheduling-consumers),
+[ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md)).
+
 
 ---
 
@@ -517,8 +536,8 @@ answer (ADR 0052).
 | Set a session's minimum of participants | `TrainingSession` | Neither canceled nor completed; nobody has enrolled yet; the delivery can seat it | *(none)* | — | — |
 | Set a session's price | `TrainingSession` | Neither canceled nor completed; nobody has enrolled yet | *(none)* | — | — |
 | Publish a session | `TrainingSession`, which asks `ITrainingOffer` | A draft; at least one occurrence and none started; a delivery; an enrollment period not closed, closing no later than the first occurrence; a minimum; a price; a training on offer | *(none)* | — | — |
-| Unpublish a session | `TrainingSession` | Published, before the first start, with no seats held and not kept for its participants | *(none)* | — | — |
-| Discard a session | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft; its hours are given back and it is removed in the same commit | *(none)* | — | — |
+| Unpublish a session | `TrainingSession` | Published, before the first start and first enrollment, and not kept for its participants (LIF-05) | *(none)* | — | — |
+| Discard a session | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft without enrollment history (LIF-07). The same commit releases its hours and removes it | *(none)* | — | — |
 | Cancel a session | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published and not over; a cause among those the trainer may choose | `TrainingSessionCanceledDomainEvent` | End the enrollments that still held a seat as `Canceled`, in the same save, through `EnrollmentDomainService` | `CancelEnrollmentsWhenTrainingSessionCanceledDomainEventHandler` |
 | Cancel a session | `TrainingSession` | — | `TrainingSessionCanceledDomainEvent` | Commit `TrainingSessionCanceledIntegrationEvent` to Scheduling's outbox; the worker tells the participants, and the trainer when the system decided | `PublishIntegrationEventWhenTrainingSessionCanceledDomainEventHandler` |
 | Reschedule an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published; the occurrence not over; 48 hours of notice unless unforeseen; the same duration; it fits the session and the trainer's calendar | `TrainingOccurrenceRescheduledDomainEvent` | Commit `TrainingOccurrenceRescheduledIntegrationEvent` to Scheduling's outbox; the worker tells the participants | `PublishIntegrationEventWhenTrainingOccurrenceRescheduledDomainEventHandler` |
@@ -527,8 +546,8 @@ answer (ADR 0052).
 | Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room that day. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
 | Withdraw from a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment; the first occurrence has not started | `ParticipantWithdrewDomainEvent` | Commit `ParticipantWithdrewIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler` |
 | Settle a closed enrollment *(settlement worker)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published, enrollment closed, still unsettled. A departure may already have confirmed the session (ADR 0161). The worker cancels for `BelowMinimum` only before the session starts | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
-| Withdraw a training *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft is discarded when the training is gone for good and kept otherwise; a published session somebody joined is kept and takes nobody new; one nobody joined, not over, is canceled for `TrainingWithdrawn` | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
-| Withdraw a trainer *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | A draft is discarded with the account and kept through a suspension; a published session not over is canceled for `TrainerWithdrawn`, participants or not | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
+| Withdraw a training *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Apply the draft rules above (INT-01–04). Keep published sessions with occupied seats for current participants. Cancel empty published sessions for `TrainingWithdrawn` unless already over. Deletion or transfer also cancels legacy drafts with history unless already over | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
+| Withdraw a trainer *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Apply the draft rules above (INT-05–06). Cancel published sessions for `TrainerWithdrawn` unless already over. Account erasure also cancels legacy drafts with history unless already over | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Give back an erased account's seats *(Identity's fact)* | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment in a published session that has not begun | *(none, deliberately: the member chose nothing)* | — | — |
 | Open an attendance sheet | `AttendanceSheet` | The occurrence belongs to the session and has begun; the session held that day: published, completed, or canceled once the day had begun; the trainer is the session's, and somebody else's is not found. Idempotent | *(none)* | — | — |
 | Take a mark | `AttendanceSheet` | The occurrence has begun; the enrollment held a seat that day; a mark among `Present`, `Late` and `Absent` | *(none)* | — | — |

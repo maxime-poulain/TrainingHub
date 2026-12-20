@@ -1,12 +1,9 @@
 # Strategic design
 
-The tactical side of Domain-Driven Design is visible in the code: aggregates, value objects, domain
-events, specifications, repositories. The strategic side is not — it is the set of decisions about
-**where the lines are and why**, and those leave no trace in a class.
-
-These four documents hold that half. Everything in them is read off the model as it stands; nothing
-is aspirational unless it says so. The business rules a context answers to, one by one and each
-with its proof, are in the [functional rules](../functional/README.md), one page per context and one for accounts.
+Strategic design explains where TrainingHub draws its business boundaries, why each context
+owns particular decisions and how the contexts work together. The [business glossary](ubiquitous-language.md)
+defines the language each context uses. The [functional rules](../functional/README.md)
+give each rule's identifier, implementation status, decision records and tests.
 
 ## The domain, in one page
 
@@ -40,6 +37,9 @@ has given away, and an `Enrollment` of Scheduling says who took each one: a memb
 published session, changes the seat they hold for one day, and withdraws before it begins
 ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md),
 [ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
+The first enrollment makes the session part of the participant's history. Even when the last
+participant withdraws, Scheduling keeps the session and prevents its return to draft
+([ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md)).
 
 **Every write is scoped to its owner, and the reading is not.** A trainer edits their own profile
 and their own trainings, and nothing else. What a visitor may *read* is a different question, and
@@ -80,16 +80,16 @@ ports, and one context that does not exist yet but has already shaped three deci
 
 ## The documents
 
-The [business glossary](../ubiquitous-language.md) defines the terms across contexts.
-The tables in the bounded contexts document connect those terms to domain types.
-
 | Document | Answers |
 |---|---|
+| [ubiquitous-language.md](ubiquitous-language.md) | What business terms mean in each context, with examples and links to the rules |
 | [bounded-contexts.md](bounded-contexts.md) | What each context owns, in whose language, with which aggregates, actors, capabilities and use cases — and why `Trainer` and `Training` share one context while Scheduling has its own |
 | [context-map.md](context-map.md) | Who depends on whom, under which DDD pattern, and **where the seam is visible in the code** |
 | [event-storming.md](event-storming.md) | The three main flows as commands, events, policies and invariants, each event in a design-level table — with the open questions marked |
 
-Read them in that order. Each is self-contained; together they take about fifteen minutes.
+When a rule changes, update its functional entry and the invariants and flows it affects.
+Check the glossary for changes in meaning and the context map for changes in responsibility
+or dependencies.
 
 ## An honest note on scale
 
