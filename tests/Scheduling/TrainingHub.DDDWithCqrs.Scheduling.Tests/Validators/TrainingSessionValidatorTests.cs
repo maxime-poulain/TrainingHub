@@ -1,3 +1,5 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeEnrollmentPeriod;
@@ -17,6 +19,20 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Validators;
 /// </summary>
 public sealed class TrainingSessionValidatorTests
 {
+    /// <summary>Even direct dispatch refuses a missing session and an invalid count or selection.</summary>
+    [Fact]
+    public async Task RepeatedOccurrences_ValidateTheSessionAndSelection()
+    {
+        var query = new GetOccurrencePreviewByTrainingSessionIdQuery(Guid.Empty, new(default, default, default, 0, "Weekly"));
+        var command = new AddTrainingOccurrencesCommand(Guid.Empty, new([]));
+
+        var preview = await new GetOccurrencePreviewByTrainingSessionIdQueryValidator().ValidateAsync(query);
+        var confirmation = await new AddTrainingOccurrencesCommandValidator().ValidateAsync(command);
+
+        preview.Errors.Select(error => error.PropertyName).Should().BeEquivalentTo("TrainingSessionId", "Preview");
+        confirmation.Errors.Select(error => error.PropertyName).Should().BeEquivalentTo("TrainingSessionId", "Selection");
+    }
+
     /// <summary>A creation that names a training is valid: its own identifier is minted with it.</summary>
     [Fact]
     public async Task Create_NamingATraining_IsValid()

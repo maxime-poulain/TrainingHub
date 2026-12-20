@@ -19,7 +19,7 @@ public static class SessionTimes
     /// <param name="instant">The instant.</param>
     /// <returns>The day, in the current culture.</returns>
     public static string Day(DateTimeOffset instant) =>
-        InBrussels(instant).ToString("D", CultureInfo.CurrentCulture);
+        Day(LocalDay(instant));
 
     /// <summary>The time of day of an instant in Brussels: "09:00".</summary>
     /// <param name="instant">The instant.</param>
@@ -30,20 +30,29 @@ public static class SessionTimes
     /// <summary>The weekday of an instant in Brussels, abbreviated: "Mon".</summary>
     /// <param name="instant">The instant.</param>
     /// <returns>The weekday, in the current culture.</returns>
-    public static string Weekday(DateTimeOffset instant) =>
-        InBrussels(instant).ToString("ddd", CultureInfo.CurrentCulture);
+    public static string Weekday(DateTimeOffset instant) => Weekday(LocalDay(instant));
 
     /// <summary>The day of the month of an instant in Brussels: "15".</summary>
     /// <param name="instant">The instant.</param>
     /// <returns>The day number.</returns>
-    public static string DayOfMonth(DateTimeOffset instant) =>
-        InBrussels(instant).Day.ToString(CultureInfo.CurrentCulture);
+    public static string DayOfMonth(DateTimeOffset instant) => DayOfMonth(LocalDay(instant));
 
     /// <summary>The month and year of an instant in Brussels, abbreviated: "Mar 2027".</summary>
     /// <param name="instant">The instant.</param>
     /// <returns>The month and year, in the current culture.</returns>
-    public static string MonthAndYear(DateTimeOffset instant) =>
-        InBrussels(instant).ToString("MMM yyyy", CultureInfo.CurrentCulture);
+    public static string MonthAndYear(DateTimeOffset instant) => MonthAndYear(LocalDay(instant));
+
+    // A proposed time has no offset until Scheduling accepts it. In particular a trainer
+    // correcting a skipped hour must see the exact wall time they chose (ADR 0175).
+    internal static string Day(DateTime day) => day.ToString("D", CultureInfo.CurrentCulture);
+
+    internal static string Time(TimeSpan time) => TimeOnly.FromTimeSpan(time).ToString("t", CultureInfo.CurrentCulture);
+
+    internal static string Weekday(DateTime day) => day.ToString("ddd", CultureInfo.CurrentCulture);
+
+    internal static string DayOfMonth(DateTime day) => day.Day.ToString(CultureInfo.CurrentCulture);
+
+    internal static string MonthAndYear(DateTime day) => day.ToString("MMM yyyy", CultureInfo.CurrentCulture);
 
     /// <summary>
     /// The calendar day an instant falls on in Brussels, as a date picker holds one: the wall-clock
@@ -64,7 +73,8 @@ public static class SessionTimes
     /// </summary>
     /// <param name="day">The day.</param>
     /// <returns>The value to send.</returns>
-    public static DateTimeOffset AsApiDay(DateTime day) => new(day.Date, TimeSpan.Zero);
+    public static DateTimeOffset AsApiDay(DateTime day) =>
+        new(day.Year, day.Month, day.Day, 0, 0, 0, TimeSpan.Zero);
 
     /// <summary>An amount in euros, to the cent, in the current culture: "544.50" or "544,50".</summary>
     /// <param name="amount">The amount, as the API computed it.</param>

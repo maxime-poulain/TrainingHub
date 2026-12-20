@@ -137,7 +137,7 @@ public static class ProblemResultExtensions
 
             return sentence.ResourceNotFound
                 ? error
-                : new ErrorHttpResponse { ErrorCode = error.ErrorCode, ErrorMessage = sentence.Value };
+                : new ErrorHttpResponse { ErrorCode = error.ErrorCode, ErrorMessage = sentence.Value, ItemIndex = error.ItemIndex };
         })];
     }
 

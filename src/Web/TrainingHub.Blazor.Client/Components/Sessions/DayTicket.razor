@@ -6,18 +6,26 @@
    and always in Brussels time (ADR 0113, ADR 0117). *@
 <div class="th-day @Class">
     <div class="th-day-ticket" aria-hidden="true">
-        <span class="th-day-weekday">@SessionTimes.Weekday(StartsAt)</span>
-        <span class="th-day-number">@SessionTimes.DayOfMonth(StartsAt)</span>
-        <span class="th-day-month">@SessionTimes.MonthAndYear(StartsAt)</span>
+        <span class="th-day-weekday">@SessionTimes.Weekday(Day)</span>
+        <span class="th-day-number">@SessionTimes.DayOfMonth(Day)</span>
+        <span class="th-day-month">@SessionTimes.MonthAndYear(Day)</span>
     </div>
     <div class="th-day-hours">
-        <span class="th-visually-hidden">@SessionTimes.Day(StartsAt)</span>
-        <span>@SessionTimes.Time(StartsAt) – @SessionTimes.Time(EndsAt)</span>
+        <span class="th-visually-hidden">@SessionTimes.Day(Day)</span>
+        <span>@SessionTimes.Time(Start) – @SessionTimes.Time(End)</span>
         @ChildContent
     </div>
 </div>
 
 @code {
+    private DateTime Day => Preview?.Day ?? SessionTimes.LocalDay(StartsAt);
+    private TimeSpan Start => Preview?.StartsAt ?? SessionTimes.LocalTime(StartsAt);
+    private TimeSpan End => Preview?.EndsAt ?? SessionTimes.LocalTime(EndsAt);
+
+    /// <summary>Brussels wall times still under review, before they become instants.</summary>
+    [Parameter]
+    public OccurrenceChoice? Preview { get; set; }
+
     /// <summary>When the occurrence starts.</summary>
     [Parameter]
     public DateTimeOffset StartsAt { get; set; }

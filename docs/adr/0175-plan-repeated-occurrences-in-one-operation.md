@@ -1,6 +1,6 @@
 # 0175 — Plan repeated occurrences in one operation
 
-- **Status:** Proposed
+- **Status:** Accepted — amended by [0177](0177-generate-the-planning-preview-in-scheduling.md) for server-side date generation
 - **Date:** 2026-12-20
 
 ## Context

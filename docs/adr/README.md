@@ -203,5 +203,6 @@ simpler from the outside.
 | [0172](0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md) | Offer a place in a full room to the next waiting member | Proposed |
 | [0173](0173-derive-full-refunds-in-scheduling.md) | Derive full refunds in Scheduling | Accepted |
 | [0174](0174-clarify-the-language-of-scheduling.md) | Clarify the language of Scheduling | Accepted |
-| [0175](0175-plan-repeated-occurrences-in-one-operation.md) | Plan repeated occurrences in one operation | Proposed |
+| [0175](0175-plan-repeated-occurrences-in-one-operation.md) | Plan repeated occurrences in one operation | Accepted — amended by [0177](0177-generate-the-planning-preview-in-scheduling.md) for server-side date generation |
 | [0176](0176-check-travel-and-unavailability-on-the-trainers-calendar.md) | Check travel and unavailability on the trainer's calendar | Proposed |
+| [0177](0177-generate-the-planning-preview-in-scheduling.md) | Generate the planning preview in Scheduling | Accepted |

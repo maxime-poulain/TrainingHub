@@ -84,20 +84,39 @@ public sealed class TrainerCalendar : AggregateRoot<TrainerId>
         OccurrenceSchedule schedule,
         DateTimeOffset now)
     {
-        ForgetWhatHasEnded(now);
+        var pending = new List<CalendarCommitment>();
+        return CheckReservation(trainingSessionId, trainingOccurrenceId, schedule, now, pending)
+            .Bind(() => ReserveAll(pending, now));
+    }
 
-        if (_commitments.Exists(commitment => commitment.TrainingOccurrenceId == trainingOccurrenceId))
+    // Only the pending list changes here. A later refusal must leave even ended commitments intact.
+    internal Result CheckReservation(
+        TrainingSessionId sessionId,
+        TrainingOccurrenceId occurrenceId,
+        OccurrenceSchedule schedule,
+        DateTimeOffset now,
+        List<CalendarCommitment> pending)
+    {
+        if (_commitments.Exists(commitment => commitment.Schedule.EndsAt > now && commitment.TrainingOccurrenceId == occurrenceId))
         {
             return Result.Failure(TrainerCalendarErrorCodes.AlreadyReserved,
                 "The calendar already holds a commitment for this occurrence.");
         }
 
-        if (_commitments.Exists(commitment => commitment.Schedule.Overlaps(schedule)))
-        {
-            return Overlap();
-        }
+        return CalendarAvailability.Check(_commitments, schedule)
+            .Bind(() => CalendarCommitment.Create(sessionId, occurrenceId, schedule)
+                .Match(commitment =>
+                {
+                    pending.Add(commitment);
+                    return Result.Success();
+                }, Result.Failure));
+    }
 
-        return Commit(trainingSessionId, trainingOccurrenceId, schedule);
+    internal Result ReserveAll(IReadOnlyCollection<CalendarCommitment> pending, DateTimeOffset now)
+    {
+        ForgetWhatHasEnded(now);
+        _commitments.AddRange(pending);
+        return Result.Success();
     }
 
     /// <summary>
@@ -130,18 +149,12 @@ public sealed class TrainerCalendar : AggregateRoot<TrainerId>
         OccurrenceSchedule newSchedule,
         DateTimeOffset now)
     {
-        ForgetWhatHasEnded(now);
-
         var current = _commitments.Find(commitment => commitment.TrainingOccurrenceId == trainingOccurrenceId);
-
-        if (_commitments.Exists(commitment => !ReferenceEquals(commitment, current) && commitment.Schedule.Overlaps(newSchedule)))
-        {
-            return Overlap();
-        }
-
-        return Commit(trainingSessionId, trainingOccurrenceId, newSchedule)
+        return CalendarAvailability.Check(_commitments, newSchedule, trainingOccurrenceId)
+            .Bind(() => Commit(trainingSessionId, trainingOccurrenceId, newSchedule))
             .Tap(() =>
             {
+                ForgetWhatHasEnded(now);
                 if (current is not null)
                 {
                     _commitments.Remove(current);
@@ -205,8 +218,4 @@ public sealed class TrainerCalendar : AggregateRoot<TrainerId>
 
     private void ForgetWhatHasEnded(DateTimeOffset now)
         => _commitments.RemoveAll(commitment => commitment.Schedule.EndsAt <= now);
-
-    private static Result Overlap()
-        => Result.Failure(TrainerCalendarErrorCodes.Overlap,
-            "The trainer is already committed to another occurrence during that time.");
 }

@@ -227,7 +227,7 @@ public sealed class AttendanceSheetTests
         TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day,
             Moments.ScheduleIn(40), RescheduleReason.Unforeseen, Cancellations.Trainer, FirstDayStart.AddHours(1)).ShouldBeSuccess();
         TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day,
-            Moments.ScheduleIn(41), RescheduleReason.Planned, Cancellations.Trainer, FirstDayStart.AddHours(2)).ShouldBeSuccess();
+            Moments.ScheduleIn(42), RescheduleReason.Planned, Cancellations.Trainer, FirstDayStart.AddHours(2)).ShouldBeSuccess();
         TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(canceledAt)).ShouldBeSuccess();
         EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
 

@@ -8,7 +8,7 @@ namespace TrainingHub.Blazor.Client.Infrastructure;
 /// </summary>
 /// <param name="Day">The calendar day.</param>
 /// <param name="StartsAt">When it starts, on that day.</param>
-/// <param name="EndsAt">When it ends, on that day.</param>
+/// <param name="EndsAt">When it ends, with 00:00 denoting the following midnight.</param>
 public sealed record OccurrenceChoice(DateTime Day, TimeSpan StartsAt, TimeSpan EndsAt);
 
 /// <summary>

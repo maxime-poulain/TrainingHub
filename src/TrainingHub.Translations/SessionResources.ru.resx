@@ -21,6 +21,69 @@
   <data name="PlanOccurrenceTitle" xml:space="preserve">
     <value>Запланировать занятие для этой сессии</value>
   </data>
+  <data name="PlanRepeated" xml:space="preserve">
+    <value>Запланировать серию занятий</value>
+  </data>
+  <data name="RepeatedPlanned" xml:space="preserve">
+    <value>Расписание сохранено.</value>
+  </data>
+  <data name="OccurrenceHoursHelper" xml:space="preserve">
+    <value>Укажите время по Брюсселю. Чтобы закончить в полночь в конце выбранного дня, укажите 00:00.</value>
+  </data>
+  <data name="RepeatPattern" xml:space="preserve">
+    <value>Повторять</value>
+  </data>
+  <data name="RepeatConsecutive" xml:space="preserve">
+    <value>Каждый день</value>
+  </data>
+  <data name="RepeatWeekly" xml:space="preserve">
+    <value>Еженедельно в тот же день недели</value>
+  </data>
+  <data name="RepeatCount" xml:space="preserve">
+    <value>Всего занятий</value>
+  </data>
+  <data name="RepeatCountHelp" xml:space="preserve">
+    <value>Включая первое занятие. Укажите число от 1 до {0}.</value>
+  </data>
+  <data name="RepeatSkipped" xml:space="preserve">
+    <value>Воскресенья и праздничные дни Бельгии пропускаются. Если еженедельное занятие выпадает на праздник, оно переносится на следующую неделю.</value>
+  </data>
+  <data name="RepeatSunday" xml:space="preserve">
+    <value>Выберите другой день недели. Еженедельные занятия не могут начинаться в воскресенье.</value>
+  </data>
+  <data name="RepeatPreview" xml:space="preserve">
+    <value>Проверить даты</value>
+  </data>
+  <data name="RepeatReview" xml:space="preserve">
+    <value>Всего занятий: {0}. Проверьте даты и время по Брюсселю. Время в календаре будет занято только после сохранения всех занятий.</value>
+  </data>
+  <data name="RepeatPreviewFailed" xml:space="preserve">
+    <value>Не удалось загрузить все даты. Проверьте выбранные параметры и повторите попытку.</value>
+  </data>
+  <data name="RepeatRefused" xml:space="preserve">
+    <value>Ни одна дата не сохранена. Проверьте отмеченные даты и повторите попытку.</value>
+  </data>
+  <data name="RepeatOccupied" xml:space="preserve">
+    <value>Это время уже занято в вашем календаре. Выберите другую дату или время.</value>
+  </data>
+  <data name="RepeatEditFor" xml:space="preserve">
+    <value>Изменить занятие на {0} в {1}</value>
+  </data>
+  <data name="RepeatEdit" xml:space="preserve">
+    <value>Изменить дату или время</value>
+  </data>
+  <data name="RepeatApply" xml:space="preserve">
+    <value>Обновить список</value>
+  </data>
+  <data name="RepeatBusy" xml:space="preserve">
+    <value>Проверка дат</value>
+  </data>
+  <data name="RepeatStartOver" xml:space="preserve">
+    <value>Начать заново</value>
+  </data>
+  <data name="RepeatSave" xml:space="preserve">
+    <value>Сохранить все даты</value>
+  </data>
   <data name="AmountLabel" xml:space="preserve">
     <value>Сумма без НДС (€)</value>
   </data>

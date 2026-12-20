@@ -16,7 +16,7 @@ public sealed class TrainerCalendarConfiguration : AggregateRootTypeConfiguratio
     /// <summary>
     /// The aggregate's private field its commitments are stored through.
     /// </summary>
-    internal const string CommitmentsField = "_commitments";
+    public const string CommitmentsField = "_commitments";
 
     /// <summary>
     /// Maps the calendar's key under the name of what it identifies, and its commitments.

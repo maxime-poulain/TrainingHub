@@ -1,3 +1,6 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetOccurrencePreview;
 using TrainingHub.Shared.CQS;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
@@ -175,6 +178,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             CreateTrainingSessionCommand create => await new CreateTrainingSessionCommandHandler(
                 sessions, new TrainingOwners(_trainingOwners), new IndicativePrices(_suggestedPrices), caller, unitOfWork)
                 .Handle(create, CancellationToken.None),
+            AddTrainingOccurrencesCommand batch => await new AddTrainingOccurrencesCommandHandler(
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(batch, CancellationToken.None),
             PlanTrainingOccurrenceCommand plan => await new PlanTrainingOccurrenceCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(plan, CancellationToken.None),
@@ -310,6 +316,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                     TrainingOccurrenceId = trainingOccurrenceId
                 },
                 CancellationToken.None);
+    }
+
+    /// <summary>Runs a read-only preview in its own context.</summary>
+    public async Task<OccurrencePreviewDto?> PreviewAsync(Guid id, OccurrencePreviewRequest request)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetOccurrencePreviewByTrainingSessionIdQueryHandler(context, new SignedInUser(Caller, CallerAccount))
+            .Handle(new GetOccurrencePreviewByTrainingSessionIdQuery(id, request), CancellationToken.None);
     }
 
     /// <summary>Reads the first page of the caller's sessions of a training, as its query handler does.</summary>

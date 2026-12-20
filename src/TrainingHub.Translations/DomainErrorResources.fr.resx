@@ -270,4 +270,13 @@
   <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
     <value>Le formateur a refusé votre inscription à cette session.</value>
   </data>
+  <data name="TrainingSession.OccurrenceEndsAfterMidnight" xml:space="preserve">
+    <value>Une séance doit se terminer au plus tard à minuit, heure de Bruxelles.</value>
+  </data>
+  <data name="TrainingSession.OccurrenceDayUnavailable" xml:space="preserve">
+    <value>Une séance ne peut pas commencer un dimanche ou un jour férié légal belge.</value>
+  </data>
+  <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
+    <value>Choisissez des dates consécutives ou hebdomadaires, un nombre de 1 à 1 000 et une date de départ permettant toute la sélection.</value>
+  </data>
 </root>

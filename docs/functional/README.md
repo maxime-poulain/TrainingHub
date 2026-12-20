@@ -62,10 +62,8 @@ the 12-month alert window (OPEN-25).
    enrolled in; the fewest participants worth delivering it to; and its price, which starts from
    the training's indicative price. The trainer's calendar rejects overlapping occurrences. Then the
    trainer publishes the session.
-   Today the trainer enters one occurrence at a time. The agreed changes cover
-   [planning several dates together](scheduling-rules.md#planning-repeated-occurrences)
-   and [travel and unavailability](scheduling-rules.md#travel-and-unavailability).
-   Both await implementation.
+   The trainer can [preview and save repeated occurrences](scheduling-rules.md#planning-repeated-occurrences).
+   [Travel and unavailability](scheduling-rules.md#travel-and-unavailability) await implementation.
 6. **A member with a proven address enrolls**, holding one seat per session, in the room while it
    has one left for every occurrence, or remotely. They may change the seat they hold for one occurrence until
    forty-eight hours before it, and withdraw until the first occurrence begins. The member and the trainer

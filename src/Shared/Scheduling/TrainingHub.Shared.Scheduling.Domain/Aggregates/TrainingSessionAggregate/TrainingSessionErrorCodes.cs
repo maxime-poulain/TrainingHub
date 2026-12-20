@@ -20,6 +20,15 @@ public static class TrainingSessionErrorCodes
     /// <summary>A local time given for an occurrence or an enrollment period happens twice on that day in Brussels.</summary>
     public static readonly ErrorCode LocalTimeIsAmbiguous = new("TrainingSession.LocalTimeIsAmbiguous");
 
+    /// <summary>The occurrence would continue past the following Brussels midnight.</summary>
+    public static readonly ErrorCode OccurrenceEndsAfterMidnight = new("TrainingSession.OccurrenceEndsAfterMidnight");
+
+    /// <summary>A Sunday or a statutory holiday cannot start an occurrence.</summary>
+    public static readonly ErrorCode OccurrenceDayUnavailable = new("TrainingSession.OccurrenceDayUnavailable");
+
+    /// <summary>The chosen pattern or count cannot produce the requested dates.</summary>
+    public static readonly ErrorCode InvalidRepetition = new("TrainingSession.InvalidRepetition");
+
     /// <summary>An occurrence would start in the past.</summary>
     public static readonly ErrorCode OccurrenceInThePast = new("TrainingSession.OccurrenceInThePast");
 

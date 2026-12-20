@@ -277,21 +277,21 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
     /// The lead time, is twenty-four hours on the instant, on the day the clocks change too.
     /// </summary>
     /// <remarks>
-    /// The occurrence starts on Sunday 28 March 2027 at 09:00 in Brussels, hours after the clocks
-    /// went forward. Twenty-four hours earlier is 08:00 on Saturday by the clocks of that day, not
-    /// 09:00. Written in UTC, because the SQLite store of this suite orders instants by the
+    /// The occurrence starts on Monday 27 March 2028 at 01:00 in Brussels, hours after the clocks
+    /// went forward. Twenty-four hours earlier is 00:00 on Sunday by the clocks of that day, not
+    /// 01:00. Written in UTC, because the SQLite store of this suite orders instants by the
     /// clock they were written with.
     /// </remarks>
     [Fact]
     public async Task TheLeadTime_IsTwentyFourHoursOnTheInstant_WhenTheClocksChange()
     {
-        var start = new DateTimeOffset(2027, 3, 28, 7, 0, 0, TimeSpan.Zero);
+        var start = new DateTimeOffset(2028, 3, 26, 23, 0, 0, TimeSpan.Zero);
         var (session, calendar) = PlannedAt(start);
         await StoreAsync(calendar, session, Enroll(session, Moments.Now));
-        var eightOnSaturdayInBrussels = new DateTimeOffset(2027, 3, 27, 7, 0, 0, TimeSpan.Zero);
+        var midnightOnSundayInBrussels = new DateTimeOffset(2028, 3, 25, 23, 0, 0, TimeSpan.Zero);
 
-        (await StageAsync(eightOnSaturdayInBrussels - TimeSpan.FromMinutes(1))).Should().BeEmpty();
-        (await StageAsync(eightOnSaturdayInBrussels)).Should().ContainSingle().Which.StartsAt.Should().Be(start);
+        (await StageAsync(midnightOnSundayInBrussels - TimeSpan.FromMinutes(1))).Should().BeEmpty();
+        (await StageAsync(midnightOnSundayInBrussels)).Should().ContainSingle().Which.StartsAt.Should().Be(start);
     }
 
     private static PlannedSession Planned(params int[] days)

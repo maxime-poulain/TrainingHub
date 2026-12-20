@@ -314,6 +314,31 @@
     gap: 8px;
 }
 
+/* Planning keeps each proposed date and its conflict together on one line of the calendar.
+   Narrow screens wrap the action under its ticket. */
+.th-repeat-pattern {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+}
+
+.th-repeat-dates {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.th-repeat-date {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.th-repeat button:focus-visible,
+.th-planning-repeat:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 2px;
+}
+
 /* A day's corrections, kept the way a ledger keeps them: once somebody has enrolled, a day moves
    only through a reschedule, and each one is a line in the margin beside the ticket. The hours it
    replaced are struck through rather than erased, so the trainer reads what was first promised

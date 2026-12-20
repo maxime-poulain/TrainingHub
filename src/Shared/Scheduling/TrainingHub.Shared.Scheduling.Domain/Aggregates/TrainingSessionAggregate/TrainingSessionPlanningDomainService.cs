@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -53,6 +54,22 @@ public static class TrainingSessionPlanningDomainService
 
         return trainingSession.PlanOccurrence(occurrenceId, schedule, now,
             () => trainerCalendar.Reserve(trainingSession.Id, occurrenceId, schedule, now));
+    }
+
+    /// <summary>Checks the full selection before either the session or the calendar changes.</summary>
+    public static Result AddOccurrences(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        IReadOnlyList<Result<OccurrenceSchedule>> schedules,
+        DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(schedules);
+
+        var pending = new List<CalendarCommitment>();
+        return trainingSession.AddOccurrences(schedules, now,
+            (id, schedule) => trainerCalendar.CheckReservation(trainingSession.Id, id, schedule, now, pending),
+            () => trainerCalendar.ReserveAll(pending, now));
     }
 
     /// <summary>

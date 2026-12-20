@@ -1,0 +1,290 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject ITrainingSessionClient SessionClient
+@inject IDialogService DialogService
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* A preview is a read. Only the explicit dates on these tickets go back to Scheduling,
+   including any the trainer corrected after looking at the calendar (ADR 0175). *@
+<MudPaper Outlined="true" Class="pa-4 th-repeat">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h6">@L["PlanRepeated"]</MudText>
+        @if (_rows.Count == 0)
+        {
+            <MudForm OnEnterPressed="PreviewAsync">
+                <MudStack Spacing="2">
+                    <fieldset class="th-repeat-pattern">
+                        <legend class="th-cue-label">@L["RepeatPattern"]</legend>
+                        <MudRadioGroup T="string" @bind-Value="_pattern" Disabled="_busy">
+                            <MudRadio T="string" Value="@Consecutive" Color="Color.Primary" Class="th-repeat-consecutive">
+                                @L["RepeatConsecutive"]
+                            </MudRadio>
+                            <MudRadio T="string" Value="@Weekly" Color="Color.Primary" Class="th-repeat-weekly">
+                                @L["RepeatWeekly"]
+                            </MudRadio>
+                        </MudRadioGroup>
+                    </fieldset>
+                    <MudText Typo="Typo.body2">@L["RepeatSkipped"]</MudText>
+                    <MudGrid>
+                        <MudItem xs="12" sm="6">
+                            <MudStack Spacing="2">
+                                <DayAndHoursFields @bind-Day="_day" @bind-StartsAt="_startsAt" @bind-EndsAt="_endsAt" Disabled="_busy" />
+                            </MudStack>
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudNumericField T="int?" @bind-Value="_count" Immediate="true" Disabled="_busy"
+                                             Label="@L["RepeatCount"]" HelperText="@L["RepeatCountHelp", MaximumCount]"
+                                             Variant="Variant.Outlined" Class="th-repeat-count" />
+                        </MudItem>
+                    </MudGrid>
+                    @if (WeeklySunday)
+                    {
+                        <MudAlert Severity="Severity.Warning" Class="th-repeat-sunday">@L["RepeatSunday"]</MudAlert>
+                    }
+                </MudStack>
+            </MudForm>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="th-repeat-summary" role="status">@L["RepeatReview", _rows.Count]</MudText>
+            <ol class="th-repeat-dates">
+                @foreach (var row in _rows.Skip((_page - 1) * PageSize).Take(PageSize))
+                {
+                    <li @key="row" class="th-repeat-date">
+                        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                            <DayTicket Preview="row.Choice" />
+                            <MudButton Color="Color.Primary" StartIcon="@Icons.Material.Filled.EditCalendar"
+                                       aria-label="@L["RepeatEditFor", SessionTimes.Day(row.Choice.Day), SessionTimes.Time(row.Choice.StartsAt)]"
+                                       OnClick="@(() => EditAsync(row))" Disabled="_busy" Class="th-repeat-edit">
+                                @L["RepeatEdit"]
+                            </MudButton>
+                        </MudStack>
+                        @foreach (var message in row.Messages)
+                        {
+                            <MudAlert Severity="Severity.Warning" Class="mt-2 th-repeat-conflict">@message</MudAlert>
+                        }
+                    </li>
+                }
+            </ol>
+            @if (_rows.Count > PageSize)
+            {
+                <MudPagination Count="@((_rows.Count + PageSize - 1) / PageSize)" @bind-Selected="_page"
+                               Size="Size.Small" MiddleCount="1" Color="Color.Primary" Disabled="_busy" Class="th-repeat-pages" />
+            }
+        }
+        @foreach (var message in _errors)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-repeat-error">@message</MudAlert>
+        }
+        <MudStack Row="true" Justify="Justify.FlexEnd" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+            @if (_busy)
+            {
+                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="th-repeat-busy" aria-label="@L["RepeatBusy"]" />
+            }
+            <MudButton OnClick="Canceled" Disabled="@(_busy && _rows.Count > 0)" Class="th-repeat-cancel">
+                @Common["Cancel"]
+            </MudButton>
+            @if (_rows.Count == 0)
+            {
+                <MudButton OnClick="PreviewAsync" Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="@(!CanPreview)" Class="th-repeat-preview">
+                    @L["RepeatPreview"]
+                </MudButton>
+            }
+            else
+            {
+                <MudButton OnClick="StartOver" Disabled="_busy" Class="th-repeat-start-over">@L["RepeatStartOver"]</MudButton>
+                <MudButton OnClick="SaveAsync" Variant="Variant.Filled" Color="Color.Primary"
+                           Disabled="_busy" Class="th-repeat-save">
+                    @L["RepeatSave"]
+                </MudButton>
+            }
+        </MudStack>
+    </MudStack>
+</MudPaper>
+
+@code {
+    private const string Consecutive = "Consecutive";
+    private const string Weekly = "Weekly";
+    private const int MaximumCount = 1000;
+    private const int PageSize = 10;
+
+    private string _pattern = Consecutive;
+    private DateTime? _day;
+    private TimeSpan? _startsAt;
+    private TimeSpan? _endsAt;
+    private int? _count = 2;
+    private bool _busy;
+    private int _page = 1;
+    private readonly List<Proposal> _rows = [];
+    private readonly List<string> _errors = [];
+
+    /// <summary>The session whose trainer's calendar the preview checks.</summary>
+    [Parameter, EditorRequired]
+    public Guid SessionId { get; set; }
+
+    /// <summary>Raised only after Scheduling accepts the complete selection.</summary>
+    [Parameter]
+    public EventCallback Saved { get; set; }
+
+    /// <summary>Discards the preview without reserving any time.</summary>
+    [Parameter]
+    public EventCallback Canceled { get; set; }
+
+    private bool WeeklySunday => _pattern == Weekly && _day?.DayOfWeek == DayOfWeek.Sunday;
+
+    private bool CanPreview => !_busy && !WeeklySunday && _count is > 0 and <= MaximumCount
+        && _day.HasValue && _startsAt.HasValue && _endsAt.HasValue;
+
+    private async Task PreviewAsync()
+    {
+        if (!CanPreview || _rows.Count > 0)
+        {
+            return;
+        }
+
+        var first = new OccurrenceChoice(_day!.Value, _startsAt!.Value, _endsAt!.Value);
+        var count = _count!.Value;
+        _busy = true;
+        _errors.Clear();
+        try
+        {
+            var preview = await SessionClient.GetOccurrencePreviewAsync(
+                SessionId, SessionTimes.AsApiDay(first.Day), first.StartsAt, first.EndsAt, count, _pattern);
+            if (preview.Occurrences.Count != count)
+            {
+                _errors.Add(L["RepeatPreviewFailed"]);
+                return;
+            }
+
+            foreach (var item in preview.Occurrences)
+            {
+                var proposal = new Proposal(first with { Day = item.Day.Date });
+                if (item.Occupied)
+                {
+                    proposal.Messages.Add(L["RepeatOccupied"]);
+                }
+                _rows.Add(proposal);
+            }
+            ShowFirstConflict();
+        }
+        catch (Exception exception)
+        {
+            ShowFailure(exception, L["RepeatPreviewFailed"]);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void StartOver()
+    {
+        _rows.Clear();
+        _errors.Clear();
+        _page = 1;
+    }
+
+    private async Task EditAsync(Proposal row)
+    {
+        var choice = await OccurrenceDialogs.AskAsync(DialogService, L["RepeatEdit"], L["RepeatApply"], row.Choice);
+        if (choice is not null && choice != row.Choice)
+        {
+            row.Choice = choice;
+            row.Messages.Clear();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errors.Clear();
+        try
+        {
+            await SessionClient.AddTrainingOccurrencesAsync(SessionId, new AddTrainingOccurrencesHttpRequest
+            {
+                Occurrences = [.. _rows.Select(row => new PlanTrainingOccurrenceHttpRequest
+                {
+                    Day = SessionTimes.AsApiDay(row.Choice.Day),
+                    StartsAt = row.Choice.StartsAt,
+                    EndsAt = row.Choice.EndsAt
+                })]
+            });
+        }
+        catch (Exception exception)
+        {
+            ShowFailure(exception, L["ChangeFailed"]);
+            _busy = false;
+            return;
+        }
+
+        await Saved.InvokeAsync();
+    }
+
+    private void ShowFailure(Exception exception, string fallback)
+    {
+        switch (exception)
+        {
+            case ApiException { StatusCode: 404 }:
+                _errors.Add(L["SessionNotFound"]);
+                break;
+            case ApiException { StatusCode: 403 }:
+                _errors.Add(Common["SuspendedCannotChange"]);
+                break;
+            case ApiException<ProblemDetails> refused:
+                ShowRefusals(refused.Result);
+                break;
+            default:
+                Console.Error.WriteLine(exception);
+                _errors.Add(fallback);
+                break;
+        }
+    }
+
+    private void ShowRefusals(ProblemDetails problem)
+    {
+        foreach (var row in _rows)
+        {
+            row.Messages.Clear();
+        }
+
+        foreach (var error in ProblemDetailsMessages.ReadByItem(problem, L["ChangeRefused"]))
+        {
+            if (error.ItemIndex is int index && index >= 0 && index < _rows.Count)
+            {
+                _rows[index].Messages.Add(error.Message);
+            }
+            else
+            {
+                _errors.Add(error.Message);
+            }
+        }
+        if (_rows.Count > 0 && _errors.Count == 0)
+        {
+            _errors.Add(L["RepeatRefused"]);
+        }
+        ShowFirstConflict();
+    }
+
+    private void ShowFirstConflict()
+    {
+        var first = _rows.FindIndex(row => row.Messages.Count > 0);
+        if (first >= 0)
+        {
+            _page = first / PageSize + 1;
+        }
+    }
+
+    private sealed class Proposal(OccurrenceChoice choice)
+    {
+        public OccurrenceChoice Choice { get; set; } = choice;
+
+        public List<string> Messages { get; } = [];
+    }
+}

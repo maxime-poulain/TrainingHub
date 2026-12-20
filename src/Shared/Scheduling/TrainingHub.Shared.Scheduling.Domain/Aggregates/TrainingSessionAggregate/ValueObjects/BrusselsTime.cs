@@ -16,6 +16,9 @@ internal static class BrusselsTime
 {
     private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
 
+    internal static DateOnly DayOf(DateTimeOffset instant)
+        => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, Brussels).DateTime);
+
     /// <summary>
     /// The instant a day and a time of day name in Brussels.
     /// </summary>
@@ -41,6 +44,13 @@ internal static class BrusselsTime
             return default;
         }
 
-        return new DateTimeOffset(local, Brussels.GetUtcOffset(local));
+        var offset = Brussels.GetUtcOffset(local);
+        if (local.Ticks - offset.Ticks < DateTime.MinValue.Ticks || local.Ticks - offset.Ticks > DateTime.MaxValue.Ticks)
+        {
+            errors.Add(TrainingSessionErrorCodes.LocalTimeDoesNotExist, "This local time cannot be represented in UTC.");
+            return default;
+        }
+
+        return new DateTimeOffset(local, offset);
     }
 }

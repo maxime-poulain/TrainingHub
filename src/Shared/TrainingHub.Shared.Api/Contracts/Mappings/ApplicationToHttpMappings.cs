@@ -60,6 +60,7 @@ public static class ApplicationToHttpMappings
         => [.. errors.Select(error => new ErrorHttpResponse
         {
             ErrorMessage = error.ErrorMessage,
+            ItemIndex = error.ItemIndex,
             ErrorCode = error.ErrorCode.Value
         })];
 }

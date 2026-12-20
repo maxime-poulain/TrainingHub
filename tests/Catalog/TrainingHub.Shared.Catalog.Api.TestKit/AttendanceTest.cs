@@ -15,7 +15,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// unit suite, with a clock the test moves. What only this suite proves is the chain on a real host:
 /// the trainer policy, the routes, the guard that answers somebody else's session as not found, and
 /// the status each refusal leaves with, and a day taken from its start to its outcome. The refusals
-/// run on the system's time, against a day a month ahead that has not started. The days that are
+/// run on the system's time, against a day in the future. The days that are
 /// taken send the host's clock to a morning in Brussels, plan a day that begins ten minutes later
 /// and lasts ten minutes, and move the clock past its end: the host believes the day was held, and
 /// nothing is written behind its back. It speaks JSON, for the reason
@@ -495,12 +495,12 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         (await outsider.PutAsJsonAsync(url, new { score = 10 })).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
-    // Eight o'clock tomorrow morning in Brussels: far enough from midnight for a short day to fit in
+    // Eight o'clock on a teaching day in Brussels: far enough from midnight for a short day to fit in
     // one date, and reached before anybody signs in, so every token is issued on the moved clock.
     private IDisposable TravelToAMorningInBrussels()
     {
-        var tomorrow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Brussels).Date.AddDays(1);
-        var eightOClock = new DateTimeOffset(tomorrow.AddHours(8), Brussels.GetUtcOffset(tomorrow.AddHours(8)));
+        var morning = SessionJourneys.PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        var eightOClock = new DateTimeOffset(morning, Brussels.GetUtcOffset(morning));
 
         return Factory.Clock.TravelTo(eightOClock);
     }
@@ -569,7 +569,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             .Should().Contain(errorCode);
     }
 
-    // A published session whose only day is a month ahead.
+    // A published session whose only day is in the future.
     private static async Task<(Guid SessionId, Guid DayId)> ASessionWithADayAsync(HttpClient trainer)
     {
         var sessionId = await APublishedSessionOfAsync(trainer);

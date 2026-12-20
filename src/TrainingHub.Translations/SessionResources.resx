@@ -21,6 +21,69 @@
   <data name="PlanOccurrenceTitle" xml:space="preserve">
     <value>Plan an occurrence for this session</value>
   </data>
+  <data name="PlanRepeated" xml:space="preserve">
+    <value>Plan repeated occurrences</value>
+  </data>
+  <data name="RepeatedPlanned" xml:space="preserve">
+    <value>Schedule saved.</value>
+  </data>
+  <data name="OccurrenceHoursHelper" xml:space="preserve">
+    <value>Use Brussels time. Set the end to 00:00 for midnight after the selected day.</value>
+  </data>
+  <data name="RepeatPattern" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="RepeatConsecutive" xml:space="preserve">
+    <value>On consecutive days</value>
+  </data>
+  <data name="RepeatWeekly" xml:space="preserve">
+    <value>On the same weekday each week</value>
+  </data>
+  <data name="RepeatCount" xml:space="preserve">
+    <value>Total occurrences</value>
+  </data>
+  <data name="RepeatCountHelp" xml:space="preserve">
+    <value>Include the first occurrence. Choose 1 to {0}.</value>
+  </data>
+  <data name="RepeatSkipped" xml:space="preserve">
+    <value>Sundays and Belgian public holidays are skipped. A weekly schedule skips the whole week when the chosen day is a holiday.</value>
+  </data>
+  <data name="RepeatSunday" xml:space="preserve">
+    <value>Choose another weekday. Weekly occurrences cannot start on Sundays.</value>
+  </data>
+  <data name="RepeatPreview" xml:space="preserve">
+    <value>Preview dates</value>
+  </data>
+  <data name="RepeatReview" xml:space="preserve">
+    <value>Total occurrences in Brussels time: {0}. Review each date. Nothing is reserved until you save them all.</value>
+  </data>
+  <data name="RepeatPreviewFailed" xml:space="preserve">
+    <value>We couldn’t load all the dates. Check your choices and try again.</value>
+  </data>
+  <data name="RepeatRefused" xml:space="preserve">
+    <value>No dates were saved. Review the highlighted dates and try again.</value>
+  </data>
+  <data name="RepeatOccupied" xml:space="preserve">
+    <value>Your calendar is already booked at this time. Choose another date or time.</value>
+  </data>
+  <data name="RepeatEditFor" xml:space="preserve">
+    <value>Change the occurrence on {0} at {1}</value>
+  </data>
+  <data name="RepeatEdit" xml:space="preserve">
+    <value>Change date or time</value>
+  </data>
+  <data name="RepeatApply" xml:space="preserve">
+    <value>Update preview</value>
+  </data>
+  <data name="RepeatBusy" xml:space="preserve">
+    <value>Checking dates</value>
+  </data>
+  <data name="RepeatStartOver" xml:space="preserve">
+    <value>Start over</value>
+  </data>
+  <data name="RepeatSave" xml:space="preserve">
+    <value>Save all dates</value>
+  </data>
   <data name="AmountLabel" xml:space="preserve">
     <value>Amount excluding VAT (€)</value>
   </data>

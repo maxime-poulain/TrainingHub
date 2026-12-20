@@ -67,8 +67,7 @@ public sealed class OccurrenceSchedule : ValueObject
     /// time in Brussels.
     /// </summary>
     /// <remarks>
-    /// An occurrence starts and ends on the same day: an end at or before the start is a refusal,
-    /// never an occurrence running past midnight.
+    /// Only an end at midnight after a later start belongs to the following local date.
     /// </remarks>
     /// <param name="day">The day of the occurrence.</param>
     /// <param name="startsAt">The time of day it starts, in Brussels.</param>
@@ -79,7 +78,15 @@ public sealed class OccurrenceSchedule : ValueObject
         var errors = new ErrorCollection();
 
         var start = BrusselsTime.Resolve(day, startsAt, errors);
-        var end = BrusselsTime.Resolve(day, endsAt, errors);
+        var endsAtMidnight = endsAt == TimeOnly.MinValue && startsAt > endsAt;
+        if (endsAtMidnight && day == DateOnly.MaxValue)
+        {
+            errors.Add(TrainingSessionErrorCodes.OccurrenceEndsBeforeItStarts,
+                "The next midnight is outside the calendar.");
+            return Result<OccurrenceSchedule>.Failure(errors);
+        }
+
+        var end = BrusselsTime.Resolve(endsAtMidnight ? day.AddDays(1) : day, endsAt, errors);
 
         return errors.Match(() => Create(start, end), Result<OccurrenceSchedule>.Failure);
     }

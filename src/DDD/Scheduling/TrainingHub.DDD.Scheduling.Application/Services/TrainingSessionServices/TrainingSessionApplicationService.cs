@@ -22,6 +22,18 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionService
 /// </summary>
 public interface ITrainingSessionApplicationService
 {
+    /// <summary>Previews local dates against the caller's calendar without committing any hours.</summary>
+    Task<OccurrencePreviewDto?> GetOccurrencePreviewAsync(
+        Guid trainingSessionId,
+        OccurrencePreviewRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Appends every selected occurrence and commitment in one save.</summary>
+    Task<Result> AddOccurrencesAsync(
+        Guid trainingSessionId,
+        OccurrenceSelectionRequest request,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Creates a draft session for a training the caller owns.
     /// </summary>
@@ -409,6 +421,43 @@ public sealed class TrainingSessionApplicationService(
 
         return Result<PagedResult<SessionParticipantDto>>.Success(
             await enrollments.ToParticipantsAsync(accountNames, trainingSession, now, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public async Task<OccurrencePreviewDto?> GetOccurrencePreviewAsync(
+        Guid trainingSessionId,
+        OccurrencePreviewRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var trainerId = TrainerId.Create(currentUserService.TrainerId);
+        var session = await OwnTrainingSessionChange.FindOwnAsync(
+            trainingSessionRepository, trainerId, trainingSessionId, cancellationToken);
+        if (session is null)
+        {
+            return null;
+        }
+
+        var calendar = await trainerCalendarRepository.GetByTrainerIdAsync(trainerId, cancellationToken);
+        return request.Preview(calendar?.Commitments ?? []);
+    }
+
+    /// <inheritdoc />
+    public Task<Result> AddOccurrencesAsync(
+        Guid trainingSessionId,
+        OccurrenceSelectionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var now = timeProvider.GetUtcNow();
+        return OwnTrainingSessionChange.DecideWithTheCalendarAsync(
+            trainingSessionRepository, trainerCalendarRepository, unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId), trainingSessionId,
+            (session, calendar) => TrainingSessionPlanningDomainService.AddOccurrences(
+                session, calendar, request.ResolveSchedules(), now),
+            cancellationToken);
     }
 
     /// <inheritdoc />
