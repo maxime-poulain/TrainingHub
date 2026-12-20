@@ -102,4 +102,46 @@
   <data name="Tab" xml:space="preserve">
     <value>Evaluations</value>
   </data>
+  <data name="BackToParticipants" xml:space="preserve">
+    <value>Back to participant search</value>
+  </data>
+  <data name="EnrollmentRefused" xml:space="preserve">
+    <value>Enrollment refused</value>
+  </data>
+  <data name="FindByName" xml:space="preserve">
+    <value>Enter the last and first names of a participant who has enrolled in a session.</value>
+  </data>
+  <data name="HistoryDenied" xml:space="preserve">
+    <value>Your account does not have access to participant history.</value>
+  </data>
+  <data name="HistoryLoadFailed" xml:space="preserve">
+    <value>The participant records could not be loaded. Try again.</value>
+  </data>
+  <data name="NoHistory" xml:space="preserve">
+    <value>No evaluations or enrollment refusals are available for this participant.</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>No participants found. Check the spelling of both names.</value>
+  </data>
+  <data name="OpenHistory" xml:space="preserve">
+    <value>View history</value>
+  </data>
+  <data name="OpenHistoryFor" xml:space="preserve">
+    <value>View history for {0} {1}</value>
+  </data>
+  <data name="RecordedAt" xml:space="preserve">
+    <value>{0} at {1} (Brussels time)</value>
+  </data>
+  <data name="RecordedBy" xml:space="preserve">
+    <value>Recorded by {0} {1}</value>
+  </data>
+  <data name="SearchParticipants" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="UnavailableTrainer" xml:space="preserve">
+    <value>Trainer name unavailable</value>
+  </data>
+  <data name="UnavailableTraining" xml:space="preserve">
+    <value>Training unavailable</value>
+  </data>
 </root>

@@ -227,10 +227,11 @@ A **mark** answers “Did this participant attend?” An **outcome** answers “
 
 ### Participant evaluation
 
-The session trainer reads the register. Cross-trainer history remains planned under ENR-38.
+The session trainer reads the register. Any trainer may read the participant history.
 
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
+| **Participant history** | The latest eligible evaluations of one member across trainers, including provisional entries. Attendance remains private. Refusals will join this history under #244. | `ParticipantHistoryController` | ENR-38 |
 | **Occurrence evaluation** | One attendee’s grade, comment and conduct motives for one occurrence. The sheet keeps each revision. | `OccurrenceEvaluation` | [EVA-01][eva] |
 | **Evaluation window** | From the scheduled start until exactly seven days after the scheduled end. Cancellation stops edits. Completion leaves the window unchanged. | `OccurrenceEvaluation.IsOpenAt` | [EVA-02][eva] |
 | **Provisional evaluation** | The trainer can still amend this evaluation. | `IsProvisional` | [EVA-02][eva] |

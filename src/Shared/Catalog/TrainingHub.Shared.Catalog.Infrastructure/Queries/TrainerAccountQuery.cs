@@ -23,6 +23,19 @@ public sealed class TrainerAccountQuery(
     : ITrainerAccountQuery
 {
     /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, Guid>> FindAccountIdsAsync(
+        IReadOnlyCollection<Guid> trainerIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(trainerIds);
+        var ids = trainerIds.Select(TrainerId.Create).ToArray();
+        return await trainingContext.Trainers.AsNoTracking()
+            .Where(trainer => ids.Contains(trainer.Id))
+            .Select(trainer => new { trainer.Id, trainer.UserId })
+            .ToDictionaryAsync(trainer => trainer.Id.Value, trainer => trainer.UserId.Value, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task<TrainerAccountDto?> GetByTrainerIdAsync(Guid trainerId, CancellationToken cancellationToken = default)
     {
         var id = TrainerId.Create(trainerId);

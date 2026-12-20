@@ -273,6 +273,57 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             HttpStatusCode.BadRequest, "TrainingSession.Completed");
     }
 
+    /// <summary>Another trainer can read an assessment without gaining access to the sheet or its private notes.</summary>
+    [Fact]
+    public async Task AnotherTrainerReadsOnlyTheParticipantsCurrentEvaluation()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (owner, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(owner, sessionId, TimeSpan.FromMinutes(15));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var sheet = Sheet(sessionId, dayId);
+        (await owner.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var seat = (await owner.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("entries")[0];
+        var lastname = Uri.EscapeDataString(seat.GetProperty("lastname").GetString()!);
+        const string root = "/ParticipantHistory/participants";
+        var search = $"{root}?firstname=Test&lastname={lastname}";
+        (await trainer.GetAsync($"{root}?firstname=Test")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await trainer.GetAsync($"{root}/{Guid.Empty}/history")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var matches = await trainer.GetFromJsonAsync<JsonElement>(search);
+        var match = matches.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        match.TryGetProperty("email", out _).Should().BeFalse();
+        var participantId = match.GetProperty("participantId").GetGuid();
+        var history = $"{root}/{participantId}/history";
+        (await trainer.GetFromJsonAsync<JsonElement>(history)).GetProperty("totalCount").GetInt32().Should().Be(0);
+
+        (await owner.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Present" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var evaluation = $"{sheet}/evaluations/{enrollmentId}";
+        (await owner.PutAsJsonAsync(evaluation, new { score = 7 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.PutAsJsonAsync(evaluation, new { score = 0, comment = "Review" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var page = await trainer.GetFromJsonAsync<JsonElement>(history);
+        var entry = page.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        entry.GetProperty("trainerFirstname").GetString().Should().Be("Test");
+        entry.GetProperty("trainerLastname").GetString().Should().NotBeNullOrEmpty();
+        entry.GetProperty("trainingTitle").GetString().Should().Be("A training held this morning");
+        entry.GetProperty("score").GetInt32().Should().Be(0);
+        entry.GetProperty("comment").GetString().Should().Be("Review");
+        entry.GetProperty("isProvisional").GetBoolean().Should().BeTrue();
+        entry.TryGetProperty("mark", out _).Should().BeFalse();
+        entry.TryGetProperty("observations", out _).Should().BeFalse();
+        entry.TryGetProperty("corrections", out _).Should().BeFalse();
+
+        foreach (var address in new[] { search, history })
+        {
+            (await member.GetAsync(address)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await administrator.GetAsync(address)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+    }
+
     /// <summary>Both hosts keep administrative corrections separate from trainer and member access.</summary>
     [Fact]
     public async Task AdministratorCorrectsOnlyRecordedMarksWithAPrivateReason()
