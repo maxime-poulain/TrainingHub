@@ -822,7 +822,11 @@ The remaining gaps are listed here. The
 - **Enrollment refusals and alerts.** The refusal workflow (#244) and warning about a
   negative record (#247) remain planned. A session canceled before the
   attendance sheet existed has no sheet for the days it held (ADR 0149).
-- **No waiting list.** A full room refuses the seat.
+- **Waiting list (decided, WAI-01–11).** Today a full room refuses an onsite seat. Scheduling
+  will keep the order of requests per session and reserve room capacity for the first eligible
+  member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
+  do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
+  sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
 - **No recurrence.** Each occurrence is planned one by one.
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor

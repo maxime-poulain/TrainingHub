@@ -200,3 +200,4 @@ simpler from the outside.
 | [0169](0169-correct-recorded-attendance-from-administration.md) | Correct recorded attendance from administration | Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention |
 | [0170](0170-expire-participant-data-by-purpose.md) | Expire participant data by purpose | Accepted |
 | [0171](0171-read-participant-history-across-trainers.md) | Read participant history across trainers | Accepted |
+| [0172](0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md) | Offer a place in a full room to the next waiting member | Proposed |

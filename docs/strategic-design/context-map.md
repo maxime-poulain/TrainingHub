@@ -169,6 +169,11 @@ read the account when they are written, and an erased account's past enrollments
 Scheduling still holds the participant ID. This allows records to be linked even after Identity
 has erased the name. Administrative lookup requires a current account and unexpired marks (ERA-07, [OPEN-15](../functional/participant-retention.md)).
 
+**Planned waiting list.** Scheduling owns request order, offer deadlines and room capacity.
+Identity supplies the same account verification and recipient details used for enrollment.
+Erasing the account ends the request and releases any reserved capacity for the next member
+([WAI-01–08](../functional/scheduling-rules.md#waiting-list)). No new context is involved.
+
 ---
 
 ## Training Catalog → Notification

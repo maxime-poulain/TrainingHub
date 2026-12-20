@@ -111,7 +111,10 @@ The pages carry these as *Decided* or *Open*, so that a reader does not take the
 
 - the warning of a negative record (ADR 0148, ADR 0147);
 - a trainer's refusal of an enrollment for a motive (ADR 0147);
-- payments and refunds, and a waiting list.
+- payments and refunds,
+- a [waiting list for an onsite seat](scheduling-rules.md#waiting-list). When a seat becomes
+  available for the whole session, the first eligible member receives a private invitation.
+  They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172).
 
 ## Where else to look
 
