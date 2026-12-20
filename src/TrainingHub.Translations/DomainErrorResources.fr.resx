@@ -271,10 +271,10 @@
     <value>Seuls les participants présents ou en retard peuvent être évalués.</value>
   </data>
   <data name="Enrollment.InvalidMotive" xml:space="preserve">
-    <value>Choisissez un motif de refus.</value>
+    <value>Choisissez un motif dans la liste.</value>
   </data>
   <data name="Enrollment.InvalidExplanation" xml:space="preserve">
-    <value>Seul le motif « Autre » exige une explication de 1 à 500 caractères.</value>
+    <value>Vérifiez la justification de cette décision.</value>
   </data>
   <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
     <value>Le formateur a refusé votre inscription à cette session.</value>
@@ -293,5 +293,35 @@
   </data>
   <data name="TrainingSession.OfferExpired" xml:space="preserve">
     <value>Cette invitation a expiré.</value>
+  </data>
+  <data name="Enrollment.InvalidReprimandSeverity" xml:space="preserve">
+    <value>Choisissez un blâme mineur ou majeur.</value>
+  </data>
+  <data name="Enrollment.ReprimandsRequired" xml:space="preserve">
+    <value>Les blâmes consignés ne suffisent pas pour prendre cette décision.</value>
+  </data>
+  <data name="Enrollment.SessionNotStarted" xml:space="preserve">
+    <value>La session n’a pas encore commencé.</value>
+  </data>
+  <data name="Enrollment.NotAuthorized" xml:space="preserve">
+    <value>Vous ne pouvez pas prendre cette décision pour cette inscription.</value>
+  </data>
+  <data name="Enrollment.NotExcluded" xml:space="preserve">
+    <value>Le participant n’est plus exclu.</value>
+  </data>
+  <data name="Enrollment.InvalidReprimand" xml:space="preserve">
+    <value>Choisissez un blâme qui n’a pas déjà été corrigé.</value>
+  </data>
+  <data name="Enrollment.InvalidDocument" xml:space="preserve">
+    <value>Enregistrez d’abord la remise, puis le refus éventuel et la signature.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidTaughtMinutes" xml:space="preserve">
+    <value>Vérifiez la durée d’enseignement et la justification.</value>
+  </data>
+  <data name="AttendanceSheet.TeachingAlreadyRecorded" xml:space="preserve">
+    <value>La durée d’enseignement a déjà été enregistrée.</value>
+  </data>
+  <data name="AttendanceSheet.TeachingRecordChanged" xml:space="preserve">
+    <value>La durée d’enseignement a changé. Vérifiez-la avant de réessayer.</value>
   </data>
 </root>

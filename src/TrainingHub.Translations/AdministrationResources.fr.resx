@@ -285,4 +285,40 @@
   <data name="CorrectMarkFor" xml:space="preserve">
     <value>Corriger la présence pour {0} le {1} à {2}</value>
   </data>
+  <data name="FindForExclusion" xml:space="preserve">
+    <value>Saisissez les nom et prénom. Vérifiez la formation et les dates de la session avant de décider.</value>
+  </data>
+  <data name="ReviewSessions" xml:space="preserve">
+    <value>Examiner les sessions</value>
+  </data>
+  <data name="ReviewSessionsFor" xml:space="preserve">
+    <value>Examiner les sessions de {0}</value>
+  </data>
+  <data name="NoCases" xml:space="preserve">
+    <value>Aucune inscription concernée.</value>
+  </data>
+  <data name="RestoreEnrollment" xml:space="preserve">
+    <value>Rétablir l’inscription</value>
+  </data>
+  <data name="CorrectionReason" xml:space="preserve">
+    <value>Motif de la correction de l’exclusion</value>
+  </data>
+  <data name="ReinstateFor" xml:space="preserve">
+    <value>Rétablir l’inscription de {0} ?</value>
+  </data>
+  <data name="ReinstateExplanation" xml:space="preserve">
+    <value>L’exclusion de la session de {0} débutant le {1} sera corrigée. La décision initiale restera dans l’historique.</value>
+  </data>
+  <data name="Reinstated" xml:space="preserve">
+    <value>Inscription rétablie.</value>
+  </data>
+  <data name="ExcludedAt" xml:space="preserve">
+    <value>Exclusion le {0} à {1}.</value>
+  </data>
+  <data name="ExclusionRequestFailed" xml:space="preserve">
+    <value>L’inscription n’a pas pu être vérifiée. Actualisez avant de réessayer.</value>
+  </data>
+  <data name="ReconcileExclusion" xml:space="preserve">
+    <value>La signature autorisait le versement. Vérifiez tout versement déjà effectué et régularisez-le manuellement lors de la correction de l’exclusion.</value>
+  </data>
 </root>

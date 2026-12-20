@@ -22,6 +22,9 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// </summary>
     public OccurrenceSchedule Schedule { get; private set; } = null!;
 
+    /// <summary>The colleague who accepted responsibility for this occurrence, if any (#256).</summary>
+    public TrainerId? ReplacementTrainerId { get; private set; }
+
     /// <summary>
     /// Every reschedule this occurrence went through, oldest first. Read-only, and it only grows.
     /// </summary>

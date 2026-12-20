@@ -6,6 +6,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -96,6 +97,29 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var participants = await AskAsync(sessionId);
 
         participants.Select(participant => participant.EmailAddress).Should().Equal(["kept@example.org"]);
+    }
+
+    /// <summary>An excluded participant receives neither session notices nor remote room updates.</summary>
+    [Fact]
+    public async Task Exclusion_RemovesOnlyTheExcludedParticipantFromBothRecipientLists()
+    {
+        var sessionId = await APublishedSessionAsync(Deliveries.Hybrid());
+        var kept = await AnAccountAsync("kept@example.org", ("Kept", "Member"), "en");
+        var excluded = await AnAccountAsync("excluded@example.org", ("Former", "Member"), "fr");
+        await EnrollAsync(sessionId, kept, DeliveryChoice.Remote);
+        var enrollmentId = await EnrollAsync(sessionId, excluded, DeliveryChoice.Remote);
+        var motive = ExclusionMotive.Create("Theft", "The justified decision").ShouldBeSuccess();
+
+        await ChangeAsync(sessionId, enrollmentId, (session, enrollment) =>
+            EnrollmentDomainService.Exclude(session, enrollment, UserId.Generate(), session.TrainerId, false,
+                motive, session.Occurrences.Min(day => day.FirstStart)));
+
+        var recipients = await AskAsync(sessionId);
+        recipients.Select(account => account.EmailAddress).Should().Equal(["kept@example.org"]);
+        await using var context = _store.OpenSession();
+        var remote = await new ParticipantAccountQuery(context, _identity)
+            .GetRemoteByTrainingSessionIdAsync(sessionId.Value);
+        remote.Select(account => account.EmailAddress).Should().Equal(["kept@example.org"]);
     }
 
     /// <summary>

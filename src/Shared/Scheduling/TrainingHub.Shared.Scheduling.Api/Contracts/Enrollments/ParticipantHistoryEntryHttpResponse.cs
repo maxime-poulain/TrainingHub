@@ -21,6 +21,9 @@ public sealed class ParticipantHistoryEntryHttpResponse
     /// <summary>When the author saved this entry.</summary>
     public required DateTimeOffset RecordedAt { get; init; }
 
+    /// <summary>A current exclusion, without the motive, document or private observations.</summary>
+    public bool IsExclusion { get; init; }
+
     /// <summary>Evaluation grade out of ten, absent on a refusal.</summary>
     public int? Score { get; init; }
 

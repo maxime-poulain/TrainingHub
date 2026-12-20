@@ -27,7 +27,7 @@ public static class EnrollmentVisibility
 
         var dated =
             from enrollment in context.Enrollments
-            let end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ??
+            let end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ?? enrollment.ExcludedAt ??
                 context.Set<TrainingOccurrence>()
                     .Where(occurrence => EF.Property<TrainingSessionId>(occurrence, TrainingSessionConfiguration.OccurrenceForeignKey)
                         == enrollment.TrainingSessionId)

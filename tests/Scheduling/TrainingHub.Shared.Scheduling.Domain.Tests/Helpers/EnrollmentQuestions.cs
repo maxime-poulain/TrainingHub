@@ -25,6 +25,14 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused
         => Task.FromResult<IReadOnlyList<Enrollment>>([]);
 
     /// <inheritdoc />
+    public Task<PagedResult<Enrollment>> GetDisciplinePageByParticipantAsync(
+        UserId participant,
+        PageRequest paging,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("No test reads a page through this repository.");
+
+    /// <inheritdoc />
     public Task<PagedResult<Enrollment>> GetPageByParticipantAsync(
         UserId participant,
         PageRequest paging,

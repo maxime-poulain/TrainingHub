@@ -1,0 +1,17 @@
+@page "/sessions/{TrainingSessionId:guid}/participants"
+@attribute [Authorize(Policy = SessionPolicies.Trainer)]
+@using TrainingHub.Blazor.Client.Components.Sessions
+@inject IStringLocalizer<SessionResources> L
+
+<PageTitle>@L["TabParticipants"] — TrainingHub</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
+    <MudText Typo="Typo.h4" HtmlTag="h1">@L["TabParticipants"]</MudText>
+    <SessionParticipants TrainingSessionId="TrainingSessionId" />
+</MudContainer>
+
+@code {
+    /// <summary>The server checks the current assignment on each read and decision.</summary>
+    [Parameter]
+    public Guid TrainingSessionId { get; set; }
+}

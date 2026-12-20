@@ -9,6 +9,9 @@ public interface IAssessmentForAlert
     /// <summary>A retained refusal that already existed when the participant enrolled.</summary>
     ConductMotive? Refusal { get; }
 
+    /// <summary>An effective exclusion that already existed at enrollment and is still visible.</summary>
+    bool IsExclusion { get; }
+
     /// <summary>The latest eligible revision when the participant enrolled.</summary>
     OccurrenceEvaluation? EvaluationAtEnrollment { get; }
 
@@ -20,7 +23,7 @@ public interface IAssessmentForAlert
 public sealed class NegativeRecordSpecification : Specification<IAssessmentForAlert>
 {
     /// <summary>A later revision can remove a warning, but cannot create one retroactively.</summary>
-    public NegativeRecordSpecification() : base(entry => entry.Refusal != null
+    public NegativeRecordSpecification() : base(entry => entry.IsExclusion || entry.Refusal != null
         || (entry.EvaluationAtEnrollment != null && entry.EvaluationAtEnrollment.IsNegative
             && entry.Evaluation != null && entry.Evaluation.IsNegative))
     {

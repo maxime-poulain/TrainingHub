@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -11,7 +12,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// <remarks>
 /// <para>
 /// The session owns its capacity and the count of its seats; an enrollment owns who holds one. The
-/// invariant between them — the seats a session counts are its confirmed enrollments — belongs to
+/// invariant between them — a seat returned before teaching starts must be released — belongs to
 /// neither, so it is kept here, the way <see cref="TrainingSessionPlanningDomainService"/> keeps a
 /// session and its trainer's calendar in step (ADR 0117, ADR 0127). Both aggregates are saved by
 /// the use case in one commit; the session's version settles two members racing for the last seat.
@@ -147,6 +148,75 @@ public static class EnrollmentDomainService
         return Result.Success();
     }
 
+    /// <summary>Record one formal reprimand without ending participation.</summary>
+    public static Result RecordReprimand(TrainingSession session, Enrollment enrollment, UserId author,
+        TrainerId? trainer, bool forCenter, ReprimandSeverity severity, DateTimeOffset now, string? justification)
+    {
+        ArgumentNullException.ThrowIfNull(severity);
+        return CanAct(session, enrollment, author, trainer, forCenter, now)
+            .Bind(() => enrollment.RecordReprimand(severity, author, now, justification));
+    }
+
+    /// <summary>End participation at the decision instant. Historical seats and the session remain intact.</summary>
+    public static Result Exclude(TrainingSession session, Enrollment enrollment, UserId author,
+        TrainerId? trainer, bool forCenter, ExclusionMotive motive, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(motive);
+        return CanAct(session, enrollment, author, trainer, forCenter, now)
+            .Bind(() => enrollment.Exclude(motive, author, now));
+    }
+
+    /// <summary>Only administration can set aside a reprimand, retaining the original and a reason.</summary>
+    public static Result CorrectReprimand(TrainingSession session, Enrollment enrollment, UserId author,
+        bool forCenter, int index, string? justification, DateTimeOffset now)
+        => Authorize(session, enrollment, author, null, forCenter, now)
+            .Bind(() => enrollment.CorrectReprimand(index, author, now, justification));
+
+    /// <summary>Correct an exclusion even after the session ends. The original seats were never released.</summary>
+    public static Result Reinstate(TrainingSession session, Enrollment enrollment, UserId author,
+        bool forCenter, DateTimeOffset now, string? justification)
+        => Authorize(session, enrollment, author, null, forCenter, now)
+            .Bind(() => enrollment.Reinstate(author, now, justification, session.Cancellation?.CanceledAt));
+
+    /// <summary>Record handover or a witnessed response even after the session ends.</summary>
+    public static Result RecordExclusionDocument(TrainingSession session, Enrollment enrollment, UserId author,
+        TrainerId? trainer, bool forCenter, string action, DateTimeOffset now)
+        => Authorize(session, enrollment, author, trainer, forCenter, now)
+            .Bind(() => enrollment.RecordExclusionDocument(action, author, now));
+
+    private static Result Authorize(TrainingSession session, Enrollment enrollment, UserId author,
+        TrainerId? trainer, bool forCenter, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(enrollment);
+        ArgumentNullException.ThrowIfNull(author);
+
+        if (session.Id != enrollment.TrainingSessionId || author == enrollment.Participant
+            || (!forCenter && (trainer is null || !DisciplineAuthority.CanAct(session, trainer, now))))
+        {
+            return Result.Failure(EnrollmentErrorCodes.NotAuthorized, "You cannot make this decision for this enrollment.");
+        }
+
+        return Result.Success();
+    }
+
+    private static Result CanAct(TrainingSession session, Enrollment enrollment, UserId author,
+        TrainerId? trainer, bool forCenter, DateTimeOffset now)
+    {
+        return Authorize(session, enrollment, author, trainer, forCenter, now)
+            .Bind(session.EnsureNotFinal).Bind(() =>
+        {
+            if (session.Status != TrainingSessionStatus.Published || !session.HasBegun(now))
+            {
+                return Result.Failure(EnrollmentErrorCodes.SessionNotStarted, "The session has not started.");
+            }
+
+            return session.Occurrences.Any(day => day.Schedule.EndsAt > now)
+                ? Result.Success()
+                : Result.Failure(TrainingSessionErrorCodes.AlreadyOver, "The session has already ended.");
+        });
+    }
+
     /// <summary>
     /// The session's trainer refuses an enrollment before the first occurrence starts.
     /// The enrollment retains the motive and the participant cannot rejoin this session (ADR 0147).
@@ -214,7 +284,7 @@ public static class EnrollmentDomainService
 
         Result GiveItBack()
         {
-            if (enrollment.Status != ValueObjects.EnrollmentStatus.Confirmed)
+            if (enrollment.Status != EnrollmentStatus.Confirmed)
             {
                 return Enrollment.NotActive();
             }
@@ -278,7 +348,7 @@ public static class EnrollmentDomainService
 
         // As for a withdrawal, a session canceled or completed answers first (ADR 0145).
         return trainingSession.EnsureNotFinal()
-            .Bind(() => enrollment.Status != ValueObjects.EnrollmentStatus.Confirmed
+            .Bind(() => enrollment.Status != EnrollmentStatus.Confirmed
                 ? Enrollment.NotActive()
                 : trainingSession.MoveSeat(trainingOccurrenceId, enrollment.SeatOn(trainingOccurrenceId), seat, now))
             .Bind(() => enrollment.ChangeSeat(trainingOccurrenceId, seat, now));

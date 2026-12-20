@@ -2,11 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetParticipants;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
@@ -27,11 +29,15 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSes
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="accountNames">Where a participant's name is read.</param>
 /// <param name="timeProvider">The clock for enrollment retention.</param>
+/// <param name="titles">Names the session on the document.</param>
+/// <param name="exclusions">Reads refunds for a roster page.</param>
 public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService,
     IAccountNameStore accountNames,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ITrainingTitleQuery titles,
+    IExclusionRefundQuery exclusions)
     : IQueryHandler<GetParticipantsByTrainingSessionIdQuery, PagedResult<SessionParticipantDto>?>
 {
     /// <summary>
@@ -51,9 +57,9 @@ public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
         var ownedSession = await schedulingDbContext.TrainingSessions.AsNoTracking()
-            .SingleOrDefaultAsync(session => session.Id == trainingSessionId && session.TrainerId == trainerId, cancellationToken);
+            .SingleOrDefaultAsync(session => session.Id == trainingSessionId, cancellationToken);
 
-        if (ownedSession is null)
+        if (ownedSession is null || !DisciplineAuthority.CanAct(ownedSession, trainerId, now))
         {
             return null;
         }
@@ -62,10 +68,11 @@ public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
             .AsNoTracking()
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed
+                                     || enrollment.Status == EnrollmentStatus.Excluded
                                      || enrollment.Status == EnrollmentStatus.Canceled))
             .NewestFirst<Enrollment, EnrollmentId>()
             .ToPagedResultAsync(request.Paging, cancellationToken);
 
-        return await enrollments.ToParticipantsAsync(accountNames, ownedSession, now, cancellationToken);
+        return await enrollments.ToParticipantsAsync(accountNames, ownedSession, titles, exclusions, now, cancellationToken);
     }
 }

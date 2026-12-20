@@ -43,7 +43,7 @@ public sealed class EnrollmentHttpResponse
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 
-    /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, <c>Refused</c>, or <c>Canceled</c> with its session.</summary>
+    /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, <c>Refused</c>, <c>Excluded</c>, or <c>Canceled</c> with its session.</summary>
     public required string Status { get; init; }
 
     /// <summary>Whether the enrollment is confirmed in a published session whose last occurrence has yet to end.</summary>
@@ -57,6 +57,18 @@ public sealed class EnrollmentHttpResponse
     /// or <see langword="null"/> while it has not been.
     /// </summary>
     public DateTimeOffset? CanceledAt { get; init; }
+
+    /// <summary>When the exclusion took effect, if applicable.</summary>
+    public DateTimeOffset? ExcludedAt { get; init; }
+
+    /// <summary>Prorated amount due including VAT. Null on an exclusion means pending confirmation.</summary>
+    public decimal? ExclusionRefundDue { get; init; }
+
+    /// <summary>Whether the handover and signature permit release of the established amount.</summary>
+    public bool CanPayExclusionRefund { get; init; }
+
+    /// <summary>Last day to sign the document in Brussels, if it was delivered.</summary>
+    public DateOnly? SignatureDeadline { get; init; }
 
     /// <summary>When the trainer refused this enrollment, if applicable.</summary>
     public DateTimeOffset? RefusedAt { get; init; }

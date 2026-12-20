@@ -37,6 +37,65 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
+    /// <summary>The trainer confirms one decision. Only the affected member loses access.</summary>
+    [Fact]
+    public async Task Exclusion_KeepsTheAgreedPriceAndHidesAccessAtTheFirstStart()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Remote");
+        _fixture.Now = enrolled.Session!.Occurrences.Min(day => day.StartsAt);
+
+        var rosterResult = await _fixture.RunAsync(service => service.GetParticipantsAsync(session.Id, new PageRequest()));
+        rosterResult.ShouldBeSuccess().Items.Single().Discipline!.ThresholdMet.Should().BeFalse();
+        var refusedResult = await _fixture.RunAsync(
+            service => service.ExcludeEnrollmentAsync(session.Id, enrolled.Id, "Threats", "Threats against the group"), new InvalidOperationException());
+        refusedResult.ShouldContainError(EnrollmentErrorCodes.ReprimandsRequired);
+        var exclusionResult = await _fixture.RunAsync(
+            service => service.ExcludeEnrollmentAsync(session.Id, enrolled.Id, "DeathThreat", "Explained in person"));
+        exclusionResult.ShouldBeSuccess();
+
+        var original = (await _fixture.ReadEnrollmentAsync(enrolled.Id))!;
+        original.ExcludedBy.Should().Be(_fixture.CallerAccount);
+        original.ExcludedAt.Should().Be(_fixture.Now);
+        var detailResult = await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id));
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        foreach (var item in new[] { detailResult.ShouldBeSuccess(), page.Items.Single() })
+        {
+            item.Status.Should().Be("Excluded");
+            item.ExclusionRefundDue.Should().Be(544.50m);
+            item.AgreedPrice.AmountIncludingVat.Should().Be(544.50m);
+            item.FullRefundDue.Should().BeNull();
+            item.Session!.Access.Should().BeNull();
+            item.IsActive.Should().BeFalse();
+        }
+
+        var excludedRosterResult = await _fixture.RunAsync(service => service.GetParticipantsAsync(session.Id, new PageRequest()));
+        excludedRosterResult.ShouldBeSuccess().Items.Single().Discipline!.RefundDue.Should().Be(544.50m);
+        var handoverResult = await _fixture.RunAsync(
+            service => service.RecordExclusionDocumentAsync(session.Id, enrolled.Id, "InPerson"));
+        handoverResult.ShouldBeSuccess();
+        var witnessResult = await _fixture.RunAsync(
+            service => service.RecordExclusionDocumentAsync(session.Id, enrolled.Id, "Handwritten"));
+        witnessResult.ShouldBeSuccess();
+        var signedResult = await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id));
+        signedResult.ShouldBeSuccess().CanPayExclusionRefund.Should().BeTrue();
+        var deniedResult = await _fixture.RunAsync(service => service.ReinstateEnrollmentAsync(session.Id, enrolled.Id, "Participant identified in error"));
+        deniedResult.ShouldContainError(EnrollmentErrorCodes.NotAuthorized);
+
+        _fixture.ActingForCenter = true;
+        var cases = await _fixture.RunAsMemberAsync(
+            service => service.GetDisciplineCasesAsync(_fixture.Member.Value, new PageRequest()));
+        cases.Items.Single().ExcludedAt.Should().Be(_fixture.Now);
+        cases.Items.Single().RefundDue.Should().Be(544.50m);
+        cases.Items.Single().CanPay.Should().BeTrue();
+        var restoreResult = await _fixture.RunAsync(service => service.ReinstateEnrollmentAsync(session.Id, enrolled.Id, "Participant identified in error"));
+        restoreResult.ShouldBeSuccess();
+        var restored = (await _fixture.ReadEnrollmentAsync(enrolled.Id))!;
+        restored.Status.Should().Be(EnrollmentStatus.Confirmed);
+        restored.CorrectedExclusions.Single().CorrectedBy.Should().Be(_fixture.Administrator);
+        restored.CorrectedExclusions.Single().RequiresReconciliation.Should().BeTrue();
+    }
+
     /// <summary>A refusal starts retention even if the last occurrence is much later.</summary>
     [Fact]
     public async Task RefusalExpiresOnBothMemberReadsExactlyTwoYearsAfterTheDecision()

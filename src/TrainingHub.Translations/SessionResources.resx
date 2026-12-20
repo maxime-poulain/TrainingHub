@@ -495,4 +495,172 @@
   <data name="RefuseEnrollmentFor" xml:space="preserve">
     <value>Refuse enrollment for {0}?</value>
   </data>
+  <data name="ExcludeParticipant" xml:space="preserve">
+    <value>Exclude participant</value>
+  </data>
+  <data name="ExcludeParticipantFor" xml:space="preserve">
+    <value>Exclude {0} from this session?</value>
+  </data>
+  <data name="EnrollmentExcluded" xml:space="preserve">
+    <value>{0} is now excluded from this session.</value>
+  </data>
+  <data name="ExclusionFailed" xml:space="preserve">
+    <value>The decision could not be confirmed. Review the enrollment before trying again.</value>
+  </data>
+  <data name="ExclusionMotive" xml:space="preserve">
+    <value>Reason for exclusion</value>
+  </data>
+  <data name="ExclusionMotiveRequired" xml:space="preserve">
+    <value>Choose a reason for exclusion.</value>
+  </data>
+  <data name="ExclusionConsequences" xml:space="preserve">
+    <value>Participation ends immediately. The refund depends on the instruction remaining. Only administration can correct an error.</value>
+  </data>
+  <data name="ExclusionMeeting" xml:space="preserve">
+    <value>The director or person in charge must explain the reason and full justification in person or by video. If there is no administration, the trainer does so. No email or SMS will be sent.</value>
+  </data>
+  <data name="ExclusionExplanation" xml:space="preserve">
+    <value>Justification to share with the participant</value>
+  </data>
+  <data name="ExclusionWindow" xml:space="preserve">
+    <value>From {0} at {1} to {2} at {3} (Brussels time)</value>
+  </data>
+  <data name="ReprimandCounts" xml:space="preserve">
+    <value>Minor reprimands ({0}) · Serious reprimands ({1})</value>
+  </data>
+  <data name="MinorReprimandOn" xml:space="preserve">
+    <value>Minor reprimand on {0} at {1}</value>
+  </data>
+  <data name="SeriousReprimandOn" xml:space="preserve">
+    <value>Serious reprimand on {0} at {1}</value>
+  </data>
+  <data name="ImmediateGroundsOnly" xml:space="preserve">
+    <value>With this record, only physical assault, a death threat, harassment or theft can justify immediate exclusion.</value>
+  </data>
+  <data name="PhysicalAssault" xml:space="preserve">
+    <value>Physical assault</value>
+  </data>
+  <data name="DeathThreat" xml:space="preserve">
+    <value>Death threat</value>
+  </data>
+  <data name="Harassment" xml:space="preserve">
+    <value>Harassment</value>
+  </data>
+  <data name="Theft" xml:space="preserve">
+    <value>Theft</value>
+  </data>
+  <data name="ViolentBehavior" xml:space="preserve">
+    <value>Violent behavior</value>
+  </data>
+  <data name="Threats" xml:space="preserve">
+    <value>Threats</value>
+  </data>
+  <data name="SigningDeadline" xml:space="preserve">
+    <value>Sign by {0} inclusive (Brussels time).</value>
+  </data>
+  <data name="ParticipantFileCount" xml:space="preserve">
+    <value>Enrollment records including exclusions ({0})</value>
+  </data>
+  <data name="ExclusionFor" xml:space="preserve">
+    <value>Exclusion decision for {0}</value>
+  </data>
+  <data name="ExplanationRequired" xml:space="preserve">
+    <value>Give a justification.</value>
+  </data>
+  <data name="ExclusionDocument" xml:space="preserve">
+    <value>Meeting and exclusion document</value>
+  </data>
+  <data name="ReprimandCorrected" xml:space="preserve">
+    <value>Corrected on {0} — {1}</value>
+  </data>
+  <data name="CorrectReprimand" xml:space="preserve">
+    <value>Withdraw this reprimand</value>
+  </data>
+  <data name="ThresholdMet" xml:space="preserve">
+    <value>You can now review and confirm an exclusion. The enrollment is still active.</value>
+  </data>
+  <data name="ReprimandPolicy" xml:space="preserve">
+    <value>An exclusion can be confirmed after three minor reprimands, two serious ones or one of each in this session.</value>
+  </data>
+  <data name="ReprimandLevel" xml:space="preserve">
+    <value>Severity</value>
+  </data>
+  <data name="MinorLevel" xml:space="preserve">
+    <value>Minor</value>
+  </data>
+  <data name="SeriousLevel" xml:space="preserve">
+    <value>Serious</value>
+  </data>
+  <data name="CorrectIncident" xml:space="preserve">
+    <value>Withdraw the reprimand for “{0}”</value>
+  </data>
+  <data name="IncidentFacts" xml:space="preserve">
+    <value>Facts supporting the reprimand</value>
+  </data>
+  <data name="CorrectionFacts" xml:space="preserve">
+    <value>Why should this reprimand be withdrawn?</value>
+  </data>
+  <data name="RecordReprimand" xml:space="preserve">
+    <value>Record reprimand</value>
+  </data>
+  <data name="DecisionAt" xml:space="preserve">
+    <value>Participation ended on {0} at {1} (Brussels time).</value>
+  </data>
+  <data name="SignaturePolicy" xml:space="preserve">
+    <value>You have 31 calendar days from the day after handover to sign. You may sign after declining. Without a timely signature the refund remains due and payment is blocked.</value>
+  </data>
+  <data name="VideoDelivery" xml:space="preserve">
+    <value>Handed over by video on {0} at {1}.</value>
+  </data>
+  <data name="PersonalDelivery" xml:space="preserve">
+    <value>Handed over in person on {0} at {1}.</value>
+  </data>
+  <data name="SignatureRefused" xml:space="preserve">
+    <value>Signature declined on {0} at {1}.</value>
+  </data>
+  <data name="ElectronicSignature" xml:space="preserve">
+    <value>Signed electronically on {0} at {1}.</value>
+  </data>
+  <data name="HandwrittenSignature" xml:space="preserve">
+    <value>Signed by hand on {0} at {1}.</value>
+  </data>
+  <data name="SignatureLine" xml:space="preserve">
+    <value>Date and participant’s signature ________________________</value>
+  </data>
+  <data name="PrintExclusion" xml:space="preserve">
+    <value>Print this decision</value>
+  </data>
+  <data name="SignatureValid" xml:space="preserve">
+    <value>The signature permits payment once the amount is known.</value>
+  </data>
+  <data name="SignatureMissing" xml:space="preserve">
+    <value>Payment blocked until a signature is recorded within the deadline.</value>
+  </data>
+  <data name="RecordInPerson" xml:space="preserve">
+    <value>Confirm handover in person</value>
+  </data>
+  <data name="RecordVideo" xml:space="preserve">
+    <value>Confirm handover by video</value>
+  </data>
+  <data name="RecordHandwritten" xml:space="preserve">
+    <value>Record handwritten signature</value>
+  </data>
+  <data name="RecordElectronic" xml:space="preserve">
+    <value>Record electronic signature</value>
+  </data>
+  <data name="RecordRefused" xml:space="preserve">
+    <value>Record refusal to sign</value>
+  </data>
+  <data name="PrintFailed" xml:space="preserve">
+    <value>The print dialog could not open.</value>
+  </data>
+  <data name="RefundCalculation" xml:space="preserve">
+    <value>Refund including VAT = agreed price including VAT × remaining teaching time ÷ total teaching time, rounded up to the nearest cent.</value>
+  </data>
+  <data name="AcceptanceStatement" xml:space="preserve">
+    <value>I acknowledge receipt of this decision and accept my exclusion from the session.</value>
+  </data>
+  <data name="ManagerLine" xml:space="preserve">
+    <value>Name and signature of the person in charge ________________________</value>
+  </data>
 </root>

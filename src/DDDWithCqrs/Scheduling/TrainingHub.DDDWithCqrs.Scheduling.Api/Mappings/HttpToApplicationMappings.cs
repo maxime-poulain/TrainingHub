@@ -35,6 +35,11 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.G
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RecordReprimand;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RecordExclusionDocument;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.CorrectReprimand;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RefuseEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
@@ -178,6 +183,79 @@ public static class HttpToApplicationMappings
     /// <returns>The command.</returns>
     public static DiscardTrainingSessionCommand ToDiscardTrainingSessionCommand(Guid trainingSessionId) =>
         new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>Record a reprimand without ending the enrollment.</summary>
+    public static RecordReprimandCommand ToRecordReprimandCommand(
+        this RecordReprimandHttpRequest request, Guid trainingSessionId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new RecordReprimandCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            EnrollmentId = enrollmentId,
+            Severity = request.Severity,
+            Justification = request.Justification
+        };
+    }
+
+    /// <summary>Record a meeting, signature or refusal.</summary>
+    public static RecordExclusionDocumentCommand ToRecordExclusionDocumentCommand(
+        this ExclusionDocumentHttpRequest request, Guid trainingSessionId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new RecordExclusionDocumentCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            EnrollmentId = enrollmentId,
+            Action = request.Action
+        };
+    }
+
+    /// <summary>Correct a reprimand as an administrator.</summary>
+    public static CorrectReprimandCommand ToCorrectReprimandCommand(
+        this CorrectReprimandHttpRequest request, Guid trainingSessionId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new CorrectReprimandCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            EnrollmentId = enrollmentId,
+            Index = request.Index,
+            Justification = request.Justification
+        };
+    }
+
+    /// <summary>Correct an exclusion as an administrator.</summary>
+    public static ReinstateEnrollmentCommand ToReinstateEnrollmentCommand(
+        this DisciplineCorrectionHttpRequest request, Guid trainingSessionId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new ReinstateEnrollmentCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            EnrollmentId = enrollmentId,
+            Justification = request.Justification
+        };
+    }
+
+    /// <summary>Exclude a participant from a session in progress.</summary>
+    public static ExcludeEnrollmentCommand ToExcludeEnrollmentCommand(
+        this ExcludeEnrollmentHttpRequest request, Guid trainingSessionId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new ExcludeEnrollmentCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            EnrollmentId = enrollmentId,
+            Motive = request.Motive,
+            Explanation = request.Explanation
+        };
+    }
 
     /// <summary>Combines the identifiers on the route with the trainer's reason.</summary>
     public static RefuseEnrollmentCommand ToRefuseEnrollmentCommand(
@@ -602,6 +680,10 @@ public static class HttpToApplicationMappings
     public static SearchEnrolledParticipantsQuery ToEnrolledParticipantsQuery(
         string firstname, string lastname, PaginationHttpRequest? pagination) =>
         new() { Firstname = firstname, Lastname = lastname, Paging = pagination.ToPageRequest() };
+
+    /// <summary>Request the administrator's decision view.</summary>
+    public static GetDisciplineCasesByParticipantIdQuery ToDisciplineCasesQuery(Guid participantId, PaginationHttpRequest? pagination) =>
+        new() { ParticipantId = participantId, Paging = pagination.ToPageRequest() };
 
     /// <summary>Request the selected person's history.</summary>
     public static GetParticipantHistoryByParticipantIdQuery ToParticipantHistoryQuery(Guid participantId, PaginationHttpRequest? pagination) =>

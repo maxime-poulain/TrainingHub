@@ -155,6 +155,47 @@ public sealed class EnrollmentsTests : ComponentTest
         }
     }
 
+    /// <summary>A later cancellation cannot overwrite an exclusion or turn pending into zero.</summary>
+    [Theory]
+    [InlineData("en", "Excluded", "Your refund amount is pending confirmation.", "775.00 €")]
+    [InlineData("fr", "Exclusion", "Le montant de votre remboursement reste à confirmer.", "775,00 €")]
+    [InlineData("ru", "Исключение", "Сумма возврата ожидает подтверждения.", "775,00 €")]
+    public void Exclusion_ShowsTheProratedRefundOrPending(string language, string label, string pending, string due)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        var previousUi = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+        try
+        {
+            var first = AnEnrollment(Guid.CreateVersion7(), "Design", sessionStatus: "Canceled", status: "Excluded");
+            first.ExcludedAt = new DateTimeOffset(2027, 5, 6, 9, 30, 0, TimeSpan.Zero);
+            first.ExclusionRefundDue = 775;
+            first.SignatureDeadline = first.ExcludedAt.Value.AddDays(31);
+            first.CanPayExclusionRefund = language == "en";
+            var second = AnEnrollment(Guid.CreateVersion7(), "Analysis", status: "Excluded", sessionRead: false);
+            Listing(first, second);
+
+            var page = Render<Enrollments>();
+
+            page.FindAll(".th-enrollment-status").Select(chip => chip.TextContent.Trim()).Should().Equal(label, label);
+            var refunds = page.FindAll(".th-enrollment-refund");
+            refunds[0].TextContent.Should().Contain(due);
+            page.Find(".th-enrollment-payment").TextContent.Should().Contain(language switch
+            {
+                "en" => "authorized",
+                "fr" => "reste due",
+                _ => "остаётся"
+            });
+            refunds[1].TextContent.Trim().Should().Be(pending);
+            page.FindAll(".th-enrollment-withdraw, .th-enrollment-contact, .th-enrollment-access").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+            CultureInfo.CurrentUICulture = previousUi;
+        }
+    }
+
     /// <summary>A free session is distinct from a cancellation whose refund is still unknown.</summary>
     [Fact]
     public void AFreeSession_ShowsWhyThereIsNoMoneyToRefund()

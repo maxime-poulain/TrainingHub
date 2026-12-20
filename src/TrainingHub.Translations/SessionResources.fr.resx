@@ -495,4 +495,172 @@
   <data name="RefuseEnrollmentFor" xml:space="preserve">
     <value>Refuser l’inscription de {0} ?</value>
   </data>
+  <data name="ExcludeParticipant" xml:space="preserve">
+    <value>Exclure le participant</value>
+  </data>
+  <data name="ExcludeParticipantFor" xml:space="preserve">
+    <value>Exclure {0} de cette session ?</value>
+  </data>
+  <data name="EnrollmentExcluded" xml:space="preserve">
+    <value>L’exclusion de {0} de cette session a pris effet.</value>
+  </data>
+  <data name="ExclusionFailed" xml:space="preserve">
+    <value>La décision n’a pas pu être confirmée. Vérifiez l’inscription avant de réessayer.</value>
+  </data>
+  <data name="ExclusionMotive" xml:space="preserve">
+    <value>Motif d’exclusion</value>
+  </data>
+  <data name="ExclusionMotiveRequired" xml:space="preserve">
+    <value>Choisissez un motif d’exclusion.</value>
+  </data>
+  <data name="ExclusionConsequences" xml:space="preserve">
+    <value>La participation prend fin immédiatement. Le remboursement dépend du temps d’enseignement restant. Seule l’administration peut corriger une erreur.</value>
+  </data>
+  <data name="ExclusionMeeting" xml:space="preserve">
+    <value>La direction ou le responsable du centre doit expliquer le motif et la justification complète en personne ou en visioconférence. En l’absence d’administration, le formateur s’en charge. Aucun e-mail ni SMS ne sera envoyé.</value>
+  </data>
+  <data name="ExclusionExplanation" xml:space="preserve">
+    <value>Justification à communiquer au participant</value>
+  </data>
+  <data name="ExclusionWindow" xml:space="preserve">
+    <value>Du {0} à {1} au {2} à {3} (heure de Bruxelles)</value>
+  </data>
+  <data name="ReprimandCounts" xml:space="preserve">
+    <value>Blâmes mineurs ({0}) · Blâmes majeurs ({1})</value>
+  </data>
+  <data name="MinorReprimandOn" xml:space="preserve">
+    <value>Blâme mineur le {0} à {1}</value>
+  </data>
+  <data name="SeriousReprimandOn" xml:space="preserve">
+    <value>Blâme majeur le {0} à {1}</value>
+  </data>
+  <data name="ImmediateGroundsOnly" xml:space="preserve">
+    <value>Au vu de ce dossier, seuls une agression physique, une menace de mort, un harcèlement ou un vol justifient une exclusion immédiate.</value>
+  </data>
+  <data name="PhysicalAssault" xml:space="preserve">
+    <value>Agression physique</value>
+  </data>
+  <data name="DeathThreat" xml:space="preserve">
+    <value>Menace de mort</value>
+  </data>
+  <data name="Harassment" xml:space="preserve">
+    <value>Harcèlement</value>
+  </data>
+  <data name="Theft" xml:space="preserve">
+    <value>Vol</value>
+  </data>
+  <data name="ViolentBehavior" xml:space="preserve">
+    <value>Comportement violent</value>
+  </data>
+  <data name="Threats" xml:space="preserve">
+    <value>Menaces</value>
+  </data>
+  <data name="SigningDeadline" xml:space="preserve">
+    <value>À signer au plus tard le {0} inclus (heure de Bruxelles).</value>
+  </data>
+  <data name="ParticipantFileCount" xml:space="preserve">
+    <value>Dossiers d’inscription, exclusions comprises ({0})</value>
+  </data>
+  <data name="ExclusionFor" xml:space="preserve">
+    <value>Décision d’exclusion de {0}</value>
+  </data>
+  <data name="ExplanationRequired" xml:space="preserve">
+    <value>Précisez la justification.</value>
+  </data>
+  <data name="ExclusionDocument" xml:space="preserve">
+    <value>Entretien et document d’exclusion</value>
+  </data>
+  <data name="ReprimandCorrected" xml:space="preserve">
+    <value>Corrigé le {0} — {1}</value>
+  </data>
+  <data name="CorrectReprimand" xml:space="preserve">
+    <value>Retirer ce blâme</value>
+  </data>
+  <data name="ThresholdMet" xml:space="preserve">
+    <value>Vous pouvez examiner et confirmer une exclusion. L’inscription reste active.</value>
+  </data>
+  <data name="ReprimandPolicy" xml:space="preserve">
+    <value>L’exclusion peut être confirmée après trois blâmes mineurs, deux majeurs ou un de chaque pour cette session.</value>
+  </data>
+  <data name="ReprimandLevel" xml:space="preserve">
+    <value>Gravité du blâme</value>
+  </data>
+  <data name="MinorLevel" xml:space="preserve">
+    <value>Mineur</value>
+  </data>
+  <data name="SeriousLevel" xml:space="preserve">
+    <value>Majeur</value>
+  </data>
+  <data name="CorrectIncident" xml:space="preserve">
+    <value>Retirer le blâme pour « {0} »</value>
+  </data>
+  <data name="IncidentFacts" xml:space="preserve">
+    <value>Faits justifiant le blâme</value>
+  </data>
+  <data name="CorrectionFacts" xml:space="preserve">
+    <value>Pourquoi retirer ce blâme ?</value>
+  </data>
+  <data name="RecordReprimand" xml:space="preserve">
+    <value>Enregistrer le blâme</value>
+  </data>
+  <data name="DecisionAt" xml:space="preserve">
+    <value>La participation a pris fin le {0} à {1} (heure de Bruxelles).</value>
+  </data>
+  <data name="SignaturePolicy" xml:space="preserve">
+    <value>Vous disposez de 31 jours calendaires à compter du lendemain de la remise pour signer. Vous pouvez signer après un refus. Sans signature dans ce délai, le remboursement reste dû et le versement est bloqué.</value>
+  </data>
+  <data name="VideoDelivery" xml:space="preserve">
+    <value>Remis en visioconférence le {0} à {1}.</value>
+  </data>
+  <data name="PersonalDelivery" xml:space="preserve">
+    <value>Remis en personne le {0} à {1}.</value>
+  </data>
+  <data name="SignatureRefused" xml:space="preserve">
+    <value>Signature refusée le {0} à {1}.</value>
+  </data>
+  <data name="ElectronicSignature" xml:space="preserve">
+    <value>Signé électroniquement le {0} à {1}.</value>
+  </data>
+  <data name="HandwrittenSignature" xml:space="preserve">
+    <value>Signé à la main le {0} à {1}.</value>
+  </data>
+  <data name="SignatureLine" xml:space="preserve">
+    <value>Date et signature du participant ________________________</value>
+  </data>
+  <data name="PrintExclusion" xml:space="preserve">
+    <value>Imprimer cette décision</value>
+  </data>
+  <data name="SignatureValid" xml:space="preserve">
+    <value>La signature autorise le versement dès que le montant est établi.</value>
+  </data>
+  <data name="SignatureMissing" xml:space="preserve">
+    <value>Versement bloqué sans signature dans le délai prévu.</value>
+  </data>
+  <data name="RecordInPerson" xml:space="preserve">
+    <value>Confirmer la remise en personne</value>
+  </data>
+  <data name="RecordVideo" xml:space="preserve">
+    <value>Confirmer la remise en visioconférence</value>
+  </data>
+  <data name="RecordHandwritten" xml:space="preserve">
+    <value>Enregistrer la signature manuscrite</value>
+  </data>
+  <data name="RecordElectronic" xml:space="preserve">
+    <value>Enregistrer la signature électronique</value>
+  </data>
+  <data name="RecordRefused" xml:space="preserve">
+    <value>Enregistrer le refus de signer</value>
+  </data>
+  <data name="PrintFailed" xml:space="preserve">
+    <value>La fenêtre d’impression n’a pas pu s’ouvrir.</value>
+  </data>
+  <data name="RefundCalculation" xml:space="preserve">
+    <value>Remboursement TTC = prix convenu TTC × temps d’enseignement restant ÷ temps d’enseignement total, arrondi au centime supérieur.</value>
+  </data>
+  <data name="AcceptanceStatement" xml:space="preserve">
+    <value>Je reconnais avoir reçu cette décision et j’accepte mon exclusion de la session.</value>
+  </data>
+  <data name="ManagerLine" xml:space="preserve">
+    <value>Nom et signature du responsable ________________________</value>
+  </data>
 </root>

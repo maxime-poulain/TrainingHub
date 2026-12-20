@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220181227_AddWaitingList";
+    public override string LastMigrationId => "20261220203445_RecordExclusionDecisions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -197,6 +197,16 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7)
                     .HasColumnType("datetimeoffset(7)");
 
+                b.Property<DateTimeOffset?>("ExcludedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid?>("ExcludedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ExclusionDocument")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<DateTime?>("ModifiedOn")
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
@@ -231,6 +241,16 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7)
                     .HasColumnType("datetimeoffset(7)");
 
+                b.Property<string>("_correctedExclusions")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("CorrectedExclusions");
+
+                b.Property<string>("_reprimands")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("Reprimands");
+
                 b.Property<string>("_seatChanges")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)")
@@ -248,6 +268,19 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                         b1.Property<int>("VatRate")
                             .HasColumnType("int")
                             .HasColumnName("AgreedVatRate");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "ExclusionMotive", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.ExclusionMotive#ExclusionMotive", b1 =>
+                    {
+                        b1.Property<string>("Code")
+                            .IsRequired()
+                            .HasMaxLength(32)
+                            .HasColumnType("nvarchar(32)")
+                            .HasColumnName("ExclusionMotive");
+
+                        b1.Property<string>("Explanation")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("ExclusionExplanation");
                     });
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "RefusalMotive", "TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Enrollment.RefusalMotive#ConductMotive", b1 =>
@@ -325,6 +358,9 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(7)
                     .HasColumnType("datetime2(7)");
 
+                b.Property<Guid?>("ReplacementTrainerId")
+                    .HasColumnType("uniqueidentifier");
+
                 b.Property<Guid>("TrainingSessionId")
                     .HasColumnType("uniqueidentifier");
 
@@ -362,6 +398,8 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.HasKey("Id");
+
+                b.HasIndex("ReplacementTrainerId");
 
                 b.HasIndex("TrainingSessionId");
 

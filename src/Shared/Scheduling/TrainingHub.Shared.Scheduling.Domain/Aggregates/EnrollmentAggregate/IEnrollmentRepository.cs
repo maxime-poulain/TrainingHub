@@ -42,6 +42,10 @@ public interface IEnrollmentRepository
         DateTimeOffset now,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Page through one participant's confirmed or excluded seats in published sessions still underway or upcoming.</summary>
+    Task<PagedResult<Enrollment>> GetDisciplinePageByParticipantAsync(
+        UserId participant, PageRequest paging, DateTimeOffset now, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Finds every confirmed enrollment of a session.
     /// </summary>

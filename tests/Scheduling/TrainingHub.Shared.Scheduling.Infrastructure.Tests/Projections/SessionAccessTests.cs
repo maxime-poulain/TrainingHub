@@ -102,8 +102,8 @@ public sealed class SessionAccessTests
 
         var refunds = Mock.Of<IEnrollmentRefundQuery>();
         var betweenDays = read.Occurrences[0].EndsAt;
-        var remote = await Enrollment(sessionId, "Remote").WithSessionAsync(read, titles.Object, refunds, betweenDays);
-        var withdrawn = await Enrollment(sessionId, "Onsite", "Withdrawn").WithSessionAsync(read, titles.Object, refunds, betweenDays);
+        var remote = await Enrollment(sessionId, "Remote").WithSessionAsync(read, titles.Object, refunds, Mock.Of<IExclusionRefundQuery>(), betweenDays);
+        var withdrawn = await Enrollment(sessionId, "Onsite", "Withdrawn").WithSessionAsync(read, titles.Object, refunds, Mock.Of<IExclusionRefundQuery>(), betweenDays);
 
         remote.IsActive.Should().BeTrue();
         withdrawn.IsActive.Should().BeFalse();

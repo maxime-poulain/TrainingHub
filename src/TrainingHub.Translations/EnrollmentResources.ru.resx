@@ -273,4 +273,25 @@
   <data name="RefundPending" xml:space="preserve">
     <value>Для расчёта возврата необходимо подтвердить количество проведённых часов занятий.</value>
   </data>
+  <data name="StatusExcluded" xml:space="preserve">
+    <value>Исключение</value>
+  </data>
+  <data name="ExcludedOn" xml:space="preserve">
+    <value>Участие завершено {0} в {1}.</value>
+  </data>
+  <data name="ExclusionRefundDue" xml:space="preserve">
+    <value>Вам полагается возврат в размере {0} € с НДС.</value>
+  </data>
+  <data name="ExclusionRefundPending" xml:space="preserve">
+    <value>Сумма возврата ожидает подтверждения.</value>
+  </data>
+  <data name="SigningDeadline" xml:space="preserve">
+    <value>Подписать до {0} включительно (брюссельское время).</value>
+  </data>
+  <data name="PaymentAuthorized" xml:space="preserve">
+    <value>Выплата разрешена. Это не подтверждение оплаты.</value>
+  </data>
+  <data name="PaymentBlocked" xml:space="preserve">
+    <value>Сумма остаётся к возврату. Для выплаты нужна подпись в срок.</value>
+  </data>
 </root>

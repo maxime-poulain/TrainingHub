@@ -180,6 +180,10 @@ public static class SchedulingToHttpMappings
             IsActive = enrollment.IsActive,
             WithdrawnAt = enrollment.WithdrawnAt,
             CanceledAt = enrollment.CanceledAt,
+            ExcludedAt = enrollment.ExcludedAt,
+            ExclusionRefundDue = enrollment.ExclusionRefundDue,
+            CanPayExclusionRefund = enrollment.CanPayExclusionRefund && enrollment.ExclusionRefundDue.HasValue,
+            SignatureDeadline = enrollment.SignatureDeadline,
             RefusedAt = enrollment.RefusedAt,
             RefusedByTrainerId = enrollment.RefusedByTrainerId,
             Session = enrollment.Session is null ? null : new EnrollmentSessionHttpResponse
@@ -267,9 +271,50 @@ public static class SchedulingToHttpMappings
                     })
                 ],
                 CanRefuse = participant.CanRefuse,
+                Discipline = participant.Discipline?.ToHttp(),
                 EnrolledAt = participant.EnrolledAt
             })
         ];
+    }
+
+    /// <summary>The decision facts for one participant.</summary>
+    public static DisciplineCaseHttpResponse ToHttp(this DisciplineCaseDto item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return new DisciplineCaseHttpResponse
+        {
+            TrainingSessionId = item.TrainingSessionId,
+            EnrollmentId = item.EnrollmentId,
+            TrainingTitle = item.TrainingTitle,
+            StartsAt = item.StartsAt,
+            EndsAt = item.EndsAt,
+            InProgress = item.InProgress,
+            ExcludedAt = item.ExcludedAt,
+            ThresholdMet = item.ThresholdMet,
+            MinorReprimands = item.MinorReprimands,
+            Motive = item.Motive,
+            Explanation = item.Explanation,
+            DeliveredAt = item.DeliveredAt,
+            MeetingMode = item.MeetingMode,
+            SignatureDeadline = item.SignatureDeadline,
+            SignatureMethod = item.SignatureMethod,
+            SignedAt = item.SignedAt,
+            RefusedAt = item.RefusedAt,
+            RefundDue = item.RefundDue,
+            CanPay = item.CanPay,
+            Reprimands = [.. item.Reprimands.Select(entry => new ReprimandHttpResponse
+            {
+                Status = entry.CorrectedAt.HasValue ? "Corrected" : "Active",
+                Index = entry.Index,
+                Severity = entry.Severity,
+                Justification = entry.Justification,
+                RecordedAt = entry.RecordedAt,
+                CorrectedAt = entry.CorrectedAt,
+                CorrectionReason = entry.CorrectionReason
+            })],
+            SeriousReprimands = item.SeriousReprimands
+        };
     }
 
     /// <summary>
@@ -398,6 +443,7 @@ public static class SchedulingToHttpMappings
             IsProvisional = item.IsProvisional,
             Comment = item.Comment,
             Motives = item.Motives,
+            IsExclusion = item.IsExclusion,
             RefusalMotive = item.RefusalMotive,
             RefusalExplanation = item.RefusalExplanation
         })];

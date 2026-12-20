@@ -15,6 +15,9 @@ public sealed class SessionParticipantHttpResponse
     /// <summary>Whether this enrollment can still be refused at the time of the read.</summary>
     public bool CanRefuse { get; init; }
 
+    /// <summary>The grounds available during the session, for a confirmed participant only.</summary>
+    public DisciplineCaseHttpResponse? Discipline { get; init; }
+
     /// <summary>The participant's first name, or <see langword="null"/> when the account has none.</summary>
     public string? Firstname { get; init; }
 

@@ -538,6 +538,72 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             EnrollmentErrorCodes.NotActive);
     }
 
+    /// <summary>Record a reprimand without ending the enrollment.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [Authorize(Policy = MemberPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/enrollments/{enrollmentId:guid}/reprimands")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RecordReprimandAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] RecordReprimandHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return Acted(
+            await trainingSessionApplicationService.RecordReprimandAsync(
+                trainingSessionId, enrollmentId, request.Severity, request.Justification, cancellationToken),
+            EnrollmentErrorCodes.NotActive);
+    }
+
+    /// <summary>Record a meeting, signature or refusal.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [Authorize(Policy = MemberPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/enrollments/{enrollmentId:guid}/document")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RecordExclusionDocumentAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] ExclusionDocumentHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return Acted(
+            await trainingSessionApplicationService.RecordExclusionDocumentAsync(
+                trainingSessionId, enrollmentId, request.Action, cancellationToken),
+            EnrollmentErrorCodes.NotExcluded);
+    }
+
+    /// <summary>Exclude a participant from a session in progress.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [Authorize(Policy = MemberPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/enrollments/{enrollmentId:guid}/exclude")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ExcludeEnrollmentAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] ExcludeEnrollmentHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return Acted(
+            await trainingSessionApplicationService.ExcludeEnrollmentAsync(
+                trainingSessionId, enrollmentId, request.Motive, request.Explanation, cancellationToken),
+            EnrollmentErrorCodes.NotActive);
+    }
+
     /// <summary>
     /// Cancels one of the caller's published sessions, for a cause they choose, and gives its hours
     /// back to the trainer's calendar.

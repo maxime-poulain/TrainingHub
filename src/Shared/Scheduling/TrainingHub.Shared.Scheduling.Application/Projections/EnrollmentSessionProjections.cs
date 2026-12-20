@@ -68,6 +68,7 @@ public static class EnrollmentSessionProjections
     /// <param name="sessions">Their sessions' facts, by session.</param>
     /// <param name="titles">Where a training's title is asked.</param>
     /// <param name="refunds">Refunds after cancellation or completion.</param>
+    /// <param name="exclusions">Prorated refunds established for exclusions.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The same page, each enrollment with its session.</returns>
@@ -76,6 +77,7 @@ public static class EnrollmentSessionProjections
         IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
         ITrainingTitleQuery titles,
         IEnrollmentRefundQuery refunds,
+        IExclusionRefundQuery exclusions,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
@@ -83,14 +85,18 @@ public static class EnrollmentSessionProjections
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(titles);
         ArgumentNullException.ThrowIfNull(refunds);
+        ArgumentNullException.ThrowIfNull(exclusions);
 
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
         var amounts = await refunds.GetByEnrollmentIdsAsync(
             [.. page.Items.Where(item => NeedsRefundDecision(item, sessions.GetValueOrDefault(item.TrainingSessionId))).Select(item => item.Id)], cancellationToken);
 
+        var prorated = await exclusions.GetByEnrollmentIdsAsync(
+            [.. page.Items.Where(item => item.ExcludedAt.HasValue).Select(item => item.Id)], cancellationToken);
+
         return page.Map(enrollment => ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId),
-            amounts.GetValueOrDefault(enrollment.Id), now));
+            amounts.GetValueOrDefault(enrollment.Id), prorated.GetValueOrDefault(enrollment.Id), now));
     }
 
     /// <summary>
@@ -100,6 +106,7 @@ public static class EnrollmentSessionProjections
     /// <param name="session">Its session's facts, or <see langword="null"/> when none was found.</param>
     /// <param name="titles">Where a training's title is asked.</param>
     /// <param name="refunds">Refunds after cancellation or completion.</param>
+    /// <param name="exclusions">Prorated refunds established for exclusions.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The enrollment with its session.</returns>
@@ -108,12 +115,14 @@ public static class EnrollmentSessionProjections
         EnrollmentSessionDto? session,
         ITrainingTitleQuery titles,
         IEnrollmentRefundQuery refunds,
+        IExclusionRefundQuery exclusions,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(enrollment);
         ArgumentNullException.ThrowIfNull(titles);
         ArgumentNullException.ThrowIfNull(refunds);
+        ArgumentNullException.ThrowIfNull(exclusions);
 
         Dictionary<Guid, EnrollmentSessionDto> sessions = [];
 
@@ -128,7 +137,11 @@ public static class EnrollmentSessionProjections
             ? (await refunds.GetByEnrollmentIdsAsync([enrollment.Id], cancellationToken)).GetValueOrDefault(enrollment.Id)
             : null;
 
-        return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), amount, now);
+        var prorated = enrollment.ExcludedAt.HasValue
+            ? (await exclusions.GetByEnrollmentIdsAsync([enrollment.Id], cancellationToken)).GetValueOrDefault(enrollment.Id)
+            : null;
+
+        return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), amount, prorated, now);
     }
 
     private static bool NeedsRefundDecision(EnrollmentDto enrollment, EnrollmentSessionDto? session) =>
@@ -161,6 +174,7 @@ public static class EnrollmentSessionProjections
         EnrollmentDto enrollment,
         EnrollmentSessionDto? session,
         EnrollmentRefundDto? refund,
+        decimal? exclusionRefund,
         DateTimeOffset now)
     {
         if (session is null)
@@ -179,6 +193,7 @@ public static class EnrollmentSessionProjections
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
             PartialRefundDue = refund?.PartialRefundDue,
             RefundPending = refund?.RefundPending ?? false,
+            ExclusionRefundDue = exclusionRefund,
             RefusedByTrainerId = enrollment.RefusedAt.HasValue ? session.TrainerId : null,
             Session = session with
             {

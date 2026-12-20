@@ -495,4 +495,172 @@
   <data name="RefuseEnrollmentFor" xml:space="preserve">
     <value>Отказать в записи участнику {0}?</value>
   </data>
+  <data name="ExcludeParticipant" xml:space="preserve">
+    <value>Исключить участника</value>
+  </data>
+  <data name="ExcludeParticipantFor" xml:space="preserve">
+    <value>Исключить участника {0} из этой сессии?</value>
+  </data>
+  <data name="EnrollmentExcluded" xml:space="preserve">
+    <value>Участник {0} исключён из этой сессии.</value>
+  </data>
+  <data name="ExclusionFailed" xml:space="preserve">
+    <value>Не удалось подтвердить решение. Проверьте запись и повторите попытку.</value>
+  </data>
+  <data name="ExclusionMotive" xml:space="preserve">
+    <value>Причина исключения</value>
+  </data>
+  <data name="ExclusionMotiveRequired" xml:space="preserve">
+    <value>Выберите причину исключения.</value>
+  </data>
+  <data name="ExclusionConsequences" xml:space="preserve">
+    <value>Участие прекратится немедленно. Сумма возврата зависит от оставшегося времени обучения. Исправить ошибку может только администрация.</value>
+  </data>
+  <data name="ExclusionMeeting" xml:space="preserve">
+    <value>Руководитель центра или ответственное лицо объясняет причину и полностью обосновывает решение лично или по видеосвязи. Если администрации нет, это делает преподаватель. Электронные письма и СМС не отправляются.</value>
+  </data>
+  <data name="ExclusionExplanation" xml:space="preserve">
+    <value>Обоснование для участника</value>
+  </data>
+  <data name="ExclusionWindow" xml:space="preserve">
+    <value>С {0} в {1} до {2} в {3} (брюссельское время)</value>
+  </data>
+  <data name="ReprimandCounts" xml:space="preserve">
+    <value>Незначительные нарушения ({0}) · Серьёзные нарушения ({1})</value>
+  </data>
+  <data name="MinorReprimandOn" xml:space="preserve">
+    <value>Выговор за незначительное нарушение {0} в {1}</value>
+  </data>
+  <data name="SeriousReprimandOn" xml:space="preserve">
+    <value>Выговор за серьёзное нарушение от {0} в {1}</value>
+  </data>
+  <data name="ImmediateGroundsOnly" xml:space="preserve">
+    <value>С учётом имеющихся выговоров немедленное исключение возможно только за физическое нападение, угрозу убийством, травлю или кражу.</value>
+  </data>
+  <data name="PhysicalAssault" xml:space="preserve">
+    <value>Физическое нападение</value>
+  </data>
+  <data name="DeathThreat" xml:space="preserve">
+    <value>Угроза убийством</value>
+  </data>
+  <data name="Harassment" xml:space="preserve">
+    <value>Травля</value>
+  </data>
+  <data name="Theft" xml:space="preserve">
+    <value>Кража</value>
+  </data>
+  <data name="ViolentBehavior" xml:space="preserve">
+    <value>Агрессивное поведение</value>
+  </data>
+  <data name="Threats" xml:space="preserve">
+    <value>Угрозы</value>
+  </data>
+  <data name="SigningDeadline" xml:space="preserve">
+    <value>Подписать до {0} включительно (брюссельское время).</value>
+  </data>
+  <data name="ParticipantFileCount" xml:space="preserve">
+    <value>Записи об участниках, включая отчисленных ({0})</value>
+  </data>
+  <data name="ExclusionFor" xml:space="preserve">
+    <value>Решение об отчислении — {0}</value>
+  </data>
+  <data name="ExplanationRequired" xml:space="preserve">
+    <value>Укажите обоснование.</value>
+  </data>
+  <data name="ExclusionDocument" xml:space="preserve">
+    <value>Беседа и документ об отчислении</value>
+  </data>
+  <data name="ReprimandCorrected" xml:space="preserve">
+    <value>Исправлено {0} — {1}</value>
+  </data>
+  <data name="CorrectReprimand" xml:space="preserve">
+    <value>Отозвать выговор</value>
+  </data>
+  <data name="ThresholdMet" xml:space="preserve">
+    <value>Можно рассмотреть и подтвердить отчисление. Запись пока действует.</value>
+  </data>
+  <data name="ReprimandPolicy" xml:space="preserve">
+    <value>Отчисление можно подтвердить после трёх выговоров за незначительные нарушения, двух за серьёзные или одного каждого вида за этот курс.</value>
+  </data>
+  <data name="ReprimandLevel" xml:space="preserve">
+    <value>Степень нарушения</value>
+  </data>
+  <data name="MinorLevel" xml:space="preserve">
+    <value>Незначительное</value>
+  </data>
+  <data name="SeriousLevel" xml:space="preserve">
+    <value>Серьёзное</value>
+  </data>
+  <data name="CorrectIncident" xml:space="preserve">
+    <value>Отозвать выговор за «{0}»</value>
+  </data>
+  <data name="IncidentFacts" xml:space="preserve">
+    <value>Обоснование выговора</value>
+  </data>
+  <data name="CorrectionFacts" xml:space="preserve">
+    <value>Почему нужно отозвать выговор?</value>
+  </data>
+  <data name="RecordReprimand" xml:space="preserve">
+    <value>Записать выговор</value>
+  </data>
+  <data name="DecisionAt" xml:space="preserve">
+    <value>Участие прекращено {0} в {1} (брюссельское время).</value>
+  </data>
+  <data name="SignaturePolicy" xml:space="preserve">
+    <value>На подписание даётся 31 календарный день со дня, следующего за вручением. После отказа можно подписать документ. Без своевременной подписи право на возврат сохраняется, но выплата блокируется.</value>
+  </data>
+  <data name="VideoDelivery" xml:space="preserve">
+    <value>Вручено по видеосвязи {0} в {1}.</value>
+  </data>
+  <data name="PersonalDelivery" xml:space="preserve">
+    <value>Вручено лично {0} в {1}.</value>
+  </data>
+  <data name="SignatureRefused" xml:space="preserve">
+    <value>Отказ от подписи {0} в {1}.</value>
+  </data>
+  <data name="ElectronicSignature" xml:space="preserve">
+    <value>Электронная подпись поставлена {0} в {1}.</value>
+  </data>
+  <data name="HandwrittenSignature" xml:space="preserve">
+    <value>Подписано от руки {0} в {1}.</value>
+  </data>
+  <data name="SignatureLine" xml:space="preserve">
+    <value>Дата и подпись участника ________________________</value>
+  </data>
+  <data name="PrintExclusion" xml:space="preserve">
+    <value>Распечатать решение</value>
+  </data>
+  <data name="SignatureValid" xml:space="preserve">
+    <value>Подпись разрешает выплату после определения суммы.</value>
+  </data>
+  <data name="SignatureMissing" xml:space="preserve">
+    <value>Выплата заблокирована без своевременной подписи.</value>
+  </data>
+  <data name="RecordInPerson" xml:space="preserve">
+    <value>Подтвердить личное вручение</value>
+  </data>
+  <data name="RecordVideo" xml:space="preserve">
+    <value>Подтвердить вручение по видеосвязи</value>
+  </data>
+  <data name="RecordHandwritten" xml:space="preserve">
+    <value>Записать подпись от руки</value>
+  </data>
+  <data name="RecordElectronic" xml:space="preserve">
+    <value>Записать электронную подпись</value>
+  </data>
+  <data name="RecordRefused" xml:space="preserve">
+    <value>Записать отказ от подписи</value>
+  </data>
+  <data name="PrintFailed" xml:space="preserve">
+    <value>Не удалось открыть окно печати.</value>
+  </data>
+  <data name="RefundCalculation" xml:space="preserve">
+    <value>Возврат с НДС = согласованная цена с НДС × оставшееся учебное время ÷ общее учебное время, с округлением вверх до цента.</value>
+  </data>
+  <data name="AcceptanceStatement" xml:space="preserve">
+    <value>Я подтверждаю получение этого решения и соглашаюсь с отчислением.</value>
+  </data>
+  <data name="ManagerLine" xml:space="preserve">
+    <value>Имя и подпись ответственного лица ________________________</value>
+  </data>
 </root>

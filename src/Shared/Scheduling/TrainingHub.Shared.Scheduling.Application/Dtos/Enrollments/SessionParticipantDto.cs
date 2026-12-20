@@ -16,6 +16,9 @@ public sealed class SessionParticipantDto
     /// <summary>Whether this enrollment can still be refused at the time of the read.</summary>
     public bool CanRefuse { get; init; }
 
+    /// <summary>The grounds available during the session, for a confirmed participant only.</summary>
+    public DisciplineCaseDto? Discipline { get; init; }
+
     /// <summary>The participant's first name, or <see langword="null"/>.</summary>
     public string? Firstname { get; init; }
 

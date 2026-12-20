@@ -526,6 +526,94 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         (await outsider.PutAsJsonAsync(url, new { score = 10 })).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    /// <summary>Both hosts enforce the two actor routes and expose only the outcome to the member.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Exclusion_ProtectsTheDecisionAndAdministrativeCorrection(bool byAdministrator)
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (owner, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync();
+        var other = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var trainerRoute = $"/TrainingSession/{sessionId}/enrollments/{enrollmentId}/exclude";
+        var adminRoute = $"/Administration/enrollments/sessions/{sessionId}/{enrollmentId}";
+        var decision = new { motive = "Theft", explanation = "Private justification" };
+
+        await ShouldBeRefusedWithAsync(await owner.PostAsJsonAsync(trainerRoute, decision),
+            HttpStatusCode.BadRequest, "Enrollment.SessionNotStarted");
+        await AdvancePastTheEnrollmentsCloseAsync(owner, sessionId, TimeSpan.FromMinutes(15));
+        (await other.PostAsJsonAsync(trainerRoute, decision)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.PostAsJsonAsync(trainerRoute, decision)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await owner.PostAsJsonAsync($"{adminRoute}/exclude", decision)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var result = byAdministrator
+            ? await administrator.PostAsJsonAsync($"{adminRoute}/exclude", decision)
+            : await owner.PostAsJsonAsync(trainerRoute, decision);
+        result.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var detail = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        detail.GetProperty("status").GetString().Should().Be("Excluded");
+        detail.GetProperty("isActive").GetBoolean().Should().BeFalse();
+        detail.GetProperty("exclusionRefundDue").GetDecimal().Should().BePositive();
+        detail.GetRawText().Should().NotContain("Private justification").And.NotContain("Theft").And.NotContain("https://meet.");
+        await ShouldBeRefusedWithAsync(await owner.PostAsJsonAsync(trainerRoute, decision),
+            HttpStatusCode.Conflict, "Enrollment.NotActive");
+
+        var trainerDocument = $"/TrainingSession/{sessionId}/enrollments/{enrollmentId}/document";
+        (await other.PostAsJsonAsync(trainerDocument, new { action = "Video" })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await owner.PostAsJsonAsync(trainerDocument, new { action = "Video" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await administrator.PostAsJsonAsync($"{adminRoute}/document", new { action = "Refused" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var unsigned = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        unsigned.GetProperty("exclusionRefundDue").GetDecimal().Should().Be(detail.GetProperty("exclusionRefundDue").GetDecimal());
+        unsigned.GetProperty("canPayExclusionRefund").GetBoolean().Should().BeFalse();
+        unsigned.GetProperty("signatureDeadline").GetString().Should().NotBeNullOrEmpty();
+        (await owner.PostAsJsonAsync(trainerDocument, new { action = "Electronic" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var signed = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        signed.GetProperty("canPayExclusionRefund").GetBoolean().Should().BeTrue();
+        signed.GetRawText().Should().NotContain("Private justification").And.NotContain("Electronic");
+
+        var correction = new { justification = "Wrong enrollment" };
+        (await owner.PostAsJsonAsync($"{adminRoute}/reinstate", correction)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await administrator.PostAsJsonAsync($"{adminRoute}/reinstate", correction)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var restored = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        restored.GetProperty("isActive").GetBoolean().Should().BeTrue();
+    }
+
+    /// <summary>A mixed record permits confirmation only while both reprimands remain in force.</summary>
+    [Fact]
+    public async Task Reprimands_RequireReviewAndOnlyAdministrationCorrectsThem()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (owner, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync();
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        await AdvancePastTheEnrollmentsCloseAsync(owner, sessionId, TimeSpan.FromMinutes(15));
+        var trainer = $"/TrainingSession/{sessionId}/enrollments/{enrollmentId}";
+        var center = $"/Administration/enrollments/sessions/{sessionId}/{enrollmentId}";
+        var minor = new { severity = "Minor", justification = "Late for class" };
+        var serious = new { severity = "Serious", justification = "Repeated disruption" };
+        var decision = new { motive = "DisturbsOthers", explanation = "Disruption continued" };
+
+        (await member.PostAsJsonAsync($"{trainer}/reprimands", minor)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await owner.PostAsJsonAsync($"{trainer}/reprimands", minor)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await owner.PostAsJsonAsync($"{trainer}/exclude", decision),
+            HttpStatusCode.BadRequest, "Enrollment.ReprimandsRequired");
+        (await administrator.PostAsJsonAsync($"{center}/reprimands", serious)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var active = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        active.GetProperty("status").GetString().Should().Be("Confirmed");
+        active.GetRawText().Should().NotContain("Repeated disruption");
+
+        (await administrator.PostAsJsonAsync($"{center}/reprimands/correct", new { justification = "Unspecified" }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var correction = new { index = 0, justification = "Delay excused" };
+        (await owner.PostAsJsonAsync($"{center}/reprimands/correct", correction)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await administrator.PostAsJsonAsync($"{center}/reprimands/correct", correction)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await owner.PostAsJsonAsync($"{trainer}/exclude", decision),
+            HttpStatusCode.BadRequest, "Enrollment.ReprimandsRequired");
+        (await owner.PostAsJsonAsync($"{trainer}/reprimands", minor)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.PostAsJsonAsync($"{trainer}/exclude", decision)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     // Eight o'clock on a teaching day in Brussels: far enough from midnight for a short day to fit in
     // one date, and reached before anybody signs in, so every token is issued on the moved clock.
     private IDisposable TravelToAMorningInBrussels()

@@ -1,11 +1,13 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -129,6 +131,47 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         await using var reader = database.OpenScope();
         (await reader.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().GetByIdAsync(session.Id))!
             .Status.Should().Be(TrainingSessionStatus.Completed);
+    }
+
+    /// <summary>Two decisions on the same enrollment version leave one author, cutoff and entitlement.</summary>
+    [Fact]
+    public async Task ConcurrentExclusions_OnlyOneDecisionAndAmountSurvive()
+    {
+        var (session, enrollment) = AnEnrolledSession();
+        await using (var setup = database.OpenScope())
+        {
+            setup.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Add(session);
+            setup.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Add(enrollment);
+            await setup.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        }
+
+        await using var first = database.OpenScope();
+        await using var second = database.OpenScope();
+        var firstRepository = first.ServiceProvider.GetRequiredService<IEnrollmentRepository>();
+        var secondRepository = second.ServiceProvider.GetRequiredService<IEnrollmentRepository>();
+        var earlier = (await firstRepository.GetByIdAsync(enrollment.Id))!;
+        var later = (await secondRepository.GetByIdAsync(enrollment.Id))!;
+        var author = UserId.Generate();
+        var motive = ExclusionMotive.Create("PhysicalAssault", "The justified decision").ShouldBeSuccess();
+        EnrollmentDomainService.Exclude(session, earlier, author, session.TrainerId, false, motive,
+            TheDayStarts.AddHours(1)).ShouldBeSuccess();
+        EnrollmentDomainService.Exclude(session, later, UserId.Generate(), null, true, motive,
+            TheDayStarts.AddHours(2)).ShouldBeSuccess();
+
+        firstRepository.Update(earlier);
+        secondRepository.Update(later);
+        await first.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        var save = () => second.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        await save.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var read = database.OpenScope();
+        var stored = (await read.ServiceProvider.GetRequiredService<IEnrollmentRepository>().GetByIdAsync(enrollment.Id))!;
+        stored.ExcludedBy.Should().Be(author);
+        stored.ExcludedAt.Should().Be(TheDayStarts.AddHours(1));
+        var amounts = await read.ServiceProvider.GetRequiredService<IExclusionRefundQuery>()
+            .GetByEnrollmentIdsAsync([enrollment.Id.Value]);
+        amounts.Should().ContainSingle();
+        amounts[enrollment.Id.Value].Should().Be(363m);
     }
 
     private static (TrainingSession Session, Enrollment Enrollment) AnEnrolledSession()

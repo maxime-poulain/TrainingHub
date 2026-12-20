@@ -18,6 +18,9 @@ public static class ParticipantRetention
     /// <summary>Calendar months during which trainers may read a refusal and its explanation.</summary>
     public const int RefusalMonths = 12;
 
+    /// <summary>Only a year of exclusion decisions can contribute to another trainer's alert.</summary>
+    public const int ExclusionMonths = 12;
+
     /// <summary>Whether the motive has expired, independently of the enrollment itself.</summary>
     public static bool RefusalExpired(DateTimeOffset refusedAt, DateTimeOffset now)
         => now >= refusedAt.ToUniversalTime().AddMonths(RefusalMonths);

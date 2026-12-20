@@ -150,7 +150,7 @@ simpler from the outside.
 | [0119](0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md) | Bring a fact of another context to the aggregate through a port of its own | Accepted — amended by [0120](0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md): the owner question it stood beside is `ITrainingOwnerQuery` now |
 | [0120](0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md) | Name a session's trainer by the catalog's trainer, not by an account | Accepted |
 | [0121](0121-settle-a-sessions-enrollment-once-in-a-worker-each-host-runs.md) | Settle a session's enrollment once, in a worker each host runs | Accepted — amended by [0123](0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md) to protect a session that has begun and by [0161](0161-preserve-the-enrollment-verdict-at-the-close.md) for departures before the worker runs and the lifetime of the verdict |
-| [0122](0122-decide-whose-session-it-is-in-the-use-case-and-answer-somebody-elses-as-not-found.md) | Decide whose session it is in the use case, and answer somebody else's as not found | Accepted — amended by [0152](0152-answer-a-write-to-somebody-elses-training-as-not-found.md): a write to somebody else's training is answered as not found too, since an unpublished or withheld training's identifier is not public |
+| [0122](0122-decide-whose-session-it-is-in-the-use-case-and-answer-somebody-elses-as-not-found.md) | Decide whose session it is in the use case, and answer somebody else's as not found | Accepted — amended by [0152](0152-answer-a-write-to-somebody-elses-training-as-not-found.md): a write to somebody else's training is answered as not found too, since an unpublished or withheld training's identifier is not public. See [0181](0181-separate-exclusion-and-correction-authority.md) for administrative exclusions |
 | [0123](0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md) | Never cancel a session for its minimum once it has started | Accepted |
 | [0124](0124-price-a-session-not-a-training.md) | Price a session, not a training | Accepted |
 | [0125](0125-start-a-session-from-the-price-its-training-suggests.md) | Start a session from the price its training suggests | Accepted |
@@ -208,4 +208,5 @@ simpler from the outside.
 | [0177](0177-generate-the-planning-preview-in-scheduling.md) | Generate the planning preview in Scheduling | Accepted |
 | [0178](0178-keep-unavailability-on-the-trainers-own-calendar.md) | Keep unavailability on the trainer's own calendar | Accepted |
 | [0180](0180-thank-participants-when-a-session-completes.md) | Thank participants when a session completes | Accepted |
+| [0181](0181-separate-exclusion-and-correction-authority.md) | Separate exclusion and correction authority | Accepted |
 | [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) | Prorate refunds by undelivered teaching time | Accepted |

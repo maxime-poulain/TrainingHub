@@ -273,4 +273,25 @@
   <data name="RefundPending" xml:space="preserve">
     <value>Le montant du remboursement reste en attente de confirmation des heures de cours données.</value>
   </data>
+  <data name="StatusExcluded" xml:space="preserve">
+    <value>Exclusion</value>
+  </data>
+  <data name="ExcludedOn" xml:space="preserve">
+    <value>Votre participation a pris fin le {0} à {1}.</value>
+  </data>
+  <data name="ExclusionRefundDue" xml:space="preserve">
+    <value>Un remboursement de {0} € TVAC vous est dû.</value>
+  </data>
+  <data name="ExclusionRefundPending" xml:space="preserve">
+    <value>Le montant de votre remboursement reste à confirmer.</value>
+  </data>
+  <data name="SigningDeadline" xml:space="preserve">
+    <value>À signer au plus tard le {0} inclus (heure de Bruxelles).</value>
+  </data>
+  <data name="PaymentAuthorized" xml:space="preserve">
+    <value>Le versement est autorisé. Ce document ne vaut pas preuve de paiement.</value>
+  </data>
+  <data name="PaymentBlocked" xml:space="preserve">
+    <value>La somme reste due. Le versement exige une signature dans le délai prévu.</value>
+  </data>
 </root>

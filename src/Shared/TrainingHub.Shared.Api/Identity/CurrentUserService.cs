@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using TrainingHub.Shared.Api.Authorization;
 
 namespace TrainingHub.Shared.Api.Identity;
 
@@ -21,6 +22,10 @@ public sealed class CurrentUserService(IHttpContextAccessor httpContextAccessor)
             ? Guid.Parse(userId)
             : throw new InvalidOperationException(
                 "The request carries no subject claim, so there is no signed-in user to read.");
+
+    /// <inheritdoc />
+    public bool CanActForCenter =>
+        httpContextAccessor.HttpContext?.User.IsInRole(IdentityRoles.Administrator) == true;
 
     /// <summary>
     /// Whether the caller is somebody's trainer: whether the request carries a <c>trainer_id</c>

@@ -1,6 +1,8 @@
 using TrainingHub.Shared.Application.Accounts;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -24,6 +26,8 @@ public static class SessionParticipantProjections
     /// <param name="enrollments">The page of the session's confirmed enrollments.</param>
     /// <param name="accountNames">Where the names live.</param>
     /// <param name="session">The session of the caller.</param>
+    /// <param name="titles">Training names for the selected roster.</param>
+    /// <param name="exclusions">Amounts for the excluded participants on this page.</param>
     /// <param name="now">The time of the read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The same page, each enrollment named, in the order given.</returns>
@@ -31,6 +35,8 @@ public static class SessionParticipantProjections
         this PagedResult<Enrollment> enrollments,
         IAccountNameStore accountNames,
         TrainingSession session,
+        ITrainingTitleQuery titles,
+        IExclusionRefundQuery exclusions,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
@@ -38,6 +44,11 @@ public static class SessionParticipantProjections
         ArgumentNullException.ThrowIfNull(accountNames);
 
         ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(titles);
+        ArgumentNullException.ThrowIfNull(exclusions);
+        var amounts = await enrollments.RefundsAsync(exclusions, cancellationToken);
+        var title = (await titles.FindTitlesAsync([session.TrainingId.Value], cancellationToken))
+            .GetValueOrDefault(session.TrainingId.Value);
         var canRefuse = session.Status == TrainingSessionStatus.Published
             && session.Occurrences.All(occurrence => occurrence.FirstStart > now);
         var names = await accountNames.FindManyAsync(
@@ -52,6 +63,12 @@ public static class SessionParticipantProjections
             {
                 EnrollmentId = enrollment.Id.Value,
                 CanRefuse = canRefuse && enrollment.Status == EnrollmentStatus.Confirmed,
+                Discipline = enrollment.Status == EnrollmentStatus.Excluded
+                    || (enrollment.Status == EnrollmentStatus.Confirmed && !canRefuse
+                    && session.Status == TrainingSessionStatus.Published
+                    && session.Occurrences.Any(day => day.Schedule.EndsAt > now))
+                    ? enrollment.ToDisciplineCase(session, title, now, amounts)
+                    : null,
                 Firstname = name?.Firstname,
                 Lastname = name?.Lastname,
                 Seat = enrollment.Seat.Name,

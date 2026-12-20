@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants, correct recorded marks and review disputed teaching minutes | Implemented — thirteen endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks, review disputed teaching minutes, exclude a participant and correct an exclusion | Implemented — twenty endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -524,10 +524,15 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | A session and occurrence ID, a schedule and the physical address when known. Only the calendar reserves a commitment. |
 | **Unavailability** | A private period when a trainer cannot teach | Identified by `UnavailabilityId`, with its start included and end excluded. Existing commitments remain until the trainer moves them. |
 | **RefundEntitlement** | What a participant is owed for undelivered teaching at cancellation or completion | Weight each occurrence once by duration. Round the undelivered share of the agreed price including VAT up to the cent. An absence changes nothing. Insufficient evidence leaves the amount pending (FIN-07–13, FIN-16, ADR 0182) |
-| **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw or the session is canceled | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
+| **Enrollment** | One member's place in one session, including the history of how participation ended | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
 | **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on an occurrence is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
-| **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, `Refused`, or `Canceled` with its session; confirmation survives the last occurrence and carries no attendance verdict |
+| **Reprimand** | A formal warning for a single incident during the enrollment | Records the severity, decision maker and time. The decision to exclude remains separate. |
+| **ReprimandSeverity** | How serious a formal warning is | Three minor warnings, two serious warnings or one of each permit a decision. |
+| **ExclusionMotive** | The grounds and explanation for ending participation during a session | Physical assault, a death threat, harassment or theft can justify immediate exclusion. |
+| **ExclusionDocument** | Evidence of the individual handover and the response | A timely signature authorizes an established entitlement for settlement. |
+| **CorrectedExclusion** | The original decision and its administrative correction | Retains the decision maker, grounds and time together with the administrator and the correction time. |
+| **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, `Refused`, `Excluded` or `Canceled` with its session. Confirmation survives the last occurrence and carries no attendance verdict. |
 | **EnrollmentDomainService** | The one way a seat is taken, changed for an occurrence or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each occurrence's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding. A published session with occupied seats stays open only to its current participants |
@@ -842,6 +847,12 @@ determines the full refund due (FIN-23). The decision survives expiry of the mot
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
   do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
+- **Exclusion.** Scheduling holds the decision, reprimands and correction history on one
+  enrollment. The session continues. Earlier marks and evaluations survive, while future
+  sheets, access and reminders omit that participant. A correction belongs to administration.
+  A documented meeting and a signature within 31 calendar days govern payment authorization.
+  The refund covers remaining instruction, rounded up at the final cent. A personal absence
+  leaves delivered hours consumed (ENR-44 through ENR-48, FIN-24, ADR 0181).
 
 ### What this context does not do yet
 
@@ -850,11 +861,9 @@ The remaining gaps are listed here. The
 
 - **Financial retention.** How long must financial evidence remain linked to an enrollment
   ([OPEN-15](../functional/participant-retention.md))?
-- **Exclusion.** After the first start, the planned refund covers remaining instructional
-  hours. Personal absence leaves delivered hours consumed (ENR-44, FIN-24).
 - **Payments.** Scheduling calculates entitlements. Transferring funds remains open.
   A canceled enrollment keeps its agreed price and its seat history.
-- **No replacement of a trainer.** A session keeps the trainer it was created for.
+- **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. Creating the assignment belongs to #256.
 - **Participant logistics (#258).** An alert about an occurrence that cannot take place must
   precede travel whenever the decision is known in time (NOT-27). An attendance outcome
   comes too late. SES-17 still prevents a venue change after enrollment (NOT-30).

@@ -7,8 +7,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
 /// <summary>
-/// Where an enrollment stands: holding a seat, withdrawn by the participant, refused by the trainer
-/// or canceled with the session.
+/// Where an enrollment stands: holding a seat, withdrawn by the participant, refused by the trainer,
+/// excluded after the start or canceled with the session.
 /// </summary>
 /// <remarks>
 /// A class rather than an <see langword="enum"/>, like <c>TrainingSessionStatus</c>. Waiting for a
@@ -40,6 +40,9 @@ public sealed class EnrollmentStatus : ValueObject
     /// </summary>
     public static readonly EnrollmentStatus Refused = new("Refused");
 
+    /// <summary>The participant was excluded after instruction began.</summary>
+    public static readonly EnrollmentStatus Excluded = new("Excluded");
+
     /// <summary>
     /// The status's name, as the domain spells it.
     /// </summary>
@@ -50,7 +53,7 @@ public sealed class EnrollmentStatus : ValueObject
         Name = name;
     }
 
-    private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled, Refused];
+    private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled, Refused, Excluded];
 
     /// <summary>
     /// A confirmed enrollment is active until the last occurrence ends, even between occurrences.
@@ -100,6 +103,114 @@ public sealed class EnrollmentStatus : ValueObject
         SessionCancellation? cancellation,
         IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
         => RefundEntitlement.Create(this, agreedPrice, canceledAt, sessionStatus, cancellation, occurrences);
+
+    /// <summary>
+    /// Apply FIN-24 to the agreed amount including VAT. An unknown duration leaves the entitlement
+    /// pending. Attendance, the exclusion reason and intervals between occurrences never enter the calculation.
+    /// </summary>
+    public Result<decimal?> RefundDueOnExclusion(Price agreedPrice, DateTimeOffset? excludedAt,
+        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
+    {
+        ArgumentNullException.ThrowIfNull(agreedPrice);
+        ArgumentNullException.ThrowIfNull(occurrences);
+
+        if (this != Excluded || excludedAt is not { } decision || occurrences.Count == 0)
+        {
+            return Result<decimal?>.Success<decimal?>(null);
+        }
+
+        decimal total = 0;
+        decimal consumed = 0;
+        foreach (var (occurrence, outcome) in occurrences)
+        {
+            total += occurrence.Schedule.Duration.Ticks;
+            if (DeliveredTicks(occurrence, outcome, decision) is not { } ticks)
+            {
+                return Result<decimal?>.Success<decimal?>(null);
+            }
+
+            consumed += ticks;
+        }
+
+        // Work in ticks and cents throughout. Round up once, only when a fraction remains.
+        var cents = agreedPrice.AmountIncludingVat * 100m;
+        return Result<decimal?>.Success<decimal?>(decimal.Ceiling(cents * (total - consumed) / total) / 100m);
+    }
+
+    // A total spanning a move cannot distinguish the two sittings. A missed replacement
+    // or an interruption before its start leaves only the original sitting to account for.
+    private static bool AllTeachingPrecedesDecision(
+        OccurrenceSchedule schedule, OccurrenceOutcome outcome, DateTimeOffset decision)
+        => decision >= schedule.EndsAt || outcome.Kind == OccurrenceOutcome.NotGivenName
+            || (outcome.Kind == OccurrenceOutcome.InterruptedName
+                && (outcome.RecordedAt <= schedule.StartsAt || outcome.RecordedAt <= decision));
+
+    private static long? DeliveredTicks(TrainingOccurrence occurrence, OccurrenceOutcome? outcome, DateTimeOffset decision)
+    {
+        if (decision <= occurrence.FirstStart)
+        {
+            return 0;
+        }
+
+        // A decision during an original sitting uses that sitting's schedule, even if the
+        // replacement is later marked not given. Only evidence about that sitting counts.
+        var schedule = occurrence.Schedule;
+        var previouslyInterrupted = false;
+        foreach (var move in occurrence.Reschedules)
+        {
+            if (move.RescheduledAt >= decision)
+            {
+                schedule = move.PreviousSchedule;
+                if (outcome?.TaughtMinutes is null)
+                {
+                    outcome = null;
+                }
+
+                break;
+            }
+
+            previouslyInterrupted |= move.RescheduledAt > move.PreviousSchedule.StartsAt;
+        }
+
+        // A declaration can cover the interrupted sitting before a missed replacement.
+        // Its duration, including a correction of a presumption, supersedes the verdict.
+        if (outcome?.TaughtMinutes is { } minutes)
+        {
+            if (previouslyInterrupted && minutes > 0 && !AllTeachingPrecedesDecision(schedule, outcome, decision))
+            {
+                return null;
+            }
+
+            var limit = previouslyInterrupted ? schedule.Duration.Ticks
+                : Math.Clamp((decision - schedule.StartsAt).Ticks, 0, schedule.Duration.Ticks);
+            return Math.Min(limit, minutes * TimeSpan.TicksPerMinute);
+        }
+
+        if (previouslyInterrupted)
+        {
+            // A full replacement completed before exclusion covers the share once.
+            return decision >= schedule.EndsAt && outcome?.SaysTheOccurrenceWasGiven == true
+                ? schedule.Duration.Ticks
+                : null;
+        }
+
+        if (decision <= schedule.StartsAt || outcome?.Kind == OccurrenceOutcome.NotGivenName)
+        {
+            return 0;
+        }
+
+        if (outcome?.Kind == OccurrenceOutcome.InterruptedName && outcome.RecordedAt <= decision)
+        {
+            return null;
+        }
+
+        if (decision < schedule.EndsAt)
+        {
+            return (decision - schedule.StartsAt).Ticks;
+        }
+
+        return outcome?.SaysTheOccurrenceWasGiven == true ? schedule.Duration.Ticks : null;
+    }
 
     /// <summary>
     /// Resolves a status from the exact name stored for it.

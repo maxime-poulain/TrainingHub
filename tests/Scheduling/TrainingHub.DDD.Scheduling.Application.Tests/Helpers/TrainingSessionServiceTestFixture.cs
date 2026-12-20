@@ -168,11 +168,14 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainingOwners(_trainingOwners),
             new IndicativePrices(_suggestedPrices),
             new CatalogOffer(TrainingsAreOnOffer),
-            new SignedInUser(Caller, CallerAccount),
+            ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount),
             new FixedClock(Now),
             unitOfWork,
             new EnrollmentRepository(context),
-            new AccountNames(_accountNames));
+            new AccountNames(_accountNames),
+            new AttendanceSheetRepository(context),
+            new TrainingTitles(_trainingTitles),
+            new ExclusionRefundQuery(context));
 
         return await useCase(service);
     }
@@ -197,10 +200,11 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainingSessionRepository(context),
             new EnrollmentRepository(context),
             new Verification(_unverifiedAccounts),
-            new SignedInMember(Member, MemberAsTrainer),
+            ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInMember(Member, MemberAsTrainer),
             new FixedClock(Now),
             unitOfWork,
             new TrainingTitles(_trainingTitles),
+            new ExclusionRefundQuery(context),
             new EnrollmentRefundQuery(context),
             new WaitingEntryQuery(context));
 
@@ -234,6 +238,9 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
         return await useCase(service);
     }
+
+    /// <summary>Use the administrator account for the next enrollment decision or review.</summary>
+    public bool ActingForCenter { get; set; }
 
     /// <summary>The administrator has no trainer identity or enrollment.</summary>
     public UserId Administrator { get; } = UserId.Generate();
@@ -445,6 +452,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     {
         public Guid UserId => account.Value;
 
+        public bool CanActForCenter => false;
         public bool IsTrainer => true;
 
         public Guid TrainerId => trainerId.Value;
@@ -459,10 +467,11 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
                 trainingIds.Where(titles.ContainsKey).ToDictionary(trainingId => trainingId, trainingId => titles[trainingId]));
     }
 
-    private sealed class SignedInMember(UserId account, TrainerId? asTrainer) : ICurrentUserService
+    private sealed class SignedInMember(UserId account, TrainerId? asTrainer, bool forCenter = false) : ICurrentUserService
     {
         public Guid UserId => account.Value;
 
+        public bool CanActForCenter => forCenter;
         public bool IsTrainer => asTrainer is not null;
 
         public Guid TrainerId => asTrainer?.Value

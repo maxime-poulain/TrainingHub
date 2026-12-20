@@ -12,11 +12,11 @@ may justify preserving evidence while the entry has already stopped influencing 
 
 | Data and purpose | Operational limit | Start of the period |
 |---|---|---|
-| Enrollment details and seat changes for session administration | 24 calendar months | Withdrawal, refusal or cancellation time for an ended enrollment. For a confirmed enrollment, the last occurrence end or earlier session cancellation. |
+| Enrollment details and seat changes for session administration | 24 calendar months | Withdrawal, refusal, exclusion or cancellation time for an ended enrollment. For a confirmed enrollment, the last occurrence end or earlier session cancellation. |
 | Attendance marks and correction history for attendance disputes | 24 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
 | Observations, evaluations, all revisions, comments and conduct motives | 12 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
 | Refusal motive and explanation (#244) | 12 calendar months | Time of refusal. |
-| Contribution to a negative record (#247) | 12 calendar months at most | Same starting point as the source evaluation or refusal. |
+| Contribution to a negative record (#247) | 12 calendar months at most | Same starting point as the source evaluation, exclusion or refusal. |
 
 For a rescheduled occurrence use its updated scheduled end (ATT-20). Only a recorded
 interruption uses the interruption time (ATT-23). A move cannot revive expired data.
@@ -33,11 +33,13 @@ Both hosts require a visible enrollment for trainer search and direct history ac
 Evaluation history follows the 12-month deadline. History hides each refusal at its 12-month deadline,
 including a refusal on hold. The enrollment remains searchable for 24 months. The alert window ends with history visibility.
 
-- Limit history to unexpired evaluations and refusals under ENR-38. Exclude attendance marks,
+- Limit history to unexpired evaluations, neutral exclusions and refusals under ENR-38. Exclude attendance marks,
   private observations, administrative reasons, financial evidence and restricted copies.
 - For ENR-39, count one qualifying entry per enrollment and occurrence, using the latest eligible
   evaluation. A score below 3/10 or any conduct motive qualifies, even when both apply. A
-  refusal counts once. An absence, a late arrival, a missing grade or an observation alone contributes nothing
+  refusal counts once. A current exclusion counts once for 12 months from its effective instant.
+  A negative assessment for that sitting contributes no second warning. A correction removes
+  the exclusion from subsequent reads and undelivered alerts. An absence, a late arrival, a missing grade or an observation alone contributes nothing
   (EVA-02 through EVA-04). Never refuse an enrollment automatically.
 - Start with entries from other sessions that already qualified at the enrollment instant.
   Before delivery or retry, remove entries that have expired or lost eligibility. Never add

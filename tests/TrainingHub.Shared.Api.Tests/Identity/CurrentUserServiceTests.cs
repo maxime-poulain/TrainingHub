@@ -80,6 +80,16 @@ public sealed class CurrentUserServiceTests
         service.UserId.Should().Be(userId);
     }
 
+    /// <summary>A trainer identity alone cannot authorize an exclusion on behalf of the center.</summary>
+    [Fact]
+    public void Exclusion_CenterAuthorityRequiresTheRoleClaim()
+    {
+        For(new Claim(ClaimTypes.Role, "Administrator")).CanActForCenter.Should().BeTrue();
+        For(new Claim(TrainerClaims.TrainerId, Guid.NewGuid().ToString())).CanActForCenter.Should().BeFalse();
+        For(new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())).CanActForCenter.Should().BeFalse();
+        new CurrentUserService(new HttpContextAccessor()).CanActForCenter.Should().BeFalse();
+    }
+
     private static CurrentUserService For(params Claim[] claims) =>
         new(new HttpContextAccessor
         {
