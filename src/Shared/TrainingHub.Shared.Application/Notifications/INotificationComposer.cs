@@ -260,6 +260,9 @@ public interface INotificationComposer
     /// <summary>Gives the participant a way to contact the trainer following a refusal.</summary>
     Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId);
 
+    /// <summary>Invites the member to accept a reserved place, without revealing access details.</summary>
+    Notification SeatOffered(string? language, string recipient, string? title, SeatOfferDetails offer);
+
     /// <summary>Confirms to a member that the seat they gave back is given back.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The member's name, as the greeting should say it.</param>

@@ -27,6 +27,10 @@ public static class SessionTimes
     public static string Time(DateTimeOffset instant) =>
         InBrussels(instant).ToString("t", CultureInfo.CurrentCulture);
 
+    /// <summary>An exclusive deadline in Brussels including seconds and UTC offset.</summary>
+    public static string Deadline(DateTimeOffset instant) =>
+        InBrussels(instant).ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.CurrentCulture);
+
     /// <summary>The weekday of an instant in Brussels, abbreviated: "Mon".</summary>
     /// <param name="instant">The instant.</param>
     /// <returns>The weekday, in the current culture.</returns>

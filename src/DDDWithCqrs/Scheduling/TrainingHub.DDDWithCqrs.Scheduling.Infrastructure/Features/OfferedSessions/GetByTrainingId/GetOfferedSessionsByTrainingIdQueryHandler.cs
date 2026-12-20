@@ -34,9 +34,10 @@ public sealed class GetOfferedSessionsByTrainingIdQueryHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var now = timeProvider.GetUtcNow();
         return await schedulingDbContext.TrainingSessions
             .AsNoTracking()
-            .OfferedFor(TrainingId.Create(request.TrainingId), timeProvider.GetUtcNow())
-            .ToPagedResultAsync(OfferedSessionProjections.ToOfferedDtoExpression, request.Paging, cancellationToken);
+            .OfferedFor(TrainingId.Create(request.TrainingId), now)
+            .ToPagedResultAsync(OfferedSessionProjections.ToOfferedDtoExpression(now), request.Paging, cancellationToken);
     }
 }

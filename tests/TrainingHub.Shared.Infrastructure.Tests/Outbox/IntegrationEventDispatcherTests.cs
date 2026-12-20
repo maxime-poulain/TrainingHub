@@ -56,6 +56,7 @@ public sealed class IntegrationEventDispatcherTests
             "Planned"),
         new ParticipantEnrolledIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Onsite", 3, 12, DateTimeOffset.UnixEpoch),
+        new SeatOfferedIntegrationEvent(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
         new EnrollmentRefusedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
         new ParticipantWithdrewIntegrationEvent(
@@ -79,8 +80,9 @@ public sealed class IntegrationEventDispatcherTests
             DateTimeOffset.UnixEpoch),
     ];
 
-    private static IntegrationEventDispatcher CreateSutWithoutConsumers() =>
-        new([], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+    private static IntegrationEventDispatcher CreateSut(
+        params IIntegrationEventHandler<TrainerCreatedIntegrationEvent>[] consumers) =>
+        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
     private static Mock<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>> CreateConsumer(string name)
     {
@@ -101,7 +103,7 @@ public sealed class IntegrationEventDispatcherTests
     [Fact]
     public async Task EveryRegisteredEvent_HasARoute()
     {
-        var sut = CreateSutWithoutConsumers();
+        var sut = CreateSut();
 
         foreach (var instance in Instances)
         {
@@ -122,8 +124,7 @@ public sealed class IntegrationEventDispatcherTests
     {
         var first = CreateConsumer("First");
         var second = CreateConsumer("Second");
-        var sut = new IntegrationEventDispatcher(
-            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        var sut = CreateSut(first.Object, second.Object);
 
         var fact = new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "en");
         var outcome = await sut.DispatchAsync(fact, NothingDeliveredYet, CancellationToken.None);
@@ -145,8 +146,7 @@ public sealed class IntegrationEventDispatcherTests
         first.Setup(h => h.HandleAsync(It.IsAny<TrainerCreatedIntegrationEvent>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(thrown);
         var second = CreateConsumer("Second");
-        var sut = new IntegrationEventDispatcher(
-            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        var sut = CreateSut(first.Object, second.Object);
 
         var fact = new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "en");
         var outcome = await sut.DispatchAsync(fact, NothingDeliveredYet, CancellationToken.None);
@@ -167,8 +167,7 @@ public sealed class IntegrationEventDispatcherTests
     {
         var first = CreateConsumer("First");
         var second = CreateConsumer("Second");
-        var sut = new IntegrationEventDispatcher(
-            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        var sut = CreateSut(first.Object, second.Object);
 
         var fact = new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "en");
         var outcome = await sut.DispatchAsync(fact, new HashSet<string> { "First" }, CancellationToken.None);

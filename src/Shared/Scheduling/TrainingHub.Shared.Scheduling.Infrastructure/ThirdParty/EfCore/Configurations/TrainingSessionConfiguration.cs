@@ -28,6 +28,12 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
     protected override void ConfigureAggregate(EntityTypeBuilder<TrainingSession> builder)
     {
         builder.ToTable("TrainingSession");
+        builder.HasMany(session => session.WaitingEntries)
+            .WithOne()
+            .HasForeignKey("TrainingSessionId")
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(session => session.WaitingEntries).AutoInclude();
 
         // Two identifiers of things this context does not own, stored as plain values: no foreign
         // key leaves the schema, because the training and its trainer live in the Catalog and one

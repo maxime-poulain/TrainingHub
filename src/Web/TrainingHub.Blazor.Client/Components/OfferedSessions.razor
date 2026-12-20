@@ -81,6 +81,15 @@
                         </MudText>
                     </MudCardContent>
                     <MudCardActions>
+                        @if (session.OnsiteSeatsLeft == 0 && HasOpened(session))
+                        {
+                            <AuthorizeView Policy="@SessionPolicies.Member" Context="waitingMember">
+                                <MudButton Href="@($"/waiting-list/{session.Id}")" Color="Color.Primary"
+                                           Variant="Variant.Outlined" Class="th-waiting-list">
+                                    @L["WaitingList"]
+                                </MudButton>
+                            </AuthorizeView>
+                        }
                         @if (IsFull(session))
                         {
                             <MudChip T="string" Color="Color.Error" Variant="Variant.Outlined" Class="th-offered-full">@L["Full"]</MudChip>

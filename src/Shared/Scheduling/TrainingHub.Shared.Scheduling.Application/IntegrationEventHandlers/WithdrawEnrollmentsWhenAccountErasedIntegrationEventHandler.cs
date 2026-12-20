@@ -43,6 +43,16 @@ public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
         var now = timeProvider.GetUtcNow();
+        var member = UserId.Create(integrationEvent.UserId);
+        var waiting = await sessionRepository.GetWaitingByMemberAsync(member, cancellationToken);
+        foreach (var session in waiting)
+        {
+            var entry = session.WaitingEntries.Single(item => item.Member == member);
+            session.LeaveWaitingList(member, entry.Id, now).Switch(
+                () => sessionRepository.Update(session),
+                _ => throw new InvalidOperationException("The waiting entry no longer exists."));
+        }
+
         var enrollments = await enrollmentRepository.GetConfirmedByParticipantAsync(
             UserId.Create(integrationEvent.UserId), cancellationToken);
 

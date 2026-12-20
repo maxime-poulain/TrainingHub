@@ -273,7 +273,7 @@ public static class TrainingSessionPlanningDomainService
         EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
         ArgumentNullException.ThrowIfNull(delivery);
 
-        return trainingSession.ChangeDelivery(delivery,
+        return trainingSession.ChangeDelivery(delivery, now,
             () => trainerCalendar.ChangePlace(trainingSession.Id, delivery.Location?.Address, now));
     }
 

@@ -45,9 +45,11 @@ public sealed class OfferedSessionApplicationService(
         PageRequest paging,
         CancellationToken cancellationToken = default)
     {
+        var now = timeProvider.GetUtcNow();
         var page = await trainingSessionRepository.GetOfferedPageByTrainingAsync(
-            TrainingId.Create(trainingId), timeProvider.GetUtcNow(), paging, cancellationToken);
+            TrainingId.Create(trainingId), now, paging, cancellationToken);
 
-        return page.Map(session => session.ToOfferedDto());
+        var project = OfferedSessionProjections.ToOfferedDtoExpression(now).Compile();
+        return page.Map(project);
     }
 }

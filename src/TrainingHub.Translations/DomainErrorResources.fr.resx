@@ -288,4 +288,10 @@
   <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
     <value>Choisissez des dates consécutives ou hebdomadaires, un nombre de 1 à 1 000 et une date de départ permettant toute la sélection.</value>
   </data>
+  <data name="TrainingSession.RoomAvailable" xml:space="preserve">
+    <value>Une place en présentiel est disponible. Vous pouvez vous inscrire directement.</value>
+  </data>
+  <data name="TrainingSession.OfferExpired" xml:space="preserve">
+    <value>Cette invitation a expiré.</value>
+  </data>
 </root>

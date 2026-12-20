@@ -201,7 +201,8 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new FixedClock(Now),
             unitOfWork,
             new TrainingTitles(_trainingTitles),
-            new CancellationRefundQuery(context));
+            new CancellationRefundQuery(context),
+            new WaitingEntryQuery(context));
 
         return await useCase(service);
     }

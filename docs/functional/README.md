@@ -114,16 +114,17 @@ the 12-month alert window (OPEN-25).
 A negative record in other sessions triggers an additional private alert to the trainer at enrollment (ENR-39).
 Notices are written in their recipient's language: English, French or Russian.
 
+Members may join the [waiting list for an onsite seat](scheduling-rules.md#waiting-list).
+When all dates have room, the first eligible member receives a private invitation.
+They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172).
+
 ## What is decided and not built yet
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
 - payment processing and partial refund calculations,
 - an early alert when an occurrence cannot take place as scheduled (NOT-27) and an
-  onsite alert if a venue change becomes possible after enrollment (NOT-30, SES-17),
-- a [waiting list for an onsite seat](scheduling-rules.md#waiting-list). When a seat becomes
-  available for the whole session, the first eligible member receives a private invitation.
-  They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172).
+  onsite alert if a venue change becomes possible after enrollment (NOT-30, SES-17).
 
 ## Where else to look
 

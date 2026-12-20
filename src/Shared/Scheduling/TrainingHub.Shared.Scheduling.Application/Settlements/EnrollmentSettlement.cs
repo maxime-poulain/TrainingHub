@@ -38,12 +38,25 @@ public sealed class EnrollmentSettlement(
     /// </summary>
     /// <param name="batchSize">How many sessions to settle at most.</param>
     /// <param name="cancellationToken">A token to cancel the batch.</param>
-    /// <returns>How many sessions were settled; fewer than the batch size once nothing more is due.</returns>
+    /// <returns>The larger batch count, so a full batch on either queue triggers another poll.</returns>
     public async Task<int> SettleDueAsync(int batchSize, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
 
         var now = timeProvider.GetUtcNow();
+        var expired = await sessionRepository.GetWithExpiredOffersAsync(now, batchSize, cancellationToken);
+        foreach (var session in expired)
+        {
+            session.ExpireOffers(now).Switch(
+                () => sessionRepository.Update(session),
+                _ => throw new InvalidOperationException("The session refused to expire its offers."));
+        }
+
+        if (expired.Count != 0)
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
         var due = await sessionRepository.GetDueForEnrollmentSettlementAsync(now, batchSize, cancellationToken);
 
         await SessionDecisions.ApplyAsync(
@@ -54,6 +67,6 @@ public sealed class EnrollmentSettlement(
             unitOfWork,
             cancellationToken);
 
-        return due.Count;
+        return Math.Max(expired.Count, due.Count);
     }
 }

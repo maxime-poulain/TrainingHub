@@ -317,13 +317,13 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-five consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-six consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
   line.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
-  changes, the account's erasure, a session completed or canceled, an occurrence moved, a seat taken, given back or
+  changes, the account's erasure, a session completed or canceled, an occurrence moved, a seat offered, taken, given back or
   changed for one occurrence, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
@@ -333,7 +333,7 @@ verification, the account's language, account erasure.
   `EmailVerificationRequestedIntegrationEvent`,
   `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
   `TrainingSessionCompletedIntegrationEvent`, `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
-  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`,
+  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`,
   `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
@@ -831,6 +831,12 @@ A trainer can refuse an enrollment before the first start (ENR-35–37). The enr
 the session change in one save. The participant alone receives an email. The agreed price
 determines the full refund due (FIN-23). The decision survives expiry of the motive.
 
+- **Waiting list (WAI-01–11).** Scheduling
+  keeps the order of requests per session and reserves room capacity for the first eligible
+  member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
+  do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
+  sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
+
 ### What this context does not do yet
 
 The remaining gaps are listed here. The
@@ -846,11 +852,6 @@ The remaining gaps are listed here. The
   each agreed price stay on record for that occurrence.
 - **Older attendance sheets.** A session canceled before the
   attendance sheet existed has no sheet for the occurrences it held (ADR 0149).
-- **Waiting list (decided, WAI-01–11).** Today a full room refuses an onsite seat. Scheduling
-  will keep the order of requests per session and reserve room capacity for the first eligible
-  member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
-  do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
-  sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **Participant logistics (#258).** An alert about an occurrence that cannot take place must
   precede travel whenever the decision is known in time (NOT-27). An attendance outcome

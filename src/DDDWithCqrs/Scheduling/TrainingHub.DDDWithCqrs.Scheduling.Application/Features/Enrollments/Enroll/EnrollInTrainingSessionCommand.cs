@@ -22,6 +22,9 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
     /// <summary>The session to follow.</summary>
     public Guid TrainingSessionId { get; init; }
 
+    /// <summary>The reservation, only for explicit acceptance.</summary>
+    public Guid? WaitingEntryId { get; init; }
+
     /// <summary>The kind of seat asked for: <c>Onsite</c> or <c>Remote</c>.</summary>
     public string Seat { get; init; } = null!;
 }
@@ -65,7 +68,8 @@ public sealed class EnrollInTrainingSessionCommandHandler(
             UserId.Create(currentUserService.UserId),
             currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
             timeProvider.GetUtcNow(),
-            cancellationToken);
+            cancellationToken,
+            request.WaitingEntryId is { } entryId ? WaitingEntryId.Create(entryId) : null);
 
         return enrollmentResult.Match(_ => Result.Success(), Result.Failure);
     }

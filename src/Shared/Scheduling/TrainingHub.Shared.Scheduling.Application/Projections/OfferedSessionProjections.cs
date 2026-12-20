@@ -18,7 +18,7 @@ public static class OfferedSessionProjections
     /// The projection, for a query to translate: the delivery is one stored document, so it is read
     /// whole from its column and its parts here, as the session's own projection does.
     /// </summary>
-    public static readonly Expression<Func<TrainingSession, OfferedSessionDto>> ToOfferedDtoExpression =
+    public static Expression<Func<TrainingSession, OfferedSessionDto>> ToOfferedDtoExpression(DateTimeOffset now) =>
         session => new OfferedSessionDto
         {
             Id = session.Id.Value,
@@ -38,18 +38,9 @@ public static class OfferedSessionProjections
             EnrollmentClosesAt = session.EnrollmentPeriod == null ? default : session.EnrollmentPeriod.ClosesAt,
             OnsiteSeatsLeft = OnsiteSeatsLeft(
                 session.Delivery,
-                session.Occurrences.Max(occurrence => (int?)occurrence.Occupancy.Onsite) ?? 0)
+                (session.Occurrences.Max(occurrence => (int?)occurrence.Occupancy.Onsite) ?? 0)
+                + session.WaitingEntries.Count(entry => entry.ExpiresAt == null || entry.ExpiresAt > now))
         };
-
-    // Compiled once for the lifetime of the process, for the stack that maps aggregates.
-    private static readonly Func<TrainingSession, OfferedSessionDto> Compiled = ToOfferedDtoExpression.Compile();
-
-    /// <summary>
-    /// Projects an offered session the layered stack has loaded.
-    /// </summary>
-    /// <param name="session">A session the offer selected.</param>
-    /// <returns>The read model.</returns>
-    public static OfferedSessionDto ToOfferedDto(this TrainingSession session) => Compiled(session);
 
     private static TrainingSessionPriceDto PriceOf(Price? price) => price.ToPriceDto() ?? throw Unpublished();
 

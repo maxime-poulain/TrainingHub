@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -181,5 +183,38 @@ public sealed class EnrollmentSettlementTests : IAsyncLifetime
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    /// <summary>A late worker offers the next member a new deadline. A stale invitation stays invalid.</summary>
+    [Fact]
+    public async Task SettleDueAsync_DelayedPoll_AdvancesThePersistedWaitingList()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        var first = UserId.Generate();
+        var second = UserId.Generate();
+        foreach (var member in new[] { first, second })
+        {
+            (await EnrollmentDomainService.JoinWaitingListAsync(session, member, null,
+                new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldBeSuccess();
+        }
+
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(onsiteSeats: 3), Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, session);
+        var expires = Moments.Now.AddHours(24);
+        await using var context = _store.OpenSession();
+        var entries = new WaitingEntryQuery(context);
+        var offer = await entries.GetAsync(session.Id.Value, first.Value, Moments.Now);
+        offer!.ExpiresAt.Should().Be(expires);
+        offer.Occurrences.Should().HaveCount(2);
+        (await entries.GetAsync(session.Id.Value, first.Value, expires)).Should().BeNull();
+        (await entries.GetAsync(session.Id.Value, second.Value, expires))!.ExpiresAt.Should().BeNull();
+
+        await SettleAsync(expires.AddHours(1));
+
+        (await entries.GetAsync(session.Id.Value, first.Value, expires)).Should().BeNull();
+        (await entries.GetAsync(session.Id.Value, second.Value, expires.AddHours(1)))!
+            .ExpiresAt.Should().Be(expires.AddHours(25));
     }
 }

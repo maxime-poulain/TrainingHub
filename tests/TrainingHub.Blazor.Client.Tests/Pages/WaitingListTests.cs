@@ -1,0 +1,76 @@
+using AwesomeAssertions;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using TrainingHub.Blazor.Client.Pages.Account;
+using TrainingHub.GeneratedClients;
+using Xunit;
+
+namespace TrainingHub.Blazor.Client.Tests.Pages;
+
+/// <summary>The private page cannot turn a stale link into acceptance of a later offer.</summary>
+public sealed class WaitingListTests : ComponentTest
+{
+    private readonly Mock<IEnrollmentClient> _client = new();
+    private readonly Guid _session = Guid.CreateVersion7();
+    private readonly WaitingEntryHttpResponse _entry = new()
+    {
+        Id = Guid.CreateVersion7(),
+        AmountIncludingVat = 544.50,
+        ExpiresAt = new DateTimeOffset(2027, 4, 2, 8, 15, 30, TimeSpan.Zero),
+        Occurrences = [new()
+        {
+            StartsAt = new DateTimeOffset(2027, 4, 3, 8, 0, 0, TimeSpan.Zero),
+            EndsAt = new DateTimeOffset(2027, 4, 3, 12, 0, 0, TimeSpan.Zero)
+        }]
+    };
+
+    /// <summary>Registers a client that reads the current offer.</summary>
+    public WaitingListTests()
+    {
+        Services.AddSingleton(_client.Object);
+        _client.Setup(client => client.GetWaitingEntryAsync(_session)).ReturnsAsync(_entry);
+    }
+
+    /// <summary>A link that belongs to a different request cannot claim or decline this one.</summary>
+    [Fact]
+    public void OldLink_DoesNotExposeTheCurrentOffer()
+    {
+        var page = Render<WaitingList>(parameters => parameters
+            .Add(component => component.TrainingSessionId, _session)
+            .Add(component => component.WaitingEntryId, Guid.CreateVersion7()));
+
+        page.Find(".th-waiting-notice").TextContent.Should().Contain("expired");
+        page.FindAll(".th-accept-offer, .th-leave-list, .th-join-list").Should().BeEmpty();
+    }
+
+    /// <summary>Waiting without a reservation never offers acceptance.</summary>
+    [Fact]
+    public void Waiting_CanLeaveButCannotAccept()
+    {
+        _entry.ExpiresAt = null;
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+
+        page.Find(".th-waiting-status").TextContent.Should().Contain("waiting");
+        page.FindAll(".th-leave-list").Should().ContainSingle();
+        page.FindAll(".th-accept-offer").Should().BeEmpty();
+    }
+
+    /// <summary>A click at expiry refreshes state and explains why no enrollment was made.</summary>
+    [Fact]
+    public void ExpiredWhileOpen_ShowsTheDeadlineThenReadsAgain()
+    {
+        var expired = new ApiException("Expired", 404, null, new Dictionary<string, IEnumerable<string>>(), null);
+        _client.SetupSequence(client => client.GetWaitingEntryAsync(_session)).ReturnsAsync(_entry).ThrowsAsync(expired);
+        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id)).ThrowsAsync(expired);
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+
+        page.Find(".th-offer-deadline").TextContent.Should().Contain("10:15:30");
+        page.Markup.Should().Contain("544.50");
+        page.Find(".th-accept-offer").Click();
+
+        page.WaitForAssertion(() => page.Find(".th-waiting-notice").TextContent.Should().Contain("expired"));
+        page.FindAll(".th-accept-offer").Should().BeEmpty();
+        _client.Verify(client => client.GetWaitingEntryAsync(_session), Times.Exactly(2));
+    }
+}

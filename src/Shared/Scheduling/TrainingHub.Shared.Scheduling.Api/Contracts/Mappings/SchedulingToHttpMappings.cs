@@ -399,4 +399,18 @@ public static class SchedulingToHttpMappings
             RefusalExplanation = item.RefusalExplanation
         })];
     }
+
+    /// <summary>Maps the member's private waiting request.</summary>
+    public static WaitingEntryHttpResponse ToHttp(this WaitingEntryDto entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return new WaitingEntryHttpResponse
+        {
+            Id = entry.Id,
+            TrainingId = entry.TrainingId,
+            ExpiresAt = entry.ExpiresAt,
+            AmountIncludingVat = entry.AmountIncludingVat,
+            Occurrences = [.. entry.Occurrences.Select(occurrence => occurrence.ToHttp())]
+        };
+    }
 }

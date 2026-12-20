@@ -1,0 +1,166 @@
+@page "/waiting-list/{TrainingSessionId:guid}"
+@page "/waiting-list/{TrainingSessionId:guid}/{WaitingEntryId:guid}"
+@attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IEnrollmentClient EnrollmentClient
+@inject NavigationManager Navigation
+@inject IStringLocalizer<EnrollmentResources> L
+
+<PageTitle>@L["WaitingList"] — TrainingHub</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h4">@L["WaitingList"]</MudText>
+        @if (_notice is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Class="th-waiting-notice">@_notice</MudAlert>
+        }
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (_entry is { } entry && (WaitingEntryId is null || entry.Id == WaitingEntryId))
+        {
+            @foreach (var occurrence in entry.Occurrences)
+            {
+                <MudText>@L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]</MudText>
+            }
+            <MudText>@L["OfferPrice", SessionTimes.Euros(entry.AmountIncludingVat)]</MudText>
+            @if (entry.ExpiresAt is { } deadline)
+            {
+                <MudAlert Severity="Severity.Info" Class="th-offer-deadline">@L["OfferDeadline", SessionTimes.Deadline(deadline)]</MudAlert>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => AcceptAsync(entry.Id))" Class="th-accept-offer">
+                    @L["AcceptOffer"]
+                </MudButton>
+            }
+            else
+            {
+                <MudText Class="th-waiting-status">@L["WaitingStatus"]</MudText>
+            }
+            <MudButton OnClick="@(() => LeaveAsync(entry.Id))" Class="th-leave-list">
+                @(entry.ExpiresAt.HasValue ? L["DeclineOffer"] : L["LeaveWaitingList"])
+            </MudButton>
+        }
+        else if (WaitingEntryId is null && !_failed)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="JoinAsync" Class="th-join-list">
+                @L["JoinWaitingList"]
+            </MudButton>
+        }
+        @if (!_busy)
+        {
+            <MudButton OnClick="RefreshAsync">@L["WaitingRefresh"]</MudButton>
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    /// <summary>The session advertised on the training page.</summary>
+    [Parameter]
+    public Guid TrainingSessionId { get; set; }
+
+    /// <summary>Present only on private invitation links.</summary>
+    [Parameter]
+    public Guid? WaitingEntryId { get; set; }
+
+    private WaitingEntryHttpResponse? _entry;
+    private bool _busy;
+    private bool _failed;
+    private string? _notice;
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync() => ReadAsync();
+
+    private Task RefreshAsync()
+    {
+        if (WaitingEntryId.HasValue)
+        {
+            Navigation.NavigateTo($"/waiting-list/{TrainingSessionId}");
+            return Task.CompletedTask;
+        }
+
+        return ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        _busy = true;
+        _entry = null;
+        _failed = false;
+        _notice = null;
+        try
+        {
+            _entry = await EnrollmentClient.GetWaitingEntryAsync(TrainingSessionId);
+        }
+        catch (ApiException exception) when (exception.StatusCode == 404)
+        {
+            // No current request. Only an explicit click may join.
+        }
+        catch (Exception exception)
+        {
+            await Console.Error.WriteLineAsync(exception.GetType().Name);
+            _failed = true;
+            _notice = L["WaitingFailed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        if (!_failed && WaitingEntryId.HasValue && _entry?.Id != WaitingEntryId)
+        {
+            _notice = L["OfferExpired"];
+        }
+    }
+
+    private Task JoinAsync() => ChangeAsync(() => EnrollmentClient.JoinWaitingListAsync(TrainingSessionId));
+
+    private Task LeaveAsync(Guid id) => ChangeAsync(() => EnrollmentClient.LeaveWaitingListAsync(TrainingSessionId, id));
+
+    private Task AcceptAsync(Guid id) => ChangeAsync(
+        () => EnrollmentClient.AcceptSeatOfferAsync(TrainingSessionId, id), accepting: true);
+
+    private async Task ChangeAsync(Func<Task> action, bool accepting = false)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await action();
+            if (accepting)
+            {
+                Navigation.NavigateTo("/account/enrollments");
+                return;
+            }
+
+            await RefreshAsync();
+        }
+        catch (ApiException exception)
+        {
+            await ReadAsync();
+            if (accepting && (_entry?.ExpiresAt is null || WaitingEntryId.HasValue && _entry.Id != WaitingEntryId))
+            {
+                _notice = L["OfferExpired"];
+                return;
+            }
+
+            _notice = exception is ApiException<ProblemDetails> { Result: { } problem }
+                ? ProblemDetailsMessages.Read(problem, L["WaitingFailed"]).First()
+                : L["WaitingFailed"];
+        }
+        catch (Exception exception)
+        {
+            await Console.Error.WriteLineAsync(exception.GetType().Name);
+            _notice = L["WaitingFailed"];
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

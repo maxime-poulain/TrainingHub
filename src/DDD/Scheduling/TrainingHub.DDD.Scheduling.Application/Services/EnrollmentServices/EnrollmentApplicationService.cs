@@ -19,6 +19,18 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 /// </summary>
 public interface IEnrollmentApplicationService
 {
+    /// <summary>Gets the caller’s active request and deadline.</summary>
+    Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>Accepts a specific invitation and enrolls onsite.</summary>
+    Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default);
+
+    /// <summary>Removes the caller’s request, declining any offer.</summary>
+    Task<Result> LeaveWaitingListAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default);
+
+    /// <summary>Requests a whole-session onsite place.</summary>
+    Task<Result> JoinWaitingListAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Enrolls the caller in a published session, in the seat they ask for.
     /// </summary>
@@ -80,6 +92,7 @@ public interface IEnrollmentApplicationService
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
 /// <param name="trainingTitles">What the Catalog calls a training, for the participant's read (ADR 0128).</param>
+/// <param name="waitingEntries">The caller’s private waiting request.</param>
 /// <param name="refunds">Cancellation refunds for the participant's enrollments.</param>
 public sealed class EnrollmentApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
@@ -89,7 +102,8 @@ public sealed class EnrollmentApplicationService(
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
     ITrainingTitleQuery trainingTitles,
-    ICancellationRefundQuery refunds)
+    ICancellationRefundQuery refunds,
+    IWaitingEntryQuery waitingEntries)
     : IEnrollmentApplicationService
 {
     /// <inheritdoc />
@@ -197,4 +211,39 @@ public sealed class EnrollmentApplicationService(
         return await enrollment.ToDto().WithSessionAsync(
             session?.ToEnrollmentSessionDto(), trainingTitles, refunds, now, cancellationToken);
     }
+
+    /// <inheritdoc />
+    public Task<Result> JoinWaitingListAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
+        => EnrollmentChange.ChangeWaitingListAsync(
+            trainingSessionRepository, enrollmentRepository, participantVerification, unitOfWork,
+            new WaitingListRequest(trainingSessionId, null,
+                UserId.Create(currentUserService.UserId),
+                currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null),
+            timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> LeaveWaitingListAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default)
+        => EnrollmentChange.ChangeWaitingListAsync(
+            trainingSessionRepository, enrollmentRepository, participantVerification, unitOfWork,
+            new WaitingListRequest(trainingSessionId, waitingEntryId,
+                UserId.Create(currentUserService.UserId),
+                currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null),
+            timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default)
+    {
+        var enrollmentResult = await EnrollmentChange.EnrollAsync(
+            trainingSessionRepository, enrollmentRepository, participantVerification, unitOfWork,
+            EnrollmentId.Generate(), trainingSessionId, "Onsite",
+            UserId.Create(currentUserService.UserId),
+            currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
+            timeProvider.GetUtcNow(), cancellationToken, WaitingEntryId.Create(waitingEntryId));
+
+        return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
+    }
+
+    /// <inheritdoc />
+    public Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default)
+        => waitingEntries.GetAsync(trainingSessionId, currentUserService.UserId, timeProvider.GetUtcNow(), cancellationToken);
 }
