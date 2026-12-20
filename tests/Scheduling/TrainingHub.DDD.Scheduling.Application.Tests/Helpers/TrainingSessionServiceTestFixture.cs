@@ -1,3 +1,4 @@
+using TrainingHub.DDD.Scheduling.Application.Services.TrainerCalendarServices;
 using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 using TrainingHub.DDD.Scheduling.Application.Services.OfferedSessionServices;
@@ -130,6 +131,20 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <summary>Makes the following use cases run as another trainer.</summary>
     /// <returns>That trainer.</returns>
     public TrainerId SignInAsAnotherTrainer() => Caller = TrainerId.Generate();
+
+    /// <summary>Runs a calendar operation in its own request.</summary>
+    public async Task<T> RunCalendarAsync<T>(
+        Func<ITrainerCalendarApplicationService, Task<T>> useCase, Exception? saveFails = null)
+    {
+        ArgumentNullException.ThrowIfNull(useCase);
+
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+        return await useCase(new TrainerCalendarApplicationService(
+            new TrainerCalendarRepository(context), new SignedInUser(Caller, CallerAccount), unitOfWork, new FixedClock(Now)));
+    }
 
     /// <summary>Runs one use case in a scope of its own, as a request would.</summary>
     /// <typeparam name="TResult">What the use case answers.</typeparam>

@@ -55,6 +55,7 @@
       "wrapResponseMethods": [
         "TrainingClient.GetTrainingById",
         "TrainerClient.GetCurrent",
+        "TrainerCalendarClient.GetTrainerCalendar",
         "TrainingSessionClient.GetTrainingSessionById"
       ],
       "generateResponseClasses": true,

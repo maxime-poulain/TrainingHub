@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using System.Reflection;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
@@ -167,20 +168,20 @@ public sealed class SessionOfferRules
                 DeliveryMode.Remote,
                 remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"))
             .ShouldBeSuccess();
-        var (joined, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
-        var (empty, _) = Sessions.Published(Deliveries.Remote());
-        var (draft, _) = Sessions.ReadyDraft(Deliveries.Remote());
+        var joined = Sessions.WithAnEnrollment(Deliveries.Remote());
+        var empty = Sessions.Published(Deliveries.Remote());
+        var draft = Sessions.ReadyDraft(Deliveries.Remote());
 
-        foreach (var session in new[] { joined, empty, draft })
+        foreach (var (session, calendar) in new[] { joined, empty, draft })
         {
             session.ClearDomainEvents();
-            session.ChangeDelivery(newRoom).ShouldBeSuccess();
+            TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, newRoom, Moments.Now).ShouldBeSuccess();
         }
 
-        joined.DomainEvents.OfType<RemoteAccessChangedDomainEvent>().Should().ContainSingle(
+        joined.Session.DomainEvents.OfType<RemoteAccessChangedDomainEvent>().Should().ContainSingle(
             "the participants in the room must hear that its address changed (ADR 0139)");
-        empty.DomainEvents.Should().BeEmpty("before the first seat, nobody is there to tell (ADR 0139)");
-        draft.DomainEvents.Should().BeEmpty("a draft is offered to nobody (ADR 0139)");
+        empty.Session.DomainEvents.Should().BeEmpty("before the first seat, nobody is there to tell (ADR 0139)");
+        draft.Session.DomainEvents.Should().BeEmpty("a draft is offered to nobody (ADR 0139)");
     }
 
     /// <summary>The last end stops activity independently of attendance settlement.</summary>

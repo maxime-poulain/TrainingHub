@@ -483,3 +483,19 @@
         transition: none;
     }
 }
+
+/* The calendar points to the exact occurrence to move, even in a long session. */
+.th-planning-day.th-planning-target {
+    scroll-margin-top: 6rem;
+    border-color: var(--mud-palette-secondary);
+}
+
+.th-calendar-conflicts {
+    border-inline-start: 4px solid var(--mud-palette-secondary);
+}
+
+.th-calendar button:focus-visible,
+.th-calendar a:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 3px;
+}

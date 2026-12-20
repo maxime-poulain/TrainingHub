@@ -44,8 +44,8 @@ public sealed class WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler(
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
         var now = timeProvider.GetUtcNow();
-        var sessions = await sessionRepository.GetByTrainerIdAsync(
-            TrainerId.Create(integrationEvent.TrainerId), cancellationToken);
+        var trainerId = TrainerId.Create(integrationEvent.TrainerId);
+        var sessions = await sessionRepository.GetByTrainerIdAsync(trainerId, cancellationToken);
 
         await SessionDecisions.ApplyAsync(
             sessions,
@@ -54,6 +54,7 @@ public sealed class WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler(
             sessionRepository,
             calendarRepository,
             unitOfWork,
-            cancellationToken);
+            cancellationToken,
+            deletedTrainer: trainerId);
     }
 }

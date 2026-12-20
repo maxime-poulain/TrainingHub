@@ -476,16 +476,16 @@ public sealed class EnrollmentSeatChangeTests
     [Fact]
     public async Task ChangeDelivery_BelowTheRoomsFullestDay_IsRefused()
     {
-        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 3));
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 3));
         var (firstDay, _) = Days(session);
         await EnrollAsync(session, DeliveryChoice.Onsite);
         var visiting = await EnrollAsync(session, DeliveryChoice.Remote);
         EnrollmentDomainService.ChangeSeat(session, visiting, firstDay.Id, DeliveryChoice.Onsite, Moments.Now)
             .ShouldBeSuccess();
 
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 1))
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(onsiteSeats: 1), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.CapacityBelowOccupancy);
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 2)).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(onsiteSeats: 2), Moments.Now).ShouldBeSuccess();
     }
 
     private static (TrainingOccurrence First, TrainingOccurrence Second) Days(TrainingSession session)

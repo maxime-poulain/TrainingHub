@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
@@ -48,6 +49,53 @@ public sealed class SessionPlanningTests : ComponentTest
                 request.Day == new DateTimeOffset(2027, 3, 15, 0, 0, 0, TimeSpan.Zero)
                 && request.StartsAt == new TimeSpan(9, 0, 0)
                 && request.EndsAt == new TimeSpan(12, 0, 0)))));
+    }
+
+    /// <summary>A link from a calendar conflict brings just the chosen ticket into view after loading.</summary>
+    [Fact]
+    public void OpeningACalendarConflict_TargetsOnlyThatOccurrence()
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        var anchor = $"occurrence-{session.Occurrences.Last().Id}";
+        var scroll = new Mock<IScrollManager>();
+        Services.AddSingleton(scroll.Object);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/sessions/{session.Id}#{anchor}");
+
+        var planning = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, session));
+
+        planning.FindAll(".th-planning-target").Should().ContainSingle().Which.Id.Should().Be(anchor);
+        scroll.Verify(manager => manager.ScrollIntoViewAsync($"#{anchor}", ScrollBehavior.Auto), Times.Once);
+    }
+
+    /// <summary>A calendar refusal keeps the original ticket and names the conflict reported by the API.</summary>
+    /// <param name="message">The translated domain error, received after the dialog opened.</param>
+    [Theory]
+    [InlineData("Allow at least 60 minutes of free time to travel between locations.")]
+    [InlineData("You are unavailable during this occurrence.")]
+    public async Task MovingADayOntoAConflict_ShowsTheRefusalAndKeepsTheOriginalTime(string message)
+    {
+        var session = TrainingSessionSamples.Draft(Guid.CreateVersion7());
+        var occurrence = session.Occurrences.Single();
+        _sessions.Setup(client => client.ChangeTrainingOccurrenceScheduleAsync(
+                session.Id, occurrence.Id, "\"v3\"", It.IsAny<ChangeTrainingOccurrenceScheduleHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, message));
+        var dialogs = Render<MudDialogProvider>();
+        var refreshed = 0;
+        var planning = Render<SessionPlanning>(parameters => parameters
+            .Add(view => view.Session, session)
+            .Add(view => view.Version, "\"v3\"")
+            .Add(view => view.Editable, true)
+            .Add(view => view.Changed, () => refreshed++));
+
+        await planning.InvokeAsync(() => planning.Find(".th-planning-move").Click());
+        dialogs.WaitForAssertion(() => dialogs.Find(".th-hours-travel").TextContent.Should().Contain("60 minutes"));
+        await dialogs.InvokeAsync(() => dialogs.FindComponent<MudDatePicker>().Instance.DateChanged.InvokeAsync(new DateTime(2027, 3, 16)));
+        dialogs.Find(".th-occurrence-confirm").Click();
+
+        planning.WaitForAssertion(() => Shown().Should().ContainSingle(snackbar => snackbar.Message == message));
+        refreshed.Should().Be(1);
+        planning.Find(".th-planning-day").Id.Should().Be($"occurrence-{occurrence.Id}");
+        planning.Find(".th-day-number").TextContent.Trim().Should().Be("15");
     }
 
     /// <summary>

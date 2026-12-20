@@ -60,7 +60,7 @@ public sealed class AttendanceSheetTests
         var afternoon = TrainingOccurrenceId.Generate();
         var later = Moments.ScheduleIn(days: 30, hours: 4);
         TrainingSessionPlanningDomainService.PlanOccurrence(session, calendar, afternoon, later, Moments.Now).ShouldBeSuccess();
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
 
         var first = AttendanceSheet.Open(session, morning, [], FirstDayStart).ShouldBeSuccess();
         first.Close(FirstDayEnd).ShouldBeSuccess();

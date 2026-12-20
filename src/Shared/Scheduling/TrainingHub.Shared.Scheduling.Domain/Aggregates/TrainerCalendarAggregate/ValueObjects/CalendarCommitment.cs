@@ -10,8 +10,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggrega
 /// takes place.
 /// </summary>
 /// <remarks>
-/// It names the session and the occurrence by identifier and copies the schedule, which is all a
-/// calendar needs to refuse an overlap. Only <see cref="TrainerCalendar"/> puts one in a calendar:
+/// It names the session and the occurrence by identifier and copies the schedule and postal address a
+/// calendar needs to check travel. Only <see cref="TrainerCalendar"/> puts one in a calendar:
 /// a caller can build a commitment, and has no way of adding it.
 /// </remarks>
 public sealed class CalendarCommitment : ValueObject
@@ -31,11 +31,16 @@ public sealed class CalendarCommitment : ValueObject
     /// </summary>
     public OccurrenceSchedule Schedule { get; private init; }
 
+    /// <summary>The physical address. Remote teaching and drafts awaiting delivery have none.</summary>
+    public PostalAddress? Address { get; private init; }
+
     private CalendarCommitment(
         TrainingSessionId trainingSessionId,
         TrainingOccurrenceId trainingOccurrenceId,
-        OccurrenceSchedule schedule)
+        OccurrenceSchedule schedule,
+        PostalAddress? address)
     {
+        Address = address;
         TrainingSessionId = trainingSessionId;
         TrainingOccurrenceId = trainingOccurrenceId;
         Schedule = schedule;
@@ -51,19 +56,24 @@ public sealed class CalendarCommitment : ValueObject
     /// <param name="trainingSessionId">The session the occurrence belongs to.</param>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
     /// <param name="schedule">When it takes place.</param>
+    /// <param name="address">The address of the room, if known.</param>
     /// <returns>The commitment.</returns>
     public static Result<CalendarCommitment> Create(
         TrainingSessionId trainingSessionId,
         TrainingOccurrenceId trainingOccurrenceId,
-        OccurrenceSchedule schedule)
+        OccurrenceSchedule schedule,
+        PostalAddress? address = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionId);
         ArgumentNullException.ThrowIfNull(trainingOccurrenceId);
         ArgumentNullException.ThrowIfNull(schedule);
 
         return Result<CalendarCommitment>.Success(
-            new CalendarCommitment(trainingSessionId, trainingOccurrenceId, schedule));
+            new CalendarCommitment(trainingSessionId, trainingOccurrenceId, schedule, address));
     }
+
+    internal CalendarCommitment At(PostalAddress? address)
+        => new(TrainingSessionId, TrainingOccurrenceId, Schedule, address);
 
     /// <summary>
     /// Yields the parts this value is compared by.
@@ -73,5 +83,6 @@ public sealed class CalendarCommitment : ValueObject
         yield return TrainingSessionId;
         yield return TrainingOccurrenceId;
         yield return Schedule;
+        yield return Address;
     }
 }

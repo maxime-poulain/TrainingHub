@@ -255,7 +255,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             return NotFound();
         }
 
-        return errors.Any(error => error.ErrorCode == TrainerCalendarErrorCodes.Overlap
+        return errors.Any(error => IsCalendarConflict(error)
                                    || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
             ? this.Problem(StatusCodes.Status409Conflict, errors)
             : this.Problem(StatusCodes.Status400BadRequest, errors);
@@ -286,6 +286,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
     [ProducesResponseType(typeof(TrainingSessionHttpResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public async Task<ActionResult> ChangeTrainingSessionDeliveryAsync(
@@ -625,7 +626,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
         var result = await trainingSessionApplicationService.ChangeOccurrenceScheduleAsync(
             trainingSessionId, trainingOccurrenceId, request.ToApplicationRequest(), expectedVersion, cancellationToken);
 
-        return await DescribedAsync(result, trainingSessionId, TrainerCalendarErrorCodes.Overlap, cancellationToken);
+        return await DescribedAsync(result, trainingSessionId, cancellationToken);
     }
 
     /// <summary>
@@ -713,30 +714,13 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
 
         return Acted(
             await trainingSessionApplicationService.RescheduleOccurrenceAsync(
-                trainingSessionId, trainingOccurrenceId, request.ToApplicationRequest(), cancellationToken),
-            TrainerCalendarErrorCodes.Overlap);
+                trainingSessionId, trainingOccurrenceId, request.ToApplicationRequest(), cancellationToken));
     }
 
-    /// <summary>
-    /// Answers an edit of a session's description: the session read back and its new version, or
-    /// the status the refusal deserves.
-    /// </summary>
+    /// <summary>Reads back the edited session and its version or reports the reason for refusal.</summary>
     private async Task<ActionResult> DescribedAsync(
         Result result,
         Guid trainingSessionId,
-        CancellationToken cancellationToken)
-        => await DescribedAsync(result, trainingSessionId, conflict: null, cancellationToken);
-
-    /// <summary>
-    /// Answers an edit that may also meet another of the trainer's commitments: the session read
-    /// back and its new version, or the status the refusal deserves, <paramref name="conflict"/>
-    /// answering 409. The edit answers whether it was saved and nothing more, so what the session
-    /// became is read the way any reader reads it (ADR 0129).
-    /// </summary>
-    private async Task<ActionResult> DescribedAsync(
-        Result result,
-        Guid trainingSessionId,
-        ErrorCode? conflict,
         CancellationToken cancellationToken)
         => await result.MatchAsync<ActionResult>(
             onSuccess: async () => (await trainingSessionApplicationService.GetByIdAsync(trainingSessionId, cancellationToken))
@@ -751,7 +735,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             onFailure: errors => ValueTask.FromResult<ActionResult>(errors.Any(IsNotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status412PreconditionFailed, errors)
-                    : errors.Any(error => error.ErrorCode == conflict)
+                    : errors.Any(IsCalendarConflict)
                         ? this.Problem(StatusCodes.Status409Conflict, errors)
                         : this.Problem(StatusCodes.Status400BadRequest, errors)));
 
@@ -759,13 +743,20 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
     /// Answers an action on a session: no content, or the status the refusal deserves. A session
     /// already where the action would take it, or changed by another request first, is a conflict.
     /// </summary>
-    private ActionResult Acted(Result result, ErrorCode alreadyThere)
+    private ActionResult Acted(Result result, ErrorCode? alreadyThere = null)
         => result.Match<ActionResult>(
             NoContent,
             errors => errors.Any(IsNotFound) ? NotFound()
-                : errors.Any(error => error.ErrorCode == alreadyThere || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                : errors.Any(error => IsCalendarConflict(error)
+                                      || error.ErrorCode == alreadyThere
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
+
+    private static bool IsCalendarConflict(Error error)
+        => error.ErrorCode == TrainerCalendarErrorCodes.Overlap
+           || error.ErrorCode == TrainerCalendarErrorCodes.InsufficientTravelTime
+           || error.ErrorCode == TrainerCalendarErrorCodes.Unavailable;
 
     // A session the caller does not have, or an occurrence the session does not have: either way
     // the address names nothing of theirs.

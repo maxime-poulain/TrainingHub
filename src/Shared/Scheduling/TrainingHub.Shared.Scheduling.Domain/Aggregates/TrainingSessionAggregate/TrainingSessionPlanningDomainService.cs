@@ -53,7 +53,7 @@ public static class TrainingSessionPlanningDomainService
         ArgumentNullException.ThrowIfNull(schedule);
 
         return trainingSession.PlanOccurrence(occurrenceId, schedule, now,
-            () => trainerCalendar.Reserve(trainingSession.Id, occurrenceId, schedule, now));
+            () => trainerCalendar.Reserve(trainingSession.Id, occurrenceId, schedule, trainingSession.Delivery?.Location?.Address, now));
     }
 
     /// <summary>Checks the full selection before either the session or the calendar changes.</summary>
@@ -68,7 +68,8 @@ public static class TrainingSessionPlanningDomainService
 
         var pending = new List<CalendarCommitment>();
         return trainingSession.AddOccurrences(schedules, now,
-            (id, schedule) => trainerCalendar.CheckReservation(trainingSession.Id, id, schedule, now, pending),
+            (id, schedule) => trainerCalendar.CheckReservation(
+                trainingSession.Id, id, schedule, trainingSession.Delivery?.Location?.Address, pending),
             () => trainerCalendar.ReserveAll(pending, now));
     }
 
@@ -94,7 +95,7 @@ public static class TrainingSessionPlanningDomainService
         ArgumentNullException.ThrowIfNull(schedule);
 
         return trainingSession.ChangeOccurrenceSchedule(occurrenceId, schedule, now,
-            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, schedule, now));
+            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, schedule, trainingSession.Delivery?.Location?.Address, now));
     }
 
     /// <summary>
@@ -146,7 +147,7 @@ public static class TrainingSessionPlanningDomainService
         ArgumentNullException.ThrowIfNull(rescheduledBy);
 
         return trainingSession.RescheduleOccurrence(occurrenceId, newSchedule, reason, rescheduledBy, now, note,
-            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, newSchedule, now));
+            () => trainerCalendar.Move(trainingSession.Id, occurrenceId, newSchedule, trainingSession.Delivery?.Location?.Address, now));
     }
 
     /// <summary>
@@ -260,6 +261,34 @@ public static class TrainingSessionPlanningDomainService
         EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
 
         return trainingSession.SettleEnrollment(now, () => trainerCalendar.ReleaseSession(trainingSession.Id));
+    }
+
+    /// <summary>Checks every affected journey before changing the delivery or announcing a new room.</summary>
+    public static Result ChangeDelivery(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        DeliveryConfiguration delivery,
+        DateTimeOffset now)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+        ArgumentNullException.ThrowIfNull(delivery);
+
+        return trainingSession.ChangeDelivery(delivery,
+            () => trainerCalendar.ChangePlace(trainingSession.Id, delivery.Location?.Address, now));
+    }
+
+    /// <summary>Checks the trainer's journeys and availability before offering a session.</summary>
+    public static Task<Result> PublishAsync(
+        TrainingSession trainingSession,
+        TrainerCalendar trainerCalendar,
+        ITrainingOffer trainingOffer,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureTheCalendarIsTheTrainers(trainingSession, trainerCalendar);
+
+        return trainingSession.PublishAsync(trainingOffer, now,
+            () => trainerCalendar.CheckPublication(trainingSession.Id, now), cancellationToken);
     }
 
     private static void EnsureTheCalendarIsTheTrainers(TrainingSession trainingSession, TrainerCalendar trainerCalendar)

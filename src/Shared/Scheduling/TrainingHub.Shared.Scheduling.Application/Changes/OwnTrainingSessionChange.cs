@@ -189,7 +189,7 @@ public static class OwnTrainingSessionChange
             trainerId,
             trainingSessionId,
             expectedVersion: null,
-            decide,
+            (session, calendar) => Task.FromResult(decide(session, calendar)),
             cancellationToken);
 
     /// <summary>
@@ -228,8 +228,33 @@ public static class OwnTrainingSessionChange
             trainerId,
             trainingSessionId,
             expectedVersion,
-            edit,
+            (session, calendar) => Task.FromResult(edit(session, calendar)),
             cancellationToken);
+    }
+
+    /// <summary>Publishes the caller's session against the same calendar version that authorized its journeys.</summary>
+    public static async Task<Result> PublishAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ITrainerCalendarRepository trainerCalendarRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        ITrainingOffer trainingOffer,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        var publicationResult = await ChangeWithTheCalendarAsync(
+            trainingSessionRepository,
+            trainerCalendarRepository,
+            unitOfWork,
+            trainerId,
+            trainingSessionId,
+            expectedVersion: null,
+            (session, calendar) => TrainingSessionPlanningDomainService.PublishAsync(
+                session, calendar, trainingOffer, now, cancellationToken),
+            cancellationToken);
+
+        return publicationResult.Match(_ => Result.Success(), Result.Failure);
     }
 
     private static async Task<Result<TrainingSession>> ChangeWithTheCalendarAsync(
@@ -239,7 +264,7 @@ public static class OwnTrainingSessionChange
         TrainerId trainerId,
         Guid trainingSessionId,
         byte[]? expectedVersion,
-        Func<TrainingSession, TrainerCalendar, Result> decide,
+        Func<TrainingSession, TrainerCalendar, Task<Result>> decide,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
@@ -261,7 +286,8 @@ public static class OwnTrainingSessionChange
         var storedCalendar = await trainerCalendarRepository.GetByTrainerIdAsync(trainerId, cancellationToken);
         var trainerCalendar = storedCalendar ?? TrainerCalendar.OpenFor(trainerId);
 
-        return await decide(trainingSession, trainerCalendar).MatchAsync(
+        var decisionResult = await decide(trainingSession, trainerCalendar);
+        return await decisionResult.MatchAsync(
             async () =>
             {
                 Stage(trainingSession, trainingSessionRepository);

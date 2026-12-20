@@ -72,6 +72,9 @@
   <data name="MyAccount" xml:space="preserve">
     <value>My account</value>
   </data>
+  <data name="MyCalendar" xml:space="preserve">
+    <value>My calendar</value>
+  </data>
   <data name="MyEnrollments" xml:space="preserve">
     <value>My enrollments</value>
   </data>
