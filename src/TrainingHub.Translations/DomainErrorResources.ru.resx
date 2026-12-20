@@ -33,6 +33,18 @@
   <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
     <value>Эти части не образуют результат, который может иметь день.</value>
   </data>
+  <data name="AttendanceSheet.RecordingClosed" xml:space="preserve">
+    <value>Для этого занятия ввод сведений о посещаемости закрыт.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
+    <value>Исправление должно заменять существующую отметку на другую.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidObservation" xml:space="preserve">
+    <value>Введите наблюдение длиной от 1 до 500 символов.</value>
+  </data>
+  <data name="AttendanceSheet.MarkRequired" xml:space="preserve">
+    <value>Отметьте посещаемость перед добавлением наблюдения.</value>
+  </data>
   <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
     <value>Это не причина для непроведённого дня: TrainerUnavailable, VenueUnavailable или Other.</value>
   </data>

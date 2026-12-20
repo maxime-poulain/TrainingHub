@@ -24,11 +24,20 @@ public sealed class AttendanceEntry : ValueObject
     /// <summary>What the trainer recorded.</summary>
     public AttendanceMark Mark { get; private init; }
 
-    private AttendanceEntry(EnrollmentId enrollmentId, DeliveryChoice seat, AttendanceMark mark)
+    /// <summary>Every change after the initial mark, in write order.</summary>
+    public IReadOnlyList<AttendanceCorrection> Corrections { get; private init; }
+
+    /// <summary>The trainer's private observations, in write order.</summary>
+    public IReadOnlyList<AttendanceObservation> Observations { get; private init; }
+
+    private AttendanceEntry(EnrollmentId enrollmentId, DeliveryChoice seat, AttendanceMark mark,
+        IReadOnlyList<AttendanceCorrection> corrections, IReadOnlyList<AttendanceObservation> observations)
     {
         EnrollmentId = enrollmentId;
         Seat = seat;
         Mark = mark;
+        Corrections = corrections;
+        Observations = observations;
     }
 
     /// <summary>
@@ -42,7 +51,7 @@ public sealed class AttendanceEntry : ValueObject
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(seat);
 
-        return new AttendanceEntry(enrollmentId, seat, AttendanceMark.NotRecorded);
+        return new AttendanceEntry(enrollmentId, seat, AttendanceMark.NotRecorded, [], []);
     }
 
     /// <summary>
@@ -51,34 +60,82 @@ public sealed class AttendanceEntry : ValueObject
     /// <param name="enrollmentId">The enrollment.</param>
     /// <param name="seat">The seat.</param>
     /// <param name="markName">The name of the mark the line was left with.</param>
-    /// <returns>The line, or a refusal when the mark is none the sheet knows.</returns>
-    public static Result<AttendanceEntry> Create(EnrollmentId enrollmentId, DeliveryChoice seat, string markName)
+    /// <param name="corrections">The recorded changes, absent on older sheets.</param>
+    /// <param name="observations">The trainer's observations, absent on older sheets.</param>
+    /// <returns>The line or the reason its recorded history is invalid.</returns>
+    public static Result<AttendanceEntry> Create(EnrollmentId enrollmentId, DeliveryChoice seat, string markName,
+        IReadOnlyList<AttendanceCorrection>? corrections = null, IReadOnlyList<AttendanceObservation>? observations = null)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(seat);
 
-        return AttendanceMark.Parse(markName).Bind(mark => Result<AttendanceEntry>.Success(new AttendanceEntry(enrollmentId, seat, mark)));
+        return AttendanceMark.Parse(markName).Bind(mark =>
+        {
+            var expected = mark;
+            foreach (var correction in (corrections ?? []).Reverse())
+            {
+                if (correction.NewMark != expected)
+                {
+                    return Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.InvalidCorrection,
+                        "The correction history does not match the recorded mark.");
+                }
+
+                expected = correction.PreviousMark;
+            }
+
+            return mark == AttendanceMark.NotRecorded && observations is { Count: > 0 }
+                ? MissingMark()
+                : Result<AttendanceEntry>.Success(new AttendanceEntry(enrollmentId, seat, mark,
+                    Array.AsReadOnly(corrections?.ToArray() ?? []), Array.AsReadOnly(observations?.ToArray() ?? [])));
+        });
     }
 
-    /// <summary>
-    /// The same line with another mark.
-    /// </summary>
-    /// <param name="mark">The mark recorded.</param>
-    /// <returns>The new line.</returns>
-    public AttendanceEntry WithMark(AttendanceMark mark)
+    internal Result<AttendanceEntry> WithMark(AttendanceMark mark, UserId author, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(mark);
+        if (mark == AttendanceMark.NotRecorded)
+        {
+            return Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.UnknownMark, "Choose Present, Late or Absent.");
+        }
 
-        return new AttendanceEntry(EnrollmentId, Seat, mark);
+        if (mark == Mark)
+        {
+            return Result<AttendanceEntry>.Success(this);
+        }
+
+        return Mark == AttendanceMark.NotRecorded
+            ? Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark, Corrections, Observations))
+            : AttendanceCorrection.Create(Mark, mark, author, now).Bind(correction =>
+                Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark,
+                    Array.AsReadOnly<AttendanceCorrection>([.. Corrections, correction]), Observations)));
     }
 
-    /// <summary>
-    /// Yields the parts this value is compared by.
-    /// </summary>
+    internal Result<AttendanceEntry> WithObservation(string text, DateTimeOffset now)
+        => Mark == AttendanceMark.NotRecorded
+            ? MissingMark()
+            : AttendanceObservation.Create(text, now).Bind(observation =>
+                Result<AttendanceEntry>.Success(Observations.Count > 0 && Observations[^1].Text == observation.Text
+                    ? this
+                    : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections,
+                        Array.AsReadOnly<AttendanceObservation>([.. Observations, observation]))));
+
+    private static Result<AttendanceEntry> MissingMark()
+        => Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.MarkRequired,
+            "Record attendance before adding an observation.");
+
+    /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()
     {
         yield return EnrollmentId;
         yield return Seat;
         yield return Mark;
+        foreach (var correction in Corrections)
+        {
+            yield return correction;
+        }
+
+        foreach (var observation in Observations)
+        {
+            yield return observation;
+        }
     }
 }

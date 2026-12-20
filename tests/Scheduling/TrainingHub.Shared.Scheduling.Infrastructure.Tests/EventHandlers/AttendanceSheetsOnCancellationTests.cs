@@ -78,7 +78,7 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
         var held = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).First();
         var during = held.Schedule.StartsAt.AddHours(1);
         var opened = AttendanceSheet.Open(session, held.Id, [enrollment], during).ShouldBeSuccess();
-        opened.RecordMark(enrollment.Id, AttendanceMark.Late, during).ShouldBeSuccess();
+        opened.RecordMark(enrollment.Id, AttendanceMark.Late, UserId.Generate(), during).ShouldBeSuccess();
 
         await using (var context = _store.OpenSession())
         {
@@ -108,7 +108,7 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
         if (opened)
         {
             var existing = AttendanceSheet.Open(session, day.Id, [enrollment], start).ShouldBeSuccess();
-            existing.RecordMark(enrollment.Id, AttendanceMark.Present, start).ShouldBeSuccess();
+            existing.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), start).ShouldBeSuccess();
             await using var context = _store.OpenSession();
             new AttendanceSheetRepository(context).Add(existing);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();

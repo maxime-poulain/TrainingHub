@@ -55,4 +55,16 @@ public static class AttendanceSheetErrorCodes
 
     /// <summary>Only a present or late participant can be evaluated.</summary>
     public static readonly ErrorCode AttendanceRequired = new("AttendanceSheet.AttendanceRequired");
+
+    /// <summary>Attendance recording is closed for this occurrence.</summary>
+    public static readonly ErrorCode RecordingClosed = new("AttendanceSheet.RecordingClosed");
+
+    /// <summary>The correction must replace a recorded mark with a different mark.</summary>
+    public static readonly ErrorCode InvalidCorrection = new("AttendanceSheet.InvalidCorrection");
+
+    /// <summary>Enter an observation of 1 to 500 characters.</summary>
+    public static readonly ErrorCode InvalidObservation = new("AttendanceSheet.InvalidObservation");
+
+    /// <summary>Record attendance before adding an observation.</summary>
+    public static readonly ErrorCode MarkRequired = new("AttendanceSheet.MarkRequired");
 }

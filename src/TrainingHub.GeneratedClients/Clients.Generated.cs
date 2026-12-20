@@ -6434,6 +6434,15 @@ namespace TrainingHub.GeneratedClients
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task RecordAttendanceMarkAsync(System.Guid trainingSessionId, System.Guid trainingOccurrenceId, System.Guid enrollmentId, RecordAttendanceMarkHttpRequest body, System.Threading.CancellationToken cancellationToken);
 
+        /// <returns>No Content</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task RecordAttendanceObservationAsync(System.Guid trainingSessionId, System.Guid trainingOccurrenceId, System.Guid enrollmentId, RecordAttendanceObservationHttpRequest body);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>No Content</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task RecordAttendanceObservationAsync(System.Guid trainingSessionId, System.Guid trainingOccurrenceId, System.Guid enrollmentId, RecordAttendanceObservationHttpRequest body, System.Threading.CancellationToken cancellationToken);
+
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
         System.Threading.Tasks.Task<SessionEvaluationsHttpResponse> GetSessionEvaluationsAsync(System.Guid trainingSessionId);
@@ -6771,6 +6780,141 @@ namespace TrainingHub.GeneratedClients
                     urlBuilder_.Append("/occurrences/");
                     urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(trainingOccurrenceId, System.Globalization.CultureInfo.InvariantCulture)));
                     urlBuilder_.Append("/marks/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(enrollmentId, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 204)
+                        {
+                            return;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Bad Request", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("Unauthorized", status_, responseText_, headers_, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("Forbidden", status_, responseText_, headers_, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Not Found", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<ProblemDetails>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new ApiException<ProblemDetails>("Conflict", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <returns>No Content</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task RecordAttendanceObservationAsync(System.Guid trainingSessionId, System.Guid trainingOccurrenceId, System.Guid enrollmentId, RecordAttendanceObservationHttpRequest body)
+        {
+            return RecordAttendanceObservationAsync(trainingSessionId, trainingOccurrenceId, enrollmentId, body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>No Content</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task RecordAttendanceObservationAsync(System.Guid trainingSessionId, System.Guid trainingOccurrenceId, System.Guid enrollmentId, RecordAttendanceObservationHttpRequest body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (trainingSessionId == null)
+                throw new System.ArgumentNullException("trainingSessionId");
+
+            if (trainingOccurrenceId == null)
+                throw new System.ArgumentNullException("trainingOccurrenceId");
+
+            if (enrollmentId == null)
+                throw new System.ArgumentNullException("enrollmentId");
+
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("PUT");
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "Attendance/{trainingSessionId}/occurrences/{trainingOccurrenceId}/observations/{enrollmentId}"
+                    urlBuilder_.Append("Attendance/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(trainingSessionId, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/occurrences/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(trainingOccurrenceId, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/observations/");
                     urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(enrollmentId, System.Globalization.CultureInfo.InvariantCulture)));
 
                     PrepareRequest(client_, request_, urlBuilder_);
@@ -11179,6 +11323,52 @@ namespace TrainingHub.GeneratedClients
     }
 
     /// <summary>
+    /// One correction in the trainer’s history.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AttendanceCorrectionHttpResponse
+    {
+
+        /// <summary>
+        /// The mark that was replaced.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("previousMark")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string PreviousMark { get; set; } = default!;
+
+        /// <summary>
+        /// The replacement mark.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("newMark")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string NewMark { get; set; } = default!;
+
+        /// <summary>
+        /// The role of the author, without account details.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("authorRole")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string AuthorRole { get; set; } = default!;
+
+        /// <summary>
+        /// When the change was made.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("correctedAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset CorrectedAt { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
     /// One participant on the attendance sheet of a day.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -11217,6 +11407,52 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("mark")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Mark { get; set; } = default!;
+
+        /// <summary>
+        /// Replacements of a recorded mark, oldest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("corrections")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<AttendanceCorrectionHttpResponse> Corrections { get; set; } = new System.Collections.Generic.List<AttendanceCorrectionHttpResponse>();
+
+        /// <summary>
+        /// Confidential observations, oldest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("observations")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<AttendanceObservationHttpResponse> Observations { get; set; } = new System.Collections.Generic.List<AttendanceObservationHttpResponse>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A private observation, independent of any grade.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AttendanceObservationHttpResponse
+    {
+
+        /// <summary>
+        /// What the trainer observed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("text")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Text { get; set; } = default!;
+
+        /// <summary>
+        /// When it was written.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("recordedAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset RecordedAt { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -11273,6 +11509,19 @@ namespace TrainingHub.GeneratedClients
 
         [System.Text.Json.Serialization.JsonPropertyName("outcome")]
         public DayOutcomeHttpResponse? Outcome { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the day currently accepts marks and observations from an active trainer.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("canRecord")]
+        public bool CanRecord { get; set; } = default!;
+
+        /// <summary>
+        /// Exclusive deadline on the current schedule.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("recordingClosesAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset RecordingClosesAt { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -13806,6 +14055,31 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("mark")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Mark { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Append a private observation to a marked attendance entry.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class RecordAttendanceObservationHttpRequest
+    {
+
+        /// <summary>
+        /// The observation about this participant on this day.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("text")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Text { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

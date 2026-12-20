@@ -177,7 +177,7 @@ simpler from the outside.
 | [0146](0146-let-only-the-trainer-take-the-attendance-sheet.md) | Let only the trainer take the attendance sheet | Proposed — its trainer's half is built with ADR 0145, behind the ownership guard of ADR 0122; the administrator's correction is not built |
 | [0147](0147-let-a-trainer-refuse-an-enrollment-for-a-motive.md) | Let a trainer refuse an enrollment for a motive | Proposed |
 | [0148](0148-let-a-trainer-evaluate-a-participant-during-a-session.md) | Let a trainer evaluate a participant during a session | Accepted — amended by [0167](0167-evaluate-each-attendee-per-occurrence.md) for per-occurrence assessments. Cross-trainer history remains planned (#246). |
-| [0149](0149-build-the-attendance-sheet-on-three-ways-to-open-it.md) | Build the attendance sheet on three ways to open it | Accepted — amended by [0150](0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md): a sheet moves with its day when the day is rescheduled after it was opened. [0162](0162-remember-a-sitting-that-began-before-a-move-or-cancellation.md) records an interruption when a cancellation cuts a day short |
+| [0149](0149-build-the-attendance-sheet-on-three-ways-to-open-it.md) | Build the attendance sheet on three ways to open it | Accepted — amended by [0150](0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md): a sheet moves with its day when the day is rescheduled after it was opened. [0162](0162-remember-a-sitting-that-began-before-a-move-or-cancellation.md) records an interruption when a cancellation cuts a day short. [0168](0168-keep-attendance-corrections-for-each-occurrence.md) limits trainer edits and keeps each correction |
 | [0150](0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md) | Keep an attendance sheet on its day when the day moves | Accepted |
 | [0151](0151-delete-a-training-only-once-its-owner-has-withdrawn-it.md) | Delete a training only once its owner has withdrawn it | Accepted |
 | [0152](0152-answer-a-write-to-somebody-elses-training-as-not-found.md) | Answer a write to somebody else's training as not found | Accepted |
@@ -196,3 +196,4 @@ simpler from the outside.
 | [0165](0165-preserve-a-session-after-its-first-enrollment.md) | Preserve a session after its first enrollment | Accepted |
 | [0166](0166-separate-enrollment-activity-from-attendance.md) | Separate enrollment activity from attendance | Accepted |
 | [0167](0167-evaluate-each-attendee-per-occurrence.md) | Evaluate each attendee per occurrence | Accepted |
+| [0168](0168-keep-attendance-corrections-for-each-occurrence.md) | Keep attendance corrections for each occurrence | Accepted |

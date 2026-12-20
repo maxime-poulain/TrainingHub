@@ -340,6 +340,26 @@
     }
 }
 
+/* The same brass margin as the day ticket's reschedules, here under each attendance entry. */
+.th-attendance-ledger {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--mud-palette-secondary);
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.th-observation-text {
+    white-space: pre-wrap;
+}
+
+.th-attendance-history button:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 2px;
+}
+
 /* Read by a screen reader and nobody else: the ticket is drawn for the eye, and the full date is
    what an ear needs instead. */
 .th-visually-hidden {

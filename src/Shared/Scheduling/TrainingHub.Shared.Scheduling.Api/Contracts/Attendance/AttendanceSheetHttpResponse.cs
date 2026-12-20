@@ -22,4 +22,10 @@ public sealed class AttendanceSheetHttpResponse
 
     /// <summary>What became of the day, or <see langword="null"/> while nobody has said.</summary>
     public DayOutcomeHttpResponse? Outcome { get; init; }
+
+    /// <summary>Whether the day currently accepts marks and observations from an active trainer.</summary>
+    public required bool CanRecord { get; init; }
+
+    /// <summary>Exclusive deadline on the current schedule.</summary>
+    public required DateTimeOffset RecordingClosesAt { get; init; }
 }

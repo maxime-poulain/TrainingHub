@@ -24,10 +24,12 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceS
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="accountNames">Where a participant's name is read.</param>
+/// <param name="timeProvider">The server clock for the recording window.</param>
 public sealed class GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService,
-    IAccountNameStore accountNames)
+    IAccountNameStore accountNames,
+    TimeProvider timeProvider)
     : IQueryHandler<GetAttendanceSheetByTrainingOccurrenceIdQuery, AttendanceSheetDto?>
 {
     /// <summary>
@@ -73,6 +75,6 @@ public sealed class GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
                                      || enrollment.Status == EnrollmentStatus.Canceled))
             .ToListAsync(cancellationToken);
 
-        return await sheet.ToDtoAsync(enrollments, accountNames, cancellationToken);
+        return await sheet.ToDtoAsync(enrollments, accountNames, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

@@ -40,7 +40,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         var (session, enrollment) = await StoreASessionAsync();
         var day = session.Occurrences.Single();
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
-        sheet.RecordMark(enrollment.Id, AttendanceMark.Late, AfterTheDay).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Late, UserId.Generate(), AfterTheDay).ShouldBeSuccess();
         await AddAsync(sheet);
 
         var read = (await ReadAsync(day.Id))!;
@@ -53,6 +53,38 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
             .Which.Should().Be(AttendanceEntry.Create(enrollment.Id, DeliveryChoice.Onsite, AttendanceMark.Late.Name).ShouldBeSuccess());
     }
 
+    /// <summary>Old roster documents remain readable and gain a history on the first change.</summary>
+    [Fact]
+    public async Task LegacyEntryKeepsItsFirstCorrectionAndPrivateObservations()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        await AddAsync(AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess());
+        var author = UserId.Generate();
+        var at = AfterTheDay.AddTicks(1);
+        await using (var context = _store.OpenSession())
+        {
+            var legacy = $$"""[{"EnrollmentId":"{{enrollment.Id.Value}}","Seat":"Onsite","Mark":"Late"}]""";
+            await context.Database.ExecuteSqlAsync($"UPDATE [AttendanceSheet] SET [Entries] = {legacy}");
+            var repository = new AttendanceSheetRepository(context);
+            var sheet = (await repository.GetByOccurrenceAsync(day.Id))!;
+            sheet.Entries.Single().Corrections.Should().BeEmpty();
+            sheet.Entries.Single().Observations.Should().BeEmpty();
+            sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, author, at).ShouldBeSuccess();
+            sheet.RecordObservation(enrollment.Id, "No prior notice", at).ShouldBeSuccess();
+            sheet.RecordObservation(enrollment.Id, "Called later", at.AddMinutes(2)).ShouldBeSuccess();
+            repository.Update(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var entry = (await ReadAsync(day.Id))!.Entries.Single();
+        entry.Mark.Should().Be(AttendanceMark.Absent);
+        entry.Corrections.Should().ContainSingle().Which.Should().Be(
+            AttendanceCorrection.Create(AttendanceMark.Late, AttendanceMark.Absent, author, at).ShouldBeSuccess());
+        entry.Observations.Select(item => item.Text).Should().Equal("No prior notice", "Called later");
+        entry.Observations[^1].RecordedAt.Should().Be(at.AddMinutes(2));
+    }
+
     /// <summary>Both the initial grade and its amendment survive different EF Core contexts.</summary>
     [Fact]
     public async Task Evaluations_RoundTripEveryRevision()
@@ -60,7 +92,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         var (session, enrollment) = await StoreASessionAsync();
         var day = session.Occurrences.Single();
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
-        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, AfterTheDay).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), AfterTheDay).ShouldBeSuccess();
         sheet.Evaluate(enrollment.Id, 6, null, [], session.Status, AfterTheDay).ShouldBeSuccess();
         await AddAsync(sheet);
         var amended = AfterTheDay.AddMinutes(2);

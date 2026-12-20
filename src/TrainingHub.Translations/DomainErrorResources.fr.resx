@@ -33,6 +33,18 @@
   <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
     <value>Ces éléments ne forment pas un résultat que peut avoir une journée.</value>
   </data>
+  <data name="AttendanceSheet.RecordingClosed" xml:space="preserve">
+    <value>La saisie des présences est clôturée pour cette occurrence.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
+    <value>La correction doit remplacer une présence déjà saisie par une valeur différente.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidObservation" xml:space="preserve">
+    <value>Saisissez une observation de 1 à 500 caractères.</value>
+  </data>
+  <data name="AttendanceSheet.MarkRequired" xml:space="preserve">
+    <value>Renseignez la présence avant d’ajouter une observation.</value>
+  </data>
   <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
     <value>Ce n'est pas une cause pour une journée non donnée : TrainerUnavailable, VenueUnavailable ou Other.</value>
   </data>

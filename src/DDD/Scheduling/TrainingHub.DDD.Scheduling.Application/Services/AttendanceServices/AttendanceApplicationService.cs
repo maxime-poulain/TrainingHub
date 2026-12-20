@@ -18,6 +18,10 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 /// </summary>
 public interface IAttendanceApplicationService
 {
+    /// <summary>Add a private observation to a marked entry on the caller's sheet.</summary>
+    Task<Result> RecordObservationAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
+        AttendanceObservationRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Read the caller's session evaluations.</summary>
     Task<Result<SessionEvaluationsDto>> GetEvaluationsAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
@@ -140,6 +144,7 @@ public sealed class AttendanceApplicationService(
             trainingSessionId,
             trainingOccurrenceId,
             enrollmentId,
+            UserId.Create(currentUserService.UserId),
             request.Mark,
             timeProvider.GetUtcNow(),
             cancellationToken);
@@ -201,7 +206,7 @@ public sealed class AttendanceApplicationService(
 
         var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(sheet.TrainingSessionId, cancellationToken);
 
-        return Result<AttendanceSheetDto>.Success(await sheet.ToDtoAsync(enrollments, accountNames, cancellationToken));
+        return Result<AttendanceSheetDto>.Success(await sheet.ToDtoAsync(enrollments, accountNames, timeProvider.GetUtcNow(), cancellationToken));
     }
 
     /// <inheritdoc />
@@ -228,5 +233,15 @@ public sealed class AttendanceApplicationService(
         var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
         return Result<SessionEvaluationsDto>.Success(await sheets.ToEvaluationsAsync(
             enrollments, session.Status, accountNames, timeProvider.GetUtcNow(), cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public Task<Result> RecordObservationAsync(Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId,
+        AttendanceObservationRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AttendanceChange.RecordObservationAsync(trainingSessionRepository, sheetRepository, unitOfWork,
+            TrainerId.Create(currentUserService.TrainerId), trainingSessionId, trainingOccurrenceId, enrollmentId,
+            request.Text, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

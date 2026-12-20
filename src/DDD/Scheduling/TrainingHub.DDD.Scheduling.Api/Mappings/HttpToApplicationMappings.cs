@@ -210,4 +210,11 @@ public static class HttpToApplicationMappings
         ArgumentNullException.ThrowIfNull(request);
         return new EvaluationRequest { Score = request.Score, Comment = request.Comment, Motives = request.Motives };
     }
+
+    /// <summary>Pass the confidential observation to the attendance service.</summary>
+    public static AttendanceObservationRequest ToApplicationRequest(this RecordAttendanceObservationHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new AttendanceObservationRequest { Text = request.Text };
+    }
 }

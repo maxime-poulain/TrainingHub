@@ -273,6 +273,56 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             HttpStatusCode.BadRequest, "TrainingSession.Completed");
     }
 
+    /// <summary>A correction changes eligibility without losing grades or disclosing the trainer's private notes.</summary>
+    [Fact]
+    public async Task CorrectingAttendanceKeepsPrivateHistoryAndRecomputesEligibility()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var sheet = Sheet(sessionId, dayId);
+        var marks = $"{sheet}/marks/{enrollmentId}";
+        var observations = $"{sheet}/observations/{enrollmentId}";
+        var register = $"/Attendance/{sessionId}/evaluations";
+        var note = new { text = "  Missed the second meeting  " };
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync(marks, new { mark = "Present" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/evaluations/{enrollmentId}", new { score = 10 }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            (await trainer.PutAsJsonAsync(marks, new { mark = "Absent" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await trainer.PutAsJsonAsync(observations, note)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        var read = await trainer.GetFromJsonAsync<JsonElement>(sheet);
+        read.GetProperty("canRecord").GetBoolean().Should().BeTrue();
+        read.GetProperty("recordingClosesAt").GetDateTimeOffset().Should().Be(read.GetProperty("endsAt").GetDateTimeOffset().AddDays(7));
+        read.GetProperty("outcome").GetProperty("kind").GetString().Should().Be("Given");
+        var entry = read.GetProperty("entries")[0];
+        var correction = entry.GetProperty("corrections").EnumerateArray().Should().ContainSingle().Which;
+        correction.GetProperty("previousMark").GetString().Should().Be("Present");
+        correction.GetProperty("newMark").GetString().Should().Be("Absent");
+        correction.GetProperty("authorRole").GetString().Should().Be("Trainer");
+        correction.TryGetProperty("author", out _).Should().BeFalse();
+        correction.GetProperty("correctedAt").GetDateTimeOffset().Should().BeOnOrAfter(read.GetProperty("endsAt").GetDateTimeOffset());
+        entry.GetProperty("observations").EnumerateArray().Should().ContainSingle().Which
+            .GetProperty("text").GetString().Should().Be("Missed the second meeting");
+        (await trainer.GetFromJsonAsync<JsonElement>(register)).GetProperty("entries").GetArrayLength().Should().Be(0);
+        (await member.GetAsync(sheet)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await member.PutAsJsonAsync(observations, note)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await member.GetStringAsync($"/Enrollment/{enrollmentId}")).Should().NotContain("Missed the second meeting");
+        var outsider = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        (await outsider.PutAsJsonAsync(observations, note)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await trainer.PutAsJsonAsync(marks, new { mark = "Late" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var restored = (await trainer.GetFromJsonAsync<JsonElement>(register)).GetProperty("entries")[0];
+        restored.GetProperty("average").GetDecimal().Should().Be(10m);
+        restored.GetProperty("gradeCount").GetInt32().Should().Be(1);
+    }
+
     /// <summary>Only the session trainer can evaluate the attendee on this day and read the register.</summary>
     [Fact]
     public async Task TheTrainerEvaluatesAnAttendeeAndAmendsTheGrade()

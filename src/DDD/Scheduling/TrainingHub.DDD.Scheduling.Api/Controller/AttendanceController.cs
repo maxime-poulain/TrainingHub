@@ -89,7 +89,7 @@ public sealed class AttendanceController(IAttendanceApplicationService attendanc
     /// <returns>
     /// 204 No Content when the mark is taken.
     /// 400 Bad Request on an unknown mark, a participant who held no seat that day, or a day that
-    /// has not started.
+    /// has not started or no longer accepts attendance changes.
     /// 403 Forbidden when the caller is suspended.
     /// 404 Not Found when the caller has no open sheet for that day.
     /// 409 Conflict when another request changed the sheet first.
@@ -107,6 +107,22 @@ public sealed class AttendanceController(IAttendanceApplicationService attendanc
         [FromBody] RecordAttendanceMarkHttpRequest request,
         CancellationToken cancellationToken = default)
         => Acted(await attendanceApplicationService.RecordMarkAsync(
+            trainingSessionId, trainingOccurrenceId, enrollmentId, request.ToApplicationRequest(), cancellationToken));
+
+    /// <summary>Append an observation about a marked participant without assigning a grade.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/observations/{enrollmentId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RecordAttendanceObservationAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] RecordAttendanceObservationHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => Acted(await attendanceApplicationService.RecordObservationAsync(
             trainingSessionId, trainingOccurrenceId, enrollmentId, request.ToApplicationRequest(), cancellationToken));
 
     /// <summary>Read eligible participants, their latest assessments and their session averages.</summary>

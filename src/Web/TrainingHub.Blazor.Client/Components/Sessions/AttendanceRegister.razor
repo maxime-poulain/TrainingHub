@@ -52,34 +52,49 @@
         }
         else
         {
+            var mayRecord = MayRecord(sheet);
             <MudPaper Outlined="true" Class="pa-4">
+                @if (mayRecord)
+                {
+                    <MudText Typo="Typo.body2" Class="mb-2 th-attendance-deadline">
+                        @L["RecordingUntil", SessionTimes.Day(sheet.RecordingClosesAt), SessionTimes.Time(sheet.RecordingClosesAt)]
+                    </MudText>
+                }
+                else if (!_readOnly)
+                {
+                    <MudText Typo="Typo.body2" Class="mb-2 th-attendance-locked">@L["RecordingLocked"]</MudText>
+                }
                 <MudText Typo="Typo.caption" Class="th-cue-label th-attendance-count" aria-live="polite">
                     @L["Progress", sheet.Entries.Count - Missing, sheet.Entries.Count]
                 </MudText>
                 @foreach (var entry in sheet.Entries)
                 {
-                    <MudDivider Class="my-3" />
-                    <MudStack @key="entry.EnrollmentId" Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="th-attendance-row">
-                        <div>
-                            <MudText Typo="Typo.subtitle1" Class="th-attendance-name">@NameOf(entry)</MudText>
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">@Words[entry.Seat == "Remote" ? "SeatRemote" : "SeatOnsite"]</MudText>
-                            <MudText Typo="Typo.body2" Class="th-attendance-mark" aria-live="polite">@L[entry.Mark]</MudText>
-                        </div>
-                        @if (MayMark(sheet))
-                        {
-                            <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap" role="group" aria-label="@NameOf(entry)">
-                                @foreach (var mark in Marks)
-                                {
-                                    var selected = mark == entry.Mark;
-                                    <MudButton Variant="@(selected ? Variant.Filled : Variant.Outlined)"
-                                               Color="Color.Primary" Disabled="_busy" aria-pressed="@(selected ? "true" : "false")"
-                                               Class="@($"th-mark-{mark}")" OnClick="@(() => MarkAsync(entry, mark))">
-                                        @L[mark]
-                                    </MudButton>
-                                }
-                            </MudStack>
-                        }
-                    </MudStack>
+                    <div @key="entry.EnrollmentId">
+                        <MudDivider Class="my-3" />
+                        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="th-attendance-row">
+                            <div>
+                                <MudText Typo="Typo.subtitle1" Class="th-attendance-name">@NameOf(entry)</MudText>
+                                <MudText Typo="Typo.body2" Color="Color.Secondary">@Words[entry.Seat == "Remote" ? "SeatRemote" : "SeatOnsite"]</MudText>
+                                <MudText Typo="Typo.body2" Class="th-attendance-mark" aria-live="polite">@L[entry.Mark]</MudText>
+                            </div>
+                            @if (mayRecord)
+                            {
+                                <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap" role="group" aria-label="@NameOf(entry)">
+                                    @foreach (var mark in Marks)
+                                    {
+                                        var selected = mark == entry.Mark;
+                                        <MudButton Variant="@(selected ? Variant.Filled : Variant.Outlined)"
+                                                   Color="Color.Primary" Disabled="_busy" aria-pressed="@(selected ? "true" : "false")"
+                                                   Class="@($"th-mark-{mark}")" OnClick="@(() => MarkAsync(entry, mark))">
+                                            @L[mark]
+                                        </MudButton>
+                                    }
+                                </MudStack>
+                            }
+                        </MudStack>
+                        <AttendanceHistory Entry="entry" Participant="@NameOf(entry)"
+                                           CanRecord="mayRecord" Busy="_busy" OnSave="@(text => ObserveAsync(entry, text))" />
+                    </div>
                 }
             </MudPaper>
         }
@@ -119,7 +134,7 @@
     private bool _readOnly;
     private bool _busy;
     private IReadOnlyList<string> _errors = [];
-    private Timer? _endTimer;
+    private Timer? _boundaryTimer;
     private bool _disposed;
 
     /// <summary>The session the trainer owns.</summary>
@@ -137,8 +152,8 @@
             ? Words["UnnamedParticipant"]
             : $"{entry.Firstname} {entry.Lastname}".Trim();
 
-    private bool MayMark(AttendanceSheetHttpResponse sheet) =>
-        !_readOnly && sheet.StartsAt <= DateTimeOffset.UtcNow;
+    private bool MayRecord(AttendanceSheetHttpResponse sheet) =>
+        !_readOnly && sheet.CanRecord && DateTimeOffset.UtcNow < sheet.RecordingClosesAt;
 
     /// <inheritdoc />
     protected override Task OnInitializedAsync() => ReloadAsync();
@@ -150,6 +165,10 @@
     private Task MarkAsync(AttendanceEntryHttpResponse entry, string mark) =>
         entry.Mark == mark ? Task.CompletedTask : RunAsync(() => Attendance.RecordAttendanceMarkAsync(
             SessionId, OccurrenceId, entry.EnrollmentId, new RecordAttendanceMarkHttpRequest { Mark = mark }));
+
+    private Task ObserveAsync(AttendanceEntryHttpResponse entry, string text) =>
+        RunAsync(() => Attendance.RecordAttendanceObservationAsync(
+            SessionId, OccurrenceId, entry.EnrollmentId, new RecordAttendanceObservationHttpRequest { Text = text }));
 
     private Task CloseAsync() => RunAsync(() => Attendance.CloseAttendanceSheetAsync(SessionId, OccurrenceId));
 
@@ -223,7 +242,7 @@
 
     private async Task ReadSheetAsync()
     {
-        _endTimer?.Dispose();
+        _boundaryTimer?.Dispose();
         try
         {
             _sheet = await Attendance.GetAttendanceSheetAsync(SessionId, OccurrenceId);
@@ -235,11 +254,36 @@
             return;
         }
 
-        var untilEnd = _sheet.EndsAt - DateTimeOffset.UtcNow;
-        if (!_disposed && _sheet.Outcome is null && untilEnd > TimeSpan.Zero && untilEnd <= TimeSpan.FromDays(49))
+        ScheduleNextBoundary();
+    }
+
+    // One refresh at the end of class for settlement, another at the server's recording deadline.
+    private void ScheduleNextBoundary()
+    {
+        if (_disposed || _sheet is not { } sheet || _readOnly)
         {
-            _endTimer = new Timer(state => { _ = InvokeAsync(StateHasChanged); }, null,
-                untilEnd + TimeSpan.FromMilliseconds(50), Timeout.InfiniteTimeSpan);
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var next = sheet.Outcome is null && now < sheet.EndsAt
+            ? sheet.EndsAt
+            : sheet.RecordingClosesAt;
+        var delay = next - now;
+        if (delay > TimeSpan.Zero && delay <= TimeSpan.FromDays(49))
+        {
+            _boundaryTimer = new Timer(state => { _ = InvokeAsync(ReachedBoundary); }, null,
+                delay + TimeSpan.FromMilliseconds(50), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    private void ReachedBoundary()
+    {
+        if (!_disposed)
+        {
+            _boundaryTimer?.Dispose();
+            StateHasChanged();
+            ScheduleNextBoundary();
         }
     }
 
@@ -269,6 +313,6 @@
     public void Dispose()
     {
         _disposed = true;
-        _endTimer?.Dispose();
+        _boundaryTimer?.Dispose();
     }
 }

@@ -23,4 +23,10 @@ public sealed class AttendanceEntryHttpResponse
 
     /// <summary>The mark taken: <c>NotRecorded</c>, <c>Present</c>, <c>Late</c> or <c>Absent</c>.</summary>
     public required string Mark { get; init; }
+
+    /// <summary>Replacements of a recorded mark, oldest first.</summary>
+    public required IReadOnlyList<AttendanceCorrectionHttpResponse> Corrections { get; init; }
+
+    /// <summary>Confidential observations, oldest first.</summary>
+    public required IReadOnlyList<AttendanceObservationHttpResponse> Observations { get; init; }
 }

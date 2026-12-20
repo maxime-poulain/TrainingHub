@@ -6,6 +6,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.E
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordObservation;
 using Xunit;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Validators;
@@ -38,6 +39,14 @@ public sealed class AttendanceSheetValidatorTests
             new CloseAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day })).IsValid.Should().BeTrue();
         (await new DeclareDayNotGivenCommandValidator().ValidateAsync(
             new DeclareDayNotGivenCommand { TrainingSessionId = session, TrainingOccurrenceId = day, Cause = "Anything" })).IsValid.Should().BeTrue();
+        (await new RecordAttendanceObservationCommandValidator().ValidateAsync(
+            new RecordAttendanceObservationCommand
+            {
+                TrainingSessionId = session,
+                TrainingOccurrenceId = day,
+                EnrollmentId = Guid.NewGuid(),
+                Text = "Late"
+            })).IsValid.Should().BeTrue();
         (await new RecordAttendanceMarkCommandValidator().ValidateAsync(
             new RecordAttendanceMarkCommand
             {
@@ -58,6 +67,8 @@ public sealed class AttendanceSheetValidatorTests
             new EvaluateParticipantCommand { Score = 6 })).Errors.Should().HaveCount(3);
         (await new GetEvaluationsByTrainingSessionIdQueryValidator().ValidateAsync(
             new GetEvaluationsByTrainingSessionIdQuery())).Errors.Should().ContainSingle();
+        (await new RecordAttendanceObservationCommandValidator().ValidateAsync(
+            new RecordAttendanceObservationCommand { Text = "Late" })).Errors.Should().HaveCount(3);
         var result = await new RecordAttendanceMarkCommandValidator().ValidateAsync(new RecordAttendanceMarkCommand { Mark = "Present" });
 
         result.Errors.Select(error => error.PropertyName).Should().BeEquivalentTo(

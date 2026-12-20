@@ -1,0 +1,138 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<AttendanceResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@if (Entry.Corrections.Count > 0 || Entry.Observations.Count > 0 || MayObserve)
+{
+    <MudStack Spacing="2" Class="mt-1 th-attendance-history" role="group" aria-label="@Participant">
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+            @if (Entry.Corrections.Count > 0)
+            {
+                <MudButton Size="Size.Small" Color="Color.Primary" Class="th-corrections-toggle"
+                           StartIcon="@Icons.Material.Filled.History" aria-expanded="@(_showCorrections ? "true" : "false")"
+                           OnClick="@(() => _showCorrections = !_showCorrections)">
+                    @L["Corrections", Entry.Corrections.Count]
+                </MudButton>
+            }
+            @if (Entry.Observations.Count > 0)
+            {
+                <MudButton Size="Size.Small" Color="Color.Primary" Class="th-observations-toggle"
+                           StartIcon="@Icons.Material.Filled.Lock" aria-expanded="@(_showObservations ? "true" : "false")"
+                           OnClick="@(() => _showObservations = !_showObservations)">
+                    @L["Observations", Entry.Observations.Count]
+                </MudButton>
+            }
+            @if (MayObserve && !_editing)
+            {
+                <MudButton Size="Size.Small" Color="Color.Primary" Class="th-observation-add"
+                           StartIcon="@Icons.Material.Filled.Add" Disabled="Busy" OnClick="@(() => _editing = true)">
+                    @L["AddObservation"]
+                </MudButton>
+            }
+        </MudStack>
+        @if (_showCorrections)
+        {
+            <ol class="th-attendance-ledger" aria-label="@L["Corrections", Entry.Corrections.Count]">
+                @foreach (var correction in Entry.Corrections)
+                {
+                    <li class="th-attendance-correction">
+                        <MudText Typo="Typo.body2">@L["MarkChange", L[correction.PreviousMark], L[correction.NewMark]]</MudText>
+                        <MudText Typo="Typo.caption">@L["CorrectedBy", L[correction.AuthorRole], SessionTimes.Day(correction.CorrectedAt), SessionTimes.Time(correction.CorrectedAt)]</MudText>
+                    </li>
+                }
+            </ol>
+        }
+        @if (_showObservations)
+        {
+            <ol class="th-attendance-ledger" aria-label="@L["Observations", Entry.Observations.Count]">
+                @foreach (var observation in Entry.Observations)
+                {
+                    <li class="th-attendance-observation">
+                        <MudText Typo="Typo.body2" Class="th-observation-text">@observation.Text</MudText>
+                        <MudText Typo="Typo.caption">@L["Recorded", SessionTimes.Day(observation.RecordedAt), SessionTimes.Time(observation.RecordedAt)]</MudText>
+                    </li>
+                }
+            </ol>
+        }
+        @if (MayObserve && _editing)
+        {
+            <MudTextField T="string" @bind-Value="_text" Immediate="true" Lines="3" MaxLength="500" Counter="500"
+                          Variant="Variant.Outlined" Disabled="Busy" Class="th-observation-input"
+                          Label="@L["ObservationFor", Participant]" HelperText="@L["ObservationHint"]" />
+            <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
+                <MudButton Disabled="Busy" Class="th-observation-cancel" OnClick="Cancel">@Common["Cancel"]</MudButton>
+                <MudButton Disabled="@(Busy || !CanSave)" Class="th-observation-save" OnClick="SaveAsync"
+                           Color="Color.Primary" Variant="Variant.Filled">@L["SaveObservation"]</MudButton>
+            </MudStack>
+        }
+    </MudStack>
+}
+
+@code {
+    private bool _showCorrections;
+    private bool _showObservations;
+    private bool _editing;
+    private string? _text;
+    private string? _submitted;
+
+    /// <summary>The participant's mark and private history on this occurrence.</summary>
+    [Parameter, EditorRequired]
+    public AttendanceEntryHttpResponse Entry { get; set; } = null!;
+
+    /// <summary>The account name used to identify the editor and controls.</summary>
+    [Parameter, EditorRequired]
+    public string Participant { get; set; } = string.Empty;
+
+    /// <summary>Whether the sheet still accepts marks and observations.</summary>
+    [Parameter]
+    public bool CanRecord { get; set; }
+
+    /// <summary>Whether another operation is in progress on the same sheet.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Append a private observation independently of any grade.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<string> OnSave { get; set; }
+
+    private bool MayObserve => CanRecord && Entry.Mark != "NotRecorded";
+
+    private string? LatestObservation => Entry.Observations.Count == 0 ? null : Entry.Observations[^1].Text;
+
+    private bool CanSave => !string.IsNullOrWhiteSpace(_text) && _text.Length <= 500
+        && _text.Trim() != LatestObservation;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Only the sheet read back after a write can confirm that the observation was saved.
+        if (!Busy && _submitted is not null)
+        {
+            if (_submitted == LatestObservation)
+            {
+                Cancel();
+                _showObservations = true;
+            }
+
+            _submitted = null;
+        }
+    }
+
+    private void Cancel()
+    {
+        _editing = false;
+        _text = null;
+    }
+
+    private Task SaveAsync()
+    {
+        if (!MayObserve || Busy || !CanSave)
+        {
+            return Task.CompletedTask;
+        }
+
+        _submitted = _text!.Trim();
+        return OnSave.InvokeAsync(_submitted);
+    }
+}
