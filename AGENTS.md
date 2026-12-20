@@ -10,12 +10,70 @@ One domain model serves both. Keep the two application styles visible to a reade
 | Read | Service retrieval method over a named repository operation | Every query projects a DTO, list or page of DTOs. Never expose an aggregate, even inside a DTO. |
 | Creation | The service returns `Result<Guid>` | The command carries its ID and returns `Result` |
 
+## Mandatory Agent Initialization Protocol
+
+### 1. Scope
+
+Every lead agent and subagent must complete this protocol each time it starts, resumes,
+or receives a new assignment, regardless of role, specialization, or task size. Complete
+it before analyzing requirements, designing a solution, reviewing code, or making changes.
+Reading this section in both guides is part of the same initialization.
+
+### 2. Read the repository guidance
+
+Read the following files in full, in this order, from the checkout assigned to you.
+
+1. `README.md` at the repository root.
+2. `CLAUDE.md` at the repository root.
+3. `AGENTS.md` at the repository root.
+4. Every Markdown file under `.claude/`, including all subdirectories.
+5. Every Markdown file under `.agents/`, including all subdirectories.
+6. Every `AGENTS.md` and `CLAUDE.md` that applies to the directories your assignment covers.
+
+### 3. Reload every skill
+
+After reading the documentation, discover every skill under both `.claude/skills/` and
+`.agents/skills/`. Reread every `SKILL.md` in full, including entries that point to a
+shared procedure. Follow each skill's references and read all supporting files,
+additional instructions, and skill dependencies. Resolve relative paths from the
+file that contains the link.
+
+Every role reads the entire collection. Apply the workflows relevant to your assignment.
+A file listing, a previous reading, or another agent's summary cannot replace reading
+the files yourself.
+
+### 4. Report initialization
+
+Before starting the assignment, send the following report to the coordinating agent.
+The lead agent keeps the same report and makes it available to the user on request.
+
+- List every document you read by repository path.
+- List every skill you loaded and the path of each entry you read.
+- Summarize the conventions that govern your assignment.
+- Identify missing or inaccessible files, conflicting instructions, and any reading
+  you could not complete.
+
+Only claim to have read material you actually reviewed. If a file is truncated,
+read the remaining sections before marking it complete.
+
+### 5. Coordinate delegated work
+
+Repeat this protocol in every delegation, including reactivations and reassignments.
+Review each agent's report against the files in its checkout and verify completion
+before that agent starts its assignment. Resolve conflicting interpretations across
+parallel assignments so every agent applies the same project conventions.
+
+### 6. Restore context
+
+If context is lost or compacted, reload the instructions needed for the current
+assignment before continuing. If the documentation changes during the work, reread
+the affected files and references and update the initialization report.
+
 ## Essential conventions
 
 Apply these rules to design proposals and code examples as well as implementation and tests.
-Before proposing code, read the [applicable skills](#choose-a-workflow) and the reference
-files they point to for the task. Check the relevant ADRs and a neighboring implementation.
-Each agent must do this for its own scope, even when another agent has summarized the rules.
+After initialization, [choose a workflow](#choose-a-workflow) for the task. Before proposing
+code, check the relevant ADRs and a neighboring implementation.
 
 ### Model the business rule
 
