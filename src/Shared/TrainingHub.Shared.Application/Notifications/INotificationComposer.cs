@@ -29,6 +29,12 @@ public sealed record Notification(string Subject, string Body);
 /// </remarks>
 public interface INotificationComposer
 {
+    /// <summary>Summarizes a schedule change without personal details or access instructions.</summary>
+    string RescheduleText(string? language, DateTimeOffset previousStart, DateTimeOffset newStart);
+
+    /// <summary>Thanks a member for their enrollment after the session ends.</summary>
+    Notification SessionCompleted(string? language, string recipient);
+
     /// <summary>Welcomes a trainer whose account has just been created.</summary>
     /// <param name="language">The language its reader reads in.</param>
     /// <param name="recipient">The trainer's name, as the greeting should say it.</param>

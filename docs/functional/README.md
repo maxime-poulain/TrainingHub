@@ -28,7 +28,8 @@ the 12-month alert window (OPEN-25).
   `XFR`, `OWN`, `SAN`, `ADL`, `DSC`, `CON`, `NTF` and `FCT` the Catalog's; the others, and the
   acceptance scenarios `AC-*` and the architecture decisions `ARC-*`, Scheduling's. Open questions
   share one numbering across the three pages: `OPEN-01` to `OPEN-25` are Scheduling's, `OPEN-26` to
-  `OPEN-35` the accounts', `OPEN-36` to `OPEN-46` the Catalog's.
+  `OPEN-35` the accounts', `OPEN-36` to `OPEN-46` the Catalog's. Scheduling also owns
+  `OPEN-47` through `OPEN-49` for participant notices.
 - **A status that says what master does**, never what was hoped: *Implemented* (the code does it and
   a use case reaches it), *Domain only*, *Decided* (agreed, nothing builds it yet), *Observed* (what
   the code does with no business decision behind it), *Known gap* (the product differs from a
@@ -83,7 +84,8 @@ the 12-month alert window (OPEN-25).
    or declares it not given, with a cause. An occurrence nobody attests is presumed given seven days after
    it ends. Canceling during a sitting records it as interrupted and preserves the marks.
    A session whose every occurrence has an outcome is completed, and from then on, like a canceled
-   one, refuses changes to its schedule. From Planning the trainer opens a sheet for each
+   one, refuses changes to its schedule. Confirmed participants receive a thank-you email
+   without a statement of attendance (NOT-29). From Planning the trainer opens a sheet for each
    started occurrence. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for
@@ -117,6 +119,8 @@ Notices are written in their recipient's language: English, French or Russian.
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
 - payment processing and partial refund calculations,
+- an early alert when an occurrence cannot take place as scheduled (NOT-27) and an
+  onsite alert if a venue change becomes possible after enrollment (NOT-30, SES-17),
 - a [waiting list for an onsite seat](scheduling-rules.md#waiting-list). When a seat becomes
   available for the whole session, the first eligible member receives a private invitation.
   They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172).

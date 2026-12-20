@@ -69,8 +69,8 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
 
         participants.Should().BeEquivalentTo(
         [
-            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"),
-            new ParticipantAccountDto("grace@example.org", null, null, null)
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = named.Value },
+            new ParticipantAccountDto("grace@example.org", null, null, null) { AccountId = unnamed.Value }
         ]);
         participants.Single(participant => participant.Firstname is null).Addressee
             .Should().Be("grace@example.org", "a member who states no name is greeted by the address written to");
@@ -129,7 +129,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var query = new ParticipantAccountQuery(context, _identity);
 
         (await query.GetByParticipantIdAsync(named.Value))
-            .Should().Be(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"));
+            .Should().Be(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr") { AccountId = named.Value });
         (await query.GetByParticipantIdAsync(silent.Value)).Should().BeNull();
         (await query.GetByParticipantIdAsync(Guid.NewGuid())).Should().BeNull();
     }
@@ -153,7 +153,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var participants = await new ParticipantAccountQuery(context, _identity)
             .GetRemoteByTrainingSessionIdAsync(sessionId.Value);
 
-        participants.Should().Equal([new ParticipantAccountDto("remote@example.org", "Remote", "Member", "fr")]);
+        participants.Should().Equal([new ParticipantAccountDto("remote@example.org", "Remote", "Member", "fr") { AccountId = remote.Value }]);
     }
 
     /// <summary>
@@ -179,7 +179,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var participants = await new ParticipantAccountQuery(context, _identity)
             .GetRemoteByTrainingSessionIdAsync(sessionId.Value);
 
-        participants.Should().Equal([new ParticipantAccountDto("one-day@example.org", "One", "Day", "fr")]);
+        participants.Should().Equal([new ParticipantAccountDto("one-day@example.org", "One", "Day", "fr") { AccountId = oneDayRemote.Value }]);
     }
 
     /// <summary>

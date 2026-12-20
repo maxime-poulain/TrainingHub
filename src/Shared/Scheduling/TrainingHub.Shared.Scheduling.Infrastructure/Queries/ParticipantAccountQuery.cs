@@ -129,6 +129,7 @@ public sealed class ParticipantAccountQuery(
         return accounts.ConvertAll(account => new ParticipantAccountDto(
             account.Email, account.Firstname, account.Lastname, account.Language)
         {
+            AccountId = account.Id,
             CanceledEnrollmentId = canceled is not null && canceled.TryGetValue(account.Id, out var id) ? id : null
         });
     }

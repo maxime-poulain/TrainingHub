@@ -317,13 +317,13 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-four consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-five consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
   line.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
-  changes, the account's erasure, a session canceled, an occurrence moved, a seat taken, given back or
+  changes, the account's erasure, a session completed or canceled, an occurrence moved, a seat taken, given back or
   changed for one occurrence, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
@@ -332,7 +332,7 @@ verification, the account's language, account erasure.
   `TrainerContactedIntegrationEvent`, `PasswordResetRequestedIntegrationEvent`,
   `EmailVerificationRequestedIntegrationEvent`,
   `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
-  `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
+  `TrainingSessionCompletedIntegrationEvent`, `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
   `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`,
   `TrainingSessionRemoteAccessChangedIntegrationEvent` and
@@ -348,6 +348,9 @@ verification, the account's language, account erasure.
   rows that could answer it are gone (ADR 0085). Scheduling's notices to a trainer go the same way
   as the sanctions', through `ITrainerAccountQuery`, and its participants are resolved through
   `IParticipantAccountQuery`, both when the notice is written (ADR 0132).
+- **Simulated SMS.** An independent consumer of the same rescheduling fact uses `ISmsSender`
+  before either start. The adapter keeps messages in memory for that delivery scope alone
+  (NOT-32). The sender has no mobile provider.
 
 ---
 
@@ -789,9 +792,15 @@ seat in it, as `Canceled`, in the save that canceled it, whoever canceled it
 And one settlement nobody asks for, due seven days after an occurrence ends: the attendance worker, run by
 each host on a timer, presumes every occurrence nobody attested, opens the sheet of one nobody opened to
 do so, and completes each published session whose every occurrence has an outcome. Completing raises
-`TrainingSessionCompletedDomainEvent`, which only a log line answers: no fact leaves Scheduling for
-it and no notice is sent
-([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)).
+`TrainingSessionCompletedDomainEvent`. Scheduling logs the transition and stages the session ID
+in its outbox. Notification thanks confirmed participants in their language. A thank-you
+says nothing about individual attendance or the outcome of an occurrence (NOT-29,
+[ADR 0180](../adr/0180-thank-participants-when-a-session-completes.md)).
+
+**Teaching choices (NOT-33).** The trainer who teaches the occurrence, including a
+replacement, can adapt the methods, technologies and modules without prior approval.
+The learning objectives, delivery arrangements and financial commitments still apply.
+This discretion concerns the current session and grants no right to edit the catalog.
 
 And one reaction inside the transaction beside the enrollments': a canceled session opens, in the
 save that canceled it, each missing sheet of an occurrence begun and records any interruption
@@ -843,8 +852,10 @@ The remaining gaps are listed here. The
   do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
-- **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor
-  for an occurrence's outcome or a completed session. Only the occurrence's outcome can establish non-delivery.
+- **Participant logistics (#258).** An alert about an occurrence that cannot take place must
+  precede travel whenever the decision is known in time (NOT-27). An attendance outcome
+  comes too late. SES-17 still prevents a venue change after enrollment (NOT-30).
+  A change of trainer alone requires no participant alert (NOT-31).
 
 ---
 

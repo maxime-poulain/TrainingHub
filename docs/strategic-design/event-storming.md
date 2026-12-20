@@ -379,7 +379,9 @@ flowchart LR
     E1 --> P10["🟣 Open the sheets of the occurrences held,<br/>in the same transaction"]
     P10 --> SH
     AG --> E7["🟠 TrainingSessionCompletedDomainEvent"]
-    E7 --> P9["🟣 Write an audit entry;<br/>nothing leaves Scheduling"]
+    E7 --> P9["🟣 Write an audit entry"]
+    E7 --> P12["🟣 Publish TrainingSessionCompletedIntegrationEvent"]
+    P12 --> OB
 
     E1 --> P1["🟣 Publish TrainingSessionCanceledIntegrationEvent"]
     E2 --> P2["🟣 Publish TrainingOccurrenceRescheduledIntegrationEvent"]
@@ -400,7 +402,7 @@ flowchart LR
     class E1,E2,E3,E4,E5,E6,E7 event
     class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14 command
     class AG,CAL,DS,ES,EN,SH aggregate
-    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11 policy
+    class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11,P12 policy
     class A,W,M,RW,AW actor
     class CF,AF,OB,NO external
     class INV,INV2,HIST,LEGACY invariant
@@ -430,8 +432,16 @@ its fact names the session and nothing of the room, and the consumer reads the r
 to the participants who follow at least one occurrence remotely, until the session's last occurrence ends
 (ADR 0139, ADR 0142).
 The fourth is `TrainingSessionCompletedDomainEvent`, raised by a worker, never by a person, when a
-published session's every occurrence has an outcome (ADR 0145). It leaves nothing: no fact is staged and no
-notice is sent, because nothing consumes one.
+published session's every occurrence has an outcome (ADR 0145). The handler stages the session ID
+for a thank-you email. The email makes no claim about attendance (ADR 0180, NOT-29).
+Recording an interruption sends no additional notice beyond the usual cancellation
+message (NOT-28). A change of trainer alone stays private (NOT-31).
+For a reschedule with both starts still ahead, a second consumer simulates a text
+message independently of the email (NOT-32). The decision to alert participants
+when no replacement date is known still needs a source of that fact (NOT-27).
+Adapting a module while preserving the learning objectives, logistics and financial
+commitments requires no Scheduling command. The choice produces no email or SMS
+(NOT-33).
 
 One fact has no domain event behind it. `TrainingOccurrenceReminderDueIntegrationEvent` is staged
 because time passed, not because an aggregate changed: a worker finds each confirmed enrollment whose
@@ -591,10 +601,10 @@ the reschedule notice. The reason for the absence stays private.
 | Declare an occurrence not given | `AttendanceSheet` | The occurrence has ended and the occurrence has no outcome; a cause among `TrainerUnavailable`, `VenueUnavailable` and `Other`, and an optional confidential note | *(none)* | — | — |
 | Cancel a session | `AttendanceSheet` | An occurrence that has begun keeps its sheet | `TrainingSessionCanceledDomainEvent` | Open missing sheets and record `Interrupted` on any occurrence cut short. Preserve marks and leave earlier occurrences to the trainer or worker | `OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler` |
 | Presume the occurrences nobody attested *(attendance worker)* | `AttendanceSheet` | An occurrence that ended seven days ago and has no outcome: an open sheet whatever its session's status, and an occurrence nobody opened only in a published session; its marks stay as they were | *(none)* | — | — |
-| Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
+| Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log completion and stage the fact for the participant thank-you email | `AuditWhenTrainingSessionCompletedDomainEventHandler`, `PublishIntegrationEventWhenTrainingSessionCompletedDomainEventHandler` |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 
-Scheduling's eight domain events are answered by eleven handlers. Four act inside the transaction: a
+Scheduling's eight domain events are answered by twelve handlers. Four act inside the transaction: a
 canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
 canceled it (ADR 0135, ADR 0149), a rescheduled occurrence takes its sheet along (ADR 0150), and a completed
 session is logged. The others each
@@ -621,8 +631,9 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 
 | Fact | Consumers |
 |---|---|
+| `TrainingSessionCompletedIntegrationEvent` | `ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler` |
 | `TrainingSessionCanceledIntegrationEvent` | `NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler`, `NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler` |
-| `TrainingOccurrenceRescheduledIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler` |
+| `TrainingOccurrenceRescheduledIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler`, `TextParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler` |
 | `TrainingSessionRemoteAccessChangedIntegrationEvent` | `NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler` |
 | `ParticipantEnrolledIntegrationEvent` | `AlertTrainerWhenParticipantEnrolledIntegrationEventHandler`, `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
 | `EnrollmentRefusedIntegrationEvent` | `NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler` |

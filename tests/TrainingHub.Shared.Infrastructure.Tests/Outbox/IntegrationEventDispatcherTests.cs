@@ -42,6 +42,7 @@ public sealed class IntegrationEventDispatcherTests
         new EmailVerificationRequestedIntegrationEvent(Guid.NewGuid()),
         new PasswordChangedIntegrationEvent(Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "en"),
         new AccountErasedIntegrationEvent(Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "en"),
+        new TrainingSessionCompletedIntegrationEvent(Guid.NewGuid()),
         new TrainingSessionCanceledIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "BelowMinimum", true, DateTimeOffset.UnixEpoch),
         new TrainingOccurrenceRescheduledIntegrationEvent(
@@ -79,7 +80,7 @@ public sealed class IntegrationEventDispatcherTests
     ];
 
     private static IntegrationEventDispatcher CreateSutWithoutConsumers() =>
-        new([], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        new([], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
     private static Mock<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>> CreateConsumer(string name)
     {
@@ -122,7 +123,7 @@ public sealed class IntegrationEventDispatcherTests
         var first = CreateConsumer("First");
         var second = CreateConsumer("Second");
         var sut = new IntegrationEventDispatcher(
-            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
         var fact = new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "en");
         var outcome = await sut.DispatchAsync(fact, NothingDeliveredYet, CancellationToken.None);
@@ -145,7 +146,7 @@ public sealed class IntegrationEventDispatcherTests
             .ThrowsAsync(thrown);
         var second = CreateConsumer("Second");
         var sut = new IntegrationEventDispatcher(
-            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
         var fact = new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "en");
         var outcome = await sut.DispatchAsync(fact, NothingDeliveredYet, CancellationToken.None);
@@ -167,7 +168,7 @@ public sealed class IntegrationEventDispatcherTests
         var first = CreateConsumer("First");
         var second = CreateConsumer("Second");
         var sut = new IntegrationEventDispatcher(
-            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+            [first.Object, second.Object], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
         var fact = new TrainerCreatedIntegrationEvent(Guid.NewGuid(), "Ada", "Lovelace", "ada@example.com", "en");
         var outcome = await sut.DispatchAsync(fact, new HashSet<string> { "First" }, CancellationToken.None);
