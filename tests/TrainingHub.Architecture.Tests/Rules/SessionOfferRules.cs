@@ -5,6 +5,7 @@ using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Catalog.Api.Controllers;
 using TrainingHub.Shared.Scheduling.Application.Projections;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -181,5 +182,15 @@ public sealed class SessionOfferRules
         empty.DomainEvents.Should().BeEmpty("before the first seat, nobody is there to tell (ADR 0139)");
         draft.DomainEvents.Should().BeEmpty("a draft is offered to nobody (ADR 0139)");
     }
-}
 
+    /// <summary>The last end stops activity independently of attendance settlement.</summary>
+    [Fact]
+    [ArchitectureRule("0166", "a confirmed enrollment ceases to be active at the last scheduled end")]
+    public void ConfirmationAloneCannotKeepAnEnrollmentActive()
+    {
+        var (session, _) = Sessions.WithAnEnrollment();
+        var end = session.Occurrences.Max(day => day.Schedule.EndsAt);
+        EnrollmentStatus.Confirmed.IsActiveAt(session.Status, end, end.AddTicks(-1)).Should().BeTrue();
+        EnrollmentStatus.Confirmed.IsActiveAt(session.Status, end, end).Should().BeFalse();
+    }
+}

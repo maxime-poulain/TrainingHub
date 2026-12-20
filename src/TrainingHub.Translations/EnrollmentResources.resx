@@ -117,6 +117,9 @@
   <data name="SignInToEnroll" xml:space="preserve">
     <value>Sign in to enroll</value>
   </data>
+  <data name="StatusSessionEnded" xml:space="preserve">
+    <value>Session ended</value>
+  </data>
   <data name="StatusConfirmed" xml:space="preserve">
     <value>Confirmed</value>
   </data>

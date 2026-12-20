@@ -47,7 +47,10 @@ public sealed class EnrollmentAccessQueryTests : IAsyncLifetime
         }
 
         await using var reading = _store.OpenSession();
-        var query = new EnrollmentAccessQuery(reading);
+        var query = new EnrollmentAccessQuery(reading, new FixedClock(Moments.Now));
+
+        var atEnd = new EnrollmentAccessQuery(reading, new FixedClock(session.Occurrences.Max(day => day.Schedule.EndsAt)));
+        (await atEnd.GetByEnrollmentIdAsync(remote.Id.Value)).Should().BeNull();
 
         var remoteAccess = await query.GetByEnrollmentIdAsync(remote.Id.Value);
         remoteAccess!.RemoteUrl.Should().Be("https://meet.example.com/room-1");
@@ -85,7 +88,7 @@ public sealed class EnrollmentAccessQueryTests : IAsyncLifetime
         }
 
         await using var reading = _store.OpenSession();
-        var query = new EnrollmentAccessQuery(reading);
+        var query = new EnrollmentAccessQuery(reading, new FixedClock(Moments.Now));
 
         var bothWaysIn = await query.GetByEnrollmentIdAsync(mixed.Id.Value);
         bothWaysIn!.Street.Should().Be("Rue de la Loi 16");
@@ -107,4 +110,9 @@ public sealed class EnrollmentAccessQueryTests : IAsyncLifetime
                 Moments.Now)
             .GetAwaiter().GetResult()
             .ShouldBeSuccess();
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 }

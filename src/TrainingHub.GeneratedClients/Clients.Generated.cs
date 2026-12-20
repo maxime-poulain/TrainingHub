@@ -12042,6 +12042,12 @@ namespace TrainingHub.GeneratedClients
         public string Status { get; set; } = default!;
 
         /// <summary>
+        /// Whether the enrollment is confirmed in a published session whose last occurrence has yet to end.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("isActive")]
+        public bool IsActive { get; set; } = default!;
+
+        /// <summary>
         /// When the participant withdrew, or `null` while they have not.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("withdrawnAt")]

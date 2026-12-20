@@ -71,7 +71,7 @@
                                         <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="th-enrollment-day-seat">
                                             @SeatName(occurrence.Seat)
                                         </MudChip>
-                                        @if (CanChangeSeat(occurrence))
+                                        @if (context.IsActive && CanChangeSeat(occurrence))
                                         {
                                             <MudButton Size="Size.Small"
                                                        Variant="Variant.Text"
@@ -84,13 +84,13 @@
                                             </MudButton>
                                         }
                                     </MudStack>
-                                    @if (CanChangeSeat(occurrence))
+                                    @if (context.IsActive && CanChangeSeat(occurrence))
                                     {
                                         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-deadline">
                                             @L["SeatChangesUntil", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
                                         </MudText>
                                     }
-                                    else if (occurrence.StartsAt > DateTimeOffset.UtcNow)
+                                    else if (context.IsActive && occurrence.StartsAt > DateTimeOffset.UtcNow)
                                     {
                                         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-closed">
                                             @L["SeatChangesClosed", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
@@ -105,7 +105,7 @@
                                 }
                             </div>
                         }
-                        @if (context.Session?.Access is { } access)
+                        @if (context.IsActive && context.Session?.Access is { } access)
                         {
                             @* How to get in from the seats held, which only a participant reads
                                (ADR 0138): the remote room, the place, or both when the days differ. *@
@@ -233,7 +233,8 @@
     // Withdrawing is offered while the seat is held and the session has not begun; the API decides
     // either way, and this only spares the member a button that could not work.
     private static bool CanWithdraw(EnrollmentHttpResponse enrollment) =>
-        enrollment.Status == Confirmed
+        enrollment.IsActive
+        && enrollment.Status == Confirmed
         && enrollment.Session is { Status: not Canceled } session
         && session.Occurrences.Count > 0
         && session.Occurrences.Min(occurrence => occurrence.InterruptedStart ?? occurrence.StartsAt) > DateTimeOffset.UtcNow;
@@ -355,6 +356,7 @@
     {
         { Session: { Status: Canceled } session } => L["SessionCanceled", CauseText(session.CancellationCause)],
         { Status: Canceled } => L["StatusCanceled"],
+        { Status: Confirmed, IsActive: false, Session.Status: "Published" or "Completed" } => L["StatusSessionEnded"],
         { Status: Confirmed } => L["StatusConfirmed"],
         _ => L["StatusWithdrawn"]
     };
@@ -362,7 +364,7 @@
     private static Color StatusColor(EnrollmentHttpResponse enrollment) => enrollment switch
     {
         { Session.Status: Canceled } or { Status: Canceled } => Color.Error,
-        { Status: Confirmed } => Color.Success,
+        { Status: Confirmed, IsActive: true } => Color.Success,
         _ => Color.Default
     };
 

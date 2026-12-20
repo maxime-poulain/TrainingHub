@@ -21,10 +21,12 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="trainingTitles">What the Catalog calls a training (ADR 0128).</param>
+/// <param name="timeProvider">The clock for enrollment activity and access.</param>
 public sealed class GetEnrollmentByIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService,
-    ITrainingTitleQuery trainingTitles)
+    ITrainingTitleQuery trainingTitles,
+    TimeProvider timeProvider)
     : IQueryHandler<GetEnrollmentByIdQuery, EnrollmentDto?>
 {
     /// <summary>
@@ -58,6 +60,6 @@ public sealed class GetEnrollmentByIdQueryHandler(
             .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return await enrollment.WithSessionAsync(session, trainingTitles, cancellationToken);
+        return await enrollment.WithSessionAsync(session, trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

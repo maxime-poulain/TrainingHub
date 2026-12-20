@@ -202,6 +202,8 @@ same two are written when a participant changes seat for one day (ADR 0143); and
 participants in a session's remote room are given its new address when it changes (ADR 0139), and
 every participant is reminded a day before each occurrence (ADR 0140). A day's outcome and a
 completed session leave Scheduling as no fact: a completion is only logged (ADR 0145).
+Scheduling derives enrollment activity on each read. No activity event crosses a context
+boundary and completion says nothing about individual attendance (ADR 0166).
 A second port sits beside the sender for the notices to a trainer, `ITrainerAccountQuery`, among
 the ports no context owns since Scheduling asks it too, and answered by the Catalog, which opens
 two stores to do it. Those notices are addressed to the account rather than to the published

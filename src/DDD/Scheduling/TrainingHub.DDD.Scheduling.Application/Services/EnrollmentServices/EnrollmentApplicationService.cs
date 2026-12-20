@@ -169,6 +169,7 @@ public sealed class EnrollmentApplicationService(
         return await page.Map(enrollment => enrollment.ToDto()).WithSessionsAsync(
             sessions.ToDictionary(session => session.Id.Value, session => session.ToEnrollmentSessionDto()),
             trainingTitles,
+            timeProvider.GetUtcNow(),
             cancellationToken);
     }
 
@@ -179,6 +180,6 @@ public sealed class EnrollmentApplicationService(
             [enrollment.TrainingSessionId], cancellationToken);
 
         return await enrollment.ToDto().WithSessionAsync(
-            sessions.SingleOrDefault()?.ToEnrollmentSessionDto(), trainingTitles, cancellationToken);
+            sessions.SingleOrDefault()?.ToEnrollmentSessionDto(), trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

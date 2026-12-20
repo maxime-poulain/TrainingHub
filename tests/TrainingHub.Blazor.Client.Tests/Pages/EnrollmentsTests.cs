@@ -42,6 +42,25 @@ public sealed class EnrollmentsTests : ComponentTest
         page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
     }
 
+    /// <summary>A confirmed history entry never claims attendance or offers access after the last end.</summary>
+    [Theory]
+    [InlineData("Published")]
+    [InlineData("Completed")]
+    public void AnInactiveConfirmation_ShowsTheEndWithoutOfferingAccess(string status)
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionStatus: status,
+            access: new SessionAccessHttpResponse { RemoteUrl = "https://meet.example.com/old" });
+        enrollment.IsActive = false;
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Session ended"));
+        page.FindAll(".th-enrollment-access").Should().BeEmpty();
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+        page.FindAll(".th-enrollment-day-change").Should().BeEmpty();
+    }
+
     /// <summary>
     /// A canceled session says why, as participants are told it, and offers no way out of a seat
     /// that no longer exists.
@@ -540,6 +559,7 @@ public sealed class EnrollmentsTests : ComponentTest
             },
             EnrolledAt = DateTimeOffset.UtcNow.AddDays(-2),
             Status = status,
+            IsActive = sessionRead && status == "Confirmed" && sessionStatus == "Published",
             Session = sessionRead ? new EnrollmentSessionHttpResponse
             {
                 Id = Guid.CreateVersion7(),

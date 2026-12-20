@@ -21,12 +21,12 @@ public interface IEnrollmentRepository
     Task<Enrollment?> GetByIdAsync(EnrollmentId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds every enrollment of a member that still holds a seat, whatever its session.
+    /// Finds every confirmed enrollment of a member, including those in finished sessions.
     /// </summary>
     /// <param name="participant">The member.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The active enrollments, in no particular order.</returns>
-    Task<IReadOnlyList<Enrollment>> GetActiveByParticipantAsync(UserId participant, CancellationToken cancellationToken = default);
+    /// <returns>The confirmed enrollments, in no particular order.</returns>
+    Task<IReadOnlyList<Enrollment>> GetConfirmedByParticipantAsync(UserId participant, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads one page of a member's enrollments, newest first, whatever became of them.
@@ -41,15 +41,15 @@ public interface IEnrollmentRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds every enrollment of a session that still holds a seat.
+    /// Finds every confirmed enrollment of a session.
     /// </summary>
     /// <remarks>
     /// Asked when the session is canceled, to end each of them with it (ADR 0135).
     /// </remarks>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The active enrollments, in no particular order.</returns>
-    Task<IReadOnlyList<Enrollment>> GetActiveBySessionAsync(
+    /// <returns>The confirmed enrollments, in no particular order.</returns>
+    Task<IReadOnlyList<Enrollment>> GetConfirmedBySessionAsync(
         TrainingSessionId trainingSessionId,
         CancellationToken cancellationToken = default);
 
@@ -84,14 +84,14 @@ public interface IEnrollmentRepository
     /// Whether a member already holds a seat in a session.
     /// </summary>
     /// <remarks>
-    /// The fact behind one active enrollment per member and session. Asked before a seat is taken,
-    /// and backed by a unique index over the active ones, which settles two requests racing past
+    /// The fact behind one confirmed enrollment per member and session. Asked before a seat is taken,
+    /// and backed by a unique index over the confirmed ones, which settles two requests racing past
     /// it (ADR 0127).
     /// </remarks>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="participant">The member.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns><see langword="true"/> when an active enrollment exists.</returns>
+    /// <returns><see langword="true"/> when a confirmed enrollment exists.</returns>
     Task<bool> HoldsASeatAsync(TrainingSessionId trainingSessionId, UserId participant, CancellationToken cancellationToken = default);
 
     /// <summary>

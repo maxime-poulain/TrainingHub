@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
@@ -15,7 +16,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Va
 public sealed class EnrollmentStatus : ValueObject
 {
     /// <summary>
-    /// The participant holds a seat in the session.
+    /// The participant secured a seat. Confirmation survives completion and says nothing about attendance.
     /// </summary>
     public static readonly EnrollmentStatus Confirmed = new("Confirmed");
 
@@ -44,10 +45,15 @@ public sealed class EnrollmentStatus : ValueObject
     private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled];
 
     /// <summary>
-    /// The statuses that hold a seat: an enrollment in one of them counts against the session's
-    /// capacity, and a participant has at most one of them per session.
+    /// A confirmed enrollment is active until the last occurrence ends, even between days.
+    /// Completion may be recorded later. Neither confirmation nor activity proves attendance.
     /// </summary>
-    public static IReadOnlyList<EnrollmentStatus> Active { get; } = [Confirmed];
+    /// <param name="sessionStatus">The session's current status.</param>
+    /// <param name="lastEnd">The latest scheduled end, or null when there are no occurrences.</param>
+    /// <param name="now">The instant of the read.</param>
+    /// <returns>Whether the participant still has an active enrollment.</returns>
+    public bool IsActiveAt(TrainingSessionStatus sessionStatus, DateTimeOffset? lastEnd, DateTimeOffset now)
+        => this == Confirmed && sessionStatus == TrainingSessionStatus.Published && now < lastEnd;
 
     /// <summary>
     /// Resolves a status from the exact name stored for it.

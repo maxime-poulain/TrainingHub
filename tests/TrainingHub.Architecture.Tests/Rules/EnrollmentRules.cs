@@ -41,7 +41,7 @@ public sealed class EnrollmentRules
     /// </remarks>
     [Fact]
     [ArchitectureRule("0127",
-        "only the enrollment's domain service takes or gives back a seat, so a session's occupancy is always the count of its active enrollments")]
+        "only the enrollment domain service reserves or releases a seat")]
     public void NoCode_MovesASeatExceptTheEnrollmentsDomainService()
         => CallsFromOutsideTheDomainService(
                 (nameof(TrainingSession), nameof(TrainingSession.ReserveSeat)),

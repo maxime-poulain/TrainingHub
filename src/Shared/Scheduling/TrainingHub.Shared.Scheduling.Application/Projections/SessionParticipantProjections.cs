@@ -18,7 +18,7 @@ public static class SessionParticipantProjections
     /// <summary>
     /// Names each enrollment of one page of a session's participants.
     /// </summary>
-    /// <param name="enrollments">The page of the session's active enrollments.</param>
+    /// <param name="enrollments">The page of the session's confirmed enrollments.</param>
     /// <param name="accountNames">Where the names live.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The same page, each enrollment named, in the order given.</returns>

@@ -34,6 +34,9 @@ public sealed class EnrollmentHttpResponse
     /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, or <c>Canceled</c> with its session.</summary>
     public required string Status { get; init; }
 
+    /// <summary>Whether the enrollment is confirmed in a published session whose last occurrence has yet to end.</summary>
+    public required bool IsActive { get; init; }
+
     /// <summary>When the participant withdrew, or <see langword="null"/> while they have not.</summary>
     public DateTimeOffset? WithdrawnAt { get; init; }
 

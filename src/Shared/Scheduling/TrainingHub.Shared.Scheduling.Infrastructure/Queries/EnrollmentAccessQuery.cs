@@ -12,7 +12,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 /// Two reads, the enrollment then its session's delivery, narrowed by the one rule both stacks'
 /// reads use. Nothing is tracked: this runs in the scope the delivery worker opened.
 /// </remarks>
-public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContext) : IEnrollmentAccessQuery
+public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContext, TimeProvider timeProvider) : IEnrollmentAccessQuery
 {
     /// <inheritdoc />
     public async Task<SessionAccessDto?> GetByEnrollmentIdAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
@@ -34,7 +34,8 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
             .SingleOrDefaultAsync(candidate => candidate.Id == enrollment.TrainingSessionId, cancellationToken)
             .ConfigureAwait(false);
 
-        if (session is null)
+        if (session is null || !enrollment.Status.IsActiveAt(
+                session.Status, session.Occurrences.Max(day => (DateTimeOffset?)day.Schedule.EndsAt), timeProvider.GetUtcNow()))
         {
             return null;
         }

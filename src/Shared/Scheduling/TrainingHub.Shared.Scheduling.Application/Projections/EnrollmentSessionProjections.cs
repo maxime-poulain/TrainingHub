@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -65,12 +66,14 @@ public static class EnrollmentSessionProjections
     /// <param name="page">The enrollments, as read.</param>
     /// <param name="sessions">Their sessions' facts, by session.</param>
     /// <param name="titles">Where a training's title is asked.</param>
+    /// <param name="now">The instant shared by every enrollment in this read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The same page, each enrollment with its session.</returns>
     public static async Task<PagedResult<EnrollmentDto>> WithSessionsAsync(
         this PagedResult<EnrollmentDto> page,
         IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
         ITrainingTitleQuery titles,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -79,7 +82,7 @@ public static class EnrollmentSessionProjections
 
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
-        return page.Map(enrollment => enrollment with { Session = ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId)) });
+        return page.Map(enrollment => ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), now));
     }
 
     /// <summary>
@@ -88,12 +91,14 @@ public static class EnrollmentSessionProjections
     /// <param name="enrollment">The enrollment, as read.</param>
     /// <param name="session">Its session's facts, or <see langword="null"/> when none was found.</param>
     /// <param name="titles">Where a training's title is asked.</param>
+    /// <param name="now">The instant shared by every enrollment in this read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The enrollment with its session.</returns>
     public static async Task<EnrollmentDto> WithSessionAsync(
         this EnrollmentDto enrollment,
         EnrollmentSessionDto? session,
         ITrainingTitleQuery titles,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(enrollment);
@@ -108,7 +113,7 @@ public static class EnrollmentSessionProjections
 
         var titled = await TitledAsync(sessions, titles, cancellationToken);
 
-        return enrollment with { Session = ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId)) };
+        return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), now);
     }
 
     // One question to the Catalog for every training the sessions deliver.
@@ -133,22 +138,29 @@ public static class EnrollmentSessionProjections
     // The session as this enrollment's holder reads it: each day with the seat they hold for it
     // (ADR 0142), the access of those seats while they take part, and never what the session gives
     // every seat (ADR 0138).
-    private static EnrollmentSessionDto? ReadBy(EnrollmentDto enrollment, EnrollmentSessionDto? session)
+    private static EnrollmentDto ReadBy(EnrollmentDto enrollment, EnrollmentSessionDto? session, DateTimeOffset now)
     {
         if (session is null)
         {
-            return null;
+            return enrollment with { IsActive = false, Session = null };
         }
 
         List<EnrollmentOccurrenceDto> days =
             [.. session.Occurrences.Select(day => day with { Seat = SeatOn(enrollment, day.Id) })];
-        string[] seats = [.. days.Select(day => SeatOn(enrollment, day.Id)).Distinct()];
+        var active = EnrollmentStatus.FromName(enrollment.Status).IsActiveAt(
+            TrainingSessionStatus.FromName(session.Status), days.Max(day => (DateTimeOffset?)day.EndsAt), now);
 
-        return session with
+        return enrollment with
         {
-            Occurrences = days,
-            Access = SessionAccess.For(enrollment.Status, seats, session.EveryAccess),
-            EveryAccess = null
+            IsActive = active,
+            Session = session with
+            {
+                Occurrences = days,
+                Access = active
+                    ? SessionAccess.For(enrollment.Status, [.. days.Select(day => day.Seat!).Distinct()], session.EveryAccess)
+                    : null,
+                EveryAccess = null
+            }
         };
     }
 
