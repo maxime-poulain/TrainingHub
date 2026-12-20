@@ -546,6 +546,12 @@ of its training or of its trainer and settling its enrollment against its minimu
 both aggregates and reached only through `TrainingSessionPlanningDomainService`
 ([ADR 0117](docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
 
+A trainer creates a session and plans its occurrences. Two occurrences on the same day
+have separate attendance sheets. Opening enrollment lets members join. The first
+enrollment freezes the terms, even if everyone later withdraws.
+[ADR 0174](docs/adr/0174-clarify-the-language-of-scheduling.md) records the agreed
+vocabulary and the names that clients can continue to use.
+
 An `Enrollment` is one member's seat in one session, the member named by the kernel's `UserId`. It
 is born `Confirmed` and ends once, `Withdrawn` by its member or with its erased account, or
 `Canceled` with its session

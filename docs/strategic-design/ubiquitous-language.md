@@ -17,7 +17,7 @@ Read the first two columns for the business vocabulary. Use the other two when y
 - **In the code** points to a type or member that represents the concept. A dash means there is no direct equivalent. *Planned* marks a business concept whose implementation is still pending.
 - **Rules** links to the relevant section of the [functional documentation](../functional/README.md). Each identifier points to a rule within that section.
 
-[Across the boundaries](#5-across-the-boundaries) connects the vocabulary of different contexts. [Words to decide](#6-words-to-decide) separates agreed meanings from terminology still under review.
+[Across the boundaries](#5-across-the-boundaries) connects the vocabulary of different contexts. [Terminology decisions](#6-terminology-decisions) separates agreed meanings from terminology still under review.
 
 ## Contents
 
@@ -31,7 +31,7 @@ Read the first two columns for the business vocabulary. Use the other two when y
    - [Attendance](#attendance) · [Participant evaluation](#participant-evaluation)
    - [Participant history and retention](#participant-history-and-retention) · [Time words](#time-words)
 5. [Across the boundaries](#5-across-the-boundaries)
-6. [Words to decide](#6-words-to-decide)
+6. [Terminology decisions](#6-terminology-decisions)
 7. [What this page does not hold](#7-what-this-page-does-not-hold)
 
 ## 2. Accounts and actors
@@ -347,20 +347,31 @@ Catalog describes the offer. Identity and Access describes the account. Scheduli
 
 Older drafts can have enrollment history. When a training or trainer is permanently withdrawn, Scheduling frees the trainer's time and preserves that history. It cancels the draft only if at least one occurrence has yet to end. See [INT-01–02][int], [INT-05][int] and [ADR 0165](../adr/0165-preserve-a-session-after-its-first-enrollment.md).
 
-## 6. Words to decide
+## 6. Terminology decisions
 
-The glossary uses the meanings in the middle column. The last column identifies wording that still needs attention in screens, code, or team discussions. These notes do not change business behavior.
+### Agreed Scheduling terms
+
+The domain expert approved these seven choices in [ADR 0174](../adr/0174-clarify-the-language-of-scheduling.md).
+The examples describe current behavior. The last column gives the agreed wording for
+the [implementation](https://github.com/maxime-poulain/TrainingHub/issues/262).
+Existing HTTP fields and public error codes keep their spelling.
+
+| Words | Example | Agreed wording |
+| --- | --- | --- |
+| `EnrollmentHasBegun` | The first seat taken freezes the price and other terms. The freeze lasts even after everyone withdraws. | Rename the flag to `HasEverHadAnEnrollment`. At opening time, before anyone enrolls, `EnrollmentPeriod.HasOpenedAt` is true and the flag is false. |
+| *Started*, *begun* | In the [Monday to Friday example](#time-words), participants lose the right to withdraw on Monday. The trainer can resume taking attendance on Friday. | Rename `TrainingSession.HasStarted` to `HasBegun` because it checks the first start. Use *started* for the current scheduled start. |
+| `TrainingWithdrawn` | The owner unpublishes a training with two upcoming published sessions. Scheduling cancels the empty one and keeps the other for its participants. | Keep `CancellationCause.TrainingWithdrawn` for the cancellation. Name the error for an attempt to join the kept session `TrainingSessionErrorCodes.SessionKeptForParticipants`. The public error code remains `TrainingSession.TrainingWithdrawn`. |
+| *Withdraw*, *unpublish* | A participant withdraws from a session to give back a seat. An owner unpublishes a training to remove it from public view. | Keep “Withdraw” in *My enrollments*. In *My trainings*, ask “Unpublish ‘Project Management’?” to match the “Unpublish” button. |
+| *Occurrence*, *day*, *sitting* | Monday morning and Monday afternoon can be two occurrences of one session, each with its own attendance sheet. | Use *occurrence* for each scheduled part, including its outcome (currently `DayOutcome`). Keep *day* for the calendar date both share. |
+| *Plan* | Creating a draft reserves no time. Planning a Monday morning occurrence reserves those hours on the trainer’s calendar. | Replace “Plan a session” and “Add a day” with “Create a session” and “Plan an occurrence” on the trainer’s screens. Rename `ScheduleOccurrence` to `PlanOccurrence`. |
+| *Final*, *ended* | `IsFinal` covers canceled and completed sessions. TrainingHub removes a discarded draft. A published session can be over and still await an outcome. | Keep *final* for canceled and completed sessions. Say *the lifecycle has ended* when including discarded drafts. A session is *over* at its last scheduled end. |
+
+### Words still under review
 
 | Words | Current meaning | What remains to review |
 | --- | --- | --- |
 | *Retention period*, *alert window* | An alert stops counting an entry when its 12-month history window ends. | [OPEN-15](../functional/participant-retention.md) concerns the separate financial retention period. |
-| *Occurrence*, *day*, *sitting* | **Occurrence** is the agreed business term. A single date may contain a morning occurrence and an afternoon occurrence. | The screens say “Add a day” and some code uses `DayOutcome`. Align labels and comments wherever *day* could be mistaken for an entire calendar date. |
-| *Withdraw* | A participant withdraws from a session. An owner unpublishes a training. Scheduling also distinguishes training withdrawal from trainer withdrawal. | Review “Withdraw this training” and the two uses of `TrainingWithdrawn` for cancellation and refusal of new enrollments. |
-| *Plan* | A trainer creates a draft session and plans its occurrences. | Check whether “Plan a session” and `ScheduleOccurrence` make those two actions clear. |
-| *Started*, *begun* | Use *first start* for the start that counts after a move and *scheduled start* for the current schedule. | `TrainingSession.HasStarted` checks the first start. Review labels where a reader could mistake it for the current start. |
-| `EnrollmentHasBegun` | The first enrollment freezes parts of the session plan. The flag stays set after the last participant withdraws. Opening enrollment alone leaves it unset. | Consider a name that points directly to the first enrollment or the freeze. |
 | *Confirmed session* | The session met its minimum at close and stays published. A later withdrawal does not trigger a second check. | `EnrollmentSettled` also covers other outcomes. Decide whether the result needs a separate name in the model. |
-| *Final*, *ended* | Canceled and completed sessions have reached a final status. A session can have ended by the clock and still await completion. A discarded draft is removed. | Decide whether any workflow needs one term that also covers discarded drafts. |
 | *Shelf* | A topic groups trainings by subject. The public catalog contains all trainings on offer. | Review screens that use *shelf* for both meanings. |
 | *Unpublish* (a session) | Before the first start, a trainer can return a published session with no enrollment history to draft and keep the calendar reservations. Unpublishing a training removes the catalog offer. | Review the wording of `TrainingSession.Unpublish` and “Take back to draft” together. |
 
