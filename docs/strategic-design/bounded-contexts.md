@@ -348,6 +348,8 @@ verification, the account's language, account erasure.
   rows that could answer it are gone (ADR 0085). Scheduling's notices to a trainer go the same way
   as the sanctions', through `ITrainerAccountQuery`, and its participants are resolved through
   `IParticipantAccountQuery`, both when the notice is written (ADR 0132).
+  For a participant's cancellation email, use only the account's first name in the greeting.
+  If it is missing, use a neutral greeting in the recipient's language (NOT-13).
 - **Simulated SMS.** An independent consumer of the same rescheduling fact uses `ISmsSender`
   before either start. The adapter keeps messages in memory for that delivery scope alone
   (NOT-32). The sender has no mobile provider.

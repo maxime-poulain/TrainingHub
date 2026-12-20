@@ -258,7 +258,7 @@ public sealed class NotificationComposer(
     /// <inheritdoc />
     public Notification SessionCanceled(
         string? language,
-        string recipient,
+        string? firstName,
         string? title,
         Guid trainingId,
         DateTimeOffset startsAt,
@@ -266,7 +266,6 @@ public sealed class NotificationComposer(
         SessionCancellationDelivery? delivery = null,
         decimal? fullRefundDue = null)
     {
-        ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(cause);
 
         var culture = Resolve(language);
@@ -277,7 +276,9 @@ public sealed class NotificationComposer(
                 : localizer["SessionCanceledSubject", title, Day(startsAt, culture)],
             Paragraphs(
             [
-                localizer["SessionCanceledGreeting", recipient],
+                string.IsNullOrWhiteSpace(firstName)
+                    ? localizer["SessionCanceledGreetingWithoutName"]
+                    : localizer["SessionCanceledGreeting", firstName],
                 CancellationOpening(title, startsAt, culture, delivery),
                 BecauseOf(cause),
                 localizer["SessionCanceledEnrollment"],
