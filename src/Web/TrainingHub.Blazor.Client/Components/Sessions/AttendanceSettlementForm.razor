@@ -1,0 +1,98 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<AttendanceResources> L
+@inject IStringLocalizer<SessionResources> Words
+@inject IStringLocalizer<CommonResources> Common
+
+<MudPaper Outlined="true" Class="pa-4 th-attendance-settlement">
+    <MudStack Spacing="2">
+        @if (_choice == Choice.None)
+        {
+            <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.SpaceBetween">
+                <MudButton Color="Color.Error" Disabled="Busy" OnClick="@(() => _choice = Choice.NotGiven)" Class="th-attendance-declare">
+                    @L["Declare"]
+                </MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="Busy" OnClick="@(() => _choice = Choice.Given)" Class="th-attendance-close">
+                    @L["Close"]
+                </MudButton>
+            </MudStack>
+        }
+        else
+        {
+            @if (_choice == Choice.Given)
+            {
+                <MudText>@L["ConfirmGiven"]</MudText>
+                @if (Missing > 0)
+                {
+                    <MudAlert Severity="Severity.Warning" Class="th-attendance-warning">@L["Missing", Missing]</MudAlert>
+                }
+            }
+            else
+            {
+                <MudText>@L["ConfirmNotGiven"]</MudText>
+                <MudSelect T="string" @bind-Value="_cause" Label="@Words["CauseLabel"]" Required="true"
+                           Disabled="Busy" Variant="Variant.Outlined" Class="th-attendance-cause">
+                    @foreach (var cause in Causes)
+                    {
+                        <MudSelectItem T="string" Value="@cause">@SessionCauses.Name(cause, Words)</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField T="string" @bind-Value="_note" Immediate="true" Lines="3"
+                              Label="@Words["NoteLabel"]" HelperText="@Words["CancelNoteHelper"]"
+                              MaxLength="500" Counter="500" Disabled="Busy" Class="th-attendance-private"
+                              Variant="Variant.Outlined" />
+            }
+            <MudStack Row="true" Wrap="Wrap.Wrap" Justify="Justify.FlexEnd">
+                <MudButton Disabled="Busy" OnClick="Cancel" Class="th-attendance-cancel">@Common["Cancel"]</MudButton>
+                <MudButton Disabled="@(Busy || (_choice == Choice.NotGiven && _cause is null))"
+                           Color="@(_choice == Choice.Given ? Color.Primary : Color.Error)"
+                           Variant="Variant.Filled" OnClick="ConfirmAsync" Class="th-attendance-confirm">
+                    @L[_choice == Choice.Given ? "Close" : "Declare"]
+                </MudButton>
+            </MudStack>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    private enum Choice { None, Given, NotGiven }
+
+    private static readonly string[] Causes = ["TrainerUnavailable", "VenueUnavailable", "Other"];
+    private Choice _choice;
+    private string? _cause;
+    private string? _note;
+
+    /// <summary>Entries whose attendance remains unknown.</summary>
+    [Parameter]
+    public int Missing { get; set; }
+
+    /// <summary>Whether the sheet already has a request in flight.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Attest that the day took place.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Declare the day not given with the trainer's reason.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback<DeclareDayNotGivenHttpRequest> OnDeclare { get; set; }
+
+    private void Cancel()
+    {
+        _choice = Choice.None;
+        _cause = null;
+        _note = null;
+    }
+
+    private Task ConfirmAsync() => _choice switch
+    {
+        Choice.Given => OnClose.InvokeAsync(),
+        Choice.NotGiven when _cause is not null => OnDeclare.InvokeAsync(new DeclareDayNotGivenHttpRequest
+        {
+            Cause = _cause,
+            Note = string.IsNullOrWhiteSpace(_note) ? null : _note.Trim()
+        }),
+        _ => Task.CompletedTask
+    };
+}

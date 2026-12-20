@@ -1,0 +1,26 @@
+@page "/sessions/{TrainingSessionId:guid}/attendance/{TrainingOccurrenceId:guid}"
+@attribute [Authorize(Policy = SessionPolicies.Trainer)]
+@using TrainingHub.Blazor.Client.Components.Sessions
+@inject IStringLocalizer<AttendanceResources> L
+
+<PageTitle>@L["Title"] — TrainingHub</PageTitle>
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudButton Href="@($"/sessions/{TrainingSessionId}")" Class="mb-4 th-back"
+               StartIcon="@Icons.Material.Filled.ArrowBack" Color="Color.Primary">@L["Back"]</MudButton>
+    <MudText Typo="Typo.h4" HtmlTag="h1" Class="mb-4">@L["Title"]</MudText>
+    @* A late reply for another occurrence belongs to the old component. *@
+    <AttendanceRegister @key="SheetKey"
+                        SessionId="TrainingSessionId" OccurrenceId="TrainingOccurrenceId" />
+</MudContainer>
+
+@code {
+    private (Guid, Guid) SheetKey => (TrainingSessionId, TrainingOccurrenceId);
+
+    /// <summary>The trainer's session.</summary>
+    [Parameter]
+    public Guid TrainingSessionId { get; set; }
+
+    /// <summary>The occurrence selected in Planning.</summary>
+    [Parameter]
+    public Guid TrainingOccurrenceId { get; set; }
+}

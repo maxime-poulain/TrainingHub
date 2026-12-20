@@ -124,6 +124,8 @@ Three choices keep it from doing that:
   yet*, never among the terms of the language.
 - **The documents answer to a test.** See below.
 
+The trainer takes attendance from each started day in Planning. A recorded outcome is final,
+and a missing mark stays unknown when the sheet closes (ATT-24, ATT-25).
 Scheduling keeps each evaluation on the attendance sheet of its occurrence. The evaluation
 window is independent of session completion. See [EVA-01 to EVA-05](../functional/scheduling-rules.md#evaluation).
 
