@@ -492,4 +492,7 @@
   <data name="RescheduleText" xml:space="preserve">
     <value>TrainingHub: Do not travel or connect at {0}. New start: {1} (Brussels time). Check your email.</value>
   </data>
+  <data name="SessionCanceledPartialRefundDue" xml:space="preserve">
+    <value>You are owed a partial refund of {0} € including VAT.</value>
+  </data>
 </root>

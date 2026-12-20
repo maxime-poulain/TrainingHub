@@ -41,8 +41,9 @@ internal static class SessionJourneys
             MinimumParticipants: 2), onsiteCapacity);
     }
 
-    // A hybrid session of one day, described and published as the plan says.
-    internal static async Task<Guid> APublishedSessionOfAsync(HttpClient trainer, string title, SessionPlan plan, int onsiteCapacity = 12)
+    // Optionally repeat the same slot a week later for a session that can end between occurrences.
+    internal static async Task<Guid> APublishedSessionOfAsync(
+        HttpClient trainer, string title, SessionPlan plan, int onsiteCapacity = 12, bool repeatNextWeek = false)
     {
         var sessionId = await ASessionOfAsync(trainer, title);
         var url = $"/TrainingSession/{sessionId}";
@@ -52,6 +53,16 @@ internal static class SessionJourneys
             startsAt = plan.StartsAt,
             endsAt = plan.EndsAt
         })).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        if (repeatNextWeek)
+        {
+            (await trainer.PostAsJsonAsync($"{url}/occurrences", new
+            {
+                day = Iso(plan.Day.AddDays(7)),
+                startsAt = plan.StartsAt,
+                endsAt = plan.EndsAt
+            })).StatusCode.Should().Be(HttpStatusCode.Created);
+        }
 
         var version = await trainer.GetETagAsync(url);
         foreach (var (part, body) in new (string, object)[]

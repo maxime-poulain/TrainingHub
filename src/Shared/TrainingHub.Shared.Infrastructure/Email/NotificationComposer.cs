@@ -264,7 +264,8 @@ public sealed class NotificationComposer(
         DateTimeOffset startsAt,
         string cause,
         SessionCancellationDelivery? delivery = null,
-        decimal? fullRefundDue = null)
+        decimal? fullRefundDue = null,
+        decimal? partialRefundDue = null)
     {
         ArgumentNullException.ThrowIfNull(cause);
 
@@ -282,7 +283,7 @@ public sealed class NotificationComposer(
                 CancellationOpening(title, startsAt, culture, delivery),
                 BecauseOf(cause),
                 localizer["SessionCanceledEnrollment"],
-                .. CancellationRefund(fullRefundDue, culture),
+                .. CancellationRefund(fullRefundDue, partialRefundDue, culture),
                 // The training's own page, where its other sessions are offered; the catalog when
                 // the training is withdrawn or gone, whose page offers nothing (ADR 0137).
                 title is null || cause == "TrainingWithdrawn"
@@ -662,8 +663,9 @@ public sealed class NotificationComposer(
             : localizer["SessionCanceledBody", title, Day(startsAt, culture), Time(startsAt, culture), suffix];
     }
 
-    private string[] CancellationRefund(decimal? fullRefundDue, CultureInfo culture) => fullRefundDue switch
+    private string[] CancellationRefund(decimal? fullRefundDue, decimal? partialRefundDue, CultureInfo culture) => fullRefundDue switch
     {
+        null when partialRefundDue is { } partial => [localizer["SessionCanceledPartialRefundDue", partial.ToString("N2", culture)]],
         null => [],
         0 => [localizer["SessionCanceledFree"]],
         { } amount => [localizer["SessionCanceledRefundDue", amount.ToString("N2", culture)]]

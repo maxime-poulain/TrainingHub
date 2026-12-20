@@ -201,7 +201,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new FixedClock(Now),
             unitOfWork,
             new TrainingTitles(_trainingTitles),
-            new CancellationRefundQuery(context),
+            new EnrollmentRefundQuery(context),
             new WaitingEntryQuery(context));
 
         return await useCase(service);
@@ -273,6 +273,10 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
     public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
+
+    /// <summary>One of two occurrences was delivered before cancellation or completion.</summary>
+    public Task<Guid> APartlyDeliveredEnrollmentAsync(bool canceled)
+        => PublishedSessions.PartlyDeliveredEnrollmentAsync(_store, Member, canceled);
 
     /// <summary>Reads an enrollment back through a session of its own.</summary>
     /// <param name="enrollmentId">The enrollment to read.</param>
@@ -495,5 +499,29 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     {
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
             => Task.FromException<int>(exception);
+    }
+
+    /// <summary>Simulate the settlement worker against an open sheet after the seven-day wait.</summary>
+    public async Task PresumeAsync(Guid day)
+    {
+        await using var context = _store.OpenSession();
+        var sheets = new AttendanceSheetRepository(context);
+        var sheet = await sheets.GetByOccurrenceAsync(TrainingOccurrenceId.Create(day));
+        sheet!.PresumeGiven(Now).ShouldBeSuccess();
+        sheets.Update(sheet);
+        await context.SaveChangesAsync();
+    }
+
+    /// <summary>Use the administrator's account in a separate context.</summary>
+    public async Task<Result> CorrectMinutesAsync(Guid occurrenceId, CorrectTaughtMinutesRequest request,
+        Exception? saveFails = null)
+    {
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+        var service = new AttendanceCorrectionApplicationService(new AttendanceSheetRepository(context), unitOfWork,
+            new SignedInMember(Administrator, null), new FixedClock(Now));
+        return await service.CorrectTaughtMinutesAsync(occurrenceId, request);
     }
 }

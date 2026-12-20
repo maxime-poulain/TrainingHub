@@ -79,36 +79,27 @@ public sealed class EnrollmentStatus : ValueObject
         TrainingSessionStatus sessionStatus,
         SessionCancellation? cancellation,
         IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
-    {
-        ArgumentNullException.ThrowIfNull(agreedPrice);
-        ArgumentNullException.ThrowIfNull(sessionStatus);
-        ArgumentNullException.ThrowIfNull(occurrences);
+        => RefundDue(agreedPrice, canceledAt, sessionStatus, cancellation, occurrences)
+            .Bind(refund => Result<Price?>.Success<Price?>(
+                this == Canceled && refund.IsFull ? agreedPrice : null));
 
-        if (this != Canceled || sessionStatus != TrainingSessionStatus.Canceled ||
-            cancellation is null || canceledAt != cancellation.CanceledAt || occurrences.Count == 0 ||
-            cancellation.Cause == CancellationCause.TrainerWithdrawn)
-        {
-            return Result<Price?>.Success<Price?>(null);
-        }
-
-        // A move after the first start cannot make an occurrence that began disappear (ATT-23).
-        // A missing sheet, an open sheet and an interruption prove no entitlement.
-        foreach (var (occurrence, outcome) in occurrences)
-        {
-            if (occurrence.FirstStart > cancellation.CanceledAt && outcome is null)
-            {
-                continue;
-            }
-
-            if (cancellation.Cause == CancellationCause.TrainingWithdrawn ||
-                occurrence.Schedule.EndsAt > cancellation.CanceledAt || outcome?.Kind != OccurrenceOutcome.NotGivenName)
-            {
-                return Result<Price?>.Success<Price?>(null);
-            }
-        }
-
-        return Result<Price?>.Success<Price?>(agreedPrice);
-    }
+    /// <summary>
+    /// Determines what the participant is owed for undelivered teaching at cancellation or
+    /// completion. A refusal has its own entitlement. A withdrawal gives none (FIN-12 to FIN-14).
+    /// </summary>
+    /// <param name="agreedPrice">The price frozen on this enrollment.</param>
+    /// <param name="canceledAt">The instant this enrollment ended with its session, if it did.</param>
+    /// <param name="sessionStatus">The session's status.</param>
+    /// <param name="cancellation">The session's cancellation, if recorded.</param>
+    /// <param name="occurrences">Every occurrence and its recorded outcome, if any.</param>
+    /// <returns>The entitlement, including whether evidence is still missing.</returns>
+    public Result<RefundEntitlement> RefundDue(
+        Price agreedPrice,
+        DateTimeOffset? canceledAt,
+        TrainingSessionStatus sessionStatus,
+        SessionCancellation? cancellation,
+        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
+        => RefundEntitlement.Create(this, agreedPrice, canceledAt, sessionStatus, cancellation, occurrences);
 
     /// <summary>
     /// Resolves a status from the exact name stored for it.

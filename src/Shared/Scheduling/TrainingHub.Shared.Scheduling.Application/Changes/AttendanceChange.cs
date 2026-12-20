@@ -242,10 +242,10 @@ public static class AttendanceChange
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
         CancellationToken cancellationToken = default)
-        => (await FindOwnWithStatusAsync(trainingSessionRepository, sheetRepository, trainerId,
+        => (await FindOwnWithSessionAsync(trainingSessionRepository, sheetRepository, trainerId,
             trainingSessionId, trainingOccurrenceId, cancellationToken))?.Sheet;
 
-    private static async Task<(AttendanceSheet Sheet, TrainingSessionStatus Status)?> FindOwnWithStatusAsync(
+    private static async Task<(AttendanceSheet Sheet, TrainingSession Session)?> FindOwnWithSessionAsync(
         ITrainingSessionRepository trainingSessionRepository,
         IAttendanceSheetRepository sheetRepository,
         TrainerId trainerId,
@@ -265,7 +265,7 @@ public static class AttendanceChange
 
         var sheet = await sheetRepository.GetByOccurrenceAsync(TrainingOccurrenceId.Create(trainingOccurrenceId), cancellationToken);
 
-        return sheet is not null && sheet.TrainingSessionId == session.Id ? (sheet, session.Status) : null;
+        return sheet is not null && sheet.TrainingSessionId == session.Id ? (sheet, session) : null;
     }
 
     /// <summary>
@@ -284,21 +284,21 @@ public static class AttendanceChange
         TrainerId trainerId,
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
-        Func<AttendanceSheet, TrainingSessionStatus, Result> change,
+        Func<AttendanceSheet, TrainingSession, Result> change,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(change);
 
-        var owned = await FindOwnWithStatusAsync(
+        var owned = await FindOwnWithSessionAsync(
             trainingSessionRepository, sheetRepository, trainerId, trainingSessionId, trainingOccurrenceId, cancellationToken);
         if (owned is not { } found)
         {
             return Result.Failure(ErrorCodes.NotFound, NotFound(trainingSessionId, trainingOccurrenceId));
         }
 
-        var (sheet, status) = found;
-        return await SaveAsync(sheetRepository, unitOfWork, sheet, change(sheet, status), cancellationToken);
+        var (sheet, session) = found;
+        return await SaveAsync(sheetRepository, unitOfWork, sheet, change(sheet, session), cancellationToken);
     }
 
     internal static async Task<Result> SaveAsync(IAttendanceSheetRepository sheetRepository, ISchedulingUnitOfWork unitOfWork,
@@ -340,7 +340,7 @@ public static class AttendanceChange
         CancellationToken cancellationToken)
         => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
             trainingSessionId, trainingOccurrenceId,
-            (sheet, status) => sheet.Evaluate(EnrollmentId.Create(enrollmentId), score, comment, motives, status, now),
+            (sheet, session) => sheet.Evaluate(EnrollmentId.Create(enrollmentId), score, comment, motives, session.Status, now),
             cancellationToken);
 
     /// <summary>Record private words on a participant's line with the usual ownership and concurrency guards.</summary>
@@ -351,5 +351,15 @@ public static class AttendanceChange
         => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
             trainingSessionId, trainingOccurrenceId,
             (sheet, _) => sheet.RecordObservation(EnrollmentId.Create(enrollmentId), text, now),
+            cancellationToken);
+
+    /// <summary>Record teaching time for an interrupted occurrence on the caller's existing sheet.</summary>
+    public static Task<Result> DeclareTaughtMinutesAsync(
+        ITrainingSessionRepository trainingSessionRepository, IAttendanceSheetRepository sheetRepository,
+        ISchedulingUnitOfWork unitOfWork, TrainerId trainerId, Guid trainingSessionId,
+        Guid trainingOccurrenceId, int minutes, UserId author, DateTimeOffset now, CancellationToken cancellationToken)
+        => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
+            trainingSessionId, trainingOccurrenceId,
+            (sheet, session) => sheet.DeclareTaughtMinutes(session, minutes, author, now),
             cancellationToken);
 }

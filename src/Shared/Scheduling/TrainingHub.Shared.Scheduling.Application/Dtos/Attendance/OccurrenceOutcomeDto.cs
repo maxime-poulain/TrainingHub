@@ -16,4 +16,7 @@ public sealed class OccurrenceOutcomeDto
 
     /// <summary>What the trainer wrote, or <see langword="null"/>. It stays confidential.</summary>
     public string? Note { get; init; }
+
+    /// <summary>Declared or corrected teaching time, excluding breaks. Zero is an explicit declaration.</summary>
+    public int? TaughtMinutes { get; init; }
 }

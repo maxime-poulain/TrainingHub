@@ -49,4 +49,27 @@ public static class AdministrativeAttendanceChange
             Result.Failure);
         return await AttendanceChange.SaveAsync(sheetRepository, unitOfWork, sheet, correctionResult, cancellationToken);
     }
+
+    /// <summary>Review the teaching time without changing the original outcome or any mark.</summary>
+    public static async Task<Result> CorrectTaughtMinutesAsync(
+        IAttendanceSheetRepository sheetRepository, ISchedulingUnitOfWork unitOfWork, UserId administratorId,
+        Guid trainingOccurrenceId, int? expectedMinutes, int minutes, string reason,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sheetRepository);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(administratorId);
+
+        var sheet = await sheetRepository.GetByOccurrenceAsync(TrainingOccurrenceId.Create(trainingOccurrenceId), cancellationToken);
+        if (sheet is null)
+        {
+            return Result.Failure(ErrorCodes.NotFound, "No attendance sheet exists for this occurrence.");
+        }
+
+        var correctionResult = AttendanceCorrectionReason.Create(reason).Match(
+            justification => sheet.CorrectTaughtMinutesByAdministrator(
+                expectedMinutes, minutes, justification, administratorId, now),
+            Result.Failure);
+        return await AttendanceChange.SaveAsync(sheetRepository, unitOfWork, sheet, correctionResult, cancellationToken);
+    }
 }

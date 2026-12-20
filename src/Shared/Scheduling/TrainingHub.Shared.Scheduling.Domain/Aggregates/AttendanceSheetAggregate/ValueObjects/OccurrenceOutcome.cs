@@ -48,12 +48,23 @@ public sealed class OccurrenceOutcome : ValueObject
     /// </summary>
     public CancellationNote? Note { get; private init; }
 
-    private OccurrenceOutcome(string kind, DateTimeOffset recordedAt, NotGivenCause? cause, CancellationNote? note)
+    /// <summary>Minutes declared or corrected, in write order. The original outcome remains intact.</summary>
+    public IReadOnlyList<TeachingRecord> TeachingRecords { get; }
+
+    /// <summary>Missing evidence is distinct from an explicit declaration of zero minutes.</summary>
+    public int? TaughtMinutes => TeachingRecords.Count == 0 ? null : TeachingRecords[^1].Minutes;
+
+    /// <summary>An administrator can review a presumption or correct an existing interruption declaration.</summary>
+    public bool CanCorrectTaughtMinutes => Kind == PresumedGivenName || TaughtMinutes.HasValue;
+
+    private OccurrenceOutcome(string kind, DateTimeOffset recordedAt, NotGivenCause? cause, CancellationNote? note,
+        IReadOnlyList<TeachingRecord>? teachingRecords = null)
     {
         Kind = kind;
         RecordedAt = recordedAt;
         Cause = cause;
         Note = note;
+        TeachingRecords = teachingRecords ?? [];
     }
 
     /// <summary>
@@ -106,9 +117,12 @@ public sealed class OccurrenceOutcome : ValueObject
     /// <param name="recordedAt">When it was recorded.</param>
     /// <param name="cause">The cause, which an occurrence not given has and no other does.</param>
     /// <param name="note">The note, which only an occurrence not given may carry.</param>
+    /// <param name="teachingRecords">Later declarations and administrative corrections, in order.</param>
     /// <returns>The outcome, or a refusal when the parts do not make one.</returns>
-    public static Result<OccurrenceOutcome> Create(string kind, DateTimeOffset recordedAt, NotGivenCause? cause, CancellationNote? note)
-        => (kind, cause, note) switch
+    public static Result<OccurrenceOutcome> Create(string kind, DateTimeOffset recordedAt, NotGivenCause? cause,
+        CancellationNote? note, IReadOnlyList<TeachingRecord>? teachingRecords = null)
+    {
+        var result = (kind, cause, note) switch
         {
             (GivenName, null, null) => Result<OccurrenceOutcome>.Success(Given(recordedAt)),
             (InterruptedName, null, null) => Result<OccurrenceOutcome>.Success(Interrupted(recordedAt)),
@@ -117,6 +131,32 @@ public sealed class OccurrenceOutcome : ValueObject
             _ => Result<OccurrenceOutcome>.Failure(AttendanceSheetErrorCodes.InvalidOutcome,
                 "These values do not form a valid occurrence outcome.")
         };
+
+        if (teachingRecords is null || teachingRecords.Count == 0)
+        {
+            return result;
+        }
+
+        return result.Bind(outcome => outcome.RestoreTeachingRecords(teachingRecords));
+    }
+
+    internal OccurrenceOutcome WithoutNote() => new(Kind, RecordedAt, Cause, null, TeachingRecords);
+
+    internal OccurrenceOutcome WithTeachingRecord(TeachingRecord record)
+        => new(Kind, RecordedAt, Cause, Note, Array.AsReadOnly<TeachingRecord>([.. TeachingRecords, record]));
+
+    private Result<OccurrenceOutcome> RestoreTeachingRecords(IReadOnlyList<TeachingRecord> records)
+    {
+        if (Kind == GivenName || records[0].IsAdministrative != (Kind == PresumedGivenName)
+            || records.Skip(1).Any(record => !record.IsAdministrative))
+        {
+            return Result<OccurrenceOutcome>.Failure(AttendanceSheetErrorCodes.InvalidOutcome,
+                "The teaching records do not match this occurrence outcome.");
+        }
+
+        return Result<OccurrenceOutcome>.Success(
+            new OccurrenceOutcome(Kind, RecordedAt, Cause, Note, Array.AsReadOnly(records.ToArray())));
+    }
 
     /// <summary>
     /// Yields the parts this value is compared by.
@@ -127,5 +167,9 @@ public sealed class OccurrenceOutcome : ValueObject
         yield return RecordedAt;
         yield return Cause;
         yield return Note;
+        foreach (var record in TeachingRecords)
+        {
+            yield return record;
+        }
     }
 }

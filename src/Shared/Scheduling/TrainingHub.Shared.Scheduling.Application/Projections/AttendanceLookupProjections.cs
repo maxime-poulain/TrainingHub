@@ -99,4 +99,32 @@ public static class AttendanceLookupProjections
             CanCorrect = AttendanceMark.CanCorrectAsAdministrator(mark.Schedule, mark.Outcome, now)
         });
     }
+
+    /// <summary>Page eligible occurrences after reading the outcome document and resolve titles in one call.</summary>
+    public static async Task<PagedResult<TeachingTimeDto>> ToTeachingTimesAsync(
+        this IAsyncEnumerable<RecordedTeaching> days, PageRequest paging, ITrainingTitleQuery trainingTitles,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(days);
+        ArgumentNullException.ThrowIfNull(trainingTitles);
+        var page = new StreamingPage<RecordedTeaching>(paging);
+        await foreach (var day in days.WithCancellation(cancellationToken))
+        {
+            page.Include(day);
+        }
+
+        var pageResult = page.ToPagedResult();
+        var titles = await trainingTitles.FindTitlesAsync(
+            [.. pageResult.Items.Select(day => day.TrainingId.Value).Distinct()], cancellationToken);
+        return pageResult.Map(day => new TeachingTimeDto
+        {
+            TrainingOccurrenceId = day.OccurrenceId.Value,
+            TrainingSessionId = day.SessionId.Value,
+            TrainingTitle = titles.GetValueOrDefault(day.TrainingId.Value),
+            StartsAt = day.Schedule.StartsAt,
+            EndsAt = day.Schedule.EndsAt,
+            Kind = day.Kind,
+            TaughtMinutes = day.TaughtMinutes
+        });
+    }
 }

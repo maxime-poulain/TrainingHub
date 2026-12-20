@@ -99,13 +99,13 @@ public sealed class CancellationRefundTests
         result.ShouldBeSuccess().Should().BeNull();
     }
 
-    /// <summary>No policy is assumed for the open decisions on withdrawal (OPEN-05, OPEN-11).</summary>
+    /// <summary>A cancellation triggered by withdrawal follows the same delivery evidence.</summary>
     [Fact]
-    public void UndecidedWithdrawalPolicies_LeaveTheAmountUnknown()
+    public void WithdrawalCausingCancellation_UsesTheSameEvidence()
     {
-        Refund(SessionCancellation.ByTheSystem(CancellationCause.TrainerWithdrawn, Moments.Now)).Should().BeNull();
+        Refund(SessionCancellation.ByTheSystem(CancellationCause.TrainerWithdrawn, Moments.Now)).Should().Be(Prices.Standard);
         Refund(SessionCancellation.ByTheSystem(CancellationCause.TrainingWithdrawn, End),
-            OccurrenceOutcome.NotGiven(NotGivenCause.Other, null, End)).Should().BeNull();
+            OccurrenceOutcome.NotGiven(NotGivenCause.Other, null, End)).Should().Be(Prices.Standard);
     }
 
     private static Price? Refund(SessionCancellation cancellation, OccurrenceOutcome? outcome = null)

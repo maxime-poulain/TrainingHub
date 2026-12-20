@@ -43,6 +43,13 @@ stacks are compared at equal business scope.
   ([ADR 0117](../../../../docs/adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
   The application layer loads both aggregates, hands them the present instant and commits them in
   one transaction.
+- **`TeachingRecord`** preserves a trainer's declaration of minutes taught or a justified
+  correction by an administrator. The original outcome and attendance marks stay intact.
+  Only the latest minutes count, up to the planned duration of the occurrence.
+- **`RefundEntitlement`** records the decision returned by `EnrollmentStatus.RefundDue`.
+  It uses scheduled duration, delivery evidence and the agreed price including VAT to
+  distinguish a full or partial refund, a pending decision and no claim
+  ([ADR 0182](../../../../docs/adr/0182-prorate-refunds-by-undelivered-teaching-time.md)).
 - **`Enrollment`**, one member's commitment to follow a whole session: the seat they took, of which
   kind, at what price, and what became of it, from confirmed to withdrawn, by its member or with an erased
   account, or canceled with its session. The session keeps the

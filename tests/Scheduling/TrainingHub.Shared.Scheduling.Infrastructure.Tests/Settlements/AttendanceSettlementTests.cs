@@ -148,8 +148,11 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         await using var read = _store.OpenSession();
         (await new AttendanceSheetRepository(read).GetBySessionAsync(session.Id)).Should().BeEmpty();
         (await ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Canceled);
-        var refunds = await new CancellationRefundQuery(read).GetByEnrollmentIdsAsync([enrollment.Id.Value]);
-        refunds[enrollment.Id.Value].Should().BeNull();
+        var refunds = await new EnrollmentRefundQuery(read).GetByEnrollmentIdsAsync([enrollment.Id.Value]);
+        var refund = refunds[enrollment.Id.Value];
+        refund.RefundPending.Should().BeTrue();
+        refund.FullRefundDue.Should().BeNull();
+        refund.PartialRefundDue.Should().BeNull();
     }
 
     /// <summary>

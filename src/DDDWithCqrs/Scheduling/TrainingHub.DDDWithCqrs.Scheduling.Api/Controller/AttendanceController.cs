@@ -212,6 +212,21 @@ public sealed class AttendanceController(ICommandDispatcher commandDispatcher, I
         => Acted(await commandDispatcher.DispatchAsync(
             request.ToCommand(trainingSessionId, trainingOccurrenceId), cancellationToken));
 
+    /// <summary>Declare teaching minutes after an interruption without changing the outcome.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPost("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/taught-minutes")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DeclareTaughtMinutesAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] DeclareTaughtMinutesHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => Acted(await commandDispatcher.DispatchAsync(
+            request.ToCommand(trainingSessionId, trainingOccurrenceId), cancellationToken));
+
     // No content, or the status the refusal deserves. A day that already has its outcome, or a
     // sheet another request changed first, is a conflict; a sheet the caller has none of is not found.
     private ActionResult Acted(Result result)
@@ -219,6 +234,7 @@ public sealed class AttendanceController(ICommandDispatcher commandDispatcher, I
             NoContent,
             errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
                 : errors.Any(error => error.ErrorCode == AttendanceSheetErrorCodes.AlreadyHasOutcome
+                                      || error.ErrorCode == AttendanceSheetErrorCodes.TeachingAlreadyRecorded
                                       || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));

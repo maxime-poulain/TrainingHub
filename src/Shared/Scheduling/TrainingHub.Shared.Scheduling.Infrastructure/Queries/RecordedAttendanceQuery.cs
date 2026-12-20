@@ -60,4 +60,37 @@ public static class RecordedAttendanceQuery
             };
         }
     }
+
+    /// <summary>Read a Brussels day of outcomes, without loading entries or handling private notes.</summary>
+    public static async IAsyncEnumerable<RecordedTeaching> GetTeachingAsync(
+        this SchedulingDbContext context, DateOnly day, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (day == DateOnly.MaxValue)
+        {
+            yield break;
+        }
+
+        // Resolve both midnights independently because a daylight saving transition changes the day's length.
+        var start = Midnight(day);
+        var end = Midnight(day.AddDays(1));
+        var candidates =
+            from sheet in context.AttendanceSheets.AsNoTracking()
+            where sheet.Schedule.StartsAt >= start && sheet.Schedule.StartsAt < end && sheet.Outcome != null
+            join session in context.TrainingSessions.AsNoTracking() on sheet.TrainingSessionId equals session.Id
+            orderby sheet.Schedule.StartsAt, sheet.TrainingOccurrenceId
+            select new { session.TrainingId, sheet.TrainingSessionId, sheet.TrainingOccurrenceId, sheet.Schedule, sheet.Outcome };
+
+        await foreach (var row in candidates.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            if (row.Outcome is { CanCorrectTaughtMinutes: true } outcome)
+            {
+                yield return new RecordedTeaching(row.TrainingId, row.TrainingSessionId, row.TrainingOccurrenceId,
+                    row.Schedule, outcome.Kind, outcome.TaughtMinutes);
+            }
+        }
+    }
+
+    private static DateTimeOffset Midnight(DateOnly day) =>
+        TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels"));
 }

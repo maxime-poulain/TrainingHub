@@ -571,4 +571,26 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         Render<AttendanceSheetPage>(parameters => parameters
             .Add(page => page.TrainingSessionId, _session.Id)
             .Add(page => page.TrainingOccurrenceId, dayId ?? _day.Id));
+
+    /// <summary>A trainer explicitly declares teaching time once, including a deliberate zero.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(35)]
+    public async Task InterruptedTeachingRequiresAnExplicitDeclaration(int minutes)
+    {
+        var before = Sheet("Interrupted");
+        var after = Sheet("Interrupted");
+        after.Outcome!.TaughtMinutes = minutes;
+        _attendance.SetupSequence(client => client.GetAttendanceSheetAsync(_session.Id, _day.Id))
+            .ReturnsAsync(before).ReturnsAsync(after);
+        var page = Page();
+        page.Find(".th-teaching-save").HasAttribute("disabled").Should().BeTrue();
+        await page.InvokeAsync(() => page.FindComponent<MudNumericField<int?>>().Instance.ValueChanged.InvokeAsync(minutes));
+        page.Find(".th-teaching-save").Click();
+
+        _attendance.Verify(client => client.DeclareTaughtMinutesAsync(_session.Id, _day.Id,
+            It.Is<DeclareTaughtMinutesHttpRequest>(body => body.Minutes == minutes)), Times.Once);
+        page.Find(".th-taught-minutes").TextContent.Should().Contain($"{minutes} min");
+        page.FindAll(".th-teaching-save").Should().BeEmpty();
+    }
 }

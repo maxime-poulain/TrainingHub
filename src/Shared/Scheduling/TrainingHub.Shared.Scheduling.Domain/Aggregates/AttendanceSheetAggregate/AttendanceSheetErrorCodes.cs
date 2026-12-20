@@ -17,6 +17,15 @@ public static class AttendanceSheetErrorCodes
     /// <summary>The session was not canceled during this occurrence.</summary>
     public static readonly ErrorCode NotInterrupted = new("AttendanceSheet.NotInterrupted");
 
+    /// <summary>The number of minutes cannot be negative.</summary>
+    public static readonly ErrorCode InvalidTaughtMinutes = new("AttendanceSheet.InvalidTaughtMinutes");
+
+    /// <summary>The trainer has already declared the minutes for this occurrence.</summary>
+    public static readonly ErrorCode TeachingAlreadyRecorded = new("AttendanceSheet.TeachingAlreadyRecorded");
+
+    /// <summary>The administrator reviewed an earlier declaration.</summary>
+    public static readonly ErrorCode TeachingRecordChanged = new("AttendanceSheet.TeachingRecordChanged");
+
     /// <summary>The occurrence has not started, so no mark can be taken.</summary>
     public static readonly ErrorCode NotStarted = new("AttendanceSheet.NotStarted");
 

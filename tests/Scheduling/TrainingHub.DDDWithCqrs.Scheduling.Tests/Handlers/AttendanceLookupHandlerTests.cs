@@ -66,4 +66,20 @@ public sealed class AttendanceLookupHandlerTests(AttendanceLookupFixture fixture
         pageResult.Items.Should().ContainSingle().Which.Mark.Should().Be("Late");
         context.ChangeTracker.Entries().Should().BeEmpty();
     }
+
+    /// <summary>Teaching time review projects only timing information without tracking the sheet.</summary>
+    [Fact]
+    public async Task ReviewProjectsAnUnmarkedPresumptionByDate()
+    {
+        var day = await fixture.AddPresumedDayAsync();
+        await using var context = fixture.Store.OpenSession();
+        var handler = new GetTeachingTimesByDayQueryHandler(context, fixture);
+        var pageResult = await handler.Handle(new GetTeachingTimesByDayQuery { Day = day }, CancellationToken.None);
+
+        var occurrence = pageResult.Items.Should().ContainSingle().Which;
+        occurrence.Kind.Should().Be("PresumedGiven");
+        occurrence.TaughtMinutes.Should().BeNull();
+        occurrence.TrainingTitle.Should().Be("Design");
+        context.ChangeTracker.Entries().Should().BeEmpty();
+    }
 }

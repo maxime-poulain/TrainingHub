@@ -5,6 +5,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.A
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTaughtMinutes;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareTaughtMinutes;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Lookup;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
@@ -635,4 +637,33 @@ public static class HttpToApplicationMappings
     /// <summary>Gets the caller’s active request and deadline.</summary>
     public static GetWaitingEntryByTrainingSessionIdQuery ToGetWaitingEntryByTrainingSessionIdQuery(Guid trainingSessionId)
         => new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>Declare how many minutes of an interrupted occurrence were taught.</summary>
+    public static DeclareTaughtMinutesCommand ToCommand(this DeclareTaughtMinutesHttpRequest request, Guid trainingSessionId, Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new DeclareTaughtMinutesCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            Minutes = request.Minutes
+        };
+    }
+
+    /// <summary>Correct the teaching time for a disputed occurrence.</summary>
+    public static CorrectTaughtMinutesCommand ToCommand(this CorrectTaughtMinutesHttpRequest request, Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new CorrectTaughtMinutesCommand
+        {
+            TrainingOccurrenceId = trainingOccurrenceId,
+            Minutes = request.Minutes,
+            ExpectedMinutes = request.ExpectedMinutes,
+            Reason = request.Reason
+        };
+    }
+
+    /// <summary>Look up reviewable teaching time by Brussels day.</summary>
+    public static GetTeachingTimesByDayQuery ToTeachingTimesQuery(DateOnly day, PaginationHttpRequest? pagination) =>
+        new() { Day = day, Paging = pagination.ToPageRequest() };
 }

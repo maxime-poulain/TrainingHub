@@ -267,4 +267,10 @@
   <data name="WaitingRefresh" xml:space="preserve">
     <value>Проверить мою заявку</value>
   </data>
+  <data name="PartialRefundDue" xml:space="preserve">
+    <value>Вам полагается частичный возврат в размере {0} € с НДС.</value>
+  </data>
+  <data name="RefundPending" xml:space="preserve">
+    <value>Для расчёта возврата необходимо подтвердить количество проведённых часов занятий.</value>
+  </data>
 </root>

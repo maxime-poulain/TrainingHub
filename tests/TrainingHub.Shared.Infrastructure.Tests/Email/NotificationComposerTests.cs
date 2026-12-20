@@ -419,6 +419,22 @@ public sealed class NotificationComposerTests
         notification.Body.Replace("\n\n" + refund, string.Empty, StringComparison.Ordinal).Should().Be(baseline.Body);
     }
 
+    /// <summary>A partial amount must not promise a full refund or change the greeting.</summary>
+    [Theory]
+    [InlineData("en", "You are owed a partial refund of 33.34 € including VAT.")]
+    [InlineData("fr", "Un remboursement partiel de 33,34 € TVAC vous est dû.")]
+    [InlineData("ru", "Вам полагается частичный возврат в размере 33,34 € с НДС.")]
+    public void SessionCanceled_StatesThePartialRefundDueInTheRecipientsLanguage(string language, string refund)
+    {
+        var baseline = _sut.SessionCanceled(language, Recipient, "Advanced C#", TrainingId, SessionStart, "Other");
+        var notification = _sut.SessionCanceled(
+            language, Recipient, "Advanced C#", TrainingId, SessionStart, "Other", partialRefundDue: 33.34m);
+
+        notification.Subject.Should().Be(baseline.Subject);
+        notification.Body.Should().Contain(refund);
+        notification.Body.Replace("\n\n" + refund, string.Empty, StringComparison.Ordinal).Should().Be(baseline.Body);
+    }
+
     /// <summary>A known zero amount identifies a free session, even without the training title.</summary>
     [Fact]
     public void SessionCanceled_ExplainsThatTheSessionWasFree()

@@ -126,4 +126,40 @@
   <data name="AdministrativelyLocked" xml:space="preserve">
     <value>The administration corrected this mark. Only an administrator can change it now.</value>
   </data>
+  <data name="TeachingMinutes" xml:space="preserve">
+    <value>Minutes taught, excluding breaks</value>
+  </data>
+  <data name="TeachingHelp" xml:space="preserve">
+    <value>Enter the total for this occurrence, including any teaching before a reschedule. Enter 0 if no teaching took place.</value>
+  </data>
+  <data name="TeachingDeclared" xml:space="preserve">
+    <value>Teaching time on record: {0} min</value>
+  </data>
+  <data name="TeachingSubmit" xml:space="preserve">
+    <value>Record teaching time</value>
+  </data>
+  <data name="TeachingReview" xml:space="preserve">
+    <value>Review teaching time</value>
+  </data>
+  <data name="TeachingDate" xml:space="preserve">
+    <value>Occurrence date</value>
+  </data>
+  <data name="TeachingNoMatches" xml:space="preserve">
+    <value>No teaching times can be corrected on this date.</value>
+  </data>
+  <data name="TeachingReference" xml:space="preserve">
+    <value>Session {0}</value>
+  </data>
+  <data name="TeachingCorrect" xml:space="preserve">
+    <value>Correct teaching time</value>
+  </data>
+  <data name="TeachingChanged" xml:space="preserve">
+    <value>Someone changed the teaching time. Review the current value before correcting it.</value>
+  </data>
+  <data name="TeachingSaved" xml:space="preserve">
+    <value>Teaching time updated. The correction applies to everyone in the session.</value>
+  </data>
+  <data name="TeachingApplies" xml:space="preserve">
+    <value>This correction affects the refund calculation for every participant.</value>
+  </data>
 </root>

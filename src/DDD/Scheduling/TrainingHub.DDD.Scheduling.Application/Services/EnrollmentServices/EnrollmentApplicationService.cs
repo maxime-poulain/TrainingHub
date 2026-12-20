@@ -93,7 +93,7 @@ public interface IEnrollmentApplicationService
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
 /// <param name="trainingTitles">What the Catalog calls a training, for the participant's read (ADR 0128).</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
-/// <param name="refunds">Cancellation refunds for the participant's enrollments.</param>
+/// <param name="refunds">Refunds after cancellation or completion.</param>
 public sealed class EnrollmentApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     IEnrollmentRepository enrollmentRepository,
@@ -102,7 +102,7 @@ public sealed class EnrollmentApplicationService(
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
     ITrainingTitleQuery trainingTitles,
-    ICancellationRefundQuery refunds,
+    IEnrollmentRefundQuery refunds,
     IWaitingEntryQuery waitingEntries)
     : IEnrollmentApplicationService
 {

@@ -370,4 +370,32 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
     private Task<Result> DeclareAsync(Guid session, Guid day, string cause, string? note = null)
         => _fixture.RunAttendanceAsync(service => service.DeclareOccurrenceNotGivenAsync(
             session, day, new OccurrenceNotGivenRequest { Cause = cause, Note = note }));
+
+    /// <summary>Correct a disputed presumption on a sheet with no participant marks.</summary>
+    [Fact]
+    public async Task CorrectTeachingTime_RequiresAnExistingSheetAndTheReviewedValue()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        var request = new CorrectTaughtMinutesRequest { Minutes = 0, Reason = "  Class did not take place  " };
+        (await _fixture.CorrectMinutesAsync(day, request, new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        _fixture.Now = AfterTheDay.AddDays(7);
+        await _fixture.PresumeAsync(day);
+        (await _fixture.RunAttendanceAsync(service => service.DeclareTaughtMinutesAsync(session, day,
+            new DeclareTaughtMinutesRequest { Minutes = 20 }), saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.NotInterrupted);
+
+        (await _fixture.CorrectMinutesAsync(day, request)).ShouldBeSuccess();
+        (await _fixture.CorrectMinutesAsync(day, request, new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.TeachingRecordChanged);
+
+        var sheet = (await GetAsync(session, day)).ShouldBeSuccess();
+        sheet.Outcome!.TaughtMinutes.Should().Be(0);
+        sheet.Outcome.Kind.Should().Be("PresumedGiven");
+        sheet.Entries.Single().Mark.Should().Be("NotRecorded");
+        var record = (await _fixture.ReadSheetAsync(day))!.Outcome!.TeachingRecords.Single();
+        record.AuthorId.Should().Be(_fixture.Administrator);
+        record.Reason!.Text.Should().Be("Class did not take place");
+    }
 }

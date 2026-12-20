@@ -14,6 +14,7 @@
         <MudText Typo="Typo.h4" HtmlTag="h1">@Common["ManageAttendance"]</MudText>
         @if (_selected is null)
         {
+            <TeachingTimeReview />
             <MudPaper Outlined="true" Class="pa-4">
                 <MudText Typo="Typo.body2" Class="mb-3">@L["FindParticipant"]</MudText>
                 <MudForm OnEnterPressed="StartSearchAsync">

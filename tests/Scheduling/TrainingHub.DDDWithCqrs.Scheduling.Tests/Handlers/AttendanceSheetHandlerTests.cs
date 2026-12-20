@@ -1,6 +1,8 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTaughtMinutes;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareTaughtMinutes;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
@@ -381,4 +383,36 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             Cause = cause,
             Note = note
         });
+
+    /// <summary>Only the administrator may change the duration counted on a presumed occurrence.</summary>
+    [Fact]
+    public async Task CorrectTeachingTime_PreservesThePresumptionAndRejectsStaleReviews()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        _fixture.Now = AfterTheDay.AddDays(7);
+        await _fixture.PresumeAsync(day);
+
+        var command = new CorrectTaughtMinutesCommand
+        {
+            TrainingOccurrenceId = day,
+            Minutes = 30,
+            Reason = "Confirmed by the center"
+        };
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+        (await _fixture.SendAsync(command, saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.TeachingRecordChanged);
+        var sheet = (await _fixture.GetAttendanceSheetAsync(session, day))!;
+        sheet.Outcome!.TaughtMinutes.Should().Be(30);
+        sheet.Outcome.Kind.Should().Be("PresumedGiven");
+
+        _fixture.SignInAsAnotherTrainer();
+        (await _fixture.SendAsync(new DeclareTaughtMinutesCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            Minutes = 20
+        }, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+    }
 }

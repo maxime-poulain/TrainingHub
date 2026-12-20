@@ -203,6 +203,36 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             HttpStatusCode.BadRequest, "Enrollment.SessionStarted");
     }
 
+    /// <summary>Missing evidence becomes a partial refund on both reads after the trainer closes the first day.</summary>
+    [Fact]
+    public async Task PartialRefund_FollowsTheRecordedOutcomeOnBothMemberReads()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var pending = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        pending.GetProperty("refundPending").GetBoolean().Should().BeTrue();
+        (pending.TryGetProperty("partialRefundDue", out var amount) && amount.ValueKind != JsonValueKind.Null)
+            .Should().BeFalse();
+
+        (await trainer.PostAsync($"{Sheet(sessionId, dayId)}/close", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var detail = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        foreach (var item in new[] { detail, listed })
+        {
+            item.GetProperty("partialRefundDue").GetDecimal().Should().Be(272.25m);
+            item.GetProperty("refundPending").GetBoolean().Should().BeFalse();
+            (item.TryGetProperty("fullRefundDue", out var full) && full.ValueKind != JsonValueKind.Null)
+                .Should().BeFalse();
+            item.GetRawText().Should().NotContain("outcome").And.NotContain("attendanceMark");
+        }
+    }
+
     /// <summary>
     /// Canceling a session during a day settles it as interrupted, even if nobody took attendance.
     /// </summary>
@@ -509,7 +539,8 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     // A session published at eight, whose one day runs from 08:10 to 08:20, Brussels time, with one
     // verified member following it remotely. Enrollment closes at 08:05, and one participant is the
     // minimum, so the settlement of enrollments confirms the session rather than canceling it.
-    private async Task<(HttpClient Trainer, Guid SessionId, Guid DayId, Guid EnrollmentId, HttpClient Member)> ADayWithAParticipantAsync()
+    private async Task<(HttpClient Trainer, Guid SessionId, Guid DayId, Guid EnrollmentId, HttpClient Member)> ADayWithAParticipantAsync(
+        bool repeatNextWeek = false)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
         var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
@@ -517,7 +548,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             Day: today, StartsAt: "08:10:00", EndsAt: "08:20:00",
             OpensOn: today.AddDays(-1), OpensAt: "09:00:00",
             ClosesOn: today, ClosesAt: "08:05:00",
-            MinimumParticipants: 1));
+            MinimumParticipants: 1), repeatNextWeek: repeatNextWeek);
         var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
         var enrolled = await member.PostAsJsonAsync("/Enrollment", new { trainingSessionId = sessionId, seat = "Remote" });
         enrolled.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -580,4 +611,50 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     private static string Sheet(Guid sessionId, Guid dayId) => $"/Attendance/{sessionId}/occurrences/{dayId}";
+
+    /// <summary>Only a trainer declaration can resolve an interruption. Corrections keep the reason private.</summary>
+    [Fact]
+    public async Task InterruptedMinutes_AreDeclaredOnceAndCorrectedAfterReview()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(15));
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var claim = $"/Enrollment/{enrollmentId}";
+        var sheet = Sheet(sessionId, dayId);
+        var declare = $"{sheet}/taught-minutes";
+        const string administration = "/Administration/attendance";
+        var times = $"{administration}/teaching-times?day={SessionJourneys.PlanningDay:yyyy-MM-dd}";
+        var correct = $"{administration}/occurrences/{dayId}/taught-minutes/corrections";
+        var correction = new { minutes = 4, expectedMinutes = 3, reason = "A minute was missed" };
+        var pending = await member.GetFromJsonAsync<JsonElement>(claim);
+        pending.GetProperty("refundPending").GetBoolean().Should().BeTrue();
+        (await admin.PostAsJsonAsync(correct, correction)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await trainer.GetAsync(times)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await member.PostAsJsonAsync(declare, new { minutes = 3 })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.PostAsJsonAsync(declare, new { minutes = -1 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await trainer.PostAsJsonAsync(declare, new { minutes = 3 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsJsonAsync(declare, new { minutes = 3 })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var declared = await member.GetFromJsonAsync<JsonElement>(claim);
+        declared.GetProperty("partialRefundDue").GetDecimal().Should().Be(381.15m);
+        var row = (await admin.GetFromJsonAsync<JsonElement>(times)).GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("trainingOccurrenceId").GetGuid() == dayId);
+        row.GetProperty("taughtMinutes").GetInt32().Should().Be(3);
+        row.TryGetProperty("entries", out _).Should().BeFalse();
+        (await trainer.PostAsJsonAsync(correct, correction)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await admin.PostAsJsonAsync(correct, correction)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await admin.PostAsJsonAsync(correct, correction)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var corrected = await member.GetFromJsonAsync<JsonElement>(claim);
+        corrected.GetProperty("partialRefundDue").GetDecimal().Should().Be(326.70m);
+        corrected.GetRawText().Should().NotContain(correction.reason);
+        var outcome = (await trainer.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("outcome");
+        outcome.GetProperty("taughtMinutes").GetInt32().Should().Be(4);
+        outcome.GetProperty("kind").GetString().Should().Be("Interrupted");
+        outcome.GetRawText().Should().NotContain(correction.reason);
+    }
 }

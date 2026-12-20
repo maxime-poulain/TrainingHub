@@ -267,4 +267,10 @@
   <data name="WaitingRefresh" xml:space="preserve">
     <value>Check my request</value>
   </data>
+  <data name="PartialRefundDue" xml:space="preserve">
+    <value>You are owed a partial refund of {0} € including VAT.</value>
+  </data>
+  <data name="RefundPending" xml:space="preserve">
+    <value>We need to confirm how much instruction was delivered before we can calculate your refund.</value>
+  </data>
 </root>

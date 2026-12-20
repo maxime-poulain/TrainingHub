@@ -126,4 +126,40 @@
   <data name="AdministrativelyLocked" xml:space="preserve">
     <value>Администрация исправила отметку. Теперь изменить её может только администратор.</value>
   </data>
+  <data name="TeachingMinutes" xml:space="preserve">
+    <value>Минуты занятий без учёта перерывов</value>
+  </data>
+  <data name="TeachingHelp" xml:space="preserve">
+    <value>Укажите общее время занятия, включая минуты до переноса. Введите 0, если занятие не состоялось.</value>
+  </data>
+  <data name="TeachingDeclared" xml:space="preserve">
+    <value>Указанная продолжительность занятия — {0} мин</value>
+  </data>
+  <data name="TeachingSubmit" xml:space="preserve">
+    <value>Сохранить продолжительность</value>
+  </data>
+  <data name="TeachingReview" xml:space="preserve">
+    <value>Проверить продолжительность занятий</value>
+  </data>
+  <data name="TeachingDate" xml:space="preserve">
+    <value>Дата занятия</value>
+  </data>
+  <data name="TeachingNoMatches" xml:space="preserve">
+    <value>За эту дату нет данных для исправления.</value>
+  </data>
+  <data name="TeachingReference" xml:space="preserve">
+    <value>Сессия {0}</value>
+  </data>
+  <data name="TeachingCorrect" xml:space="preserve">
+    <value>Исправить продолжительность</value>
+  </data>
+  <data name="TeachingChanged" xml:space="preserve">
+    <value>Продолжительность изменилась. Проверьте новое значение перед исправлением.</value>
+  </data>
+  <data name="TeachingSaved" xml:space="preserve">
+    <value>Продолжительность обновлена для всех участников сессии.</value>
+  </data>
+  <data name="TeachingApplies" xml:space="preserve">
+    <value>Исправление повлияет на расчёт возврата для всех участников.</value>
+  </data>
 </root>

@@ -97,15 +97,20 @@ the 12-month alert window (OPEN-25).
    Administrators can correct a recorded mark with a confidential reason even after the
    trainer deadline. Further changes to that mark require another administrative correction
    (ATT-13, ADM-07).
+   After an interruption the trainer declares teaching minutes excluding breaks.
+   Administrators can review teaching time by date, including occurrences with no
+   marks, and correct a disputed presumption or declaration with a confidential reason.
+   The original outcome remains on the sheet (ATT-11, ATT-23, FIN-12).
    On the Evaluations tab, the trainer grades each present or late participant for each occurrence.
    The deadline is seven days after that occurrence ends, even for a completed session.
    Only recorded grades count toward the session average (EVA-01 to EVA-05).
    A trainer can also find an enrolled member by both names and read assessments
    and refusal motives across trainers without seeing the attendance sheet (ENR-38). Before the first occurrence,
    the session trainer can refuse an enrollment for a confidential motive. The member sees how
-   to contact the trainer and the refund due (ENR-35–37, FIN-23). When a session is canceled
-   without any teaching, the member sees the full refund due in My enrollments and receives
-   the amount by email when established (FIN-11, NOT-10).
+   to contact the trainer and the refund due (ENR-35–37, FIN-23). After cancellation or
+   completion, My enrollments shows the refund for teaching not delivered or indicates
+   that the amount is pending. The cancellation email includes an established amount
+   (FIN-11–13, FIN-16, NOT-10).
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
     is told. A suspended trainer keeps trainer reads but loses trainer writes. Scheduling cancels
@@ -125,7 +130,7 @@ They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
-- payment processing and partial refund calculations,
+- payment processing,
 - an early alert when an occurrence cannot take place as scheduled (NOT-27) and an
   onsite alert if a venue change becomes possible after enrollment (NOT-30, SES-17).
 

@@ -9,6 +9,9 @@ namespace TrainingHub.Shared.Scheduling.Application.Queries;
 /// <summary>Recorded attendance for one participant or a batch of namesakes.</summary>
 public interface IAttendanceLookupRepository
 {
+    /// <summary>Read reviewable teaching time on a Brussels day, independently of attendance marks.</summary>
+    IAsyncEnumerable<RecordedTeaching> GetTeachingAsync(DateOnly day, CancellationToken cancellationToken);
+
     /// <summary>Streams only the requested participants' marks, newest occurrence first.</summary>
     IAsyncEnumerable<RecordedAttendance> GetRecordedAsync(
         IReadOnlyCollection<UserId> participants, CancellationToken cancellationToken);
@@ -38,3 +41,12 @@ public sealed class RecordedAttendance
     /// <summary>The current mark alone.</summary>
     public required AttendanceMark Mark { get; init; }
 }
+
+/// <summary>A scheduled occurrence with a reviewable duration.</summary>
+public sealed record RecordedTeaching(
+    TrainingId TrainingId,
+    TrainingSessionId SessionId,
+    TrainingOccurrenceId OccurrenceId,
+    OccurrenceSchedule Schedule,
+    string Kind,
+    int? TaughtMinutes);

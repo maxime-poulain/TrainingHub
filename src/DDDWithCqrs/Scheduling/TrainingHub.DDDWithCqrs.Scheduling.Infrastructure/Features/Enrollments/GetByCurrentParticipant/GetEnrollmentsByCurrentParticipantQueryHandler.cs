@@ -22,13 +22,13 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="trainingTitles">What the Catalog calls a training.</param>
-/// <param name="refunds">Cancellation refunds for the participant's enrollments.</param>
+/// <param name="refunds">Refunds after cancellation or completion.</param>
 /// <param name="timeProvider">The clock for enrollment activity and access.</param>
 public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService,
     ITrainingTitleQuery trainingTitles,
-    ICancellationRefundQuery refunds,
+    IEnrollmentRefundQuery refunds,
     TimeProvider timeProvider)
     : IQueryHandler<GetEnrollmentsByCurrentParticipantQuery, PagedResult<EnrollmentDto>>
 {

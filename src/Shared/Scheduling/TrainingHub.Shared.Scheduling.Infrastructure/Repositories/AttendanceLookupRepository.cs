@@ -11,4 +11,8 @@ public sealed class AttendanceLookupRepository(SchedulingDbContext schedulingDbC
     public IAsyncEnumerable<RecordedAttendance> GetRecordedAsync(
         IReadOnlyCollection<UserId> participants, CancellationToken cancellationToken)
         => schedulingDbContext.GetRecordedAsync(participants, cancellationToken);
+
+    /// <inheritdoc />
+    public IAsyncEnumerable<RecordedTeaching> GetTeachingAsync(DateOnly day, CancellationToken cancellationToken)
+        => schedulingDbContext.GetTeachingAsync(day, cancellationToken);
 }

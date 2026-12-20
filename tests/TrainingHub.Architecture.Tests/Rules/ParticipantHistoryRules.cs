@@ -54,7 +54,8 @@ public sealed class ParticipantHistoryRules
         typeof(EnrollmentRefusedIntegrationEvent).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("EnrollmentId", "TrainingSessionId", "TrainingId", "TrainerId", "ParticipantId");
         typeof(EnrollmentHttpResponse).GetProperties().Select(property => property.Name)
-            .Should().BeEquivalentTo("Id", "TrainingSessionId", "Seat", "SeatChanges", "AgreedPrice", "FullRefundDue", "EnrolledAt",
+            .Should().BeEquivalentTo("Id", "TrainingSessionId", "Seat", "SeatChanges", "AgreedPrice", "FullRefundDue",
+                "PartialRefundDue", "RefundPending", "EnrolledAt",
                 "Status", "IsActive", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId", "Session");
     }
 }
