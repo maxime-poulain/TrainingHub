@@ -43,8 +43,23 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         stored.EnrollmentPeriod.Should().BeNull();
         stored.MinimumParticipants.Should().BeNull();
         stored.Occupancy.Should().Be(SeatOccupancy.Empty);
-        stored.EnrollmentHasBegun.Should().BeFalse();
+        stored.HasEverHadAnEnrollment.Should().BeFalse();
         stored.Occurrences.Should().BeEmpty();
+    }
+
+    /// <summary>An empty session retains the enrollment history stored under the original column name.</summary>
+    [Fact]
+    public async Task TheExistingEnrollmentColumn_KeepsAnEmptySessionPublished()
+    {
+        var (session, _) = Sessions.Published();
+        await AddAsync(session);
+        await _store.ExecuteAsync($"""UPDATE "TrainingSession" SET "EnrollmentHasBegun" = {true}""");
+
+        var stored = await ReadAsync(session.Id);
+
+        stored.HasEverHadAnEnrollment.Should().BeTrue();
+        stored.Occupancy.Should().Be(SeatOccupancy.Empty);
+        stored.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.EnrollmentHasBegun);
     }
 
     /// <summary>Every part of a session with an enrollment survives the round trip.</summary>
@@ -78,7 +93,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         stored.MinimumParticipants.Should().Be(session.MinimumParticipants);
         stored.Occupancy.TakenFor(DeliveryChoice.Remote).Should().Be(1);
         stored.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(0);
-        stored.EnrollmentHasBegun.Should().BeTrue();
+        stored.HasEverHadAnEnrollment.Should().BeTrue();
         stored.Occurrences.Should().ContainSingle()
             .Which.Schedule.Should().Be(Moments.ScheduleIn(days: 30));
     }
@@ -91,7 +106,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         await AddAsync(session);
         var added = TrainingOccurrenceId.Generate();
 
-        await ChangeAsync(session.Id, stored => TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        await ChangeAsync(session.Id, stored => TrainingSessionPlanningDomainService.PlanOccurrence(
                 stored, calendar, added, Moments.ScheduleIn(days: 31), Moments.Now)
             .ShouldBeSuccess());
 
@@ -106,7 +121,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
     {
         var (session, calendar) = Sessions.ReadyDraft();
         var kept = TrainingOccurrenceId.Generate();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(session, calendar, kept, Moments.ScheduleIn(days: 31), Moments.Now)
+        TrainingSessionPlanningDomainService.PlanOccurrence(session, calendar, kept, Moments.ScheduleIn(days: 31), Moments.Now)
             .ShouldBeSuccess();
         var removed = session.Occurrences.First(occurrence => occurrence.Id != kept).Id;
         await AddAsync(session);
@@ -198,7 +213,7 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
         var reread = await ReadAsync(session.Id);
         reread.KeptForItsParticipants.Should().BeTrue();
         reread.ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
-            .ShouldContainError(TrainingSessionErrorCodes.TrainingWithdrawn);
+            .ShouldContainError(TrainingSessionErrorCodes.SessionKeptForParticipants);
     }
 
     /// <summary>The sessions of a training are every trainer's, and no other training's.</summary>

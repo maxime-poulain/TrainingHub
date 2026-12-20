@@ -21,7 +21,7 @@ namespace TrainingHub.Shared.Catalog.Application.EventHandlers;
 /// damage when it is silent — one trainer leaving can orphan ten entries.
 /// </para>
 /// <para>
-/// It erases rather than deletes: an owner deletes only a training they have withdrawn, and an
+/// It erases rather than deletes: an owner deletes only a training they have unpublished, and an
 /// erased account takes every training with it, published and withheld ones included
 /// (ADR 0151). <c>Training.EraseWithItsTrainer</c> is that door, and this handler is the only
 /// caller a rule allows.

@@ -96,7 +96,7 @@ public sealed class PlanTrainingOccurrenceCommandHandler(
                 unitOfWork,
                 TrainerId.Create(currentUserService.TrainerId),
                 request.TrainingSessionId,
-                (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.PlanOccurrence(
                     trainingSession, trainerCalendar, occurrenceId, schedule, now),
                 cancellationToken),
             Result.FailureAsync);

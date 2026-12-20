@@ -61,10 +61,10 @@
     <value>{0} vous a contacté au sujet de « {1} »</value>
   </data>
   <data name="OccurrenceRescheduledBody" xml:space="preserve">
-    <value>Une journée de la session « {0} » a été déplacée. Elle devait avoir lieu le {1} de {2} à {3} ; elle a désormais lieu le {4} de {5} à {6}, heure de Bruxelles.</value>
+    <value>Une séance de « {0} » a été reprogrammée. Elle devait avoir lieu le {1} de {2} à {3}. Elle aura lieu le {4} de {5} à {6}, heure de Bruxelles.</value>
   </data>
   <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
-    <value>Une journée d'une session pour laquelle vous avez une place a été déplacée. Elle devait avoir lieu le {0} de {1} à {2} ; elle a désormais lieu le {3} de {4} à {5}, heure de Bruxelles.</value>
+    <value>Une séance d’une session à laquelle vous participez a été reprogrammée. Elle devait avoir lieu le {0} de {1} à {2}. Elle aura lieu le {3} de {4} à {5}, heure de Bruxelles.</value>
   </data>
   <data name="OccurrenceRescheduledEnrollment" xml:space="preserve">
     <value>Votre inscription reste inchangée.</value>
@@ -76,7 +76,7 @@
     <value>Ce changement a été prévu par le formateur.</value>
   </data>
   <data name="OccurrenceRescheduledSubject" xml:space="preserve">
-    <value>Une journée de votre session de formation a été déplacée</value>
+    <value>Une séance de votre session de formation a été reprogrammée</value>
   </data>
   <data name="OccurrenceRescheduledUnforeseen" xml:space="preserve">
     <value>Un imprévu a imposé ce changement.</value>
@@ -157,13 +157,13 @@
     <value>Une de vos sessions, qui devait commencer le {0} à {1}, heure de Bruxelles, a été annulée par la plateforme.</value>
   </data>
   <data name="SessionCanceledForItsTrainerCalendar" xml:space="preserve">
-    <value>Personne n'y était inscrit ; ces journées sont de nouveau libres dans votre agenda.</value>
+    <value>Personne n’y était inscrit. Ces créneaux sont de nouveau libres dans votre agenda.</value>
   </data>
   <data name="SessionCanceledForItsTrainerGreeting" xml:space="preserve">
     <value>Bonjour {0},</value>
   </data>
   <data name="SessionCanceledForItsTrainerParticipants" xml:space="preserve">
-    <value>Ses participants en sont également informés, et ces journées sont de nouveau libres dans votre agenda.</value>
+    <value>Les participants en sont également informés. Ces créneaux sont de nouveau libres dans votre agenda.</value>
   </data>
   <data name="SessionCanceledForItsTrainerSubject" xml:space="preserve">
     <value>Une de vos sessions a été annulée</value>
@@ -364,22 +364,22 @@
     <value>Rappel : « {0} » le {1} à {2}</value>
   </data>
   <data name="OccurrenceReminderSubjectUntitled" xml:space="preserve">
-    <value>Rappel : votre session le {0} à {1}</value>
+    <value>Rappel : votre séance le {0} à {1}</value>
   </data>
   <data name="OccurrenceReminderBody" xml:space="preserve">
-    <value>Nous vous rappelons que la session « {0} » a lieu le {1}, de {2} à {3}, heure de Bruxelles.</value>
+    <value>Nous vous rappelons que la séance de « {0} » a lieu le {1}, de {2} à {3}, heure de Bruxelles.</value>
   </data>
   <data name="OccurrenceReminderBodyUntitled" xml:space="preserve">
-    <value>Nous vous rappelons que votre session a lieu le {0}, de {1} à {2}, heure de Bruxelles.</value>
+    <value>Nous vous rappelons que votre séance a lieu le {0}, de {1} à {2}, heure de Bruxelles.</value>
   </data>
   <data name="OccurrenceReminderDay" xml:space="preserve">
-    <value>Il s'agit du jour {0} sur les {1} jours de la session.</value>
+    <value>Il s’agit de la séance {0} sur les {1} de la session.</value>
   </data>
   <data name="OccurrenceReminderTrainer" xml:space="preserve">
     <value>Votre formateur : {0}.</value>
   </data>
   <data name="OccurrenceReminderNext" xml:space="preserve">
-    <value>Tous les jours de la session figurent dans Mes inscriptions.</value>
+    <value>Toutes les séances de la session figurent dans Mes inscriptions.</value>
   </data>
   <data name="SeatChangedForTheTrainerSubject" xml:space="preserve">
     <value>Un participant a changé de place dans « {0} » le {1}</value>
@@ -388,19 +388,19 @@
     <value>Un participant a changé de place dans votre session le {0}</value>
   </data>
   <data name="SeatChangedForTheTrainerBody" xml:space="preserve">
-    <value>{0} a changé de place pour le jour de votre session « {1} » qui a lieu le {2}, de {3} à {4}, heure de Bruxelles.</value>
+    <value>{0} a changé de place pour la séance de « {1} » du {2}, de {3} à {4}, heure de Bruxelles.</value>
   </data>
   <data name="SeatChangedForTheTrainerBodyUntitled" xml:space="preserve">
-    <value>{0} a changé de place pour le jour de votre session qui a lieu le {1}, de {2} à {3}, heure de Bruxelles.</value>
+    <value>{0} a changé de place pour la séance du {1}, de {2} à {3}, heure de Bruxelles.</value>
   </data>
   <data name="SeatChangedForTheTrainerNowOnsite" xml:space="preserve">
-    <value>Ce jour-là, sa place est en salle, et non plus à distance.</value>
+    <value>Cette personne suivra désormais cette séance en salle.</value>
   </data>
   <data name="SeatChangedForTheTrainerNowRemote" xml:space="preserve">
-    <value>Ce jour-là, sa place est à distance, et non plus en salle.</value>
+    <value>Cette personne suivra désormais cette séance à distance.</value>
   </data>
   <data name="SeatChangedForTheTrainerRoom" xml:space="preserve">
-    <value>{0} des {1} places en salle sont désormais occupées ce jour-là.</value>
+    <value>{0} des {1} places en salle sont désormais occupées pour cette séance.</value>
   </data>
   <data name="SeatChangeConfirmedSubject" xml:space="preserve">
     <value>Votre place pour « {0} » le {1} a changé</value>
@@ -409,16 +409,16 @@
     <value>Votre place pour la session le {0} a changé</value>
   </data>
   <data name="SeatChangeConfirmedBody" xml:space="preserve">
-    <value>Votre changement de place est enregistré pour le jour de la session « {0} » qui a lieu le {1}, de {2} à {3}, heure de Bruxelles. Les autres jours de la session gardent leur place.</value>
+    <value>Votre place a changé pour la séance de « {0} » du {1}, de {2} à {3}, heure de Bruxelles. Votre place reste inchangée pour les autres séances.</value>
   </data>
   <data name="SeatChangeConfirmedBodyUntitled" xml:space="preserve">
-    <value>Votre changement de place est enregistré pour le jour de votre session qui a lieu le {0}, de {1} à {2}, heure de Bruxelles. Les autres jours de la session gardent leur place.</value>
+    <value>Votre place a changé pour la séance du {0}, de {1} à {2}, heure de Bruxelles. Votre place reste inchangée pour les autres séances.</value>
   </data>
   <data name="SeatChangeConfirmedSeatOnsite" xml:space="preserve">
-    <value>Ce jour-là, votre place est en salle.</value>
+    <value>Pour cette séance, votre place est en salle.</value>
   </data>
   <data name="SeatChangeConfirmedSeatRemote" xml:space="preserve">
-    <value>Ce jour-là, votre place est à distance.</value>
+    <value>Pour cette séance, votre place est à distance.</value>
   </data>
   <data name="SeatChangeConfirmedNext" xml:space="preserve">
     <value>Vous pouvez encore la changer jusqu'au {0} à {1}, heure de Bruxelles, depuis Mes inscriptions. Les modalités d'accès vous sont envoyées avec le rappel, la veille.</value>
@@ -445,7 +445,7 @@
     <value>{0} vous a cédé sa formation « {1} ». Elle figure désormais parmi vos formations, dans l’état où elle était.</value>
   </data>
   <data name="ReceivedNextStep" xml:space="preserve">
-    <value>Vous pouvez la modifier, la publier ou la retirer comme n’importe laquelle de vos formations.</value>
+    <value>Vous pouvez la modifier, la publier ou la dépublier comme n’importe laquelle de vos formations.</value>
   </data>
   <data name="HandedOverBodyUnnamed" xml:space="preserve">
     <value>Votre formation « {0} » appartient désormais à un autre formateur. Elle a quitté votre liste de formations, et vous ne pouvez plus la modifier.</value>

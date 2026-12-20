@@ -46,15 +46,15 @@ public sealed class SessionParticipantsTests : ComponentTest
     }
 
     /// <summary>
-    /// A participant who changed seat for a day reads the seat enrolled in, then each such day
-    /// with the seat held for it, the earliest first; a day the roster was not handed is left out
+    /// A participant who changed seats sees each occurrence with its own start time,
+    /// even when two share a date. An unknown occurrence is left out
     /// rather than written without its date (ADR 0142).
     /// </summary>
     [Fact]
     public void ASeatChangedForADay_IsNamedWithItsDay()
     {
         var first = ADay(new DateTimeOffset(2027, 3, 15, 8, 0, 0, TimeSpan.Zero));
-        var second = ADay(new DateTimeOffset(2027, 3, 16, 8, 0, 0, TimeSpan.Zero));
+        var second = ADay(new DateTimeOffset(2027, 3, 15, 13, 0, 0, TimeSpan.Zero));
         var ada = AParticipant("Ada", "Lovelace", "Onsite");
         ada.ChangedSeats =
         [
@@ -76,9 +76,9 @@ public sealed class SessionParticipantsTests : ComponentTest
         roster.WaitForAssertion(() => roster.FindAll(".th-participant-enrolled-seat").Select(seat => seat.TextContent.Trim())
             .Should().Equal("On site", "Remote"));
         roster.FindAll(".th-participant-day-seat").Select(line => line.TextContent.Trim()).Should().Equal(
-            $"Remote on {SessionTimes.Day(second.StartsAt)}",
-            $"On site on {SessionTimes.Day(first.StartsAt)}",
-            $"On site on {SessionTimes.Day(second.StartsAt)}");
+            $"Remote on {SessionTimes.Day(second.StartsAt)} at 14:00",
+            $"On site on {SessionTimes.Day(first.StartsAt)} at 09:00",
+            $"On site on {SessionTimes.Day(second.StartsAt)} at 14:00");
     }
 
     /// <summary>A roster longer than a page offers the next one, and reads it when asked.</summary>

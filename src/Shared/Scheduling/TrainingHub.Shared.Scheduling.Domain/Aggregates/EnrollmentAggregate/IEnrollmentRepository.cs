@@ -60,7 +60,7 @@ public interface IEnrollmentRepository
     /// that ended with the session when it was canceled (ADR 0135).
     /// </summary>
     /// <remarks>
-    /// Asked to open an attendance sheet, which lists who held a seat on the day (ADR 0145).
+    /// Asked to open an attendance sheet, which lists who held a seat for the occurrence (ADR 0145).
     /// </remarks>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>

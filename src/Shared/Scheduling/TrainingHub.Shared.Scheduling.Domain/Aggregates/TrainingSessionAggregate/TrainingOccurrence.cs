@@ -4,13 +4,12 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 /// <summary>
-/// One sitting of a training session: a schedule, the history of how that schedule moved, and the
-/// seats taken that day.
+/// One occurrence of a training session, with its own schedule, reschedules and seat counts.
 /// </summary>
 /// <remarks>
 /// An entity inside the <see cref="TrainingSession"/> aggregate, and never reached except through
 /// it. It has an identity because a reschedule, an attendance sheet and the trainer's calendar all
-/// have to name <em>this</em> sitting after its date changed; it has no behavior a caller can
+/// have to name <em>this</em> occurrence after its date changed; it has no behavior a caller can
 /// reach, because every rule about moving it needs the session's other occurrences, its status or
 /// its enrollments, and only the root knows those.
 /// </remarks>
@@ -29,14 +28,14 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     public IReadOnlyCollection<OccurrenceReschedule> Reschedules => _reschedules.AsReadOnly();
 
     /// <summary>
-    /// The start of the first sitting moved while under way, if any. An earlier slot moved
+    /// When this occurrence first began, if it was later moved. An earlier slot moved
     /// before anyone could attend has no bearing on withdrawal or seats (ADR 0162).
     /// </summary>
     public DateTimeOffset? InterruptedStart => _reschedules
         .Find(move => move.RescheduledAt >= move.PreviousSchedule.StartsAt)?.PreviousSchedule.StartsAt;
 
     /// <summary>
-    /// The original start once a sitting has begun, otherwise the currently planned start.
+    /// The first start already reached, or the current scheduled start if it has yet to begin.
     /// </summary>
     public DateTimeOffset FirstStart => InterruptedStart ?? Schedule.StartsAt;
 
@@ -45,8 +44,7 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// </summary>
     /// <remarks>
     /// A participant enrolls in a kind of seat for the whole session and may then change it for
-    /// one day, so the room is not equally full every day: this count is the day's own, and it is
-    /// the one the room's capacity is held against (ADR 0142).
+    /// one occurrence. The room must have enough seats for each occurrence (ADR 0142).
     /// </remarks>
     public SeatOccupancy Occupancy { get; private set; } = SeatOccupancy.Empty;
 
@@ -84,17 +82,17 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     }
 
     /// <summary>
-    /// Counts one more seat of a kind that day, for a participant who enrolls.
+    /// Counts one more seat of a kind for that occurrence, for a participant who enrolls.
     /// </summary>
     internal void TakeSeat(DeliveryChoice choice) => Occupancy = Occupancy.WithOneMore(choice);
 
     /// <summary>
-    /// Counts one seat of a kind fewer that day, for a participant who gives theirs back.
+    /// Counts one seat of a kind fewer for that occurrence, for a participant who gives theirs back.
     /// </summary>
     internal void GiveSeatBack(DeliveryChoice choice) => Occupancy = Occupancy.WithOneFewer(choice);
 
     /// <summary>
-    /// Counts one participant in the other kind of seat that day.
+    /// Counts one participant in the other kind of seat for that occurrence.
     /// </summary>
     internal void MoveSeat(DeliveryChoice from, DeliveryChoice to) => Occupancy = Occupancy.WithOneMoved(from, to);
 }

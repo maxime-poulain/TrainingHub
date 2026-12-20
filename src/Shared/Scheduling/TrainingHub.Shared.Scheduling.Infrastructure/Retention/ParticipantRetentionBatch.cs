@@ -28,12 +28,12 @@ public sealed class ParticipantRetentionBatch(
             .ToListAsync(cancellationToken);
         var available = page.Where(sheet => !settings.HeldSessionIds.Contains(sheet.TrainingSessionId.Value)).ToList();
         var due = available.Where(sheet => ParticipantRetention.NeedsCleanup(sheet, now)).ToList();
-        var expiredDays = available
+        var expiredOccurrences = available
             .Where(sheet => ParticipantRetention.AttendanceExpired(sheet.Schedule.EndsAt, sheet.Outcome, now))
             .Select(sheet => sheet.TrainingOccurrenceId).ToArray();
 
-        var reminders = context.OccurrenceReminders.Where(row => expiredDays.Contains(row.TrainingOccurrenceId));
-        var reminderCount = expiredDays.Length == 0 ? 0 : await reminders.CountAsync(cancellationToken);
+        var reminders = context.OccurrenceReminders.Where(row => expiredOccurrences.Contains(row.TrainingOccurrenceId));
+        var reminderCount = expiredOccurrences.Length == 0 ? 0 : await reminders.CountAsync(cancellationToken);
         if (!settings.ReportOnly && (due.Count > 0 || reminderCount > 0))
         {
             foreach (var sheet in due)

@@ -177,13 +177,13 @@
   <data name="VatRatePercent" xml:space="preserve">
     <value>{0} %</value>
   </data>
-  <data name="WithdrawExplanation" xml:space="preserve">
+  <data name="UnpublishExplanation" xml:space="preserve">
     <value>Он остается в вашем собственном списке, сохраняет название, и вы можете опубликовать его снова в любой момент.</value>
   </data>
-  <data name="WithdrawTitleEnd" xml:space="preserve">
-    <value>» с публичного показа?</value>
+  <data name="UnpublishTitleEnd" xml:space="preserve">
+    <value>» с публикации?</value>
   </data>
-  <data name="WithdrawTitleStart" xml:space="preserve">
+  <data name="UnpublishTitleStart" xml:space="preserve">
     <value>Снять «</value>
   </data>
   <data name="WithheldBadge" xml:space="preserve">

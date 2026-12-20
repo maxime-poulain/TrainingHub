@@ -1,7 +1,7 @@
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 
 /// <summary>
-/// What the layered application service accepts to start a training session.
+/// What the layered application service accepts to create a draft session.
 /// </summary>
 /// <remarks>
 /// One field, because a draft promises nothing: everything else a session must have is asked for

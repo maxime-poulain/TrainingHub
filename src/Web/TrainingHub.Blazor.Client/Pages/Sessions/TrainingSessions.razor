@@ -12,7 +12,7 @@
 
 @* The sessions a trainer gives of one training, reached from the training itself: a session is a
    planned delivery of what the training describes, so it is planned where the training is. Newest
-   first, whatever became of them, each read by its days (ADR 0001, ADR 0117). *@
+   first, whatever became of them, each read by its occurrences (ADR 0001, ADR 0117). *@
 <PageTitle>@L["SessionsOf", _title ?? string.Empty] — TrainingHub</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
@@ -30,9 +30,9 @@
                    Color="Color.Primary"
                    StartIcon="@Icons.Material.Filled.EventAvailable"
                    Disabled="@(_standing.IsSuspended || _isCreating)"
-                   OnClick="PlanAsync"
+                   OnClick="CreateAsync"
                    Class="th-sessions-plan">
-            @L["PlanSession"]
+            @L["CreateSession"]
         </MudButton>
     </MudStack>
 
@@ -67,18 +67,18 @@
 
                         @if (session.Occurrences.Count == 0)
                         {
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["NoDayPlanned"]</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">@L["NoOccurrencePlanned"]</MudText>
                         }
                         else
                         {
                             <div class="th-days">
-                                @foreach (var occurrence in session.Occurrences.Take(DaysShown))
+                                @foreach (var occurrence in session.Occurrences.Take(OccurrencesShown))
                                 {
                                     <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt" />
                                 }
-                                @if (session.Occurrences.Count > DaysShown)
+                                @if (session.Occurrences.Count > OccurrencesShown)
                                 {
-                                    <MudText Typo="Typo.body2" Color="Color.Secondary">@L["MoreDays", session.Occurrences.Count - DaysShown]</MudText>
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary">@L["MoreOccurrences", session.Occurrences.Count - OccurrencesShown]</MudText>
                                 }
                             </div>
                         }
@@ -119,8 +119,8 @@
 </MudContainer>
 
 @code {
-    // A card shows its first days; a long session says how many more rather than growing.
-    private const int DaysShown = 4;
+    // A card shows its first occurrences; a long session says how many more rather than growing.
+    private const int OccurrencesShown = 4;
 
     private const string Published = "Published";
     private const string Canceled = "Canceled";
@@ -157,9 +157,9 @@
         await LoadAsync();
     }
 
-    // The room on its fullest day: a participant may change seat for one day (ADR 0142), and a
-    // new seat in the room needs one on every day, so the fullest day is the one that says how
-    // close the room is to full. A session with no day yet has nobody in it.
+    // The room on its fullest occurrence: a participant may change seat for one occurrence (ADR 0142), and a
+    // new seat in the room needs one for every occurrence, so the fullest occurrence is the one that says how
+    // close the room is to full. A session with no occurrence yet has nobody in it.
     private static int RoomSeatsTaken(TrainingSessionHttpResponse session) =>
         session.Occurrences.Select(occurrence => occurrence.OnsiteSeatsTaken).DefaultIfEmpty(session.OnsiteSeatsTaken).Max();
 
@@ -184,7 +184,7 @@
     }
 
     // A session starts as a draft with nothing said, and is described on its own page.
-    private async Task PlanAsync()
+    private async Task CreateAsync()
     {
         _isCreating = true;
         try

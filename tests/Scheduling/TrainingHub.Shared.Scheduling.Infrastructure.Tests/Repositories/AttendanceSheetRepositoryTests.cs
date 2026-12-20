@@ -153,7 +153,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
     /// What a trainer declares comes back whole: the outcome, its cause and its note.
     /// </summary>
     [Fact]
-    public async Task ADayNotGiven_ComesBackWithItsCause_AndItsNote()
+    public async Task AnOccurrenceNotGiven_ComesBackWithItsCause_AndItsNote()
     {
         var (session, enrollment) = await StoreASessionAsync();
         var day = session.Occurrences.Single();
@@ -164,11 +164,28 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
 
         var outcome = (await ReadAsync(day.Id))!.Outcome!;
 
-        outcome.Kind.Should().Be(DayOutcome.NotGivenName);
+        outcome.Kind.Should().Be(OccurrenceOutcome.NotGivenName);
         outcome.Cause.Should().Be(NotGivenCause.VenueUnavailable);
         outcome.Note.Should().Be(note);
         outcome.RecordedAt.Should().Be(AfterTheDay);
-        outcome.SaysTheDayWasGiven.Should().BeFalse();
+        outcome.SaysTheOccurrenceWasGiven.Should().BeFalse();
+    }
+
+    /// <summary>A sheet written before the rename retains its recorded outcome, cause and note.</summary>
+    [Fact]
+    public async Task AnExistingOutcomeDocument_StillDescribesTheOccurrence()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var occurrence = session.Occurrences.Single();
+        await AddAsync(AttendanceSheet.Open(session, occurrence.Id, [enrollment], AfterTheDay).ShouldBeSuccess());
+        const string earlier =
+            """{"Kind":"NotGiven","RecordedAt":"2027-03-31T12:00:00+00:00","Cause":"VenueUnavailable","Note":"The room flooded."}""";
+        await _store.ExecuteAsync($"""UPDATE "AttendanceSheet" SET "Outcome" = {earlier}""");
+
+        var stored = (await ReadAsync(occurrence.Id))!;
+
+        var note = CancellationNote.Create("The room flooded.").ShouldBeSuccess();
+        stored.Outcome.Should().Be(OccurrenceOutcome.NotGiven(NotGivenCause.VenueUnavailable, note, AfterTheDay));
     }
 
     /// <summary>
@@ -190,7 +207,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
 
-        (await ReadAsync(day.Id))!.Outcome!.Kind.Should().Be(DayOutcome.GivenName);
+        (await ReadAsync(day.Id))!.Outcome!.Kind.Should().Be(OccurrenceOutcome.GivenName);
     }
 
     /// <summary>

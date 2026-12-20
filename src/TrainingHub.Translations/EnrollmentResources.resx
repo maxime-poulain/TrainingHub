@@ -117,8 +117,8 @@
   <data name="SignInToEnroll" xml:space="preserve">
     <value>Sign in to enroll</value>
   </data>
-  <data name="StatusSessionEnded" xml:space="preserve">
-    <value>Session ended</value>
+  <data name="StatusSessionOver" xml:space="preserve">
+    <value>Session over</value>
   </data>
   <data name="StatusConfirmed" xml:space="preserve">
     <value>Confirmed</value>
@@ -175,22 +175,22 @@
     <value>Come to the room</value>
   </data>
   <data name="ComeToTheRoomExplanation" xml:space="preserve">
-    <value>On {0}, a seat in the room is taken for you, if one is still free. You can change again until {1} at {2}.</value>
+    <value>On {0} at {1}, a seat in the room is taken for you, if one is still free. You can change again until {2} at {3}.</value>
   </data>
   <data name="ComeToTheRoomTitle" xml:space="preserve">
-    <value>Come to the room on this day?</value>
+    <value>Come to the room for this occurrence?</value>
   </data>
   <data name="FollowRemotely" xml:space="preserve">
     <value>Follow remotely</value>
   </data>
   <data name="FollowRemotelyExplanation" xml:space="preserve">
-    <value>On {0}, your seat in the room is given back to the session. You can take one again until {1} at {2}, while one is free.</value>
+    <value>On {0} at {1}, your seat in the room is given back to the session. You can take one again until {2} at {3}, while one is free.</value>
   </data>
   <data name="FollowRemotelyTitle" xml:space="preserve">
-    <value>Follow this day remotely?</value>
+    <value>Follow this occurrence remotely?</value>
   </data>
   <data name="SeatChangedMessage" xml:space="preserve">
-    <value>Your seat is changed for {0}.</value>
+    <value>Your seat has changed for the occurrence on {0} at {1}.</value>
   </data>
   <data name="SeatChangedOn" xml:space="preserve">
     <value>You changed this seat on {0}.</value>
@@ -207,8 +207,8 @@
   <data name="SeatChangesUntil" xml:space="preserve">
     <value>You can change this seat until {0} at {1}.</value>
   </data>
-  <data name="SeatVariesByDay" xml:space="preserve">
-    <value>Varies by day</value>
+  <data name="SeatVariesByOccurrence" xml:space="preserve">
+    <value>Varies by occurrence</value>
   </data>
   <data name="CanceledOn" xml:space="preserve">
     <value>Canceled on {0}.</value>

@@ -19,7 +19,7 @@
     <value>Ajouter une observation</value>
   </data>
   <data name="AfterEnd" xml:space="preserve">
-    <value>Vous pourrez clôturer la feuille ou déclarer la journée non dispensée à partir de {0} (heure de Bruxelles).</value>
+    <value>Vous pourrez clôturer la feuille ou déclarer la séance non dispensée à partir de {0} (heure de Bruxelles).</value>
   </data>
   <data name="Back" xml:space="preserve">
     <value>Retour à la session</value>
@@ -28,10 +28,10 @@
     <value>Clôturer la feuille</value>
   </data>
   <data name="ConfirmGiven" xml:space="preserve">
-    <value>La clôture confirme que cette journée a été dispensée. Cette décision est définitive.</value>
+    <value>La clôture confirme que cette séance a été dispensée. Cette décision est définitive.</value>
   </data>
   <data name="ConfirmNotGiven" xml:space="preserve">
-    <value>Indiquez pourquoi cette journée n’a pas été dispensée. Cette décision est définitive.</value>
+    <value>Indiquez pourquoi cette séance n’a pas été dispensée. Cette décision est définitive.</value>
   </data>
   <data name="CorrectedBy" xml:space="preserve">
     <value>{0}, le {1} à {2} (heure de Bruxelles).</value>
@@ -40,16 +40,16 @@
     <value>Historique des corrections ({0})</value>
   </data>
   <data name="Declare" xml:space="preserve">
-    <value>Déclarer la journée non dispensée</value>
+    <value>Déclarer la séance non dispensée</value>
   </data>
   <data name="Empty" xml:space="preserve">
-    <value>Aucun participant n’était inscrit pour cette journée.</value>
+    <value>Aucun participant n’était inscrit pour cette séance.</value>
   </data>
   <data name="Given" xml:space="preserve">
-    <value>Journée dispensée</value>
+    <value>Séance dispensée</value>
   </data>
   <data name="Interrupted" xml:space="preserve">
-    <value>Journée interrompue</value>
+    <value>Séance interrompue</value>
   </data>
   <data name="Late" xml:space="preserve">
     <value>En retard</value>
@@ -64,7 +64,7 @@
     <value>Présences non renseignées : {0}. Elles resteront inconnues et ne compteront pas comme des absences.</value>
   </data>
   <data name="NotGiven" xml:space="preserve">
-    <value>Journée non dispensée</value>
+    <value>Séance non dispensée</value>
   </data>
   <data name="NotRecorded" xml:space="preserve">
     <value>Non renseigné</value>
@@ -85,7 +85,7 @@
     <value>Présent</value>
   </data>
   <data name="PresumedGiven" xml:space="preserve">
-    <value>Journée présumée dispensée</value>
+    <value>Séance présumée dispensée</value>
   </data>
   <data name="Progress" xml:space="preserve">
     <value>Présences renseignées : {0} sur {1}</value>
@@ -97,7 +97,7 @@
     <value>Enregistré le {0} à {1} (heure de Bruxelles).</value>
   </data>
   <data name="RecordingLocked" xml:space="preserve">
-    <value>Les présences et les observations de cette journée sont en lecture seule.</value>
+    <value>Les présences et les observations de cette séance sont en lecture seule.</value>
   </data>
   <data name="RecordingUntil" xml:space="preserve">
     <value>Vous pouvez saisir les présences et les observations jusqu’au {0} à {1} (heure de Bruxelles).</value>
@@ -118,7 +118,7 @@
     <value>Formateur</value>
   </data>
   <data name="Unavailable" xml:space="preserve">
-    <value>Aucune feuille n’est disponible pour cette journée.</value>
+    <value>Aucune feuille n’est disponible pour cette séance.</value>
   </data>
   <data name="Administrator" xml:space="preserve">
     <value>Administrateur</value>

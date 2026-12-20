@@ -17,7 +17,7 @@ public interface IRemoteRoomQuery
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
     /// <returns>
-    /// The room and when the session's last day ends, or <see langword="null"/> when the session is
+    /// The room and when the session's last occurrence ends, or <see langword="null"/> when the session is
     /// not published or has no remote room.
     /// </returns>
     Task<RemoteRoomDto?> GetByTrainingSessionIdAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);

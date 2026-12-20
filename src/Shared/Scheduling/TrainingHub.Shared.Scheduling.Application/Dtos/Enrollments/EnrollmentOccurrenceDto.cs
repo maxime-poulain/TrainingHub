@@ -18,7 +18,7 @@ public sealed record EnrollmentOccurrenceDto
     /// <summary>When it starts.</summary>
     public required DateTimeOffset StartsAt { get; init; }
 
-    /// <summary>The first start if the day was moved while under way, otherwise null.</summary>
+    /// <summary>The first start if the occurrence was moved while under way, otherwise null.</summary>
     public DateTimeOffset? InterruptedStart { get; init; }
 
     /// <summary>When it ends.</summary>

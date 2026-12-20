@@ -11,14 +11,9 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.AttendanceSheetAggregate;
 
 /// <summary>
-/// Behavior covered for <see cref="AttendanceSheet"/>: the proof that a day of a session was
-/// given, by the sheet its trainer closes or by the presumption that follows a week of silence
-/// (ADR 0145).
+/// An <see cref="AttendanceSheet"/> records whether an occurrence was given, as attested by
+/// the trainer or presumed after a week of silence (ADR 0145).
 /// </summary>
-/// <remarks>
-/// Every session here lasts two days of three hours, thirty and thirty-one days after
-/// <see cref="Moments.Now"/>, and everybody enrolls at <see cref="Moments.Now"/>.
-/// </remarks>
 public sealed class AttendanceSheetTests
 {
     private static readonly AttendanceCorrectionReason Reason = AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess();
@@ -55,7 +50,32 @@ public sealed class AttendanceSheetTests
     }
 
     /// <summary>
-    /// No sheet is opened before the day starts.
+    /// Two occurrences on the same calendar date have independent sheets and outcomes.
+    /// </summary>
+    [Fact]
+    public void TwoOccurrencesOnTheSameDate_CanBeAttestedSeparately()
+    {
+        var (session, calendar) = Sessions.ReadyDraft();
+        var morning = session.OnlyOccurrenceId();
+        var afternoon = TrainingOccurrenceId.Generate();
+        var later = Moments.ScheduleIn(days: 30, hours: 4);
+        TrainingSessionPlanningDomainService.PlanOccurrence(session, calendar, afternoon, later, Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+
+        var first = AttendanceSheet.Open(session, morning, [], FirstDayStart).ShouldBeSuccess();
+        first.Close(FirstDayEnd).ShouldBeSuccess();
+        var second = AttendanceSheet.Open(session, afternoon, [], later.StartsAt).ShouldBeSuccess();
+        second.DeclareNotGiven(NotGivenCause.VenueUnavailable, null, later.EndsAt).ShouldBeSuccess();
+
+        first.Id.Should().NotBe(second.Id);
+        first.TrainingOccurrenceId.Should().Be(morning);
+        second.TrainingOccurrenceId.Should().Be(afternoon);
+        first.Outcome.Should().Be(OccurrenceOutcome.Given(FirstDayEnd));
+        second.Outcome.Should().Be(OccurrenceOutcome.NotGiven(NotGivenCause.VenueUnavailable, null, later.EndsAt));
+    }
+
+    /// <summary>
+    /// No sheet is opened before the occurrence starts.
     /// </summary>
     [Fact]
     public void Open_BeforeTheDayStarted_IsRefused()
@@ -87,7 +107,7 @@ public sealed class AttendanceSheetTests
         var (session, _) = Sessions.ReadyDraft();
 
         AttendanceSheet.Open(session, session.Occurrences.Single().Id, [], FirstDayStart)
-            .ShouldContainError(AttendanceSheetErrorCodes.DayNotHeld);
+            .ShouldContainError(AttendanceSheetErrorCodes.OccurrenceNotHeld);
     }
 
     /// <summary>
@@ -104,11 +124,11 @@ public sealed class AttendanceSheetTests
 
         AttendanceSheet.Open(session, days[0].Id, [], canceledAt).ShouldBeSuccess();
         AttendanceSheet.Open(session, days[1].Id, [], days[1].Schedule.StartsAt)
-            .ShouldContainError(AttendanceSheetErrorCodes.DayNotHeld);
+            .ShouldContainError(AttendanceSheetErrorCodes.OccurrenceNotHeld);
     }
 
     /// <summary>
-    /// Moving a sitting that already began never reopens withdrawal or changes the roster of that sitting.
+    /// A move at the first start leaves withdrawal closed. Attendance follows the new schedule.
     /// </summary>
     [Fact]
     public async Task Reschedule_AfterTheStart_KeepsTheParticipantAndTheirSeat()
@@ -125,6 +145,10 @@ public sealed class AttendanceSheetTests
         sheet.Reschedule(later).ShouldBeSuccess();
         var now = FirstDayStart.AddMinutes(1);
 
+        first.FirstStart.Should().Be(FirstDayStart);
+        first.Schedule.Should().Be(later);
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, Author, now).ShouldContainError(AttendanceSheetErrorCodes.NotStarted);
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.NotRecorded);
         EnrollmentDomainService.Withdraw(session, enrollment, now).ShouldContainError(EnrollmentErrorCodes.SessionStarted);
         EnrollmentDomainService.WithdrawTheErasedAccount(session, enrollment, now).ShouldContainError(EnrollmentErrorCodes.SessionStarted);
         EnrollmentDomainService.ChangeSeat(session, enrollment, first.Id, DeliveryChoice.Onsite, now)
@@ -137,6 +161,7 @@ public sealed class AttendanceSheetTests
         sheet.Entries.Single().Seat.Should().Be(DeliveryChoice.Remote);
         EnrollmentDomainService.ChangeSeat(session, enrollment, second.Id, DeliveryChoice.Onsite, now)
             .ShouldContainError(TrainingSessionErrorCodes.SeatChangeTooLate);
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, Author, later.StartsAt).ShouldBeSuccess();
     }
 
     /// <summary>
@@ -147,9 +172,13 @@ public sealed class AttendanceSheetTests
     {
         var (session, calendar) = Sessions.Published();
         var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        var later = Moments.ScheduleIn(40);
         TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, session.OnlyOccurrenceId(),
-            Moments.ScheduleIn(40), RescheduleReason.Unforeseen, Cancellations.Trainer, FirstDayStart.AddTicks(-1)).ShouldBeSuccess();
+            later, RescheduleReason.Unforeseen, Cancellations.Trainer, FirstDayStart.AddTicks(-1)).ShouldBeSuccess();
 
+        session.Occurrences.Single().FirstStart.Should().Be(later.StartsAt);
+        AttendanceSheet.Open(session, session.OnlyOccurrenceId(), [enrollment], FirstDayStart)
+            .ShouldContainError(AttendanceSheetErrorCodes.NotStarted);
         EnrollmentDomainService.Withdraw(session, enrollment, FirstDayStart).ShouldBeSuccess();
     }
 
@@ -166,7 +195,7 @@ public sealed class AttendanceSheetTests
 
         var sheet = AttendanceSheet.Open(session, session.OnlyOccurrenceId(), [enrollment], FirstDayStart).ShouldBeSuccess();
 
-        sheet.Outcome.Should().Be(DayOutcome.Interrupted(FirstDayStart));
+        sheet.Outcome.Should().Be(OccurrenceOutcome.Interrupted(FirstDayStart));
         sheet.Entries.Single().EnrollmentId.Should().Be(enrollment.Id);
         AttendanceSheet.OpenToPresume(session, session.OnlyOccurrenceId(), [enrollment], FirstDayEnd.AddDays(7))
             .ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
@@ -184,7 +213,7 @@ public sealed class AttendanceSheetTests
 
         sheet.Interrupt(session).ShouldContainError(AttendanceSheetErrorCodes.NotInterrupted);
         sheet.Close(FirstDayEnd).ShouldBeSuccess();
-        sheet.Outcome.Should().Be(DayOutcome.Given(FirstDayEnd));
+        sheet.Outcome.Should().Be(OccurrenceOutcome.Given(FirstDayEnd));
     }
 
     /// <summary>Another move before the new date preserves the first start even on cancellation.</summary>
@@ -204,7 +233,7 @@ public sealed class AttendanceSheetTests
 
         var sheet = AttendanceSheet.Open(session, day, [enrollment], canceledAt).ShouldBeSuccess();
 
-        sheet.Outcome.Should().Be(DayOutcome.Interrupted(canceledAt));
+        sheet.Outcome.Should().Be(OccurrenceOutcome.Interrupted(canceledAt));
         sheet.Entries.Single().EnrollmentId.Should().Be(enrollment.Id);
     }
 
@@ -262,8 +291,8 @@ public sealed class AttendanceSheetTests
 
         sheet.Close(FirstDayEnd).ShouldBeSuccess();
 
-        sheet.Outcome.Should().Be(DayOutcome.Given(FirstDayEnd));
-        sheet.Outcome.SaysTheDayWasGiven.Should().BeTrue();
+        sheet.Outcome.Should().Be(OccurrenceOutcome.Given(FirstDayEnd));
+        sheet.Outcome.SaysTheOccurrenceWasGiven.Should().BeTrue();
     }
 
     /// <summary>
@@ -304,8 +333,8 @@ public sealed class AttendanceSheetTests
 
         sheet.DeclareNotGiven(NotGivenCause.VenueUnavailable, note, FirstDayEnd).ShouldBeSuccess();
 
-        sheet.Outcome.Should().Be(DayOutcome.NotGiven(NotGivenCause.VenueUnavailable, note, FirstDayEnd));
-        sheet.Outcome.SaysTheDayWasGiven.Should().BeFalse();
+        sheet.Outcome.Should().Be(OccurrenceOutcome.NotGiven(NotGivenCause.VenueUnavailable, note, FirstDayEnd));
+        sheet.Outcome.SaysTheOccurrenceWasGiven.Should().BeFalse();
     }
 
     /// <summary>
@@ -320,8 +349,8 @@ public sealed class AttendanceSheetTests
         sheet.PresumeGiven(FirstDayEnd.AddDays(7).AddMinutes(-1)).ShouldContainError(AttendanceSheetErrorCodes.NotYetPresumable);
         sheet.PresumeGiven(FirstDayEnd.AddDays(7)).ShouldBeSuccess();
 
-        sheet.Outcome.Should().Be(DayOutcome.PresumedGiven(FirstDayEnd.AddDays(7)));
-        sheet.Outcome.Kind.Should().Be(DayOutcome.PresumedGivenName, "a presumed day says it was presumed, never attested");
+        sheet.Outcome.Should().Be(OccurrenceOutcome.PresumedGiven(FirstDayEnd.AddDays(7)));
+        sheet.Outcome.Kind.Should().Be(OccurrenceOutcome.PresumedGivenName, "a presumed day says it was presumed, never attested");
         sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
     }
 
@@ -425,12 +454,12 @@ public sealed class AttendanceSheetTests
     {
         var recordedAt = FirstDayEnd;
 
-        DayOutcome.Create(DayOutcome.GivenName, recordedAt, null, null).ShouldBeSuccess().SaysTheDayWasGiven.Should().BeTrue();
-        DayOutcome.Create(DayOutcome.NotGivenName, recordedAt, NotGivenCause.Other, null).ShouldBeSuccess()
-            .SaysTheDayWasGiven.Should().BeFalse();
-        DayOutcome.Create(DayOutcome.NotGivenName, recordedAt, null, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
-        DayOutcome.Create(DayOutcome.GivenName, recordedAt, NotGivenCause.Other, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
-        DayOutcome.Create("Forgotten", recordedAt, null, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
+        OccurrenceOutcome.Create(OccurrenceOutcome.GivenName, recordedAt, null, null).ShouldBeSuccess().SaysTheOccurrenceWasGiven.Should().BeTrue();
+        OccurrenceOutcome.Create(OccurrenceOutcome.NotGivenName, recordedAt, NotGivenCause.Other, null).ShouldBeSuccess()
+            .SaysTheOccurrenceWasGiven.Should().BeFalse();
+        OccurrenceOutcome.Create(OccurrenceOutcome.NotGivenName, recordedAt, null, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
+        OccurrenceOutcome.Create(OccurrenceOutcome.GivenName, recordedAt, NotGivenCause.Other, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
+        OccurrenceOutcome.Create("Forgotten", recordedAt, null, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
 
         var enrollmentId = EnrollmentId.Generate();
         AttendanceEntry.Create(enrollmentId, DeliveryChoice.Remote, AttendanceMark.NotRecorded.Name).ShouldBeSuccess()
@@ -508,7 +537,7 @@ public sealed class AttendanceSheetTests
             .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
 
         sheet.Evaluations.Select(item => item.Score.Value).Should().Equal(8, 9);
-        sheet.Outcome!.Kind.Should().Be(DayOutcome.GivenName);
+        sheet.Outcome!.Kind.Should().Be(OccurrenceOutcome.GivenName);
         sheet.DomainEvents.Should().BeEmpty();
     }
 
@@ -733,13 +762,13 @@ public sealed class AttendanceSheetTests
     {
         var interruptedAt = new DateTimeOffset(2024, 3, 1, 0, 30, 0, TimeSpan.FromHours(1));
         var end = interruptedAt.AddDays(1);
-        var outcome = DayOutcome.Interrupted(interruptedAt);
+        var outcome = OccurrenceOutcome.Interrupted(interruptedAt);
         var first = new DateTimeOffset(2025, 2, 28, 23, 30, 0, TimeSpan.Zero);
         var second = first.AddYears(1);
 
         ParticipantRetention.EvaluationExpired(end, outcome, first.AddTicks(-1)).Should().BeFalse();
         ParticipantRetention.EvaluationExpired(end, outcome, first).Should().BeTrue();
-        ParticipantRetention.EvaluationExpired(end, DayOutcome.Given(end), first).Should().BeFalse();
+        ParticipantRetention.EvaluationExpired(end, OccurrenceOutcome.Given(end), first).Should().BeFalse();
         ParticipantRetention.AttendanceExpired(end, outcome, second.AddTicks(-1)).Should().BeFalse();
         ParticipantRetention.AttendanceExpired(end, outcome, second).Should().BeTrue();
         ParticipantRetention.EnrollmentExpired(interruptedAt, second.AddTicks(-1)).Should().BeFalse();
@@ -796,7 +825,7 @@ public sealed class AttendanceSheetTests
 
         sheet.RemoveExpiredData(FirstDayEnd.AddMonths(12)).ShouldBeSuccess();
 
-        sheet.Outcome.Should().Be(DayOutcome.NotGiven(NotGivenCause.Other, null, FirstDayEnd.AddDays(1)));
+        sheet.Outcome.Should().Be(OccurrenceOutcome.NotGiven(NotGivenCause.Other, null, FirstDayEnd.AddDays(1)));
     }
 
     private static async Task<(AttendanceSheet Sheet, Enrollment Enrollment)> OpenAsync()

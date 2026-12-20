@@ -7,7 +7,7 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 namespace TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Publish;
 
 /// <summary>
-/// Asks that a withdrawn training be offered to the public again (ADR 0050).
+/// Asks that an unpublished training be offered to the public again (ADR 0050).
 /// </summary>
 public sealed class PublishTrainingCommand(Guid trainingId) : ICommand<Result>
 {

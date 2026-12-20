@@ -9,7 +9,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Application.Changes;
 
 /// <summary>
-/// A member enrolling in a session, changing the seat they hold for one day, or withdrawing from
+/// A member enrolling in a session, changing the seat they hold for one occurrence, or withdrawing from
 /// it, once for both stacks.
 /// </summary>
 /// <remarks>

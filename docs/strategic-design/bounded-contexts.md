@@ -323,8 +323,8 @@ verification, the account's language, account erasure.
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
   line.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
-  changes, the account's erasure, a session canceled, a day moved, a seat taken, given back or
-  changed for one day, a remote room changed or an occurrence a day away, a training handed
+  changes, the account's erasure, a session canceled, an occurrence moved, a seat taken, given back or
+  changed for one occurrence, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
   `TrainerReinstatedIntegrationEvent`, `TrainingWithheldIntegrationEvent`,
@@ -471,7 +471,7 @@ words from the write side, because a search result is not a `Training`.
 
 Own everything that is true about one planned delivery of a training: the occurrences it is made
 of, how and where it is delivered, when it can be enrolled in, how many seats are taken and by whom,
-what its trainer is already committed to, and whether each day of it was given. What the training *is* stays the Training Catalog's.
+what its trainer is already committed to, and whether each occurrence of it was given. What the training *is* stays the Training Catalog's.
 
 
 ### Ubiquitous language
@@ -484,16 +484,16 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`. Canceled and completed sessions refuse every change. Only drafts without enrollment history can be discarded. The same commit removes them |
-| **AttendanceSheet** | What was recorded of one day: who was there, and whether the day was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the day began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat that day. The trainer can close it after the day ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
+| **AttendanceSheet** | What was recorded of one occurrence: who was there, and whether the occurrence was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the occurrence began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat for that occurrence. The trainer can close it after the occurrence ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
 | **EvaluationScore** | A grade for one attendee | Integer from 0 to 10. A grade below 6 requires an explanation. Below 3 it is negative. |
 | **OccurrenceEvaluation** | One revision of the trainer's assessment of an attendee | Grade, comment and conduct motives for one enrollment on one sheet. Only the latest eligible revision contributes to the session average (ADR 0167). |
-| **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat it held that day and one mark; every mark begins `NotRecorded` |
+| **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat for that occurrence and one mark; every mark begins `NotRecorded` |
 | **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
 | **AttendanceCorrectionReason** | The confidential justification for an administrative correction | Required for each administrative change, 1 to 500 characters after trimming. The trainer sees the change without the reason (ATT-13). |
 | **AttendanceObservation** | Private text about one participant on one occurrence | Requires a mark, including Absent. Independent of grades (ATT-27) |
-| **AttendanceMark** | What the trainer saw of one participant on one day | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the day and refunds nothing |
-| **DayOutcome** | What became of a day | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
-| **NotGivenCause** | Why a trainer says a day was not given | `TrainerUnavailable`, `VenueUnavailable` or `Other` |
+| **AttendanceMark** | What the trainer saw of one participant during one occurrence | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the occurrence and refunds nothing |
+| **OccurrenceOutcome** | What happened during one occurrence | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts an occurrence short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
+| **NotGivenCause** | Why a trainer says an occurrence was not given | `TrainerUnavailable`, `VenueUnavailable` or `Other` |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, by whom, at what instant, in which category, with what note |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
@@ -513,13 +513,13 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **MinimumParticipants** | The number below which a session is not worth delivering | Required to publish; at least one, and never above the room's capacity in a session held in a room alone; held to once, when the enrollment closes |
 | **Price** | What a seat in a session costs, in euros | An amount excluding VAT, from 0 to 100,000 euros, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens; at publication and afterwards, closes no later than the first occurrence starts and has not closed yet; frozen by the first enrollment |
-| **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its day; moved by the session alone, when `EnrollmentDomainService` asks; on no day above the room's capacity for the seats in the room |
+| **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its own seats; moved by the session alone, when `EnrollmentDomainService` asks; on no occurrence above the room's capacity for the seats in the room |
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
 | **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw or the session is canceled | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
-| **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on a day is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
+| **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on an occurrence is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
 | **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, `Refused`, or `Canceled` with its session; confirmation survives the last occurrence and carries no attendance verdict |
-| **EnrollmentDomainService** | The one way a seat is taken, changed for a day or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each day's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
+| **EnrollmentDomainService** | The one way a seat is taken, changed for an occurrence or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each occurrence's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding. A published session with occupied seats stays open only to its current participants |
 | **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension. Either cancels published sessions unless already over. Suspension preserves all drafts |
@@ -554,7 +554,7 @@ onward.
   participants, the price, the seats taken and whether anyone has ever enrolled.
 - `TrainerCalendar` — the commitments still ahead of one trainer.
 - `Enrollment` — one member's seat in one session, and what became of it.
-- `AttendanceSheet` — what was recorded of one day of a session, and whether it was given.
+- `AttendanceSheet` — what was recorded of one occurrence of a session, and whether it was given.
 
 Each is its own consistency boundary, and they name each other by identifier only. They commit
 together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `scheduling` schema
@@ -573,7 +573,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - The first enrollment also freezes the delivery's mode and place, the enrollment period, the
   minimum of participants and the price, and they stay frozen even if that seat is released. The
   room's capacity and the remote room's address and instructions still change.
-- A room's capacity never drops below the seats already taken in it on its fullest day, and a
+- A room's capacity never drops below the seats already taken in it at the occurrence with the highest onsite occupancy, and a
   minimum never exceeds what the delivery can seat.
 - A published session keeps at least one occurrence.
 - A planned reschedule gives 48 hours of notice; an unforeseen one does not. Only an occurrence of
@@ -615,21 +615,21 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A session's occupancy is the count of the enrollments that hold a seat in it, and of those its
   cancellation ended: a seat is taken or given back
   by `EnrollmentDomainService` alone, with the enrollment it belongs to. Each occurrence counts the
-  seats held that day, and the room's capacity is judged day by day: a participant changes seat for
-  one occurrence, toward the room only while it has a seat left that day
+  seats held for that occurrence, and the room's capacity is judged per occurrence: a participant changes seat for
+  one occurrence, toward the room only while it has a seat left for that occurrence
   ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)). A member holds one seat
   per session, which a filtered unique index settles when two requests race; they do not enroll in
   a session of their own, nor before proving their address, and withdraw only before the first
   occurrence starts. A move after a sitting began never reopens withdrawal or changes of seat
-  on that day. Earlier moves simply replace the schedule (ADR 0162).
+  for that occurrence. Earlier moves simply replace the schedule (ADR 0162).
   A canceled or a completed session refuses a withdrawal or a change of seat
   before anything the enrollment says (ENR-40). An erased account gives back its seats in sessions not begun, and its
   enrollments stay as history
   ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
 - A confirmed enrollment in a published session stays active between occurrences and becomes
   inactive at the last scheduled end. Scheduling stops returning joining details then, even
-  when the attendance worker is still waiting for a day outcome. Individual participation
-  depends on marks and day outcomes (ENR-42–43, [ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
+  when the attendance worker is still waiting for an occurrence outcome. Individual participation
+  depends on marks and occurrence outcomes (ENR-42–43, [ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
 - A trainer can read another trainer's latest eligible evaluation and unexpired refusal motive by participant. The
   history excludes attendance marks, correction reasons and private observations. Names
   and titles come from the current accounts and Catalog (ENR-38, ADR 0171).
@@ -643,17 +643,17 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   eligible grades. No historical average is kept, even anonymously.
 - The scheduled start opens recording. Seven days after the scheduled end, first marks,
   trainer corrections and observations close together. Administrative corrections lock only the mark (ATT-13). Interruption and non-delivery freeze entries
-  immediately. A given day keeps its window after completion (ATT-26, ADR 0168).
-- A day is proven by the attendance sheet its trainer closes. No mark is taken before the day has
-  begun, and the sheet is closed only once it has ended; a day nobody attests is presumed given
-  seven days after it ended, by a worker; and a published session whose every day has an outcome is
+  immediately. A given occurrence keeps its window after completion (ATT-26, ADR 0168).
+- An occurrence is proven by the attendance sheet its trainer closes. No mark is taken before the occurrence has
+  begun, and the sheet is closed only once it has ended; an occurrence nobody attests is presumed given
+  seven days after it ended, by a worker; and a published session whose every occurrence has an outcome is
   `Completed`, by the same worker, once. A person attests a day and never a session. A canceled
   session never completes. Its cancellation records `Interrupted` for an occurrence under way,
   preserving the marks on an existing sheet or opening one in the same save (ADR 0162).
-  Every day that ended earlier keeps its ordinary outcome rules. Historically, a session canceled before the attendance sheet existed has none
+  Every occurrence that ended earlier keeps its ordinary outcome rules. Historically, a session canceled before the attendance sheet existed has none
   ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
   [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)). A sheet keeps the
-  schedule of its day: a day rescheduled after its sheet was opened takes the sheet with it, in the
+  schedule of its occurrence: an occurrence rescheduled after its sheet was opened takes the sheet with it, in the
   same save, and its marks stay
   ([ADR 0150](../adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
 - The domain is handed the present instant and never reads a clock
@@ -685,21 +685,21 @@ needs from the catalog, and of an account, arrives through the layers no context
 | Actor | What they may do | Status |
 |---|---|---|
 | **Administrator** | Find participants with recorded marks by both names and correct one mark with a confidential reason | Implemented on both stacks. Only the trainer may supply the first mark (ADM-07, ATT-13). |
-| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of a day of their own session, take each participant's mark, close it or declare the day not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25). A session of somebody else's is not found rather than forbidden |
-| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat day by day. An enrollment of somebody else's is not found |
+| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of an occurrence of their own session, take each participant's mark, close it or declare the occurrence not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25). A session of somebody else's is not found rather than forbidden |
+| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat per occurrence. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Business capabilities
 
-- Plan a session of one's own training: its days, its delivery, its enrollment period, its minimum
+- Create a session for a training you own. Plan its occurrences and set its delivery, its enrollment period, its minimum
   and its price, then publish it. Before the first enrollment, return it to draft and discard
   the draft. Cancel a published session until its last occurrence ends.
 - Move a day before anybody enrolls, and reschedule it afterwards, with notice.
-- Enroll in a session, change the seat held for one day, withdraw before it starts.
+- Enroll in a session, change the seat held for one occurrence, withdraw before it starts.
 - Hold each session to its minimum once its enrollment closes (ADR 0121).
 - Answer what the Catalog does to a training or a trainer, and give back an erased account's seats.
-- Take the attendance sheet of each day, attest it or declare it not given, presume the days nobody
-  attested and complete the sessions whose every day has an outcome (ADR 0145, ADR 0149).
+- Take the attendance sheet of each occurrence, attest it or declare it not given, presume the occurrences nobody
+  attested and complete the sessions whose every occurrence has an outcome (ADR 0145, ADR 0149).
 - Tell the participants and the trainer what changed, and remind each participant a day before
   each occurrence.
 
@@ -725,8 +725,8 @@ Every one of them exists twice, once per application style.
 | Read one own session | Trainer | `TrainingSession` |
 | Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
-| Open the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has begun; asking again changes nothing |
-| Read the attendance sheet of one own day | Trainer | `AttendanceSheet`, each participant named by their account |
+| Open the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has begun; asking again changes nothing |
+| Read the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, each participant named by their account |
 | Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
 | Find a participant and read their history | Any trainer | Match both names against retained enrollments. Read eligible evaluations and refusals by account, including provisional grades, without opening a session (ENR-38). |
 | Read evaluations | Session trainer | Latest eligible grades and their session mean per enrollment (EVA-05). |
@@ -734,8 +734,8 @@ Every one of them exists twice, once per application style.
 | Correct a recorded mark | Administrator | `AttendanceSheet` requires a different mark and a confidential reason. Only administration may change that mark again. Corrections stop after 24 months and cannot create a first mark or change the outcome (ATT-13). |
 | Take the mark of one participant | Trainer | `AttendanceSheet`, first mark or correction within the occurrence window (ATT-05, ATT-26) |
 | Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
-| Close the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has ended; the day is `Given` |
-| Declare a day not given | Trainer | `AttendanceSheet`, once the day has ended, with a cause and an optional note |
+| Close the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has ended; the occurrence is `Given` |
+| Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
 | Change the seat held for one occurrence | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the session's version settles the last seat of the room |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
@@ -778,18 +778,18 @@ And one reaction inside the transaction: a canceled session ends the enrollments
 seat in it, as `Canceled`, in the save that canceled it, whoever canceled it
 ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)).
 
-And one settlement nobody asks for, due seven days after a day ends: the attendance worker, run by
-each host on a timer, presumes every day nobody attested, opens the sheet of one nobody opened to
-do so, and completes each published session whose every day has an outcome. Completing raises
+And one settlement nobody asks for, due seven days after an occurrence ends: the attendance worker, run by
+each host on a timer, presumes every occurrence nobody attested, opens the sheet of one nobody opened to
+do so, and completes each published session whose every occurrence has an outcome. Completing raises
 `TrainingSessionCompletedDomainEvent`, which only a log line answers: no fact leaves Scheduling for
 it and no notice is sent
 ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)).
 
 And one reaction inside the transaction beside the enrollments': a canceled session opens, in the
-save that canceled it, each missing sheet of a day begun and records any interruption
+save that canceled it, each missing sheet of an occurrence begun and records any interruption
 ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)).
 
-And one more reaction inside the transaction: a rescheduled day moves its sheet, if one was opened,
+And one more reaction inside the transaction: a rescheduled occurrence moves its sheet, if one was opened,
 to the new schedule, in the save that moved it, and its marks stay
 ([ADR 0150](../adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
 
@@ -800,8 +800,8 @@ sent at enrollment already announced that start
 ([ADR 0140](../adr/0140-remind-each-participant-a-day-before-each-occurrence-from-a-ledger.md)).
 
 And the notices, each written by a consumer of one of Scheduling's own facts, staged in an outbox
-of its own: to the participants of a canceled session and of a day that moved, to the trainer of a
-session the system canceled, to the member and the trainer for a seat taken, changed for a day or
+of its own: to the participants of a canceled session and of an occurrence that moved, to the trainer of a
+session the system canceled, to the member and the trainer for a seat taken, changed for an occurrence or
 given back, to the participants who follow remotely for a new room, and the reminder (ADR 0132,
 ADR 0136, ADR 0139, ADR 0140, ADR 0143).
 
@@ -824,11 +824,11 @@ The remaining gaps are listed here. The
 - **Exclusion.** After the first start, the planned refund covers remaining instructional
   hours. Personal absence leaves delivered hours consumed (ENR-44, FIN-24).
 - **Payments and partial refunds.** Scheduling determines full refunds on cancellation
-  from agreed prices and day outcomes (FIN-11, ADR 0173). Splitting prices across days
-  and transferring money remain open. Even for a canceled day, the seats held and
-  each agreed price stay on record for that day.
+  from agreed prices and occurrence outcomes (FIN-11, ADR 0173). Splitting prices across occurrences
+  and transferring money remain open. Even for a canceled occurrence, the seats held and
+  each agreed price stay on record for that occurrence.
 - **Older attendance sheets.** A session canceled before the
-  attendance sheet existed has no sheet for the days it held (ADR 0149).
+  attendance sheet existed has no sheet for the occurrences it held (ADR 0149).
 - **Waiting list (decided, WAI-01–11).** Today a full room refuses an onsite seat. Scheduling
   will keep the order of requests per session and reserve room capacity for the first eligible
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
@@ -837,7 +837,7 @@ The remaining gaps are listed here. The
 - **No recurrence.** Each occurrence is planned one by one.
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor
-  for a day's outcome or a completed session. Only the day's outcome can establish non-delivery.
+  for an occurrence's outcome or a completed session. Only the occurrence's outcome can establish non-delivery.
 
 ---
 

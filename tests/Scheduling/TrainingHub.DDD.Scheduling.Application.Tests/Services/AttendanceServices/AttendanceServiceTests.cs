@@ -103,7 +103,7 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
 
         secondCloseResult.ShouldBeFailure().Should().Contain(error => error.ErrorCode == AttendanceSheetErrorCodes.AlreadyHasOutcome);
         var outcome = (await GetAsync(session, day)).ShouldBeSuccess().Outcome!;
-        outcome.Kind.Should().Be(DayOutcome.GivenName);
+        outcome.Kind.Should().Be(OccurrenceOutcome.GivenName);
         outcome.RecordedAt.Should().Be(AfterTheDay);
     }
 
@@ -111,7 +111,7 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
     /// A day not given keeps its cause and its note, and the note is the trainer's to read.
     /// </summary>
     [Fact]
-    public async Task DeclareDayNotGiven_KeepsTheCause_AndTheNote()
+    public async Task DeclareOccurrenceNotGiven_KeepsTheCause_AndTheNote()
     {
         var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
         _fixture.Now = AfterTheDay;
@@ -122,14 +122,14 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         (await DeclareAsync(session, day, "VenueUnavailable", "  The pipes burst.  ")).ShouldBeSuccess();
 
         var outcome = (await GetAsync(session, day)).ShouldBeSuccess().Outcome!;
-        (outcome.Kind, outcome.Cause, outcome.Note).Should().Be((DayOutcome.NotGivenName, "VenueUnavailable", "The pipes burst."));
+        (outcome.Kind, outcome.Cause, outcome.Note).Should().Be((OccurrenceOutcome.NotGivenName, "VenueUnavailable", "The pipes burst."));
     }
 
     /// <summary>
     /// A blank note is no note, and a note too long is refused.
     /// </summary>
     [Fact]
-    public async Task DeclareDayNotGiven_TakesABlankNoteForNone_AndRefusesALongOne()
+    public async Task DeclareOccurrenceNotGiven_TakesABlankNoteForNone_AndRefusesALongOne()
     {
         var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
         _fixture.Now = AfterTheDay;
@@ -340,6 +340,6 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         => _fixture.RunAttendanceAsync(service => service.CloseSheetAsync(session, day));
 
     private Task<Result> DeclareAsync(Guid session, Guid day, string cause, string? note = null)
-        => _fixture.RunAttendanceAsync(service => service.DeclareDayNotGivenAsync(
-            session, day, new DayNotGivenRequest { Cause = cause, Note = note }));
+        => _fixture.RunAttendanceAsync(service => service.DeclareOccurrenceNotGivenAsync(
+            session, day, new OccurrenceNotGivenRequest { Cause = cause, Note = note }));
 }

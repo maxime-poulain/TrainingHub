@@ -10,7 +10,7 @@ namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 /// <remarks>
 /// A completion leaves Scheduling as no integration event and no notice, because nothing consumes
 /// one yet (ADR 0145); the entry answers a different reader, the way the audit of a sanction does,
-/// and says when every day of a session was settled.
+/// and says when every occurrence of a session was settled.
 /// </remarks>
 public sealed class AuditWhenTrainingSessionCompletedDomainEventHandler(
     ILogger<AuditWhenTrainingSessionCompletedDomainEventHandler> logger)
@@ -26,7 +26,7 @@ public sealed class AuditWhenTrainingSessionCompletedDomainEventHandler(
         ArgumentNullException.ThrowIfNull(notification);
 
         logger.LogInformation(
-            "Training session {TrainingSessionId} is completed: every one of its days has an outcome.",
+            "Training session {TrainingSessionId} is completed. Every occurrence has an outcome.",
             notification.TrainingSessionId.Value);
 
         return ValueTask.CompletedTask;

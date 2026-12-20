@@ -76,7 +76,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             session.EnrollmentPeriod,
             "a datetimeoffset(7) column keeps an instant to the tick, offset included");
         stored.Occupancy.Should().Be(session.Occupancy);
-        stored.EnrollmentHasBegun.Should().BeTrue();
+        stored.HasEverHadAnEnrollment.Should().BeTrue();
         stored.RowVersion.Should().NotBeEmpty("SQL Server writes the row version on the insert");
         stored.CreatedOn.Should().NotBe(default, "the audit interceptor stamps what this context saves");
 
@@ -138,14 +138,14 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
 
         // The same hours, planned twice: each calendar in memory accepts, having seen nothing of
         // the other.
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 Sessions.DraftFor(readByFirst).Session, readByFirst, TrainingOccurrenceId.Generate(),
                 Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
         firstRepository.Update(readByFirst);
         await first.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 Sessions.DraftFor(readBySecond).Session, readBySecond, TrainingOccurrenceId.Generate(),
                 Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
@@ -197,7 +197,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         await commit.Should().ThrowAsync<ConcurrencyConflictException>();
 
         var stored = await ReadAsync(session.Id);
-        stored.EnrollmentHasBegun.Should().Be(enrollmentFirst);
+        stored.HasEverHadAnEnrollment.Should().Be(enrollmentFirst);
         stored.Status.Should().Be(enrollmentFirst ? TrainingSessionStatus.Published : TrainingSessionStatus.Draft);
         await using var fresh = database.OpenScope();
         var saved = await fresh.ServiceProvider.GetRequiredService<IEnrollmentRepository>().GetByIdAsync(enrollment.Id);

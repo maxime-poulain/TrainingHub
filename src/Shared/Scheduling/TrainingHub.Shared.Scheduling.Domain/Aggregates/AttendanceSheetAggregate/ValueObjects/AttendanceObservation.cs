@@ -3,7 +3,7 @@ using TrainingHub.Shared.Common.Results;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
-/// <summary>Private words about a participant on one day, independent of any assessment.</summary>
+/// <summary>Private words about a participant for one occurrence, independent of any assessment.</summary>
 public sealed class AttendanceObservation : ValueObject
 {
     /// <summary>Maximum length after trimming surrounding whitespace.</summary>

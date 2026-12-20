@@ -11,7 +11,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Application.Changes;
 
 /// <summary>
-/// One change a trainer makes to the attendance sheet of a day of their own session, once for both
+/// One change a trainer makes to the attendance sheet of an occurrence of their own session, once for both
 /// stacks (ADR 0145, ADR 0146).
 /// </summary>
 /// <remarks>
@@ -33,7 +33,7 @@ public static class AttendanceChange
         "The attendance sheet was changed by another request since it was read. Read it again before changing it.";
 
     /// <summary>
-    /// Opens the sheet of one day of the caller's session, for the caller to take.
+    /// Opens the sheet of one occurrence of the caller's session, for the caller to take.
     /// </summary>
     /// <param name="trainingSessionRepository">Where the session is loaded.</param>
     /// <param name="enrollmentRepository">Where the participants of the session are loaded.</param>
@@ -46,7 +46,7 @@ public static class AttendanceChange
     /// <param name="cancellationToken">A token to cancel the change.</param>
     /// <returns>
     /// Success, also when the sheet was already open; <see cref="ErrorCodes.NotFound"/> when the
-    /// caller has no such session or it no such occurrence; or what the sheet refused, such as a day
+    /// caller has no such session or it no such occurrence; or what the sheet refused, such as an occurrence
     /// that has not started.
     /// </returns>
     public static async Task<Result> OpenAsync(
@@ -144,7 +144,7 @@ public static class AttendanceChange
             cancellationToken);
 
     /// <summary>
-    /// Closes the caller's sheet, which attests that the day was given.
+    /// Closes the caller's sheet, which attests that the occurrence was given.
     /// </summary>
     /// <param name="trainingSessionRepository">Where the session is loaded.</param>
     /// <param name="sheetRepository">Where the sheet is loaded and staged.</param>
@@ -175,7 +175,7 @@ public static class AttendanceChange
             cancellationToken);
 
     /// <summary>
-    /// Declares, on the caller's sheet, that the day was not given.
+    /// Declares, on the caller's sheet, that the occurrence was not given.
     /// </summary>
     /// <param name="trainingSessionRepository">Where the session is loaded.</param>
     /// <param name="sheetRepository">Where the sheet is loaded and staged.</param>
@@ -216,7 +216,7 @@ public static class AttendanceChange
             cancellationToken);
 
     /// <summary>
-    /// Finds the sheet of a day of the caller's session, and only theirs.
+    /// Finds the sheet of an occurrence of the caller's session, and only theirs.
     /// </summary>
     /// <param name="trainingSessionRepository">Where the session is loaded.</param>
     /// <param name="sheetRepository">Where the sheet is loaded.</param>
@@ -224,7 +224,7 @@ public static class AttendanceChange
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
     /// <param name="cancellationToken">A token to cancel the lookup.</param>
-    /// <returns>The sheet, or <see langword="null"/> when the caller has none for that day.</returns>
+    /// <returns>The sheet, or <see langword="null"/> when the caller has none for that occurrence.</returns>
     public static async Task<AttendanceSheet?> FindOwnAsync(
         ITrainingSessionRepository trainingSessionRepository,
         IAttendanceSheetRepository sheetRepository,

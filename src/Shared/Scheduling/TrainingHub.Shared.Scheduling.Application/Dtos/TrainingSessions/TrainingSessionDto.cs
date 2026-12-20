@@ -73,7 +73,7 @@ public sealed class TrainingSessionDto
     /// and the schedule, the delivery mode, the place, the enrollment period and the minimum no
     /// longer change.
     /// </summary>
-    public bool EnrollmentHasBegun { get; init; }
+    public bool HasEverHadAnEnrollment { get; init; }
 
     /// <summary>
     /// Whether the session was held to its minimum when its enrollment closed. A published session

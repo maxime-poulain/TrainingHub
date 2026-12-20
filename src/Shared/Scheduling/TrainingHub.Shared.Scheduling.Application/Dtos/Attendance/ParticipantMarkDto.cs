@@ -1,21 +1,21 @@
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 
-/// <summary>The current mark on one day, without the trainer's private notes or the correction history.</summary>
+/// <summary>The current mark for one occurrence, without the trainer's private notes or the correction history.</summary>
 public sealed class ParticipantMarkDto
 {
-    /// <summary>The day the participant attended or missed.</summary>
+    /// <summary>The occurrence the participant attended or missed.</summary>
     public required Guid TrainingOccurrenceId { get; init; }
 
-    /// <summary>The enrollment on that day's sheet.</summary>
+    /// <summary>The enrollment on that occurrence's sheet.</summary>
     public required Guid EnrollmentId { get; init; }
 
     /// <summary>The catalog title, when still available.</summary>
     public string? TrainingTitle { get; init; }
 
-    /// <summary>When the day starts.</summary>
+    /// <summary>When the occurrence starts.</summary>
     public required DateTimeOffset StartsAt { get; init; }
 
-    /// <summary>When the day ends.</summary>
+    /// <summary>When the occurrence ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
 
     /// <summary>The recorded mark.</summary>

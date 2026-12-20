@@ -29,7 +29,7 @@ public static class Sessions
     {
         var (session, calendar) = Draft();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(delivery ?? Deliveries.Onsite()).ShouldBeSuccess();
@@ -62,7 +62,7 @@ public static class Sessions
     {
         var planned = ReadyDraft(delivery ?? Deliveries.Hybrid());
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 planned.Session, planned.Calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 31), Moments.Now)
             .ShouldBeSuccess();
         planned.Session.PublishOnOffer(Moments.Now).ShouldBeSuccess();

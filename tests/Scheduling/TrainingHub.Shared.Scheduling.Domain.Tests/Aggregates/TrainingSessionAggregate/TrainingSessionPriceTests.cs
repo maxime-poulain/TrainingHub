@@ -78,7 +78,7 @@ public sealed class TrainingSessionPriceTests
     public void Publish_ADraftWithoutAPrice_IsRefused()
     {
         var (session, calendar) = Sessions.Draft();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();

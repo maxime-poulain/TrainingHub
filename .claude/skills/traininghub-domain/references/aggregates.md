@@ -200,7 +200,7 @@ An aggregate answers whether a change was allowed. It is not a way of reading st
 
 - A behavior never hands back what it displaced or produced. A caller that needs the former value
   reads the property before the call, as the photo use cases do (ADR 0021).
-- Internal questions such as `TrainingSession.HasStarted` and `Enrollment.SeatOn` help the
+- Internal questions such as `TrainingSession.HasBegun` and `Enrollment.SeatOn` help the
   domain decide. They do not change state or expose a public read API.
 - The one public exception is a boolean question that wears a domain specification, pinned by name in the
   rule's `SpecificationQuestions`: `Training.IsOwnedBy` (ADR 0028). A new question is a new decision
@@ -212,7 +212,7 @@ An aggregate answers whether a change was allowed. It is not a way of reading st
 
 `TrainingOccurrence` is the model: sealed, an `internal static` factory (`Plan`), `internal`
 methods, reached and changed only through its root. The additional ADR 0130 check on
-internal root behaviors is scoped to the root. `TrainingSession.ScheduleOccurrence` owns
+internal root behaviors is scoped to the root. `TrainingSession.PlanOccurrence` owns
 the decision and answers `Result`. Never discard a result inside a collection callback.
 
 ## 9. Using the answer

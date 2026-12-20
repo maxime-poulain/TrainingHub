@@ -91,6 +91,7 @@ public sealed class TrainingSessionsTests : ComponentTest
         var page = RenderPage();
         page.WaitForAssertion(() => page.FindAll(".th-sessions-none").Should().ContainSingle());
 
+        page.Find(".th-sessions-plan").TextContent.Trim().Should().Be("Create a session");
         page.Find(".th-sessions-plan").Click();
 
         page.WaitForAssertion(() => navigation.Uri.Should().Be($"http://localhost/sessions/{sessionId}"));

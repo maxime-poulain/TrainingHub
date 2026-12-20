@@ -45,7 +45,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </para>
 /// <para>
 /// <b>It announces three things, each with its handler.</b> A cancellation, whichever road reached
-/// it, a moved day, and a remote room changed once somebody holds a seat (ADR 0139), each
+/// it, a moved occurrence, and a remote room changed once somebody holds a seat (ADR 0139), each
 /// translated into a fact Scheduling publishes from an outbox of its own and told to the people it
 /// concerns (ADR 0132). A domain event nobody handles is a decision that was never finished
 /// (ADR 0002), so a fourth arrives with its first handler.
@@ -124,10 +124,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     public SeatOccupancy Occupancy { get; private set; } = SeatOccupancy.Empty;
 
     /// <summary>
-    /// Whether anybody ever enrolled in this session. Once <see langword="true"/> it stays so, and
-    /// it is what freezes the schedule.
+    /// The first enrollment freezes the session's terms, including its price. Opening enrollment
+    /// leaves this flag false. Once true, it stays true even after the last withdrawal (ADR 0174).
     /// </summary>
-    public bool EnrollmentHasBegun { get; private set; }
+    public bool HasEverHadAnEnrollment { get; private set; }
 
     /// <summary>
     /// Whether the session is kept for the participants it already has and takes no new one,
@@ -157,8 +157,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
-    /// Starts a session as a draft: a training, a trainer, the price its training suggests if any,
-    /// and nothing else yet.
+    /// Creates a draft session with the training, the trainer and any suggested price.
+    /// The trainer plans occurrences separately.
     /// </summary>
     /// <remarks>
     /// It cannot refuse, because a draft promises nothing: everything a session must have is asked
@@ -192,7 +192,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// Adds an occurrence to the session, once the trainer's calendar has taken it too.
     /// </summary>
     /// <remarks>
-    /// Reached through <see cref="TrainingSessionPlanningDomainService.ScheduleOccurrence"/>. Every
+    /// Reached through <see cref="TrainingSessionPlanningDomainService.PlanOccurrence"/>. Every
     /// rule of the session is asked first, so a refusal names the session's rule whenever there is
     /// one; the calendar is asked next, and the session changes only once it has agreed.
     /// </remarks>
@@ -205,7 +205,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// would start in the past or overlap another, enrollment would still be open when it
     /// starts, or the calendar refused.
     /// </returns>
-    internal Result ScheduleOccurrence(
+    internal Result PlanOccurrence(
         TrainingOccurrenceId occurrenceId,
         OccurrenceSchedule schedule,
         DateTimeOffset now,
@@ -290,7 +290,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (EnrollmentHasBegun && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
+        if (HasEverHadAnEnrollment && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
         {
             return Result.Failure(TrainingSessionErrorCodes.DeliveryFrozen,
                 "Somebody has enrolled: the delivery mode and the place can no longer change.");
@@ -298,7 +298,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         var errors = new ErrorCollection();
 
-        if ((delivery.OnsiteCapacity?.Seats ?? 0) < SeatsTakenOnTheFullestDay())
+        if ((delivery.OnsiteCapacity?.Seats ?? 0) < SeatsTakenAtTheFullestOccurrence())
         {
             errors.Add(TrainingSessionErrorCodes.CapacityBelowOccupancy,
                 "The room's capacity cannot fall below the seats already taken in it.");
@@ -316,7 +316,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
                 // Somebody may hold a seat in the remote room: a changed address or instructions is
                 // what they must hear of (ADR 0139). Before the first seat, nobody is there to tell.
                 var remoteRoomChanged = Status == TrainingSessionStatus.Published
-                                        && EnrollmentHasBegun
+                                        && HasEverHadAnEnrollment
                                         && delivery.RemoteAccess != Delivery?.RemoteAccess;
 
                 Delivery = delivery;
@@ -340,7 +340,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <param name="enrollmentPeriod">The enrollment period.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
-    /// Success, or a refusal: enrollment has begun or been settled, or a published session would still
+    /// Success, or a refusal: someone has enrolled or enrollment has been settled, or a published session would still
     /// be open for enrollment when its first occurrence starts, or would offer an enrollment that
     /// has already closed.
     /// </returns>
@@ -353,7 +353,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (EnrollmentHasBegun || EnrollmentSettled)
+        if (HasEverHadAnEnrollment || EnrollmentSettled)
         {
             return Result.Failure(TrainingSessionErrorCodes.EnrollmentPeriodFrozen,
                 "The enrollment period cannot change after the first enrollment or settlement.");
@@ -391,7 +391,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (EnrollmentHasBegun)
+        if (HasEverHadAnEnrollment)
         {
             return Result.Failure(TrainingSessionErrorCodes.MinimumParticipantsFrozen,
                 "Somebody has enrolled: the minimum number of participants can no longer change.");
@@ -427,7 +427,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (EnrollmentHasBegun)
+        if (HasEverHadAnEnrollment)
         {
             return Result.Failure(TrainingSessionErrorCodes.PriceFrozen,
                 "Somebody has enrolled: the price can no longer change.");
@@ -559,9 +559,9 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(EnsureNobodyIsEnrolled)
             .Bind(EnsureNoEnrollmentHistory)
             .Bind(() => EnsureNotOver(now))
-            .Bind(() => HasStarted(now)
+            .Bind(() => HasBegun(now)
                 ? Result.Failure(TrainingSessionErrorCodes.AlreadyStarted,
-                    "A session that has started cannot return to a draft.")
+                    "A session that has begun cannot return to a draft.")
                 : Result.Success())
             .Tap(() => Status = TrainingSessionStatus.Draft);
 
@@ -685,14 +685,14 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
-    /// Completes the session once every one of its days has an outcome (ADR 0145).
+    /// Completes the session once every one of its occurrences has an outcome (ADR 0145).
     /// </summary>
     /// <remarks>
-    /// It judges only what is due: a session that is not published, or one of whose days has no outcome
+    /// It judges only what is due: a session that is not published, or one of whose occurrences has no outcome
     /// yet, is left as it is, so the same facts can be offered at any time. The outcomes are a fact
     /// the attendance sheets answer, and the session decides what they mean for it.
     /// </remarks>
-    /// <param name="occurrencesWithAnOutcome">The occurrences of this session whose day has an outcome.</param>
+    /// <param name="occurrencesWithAnOutcome">The occurrences with a recorded outcome.</param>
     /// <returns>Success, whether or not the session became completed.</returns>
     public Result Complete(IReadOnlyCollection<TrainingOccurrenceId> occurrencesWithAnOutcome)
     {
@@ -735,7 +735,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     private Result EnsureNoEnrollmentHistory()
-        => EnrollmentHasBegun
+        => HasEverHadAnEnrollment
             ? Result.Failure(TrainingSessionErrorCodes.EnrollmentHasBegun,
                 "A session that received an enrollment cannot return to draft or be discarded.")
             : Result.Success();
@@ -744,7 +744,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     // A final withdrawal must still release the calendar without deleting enrollment history.
     private Result EndDraft(CancellationCause cause, DateTimeOffset now)
     {
-        if (!EnrollmentHasBegun)
+        if (!HasEverHadAnEnrollment)
         {
             return Discard();
         }
@@ -813,7 +813,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <remarks>
     /// <para>
     /// A published session whose enrollment closed below its minimum is not worth delivering, so
-    /// it is canceled, whoever enrolled — unless its first occurrence has already started
+    /// it is canceled, whoever enrolled — unless the session has already begun
     /// (ADR 0123). Enrollment may close at that very instant. A session that reached its minimum
     /// is confirmed, even if a participant leaves before the worker runs (ADR 0161).
     /// A session kept for its participants is held to the same minimum (ADR 0121).
@@ -843,7 +843,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         EnrollmentSettled = true;
 
-        return !MeetsMinimum && !HasStarted(now)
+        return !MeetsMinimum && !HasBegun(now)
             ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Bind(freeTheTrainer)
             : Result.Success();
     }
@@ -897,7 +897,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <returns>
     /// Success, or a refusal: the session is not published, it is kept for the participants it
     /// has, enrollment is not open, the session offers no such seat, or the room is full on one of
-    /// its days.
+    /// its occurrences.
     /// </returns>
     public Result ReserveSeat(DeliveryChoice choice, DateTimeOffset now)
     {
@@ -907,12 +907,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(EnsureItTakesNewParticipants)
             .Bind(() => EnsureEnrollmentIsOpen(now))
             .Bind(() => EnsureTheSeatIsOffered(choice))
-            .Bind(() => EnsureTheRoomSeatsEveryDay(choice))
+            .Bind(() => EnsureRoomForEveryOccurrence(choice))
             .Tap(() =>
             {
                 Occupancy = Occupancy.WithOneMore(choice);
                 _occurrences.ForEach(occurrence => occurrence.TakeSeat(choice));
-                EnrollmentHasBegun = true;
+                HasEverHadAnEnrollment = true;
             });
     }
 
@@ -925,7 +925,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <c>EnrollmentDomainService</c>, like <see cref="ReserveSeat"/> (ADR 0127).
     /// </remarks>
     /// <param name="choice">The kind of seat the participant enrolled in.</param>
-    /// <param name="daysInTheOtherSeat">
+    /// <param name="occurrencesInTheOtherSeat">
     /// The occurrences for which the participant changed to the other kind of seat, whose count
     /// gives that one back (ADR 0142). Empty for a participant who changed nothing.
     /// </param>
@@ -935,11 +935,11 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </returns>
     public Result ReleaseSeat(
         DeliveryChoice choice,
-        IReadOnlyCollection<TrainingOccurrenceId> daysInTheOtherSeat,
+        IReadOnlyCollection<TrainingOccurrenceId> occurrencesInTheOtherSeat,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(choice);
-        ArgumentNullException.ThrowIfNull(daysInTheOtherSeat);
+        ArgumentNullException.ThrowIfNull(occurrencesInTheOtherSeat);
 
         if (Occupancy.TakenFor(choice) == 0
             || _occurrences.Exists(occurrence => occurrence.Occupancy.TakenFor(SeatOn(occurrence)) == 0))
@@ -963,7 +963,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             });
 
         DeliveryChoice SeatOn(TrainingOccurrence occurrence)
-            => daysInTheOtherSeat.Contains(occurrence.Id) ? choice.Other : choice;
+            => occurrencesInTheOtherSeat.Contains(occurrence.Id) ? choice.Other : choice;
     }
 
     /// <summary>
@@ -972,8 +972,8 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <remarks>
     /// <para>
     /// The participant keeps their enrollment and the session keeps its number of participants:
-    /// only the day's own count moves. A seat in the room is taken only while the room has one
-    /// left that day. A seat in the remote room is always given: leaving the room for the remote
+    /// only the occurrence's own count moves. A seat in the room is taken only while the room has one
+    /// left for that occurrence. A seat in the remote room is always given: leaving the room for the remote
     /// room is never refused for want of a seat (ADR 0142).
     /// </para>
     /// <para>
@@ -984,13 +984,13 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </para>
     /// </remarks>
     /// <param name="occurrenceId">The occurrence the seat is for.</param>
-    /// <param name="from">The kind of seat the participant holds that day.</param>
+    /// <param name="from">The kind of seat the participant holds for that occurrence.</param>
     /// <param name="to">The kind of seat asked for.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>
     /// Success, or a refusal: the session is not published, it has no such occurrence, it offers
     /// no such seat, nobody holds the seat left, the occurrence has begun, it starts in less than
-    /// the notice, or the room is full that day.
+    /// the notice, or the room is full for that occurrence.
     /// </returns>
     public Result MoveSeat(TrainingOccurrenceId occurrenceId, DeliveryChoice from, DeliveryChoice to, DateTimeOffset now)
     {
@@ -1018,7 +1018,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private static Result EnsureASeatIsHeld(TrainingOccurrence occurrence, DeliveryChoice choice)
         => occurrence.Occupancy.TakenFor(choice) == 0
-            ? Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease, "No seat of that kind is taken that day.")
+            ? Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease, "No seat of that kind is taken for that occurrence.")
             : Result.Success();
 
     private Result Remove(TrainingOccurrenceId occurrenceId)
@@ -1083,18 +1083,18 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         => _occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now);
 
     /// <summary>
-    /// Whether the first occurrence has begun: what ends a participant's right to withdraw, and what
-    /// keeps a session under way from being canceled for its minimum (ADR 0123).
+    /// Whether any occurrence has reached its first start. Moving it later cannot reopen withdrawal
+    /// or allow cancellation for falling below the minimum (ADR 0123, ADR 0162).
     /// </summary>
-    internal bool HasStarted(DateTimeOffset now)
+    internal bool HasBegun(DateTimeOffset now)
         => _occurrences.Exists(occurrence => occurrence.FirstStart <= now);
 
     private Result EnsureItTakesNewParticipants()
     {
         if (KeptForItsParticipants)
         {
-            return Result.Failure(TrainingSessionErrorCodes.TrainingWithdrawn,
-                "The training this session delivers was withdrawn from its trainer: the session is kept for its participants and takes no new one.");
+            return Result.Failure(TrainingSessionErrorCodes.SessionKeptForParticipants,
+                "This session is reserved for its current participants and accepts no new enrollments.");
         }
 
         return Result.Success();
@@ -1118,7 +1118,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (EnrollmentHasBegun)
+        if (HasEverHadAnEnrollment)
         {
             return Result.Failure(TrainingSessionErrorCodes.ScheduleFrozen,
                 "Somebody has enrolled: an occurrence now changes through a reschedule, and the session ends through a cancellation.");
@@ -1208,25 +1208,24 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             ? Result.Failure(TrainingSessionErrorCodes.SeatNotOffered, "This session offers no seat of that kind.")
             : Result.Success();
 
-    // A participant enrolls for every day, so a seat in the room is one the room has every day.
+    // An onsite enrollment requires a free seat at every occurrence.
     // Only the room runs out of seats: a remote room takes whoever asks (ADR 0141).
-    private Result EnsureTheRoomSeatsEveryDay(DeliveryChoice choice)
+    private Result EnsureRoomForEveryOccurrence(DeliveryChoice choice)
         => _occurrences.Exists(occurrence => IsTheRoomFull(occurrence, choice))
             ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted,
-                "Every seat in the room is taken on one of the days.")
+                "The room is full for at least one occurrence.")
             : Result.Success();
 
     private Result EnsureTheRoomSeats(TrainingOccurrence occurrence, DeliveryChoice choice)
         => IsTheRoomFull(occurrence, choice)
-            ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat in the room is taken that day.")
+            ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat in the room is taken for that occurrence.")
             : Result.Success();
 
     private bool IsTheRoomFull(TrainingOccurrence occurrence, DeliveryChoice choice)
         => choice == DeliveryChoice.Onsite && occurrence.Occupancy.Onsite >= (Delivery?.OnsiteCapacity?.Seats ?? 0);
 
-    // The room is counted day by day: it keeps a seat for everybody who sits in it on its fullest
-    // day, whichever seat they enrolled in (ADR 0142).
-    private int SeatsTakenOnTheFullestDay()
+    // The busiest occurrence sets the minimum room capacity (ADR 0142).
+    private int SeatsTakenAtTheFullestOccurrence()
         => _occurrences.Select(occurrence => occurrence.Occupancy.Onsite).DefaultIfEmpty(0).Max();
 
     private static Result EnsureTheSeatMayStillChange(TrainingOccurrence occurrence, DateTimeOffset now)
@@ -1234,12 +1233,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         if (occurrence.FirstStart <= now)
         {
             return Result.Failure(TrainingSessionErrorCodes.OccurrenceStarted,
-                "This day has begun: the seat held for it no longer changes.");
+                "The seat can no longer change because this occurrence has begun.");
         }
 
         return now > occurrence.Schedule.StartsAt - SeatChangeNotice
             ? Result.Failure(TrainingSessionErrorCodes.SeatChangeTooLate,
-                "A seat changes until forty-eight hours before the day starts.")
+                "A seat changes until forty-eight hours before the occurrence starts.")
             : Result.Success();
     }
 

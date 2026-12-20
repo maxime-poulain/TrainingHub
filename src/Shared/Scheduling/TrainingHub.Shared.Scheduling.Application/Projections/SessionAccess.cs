@@ -12,7 +12,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 /// <remarks>
 /// The holder of a confirmed enrollment reads how to get in from the seats they hold, and nothing
 /// else: the place for a seat in the room, the remote room for a seat in the remote room, and both
-/// for a participant who holds one on some days and the other on others (ADR 0142). A
+/// for a participant who holds one on some occurrences and the other on others (ADR 0142). A
 /// withdrawn enrollment, or one canceled with its session, reads nothing, because its holder no
 /// longer takes part. The trainer reads the whole delivery through their own session, never here.
 /// </remarks>
@@ -60,7 +60,7 @@ public static class SessionAccess
     /// The part of a session's access an enrollment may read.
     /// </summary>
     /// <param name="status">The enrollment's status, as the domain names it.</param>
-    /// <param name="seats">The kinds of seat it holds over the days asked about, as the domain names them.</param>
+    /// <param name="seats">The kinds of seat it holds over the occurrences asked about, as the domain names them.</param>
     /// <param name="everything">What the session gives every kind of seat.</param>
     /// <returns>
     /// The place, the remote room or both, or <see langword="null"/> when the enrollment reads nothing.

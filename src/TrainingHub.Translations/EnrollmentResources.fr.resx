@@ -117,8 +117,8 @@
   <data name="SignInToEnroll" xml:space="preserve">
     <value>Se connecter pour s'inscrire</value>
   </data>
-  <data name="StatusSessionEnded" xml:space="preserve">
-    <value>Session terminée</value>
+  <data name="StatusSessionOver" xml:space="preserve">
+    <value>Session passée</value>
   </data>
   <data name="StatusConfirmed" xml:space="preserve">
     <value>Confirmée</value>
@@ -175,22 +175,22 @@
     <value>Venir en salle</value>
   </data>
   <data name="ComeToTheRoomExplanation" xml:space="preserve">
-    <value>Le {0}, une place en salle vous est attribuée, s'il en reste une. Vous pouvez encore changer jusqu'au {1} à {2}.</value>
+    <value>Le {0} à {1}, une place en salle vous est attribuée, s’il en reste une. Vous pouvez encore changer jusqu’au {2} à {3}.</value>
   </data>
   <data name="ComeToTheRoomTitle" xml:space="preserve">
-    <value>Venir en salle ce jour-là ?</value>
+    <value>Venir en salle pour cette séance ?</value>
   </data>
   <data name="FollowRemotely" xml:space="preserve">
     <value>Suivre à distance</value>
   </data>
   <data name="FollowRemotelyExplanation" xml:space="preserve">
-    <value>Le {0}, votre place en salle est rendue à la session. Vous pouvez en reprendre une jusqu'au {1} à {2}, tant qu'il en reste.</value>
+    <value>Le {0} à {1}, votre place en salle est libérée. Vous pouvez en reprendre une jusqu’au {2} à {3}, tant qu’il en reste.</value>
   </data>
   <data name="FollowRemotelyTitle" xml:space="preserve">
-    <value>Suivre cette journée à distance ?</value>
+    <value>Suivre cette séance à distance ?</value>
   </data>
   <data name="SeatChangedMessage" xml:space="preserve">
-    <value>Votre place est changée pour le {0}.</value>
+    <value>Votre place a changé pour la séance du {0} à {1}.</value>
   </data>
   <data name="SeatChangedOn" xml:space="preserve">
     <value>Vous avez changé cette place le {0}.</value>
@@ -207,8 +207,8 @@
   <data name="SeatChangesUntil" xml:space="preserve">
     <value>Vous pouvez changer cette place jusqu'au {0} à {1}.</value>
   </data>
-  <data name="SeatVariesByDay" xml:space="preserve">
-    <value>Varie selon le jour</value>
+  <data name="SeatVariesByOccurrence" xml:space="preserve">
+    <value>Varie selon la séance</value>
   </data>
   <data name="CanceledOn" xml:space="preserve">
     <value>Annulée le {0}.</value>

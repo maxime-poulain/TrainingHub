@@ -5,23 +5,14 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.D
 namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 
 /// <summary>
-/// Moves the attendance sheet of a day with the day, when the day is rescheduled after its sheet
-/// was opened.
+/// Updates an open attendance sheet when its occurrence moves.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A sheet keeps the schedule of its day, because closing it and presuming it are judged on the
-/// day's end. A day under way can still be moved for an unforeseen reason, once its trainer has
-/// opened its sheet, and a sheet left on the former schedule would let the day be closed, or
-/// presumed, against an end it no longer has (ADR 0150). The marks already taken stay.
-/// </para>
-/// <para>
-/// A day nobody opened has no sheet, and nothing is done: the sheet opened later copies the day as
-/// it is then. It saves nothing: the save that rescheduled the day writes the sheet with it
-/// (ADR 0002).
-/// </para>
+/// The new schedule governs recording, closing and presumption. Existing marks stay on
+/// the sheet (ADR 0150). The same transaction saves the occurrence and the sheet (ADR 0002).
+/// A sheet opened later picks up the new schedule directly from the occurrence.
 /// </remarks>
-/// <param name="sheetRepository">Where the day's sheet is found and staged.</param>
+/// <param name="sheetRepository">Where the occurrence's sheet is found and staged.</param>
 public sealed class RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler(
     IAttendanceSheetRepository sheetRepository)
     : IDomainEventHandler<TrainingOccurrenceRescheduledDomainEvent>
@@ -45,6 +36,6 @@ public sealed class RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEve
         sheet.Reschedule(notification.NewSchedule).Switch(
             () => sheetRepository.Update(sheet),
             errors => throw new InvalidOperationException(
-                $"The sheet of a day that moved refused its new schedule: {string.Join(", ", errors.Select(error => error.ErrorCode))}."));
+                $"The sheet of an occurrence that moved refused its new schedule: {string.Join(", ", errors.Select(error => error.ErrorCode))}."));
     }
 }

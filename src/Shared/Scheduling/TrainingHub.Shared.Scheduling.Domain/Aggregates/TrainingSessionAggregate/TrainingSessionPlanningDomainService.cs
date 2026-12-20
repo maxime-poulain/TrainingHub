@@ -40,7 +40,7 @@ public static class TrainingSessionPlanningDomainService
     /// <param name="schedule">When it takes place.</param>
     /// <param name="now">The present instant.</param>
     /// <returns>Success, or the rule of the session or of the calendar that refused it.</returns>
-    public static Result ScheduleOccurrence(
+    public static Result PlanOccurrence(
         TrainingSession trainingSession,
         TrainerCalendar trainerCalendar,
         TrainingOccurrenceId occurrenceId,
@@ -51,7 +51,7 @@ public static class TrainingSessionPlanningDomainService
         ArgumentNullException.ThrowIfNull(occurrenceId);
         ArgumentNullException.ThrowIfNull(schedule);
 
-        return trainingSession.ScheduleOccurrence(occurrenceId, schedule, now,
+        return trainingSession.PlanOccurrence(occurrenceId, schedule, now,
             () => trainerCalendar.Reserve(trainingSession.Id, occurrenceId, schedule, now));
     }
 
@@ -230,7 +230,7 @@ public static class TrainingSessionPlanningDomainService
     /// </summary>
     /// <remarks>
     /// The session cannot refuse: a session below its minimum when its enrollment closes is
-    /// canceled unless it has already started, one that reached it is confirmed, and one that is
+    /// canceled unless it has already begun, one that reached it is confirmed, and one that is
     /// not due is left as it is (ADR 0121, ADR 0123). Nothing refuses freeing the trainer today
     /// either, and its answer is chained all the same (ADR 0130).
     /// </remarks>

@@ -4,7 +4,7 @@ using TrainingHub.Shared.Common.Results;
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
 /// <summary>
-/// Why a trainer says a day was not given, one of a closed set.
+/// Why a trainer says an occurrence was not given, one of a closed set.
 /// </summary>
 /// <remarks>
 /// A category rather than a sentence, for the reason a cancellation's cause is one (ADR 0132): what
@@ -13,10 +13,10 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggrega
 /// </remarks>
 public sealed class NotGivenCause : ValueObject
 {
-    /// <summary>The trainer could not deliver the day.</summary>
+    /// <summary>The trainer could not deliver the occurrence.</summary>
     public static readonly NotGivenCause TrainerUnavailable = new("TrainerUnavailable");
 
-    /// <summary>The room, or the remote tool, the day needs was not available.</summary>
+    /// <summary>The room or online meeting tool was unavailable.</summary>
     public static readonly NotGivenCause VenueUnavailable = new("VenueUnavailable");
 
     /// <summary>Any other reason the trainer has; the note may say which.</summary>
@@ -45,7 +45,7 @@ public sealed class NotGivenCause : ValueObject
 
         return cause is null
             ? Result<NotGivenCause>.Failure(AttendanceSheetErrorCodes.UnknownCause,
-                $"'{name}' is not a cause for a day not given: TrainerUnavailable, VenueUnavailable or Other.")
+                $"'{name}' is not a cause for an occurrence not given: TrainerUnavailable, VenueUnavailable or Other.")
             : Result<NotGivenCause>.Success(cause);
     }
 
@@ -57,7 +57,7 @@ public sealed class NotGivenCause : ValueObject
     /// <exception cref="ArgumentOutOfRangeException">No cause answers to the name.</exception>
     public static NotGivenCause FromName(string name)
         => Array.Find(All, cause => cause.Name.Equals(name, StringComparison.Ordinal))
-           ?? throw new ArgumentOutOfRangeException(nameof(name), name, "No cause for a day not given answers to that name.");
+           ?? throw new ArgumentOutOfRangeException(nameof(name), name, "No cause for an occurrence not given answers to that name.");
 
     /// <summary>
     /// Yields the parts this value is compared by.

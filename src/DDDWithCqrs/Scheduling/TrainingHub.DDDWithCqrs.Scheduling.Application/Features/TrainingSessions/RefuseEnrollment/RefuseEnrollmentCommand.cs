@@ -8,7 +8,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RefuseEnrollment;
 
-/// <summary>Refuse a participant in the caller's session before it starts.</summary>
+/// <summary>Refuse a participant before the session begins.</summary>
 public sealed class RefuseEnrollmentCommand : ICommand<Result>
 {
     /// <summary>The caller's session.</summary>

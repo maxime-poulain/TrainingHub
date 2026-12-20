@@ -40,8 +40,8 @@ public sealed class OccurrenceEvaluation : ValueObject
     }
 
     /// <summary>Eligibility follows the attendance mark and the outcome of that occurrence.</summary>
-    public static bool Accepts(AttendanceMark mark, DayOutcome? outcome)
-        => outcome?.Kind is not (DayOutcome.NotGivenName or DayOutcome.InterruptedName)
+    public static bool Accepts(AttendanceMark mark, OccurrenceOutcome? outcome)
+        => outcome?.Kind is not (OccurrenceOutcome.NotGivenName or OccurrenceOutcome.InterruptedName)
             && (mark == AttendanceMark.Present || mark == AttendanceMark.Late);
 
     /// <summary>Completion leaves the occurrence window intact. Cancellation ends it.</summary>

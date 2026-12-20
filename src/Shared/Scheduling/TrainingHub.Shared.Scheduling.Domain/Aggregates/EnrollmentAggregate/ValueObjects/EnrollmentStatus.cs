@@ -53,7 +53,7 @@ public sealed class EnrollmentStatus : ValueObject
     private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled, Refused];
 
     /// <summary>
-    /// A confirmed enrollment is active until the last occurrence ends, even between days.
+    /// A confirmed enrollment is active until the last occurrence ends, even between occurrences.
     /// Completion may be recorded later. Neither confirmation nor activity proves attendance.
     /// </summary>
     /// <param name="sessionStatus">The session's current status.</param>
@@ -71,29 +71,29 @@ public sealed class EnrollmentStatus : ValueObject
     /// <param name="canceledAt">When the enrollment was canceled with its session.</param>
     /// <param name="sessionStatus">The session's status.</param>
     /// <param name="cancellation">The session's cancellation, if recorded.</param>
-    /// <param name="days">Every occurrence and its recorded outcome, if any.</param>
+    /// <param name="occurrences">Every occurrence and its recorded outcome, if any.</param>
     /// <returns>The agreed price, or null when a full refund cannot be established.</returns>
     public Result<Price?> FullRefundDueOnCancellation(
         Price agreedPrice,
         DateTimeOffset? canceledAt,
         TrainingSessionStatus sessionStatus,
         SessionCancellation? cancellation,
-        IReadOnlyCollection<(TrainingOccurrence Occurrence, DayOutcome? Outcome)> days)
+        IReadOnlyCollection<(TrainingOccurrence Occurrence, OccurrenceOutcome? Outcome)> occurrences)
     {
         ArgumentNullException.ThrowIfNull(agreedPrice);
         ArgumentNullException.ThrowIfNull(sessionStatus);
-        ArgumentNullException.ThrowIfNull(days);
+        ArgumentNullException.ThrowIfNull(occurrences);
 
         if (this != Canceled || sessionStatus != TrainingSessionStatus.Canceled ||
-            cancellation is null || canceledAt != cancellation.CanceledAt || days.Count == 0 ||
+            cancellation is null || canceledAt != cancellation.CanceledAt || occurrences.Count == 0 ||
             cancellation.Cause == CancellationCause.TrainerWithdrawn)
         {
             return Result<Price?>.Success<Price?>(null);
         }
 
-        // A move after the first start cannot make a sitting that began disappear (ATT-23).
+        // A move after the first start cannot make an occurrence that began disappear (ATT-23).
         // A missing sheet, an open sheet and an interruption prove no entitlement.
-        foreach (var (occurrence, outcome) in days)
+        foreach (var (occurrence, outcome) in occurrences)
         {
             if (occurrence.FirstStart > cancellation.CanceledAt && outcome is null)
             {
@@ -101,7 +101,7 @@ public sealed class EnrollmentStatus : ValueObject
             }
 
             if (cancellation.Cause == CancellationCause.TrainingWithdrawn ||
-                occurrence.Schedule.EndsAt > cancellation.CanceledAt || outcome?.Kind != DayOutcome.NotGivenName)
+                occurrence.Schedule.EndsAt > cancellation.CanceledAt || outcome?.Kind != OccurrenceOutcome.NotGivenName)
             {
                 return Result<Price?>.Success<Price?>(null);
             }

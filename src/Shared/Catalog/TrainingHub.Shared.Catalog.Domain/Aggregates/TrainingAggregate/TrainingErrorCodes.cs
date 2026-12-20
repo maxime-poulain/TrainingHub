@@ -49,7 +49,7 @@ public static class TrainingErrorCodes
     /// <summary>The training is already offered to the public, so publishing it changes nothing.</summary>
     public static readonly ErrorCode AlreadyPublished = new("Training.AlreadyPublished");
 
-    /// <summary>The training is already withdrawn, so unpublishing it changes nothing.</summary>
+    /// <summary>The training is already unpublished, so unpublishing it changes nothing.</summary>
     public static readonly ErrorCode AlreadyUnpublished = new("Training.AlreadyUnpublished");
 
     /// <summary>
@@ -93,7 +93,7 @@ public static class TrainingErrorCodes
     public static readonly ErrorCode Withheld = new("Training.Withheld");
 
     /// <summary>
-    /// The training is still published, and its owner deletes only a training they have withdrawn,
+    /// The training is still published, and its owner deletes only a training they have unpublished,
     /// so that nothing a visitor reads is one call from gone (ADR 0151).
     /// </summary>
     public static readonly ErrorCode StillPublished = new("Training.StillPublished");

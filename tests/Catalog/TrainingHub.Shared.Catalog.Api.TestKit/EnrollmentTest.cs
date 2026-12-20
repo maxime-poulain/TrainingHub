@@ -277,11 +277,17 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         var sessionId = await APublishedSessionOfAsync(trainer);
         var url = $"/TrainingSession/{sessionId}";
+        var before = await trainer.GetFromJsonAsync<JsonElement>(url);
+        before.GetProperty("enrollmentHasBegun").GetBoolean().Should().BeFalse();
+        before.TryGetProperty("hasEverHadAnEnrollment", out _).Should().BeFalse();
         var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
         var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
         (await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
+        var after = await trainer.GetFromJsonAsync<JsonElement>(url);
+        after.GetProperty("enrollmentHasBegun").GetBoolean().Should().BeTrue();
+        after.GetProperty("onsiteSeatsTaken").GetInt32().Should().Be(0);
         await ShouldBeRefusedWithAsync(await trainer.PostAsync($"{url}/unpublish", content: null),
             HttpStatusCode.BadRequest, "TrainingSession.EnrollmentHasBegun");
         await ShouldBeRefusedWithAsync(await trainer.DeleteAsync(url), HttpStatusCode.Conflict, "TrainingSession.NotDraft");

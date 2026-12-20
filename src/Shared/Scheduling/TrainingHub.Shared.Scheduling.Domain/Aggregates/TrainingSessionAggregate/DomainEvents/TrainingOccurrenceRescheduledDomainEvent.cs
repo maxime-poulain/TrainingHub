@@ -4,7 +4,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 
 /// <summary>
-/// Raised when one day of a published <see cref="TrainingSession"/> has been moved to another
+/// Raised when one occurrence of a published <see cref="TrainingSession"/> has been moved to another
 /// date or other hours.
 /// </summary>
 /// <remarks>
@@ -17,9 +17,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// (<see cref="RescheduleNote"/>).
 /// </para>
 /// </remarks>
-/// <param name="TrainingSessionId">The identifier of the session whose day was moved.</param>
+/// <param name="TrainingSessionId">The identifier of the session whose occurrence was moved.</param>
 /// <param name="TrainingId">The training the session is planned for.</param>
-/// <param name="TrainingOccurrenceId">The day that was moved.</param>
+/// <param name="TrainingOccurrenceId">The occurrence that was moved.</param>
 /// <param name="PreviousSchedule">When it was to take place.</param>
 /// <param name="NewSchedule">When it takes place instead.</param>
 /// <param name="Reason">Whether the move was planned or forced by something unforeseen.</param>

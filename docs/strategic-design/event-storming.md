@@ -317,21 +317,21 @@ and only it can reach the aggregate's internal reassignment (ADR 0036).
 ```mermaid
 flowchart LR
     A(["👤 Trainer"]) --> C1["🔵 Cancel a session"]
-    A --> C2["🔵 Reschedule a day"]
-    A --> C10["🔵 Plan, move or remove a day;<br/>discard a draft"]
+    A --> C2["🔵 Reschedule an occurrence"]
+    A --> C10["🔵 Plan, move or remove an occurrence;<br/>discard a draft"]
     A --> C14["🔵 Return a session to draft"]
     C14 --> AG
     AG --> HIST{{"⚠ First enrollment prevents<br/>return to draft and discard"}}
     A --> C7["🔵 Change the remote room"]
     C7 --> AG
-    A --> C12["🔵 Open, mark, annotate and close a day;<br/>declare it not given"]
+    A --> C12["🔵 Open, mark, annotate and close an occurrence;<br/>declare it not given"]
     C12 --> SH["🟡 AttendanceSheet"]
-    AW(["⏱ Attendance worker"]) --> C13["🔵 Presume the days nobody attested;<br/>complete a settled session"]
+    AW(["⏱ Attendance worker"]) --> C13["🔵 Presume the occurrences nobody attested;<br/>complete a settled session"]
     C13 --> SH
     C13 --> AG
     M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
     M --> C6["🔵 Withdraw from a session"]
-    M --> C9["🔵 Change seat for one day"]
+    M --> C9["🔵 Change seat for one occurrence"]
     C5 --> ES["EnrollmentDomainService"]
     C6 --> ES
     C9 --> ES
@@ -365,7 +365,7 @@ flowchart LR
     DS --> AG["🟡 TrainingSession"]
     DS --> CAL["🟡 TrainerCalendar"]
 
-    AG --> INV{{"⚠ Published and not over;<br/>a day moved keeps its length<br/>and its notice"}}
+    AG --> INV{{"⚠ Published and not over;<br/>an occurrence moved keeps its length<br/>and its notice"}}
     INV --> E1["🟠 TrainingSessionCanceledDomainEvent"]
     AG --> LEGACY{{"⚠ Final withdrawal of a legacy draft<br/>with enrollment history and time left"}}
     LEGACY --> E1
@@ -376,14 +376,14 @@ flowchart LR
     P7 --> OB
     E1 --> P8["🟣 Cancel confirmed enrollments,<br/>in the same transaction"]
     P8 --> ES
-    E1 --> P10["🟣 Open the sheets of the days held,<br/>in the same transaction"]
+    E1 --> P10["🟣 Open the sheets of the occurrences held,<br/>in the same transaction"]
     P10 --> SH
     AG --> E7["🟠 TrainingSessionCompletedDomainEvent"]
     E7 --> P9["🟣 Write an audit entry;<br/>nothing leaves Scheduling"]
 
     E1 --> P1["🟣 Publish TrainingSessionCanceledIntegrationEvent"]
     E2 --> P2["🟣 Publish TrainingOccurrenceRescheduledIntegrationEvent"]
-    E2 --> P11["🟣 Move the day's sheet with it,<br/>in the same transaction"]
+    E2 --> P11["🟣 Move the occurrence's sheet with it,<br/>in the same transaction"]
     P11 --> SH
     P1 --> OB["Scheduling's transactional outbox"]
     P2 --> OB
@@ -411,26 +411,26 @@ through `TrainingSession.RecordCancellation`, which raises `TrainingSessionCance
 A trainer can cancel a published session. The system can cancel it when enrollment falls short
 of the minimum at settlement (ADR 0121) or when a training or trainer leaves the catalog
 (ADR 0118). The same event covers the legacy draft exception (ADR 0165).
-A day moves through
+An occurrence moves through
 `RescheduleOccurrence`, which raises `TrainingOccurrenceRescheduledDomainEvent`. Each is
 translated into a fact staged in Scheduling's own outbox, written by the save that decided it, and
 the notices to the participants, and to the trainer when the system decided a cancellation, wait
 on it (ADR 0132). Both carry the cause or the reason, never the note a trainer wrote: the note is
 confidential, and a notice reads the category. Three seat events follow a member’s own actions. `ParticipantEnrolledDomainEvent` when they take a seat,
 `ParticipantWithdrewDomainEvent` when they give it back by their own choice, and
-`ParticipantChangedSeatDomainEvent` when they change the seat they hold for one day. A seat given
+`ParticipantChangedSeatDomainEvent` when they change the seat they hold for one occurrence. A seat given
 back for an erased account raises nothing, because the member chose nothing, and a request for the
 seat already held raises nothing, because nothing changed. Each fact carries the seats as the
-change left them — the room's, on that day, for a change of seat — and the trainer is told and the
+change left them — the room's, for that occurrence, for a change of seat — and the trainer is told and the
 member gets a confirmation (ADR 0136, ADR 0143). The
 third about a session is `RemoteAccessChangedDomainEvent`, raised by `ChangeDelivery` when the
 address or the instructions of the remote room change once somebody has enrolled in a published
 session:
 its fact names the session and nothing of the room, and the consumer reads the room when it writes,
-to the participants who follow at least one day remotely, until the session's last day ends
+to the participants who follow at least one occurrence remotely, until the session's last occurrence ends
 (ADR 0139, ADR 0142).
 The fourth is `TrainingSessionCompletedDomainEvent`, raised by a worker, never by a person, when a
-published session's every day has an outcome (ADR 0145). It leaves nothing: no fact is staged and no
+published session's every occurrence has an outcome (ADR 0145). It leaves nothing: no fact is staged and no
 notice is sent, because nothing consumes one.
 
 One fact has no domain event behind it. `TrainingOccurrenceReminderDueIntegrationEvent` is staged
@@ -458,7 +458,7 @@ inside the canceling transaction, asks it for each confirmed enrollment, so no p
 holding a seat in a canceled session (ADR 0135).
 
 **The last withdrawal frees a seat.** The session stays published and can accept another
-member under the usual rules. The first enrollment permanently sets `EnrollmentHasBegun`,
+member under the usual rules. The first enrollment permanently sets `HasEverHadAnEnrollment`,
 so the trainer cannot return the session to draft and discard it. The withdrawn enrollment
 still leads to the session in My enrollments. A refused command raises no event
 ([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
@@ -533,7 +533,7 @@ answer (ADR 0052).
 
 ## Design level — Scheduling
 
-When a session is canceled, Scheduling uses the agreed prices and day outcomes to
+When a session is canceled, Scheduling uses the agreed prices and occurrence outcomes to
 determine each full refund due (FIN-11, ADR 0173). The cancellation notice reads the
 amount for its recipient. The event carries no amounts and no money changes hands.
 
@@ -548,8 +548,8 @@ Neither decision cancels the session.
 | Plan an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Neither canceled nor completed; nobody has enrolled yet; it starts in the future and overlaps no other occurrence of its session; once published, enrollment still closes no later than the first occurrence; the trainer is free | *(none)* | — | — |
 | Move an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | The same as planning one | *(none)* | — | — |
 | Remove an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Neither canceled nor completed; nobody has enrolled yet; a published session keeps at least one | *(none)* | — | — |
-| Say how a session is delivered | `TrainingSession` | Neither canceled nor completed; once somebody has enrolled, the mode and the place no longer change; the room seats everybody already in it on its fullest day, and the minimum | *(none)* | — | — |
-| Change the remote room | `TrainingSession` | The same command, on a published session somebody has enrolled in, when the address or the instructions of the remote room differ | `RemoteAccessChangedDomainEvent` | Commit `TrainingSessionRemoteAccessChangedIntegrationEvent` to Scheduling's outbox; the worker gives the new room to the participants who follow at least one day remotely | `PublishIntegrationEventWhenRemoteAccessChangedDomainEventHandler` |
+| Say how a session is delivered | `TrainingSession` | Neither canceled nor completed; once somebody has enrolled, the mode and the place no longer change; the room seats everybody already in it at the occurrence with the highest onsite occupancy, and the minimum | *(none)* | — | — |
+| Change the remote room | `TrainingSession` | The same command, on a published session somebody has enrolled in, when the address or the instructions of the remote room differ | `RemoteAccessChangedDomainEvent` | Commit `TrainingSessionRemoteAccessChangedIntegrationEvent` to Scheduling's outbox; the worker gives the new room to the participants who follow at least one occurrence remotely | `PublishIntegrationEventWhenRemoteAccessChangedDomainEventHandler` |
 | Say when a session can be enrolled in | `TrainingSession` | Neither canceled nor completed; nobody has enrolled yet; once published, not closed already and closing no later than the first occurrence | *(none)* | — | — |
 | Set a session's minimum of participants | `TrainingSession` | Neither canceled nor completed; nobody has enrolled yet; the delivery can seat it | *(none)* | — | — |
 | Set a session's price | `TrainingSession` | Neither canceled nor completed; nobody has enrolled yet | *(none)* | — | — |
@@ -559,30 +559,30 @@ Neither decision cancels the session.
 | Cancel a session | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published and not over; a cause among those the trainer may choose | `TrainingSessionCanceledDomainEvent` | End the enrollments that still held a seat as `Canceled`, in the same save, through `EnrollmentDomainService` | `CancelEnrollmentsWhenTrainingSessionCanceledDomainEventHandler` |
 | Cancel a session | `TrainingSession` | — | `TrainingSessionCanceledDomainEvent` | Commit `TrainingSessionCanceledIntegrationEvent` to Scheduling's outbox; the worker tells the participants, and the trainer when the system decided | `PublishIntegrationEventWhenTrainingSessionCanceledDomainEventHandler` |
 | Reschedule an occurrence | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published; the occurrence not over; 48 hours of notice unless unforeseen; the same duration; it fits the session and the trainer's calendar | `TrainingOccurrenceRescheduledDomainEvent` | Commit `TrainingOccurrenceRescheduledIntegrationEvent` to Scheduling's outbox; the worker tells the participants | `PublishIntegrationEventWhenTrainingOccurrenceRescheduledDomainEventHandler` |
-| Reschedule an occurrence | `AttendanceSheet` | — | `TrainingOccurrenceRescheduledDomainEvent` | Move the day's sheet, if it was opened, to the new schedule, in the same save; its marks stay | `RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler` |
-| Enroll in a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any day | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
-| Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room that day. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
+| Reschedule an occurrence | `AttendanceSheet` | — | `TrainingOccurrenceRescheduledDomainEvent` | Move the occurrence's sheet, if it was opened, to the new schedule, in the same save; its marks stay | `RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler` |
+| Enroll in a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any occurrence | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
+| Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room for that occurrence. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
 | Refuse an enrollment | `TrainingSession` and `Enrollment` through `EnrollmentDomainService` | The active trainer owns the session, the enrollment is confirmed, the motive is valid and the first occurrence has yet to start | `EnrollmentRefusedDomainEvent` | Give back the seats, preserve the minimum decision and stage the participant notice without the motive | `PublishIntegrationEventWhenEnrollmentRefusedDomainEventHandler` |
 | Withdraw from a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment; the first occurrence has not started | `ParticipantWithdrewDomainEvent` | Commit `ParticipantWithdrewIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler` |
 | Settle a closed enrollment *(settlement worker)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published, enrollment closed, still unsettled. A departure may already have confirmed the session (ADR 0161). The worker cancels for `BelowMinimum` only before the session starts | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Withdraw a training *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Apply the draft rules above (INT-01–04). Keep published sessions with occupied seats for current participants. Cancel empty published sessions for `TrainingWithdrawn` unless already over. Deletion or transfer also cancels legacy drafts with history unless already over | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Withdraw a trainer *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Apply the draft rules above (INT-05–06). Cancel published sessions for `TrainerWithdrawn` unless already over. Account erasure also cancels legacy drafts with history unless already over | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Give back an erased account's seats *(Identity's fact)* | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | A confirmed enrollment in a published session that has not begun | *(none, deliberately: the member chose nothing)* | — | — |
-| Open an attendance sheet | `AttendanceSheet` | The occurrence belongs to the session and has begun; the session held that day: published, completed, or canceled once the day had begun; the trainer is the session's, and somebody else's is not found. Idempotent | *(none)* | — | — |
+| Open an attendance sheet | `AttendanceSheet` | The occurrence belongs to the session and has begun; the session held that occurrence: published, completed, or canceled once the occurrence had begun; the trainer is the session's, and somebody else's is not found. Idempotent | *(none)* | — | — |
 | Evaluate an attendee | `AttendanceSheet` | Owner, present or late, before the seven-day deadline. Keep each revision. Scores below 6 and Other require a comment (EVA-01 to EVA-04). | *(none)* | Recompute the mean on read from recorded scores (EVA-05) | — |
 | Add a private observation (ATT-27) | `AttendanceSheet` | A marked entry within the recording window. Keep observations on the sheet only, independently of grades | *(none)* | — | — |
 | Correct a recorded mark as administrator (ATT-13, ADM-07) | `AttendanceSheet` | Before attendance expires, verify the reviewed mark, keep the confidential reason and lock further trainer changes to the mark. No event. |
 | Take or correct a mark from Planning (ATT-05, ATT-24, ATT-26) | `AttendanceSheet` | Within the occurrence window, keep both marks, author and instant for each replacement. A correction to absent removes the grade from all calculations | *(none)* | — | — |
-| Close the sheet (ATT-25) | `AttendanceSheet` | The occurrence has ended and the day has no outcome; the day is `Given` | *(none)* | — | — |
-| Declare a day not given | `AttendanceSheet` | The occurrence has ended and the day has no outcome; a cause among `TrainerUnavailable`, `VenueUnavailable` and `Other`, and an optional confidential note | *(none)* | — | — |
-| Cancel a session | `AttendanceSheet` | A started day keeps a sheet | `TrainingSessionCanceledDomainEvent` | Open missing sheets and record `Interrupted` on any day cut short. Preserve marks and leave earlier days to the trainer or worker | `OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler` |
-| Presume the days nobody attested *(attendance worker)* | `AttendanceSheet` | A day that ended seven days ago and has no outcome: an open sheet whatever its session's status, and a day nobody opened only in a published session; its marks stay as they were | *(none)* | — | — |
-| Complete a session *(attendance worker)* | `TrainingSession` | Published, and every one of its days has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
+| Close the sheet (ATT-25) | `AttendanceSheet` | The occurrence has ended and the occurrence has no outcome; the occurrence is `Given` | *(none)* | — | — |
+| Declare an occurrence not given | `AttendanceSheet` | The occurrence has ended and the occurrence has no outcome; a cause among `TrainerUnavailable`, `VenueUnavailable` and `Other`, and an optional confidential note | *(none)* | — | — |
+| Cancel a session | `AttendanceSheet` | An occurrence that has begun keeps its sheet | `TrainingSessionCanceledDomainEvent` | Open missing sheets and record `Interrupted` on any occurrence cut short. Preserve marks and leave earlier occurrences to the trainer or worker | `OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler` |
+| Presume the occurrences nobody attested *(attendance worker)* | `AttendanceSheet` | An occurrence that ended seven days ago and has no outcome: an open sheet whatever its session's status, and an occurrence nobody opened only in a published session; its marks stay as they were | *(none)* | — | — |
+| Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 
 Scheduling's eight domain events are answered by eleven handlers. Four act inside the transaction: a
-canceled session ends its enrollments, and opens the sheets of the days it held, in the save that
-canceled it (ADR 0135, ADR 0149), a moved day takes its sheet along (ADR 0150), and a completed
+canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
+canceled it (ADR 0135, ADR 0149), a rescheduled occurrence takes its sheet along (ADR 0150), and a completed
 session is logged. The others each
 commit an integration event to Scheduling's own outbox (ADR 0132), and one more fact is staged with
 no domain event behind it, by the reminders (ADR 0140).
@@ -663,7 +663,7 @@ never states in one place:
    the emails and index updates the worker delivers — none of them is a business rule, and none of
    them lives in an aggregate. Three reactions are the exception, and they stay in the domain: a
    canceled session ends its enrollments through `EnrollmentDomainService`, and opens the sheet of
-   each day it held through `AttendanceSheet.Open`, and a moved day moves its sheet through
+   each occurrence it held through `AttendanceSheet.Open`, and a rescheduled occurrence moves its sheet through
    `AttendanceSheet.Reschedule`, all inside the transaction (ADR 0135, ADR 0149, ADR 0150).
 3. **The events were designed for their policies.** Carrying the old *and* the new value looks like
    redundancy until you see the two policies that would be impossible without it.

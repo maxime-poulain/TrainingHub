@@ -1,7 +1,7 @@
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 
-/// <summary>One attendee on a scheduled day, including days still awaiting a grade.</summary>
-/// <param name="TrainingOccurrenceId">The day assessed.</param>
+/// <summary>One attendee on a scheduled occurrence, including occurrences still awaiting a grade.</summary>
+/// <param name="TrainingOccurrenceId">The occurrence assessed.</param>
 /// <param name="StartsAt">Scheduled start.</param>
 /// <param name="Deadline">Exclusive end of the evaluation window.</param>
 /// <param name="EnrollmentId">The enrollment being assessed.</param>

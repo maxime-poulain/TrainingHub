@@ -10,7 +10,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </summary>
 /// <remarks>
 /// <para>
-/// The price is the session's, not the training's: what a participant buys is a seat on given days,
+/// The price is the session's, not the training's: what a participant buys is a seat on given occurrences,
 /// in a given place, and that is what varies with the season or the venue (ADR 0124). One price
 /// covers the whole session, on site or remote.
 /// </para>

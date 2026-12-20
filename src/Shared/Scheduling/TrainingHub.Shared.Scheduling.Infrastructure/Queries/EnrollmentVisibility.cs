@@ -29,10 +29,10 @@ public static class EnrollmentVisibility
             from enrollment in context.Enrollments
             let end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ??
                 context.Set<TrainingOccurrence>()
-                    .Where(day => EF.Property<TrainingSessionId>(day, TrainingSessionConfiguration.OccurrenceForeignKey)
+                    .Where(occurrence => EF.Property<TrainingSessionId>(occurrence, TrainingSessionConfiguration.OccurrenceForeignKey)
                         == enrollment.TrainingSessionId)
-                    .OrderByDescending(day => day.Schedule.EndsAt)
-                    .Select(day => (DateTimeOffset?)day.Schedule.EndsAt)
+                    .OrderByDescending(occurrence => occurrence.Schedule.EndsAt)
+                    .Select(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt)
                     .FirstOrDefault()
             where end > cutoff
             select new { Enrollment = enrollment, End = end };

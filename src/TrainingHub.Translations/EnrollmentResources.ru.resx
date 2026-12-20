@@ -117,8 +117,8 @@
   <data name="SignInToEnroll" xml:space="preserve">
     <value>Войдите, чтобы записаться</value>
   </data>
-  <data name="StatusSessionEnded" xml:space="preserve">
-    <value>Сессия завершена</value>
+  <data name="StatusSessionOver" xml:space="preserve">
+    <value>Время сессии истекло</value>
   </data>
   <data name="StatusConfirmed" xml:space="preserve">
     <value>Подтверждена</value>
@@ -175,22 +175,22 @@
     <value>Прийти в зал</value>
   </data>
   <data name="ComeToTheRoomExplanation" xml:space="preserve">
-    <value>{0} за вами будет закреплено место в зале, если оно ещё свободно. Изменить выбор можно до {1}, {2}.</value>
+    <value>На занятие {0} в {1} за вами будет закреплено место в зале, если оно ещё свободно. Изменить выбор можно до {2}, {3}.</value>
   </data>
   <data name="ComeToTheRoomTitle" xml:space="preserve">
-    <value>Прийти в зал в этот день?</value>
+    <value>Прийти в зал на это занятие?</value>
   </data>
   <data name="FollowRemotely" xml:space="preserve">
     <value>Участвовать дистанционно</value>
   </data>
   <data name="FollowRemotelyExplanation" xml:space="preserve">
-    <value>{0} ваше место в зале вернётся в сессию. Снова занять место можно до {1}, {2}, пока есть свободные.</value>
+    <value>Ваше место в зале на занятии {0} в {1} освободится. Снова занять место можно до {2}, {3}, пока есть свободные.</value>
   </data>
   <data name="FollowRemotelyTitle" xml:space="preserve">
-    <value>Участвовать в этот день дистанционно?</value>
+    <value>Участвовать в этом занятии дистанционно?</value>
   </data>
   <data name="SeatChangedMessage" xml:space="preserve">
-    <value>Ваше место изменено на {0}.</value>
+    <value>Ваше место изменено для занятия {0} в {1}.</value>
   </data>
   <data name="SeatChangedOn" xml:space="preserve">
     <value>Вы изменили это место {0}.</value>
@@ -207,8 +207,8 @@
   <data name="SeatChangesUntil" xml:space="preserve">
     <value>Это место можно изменить до {0}, {1}.</value>
   </data>
-  <data name="SeatVariesByDay" xml:space="preserve">
-    <value>Зависит от дня</value>
+  <data name="SeatVariesByOccurrence" xml:space="preserve">
+    <value>Зависит от занятия</value>
   </data>
   <data name="CanceledOn" xml:space="preserve">
     <value>Отменена {0}.</value>

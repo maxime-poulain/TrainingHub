@@ -21,7 +21,7 @@ public static class PublishedSessions
     public static TrainingSession Planned(TrainerCalendar calendar, int days)
     {
         var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();

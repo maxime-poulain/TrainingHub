@@ -117,7 +117,7 @@ public sealed class TrainingSessionSettlementTests
     public void SettleEnrollment_ASessionUnderWayBelowItsMinimum_SettlesItWithoutCanceling()
     {
         var (session, calendar) = Sessions.ReadyDraft();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 31), Moments.Now)
             .ShouldBeSuccess();
         session.PublishOnOffer(Moments.Now).ShouldBeSuccess();

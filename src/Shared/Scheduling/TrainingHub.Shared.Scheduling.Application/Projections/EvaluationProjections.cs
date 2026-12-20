@@ -8,7 +8,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
 
-/// <summary>Read each attendee once per eligible day and count only the latest grade on that day.</summary>
+/// <summary>Read each attendee once per eligible occurrence and count only the latest grade for that occurrence.</summary>
 public static class EvaluationProjections
 {
     /// <summary>Build a session register at one instant, resolving names in one batch.</summary>

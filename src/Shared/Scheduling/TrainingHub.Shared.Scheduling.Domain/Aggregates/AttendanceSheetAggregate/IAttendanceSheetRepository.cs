@@ -28,7 +28,7 @@ public interface IAttendanceSheetRepository
     Task<IReadOnlyList<AttendanceSheet>> GetBySessionAsync(TrainingSessionId trainingSessionId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds, among the occurrences asked about, those whose day already has an outcome.
+    /// Finds, among the occurrences asked about, those that already have an outcome.
     /// </summary>
     /// <remarks>
     /// The fact a session needs to know whether it is completed (ADR 0145): the session decides.
@@ -41,12 +41,12 @@ public interface IAttendanceSheetRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds the sheets a trainer opened and left without an outcome whose day ended before a given instant.
+    /// Finds the sheets a trainer opened and left without an outcome whose occurrence ended before a given instant.
     /// </summary>
-    /// <param name="endedBefore">Only days that ended at or before this instant.</param>
+    /// <param name="endedBefore">Only occurrences that ended at or before this instant.</param>
     /// <param name="count">How many sheets at most.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The open sheets, oldest day first.</returns>
+    /// <returns>The open sheets, oldest occurrence first.</returns>
     Task<IReadOnlyList<AttendanceSheet>> GetWithoutOutcomeEndedBeforeAsync(
         DateTimeOffset endedBefore,
         int count,

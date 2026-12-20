@@ -9,7 +9,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 /// <inheritdoc />
 /// <remarks>
 /// The session is read whole, with its occurrences, and nothing is tracked: this runs in the scope
-/// the delivery worker opened. The last day's end is taken in memory, since the schedule is stored
+/// the delivery worker opened. The last occurrence's end is taken in memory, since the schedule is stored
 /// as a moment no provider orders the same way.
 /// </remarks>
 public sealed class RemoteRoomQuery(SchedulingDbContext schedulingDbContext) : IRemoteRoomQuery

@@ -33,7 +33,7 @@ public sealed class AttendanceRules
         var (session, _) = Sessions.Published();
         var schedule = session.Occurrences.Single().Schedule;
         var end = schedule.EndsAt.ToUniversalTime();
-        var outcome = DayOutcome.PresumedGiven(end.AddDays(7));
+        var outcome = OccurrenceOutcome.PresumedGiven(end.AddDays(7));
 
         ParticipantRetention.EvaluationExpired(end, outcome, end.AddMonths(12).AddTicks(-1)).Should().BeFalse();
         ParticipantRetention.EvaluationExpired(end, outcome, end.AddMonths(12)).Should().BeTrue();
@@ -57,7 +57,7 @@ public sealed class AttendanceRules
 
         sheet.PresumeGiven(day.Schedule.EndsAt.AddDays(7)).ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
         sheet.Outcome!.Kind.Should().Be("Interrupted");
-        sheet.Outcome.SaysTheDayWasGiven.Should().BeFalse();
+        sheet.Outcome.SaysTheOccurrenceWasGiven.Should().BeFalse();
     }
 
     /// <summary>
@@ -95,7 +95,7 @@ public sealed class AttendanceRules
         var allowed = new[]
         {
             "TrainingHub.Shared.Scheduling.Application.Changes.AttendanceChange",
-            typeof(OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler).FullName,
+            typeof(OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler).FullName,
             typeof(AttendanceSettlement).FullName,
         };
 
@@ -163,7 +163,7 @@ public sealed class AttendanceRules
         var (session, _) = Sessions.Published();
         var schedule = session.Occurrences.Single().Schedule;
         var deadline = schedule.EndsAt.AddDays(7);
-        AttendanceMark.CanCorrectAsAdministrator(schedule, DayOutcome.PresumedGiven(deadline), deadline).Should().BeTrue();
+        AttendanceMark.CanCorrectAsAdministrator(schedule, OccurrenceOutcome.PresumedGiven(deadline), deadline).Should().BeTrue();
     }
 
     /// <summary>The occurrence controls both edits to a mark and private observations.</summary>
@@ -175,15 +175,15 @@ public sealed class AttendanceRules
         var schedule = session.Occurrences.Single().Schedule;
         var end = schedule.EndsAt;
         var deadline = end.AddDays(7);
-        var given = DayOutcome.Given(end);
+        var given = OccurrenceOutcome.Given(end);
         AttendanceMark.CanRecord(schedule, null, schedule.StartsAt.AddTicks(-1)).Should().BeFalse();
         AttendanceMark.CanRecord(schedule, null, schedule.StartsAt).Should().BeTrue();
         AttendanceMark.CanRecord(schedule, given, deadline.AddTicks(-1)).Should().BeTrue();
         AttendanceMark.CanRecord(schedule, given, deadline).Should().BeFalse();
         AttendanceMark.CanRecord(schedule, null, deadline.AddTicks(1)).Should().BeFalse();
-        AttendanceMark.CanRecord(schedule, DayOutcome.Interrupted(schedule.StartsAt), end).Should().BeFalse();
-        AttendanceMark.CanRecord(schedule, DayOutcome.NotGiven(NotGivenCause.Other, null, end), end).Should().BeFalse();
-        AttendanceMark.CanRecord(schedule, DayOutcome.PresumedGiven(deadline), deadline).Should().BeFalse();
+        AttendanceMark.CanRecord(schedule, OccurrenceOutcome.Interrupted(schedule.StartsAt), end).Should().BeFalse();
+        AttendanceMark.CanRecord(schedule, OccurrenceOutcome.NotGiven(NotGivenCause.Other, null, end), end).Should().BeFalse();
+        AttendanceMark.CanRecord(schedule, OccurrenceOutcome.PresumedGiven(deadline), deadline).Should().BeFalse();
     }
 
     /// <summary>Completion must leave the trainer the full window for each occurrence.</summary>

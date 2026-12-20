@@ -523,9 +523,8 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
-    /// A seat changed for one day, is told to the trainer with the participant, the day and its
-    /// hours as Brussels reads them, the seat held that day now and the room as it stands that day
-    /// (ADR 0143).
+    /// The trainer sees the participant, the occurrence in Brussels time, the new seat and
+    /// the remaining room capacity (ADR 0143).
     /// </summary>
     [Fact]
     public void ParticipantChangedSeatForTheTrainer_SaysTheDayTheSeatAndTheRoomThatDay()
@@ -537,14 +536,14 @@ public sealed class NotificationComposerTests
         notification.Subject.Should().Be("Un participant a changé de place dans « C# avancé » le mercredi 31 mars 2027");
         notification.Body.Should().StartWith("Bonjour Alan Turing,")
             .And.Contain(
-                "Ada Lovelace a changé de place pour le jour de votre session « C# avancé » qui a lieu le mercredi 31 mars 2027, de 09:00 à 12:00, heure de Bruxelles.")
-            .And.Contain("Ce jour-là, sa place est en salle, et non plus à distance.")
-            .And.Contain("7 des 12 places en salle sont désormais occupées ce jour-là.");
+                "Ada Lovelace a changé de place pour la séance de « C# avancé » du mercredi 31 mars 2027, de 09:00 à 12:00, heure de Bruxelles.")
+            .And.Contain("Cette personne suivra désormais cette séance en salle.")
+            .And.Contain("7 des 12 places en salle sont désormais occupées pour cette séance.");
     }
 
     /// <summary>
     /// A seat changed to the remote room in a session whose training is gone, is told to the
-    /// trainer without a title, and still with the room of that day, which just got a seat back.
+    /// trainer without a title, and still with the occupancy for that occurrence.
     /// </summary>
     [Fact]
     public void ParticipantChangedSeatForTheTrainer_ToTheRemoteRoom_SaysSoWithoutATitle()
@@ -554,15 +553,14 @@ public sealed class NotificationComposerTests
         var notification = _sut.ParticipantChangedSeatForTheTrainer("en", "Alan Turing", "Ada Lovelace", change);
 
         notification.Subject.Should().Be("A participant changed seat in your session on Wednesday, March 31, 2027");
-        notification.Body.Should().Contain("Ada Lovelace has changed seat for the day of your session that takes place on Wednesday, March 31, 2027, from")
-            .And.Contain("That day, their seat is in the remote room, and no longer in the room.")
-            .And.Contain("6 of the 12 seats in the room are now taken that day.");
+        notification.Body.Should().Contain("Ada Lovelace changed seats for the occurrence on Wednesday, March 31, 2027, from")
+            .And.Contain("They will now attend this occurrence remotely.")
+            .And.Contain("6 of the 12 seats in the room are now taken for this occurrence.");
     }
 
     /// <summary>
-    /// A seat changed for one day, is confirmed to its participant with the day, the seat held on
-    /// it now, what becomes of the other days and until when it may change again; how full the room
-    /// is, is not theirs to read (ADR 0143).
+    /// A participant sees their new seat, which occurrence changed and the deadline for
+    /// another change. Room occupancy stays private (ADR 0143).
     /// </summary>
     [Fact]
     public void SeatChangeConfirmed_SaysTheDayTheSeatAndUntilWhenItMayChange()
@@ -574,9 +572,9 @@ public sealed class NotificationComposerTests
         var nine = InBrussels(new DateTime(2027, 3, 29, 9, 0, 0), "t", "en");
         notification.Subject.Should().Be("Your seat for “Advanced C#” on Wednesday, March 31, 2027 has changed");
         notification.Body.Should().StartWith("Hello Grace Hopper,")
-            .And.Contain("Your change of seat is recorded for the day of the session of “Advanced C#” that takes place on Wednesday, March 31, 2027, from")
-            .And.Contain("Any other day of the session keeps its seat.")
-            .And.Contain("That day, your seat is in the remote room.")
+            .And.Contain("Your seat has changed for the occurrence of “Advanced C#” on Wednesday, March 31, 2027, from")
+            .And.Contain("Your seat for other occurrences stays the same.")
+            .And.Contain("Your seat for this occurrence is in the remote room.")
             .And.Contain($"You can change it again until Monday, March 29, 2027 at {nine}, Brussels time, from My enrollments.")
             .And.NotContain("seats in the room", "a participant is not told how full the room is");
     }
@@ -589,8 +587,8 @@ public sealed class NotificationComposerTests
     /// <param name="subject">The subject in that language, around the day as that language writes it.</param>
     /// <param name="seat">The sentence that says the seat in that language.</param>
     [Theory]
-    [InlineData("fr", "Votre place pour la session le {0} a changé", "Ce jour-là, votre place est en salle.")]
-    [InlineData("ru", "Ваше место на сессии {0} изменено", "В этот день ваше место — в зале.")]
+    [InlineData("fr", "Votre place pour la session le {0} a changé", "Pour cette séance, votre place est en salle.")]
+    [InlineData("ru", "Ваше место на сессии {0} изменено", "На этом занятии ваше место — в зале.")]
     public void SeatChangeConfirmed_ToTheRoomWithoutATitle_SpeaksTheReadersLanguage(string language, string subject, string seat)
     {
         var change = new SeatChangeNotice(null, new NoticeSchedule(SessionStart, SessionStart.AddHours(3)), "Onsite", 7, 12);
@@ -603,8 +601,8 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
-    /// A reminder, says the day and its hours as the clocks in Brussels read them, which day of
-    /// the session it is, the way in from the seat and who gives it (ADR 0140).
+    /// A reminder identifies the occurrence by its number and Brussels schedule and
+    /// gives access details and the trainer’s name (ADR 0140).
     /// </summary>
     [Fact]
     public void OccurrenceReminder_SaysWhenWhereAndWho()
@@ -620,7 +618,7 @@ public sealed class NotificationComposerTests
         notification.Subject.Should().Be($"Reminder: “Advanced C#” on Wednesday, March 31, 2027 at {nine}");
         notification.Body.Should().StartWith("Hello Grace Hopper,")
             .And.Contain($"takes place on Wednesday, March 31, 2027, from {nine} to {noon}, Brussels time.")
-            .And.Contain("This is day 2 of the 3 days of the session.")
+            .And.Contain("This is occurrence 2 of 3 in this session.")
             .And.Contain("Your seat is in the room.")
             .And.Contain("Where: Ada Room, Rue Royale 12, 1000 Brussels.")
             .And.Contain("Getting in: Third floor")
@@ -628,7 +626,7 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
-    /// A reminder of a one-day remote session whose training and trainer are gone, says what is
+    /// A reminder of a remote session with a single occurrence whose training and trainer are gone, says what is
     /// left to say, in the reader's language, and nothing of the rest.
     /// </summary>
     [Fact]
@@ -640,10 +638,10 @@ public sealed class NotificationComposerTests
         var notification = _sut.OccurrenceReminder(
             "fr", Recipient, reminder, new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", null));
 
-        notification.Subject.Should().StartWith("Rappel : votre session le mercredi 31 mars 2027");
+        notification.Subject.Should().StartWith("Rappel : votre séance le mercredi 31 mars 2027");
         notification.Body.Should().Contain("de 09:00 à 12:00, heure de Bruxelles")
             .And.Contain("https://meet.example.org/room")
-            .And.NotContain("jour 1")
+            .And.NotContain("séance 1")
             .And.NotContain("Votre formateur");
     }
 
@@ -749,7 +747,7 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain(opening);
         notification.Body.Should().Contain("has been canceled by the platform.");
         notification.Body.Should().Contain(aftermath);
-        notification.Body.Should().Contain("those days are free again in your calendar.");
+        notification.Body.Should().Contain("Those time slots are free again in your calendar.");
         notification.Body.Should().NotContain("refund");
     }
 
@@ -766,9 +764,9 @@ public sealed class NotificationComposerTests
 
         var notification = _sut.OccurrenceRescheduled("en", Recipient, title, previous, moved, reason);
 
-        notification.Subject.Should().Be("A day of your training session has been moved");
+        notification.Subject.Should().Be("An occurrence of your training session has been rescheduled");
         notification.Body.Should().Contain(
-            $"on {InBrussels(new DateTime(2027, 3, 31), "D", "en")} from {InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", "en")} " +
+            $"for {InBrussels(new DateTime(2027, 3, 31), "D", "en")} from {InBrussels(new DateTime(2027, 3, 31, 9, 0, 0), "t", "en")} " +
             $"to {InBrussels(new DateTime(2027, 3, 31, 12, 0, 0), "t", "en")}");
         notification.Body.Should().Contain(
             $"on {InBrussels(new DateTime(2027, 4, 7), "D", "en")} from {InBrussels(new DateTime(2027, 4, 7, 10, 0, 0), "t", "en")} " +
@@ -777,11 +775,11 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("Your enrollment is unchanged.");
         if (title is null)
         {
-            notification.Body.Should().Contain("A day of a session you enrolled in has been moved.");
+            notification.Body.Should().Contain("An occurrence of a session you enrolled in has been rescheduled.");
         }
         else
         {
-            notification.Body.Should().Contain($"A day of the session of “{title}” has been moved.");
+            notification.Body.Should().Contain($"An occurrence of “{title}” has been rescheduled.");
         }
     }
 

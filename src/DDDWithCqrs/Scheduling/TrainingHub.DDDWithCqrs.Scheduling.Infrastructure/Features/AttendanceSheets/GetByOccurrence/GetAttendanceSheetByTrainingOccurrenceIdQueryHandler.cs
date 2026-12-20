@@ -13,7 +13,7 @@ using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.GetByOccurrence;
 
 /// <summary>
-/// Reads the attendance sheet of one day of a session, and only if the caller is its trainer.
+/// Reads the attendance sheet of one occurrence of a session, and only if the caller is its trainer.
 /// </summary>
 /// <remarks>
 /// Somebody else's session, an occurrence it does not have and a sheet nobody opened answer the
@@ -37,7 +37,7 @@ public sealed class GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
     /// </summary>
     /// <param name="request">The query.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The sheet, or <see langword="null"/> when the caller has none for that day.</returns>
+    /// <returns>The sheet, or <see langword="null"/> when the caller has none for that occurrence.</returns>
     public async ValueTask<AttendanceSheetDto?> Handle(
         GetAttendanceSheetByTrainingOccurrenceIdQuery request,
         CancellationToken cancellationToken)

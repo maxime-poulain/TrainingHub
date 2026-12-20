@@ -6,19 +6,19 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
 /// <summary>
-/// One line of an attendance sheet: an enrollment that held a seat on the day, the seat it held,
+/// One line of an attendance sheet: an enrollment that held a seat for the occurrence, the seat it held,
 /// and what the trainer recorded of it.
 /// </summary>
 /// <remarks>
 /// The participant is named by the enrollment, which outlives an erased account (ENR-20). The seat
-/// is the one held on that day, read when the sheet was opened (ADR 0142).
+/// is the one held for that occurrence, read when the sheet was opened (ADR 0142).
 /// </remarks>
 public sealed class AttendanceEntry : ValueObject
 {
     /// <summary>The enrollment the line is about.</summary>
     public EnrollmentId EnrollmentId { get; private init; }
 
-    /// <summary>The kind of seat the enrollment held on that day.</summary>
+    /// <summary>The kind of seat the enrollment held for that occurrence.</summary>
     public DeliveryChoice Seat { get; private init; }
 
     /// <summary>The current mark.</summary>
@@ -47,7 +47,7 @@ public sealed class AttendanceEntry : ValueObject
     /// Starts a line with nothing recorded.
     /// </summary>
     /// <param name="enrollmentId">The enrollment.</param>
-    /// <param name="seat">The seat it holds on the day.</param>
+    /// <param name="seat">The seat it holds for the occurrence.</param>
     /// <returns>The line.</returns>
     public static AttendanceEntry Begin(EnrollmentId enrollmentId, DeliveryChoice seat)
     {

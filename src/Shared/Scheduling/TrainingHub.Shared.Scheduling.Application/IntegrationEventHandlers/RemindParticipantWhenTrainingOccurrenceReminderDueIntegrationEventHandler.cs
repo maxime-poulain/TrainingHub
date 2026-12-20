@@ -8,7 +8,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
 /// <summary>
 /// Reminds a participant of an occurrence that starts within a day: when, where or how to join
-/// from the seat they hold that day, and who gives it (ADR 0140, ADR 0142).
+/// from the seat they hold for that occurrence, and who gives it (ADR 0140, ADR 0142).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -19,7 +19,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </para>
 /// <para>
 /// The participant is written to in their own language, at the address read beside it (ADR 0091),
-/// and reads the way in of the seat they hold that day alone (ADR 0138, ADR 0142).
+/// and reads the way in of the seat they hold for that occurrence alone (ADR 0138, ADR 0142).
 /// </para>
 /// </remarks>
 public sealed class RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler(
@@ -73,8 +73,8 @@ public sealed class RemindParticipantWhenTrainingOccurrenceReminderDueIntegratio
                 title,
                 new NoticeSchedule(occurrence.StartsAt, occurrence.EndsAt),
                 occurrence.Seat,
-                occurrence.Day,
-                occurrence.Days,
+                occurrence.OccurrenceNumber,
+                occurrence.OccurrenceCount,
                 trainer is null ? null : $"{trainer.Firstname} {trainer.Lastname}"),
             occurrence.Access?.ToNotice());
 

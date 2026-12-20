@@ -61,15 +61,15 @@ public sealed class ParticipantAccountQuery(
     {
         var sessionId = TrainingSessionId.Create(trainingSessionId);
 
-        var days = await schedulingDbContext.TrainingSessions
+        var occurrences = await schedulingDbContext.TrainingSessions
             .AsNoTracking()
             .Where(session => session.Id == sessionId)
             .SelectMany(session => session.Occurrences.Select(occurrence => occurrence.Id))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        // Whoever follows at least one day remotely opens the remote room, whichever seat they
-        // enrolled in (ADR 0142). The seat held on a day is read from the enrollment's changes, one
+        // Whoever follows at least one occurrence remotely opens the remote room, whichever seat they
+        // enrolled in (ADR 0142). The seat held for an occurrence is read from the enrollment's changes, one
         // stored document, so the session's enrollments are read whole and judged here.
         var enrollments = await schedulingDbContext.Enrollments
             .AsNoTracking()
@@ -79,7 +79,7 @@ public sealed class ParticipantAccountQuery(
             .ConfigureAwait(false);
 
         var participants = enrollments
-            .Where(enrollment => enrollment.SeatsHeldOver(days).Contains(DeliveryChoice.Remote.Name))
+            .Where(enrollment => enrollment.SeatsHeldOver(occurrences).Contains(DeliveryChoice.Remote.Name))
             .Select(enrollment => enrollment.Participant)
             .ToList();
 

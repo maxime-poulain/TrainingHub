@@ -467,14 +467,14 @@ public static class HttpToApplicationMappings
     /// <param name="trainingSessionId">The session the route names.</param>
     /// <param name="trainingOccurrenceId">The occurrence the route names.</param>
     /// <returns>The command.</returns>
-    public static DeclareDayNotGivenCommand ToCommand(
+    public static DeclareOccurrenceNotGivenCommand ToCommand(
         this DeclareDayNotGivenHttpRequest request,
         Guid trainingSessionId,
         Guid trainingOccurrenceId)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return new DeclareDayNotGivenCommand
+        return new DeclareOccurrenceNotGivenCommand
         {
             TrainingSessionId = trainingSessionId,
             TrainingOccurrenceId = trainingOccurrenceId,

@@ -166,7 +166,7 @@
     <value>Unpublish</value>
   </data>
   <data name="UnpublishTrainingTitle" xml:space="preserve">
-    <value>Unpublish Training</value>
+    <value>Unpublish training</value>
   </data>
   <data name="UnpublishedBadge" xml:space="preserve">
     <value>Unpublished</value>
@@ -177,14 +177,14 @@
   <data name="VatRatePercent" xml:space="preserve">
     <value>{0}%</value>
   </data>
-  <data name="WithdrawExplanation" xml:space="preserve">
+  <data name="UnpublishExplanation" xml:space="preserve">
     <value>It stays in your own list, keeps its title, and you can publish it again at any time.</value>
   </data>
-  <data name="WithdrawTitleEnd" xml:space="preserve">
-    <value>" from public view?</value>
+  <data name="UnpublishTitleEnd" xml:space="preserve">
+    <value>’?</value>
   </data>
-  <data name="WithdrawTitleStart" xml:space="preserve">
-    <value>Withdraw "</value>
+  <data name="UnpublishTitleStart" xml:space="preserve">
+    <value>Unpublish ‘</value>
   </data>
   <data name="WithheldBadge" xml:space="preserve">
     <value>Withheld</value>

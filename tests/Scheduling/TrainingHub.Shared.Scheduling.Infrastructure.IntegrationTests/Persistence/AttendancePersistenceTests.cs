@@ -124,7 +124,7 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         }
 
         var sheet = (await ReadSheetAsync(day.Id))!;
-        sheet.Outcome!.Kind.Should().Be(DayOutcome.PresumedGivenName);
+        sheet.Outcome!.Kind.Should().Be(OccurrenceOutcome.PresumedGivenName);
         sheet.Entries.Should().ContainSingle().Which.EnrollmentId.Should().Be(enrollment.Id);
         await using var reader = database.OpenScope();
         (await reader.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().GetByIdAsync(session.Id))!

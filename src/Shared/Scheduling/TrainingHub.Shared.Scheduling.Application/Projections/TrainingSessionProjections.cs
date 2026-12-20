@@ -35,7 +35,7 @@ public static class TrainingSessionProjections
             Price = session.Price.ToPriceDto(),
             OnsiteSeatsTaken = session.Occupancy.Onsite,
             RemoteSeatsTaken = session.Occupancy.Remote,
-            EnrollmentHasBegun = session.EnrollmentHasBegun,
+            HasEverHadAnEnrollment = session.HasEverHadAnEnrollment,
             EnrollmentSettled = session.EnrollmentSettled,
             KeptForItsParticipants = session.KeptForItsParticipants,
             Cancellation = CancellationOf(session.Cancellation),

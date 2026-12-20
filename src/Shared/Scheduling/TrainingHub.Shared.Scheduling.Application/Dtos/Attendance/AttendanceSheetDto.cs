@@ -1,7 +1,7 @@
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 
 /// <summary>
-/// The attendance sheet of one day of a session, as its trainer reads it (ADR 0145).
+/// The attendance sheet of one occurrence of a session, as its trainer reads it (ADR 0145).
 /// </summary>
 public sealed class AttendanceSheetDto
 {
@@ -17,13 +17,13 @@ public sealed class AttendanceSheetDto
     /// <summary>When the occurrence ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
 
-    /// <summary>Whoever held a seat that day, with the mark of each.</summary>
+    /// <summary>Whoever held a seat for that occurrence, with the mark of each.</summary>
     public required IReadOnlyList<AttendanceEntryDto> Entries { get; init; }
 
-    /// <summary>What became of the day, or <see langword="null"/> while nobody has said.</summary>
-    public DayOutcomeDto? Outcome { get; init; }
+    /// <summary>What became of the occurrence, or <see langword="null"/> while nobody has said.</summary>
+    public OccurrenceOutcomeDto? Outcome { get; init; }
 
-    /// <summary>Whether the day currently accepts marks and observations from an active trainer.</summary>
+    /// <summary>Whether the occurrence currently accepts marks and observations from an active trainer.</summary>
     public required bool CanRecord { get; init; }
 
     /// <summary>Exclusive deadline on the current schedule.</summary>

@@ -64,7 +64,7 @@ public static class SchedulingServiceCollectionExtensions
                 $"'{EnrollmentSettlementOptions.SectionName}:{nameof(EnrollmentSettlementOptions.BatchSize)}' must be positive.")
             .ValidateOnStart();
 
-        // The same promise for the attendance of the past days: presuming the days nobody attested
+        // The same promise for the attendance of the past occurrences: presuming the occurrences nobody attested
         // and completing the sessions that are settled (ADR 0145).
         services.AddOptions<AttendanceSettlementOptions>()
             .Bind(configuration.GetSection(AttendanceSettlementOptions.SectionName))
@@ -115,7 +115,7 @@ public static class SchedulingServiceCollectionExtensions
             // host runs on a timer to call it (ADR 0121).
             .AddScoped<EnrollmentSettlement>()
             .AddHostedService<EnrollmentSettlementWorker>()
-            // The days nobody attested, presumed given, and the sessions every day of which has an
+            // The occurrences nobody attested, presumed given, and the sessions every occurrence of which has an
             // outcome, completed: the batch a scope runs, and the worker each host runs on a timer
             // to call it (ADR 0145).
             .AddScoped<AttendanceSettlement>()
@@ -149,7 +149,7 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<IIntegrationEventHandler<AccountErasedIntegrationEvent>,
                 WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler>()
             // The notices Scheduling's own facts produce: the participants of a canceled session
-            // or of a moved day, and the trainer of a session the system called off. Who to tell
+            // or of a moved occurrence, and the trainer of a session the system called off. Who to tell
             // is read when the notice is sent, through the port below (ADR 0132).
             .AddScoped<IParticipantAccountQuery, ParticipantAccountQuery>()
             // How an enrollment's holder gets in, read when their confirmation is mailed (ADR 0138).

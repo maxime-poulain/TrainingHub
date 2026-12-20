@@ -39,7 +39,7 @@ public static class SessionParticipantProjections
 
         ArgumentNullException.ThrowIfNull(session);
         var canRefuse = session.Status == TrainingSessionStatus.Published
-            && session.Occurrences.All(day => day.FirstStart > now);
+            && session.Occurrences.All(occurrence => occurrence.FirstStart > now);
         var names = await accountNames.FindManyAsync(
             [.. enrollments.Items.Select(enrollment => enrollment.Participant.Value).Distinct()],
             cancellationToken);
@@ -61,7 +61,7 @@ public static class SessionParticipantProjections
         });
     }
 
-    // The days held in another seat than the one enrolled in: the last change made for each day,
+    // The occurrences held in another seat than the one enrolled in: the last change made for each occurrence,
     // kept only where it did not bring the participant back.
     private static List<ParticipantSeatDto> ChangedSeatsOf(Enrollment enrollment)
         =>
@@ -69,11 +69,11 @@ public static class SessionParticipantProjections
             .. enrollment.SeatChanges
                 .Select(change => change.TrainingOccurrenceId)
                 .Distinct()
-                .Where(day => enrollment.SeatHeldOn(day) != enrollment.Seat)
-                .Select(day => new ParticipantSeatDto
+                .Where(occurrence => enrollment.SeatHeldOn(occurrence) != enrollment.Seat)
+                .Select(occurrence => new ParticipantSeatDto
                 {
-                    TrainingOccurrenceId = day.Value,
-                    Seat = enrollment.SeatHeldOn(day).Name
+                    TrainingOccurrenceId = occurrence.Value,
+                    Seat = enrollment.SeatHeldOn(occurrence).Name
                 })
         ];
 }

@@ -11,8 +11,8 @@ public static class AttendanceSheetErrorCodes
     /// <summary>The session has no such occurrence.</summary>
     public static readonly ErrorCode UnknownOccurrence = new("AttendanceSheet.UnknownOccurrence");
 
-    /// <summary>The session was never held on that day: it is not published, or it was canceled before the day began.</summary>
-    public static readonly ErrorCode DayNotHeld = new("AttendanceSheet.DayNotHeld");
+    /// <summary>The session was not published or was canceled before this occurrence began.</summary>
+    public static readonly ErrorCode OccurrenceNotHeld = new("AttendanceSheet.DayNotHeld");
 
     /// <summary>The session was not canceled during this occurrence.</summary>
     public static readonly ErrorCode NotInterrupted = new("AttendanceSheet.NotInterrupted");
@@ -23,22 +23,22 @@ public static class AttendanceSheetErrorCodes
     /// <summary>The occurrence has not ended, so the sheet cannot be closed.</summary>
     public static readonly ErrorCode NotOver = new("AttendanceSheet.NotOver");
 
-    /// <summary>The day already has its outcome, which never changes.</summary>
+    /// <summary>The occurrence already has its outcome, which never changes.</summary>
     public static readonly ErrorCode AlreadyHasOutcome = new("AttendanceSheet.AlreadyHasOutcome");
 
-    /// <summary>The delay after which a day nobody attested is presumed given has not passed.</summary>
+    /// <summary>The delay after which an occurrence nobody attested is presumed given has not passed.</summary>
     public static readonly ErrorCode NotYetPresumable = new("AttendanceSheet.NotYetPresumable");
 
-    /// <summary>The enrollment holds no seat on that day, so it is not on the sheet.</summary>
+    /// <summary>The enrollment holds no seat for that occurrence, so it is not on the sheet.</summary>
     public static readonly ErrorCode UnknownParticipant = new("AttendanceSheet.UnknownParticipant");
 
     /// <summary>The name is not a mark a trainer takes: Present, Late or Absent.</summary>
     public static readonly ErrorCode UnknownMark = new("AttendanceSheet.UnknownMark");
 
-    /// <summary>The name is not a cause for a day not given: TrainerUnavailable, VenueUnavailable or Other.</summary>
+    /// <summary>The name is not a cause for an occurrence not given: TrainerUnavailable, VenueUnavailable or Other.</summary>
     public static readonly ErrorCode UnknownCause = new("AttendanceSheet.UnknownCause");
 
-    /// <summary>The stored or given parts do not make an outcome a day can have.</summary>
+    /// <summary>The values do not form a valid occurrence outcome.</summary>
     public static readonly ErrorCode InvalidOutcome = new("AttendanceSheet.InvalidOutcome");
 
     /// <summary>Score outside zero through ten.</summary>

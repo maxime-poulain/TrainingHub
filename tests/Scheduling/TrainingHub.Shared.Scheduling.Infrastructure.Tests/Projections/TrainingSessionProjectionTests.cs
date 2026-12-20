@@ -47,7 +47,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
         {
             dto.OnsiteSeatsTaken.Should().Be(0);
             dto.RemoteSeatsTaken.Should().Be(0);
-            dto.EnrollmentHasBegun.Should().BeFalse();
+            dto.HasEverHadAnEnrollment.Should().BeFalse();
             dto.EnrollmentSettled.Should().BeFalse();
             dto.KeptForItsParticipants.Should().BeFalse();
             dto.Cancellation.Should().BeNull();
@@ -78,7 +78,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
             dto.Status.Should().Be(TrainingSessionStatus.Published.Name);
             dto.OnsiteSeatsTaken.Should().Be(1);
             dto.RemoteSeatsTaken.Should().Be(1);
-            dto.EnrollmentHasBegun.Should().BeTrue();
+            dto.HasEverHadAnEnrollment.Should().BeTrue();
             dto.EnrollmentSettled.Should().BeTrue("two seats are taken, and two were needed");
             dto.KeptForItsParticipants.Should().BeFalse();
         });
@@ -177,7 +177,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
     private static TrainingSession Planned(TrainerCalendar calendar, bool publish = false)
     {
         var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Hybrid()).ShouldBeSuccess();

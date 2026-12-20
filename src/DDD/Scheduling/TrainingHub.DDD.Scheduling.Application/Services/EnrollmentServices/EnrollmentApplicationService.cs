@@ -14,7 +14,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 
 /// <summary>
-/// What a member does with their enrollments: enroll, change the seat held for one day, withdraw,
+/// What a member does with their enrollments: enroll, change the seat held for one occurrence, withdraw,
 /// and read them (ADR 0127, ADR 0142).
 /// </summary>
 public interface IEnrollmentApplicationService
@@ -188,7 +188,7 @@ public sealed class EnrollmentApplicationService(
         var session = sessions.SingleOrDefault();
         var now = timeProvider.GetUtcNow();
         var end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt
-            ?? session?.Occurrences.Max(day => (DateTimeOffset?)day.Schedule.EndsAt);
+            ?? session?.Occurrences.Max(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt);
         if (end is null || ParticipantRetention.EnrollmentExpired(end.Value, now))
         {
             return null;

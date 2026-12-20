@@ -54,6 +54,24 @@ public sealed class SessionCancellationStorageTests : IAsyncLifetime
         read.Cancellation.CanceledBy.Should().BeNull();
     }
 
+    /// <summary>The stored TrainingWithdrawn cause still describes a cancellation by the system.</summary>
+    [Fact]
+    public async Task AnExistingTrainingWithdrawal_RemainsACancellation()
+    {
+        var (session, calendar) = Sessions.Published();
+        TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+        await StoreAsync(calendar, session);
+        const string earlier =
+            """{"Cause":"TrainingWithdrawn","CanceledAt":"2027-03-01T08:00:00+00:00","CanceledBy":null,"Note":null}""";
+        await _store.ExecuteAsync($"""UPDATE "TrainingSession" SET "Cancellation" = {earlier}""");
+
+        var stored = await ReadAsync(session.Id);
+
+        stored.Status.Should().Be(TrainingSessionStatus.Canceled);
+        stored.Cancellation.Should().Be(SessionCancellation.ByTheSystem(CancellationCause.TrainingWithdrawn, Moments.Now));
+    }
+
     /// <summary>
     /// A session that is not canceled holds no cancellation.
     /// </summary>
@@ -71,7 +89,7 @@ public sealed class SessionCancellationStorageTests : IAsyncLifetime
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         var (session, _) = Sessions.DraftFor(calendar);
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();

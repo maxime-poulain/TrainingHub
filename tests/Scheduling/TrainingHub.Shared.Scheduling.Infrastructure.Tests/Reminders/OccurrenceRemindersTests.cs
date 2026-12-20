@@ -305,7 +305,7 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
 
         foreach (var start in starts)
         {
-            TrainingSessionPlanningDomainService.ScheduleOccurrence(
+            TrainingSessionPlanningDomainService.PlanOccurrence(
                     session,
                     calendar,
                     TrainingOccurrenceId.Generate(),

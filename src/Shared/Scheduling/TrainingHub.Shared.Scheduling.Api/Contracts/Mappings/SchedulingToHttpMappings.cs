@@ -114,7 +114,7 @@ public static class SchedulingToHttpMappings
             Price = trainingSession.Price?.ToHttp(),
             OnsiteSeatsTaken = trainingSession.OnsiteSeatsTaken,
             RemoteSeatsTaken = trainingSession.RemoteSeatsTaken,
-            EnrollmentHasBegun = trainingSession.EnrollmentHasBegun,
+            EnrollmentHasBegun = trainingSession.HasEverHadAnEnrollment,
             EnrollmentSettled = trainingSession.EnrollmentSettled,
             KeptForItsParticipants = trainingSession.KeptForItsParticipants,
             Cancellation = trainingSession.Cancellation is null ? null : new TrainingSessionCancellationHttpResponse

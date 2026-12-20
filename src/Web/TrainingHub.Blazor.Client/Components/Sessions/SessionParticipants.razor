@@ -9,7 +9,7 @@
 @implements IDisposable
 
 @* Who enrolled in the session, one page at a time: the name each account gave,
-   the seat it took, the days it follows from the other one and the day it enrolled (ADR 0127,
+   the seat it took, the occurrences it follows from the other one and the day it enrolled (ADR 0127,
    ADR 0142). Only the session's own trainer reads it; somebody else's session is not found
    (ADR 0122). *@
 <MudStack Spacing="3" Class="pt-4">
@@ -47,12 +47,12 @@
             <RowTemplate>
                 <MudTd DataLabel="@L["ParticipantHeader"]" Class="th-participant-name">@NameOf(context)</MudTd>
                 <MudTd DataLabel="@L["SeatHeader"]" Class="th-participant-seat">
-                    @* One block, so that the stacked phone layout keeps the days under the seat. *@
+                    @* One block, so that the stacked phone layout keeps the occurrences under the seat. *@
                     <div>
                         <span class="th-participant-enrolled-seat">@SeatOf(context)</span>
-                        @foreach (var daySeat in DaySeatsOf(context))
+                        @foreach (var occurrenceSeat in OccurrenceSeatsOf(context))
                         {
-                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-participant-day-seat">@daySeat</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-participant-day-seat">@occurrenceSeat</MudText>
                         }
                     </div>
                 </MudTd>
@@ -108,7 +108,7 @@
     public Guid TrainingSessionId { get; set; }
 
     /// <summary>
-    /// The session's days, so that a seat changed for one of them can name it (ADR 0142).
+    /// The session's occurrences, so that a seat changed for one of them can name it (ADR 0142).
     /// </summary>
     [Parameter]
     public IEnumerable<TrainingOccurrenceHttpResponse> Occurrences { get; set; } = [];
@@ -265,10 +265,10 @@
 
     // The days this participant follows from the other seat, the earliest first. A day the page
     // was not handed is left out rather than written without its date.
-    private IEnumerable<string> DaySeatsOf(SessionParticipantHttpResponse participant) =>
+    private IEnumerable<string> OccurrenceSeatsOf(SessionParticipantHttpResponse participant) =>
         from occurrence in Occurrences.OrderBy(occurrence => occurrence.StartsAt)
         join changed in participant.ChangedSeats on occurrence.Id equals changed.TrainingOccurrenceId
         select changed.Seat == Remote
-            ? L["SeatRemoteOn", SessionTimes.Day(occurrence.StartsAt)].Value
-            : L["SeatOnsiteOn", SessionTimes.Day(occurrence.StartsAt)].Value;
+            ? L["SeatRemoteOn", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)].Value
+            : L["SeatOnsiteOn", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)].Value;
 }

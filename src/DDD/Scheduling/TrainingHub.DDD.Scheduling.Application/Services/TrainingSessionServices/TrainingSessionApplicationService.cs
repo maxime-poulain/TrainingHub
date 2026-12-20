@@ -23,7 +23,7 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionService
 public interface ITrainingSessionApplicationService
 {
     /// <summary>
-    /// Starts a session for a training the caller owns, as a draft.
+    /// Creates a draft session for a training the caller owns.
     /// </summary>
     /// <param name="request">The training the session will deliver.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
@@ -271,7 +271,7 @@ public interface ITrainingSessionApplicationService
 /// Training Catalog, which this context may not reference, so it is asked through
 /// <see cref="ITrainingOwnerQuery"/> (ADR 0116, ADR 0120). A training that does not exist and a
 /// training that is somebody else's answer the same thing, because to this caller they are the
-/// same thing: not a training a session can be started for.
+/// same thing: not a training a session can be created for.
 /// </para>
 /// <para>
 /// <b>Planning an occurrence changes two aggregates in one transaction.</b> The session decides
@@ -429,7 +429,7 @@ public sealed class TrainingSessionApplicationService(
                     unitOfWork,
                     TrainerId.Create(currentUserService.TrainerId),
                     trainingSessionId,
-                    (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ScheduleOccurrence(
+                    (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.PlanOccurrence(
                         trainingSession, trainerCalendar, occurrenceId, schedule, now),
                     cancellationToken))
                 .Match(_ => Result<Guid>.Success(occurrenceId.Value), Result<Guid>.Failure),

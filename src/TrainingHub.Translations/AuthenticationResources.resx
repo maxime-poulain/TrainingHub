@@ -40,7 +40,7 @@
     <value>Your trainer profile could not be created. Try again in a moment.</value>
   </data>
   <data name="BecomeTrainerIntro" xml:space="preserve">
-    <value>As a trainer, you publish trainings in the catalog and plan their sessions. Your account stays as it is: the name and address below are the ones visitors see, and you can change them on your profile.</value>
+    <value>As a trainer, you publish trainings in the catalog and create sessions for them. Your account stays as it is: the name and address below are the ones visitors see, and you can change them on your profile.</value>
   </data>
   <data name="BecomeTrainerInvitation" xml:space="preserve">
     <value>Have something to teach? Offer your own trainings.</value>

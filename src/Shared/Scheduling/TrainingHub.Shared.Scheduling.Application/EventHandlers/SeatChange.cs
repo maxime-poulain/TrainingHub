@@ -10,20 +10,19 @@ namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 /// </summary>
 /// <remarks>
 /// The enrollment's events name the session and nothing more (ADR 0136). Its training, its trainer,
-/// its first day and its seats are read here, inside the save that changed the seat, from the
+/// its first occurrence and its seats are read here, inside the save that changed the seat, from the
 /// session this unit of work holds, so the count is the one the change produced.
 /// </remarks>
 /// <param name="TrainingId">The training the session is planned for.</param>
 /// <param name="TrainerId">The trainer who delivers it.</param>
 /// <param name="SeatsTaken">
-/// How many seats of the kind are taken on the day that has most of them: the room is counted day
-/// by day (ADR 0142).
+/// The most seats of this kind taken for any one occurrence (ADR 0142).
 /// </param>
 /// <param name="Seats">
 /// How many seats the room offers, or <see langword="null"/> for a remote seat, which no capacity
 /// bounds.
 /// </param>
-/// <param name="StartsAt">When its first day begins.</param>
+/// <param name="StartsAt">When its first occurrence begins.</param>
 internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTaken, int? Seats, DateTimeOffset StartsAt)
 {
     /// <summary>

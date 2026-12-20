@@ -3,7 +3,7 @@ using TrainingHub.Shared.Common;
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 
 /// <summary>
-/// Raised when every day of a published <see cref="TrainingSession"/> has an outcome and the
+/// Raised when every occurrence of a published <see cref="TrainingSession"/> has an outcome and the
 /// session becomes completed (ADR 0145).
 /// </summary>
 /// <remarks>

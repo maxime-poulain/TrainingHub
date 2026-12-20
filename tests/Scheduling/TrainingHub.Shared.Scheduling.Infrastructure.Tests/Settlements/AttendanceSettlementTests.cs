@@ -49,7 +49,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         (await SettleAsync(Presumable)).Should().Be(1);
 
         var sheet = (await ReadSheetAsync(day.Id))!;
-        sheet.Outcome!.Kind.Should().Be(DayOutcome.PresumedGivenName);
+        sheet.Outcome!.Kind.Should().Be(OccurrenceOutcome.PresumedGivenName);
         sheet.Outcome.RecordedAt.Should().Be(Presumable);
         sheet.Entries.Should().ContainSingle().Which.EnrollmentId.Should().Be(enrollment.Id);
         (await ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Completed);
@@ -83,7 +83,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
 
         await SettleAsync(Presumable);
 
-        (await ReadSheetAsync(day.Id))!.Outcome!.Kind.Should().Be(DayOutcome.GivenName);
+        (await ReadSheetAsync(day.Id))!.Outcome!.Kind.Should().Be(OccurrenceOutcome.GivenName);
         (await ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Completed);
     }
 
@@ -102,7 +102,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         await SettleAsync(Presumable);
 
         var read = (await ReadSheetAsync(day.Id))!;
-        read.Outcome!.Kind.Should().Be(DayOutcome.PresumedGivenName);
+        read.Outcome!.Kind.Should().Be(OccurrenceOutcome.PresumedGivenName);
         read.Entries.Single().Mark.Should().Be(AttendanceMark.Absent);
     }
 
@@ -126,7 +126,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         var draft = TrainingSession.CreateDraft(TrainingSessionId.Generate(), TrainingId.Generate(), calendar.Id, null);
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 draft, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(30), Moments.Now)
             .ShouldBeSuccess();
         await using (var context = _store.OpenSession())

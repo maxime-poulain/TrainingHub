@@ -37,7 +37,7 @@ public sealed class EnrollmentDomainServiceTests
         enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
         enrollment.WithdrawnAt.Should().BeNull();
         session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1);
-        session.EnrollmentHasBegun.Should().BeTrue();
+        session.HasEverHadAnEnrollment.Should().BeTrue();
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ public sealed class EnrollmentDomainServiceTests
         enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
         enrollment.WithdrawnAt.Should().Be(later);
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
-        session.EnrollmentHasBegun.Should().BeTrue("a session promised to somebody once stays frozen");
+        session.HasEverHadAnEnrollment.Should().BeTrue("a session promised to somebody once stays frozen");
     }
 
     /// <summary>A departure counts against the minimum only before the close, even ahead of the worker.</summary>

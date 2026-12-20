@@ -27,11 +27,11 @@ public static class ParticipantRetention
         => now >= endedAt.ToUniversalTime().AddMonths(EnrollmentMonths);
 
     /// <summary>Whether an occurrence's marks and correction history have expired.</summary>
-    public static bool AttendanceExpired(DateTimeOffset endsAt, DayOutcome? outcome, DateTimeOffset now)
+    public static bool AttendanceExpired(DateTimeOffset endsAt, OccurrenceOutcome? outcome, DateTimeOffset now)
         => now >= EndInUtc(endsAt, outcome).AddMonths(AttendanceMonths);
 
-    /// <summary>Whether all revisions of an evaluation and the day's private notes have expired.</summary>
-    public static bool EvaluationExpired(DateTimeOffset endsAt, DayOutcome? outcome, DateTimeOffset now)
+    /// <summary>Whether all revisions of an evaluation and the occurrence's private notes have expired.</summary>
+    public static bool EvaluationExpired(DateTimeOffset endsAt, OccurrenceOutcome? outcome, DateTimeOffset now)
         => now >= EndInUtc(endsAt, outcome).AddMonths(EvaluationMonths);
 
     /// <summary>Whether this sheet still holds any data due for removal.</summary>
@@ -49,6 +49,6 @@ public static class ParticipantRetention
             || sheet.Entries.Any(entry => entry.Observations.Count > 0);
     }
 
-    private static DateTimeOffset EndInUtc(DateTimeOffset endsAt, DayOutcome? outcome)
-        => (outcome is { Kind: DayOutcome.InterruptedName } ? outcome.RecordedAt : endsAt).ToUniversalTime();
+    private static DateTimeOffset EndInUtc(DateTimeOffset endsAt, OccurrenceOutcome? outcome)
+        => (outcome is { Kind: OccurrenceOutcome.InterruptedName } ? outcome.RecordedAt : endsAt).ToUniversalTime();
 }
