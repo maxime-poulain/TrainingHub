@@ -156,4 +156,7 @@
   <data name="ManageAttendance" xml:space="preserve">
     <value>Correct attendance</value>
   </data>
+  <data name="ParticipantHistory" xml:space="preserve">
+    <value>Participant history</value>
+  </data>
 </root>

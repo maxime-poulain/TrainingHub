@@ -360,6 +360,72 @@
     outline-offset: 2px;
 }
 
+/* Participant history. The search uses the catalog's shelf, with a brass edge for a person.
+   Each entry in the register keeps its grade opposite its title and its notes in the margin. */
+.th-history-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: center;
+    gap: 16px;
+}
+
+.th-history-open .th-spine {
+    background-color: var(--mud-palette-secondary);
+}
+
+.th-history-match {
+    display: block;
+    font-weight: 400;
+}
+
+.th-history-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--mud-palette-lines-default);
+    overflow-wrap: anywhere;
+}
+
+.th-history-date {
+    color: var(--mud-palette-text-secondary);
+}
+
+.th-history-grade {
+    font-variant-numeric: tabular-nums;
+}
+
+.th-history-notes {
+    grid-column: 1 / -1;
+    border-inline-start: 2px solid var(--mud-palette-secondary);
+    padding-inline-start: 12px;
+    max-width: 76ch;
+    white-space: pre-wrap;
+}
+
+.th-history button:focus-visible,
+.th-history-back:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .th-history-fields,
+    .th-history-entry {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .th-history-open {
+        flex-wrap: wrap;
+    }
+
+    .th-history-open .th-row-title {
+        flex-basis: 100%;
+    }
+}
+
 /* Read by a screen reader and nobody else: the ticket is drawn for the eye, and the full date is
    what an ear needs instead. */
 .th-visually-hidden {

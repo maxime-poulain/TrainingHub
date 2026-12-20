@@ -118,10 +118,8 @@ Three choices keep it from doing that:
   `Proposed`: its terms were promised to be types and were not yet, so they were kept outside the
   sections the rules read. The lifecycle is built, so the section is gone and the terms sit in the
   language table where every other term does. The category was never meant to have residents for
-  long. Decided work that is not built yet — the
-  cross-trainer history of evaluations and the refusal of an enrollment
-  (ADR 0148, ADR 0147) — is listed under Scheduling's *What this context does not do
-  yet*, never among the terms of the language.
+  long. The planned refusal workflow (ADR 0147) appears under Scheduling's
+  *What this context does not do yet*.
 - **The documents answer to a test.** See below.
 
 The trainer takes attendance from each started day in Planning. A recorded outcome is final,
@@ -130,7 +128,9 @@ and private observations for each participant. Its recording window follows the 
 even after session completion (ATT-05, ATT-26–27). An administrator may correct an existing
 mark with a confidential reason after that window closes until attendance expires (ATT-13, RET-03, ADM-07).
 Scheduling keeps each evaluation on the attendance sheet of its occurrence. The evaluation
-window is independent of session completion. See [EVA-01 to EVA-05](../functional/scheduling-rules.md#evaluation).
+window is independent of session completion. Trainers can also find a participant by
+both names and read eligible assessments across sessions without seeing another
+trainer's attendance sheet (ENR-38, ADR 0171). See [EVA-01 to EVA-05](../functional/scheduling-rules.md#evaluation).
 
 ## How this stays true
 

@@ -53,7 +53,7 @@ public sealed class MainLayoutTests : ComponentTest
 
         // Assert
         Links(layout).Should().Contain("/catalog").And.Contain("/login");
-        Links(layout).Should().NotContain("/trainings").And.NotContain("/profile",
+        Links(layout).Should().NotContain("/participants").And.NotContain("/trainings").And.NotContain("/profile",
             "the trainer's space is behind the cookie, and its doors should not show to a visitor");
         Links(layout).Should().Contain("/account/become-trainer",
             "a visitor is invited to offer trainings, and reaches the page through sign-in (ADR 0126)");
@@ -68,7 +68,7 @@ public sealed class MainLayoutTests : ComponentTest
         // Arrange
         var authorization = this.AddAuthorization();
         authorization.SetAuthorized("alice");
-        authorization.SetPolicies(SessionPolicies.Trainer);
+        authorization.SetPolicies(SessionPolicies.Trainer, SessionPolicies.Member);
 
         var layout = Render<MainLayout>();
 
@@ -77,7 +77,7 @@ public sealed class MainLayoutTests : ComponentTest
 
         // Assert
         layout.WaitForAssertion(() =>
-            Links(layout).Should().Contain("/trainings").And.Contain("/profile"));
+            Links(layout).Should().Contain("/participants").And.Contain("/trainings").And.Contain("/profile"));
         Links(layout).Should().Contain("/catalog");
         Links(layout).Should().NotContain("/login",
             "a signed-in trainer is not invited to sign in again");
@@ -102,6 +102,7 @@ public sealed class MainLayoutTests : ComponentTest
 
         layout.WaitForAssertion(() => Links(layout).Should().Contain("/account"));
         Links(layout).Should().NotContain("/trainings", "a member offers no trainings");
+        Links(layout).Should().NotContain("/participants");
         Links(layout).Should().NotContain("/profile", "a member has no trainer profile");
     }
 
@@ -151,8 +152,24 @@ public sealed class MainLayoutTests : ComponentTest
                 .And.Contain("/administration/attendance")
                 .And.Contain("/password", "an administrator changes their own password too (ADR 0160)"));
 
-        Links(layout).Should().NotContain("/trainings").And.NotContain("/profile",
-            "an administrator is nobody's trainer: those two doors lead to a 403 (ADR 0078)");
+        Links(layout).Should().NotContain("/participants").And.NotContain("/trainings").And.NotContain("/profile",
+            "an administrator is nobody's trainer: these links lead to a 403 (ADR 0078)");
+    }
+
+    /// <summary>An administrator cannot open participant history even with a trainer claim.</summary>
+    [Fact]
+    public void TheOpenMenu_KeepsParticipantHistoryFromAnAdministratorWithATrainerClaim()
+    {
+        var authorization = this.AddAuthorization();
+        authorization.SetAuthorized("root");
+        authorization.SetRoles(SessionRoles.Administrator);
+        authorization.SetPolicies(SessionPolicies.Trainer);
+
+        var layout = Render<MainLayout>();
+        layout.Find("button[aria-label='Account menu']").Click();
+
+        layout.WaitForAssertion(() => Links(layout).Should().Contain("/administration").And.Contain("/trainings"));
+        Links(layout).Should().NotContain("/participants");
     }
 
     /// <summary>

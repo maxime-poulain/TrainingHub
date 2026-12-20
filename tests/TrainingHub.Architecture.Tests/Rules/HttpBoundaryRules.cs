@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Api.Contracts;
+using TrainingHub.Shared.Application.Accounts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using NetArchTest.Rules;
@@ -997,7 +998,8 @@ public sealed partial class HttpBoundaryRules
         // A read model inside a read model, which the profile's list of trainings was the first to
         // carry. Filled recursively, for the date's reason above: a builder that throws on a
         // member type nobody had used yet is a rule that stops checking the moment the API grows.
-        if (bare.IsClass && bare.Name.EndsWith("Dto", StringComparison.Ordinal))
+        // Participant history nests the account holder's name for both the participant and the author.
+        if (bare == typeof(AccountHolderName) || (bare.IsClass && bare.Name.EndsWith("Dto", StringComparison.Ordinal)))
         {
             return Filled(bare);
         }

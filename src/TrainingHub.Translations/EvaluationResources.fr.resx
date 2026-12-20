@@ -102,4 +102,61 @@
   <data name="Tab" xml:space="preserve">
     <value>Évaluations</value>
   </data>
+  <data name="BackToParticipants" xml:space="preserve">
+    <value>Retour à la recherche de participants</value>
+  </data>
+  <data name="EnrollmentRefused" xml:space="preserve">
+    <value>Inscription refusée</value>
+  </data>
+  <data name="FindByName" xml:space="preserve">
+    <value>Saisissez le nom et le prénom complets du participant tels qu’ils figurent sur son compte.</value>
+  </data>
+  <data name="HistoryDenied" xml:space="preserve">
+    <value>Votre compte ne permet pas de consulter l’historique des participants.</value>
+  </data>
+  <data name="HistoryLoadFailed" xml:space="preserve">
+    <value>Impossible de charger les données des participants. Réessayez.</value>
+  </data>
+  <data name="NoHistory" xml:space="preserve">
+    <value>Aucun historique disponible pour ce participant.</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>Aucun participant trouvé. Vérifiez le nom et le prénom.</value>
+  </data>
+  <data name="OpenHistory" xml:space="preserve">
+    <value>Voir l’historique</value>
+  </data>
+  <data name="RecordedAt" xml:space="preserve">
+    <value>{0} à {1} (heure de Bruxelles)</value>
+  </data>
+  <data name="RecordedBy" xml:space="preserve">
+    <value>Saisi par {0} {1}</value>
+  </data>
+  <data name="SearchParticipants" xml:space="preserve">
+    <value>Rechercher</value>
+  </data>
+  <data name="UnavailableTrainer" xml:space="preserve">
+    <value>Nom du formateur indisponible</value>
+  </data>
+  <data name="UnavailableTraining" xml:space="preserve">
+    <value>Formation indisponible</value>
+  </data>
+  <data name="LoadingHistory" xml:space="preserve">
+    <value>Chargement de l’historique…</value>
+  </data>
+  <data name="SearchingParticipants" xml:space="preserve">
+    <value>Recherche de participants…</value>
+  </data>
+  <data name="Matches" xml:space="preserve">
+    <value>Participants trouvés : {0}</value>
+  </data>
+  <data name="MatchNumber" xml:space="preserve">
+    <value>Résultat {0}</value>
+  </data>
+  <data name="HistoryCount" xml:space="preserve">
+    <value>Nombre d’entrées : {0}</value>
+  </data>
+  <data name="InvalidHistoryLink" xml:space="preserve">
+    <value>Ce lien est invalide. Revenez à la recherche pour retrouver le participant.</value>
+  </data>
 </root>

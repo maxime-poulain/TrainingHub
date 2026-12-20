@@ -1,0 +1,60 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<EvaluationResources> L
+
+<article class="th-history-entry">
+    <div>
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-history-training">
+            @(Entry.TrainingTitle ?? L["UnavailableTraining"].Value)
+        </MudText>
+        <MudText Typo="Typo.body2" Class="th-history-author">
+            @(Entry.TrainerFirstname is { } first && Entry.TrainerLastname is { } last
+                ? L["RecordedBy", first, last] : L["UnavailableTrainer"])
+        </MudText>
+        <MudText Typo="Typo.caption" Class="th-history-date">
+            @L["RecordedAt", SessionTimes.Day(Entry.RecordedAt), SessionTimes.Time(Entry.RecordedAt)]
+        </MudText>
+    </div>
+    @if (Entry.RefusalMotive is { } refusal)
+    {
+        <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["EnrollmentRefused"]</MudText>
+        <div class="th-history-notes">
+            <MudText Class="th-history-refusal">@L[refusal]</MudText>
+            @if (!string.IsNullOrWhiteSpace(Entry.RefusalExplanation))
+            {
+                <MudText Class="th-history-comment">@Entry.RefusalExplanation</MudText>
+            }
+        </div>
+    }
+    else if (Entry.Score is { } score)
+    {
+        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
+            <MudText Typo="Typo.h5" HtmlTag="span" Class="th-history-grade">@L["Grade", score]</MudText>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="th-history-status"
+                     Color="@(Entry.IsProvisional ? Color.Primary : Color.Default)">
+                @L[Entry.IsProvisional ? "Provisional" : "Final"]
+            </MudChip>
+        </MudStack>
+        @if (Entry.Motives.Count > 0 || !string.IsNullOrWhiteSpace(Entry.Comment))
+        {
+            <div class="th-history-notes">
+                @if (Entry.Motives.Count > 0)
+                {
+                    <MudText Typo="Typo.subtitle2" Class="th-history-motives">
+                        @(string.Join(", ", Entry.Motives.Select(motive => L[motive].Value)))
+                    </MudText>
+                }
+                @if (!string.IsNullOrWhiteSpace(Entry.Comment))
+                {
+                    <MudText Class="th-history-comment">@Entry.Comment</MudText>
+                }
+            </div>
+        }
+    }
+</article>
+
+@code {
+    /// <summary>An evaluation or refusal the trainer may read.</summary>
+    [Parameter, EditorRequired]
+    public ParticipantHistoryEntryHttpResponse Entry { get; set; } = null!;
+}

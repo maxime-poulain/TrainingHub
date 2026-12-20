@@ -1,6 +1,6 @@
 # 0148 — Let a trainer evaluate a participant during a session
 
-- **Status:** Accepted — amended by [0167](0167-evaluate-each-attendee-per-occurrence.md) for per-occurrence assessments. Cross-trainer history remains planned (#246).
+- **Status:** Accepted — amended by [0167](0167-evaluate-each-attendee-per-occurrence.md) for per-occurrence assessments. [0171](0171-read-participant-history-across-trainers.md) defines cross-trainer history.
 - **Date:** 2026-12-18
 
 ## Context

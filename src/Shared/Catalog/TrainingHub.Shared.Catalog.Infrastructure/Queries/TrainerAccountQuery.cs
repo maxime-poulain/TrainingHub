@@ -8,20 +8,33 @@ namespace TrainingHub.Shared.Catalog.Infrastructure.Queries;
 
 /// <inheritdoc />
 /// <remarks>
-/// The only read port here that opens two stores, and the reason it takes two contexts: the trainer
-/// is a row of <see cref="TrainingContext"/> and the address a column of
-/// <see cref="TrainingIdentityDbContext"/>, and neither has ever been taught about the other. Two
-/// round-trips rather than one query is the price of that separation, charged once per notice.
-/// <para>
-/// Nothing is tracked, unlike its two siblings: this runs in the scope the delivery worker opened,
-/// and that change tracker has no business holding a trainer nobody is going to change.
-/// </para>
+/// For a notice, read the trainer from <see cref="TrainingContext"/> and the address from
+/// <see cref="TrainingIdentityDbContext"/>. Participant history asks only for the account IDs
+/// behind the page's authors so it can resolve their current names without reading any addresses.
 /// </remarks>
 public sealed class TrainerAccountQuery(
     TrainingContext trainingContext,
     TrainingIdentityDbContext identityContext)
     : ITrainerAccountQuery
 {
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, Guid>> FindAccountIdsAsync(
+        IReadOnlyCollection<Guid> trainerIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(trainerIds);
+        var ids = trainerIds.Where(id => id != Guid.Empty).Distinct().Select(TrainerId.Create).ToList();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, Guid>();
+        }
+
+        return await trainingContext.Trainers.AsNoTracking()
+            .Where(trainer => ids.Contains(trainer.Id))
+            .Select(trainer => new { trainer.Id, trainer.UserId })
+            .ToDictionaryAsync(trainer => trainer.Id.Value, trainer => trainer.UserId.Value, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <inheritdoc />
     public async Task<TrainerAccountDto?> GetByTrainerIdAsync(Guid trainerId, CancellationToken cancellationToken = default)
     {

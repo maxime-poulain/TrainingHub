@@ -2,8 +2,8 @@
 
 Both APIs enforce operational deadlines under [#259](https://github.com/maxime-poulain/TrainingHub/issues/259).
 Physical cleanup starts in report-only mode. Financial retention and the proposed alert
-window remain separate [open questions](scheduling-rules.md#open-questions). Refusals (#244),
-cross-trainer history (#246) and alerts (#247) describe future behavior below.
+window remain separate [open questions](scheduling-rules.md#open-questions). Refusals (#244)
+and alerts (#247) describe future behavior below.
 
 ## Two separate decisions
 
@@ -30,7 +30,9 @@ session from the date a seat was booked.
 
 ## What a trainer can learn
 
-Proposed for #246 and #247.
+Both hosts require a visible enrollment for trainer search and direct history access.
+Evaluation history follows the 12-month deadline. Refusals and alert delivery below
+describe the intended behavior of #244 and #247.
 
 - Limit history to unexpired evaluations and refusals under ENR-38. Exclude attendance marks,
   private observations, administrative reasons, financial evidence and restricted copies.

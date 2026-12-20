@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using TrainingHub.Shared.Scheduling.Domain;
@@ -19,13 +20,31 @@ public sealed class AttendanceLookupFixture : TimeProvider, IAsyncLifetime, ITra
         .UseSqlite("DataSource=:memory:").Options);
 
     /// <summary>The participant with marks on both days.</summary>
-    public UserId Participant { get; } = UserId.Generate();
+    public UserId Participant { get; } = UserId.Create(Guid.Parse("00000000-0000-0000-0000-000000000003"));
 
     /// <summary>The database the handlers and services read through fresh sessions.</summary>
     public SchedulingStore Store { get; private set; } = null!;
 
     /// <summary>The account lookup through the actual Identity model.</summary>
     public AccountSearch Accounts => new(_identity);
+
+    private readonly Dictionary<Guid, Guid> _authors = [];
+
+    /// <summary>Account names as stored in Identity, independent of trainer profiles.</summary>
+    public AccountNameStore Names => new(_identity);
+
+    /// <summary>Resolve the authors of these sessions to their accounts.</summary>
+    public ITrainerAccountQuery Authors
+    {
+        get
+        {
+            var trainers = new Mock<ITrainerAccountQuery>(MockBehavior.Strict);
+            trainers.Setup(query => query.FindAccountIdsAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(_authors);
+            return trainers.Object;
+        }
+    }
 
     /// <inheritdoc />
     public override DateTimeOffset GetUtcNow() => Moments.Now.AddDays(60);
@@ -37,11 +56,12 @@ public sealed class AttendanceLookupFixture : TimeProvider, IAsyncLifetime, ITra
         await _identity.Database.OpenConnectionAsync();
         await _identity.Database.EnsureCreatedAsync();
 
-        AddAccount(UserId.Generate(), "a-unenrolled");
-        var unmarked = UserId.Generate();
+        // Trainer searches order by account ID, independently of the administrator's email order.
+        AddAccount(UserId.Create(Guid.Parse("00000000-0000-0000-0000-000000000001")), "a-unenrolled");
+        var unmarked = UserId.Create(Guid.Parse("00000000-0000-0000-0000-000000000002"));
         AddAccount(unmarked, "b-unmarked");
         AddAccount(Participant, "c-participant");
-        var namesake = UserId.Generate();
+        var namesake = UserId.Create(Guid.Parse("00000000-0000-0000-0000-000000000004"));
         AddAccount(namesake, "d-namesake");
         await _identity.SaveChangesAsync();
 
@@ -86,8 +106,22 @@ public sealed class AttendanceLookupFixture : TimeProvider, IAsyncLifetime, ITra
         var now = day.Schedule.EndsAt;
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment, other, pending], now).ShouldBeSuccess();
         var trainer = UserId.Generate();
+        _authors.Add(sheet.TrainerId.Value, trainer.Value);
+        var username = $"author{days}";
+        _identity.Users.Add(new IdentityUser<Guid>
+        {
+            Id = trainer.Value,
+            UserName = username,
+            Email = $"{username}@example.org"
+        });
+        _identity.Add(new AccountName(trainer.Value, "Grace", "Hopper"));
+        await _identity.SaveChangesAsync();
+
         sheet.RecordMark(other.Id, AttendanceMark.Present, trainer, now).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, trainer, now).ShouldBeSuccess();
+        sheet.Evaluate(other.Id, 9, null, [], session.Status, now).ShouldBeSuccess();
+        sheet.Evaluate(enrollment.Id, 8, null, [], session.Status, now).ShouldBeSuccess();
+        sheet.Evaluate(enrollment.Id, 2, "Review", ["NotActive"], session.Status, now.AddSeconds(30)).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, mark, trainer, now.AddMinutes(1)).ShouldBeSuccess();
         sheet.RecordObservation(enrollment.Id, "Confidential", now.AddMinutes(2)).ShouldBeSuccess();
 
