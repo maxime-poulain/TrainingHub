@@ -224,7 +224,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new TrainerCalendarRepository(context), caller, new CatalogOffer(TrainingsAreOnOffer), new FixedClock(Moments.Now), unitOfWork)
                 .Handle(publish, CancellationToken.None),
             CancelTrainingSessionCommand cancel => await new CancelTrainingSessionCommandHandler(
-                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
+                sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(cancel, CancellationToken.None),
             DiscardTrainingSessionCommand discard => await new DiscardTrainingSessionCommandHandler(
                 sessions, new TrainerCalendarRepository(context), caller, unitOfWork)

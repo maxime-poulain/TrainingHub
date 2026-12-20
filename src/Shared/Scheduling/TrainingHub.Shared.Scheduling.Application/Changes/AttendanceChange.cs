@@ -45,9 +45,9 @@ public static class AttendanceChange
     /// <param name="now">The present instant (ADR 0113).</param>
     /// <param name="cancellationToken">A token to cancel the change.</param>
     /// <returns>
-    /// Success, also when the sheet was already open; <see cref="ErrorCodes.NotFound"/> when the
-    /// caller has no such session or it no such occurrence; or what the sheet refused, such as an occurrence
-    /// that has not started.
+    /// An existing sheet always succeeds for the owner. Missing sessions and occurrences yield
+    /// <see cref="ErrorCodes.NotFound"/>. A trainer cannot open a new sheet after cancellation
+    /// or before the occurrence starts.
     /// </returns>
     public static async Task<Result> OpenAsync(
         ITrainingSessionRepository trainingSessionRepository,
@@ -68,7 +68,8 @@ public static class AttendanceChange
             trainingSessionRepository, trainerId, trainingSessionId, cancellationToken);
         var occurrenceId = TrainingOccurrenceId.Create(trainingOccurrenceId);
 
-        if (session is null || session.Occurrences.All(occurrence => occurrence.Id != occurrenceId))
+        var occurrence = session?.Occurrences.FirstOrDefault(candidate => candidate.Id == occurrenceId);
+        if (session is null || occurrence is null)
         {
             return Result.Failure(ErrorCodes.NotFound, NotFound(trainingSessionId, trainingOccurrenceId));
         }
@@ -76,6 +77,15 @@ public static class AttendanceChange
         if (await sheetRepository.GetByOccurrenceAsync(occurrenceId, cancellationToken) is not null)
         {
             return Result.Success();
+        }
+
+        // Only the cancellation transaction can open sheets for days that had begun (ATT-17).
+        // A day canceled before it began still gets the domain's DayNotHeld refusal.
+        if (session.Status == TrainingSessionStatus.Canceled
+            && (session.Cancellation is null || occurrence.FirstStart <= session.Cancellation.CanceledAt))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.Canceled,
+                "A trainer cannot open a new attendance sheet after the session was canceled.");
         }
 
         var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);

@@ -656,12 +656,14 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   trainer corrections and observations close together. Administrative corrections lock only the mark (ATT-13). Interruption and non-delivery freeze entries
   immediately. A given occurrence keeps its window after completion (ATT-26, ADR 0168).
 - An occurrence is proven by the attendance sheet its trainer closes. No mark is taken before the occurrence has
-  begun, and the sheet is closed only once it has ended; an occurrence nobody attests is presumed given
-  seven days after it ended, by a worker; and a published session whose every occurrence has an outcome is
-  `Completed`, by the same worker, once. A person attests a day and never a session. A canceled
+  begun, and the sheet is closed only once it has ended. The worker presumes delivery after
+  seven days for open sheets and for missing sheets of published sessions (ATT-10). Once every
+  occurrence has an outcome, the worker completes the published session. A person attests a day and never a session. A canceled
   session never completes. Its cancellation records `Interrupted` for an occurrence under way,
   preserving the marks on an existing sheet or opening one in the same save (ADR 0162).
-  Every occurrence that ended earlier keeps its ordinary outcome rules. Historically, a session canceled before the attendance sheet existed has none
+  An earlier occurrence with a sheet follows the ordinary outcome rules. After cancellation,
+  missing sheets stay missing, including those from before attendance tracking began. A started
+  occurrence without an outcome leaves the refund amount undetermined (ATT-17, FIN-11)
   ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
   [ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)). A sheet keeps the
   schedule of its occurrence: an occurrence rescheduled after its sheet was opened takes the sheet with it, in the
@@ -736,7 +738,7 @@ Every one of them exists twice, once per application style.
 | Read one own session | Trainer | `TrainingSession` |
 | Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
-| Open the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has begun; asking again changes nothing |
+| Open the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has begun. After cancellation the trainer can only reopen an existing sheet, without changing it (ATT-17) |
 | Read the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, each participant named by their account |
 | Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
 | Find a participant and read their history | Any trainer | Match both names against retained enrollments. Read eligible evaluations and refusals by account, including provisional grades, without opening a session (ENR-38). |
@@ -789,9 +791,9 @@ And one reaction inside the transaction: a canceled session ends the enrollments
 seat in it, as `Canceled`, in the save that canceled it, whoever canceled it
 ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)).
 
-And one settlement nobody asks for, due seven days after an occurrence ends: the attendance worker, run by
-each host on a timer, presumes every occurrence nobody attested, opens the sheet of one nobody opened to
-do so, and completes each published session whose every occurrence has an outcome. Completing raises
+Each host runs the attendance worker on a timer. Seven days after an occurrence ends, the worker
+presumes delivery on an open sheet. It creates a missing sheet only for a published session.
+It completes each published session whose every occurrence has an outcome. Completing raises
 `TrainingSessionCompletedDomainEvent`. Scheduling logs the transition and stages the session ID
 in its outbox. Notification thanks confirmed participants in their language. A thank-you
 says nothing about individual attendance or the outcome of an occurrence (NOT-29,
@@ -850,8 +852,6 @@ The remaining gaps are listed here. The
   from agreed prices and occurrence outcomes (FIN-11, ADR 0173). Splitting prices across occurrences
   and transferring money remain open. Even for a canceled occurrence, the seats held and
   each agreed price stay on record for that occurrence.
-- **Older attendance sheets.** A session canceled before the
-  attendance sheet existed has no sheet for the occurrences it held (ADR 0149).
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **Participant logistics (#258).** An alert about an occurrence that cannot take place must
   precede travel whenever the decision is known in time (NOT-27). An attendance outcome

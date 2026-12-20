@@ -79,14 +79,17 @@ the 12-month alert window (OPEN-25).
 8. **A trainer may reschedule an occurrence** — with forty-eight hours of notice, or without for an
    unforeseen reason — **or cancel the session** for a cause they choose; the participants are
    told, and cancellation ends only the enrollments that still hold a seat.
-9. **Each occurrence has its own attendance sheet.** Once it starts, the trainer opens the sheet,
+9. **Attendance is recorded per occurrence.** Once it starts, the trainer opens the sheet,
    marks each participant present, late or absent, and once the occurrence has ended attests it as given
-   or declares it not given, with a cause. An occurrence nobody attests is presumed given seven days after
-   it ends. Canceling during a sitting records it as interrupted and preserves the marks.
-   A session whose every occurrence has an outcome is completed, and from then on, like a canceled
+   or declares it not given, with a cause. Seven days after the occurrence ends, the worker presumes delivery
+   if the outcome is missing and either a sheet exists or the session is published.
+   Canceling during a sitting records it as interrupted and preserves the marks.
+   After cancellation, existing sheets remain available. A missing sheet for a started
+   occurrence leaves delivery and the refund amount undetermined (ATT-17, FIN-11).
+   A published session whose every occurrence has an outcome is completed, and from then on, like a canceled
    one, refuses changes to its schedule. Confirmed participants receive a thank-you email
-   without a statement of attendance (NOT-29). From Planning the trainer opens a sheet for each
-   started occurrence. The page saves individual marks immediately. The trainer confirms
+   without a statement of attendance (NOT-29). From Planning the trainer accesses available
+   sheets for started occurrences. The page saves individual marks immediately. The trainer confirms
    delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for
    an absence. The sheet shows each change and its time. Recording closes seven days after
