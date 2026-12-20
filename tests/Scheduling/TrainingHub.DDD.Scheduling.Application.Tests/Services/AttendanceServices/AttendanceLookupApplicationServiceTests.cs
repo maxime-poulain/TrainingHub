@@ -43,4 +43,24 @@ public sealed class AttendanceLookupApplicationServiceTests(AttendanceLookupFixt
         pageResult.Items.Should().OnlyContain(item => item.TrainingTitle == "Design" && item.CanCorrect);
         context.ChangeTracker.Entries().Should().BeEmpty();
     }
+
+    /// <summary>Expired entries contribute to neither the search total nor the marks behind a saved link.</summary>
+    [Fact]
+    public async Task ExpiryHidesNamesakesAndDirectLookupsBeforeCleanup()
+    {
+        await using var context = fixture.Store.OpenSession();
+        var service = new AttendanceLookupApplicationService(
+            new AttendanceLookupRepository(context), fixture.Accounts, fixture, new AfterExpiry());
+
+        var participantsResult = await service.SearchParticipantsAsync("Ada", "Lovelace", new PageRequest());
+        var marksResult = await service.GetParticipantMarksAsync(fixture.Participant.Value, new PageRequest());
+
+        participantsResult.TotalCount.Should().Be(0);
+        marksResult.TotalCount.Should().Be(0);
+    }
+
+    private sealed class AfterExpiry : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Moments.ScheduleIn(31).EndsAt.AddMonths(24);
+    }
 }

@@ -30,7 +30,8 @@ public sealed class AttendanceMark : ValueObject
     public static bool CanCorrectAsAdministrator(OccurrenceSchedule schedule, DayOutcome? outcome, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(schedule);
-        return schedule.StartsAt <= now && (outcome is null || outcome.SaysTheDayWasGiven);
+        return schedule.StartsAt <= now && (outcome is null || outcome.SaysTheDayWasGiven)
+            && !ParticipantRetention.AttendanceExpired(schedule.EndsAt, outcome, now);
     }
 
     /// <summary>Nothing was recorded of the participant yet.</summary>

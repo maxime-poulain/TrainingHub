@@ -1,6 +1,6 @@
 # 0167 — Evaluate each attendee per occurrence
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention
 - **Amends:** [0148](0148-let-a-trainer-evaluate-a-participant-during-a-session.md), [0145](0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)
 - **Date:** 2026-12-20
 

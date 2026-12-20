@@ -557,7 +557,7 @@ answer (ADR 0052).
 | Open an attendance sheet | `AttendanceSheet` | The occurrence belongs to the session and has begun; the session held that day: published, completed, or canceled once the day had begun; the trainer is the session's, and somebody else's is not found. Idempotent | *(none)* | — | — |
 | Evaluate an attendee | `AttendanceSheet` | Owner, present or late, before the seven-day deadline. Keep each revision. Scores below 6 and Other require a comment (EVA-01 to EVA-04). | *(none)* | Recompute the mean on read from recorded scores (EVA-05) | — |
 | Add a private observation (ATT-27) | `AttendanceSheet` | A marked entry within the recording window. Keep observations on the sheet only, independently of grades | *(none)* | — | — |
-| Correct a recorded mark as administrator (ATT-13, ADM-07) | `AttendanceSheet` | Verify the reviewed mark, keep the confidential reason and lock further trainer changes to the mark. No event. |
+| Correct a recorded mark as administrator (ATT-13, ADM-07) | `AttendanceSheet` | Before attendance expires, verify the reviewed mark, keep the confidential reason and lock further trainer changes to the mark. No event. |
 | Take or correct a mark from Planning (ATT-05, ATT-24, ATT-26) | `AttendanceSheet` | Within the occurrence window, keep both marks, author and instant for each replacement. A correction to absent removes the grade from all calculations | *(none)* | — | — |
 | Close the sheet (ATT-25) | `AttendanceSheet` | The occurrence has ended and the day has no outcome; the day is `Given` | *(none)* | — | — |
 | Declare a day not given | `AttendanceSheet` | The occurrence has ended and the day has no outcome; a cause among `TrainerUnavailable`, `VenueUnavailable` and `Other`, and an optional confidential note | *(none)* | — | — |
@@ -600,6 +600,14 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `ParticipantWithdrewIntegrationEvent` | `NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler`, `NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler` |
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
 | `TrainingOccurrenceReminderDueIntegrationEvent` | `RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler` |
+
+### Open question about a future alert
+
+When a participant enrolls, the planned warning in ENR-39 needs a time limit for each
+qualifying entry. A correction to absent already excludes the grade (EVA-03).
+[OPEN-25](../functional/participant-retention.md#what-a-trainer-can-learn) proposes checking
+expiry again before delivery, so a delayed retry cannot disclose an expired assessment.
+The ordinary enrollment notice remains independent of that decision.
 
 ## What the boards show that the code does not
 

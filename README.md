@@ -82,6 +82,16 @@ prove it; the open business questions sit beside the rules they hold back. A cit
 that no longer exists fails the build
 ([ADR 0134](docs/adr/0134-hold-the-functional-rules-to-the-code.md)).
 
+[Participant retention](docs/functional/participant-retention.md) limits access to grades and
+private observations to 12 months and to attendance and operational enrollment history to
+24 months. Enrollment IDs and financial evidence remain linked.
+
+Both APIs run a nightly review at 02:00 UTC in batches of 50 sheets. Configure
+`ParticipantRetention:HourUtc`, `BatchSize` and `HeldSessionIds` in the same section on each host.
+Keep `ParticipantRetention:ReportOnly` at its default of `true` until the deployment owner
+has reviewed overdue counts, backups and holds. Setting it to `false` enables irreversible
+removal of expired sheet details and linked reminders. Holds protect storage only.
+
 ---
 
 ## Architecture

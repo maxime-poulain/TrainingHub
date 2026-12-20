@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -24,6 +25,22 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed class AttendanceRules
 {
+    /// <summary>Administrative corrections remain possible after evaluation expiry.</summary>
+    [Fact]
+    [ArchitectureRule("0170", "attendance corrections cannot extend grade or mark retention")]
+    public void RetentionSeparatesGradesFromCorrections()
+    {
+        var (session, _) = Sessions.Published();
+        var schedule = session.Occurrences.Single().Schedule;
+        var end = schedule.EndsAt.ToUniversalTime();
+        var outcome = DayOutcome.PresumedGiven(end.AddDays(7));
+
+        ParticipantRetention.EvaluationExpired(end, outcome, end.AddMonths(12).AddTicks(-1)).Should().BeFalse();
+        ParticipantRetention.EvaluationExpired(end, outcome, end.AddMonths(12)).Should().BeTrue();
+        AttendanceMark.CanCorrectAsAdministrator(schedule, outcome, end.AddMonths(24).AddTicks(-1)).Should().BeTrue();
+        AttendanceMark.CanCorrectAsAdministrator(schedule, outcome, end.AddMonths(24)).Should().BeFalse();
+    }
+
     /// <summary>
     /// An interruption stays on the day even if its trainer had yet to open the sheet.
     /// </summary>

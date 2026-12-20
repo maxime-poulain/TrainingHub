@@ -7,6 +7,10 @@ namespace TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 public sealed class AccountSearch(TrainingIdentityDbContext identityContext) : IAccountSearch
 {
     /// <inheritdoc />
+    public Task<bool> ExistsAsync(Guid userId, CancellationToken cancellationToken)
+        => identityContext.Users.AnyAsync(user => user.Id == userId, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<AccountMatchDto>> FindByNameAsync(
         string firstname, string lastname, int offset, int count, CancellationToken cancellationToken)
     {

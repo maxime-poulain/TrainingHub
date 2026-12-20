@@ -7,6 +7,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetById;
@@ -38,11 +39,12 @@ public sealed class GetEnrollmentByIdQueryHandler(
     public async ValueTask<EnrollmentDto?> Handle(GetEnrollmentByIdQuery request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var now = timeProvider.GetUtcNow();
 
         var enrollmentId = EnrollmentId.Create(request.Id);
         var participant = UserId.Create(currentUserService.UserId);
 
-        var enrollment = await schedulingDbContext.Enrollments
+        var enrollment = await schedulingDbContext.VisibleEnrollments(now)
             .AsNoTracking()
             .Where(enrollment => enrollment.Id == enrollmentId && enrollment.Participant == participant)
             .Select(EnrollmentProjections.ToDtoExpression)
@@ -60,6 +62,6 @@ public sealed class GetEnrollmentByIdQueryHandler(
             .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return await enrollment.WithSessionAsync(session, trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
+        return await enrollment.WithSessionAsync(session, trainingTitles, now, cancellationToken);
     }
 }

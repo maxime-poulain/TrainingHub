@@ -1,5 +1,6 @@
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -35,9 +36,12 @@ public static class AttendanceSheetProjections
         ArgumentNullException.ThrowIfNull(enrollments);
         ArgumentNullException.ThrowIfNull(accountNames);
 
+        var notesExpired = ParticipantRetention.EvaluationExpired(sheet.Schedule.EndsAt, sheet.Outcome, now);
+        IReadOnlyCollection<AttendanceEntry> entries = ParticipantRetention.AttendanceExpired(
+            sheet.Schedule.EndsAt, sheet.Outcome, now) ? [] : sheet.Entries;
         var participants = enrollments.ToDictionary(enrollment => enrollment.Id, enrollment => enrollment.Participant.Value);
         var names = await accountNames.FindManyAsync(
-            [.. sheet.Entries.Where(entry => participants.ContainsKey(entry.EnrollmentId))
+            [.. entries.Where(entry => participants.ContainsKey(entry.EnrollmentId))
                 .Select(entry => participants[entry.EnrollmentId]).Distinct()],
             cancellationToken);
 
@@ -51,7 +55,7 @@ public static class AttendanceSheetProjections
             RecordingClosesAt = sheet.RecordingClosesAt,
             Entries =
             [
-                .. sheet.Entries.Select(entry =>
+                .. entries.Select(entry =>
                 {
                     var name = participants.TryGetValue(entry.EnrollmentId, out var account)
                                && names.TryGetValue(account, out var found)
@@ -73,7 +77,7 @@ public static class AttendanceSheetProjections
                             IsAdministrative = change.IsAdministrative,
                             CorrectedAt = change.CorrectedAt
                         })],
-                        Observations = [.. entry.Observations.Select(note => new AttendanceObservationDto
+                        Observations = notesExpired ? [] : [.. entry.Observations.Select(note => new AttendanceObservationDto
                         {
                             Text = note.Text,
                             RecordedAt = note.RecordedAt
@@ -88,7 +92,7 @@ public static class AttendanceSheetProjections
                     Kind = sheet.Outcome.Kind,
                     RecordedAt = sheet.Outcome.RecordedAt,
                     Cause = sheet.Outcome.Cause?.Name,
-                    Note = sheet.Outcome.Note?.Value
+                    Note = notesExpired ? null : sheet.Outcome.Note?.Value
                 }
         };
     }

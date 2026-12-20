@@ -195,6 +195,7 @@ simpler from the outside.
 | [0164](0164-distinguish-a-lost-write-from-a-failed-precondition.md) | Distinguish a lost write from a failed precondition | Accepted |
 | [0165](0165-preserve-a-session-after-its-first-enrollment.md) | Preserve a session after its first enrollment | Accepted |
 | [0166](0166-separate-enrollment-activity-from-attendance.md) | Separate enrollment activity from attendance | Accepted |
-| [0167](0167-evaluate-each-attendee-per-occurrence.md) | Evaluate each attendee per occurrence | Accepted |
+| [0167](0167-evaluate-each-attendee-per-occurrence.md) | Evaluate each attendee per occurrence | Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention |
 | [0168](0168-keep-attendance-corrections-for-each-occurrence.md) | Keep attendance corrections for each occurrence | Accepted — amended by [0169](0169-correct-recorded-attendance-from-administration.md) for administrative corrections |
-| [0169](0169-correct-recorded-attendance-from-administration.md) | Correct recorded attendance from administration | Accepted |
+| [0169](0169-correct-recorded-attendance-from-administration.md) | Correct recorded attendance from administration | Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention |
+| [0170](0170-expire-participant-data-by-purpose.md) | Expire participant data by purpose | Accepted |

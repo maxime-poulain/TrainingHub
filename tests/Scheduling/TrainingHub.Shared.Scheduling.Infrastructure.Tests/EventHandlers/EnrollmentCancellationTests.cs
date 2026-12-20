@@ -60,6 +60,27 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
         (await ReadSessionAsync(session.Id))!.Occupancy.Total.Should().Be(1, "the seat is kept as a record of who held one");
     }
 
+    /// <summary>Cancellation on leap day expires before the planned end, at the same UTC time on February 28.</summary>
+    [Fact]
+    public async Task CanceledRosterExpiresAtTheLeapDayAnniversary()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = PublishedSessions.Planned(calendar, days: 370);
+        var confirmed = PublishedSessions.Enroll(session, UserId.Generate());
+        await StoreAsync(calendar, session, confirmed);
+        var canceledAt = new DateTimeOffset(2028, 2, 29, 8, 0, 0, TimeSpan.Zero);
+        await CancelAsync(session.Id, calendar.Id, canceledAt);
+
+        await using var context = _store.OpenSession();
+        var repository = new EnrollmentRepository(context);
+        var deadline = canceledAt.AddMonths(24);
+        var before = await repository.GetParticipantPageBySessionAsync(session.Id, new PageRequest(), deadline.AddSeconds(-1));
+        var expired = await repository.GetParticipantPageBySessionAsync(session.Id, new PageRequest(), deadline);
+        before.TotalCount.Should().Be(1);
+        expired.TotalCount.Should().Be(0);
+        (await repository.GetParticipantsBySessionAsync(session.Id)).Should().ContainSingle();
+    }
+
     /// <summary>
     /// The trainer still reads who held a seat in a canceled session, and not who had withdrawn.
     /// </summary>
@@ -77,7 +98,7 @@ public sealed class EnrollmentCancellationTests : IAsyncLifetime
 
         await using var context = _store.OpenSession();
         var participants = await new EnrollmentRepository(context)
-            .GetParticipantPageBySessionAsync(session.Id, new PageRequest());
+            .GetParticipantPageBySessionAsync(session.Id, new PageRequest(), Moments.Now);
         participants.Items.Select(enrollment => enrollment.Id).Should().Equal(confirmed.Id);
     }
 

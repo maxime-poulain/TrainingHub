@@ -166,6 +166,8 @@ of it.
 
 **What it costs.** Nothing of an account is copied onto an enrollment, so a roster and a notice
 read the account when they are written, and an erased account's past enrollments name nobody.
+Scheduling still holds the participant ID. This allows records to be linked even after Identity
+has erased the name. Administrative lookup requires a current account and unexpired marks (ERA-07, [OPEN-15](../functional/participant-retention.md)).
 
 ---
 

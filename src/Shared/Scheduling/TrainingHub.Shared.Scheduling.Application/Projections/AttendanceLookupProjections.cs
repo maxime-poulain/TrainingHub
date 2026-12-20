@@ -3,6 +3,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
@@ -16,6 +17,7 @@ public static class AttendanceLookupProjections
         string lastname,
         PageRequest paging,
         IAccountSearch accounts,
+        DateTimeOffset now,
         Func<IReadOnlyCollection<UserId>, CancellationToken, IAsyncEnumerable<RecordedAttendance>> read,
         CancellationToken cancellationToken)
     {
@@ -35,6 +37,11 @@ public static class AttendanceLookupProjections
             var recorded = new HashSet<Guid>();
             await foreach (var row in read(participants, cancellationToken))
             {
+                if (ParticipantRetention.AttendanceExpired(row.Schedule.EndsAt, row.Outcome, now))
+                {
+                    continue;
+                }
+
                 recorded.Add(row.Participant.Value);
                 if (recorded.Count == batch.Count)
                 {
@@ -66,16 +73,27 @@ public static class AttendanceLookupProjections
     public static async Task<PagedResult<ParticipantMarkDto>> ToParticipantMarksAsync(
         this IAsyncEnumerable<RecordedAttendance> marks,
         PageRequest paging,
+        Guid participantId,
+        IAccountSearch accounts,
         ITrainingTitleQuery trainingTitles,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(marks);
         ArgumentNullException.ThrowIfNull(trainingTitles);
+        ArgumentNullException.ThrowIfNull(accounts);
+        if (!await accounts.ExistsAsync(participantId, cancellationToken))
+        {
+            return new PagedResult<ParticipantMarkDto>([], paging.Page, paging.PageSize, 0);
+        }
+
         var page = new Page<RecordedAttendance>(paging);
         await foreach (var mark in marks.WithCancellation(cancellationToken))
         {
-            page.Include(mark);
+            if (!ParticipantRetention.AttendanceExpired(mark.Schedule.EndsAt, mark.Outcome, now))
+            {
+                page.Include(mark);
+            }
         }
 
         var pageResult = page.ToPagedResult();

@@ -727,6 +727,78 @@ public sealed class AttendanceSheetTests
         sheet.Entries.Single().Mark.Should().Be(present);
     }
 
+    /// <summary>Calendar limits use the UTC day and the last valid date of a shorter month.</summary>
+    [Fact]
+    public void Retention_UsesUtcAndTheActualInterruption()
+    {
+        var interruptedAt = new DateTimeOffset(2024, 3, 1, 0, 30, 0, TimeSpan.FromHours(1));
+        var end = interruptedAt.AddDays(1);
+        var outcome = DayOutcome.Interrupted(interruptedAt);
+        var first = new DateTimeOffset(2025, 2, 28, 23, 30, 0, TimeSpan.Zero);
+        var second = first.AddYears(1);
+
+        ParticipantRetention.EvaluationExpired(end, outcome, first.AddTicks(-1)).Should().BeFalse();
+        ParticipantRetention.EvaluationExpired(end, outcome, first).Should().BeTrue();
+        ParticipantRetention.EvaluationExpired(end, DayOutcome.Given(end), first).Should().BeFalse();
+        ParticipantRetention.AttendanceExpired(end, outcome, second.AddTicks(-1)).Should().BeFalse();
+        ParticipantRetention.AttendanceExpired(end, outcome, second).Should().BeTrue();
+        ParticipantRetention.EnrollmentExpired(interruptedAt, second.AddTicks(-1)).Should().BeFalse();
+        ParticipantRetention.EnrollmentExpired(interruptedAt, second).Should().BeTrue();
+    }
+
+    /// <summary>Each pass removes only expired evidence and leaves the delivery outcome intact.</summary>
+    [Fact]
+    public async Task Retention_RemovesRevisionsAndNotesBeforeMarksAndCorrections()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayStart).ShouldBeSuccess();
+        sheet.RecordObservation(id, "Private", FirstDayStart).ShouldBeSuccess();
+        sheet.Evaluate(id, 1, "First", ["ArrivesLate"], TrainingSessionStatus.Published, FirstDayStart).ShouldBeSuccess();
+        sheet.Evaluate(id, 6, null, [], TrainingSessionStatus.Published, FirstDayEnd).ShouldBeSuccess();
+        sheet.Close(FirstDayEnd).ShouldBeSuccess();
+        var outcome = sheet.Outcome;
+        var first = FirstDayEnd.AddMonths(12);
+        var second = FirstDayEnd.AddMonths(24);
+
+        sheet.RemoveExpiredData(first.AddTicks(-1)).ShouldBeSuccess();
+        sheet.Evaluations.Should().HaveCount(2);
+        sheet.Entries.Single().Observations.Should().ContainSingle();
+        ParticipantRetention.NeedsCleanup(sheet, first).Should().BeTrue();
+        sheet.RemoveExpiredData(first).ShouldBeSuccess();
+        sheet.Evaluations.Should().BeEmpty();
+        sheet.Entries.Single().Observations.Should().BeEmpty();
+        ParticipantRetention.NeedsCleanup(sheet, first).Should().BeFalse();
+
+        sheet.CorrectMarkByAdministrator(id, AttendanceMark.Late, AttendanceMark.Present, Reason, Author, second.AddTicks(-1))
+            .ShouldBeSuccess();
+        sheet.CorrectMarkByAdministrator(id, AttendanceMark.Present, AttendanceMark.Absent, Reason, Author, second)
+            .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
+        sheet.Entries.Single().Corrections.Should().ContainSingle();
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
+        sheet.Evaluations.Should().BeEmpty();
+        ParticipantRetention.NeedsCleanup(sheet, second).Should().BeTrue();
+        sheet.RemoveExpiredData(second).ShouldBeSuccess();
+        sheet.RemoveExpiredData(second.AddTicks(1)).ShouldBeSuccess();
+        sheet.Entries.Should().BeEmpty();
+        sheet.Outcome.Should().BeSameAs(outcome);
+        ParticipantRetention.NeedsCleanup(sheet, second).Should().BeFalse();
+        sheet.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>Removing private text leaves the fact, its reason category and its original time.</summary>
+    [Fact]
+    public async Task Retention_RemovesPrivateOutcomeText()
+    {
+        var (sheet, _) = await OpenAsync();
+        var note = CancellationNote.Create("Private").ShouldBeSuccess();
+        sheet.DeclareNotGiven(NotGivenCause.Other, note, FirstDayEnd.AddDays(1)).ShouldBeSuccess();
+
+        sheet.RemoveExpiredData(FirstDayEnd.AddMonths(12)).ShouldBeSuccess();
+
+        sheet.Outcome.Should().Be(DayOutcome.NotGiven(NotGivenCause.Other, null, FirstDayEnd.AddDays(1)));
+    }
+
     private static async Task<(AttendanceSheet Sheet, Enrollment Enrollment)> OpenAsync()
     {
         var (session, _) = Sessions.PublishedOverTwoDays();

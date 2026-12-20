@@ -1,0 +1,138 @@
+# Participant data retention and negative records
+
+Both APIs enforce operational deadlines under [#259](https://github.com/maxime-poulain/TrainingHub/issues/259).
+Physical cleanup starts in report-only mode. Financial retention and the proposed alert
+window remain separate [open questions](scheduling-rules.md#open-questions). Refusals (#244),
+cross-trainer history (#246) and alerts (#247) describe future behavior below.
+
+## Two separate decisions
+
+**OPEN-15** asks when Scheduling must stop keeping identifiable data for a particular purpose.
+**OPEN-25** asks how long a negative entry can affect a new enrollment. A financial dispute
+may justify preserving evidence while the entry has already stopped influencing trainers.
+
+| Data and purpose | Operational limit | Start of the period |
+|---|---|---|
+| Enrollment details and seat changes for session administration | 24 calendar months | Withdrawal, refusal or cancellation time for an ended enrollment. For a confirmed enrollment, the last occurrence end or earlier session cancellation. |
+| Attendance marks and correction history for attendance disputes | 24 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
+| Observations, evaluations, all revisions, comments and conduct motives | 12 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
+| Refusal motive and explanation (#244) | 12 calendar months | Time of refusal. |
+| Contribution to a negative record (#247) | 12 calendar months at most | Same starting point as the source evaluation or refusal. |
+
+For a rescheduled occurrence use its updated scheduled end (ATT-20). Only a recorded
+interruption uses the interruption time (ATT-23). A move cannot revive expired data.
+Calculate the cutoff in UTC by adding calendar months, using the last valid day for a shorter
+month. Each entry expires independently. A later incident never resets an earlier deadline.
+At the cutoff the entry is already expired. A late save, correction, read, delivery retry
+or restore never extends it. Under the proposal a provisional evaluation can count as soon as it is saved.
+The period above sets its latest possible expiry. Do not start a deadline for an ongoing
+session from the date a seat was booked.
+
+## What a trainer can learn
+
+Proposed for #246 and #247.
+
+- Limit history to unexpired evaluations and refusals under ENR-38. Exclude attendance marks,
+  private observations, administrative reasons, financial evidence and restricted copies.
+- For ENR-39, count one qualifying entry per enrollment and occurrence, using the latest eligible
+  evaluation. A score below 3/10 or any conduct motive qualifies, even when both apply. A
+  refusal counts once. An absence, a late arrival, a missing grade or an observation alone contributes nothing
+  (EVA-02 through EVA-04). Never refuse an enrollment automatically.
+- Start with entries from other sessions that already qualified at the enrollment instant.
+  Before delivery or retry, remove entries that have expired or lost eligibility. Never add
+  an assessment that first became negative after enrollment. Suppress an empty warning.
+  Check the current history independently whenever a trainer opens it.
+- From the instant of account erasure, exclude the participant from name searches, direct
+  history reads and pending alerts, even before asynchronous cleanup. Never reconnect an old
+  record to a new account by matching a name or email address.
+
+## Where participant data survives
+
+| Store | Current behavior and policy implications |
+|---|---|
+| Identity and Scheduling | Erasure removes the account name. Scheduling withdraws confirmed seats in published sessions that have yet to start. It retains the enrollment, including the participant ID, agreed price and seat changes. A persistent ID still links records across sessions (ENR-20, ERA-05–07). |
+| Attendance sheets | `AttendanceEntriesDocument` stores enrollment IDs, marks, correction history and private observations in `Entries`. `EvaluationsDocument` stores every revision, including scores, comments and conduct motives, in `Evaluations`. Free text may identify people. Removing an enrollment alone leaves those JSON records in place (ATT-05, ATT-27, EVA-01–05). |
+| Refusals | Include the motive and any explanation when refusals are introduced (ENR-35–39). Expiring an alert must preserve the rule against enrolling again in the same session while enrollment remains possible. |
+| Delivery and operations | An erasure message carries the account ID and email. By default the outbox sweeps delivered messages after 14 days. Pending and poison messages require separate review. API file logging defaults to 31 retained files (ERA-07, `OutboxOptions`, `ApiLoggingOptions`). |
+
+The deployment owner must document backup rotation and how to reapply erasures before restoring access. The repository defines no backup expiry schedule.
+
+## What happens at expiry
+
+Both hosts filter enrollment lists before counting and paging. The attendance and
+evaluation views exclude expired details even when cleanup is late. Administrative
+attendance lookup also checks that the account still exists. ATT-13 closes at attendance
+expiry. Apply the same deadlines before exposing restored data.
+
+At 02:00 UTC each host reviews sheets in batches of 50. The `ParticipantRetention` section
+controls `HourUtc`, `BatchSize`, `ReportOnly` (default true) and `HeldSessionIds` (session GUIDs).
+Review the counts first. With reporting only disabled, the worker removes evaluations,
+revisions, observations and outcome text at 12 months. At 24 months it removes attendance
+entries, corrections, their reasons and linked occurrence reminders. It keeps the outcome,
+the enrollment freeze and financial records. A hold skips physical cleanup only. Releasing
+a hold applies the original dates on the next pass. Apply identical settings on every host.
+
+An earlier correction can change eligibility under EVA-03 only while the evaluation survives.
+
+### Session averages
+
+Keep no historical session average, even
+as an anonymous statistic. This decision applies regardless of group size or the retention
+period ultimately selected. Never archive a group mean, a previous participant mean or a
+sum and count to reconstruct either after expiry.
+
+EVA-05 currently calculates a participant's average per enrollment. At each expiry, exclude
+the expired occurrence's grade from both the sum and the count. Use only the latest eligible
+grade from each remaining occurrence. Zero still counts. Once no eligible grades remain,
+return a null average and a count of zero. A correction cannot restore an expired grade.
+
+### Other statistics and exceptions
+
+The proposal would allow anonymous attendance totals to survive without a fixed deadline
+only while small groups, dates and other available data cannot identify a participant.
+Reassess that risk when new data becomes available. Otherwise discard those totals.
+
+Keep a minimal restriction for the same participant and session while re-enrollment remains
+possible (ENR-36), even if the explanation expires first. Remove it when it can no longer
+affect admission. A retained refusal status alone cannot extend the alert window.
+
+ENR-15 makes the participant immutable and FIN-05 preserves the agreed price permanently.
+Resolve both guarantees before unlinking or deleting an enrollment. Separate necessary
+accounting, refund or dispute evidence from trainer history before cleanup. Record
+the purpose, authority, scope, owner and review date for each exception. Release the hold
+when its grounds end and apply the original deadline. Do not enable cleanup until the
+financial retention schedule and the treatment of existing records are approved.
+
+For existing records, use the original business dates. First report overdue counts without
+changing data. Isolate records with missing dates for review. A rollout must never restart
+all periods at deployment or sweep historical data without checking for exceptions.
+
+## Approval and legal review
+
+The operator acting as data controller should record the applicable jurisdictions, decision
+owner, approval date and policy version. Obtain advice from the data protection officer
+where designated or qualified counsel. Confirm the basis and necessity of each use, including
+sharing subjective assessments across trainers. Review participant notices, access,
+rectification, objection, erasure and restrictions, and whether a data protection impact
+assessment is required. A hidden field in the application cannot settle a data subject request.
+
+Where the [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) applies, review Articles
+5–6, 12–22, 25, 30, 32 and 35. Check sensitive free text under Article 9 and local financial
+obligations separately. The proposed periods are product choices subject to this review.
+The deployment owner should document responsible staff, cleanup frequency, backup expiry,
+restore checks and handling of undeliverable messages before rollout.
+
+## Acceptance examples including planned alerts
+
+| Scenario | Expected behavior |
+|---|---|
+| One participant has grades of 8 and 0 from two occurrences. The 8 expires first. | The mean changes from 4 to 0 with one counted grade. When the 0 expires, the mean is null and the count is zero. No historical average survives. |
+| A session of ten participants once averaged 7.5. All evaluations expire. | No group average survives, even if it would be anonymous. |
+| An account is erased after a warning was queued. | A direct history link stops working and the warning is suppressed, even if the worker has yet to run. |
+| An attendance mark expires before the nightly cleanup. | Neither host allows a correction at the cutoff, even while the mark remains in storage. |
+| A negative evaluation relates to an occurrence ending March 4, 2026 at 10:00 UTC. | Under the proposed 12 months it can count at 09:59 UTC on March 4, 2027. At 10:00 UTC it drops out, even if cleanup has yet to run. |
+| A positive evaluation becomes negative between enrollment and a retry. | The retry adds no warning about that evaluation. |
+| A notice for the March 4 entry queued at 09:59 UTC is retried at 10:01 UTC. | Omit the expired entry. If it was the only one, send no warning. The ordinary enrollment notice still applies. |
+| A trainer corrects attendance to absent after recording a low grade. Attendance is restored after the alert window closes, if corrections are still allowed. | The grade stops counting immediately. Restoring eligibility cannot restore an expired evaluation or restart the alert window. |
+| A refusal expires while the session still accepts enrollments. | The refusal stops contributing to alerts. The participant still cannot enroll again in that session. |
+| A participant erases their account with a refund outstanding. | Keep the agreed price and the evidence needed to settle the refund. Removing the account name alone does not establish anonymity. |

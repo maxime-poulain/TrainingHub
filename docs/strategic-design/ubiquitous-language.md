@@ -238,7 +238,7 @@ The session trainer reads the register. Cross-trainer history remains planned un
 | **Grade** | A whole number from 0 to 10. A grade below 3 is negative. | `EvaluationScore` | [EVA-04][eva] |
 | **Evaluation comment** | An explanation required for grades below 6 or the motive Other. | `OccurrenceEvaluation.Comment` | [EVA-04][eva] |
 | **Conduct motive** | A reason for a negative behavioral assessment on this occurrence, independent of the grade. A late attendance mark alone adds no motive. | `OccurrenceEvaluation.Motives` | [EVA-04][eva] |
-| **Session average** | The mean of the participant’s recorded grades, one per eligible occurrence. Zero counts. Missing grades do not. | `EvaluationProjections` | [EVA-05][eva] |
+| **Session average** | The mean of the participant’s recorded grades, one per eligible occurrence while the grade survives. No historical average is kept. Zero counts. Missing grades do not. | `EvaluationProjections` | [EVA-05][eva] |
 
 ### Time words
 
@@ -277,6 +277,7 @@ The glossary uses the meanings in the middle column. The last column identifies 
 
 | Words | Current meaning | What remains to review |
 | --- | --- | --- |
+| *Retention period*, *alert window* | A retention period limits storage for a specific purpose. An alert window limits how long an entry can influence a warning. | [OPEN-15 and OPEN-25](../functional/participant-retention.md) ask when each ends. Keeping evidence for a refund does not justify a warning. |
 | *Occurrence*, *day*, *sitting* | **Occurrence** is the agreed business term. A single date may contain a morning occurrence and an afternoon occurrence. | The screens say “Add a day” and some code uses `DayOutcome`. Align labels and comments wherever *day* could be mistaken for an entire calendar date. |
 | *Withdraw* | A participant withdraws from a session. An owner unpublishes a training. Scheduling also distinguishes training withdrawal from trainer withdrawal. | Review “Withdraw this training” and the two uses of `TrainingWithdrawn` for cancellation and refusal of new enrollments. |
 | *Plan* | A trainer creates a draft session and plans its occurrences. | Check whether “Plan a session” and `ScheduleOccurrence` make those two actions clear. |

@@ -11,6 +11,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetParticipants;
@@ -25,10 +26,12 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSes
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="accountNames">Where a participant's name is read.</param>
+/// <param name="timeProvider">The clock for enrollment retention.</param>
 public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService,
-    IAccountNameStore accountNames)
+    IAccountNameStore accountNames,
+    TimeProvider timeProvider)
     : IQueryHandler<GetParticipantsByTrainingSessionIdQuery, PagedResult<SessionParticipantDto>?>
 {
     /// <summary>
@@ -42,6 +45,7 @@ public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var now = timeProvider.GetUtcNow();
 
         var trainingSessionId = TrainingSessionId.Create(request.TrainingSessionId);
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
@@ -54,7 +58,7 @@ public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
             return null;
         }
 
-        var enrollments = await schedulingDbContext.Enrollments
+        var enrollments = await schedulingDbContext.VisibleEnrollments(now)
             .AsNoTracking()
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed

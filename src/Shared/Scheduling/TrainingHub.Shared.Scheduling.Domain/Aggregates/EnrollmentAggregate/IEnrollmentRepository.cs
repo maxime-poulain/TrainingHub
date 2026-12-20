@@ -33,11 +33,13 @@ public interface IEnrollmentRepository
     /// </summary>
     /// <param name="participant">The member.</param>
     /// <param name="paging">The page asked for.</param>
+    /// <param name="now">The instant at which to check retention.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The page.</returns>
     Task<PagedResult<Enrollment>> GetPageByParticipantAsync(
         UserId participant,
         PageRequest paging,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -73,11 +75,13 @@ public interface IEnrollmentRepository
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="paging">The page asked for.</param>
+    /// <param name="now">The instant at which to check retention.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The page, newest first, as every page of an aggregate is (ADR 0001).</returns>
     Task<PagedResult<Enrollment>> GetParticipantPageBySessionAsync(
         TrainingSessionId trainingSessionId,
         PageRequest paging,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default);
 
     /// <summary>

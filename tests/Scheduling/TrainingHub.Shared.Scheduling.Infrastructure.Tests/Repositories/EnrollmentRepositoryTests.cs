@@ -20,6 +20,27 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
 {
     private SchedulingStore _store = null!;
 
+    /// <summary>A withdrawn episode expires from the count while the newer one remains visible.</summary>
+    [Fact]
+    public async Task ExpiryPrecedesPagingAndKeepsTheOriginalPrice()
+    {
+        var session = await APublishedSessionAsync();
+        var participant = UserId.Generate();
+        var withdrawn = await EnrollAsync(session, participant);
+        await WithdrawAsync(session, withdrawn.Id);
+        var held = await EnrollAsync(session, participant);
+        var now = Moments.Now.AddMonths(24);
+        var page = await ReadAsync(repository => repository.GetPageByParticipantAsync(
+            participant, new PageRequest { PageSize = 1 }, now));
+        page.TotalCount.Should().Be(1);
+        page.Items.Should().ContainSingle().Which.Id.Should().Be(held.Id);
+        var second = await ReadAsync(repository => repository.GetPageByParticipantAsync(
+            participant, new PageRequest { Page = 2, PageSize = 1 }, now));
+        second.Items.Should().BeEmpty();
+        second.TotalCount.Should().Be(1);
+        (await ReadAsync(repository => repository.GetByIdAsync(withdrawn.Id)))!.AgreedPrice.Should().Be(withdrawn.AgreedPrice);
+    }
+
     /// <summary>Builds the database this test runs against.</summary>
     public async Task InitializeAsync() => _store = await SchedulingStore.CreateAsync();
 
@@ -134,9 +155,9 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         (await ReadAsync(repository => repository.HoldsASeatAsync(session, participant))).Should().BeTrue();
         (await ReadAsync(repository => repository.GetConfirmedByParticipantAsync(participant)))
             .Select(enrollment => enrollment.Id).Should().Equal(held.Id);
-        (await ReadAsync(repository => repository.GetParticipantPageBySessionAsync(session, new PageRequest())))
+        (await ReadAsync(repository => repository.GetParticipantPageBySessionAsync(session, new PageRequest(), Moments.Now)))
             .Items.Select(enrollment => enrollment.Id).Should().Equal(held.Id);
-        (await ReadAsync(repository => repository.GetPageByParticipantAsync(participant, new PageRequest())))
+        (await ReadAsync(repository => repository.GetPageByParticipantAsync(participant, new PageRequest(), Moments.Now)))
             .TotalCount.Should().Be(2);
     }
 

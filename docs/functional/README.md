@@ -16,6 +16,9 @@ Read them in this order: each stops where the next begins.
 | [catalog-rules.md](catalog-rules.md) | The Catalog: becoming a trainer and the trainer's profile and portrait, trainings and their life, the quota of ten, the transfer of a training, the public catalog, contacting a trainer, the administration's sanctions, and the notices and facts the Catalog causes |
 | [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their days, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (cross-trainer history, refusal, refunds) |
 
+The [participant retention policy](participant-retention.md) brings together OPEN-15 and
+OPEN-25, the data each covers and the decisions needed before sharing a participant's history.
+
 ## How to read a rule
 
 - **An identifier for life.** A rule's identifier never changes and is never reused; a rule the
