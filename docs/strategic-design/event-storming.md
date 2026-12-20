@@ -622,6 +622,19 @@ qualifying entry. A correction to absent already excludes the grade (EVA-03).
 expiry again before delivery, so a delayed retry cannot disclose an expired assessment.
 The ordinary enrollment notice remains independent of that decision.
 
+### Waiting list policy (decided, pending implementation)
+
+The [waiting list](../functional/scheduling-rules.md#waiting-list) belongs to Scheduling.
+The following steps describe the proposed flow in ADR 0172. They add no events to the implemented tables above.
+
+| Trigger | Scheduling's decision | Member outcome |
+| --- | --- | --- |
+| A verified member asks to wait for an onsite seat in a full room | Check eligibility and keep one request in arrival order for the session. | The member can leave the list. They hold no enrollment. |
+| A withdrawal, refusal, capacity increase or seat change frees room | Check capacity across every occurrence, accounting for live offers. Reserve each complete seat for the next eligible member. | Only that member receives the invitation for that offer. |
+| The member accepts in time | Recheck eligibility and exchange the reservation for a confirmed enrollment in one operation. | The ordinary enrollment notices follow. |
+| The member declines or the offer expires | Release the reservation and consider the next member while enrollment remains open. | An old invitation cannot claim the seat. |
+| Enrollment closes | End pending requests and offers before settling the minimum on confirmed enrollments. | An invitation never extends the enrollment period. |
+
 ## What the boards show that the code does not
 
 Reading the aggregates tells you what is allowed. Reading the boards tells you three things the code
