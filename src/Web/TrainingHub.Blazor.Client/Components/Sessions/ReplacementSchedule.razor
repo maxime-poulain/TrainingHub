@@ -1,0 +1,346 @@
+@using TrainingHub.GeneratedClients
+@using TrainingHub.Blazor.Client.Infrastructure
+@inject ITrainerReplacementClient Trainer
+@inject ITrainerReplacementAdministrationClient Admin
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<CalendarResources> L
+@inject IStringLocalizer<SessionResources> Sessions
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject ITrainerStandingSource Standing
+@inject IStringLocalizer<EvaluationResources> Grades
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@Common["Replacements"]</MudText>
+        <MudText>@L["ReplacementHint"]</MudText>
+        <MudText Typo="Typo.body2">@Sessions["BrusselsTimeHelper"]</MudText>
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" aria-label="@L["Loading"]" />
+        }
+        else if (_page is null)
+        {
+            <MudAlert Severity="Severity.Error">@L["LoadFailed"]</MudAlert>
+            <MudButton OnClick="@(() => LoadAsync(1))">@Common["Retry"]</MudButton>
+        }
+        else if (_page.Items.Count == 0)
+        {
+            <MudText>@L["NoDuties"]</MudText>
+        }
+        else
+        {
+            @foreach (var session in _page.Items)
+            {
+                <MudPaper Outlined="true" Class="pa-4" @key="session.TrainingSessionId">
+                    <MudStack Spacing="2">
+                        <MudText Typo="Typo.h6" HtmlTag="h2">@(session.Title ?? session.TrainingSessionId.ToString())</MudText>
+                        @if (session.Slots.Any(slot => slot.CanPropose && !slot.Postponed))
+                        {
+                            <MudButton Disabled="@(_busy || _suspended)" Class="align-self-start th-replacement-all" OnClick="@(() => SelectRemaining(session))">
+                                @L["SelectRemaining"]
+                            </MudButton>
+                        }
+                        @foreach (var slot in session.Slots)
+                        {
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" @key="slot.OccurrenceId">
+                                <DayTicket StartsAt="slot.StartsAt" EndsAt="slot.EndsAt" />
+                                <MudLink Href="@($"/catalog/trainers/{slot.AssignedTrainerId}")">@L["AssignedTrainer"]</MudLink>
+                                @if (slot.Postponed || slot.NeedsReplacement)
+                                {
+                                    <MudText Color="Color.Warning">@(slot.Postponed ? L["Postponed"] : L["WaitingForTrainer"])</MudText>
+                                }
+                                @if (slot.ProposedStart is { } start && slot.ProposedEnd is { } end)
+                                {
+                                    <MudText>@L["NewTime"]</MudText>
+                                    <DayTicket StartsAt="start" EndsAt="end" />
+                                }
+                                @if (slot.CandidateId.HasValue)
+                                {
+                                    <MudText>@L["WaitingForAnswer"]</MudText>
+                                }
+                                @if (slot.CanPostpone)
+                                {
+                                    <MudButton Class="th-postpone" Disabled="@(_busy || _suspended)" Color="Color.Warning"
+                                               OnClick="@(() => ConfirmPostponementAsync(session.TrainingSessionId, slot))">
+                                        @L["PostponeNow"]
+                                    </MudButton>
+                                }
+                                @if (slot.CanPropose)
+                                {
+                                    <MudCheckBox T="bool" Label="@L["SelectClass"]" Disabled="@(_busy || _suspended || SelectionLocked(session, slot))"
+                                                 Value="_selected.Contains(slot.OccurrenceId)"
+                                                 ValueChanged="@((bool value) => Select(session, slot.OccurrenceId, value))" />
+                                }
+                                @if (slot.CanTakeAttendance)
+                                {
+                                    <MudButton OnClick="@(() => _attendance = _attendance == slot.OccurrenceId ? null : slot.OccurrenceId)">
+                                        @L["Sheet"]
+                                    </MudButton>
+                                }
+                            </MudStack>
+                            @if (_attendance == slot.OccurrenceId && slot.CanTakeAttendance)
+                            {
+                                <AttendanceRegister AssignedDuty="true" SessionId="session.TrainingSessionId"
+                                                    OccurrenceId="slot.OccurrenceId" @key="slot" />
+                            }
+                        }
+                        @if (session.CanReviewParticipants)
+                        {
+                            <MudButton Class="align-self-start th-duty-participants" Href="@($"/sessions/{session.TrainingSessionId}/participants")">
+                                @Sessions["TabParticipants"]
+                            </MudButton>
+                        }
+                        @if (session.Slots.Any(slot => slot.CanTakeAttendance))
+                        {
+                            <MudButton Class="align-self-start" OnClick="@(() => _grades = _grades == session.TrainingSessionId ? null : session.TrainingSessionId)">
+                                @Grades["Tab"]
+                            </MudButton>
+                            @if (_grades == session.TrainingSessionId)
+                            {
+                                <SessionEvaluations AssignedSessionId="session.TrainingSessionId" Suspended="_suspended" />
+                            }
+                        }
+                        @foreach (var group in session.Slots.Where(item => item.InvitationId.HasValue).GroupBy(item => item.InvitationId!.Value))
+                        {
+                            var deadline = group.First().ExpiresAt!.Value;
+                            <MudPaper Outlined="true" Class="pa-3" @key="group.Key">
+                                <MudText>@L["ReplacementDeadline", SessionTimes.Day(deadline), SessionTimes.Time(deadline)]</MudText>
+                                @foreach (var slot in group)
+                                {
+                                    <DayTicket StartsAt="@(slot.ProposedStart ?? slot.StartsAt)" EndsAt="@(slot.ProposedEnd ?? slot.EndsAt)" />
+                                }
+                                <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_busy || _suspended)"
+                                           Class="th-replacement-accept" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, true))">@L["AcceptInvitation"]</MudButton>
+                                <MudButton Disabled="@(_busy || _suspended)" Class="th-replacement-decline" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, false))">
+                                    @L["DeclineInvitation"]
+                                </MudButton>
+                            </MudPaper>
+                        }
+                        @if (_sessionId == session.TrainingSessionId && _selected.Count > 0)
+                        {
+                            <MudForm OnEnterPressed="InviteAsync" autocomplete="off">
+                                <MudTextField T="string" Label="@L["Colleague"]" @bind-Value="_profile" @bind-Value:after="ResetQualification" Immediate="true"
+                                              Disabled="@(_busy || _suspended)" Variant="Variant.Outlined" />
+                                @if (Candidate.HasValue)
+                                {
+                                    <MudCheckBox T="bool" Class="th-qualification" Label="@L["QualificationConfirmed"]"
+                                                 @bind-Value="_qualified" Disabled="@(_busy || _suspended)" />
+                                }
+                                @if (_selected.Count == 1)
+                                {
+                                    <MudCheckBox T="bool" Label="@L["NewSlot"]" @bind-Value="_move" Disabled="@(_busy || _suspended || _newDateRequired)" />
+                                    @if (_move)
+                                    {
+                                        <MudStack Row="true" Wrap="Wrap.Wrap">
+                                            <MudDatePicker Label="@L["StartDate"]" @bind-Date="_day" Disabled="@(_busy || _suspended)" />
+                                            <MudTimePicker AmPm="false" Label="@Sessions["StartsAtLabel"]" @bind-Time="_start" Disabled="@(_busy || _suspended)" />
+                                            <MudTimePicker AmPm="false" Label="@Sessions["EndsAtLabel"]" @bind-Time="_end" Disabled="@(_busy || _suspended)" />
+                                        </MudStack>
+                                    }
+                                }
+                            </MudForm>
+                            <MudStack Row="true" Wrap="Wrap.Wrap">
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="th-replacement-invite" Disabled="@(!CanInvite)" OnClick="InviteAsync">
+                                    @L["Invite"]
+                                </MudButton>
+                                @if (session.Slots.Where(slot => _selected.Contains(slot.OccurrenceId)).All(slot => !slot.NeedsReplacement))
+                                {
+                                    <MudButton Disabled="@(_busy || _suspended)" Class="th-replacement-report" OnClick="@(() => ProposeAsync(null))">@L["ReportAbsence"]</MudButton>
+                                }
+                            </MudStack>
+                        }
+                    </MudStack>
+                </MudPaper>
+            }
+            @if (_page.TotalPages > 1)
+            {
+                <MudPagination Count="_page.TotalPages" Selected="_page.Page" SelectedChanged="LoadAsync" />
+            }
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    /// <summary>The administration page uses its own policy-protected endpoints.</summary>
+    [Parameter]
+    public bool Administration { get; set; }
+
+    private PagedHttpResponseOfReplacementSessionHttpResponse? _page;
+    private readonly HashSet<Guid> _selected = [];
+    private Guid _sessionId;
+    private Guid? _attendance;
+    private Guid? _grades;
+    private bool _suspended;
+    private string? _profile;
+    private bool _busy;
+    private bool _loading;
+    private bool _move;
+    private bool _qualified;
+    private bool _newDateRequired;
+
+    private void ResetQualification() => _qualified = false;
+    private DateTime? _day;
+    private TimeSpan? _start;
+    private TimeSpan? _end;
+
+    private Guid? Candidate => Guid.TryParse(_profile?.Trim().TrimEnd('/').Split('/').Last(), out var id)
+        && id != Guid.Empty ? id : null;
+    private bool CanInvite => !_busy && !_suspended && Candidate.HasValue && _qualified && _selected.Count > 0
+        && (!_move || (_day.HasValue && _start.HasValue && _end.HasValue));
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        _loading = true;
+        _page = null;
+        ResetSelection();
+        try
+        {
+            _suspended = !Administration && (await Standing.GetAsync()).IsSuspended;
+            _page = Administration
+                ? await Admin.GetReplacementSessionsForAdministrationAsync(page, 10)
+                : await Trainer.GetReplacementSessionsAsync(page, 10);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or ApiException)
+        {
+            Snackbar.Add(L["LoadFailed"], Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ResetSelection()
+    {
+        ResetQualification();
+        _selected.Clear();
+        _move = false;
+        _newDateRequired = false;
+        _profile = null;
+        _day = null;
+        _start = _end = null;
+    }
+
+    private void Select(ReplacementSessionHttpResponse session, Guid occurrenceId, bool value)
+    {
+        if (_sessionId != session.TrainingSessionId)
+        {
+            ResetSelection();
+            _sessionId = session.TrainingSessionId;
+        }
+
+        ResetQualification();
+        if (value)
+        {
+            _selected.Add(occurrenceId);
+        }
+        else
+        {
+            _selected.Remove(occurrenceId);
+        }
+
+        var slot = session.Slots.SingleOrDefault(item => _selected.Count == 1 && _selected.Contains(item.OccurrenceId));
+        _newDateRequired = slot?.Postponed == true;
+        _move = _newDateRequired;
+        _day = null;
+        _start = slot is null ? null : SessionTimes.LocalTime(slot.StartsAt);
+        _end = slot is null ? null : SessionTimes.LocalTime(slot.EndsAt);
+    }
+
+    private void SelectRemaining(ReplacementSessionHttpResponse session)
+    {
+        ResetSelection();
+        foreach (var slot in session.Slots.Where(item => item.CanPropose && !item.Postponed))
+        {
+            Select(session, slot.OccurrenceId, true);
+        }
+    }
+
+    private bool SelectionLocked(ReplacementSessionHttpResponse session, ReplacementSlotHttpResponse slot) =>
+        session.TrainingSessionId == _sessionId && _selected.Count > 0 && !_selected.Contains(slot.OccurrenceId)
+        && (slot.Postponed || _newDateRequired);
+
+    private async Task ConfirmPostponementAsync(Guid sessionId, ReplacementSlotHttpResponse slot)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["PostponeTitle"],
+            L["PostponeExplanation", SessionTimes.Day(slot.StartsAt), SessionTimes.Time(slot.StartsAt)],
+            yesText: L["PostponeNow"],
+            cancelText: Common["Cancel"]);
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        var request = new PostponeOccurrenceHttpRequest
+        {
+            TrainingSessionId = sessionId,
+            OccurrenceId = slot.OccurrenceId,
+            ExpectedStart = slot.StartsAt
+        };
+        await SaveAsync(() => Administration
+            ? Admin.PostponeOccurrenceForAdministrationAsync(request)
+            : Trainer.PostponeOccurrenceAsync(request));
+    }
+
+    private Task InviteAsync() => CanInvite ? ProposeAsync(Candidate) : Task.CompletedTask;
+
+    private Task ProposeAsync(Guid? candidate)
+    {
+        var move = candidate.HasValue && _move;
+        var request = new ReplacementProposalHttpRequest
+        {
+            TrainingSessionId = _sessionId,
+            CandidateId = candidate,
+            QualificationConfirmed = candidate.HasValue && _qualified,
+            OccurrenceIds = [.. _selected],
+            Day = move ? SessionTimes.AsApiDay(_day!.Value) : null,
+            StartsAt = move ? _start : null,
+            EndsAt = move ? _end : null
+        };
+        return SaveAsync(() => Administration
+            ? Admin.ProposeTrainerReplacementForAdministrationAsync(request)
+            : Trainer.ProposeTrainerReplacementAsync(request));
+    }
+
+    private Task ReplyAsync(Guid sessionId, Guid invitationId, bool accept) =>
+        SaveAsync(() => Trainer.AnswerTrainerReplacementAsync(new ReplacementAnswerHttpRequest
+        {
+            TrainingSessionId = sessionId,
+            InvitationId = invitationId,
+            Accept = accept
+        }));
+
+    private async Task SaveAsync(Func<Task> save)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await save();
+            Snackbar.Add(L["ReplacementSaved"], Severity.Success);
+            await LoadAsync(_page!.Page);
+        }
+        catch (ApiException exception) when (exception.StatusCode is 404 or 409)
+        {
+            Snackbar.Add(L["ChangedElsewhere"], Severity.Warning);
+            await LoadAsync(_page!.Page);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or ApiException)
+        {
+            Snackbar.Add(L["ReplacementFailed"], Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

@@ -44,13 +44,17 @@ public sealed class OccurrenceReschedule : ValueObject
     /// </summary>
     public RescheduleNote? Note { get; private init; }
 
+    /// <summary>When the old appointment was called off, if announced before the new date was decided.</summary>
+    public DateTimeOffset? PostponedAt { get; private init; }
+
     private OccurrenceReschedule(
         OccurrenceSchedule previousSchedule,
         OccurrenceSchedule newSchedule,
         RescheduleReason reason,
         UserId rescheduledBy,
         DateTimeOffset rescheduledAt,
-        RescheduleNote? note)
+        RescheduleNote? note,
+        DateTimeOffset? postponedAt)
     {
         PreviousSchedule = previousSchedule;
         NewSchedule = newSchedule;
@@ -58,6 +62,7 @@ public sealed class OccurrenceReschedule : ValueObject
         RescheduledBy = rescheduledBy;
         RescheduledAt = rescheduledAt;
         Note = note;
+        PostponedAt = postponedAt;
     }
 
     /// <summary>
@@ -69,6 +74,7 @@ public sealed class OccurrenceReschedule : ValueObject
     /// <param name="rescheduledBy">The account recording the move.</param>
     /// <param name="rescheduledAt">The instant the move is recorded.</param>
     /// <param name="note">What was written about it, if anything.</param>
+    /// <param name="postponedAt">The earlier postponement, which proves the former slot was never taught.</param>
     /// <returns>The value, or a refusal when the two schedules are the same: that is not a move.</returns>
     public static Result<OccurrenceReschedule> Create(
         OccurrenceSchedule previousSchedule,
@@ -76,7 +82,8 @@ public sealed class OccurrenceReschedule : ValueObject
         RescheduleReason reason,
         UserId rescheduledBy,
         DateTimeOffset rescheduledAt,
-        RescheduleNote? note = null)
+        RescheduleNote? note = null,
+        DateTimeOffset? postponedAt = null)
     {
         ArgumentNullException.ThrowIfNull(previousSchedule);
         ArgumentNullException.ThrowIfNull(newSchedule);
@@ -90,7 +97,7 @@ public sealed class OccurrenceReschedule : ValueObject
         }
 
         return Result<OccurrenceReschedule>.Success(new OccurrenceReschedule(
-            previousSchedule, newSchedule, reason, rescheduledBy, rescheduledAt.ToUniversalTime(), note));
+            previousSchedule, newSchedule, reason, rescheduledBy, rescheduledAt.ToUniversalTime(), note, postponedAt?.ToUniversalTime()));
     }
 
     /// <summary>
@@ -104,5 +111,6 @@ public sealed class OccurrenceReschedule : ValueObject
         yield return RescheduledBy;
         yield return RescheduledAt;
         yield return Note;
+        yield return PostponedAt;
     }
 }

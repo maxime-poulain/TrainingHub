@@ -11,7 +11,12 @@ public static class AttendanceAccess
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(day);
 
-        var firstStart = day.Reschedules.FirstOrDefault(move => move.RescheduledAt >= move.PreviousStartsAt)
+        if (day.Postponed)
+        {
+            return false;
+        }
+
+        var firstStart = day.Reschedules.FirstOrDefault(move => move.PostponedAt is null && move.RescheduledAt >= move.PreviousStartsAt)
             ?.PreviousStartsAt ?? day.StartsAt;
         return firstStart <= now && (session.Status switch
         {

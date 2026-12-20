@@ -16,6 +16,14 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </remarks>
 public interface ITrainingSessionRepository
 {
+    /// <summary>Published sessions with an outstanding invitation or a future assignment for this colleague.</summary>
+    Task<IReadOnlyList<TrainingSession>> GetReplacementDutiesAsync(
+        TrainerId trainer, DateTimeOffset now, CancellationToken cancellationToken = default);
+
+    /// <summary>Sessions with an unanswered invitation or a missed start.</summary>
+    Task<IReadOnlyList<TrainingSession>> GetWithDueReplacementsAsync(
+        DateTimeOffset now, int count, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Finds a session by identifier, with its occurrences, or <see langword="null"/> when there
     /// is none.

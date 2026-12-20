@@ -5,6 +5,7 @@
 @inject IEnrollmentClient EnrollmentClient
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
+@inject IStringLocalizer<CalendarResources> CalendarText
 @inject IStringLocalizer<EnrollmentResources> L
 @inject IStringLocalizer<CommonResources> Common
 
@@ -69,6 +70,10 @@
                         {
                             <div class="th-enrollment-day mb-2">
                                 <MudText Typo="Typo.body2">
+                                    @if (occurrence.Postponed)
+                                    {
+                                        <MudAlert Severity="Severity.Warning">@CalendarText["Postponed"]</MudAlert>
+                                    }
                                     @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                                 </MudText>
                                 @if (ChoosesSeatByOccurrence(context))

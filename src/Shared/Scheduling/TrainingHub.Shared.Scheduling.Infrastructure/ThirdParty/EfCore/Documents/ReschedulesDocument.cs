@@ -26,7 +26,8 @@ internal static class ReschedulesDocument
             reschedule.Reason.Name,
             reschedule.RescheduledBy.Value,
             reschedule.RescheduledAt,
-            reschedule.Note?.Value)));
+            reschedule.Note?.Value,
+            reschedule.PostponedAt)));
 
     /// <summary>
     /// Rebuilds the history of an occurrence from its document, through the domain's factories.
@@ -42,7 +43,8 @@ internal static class ReschedulesDocument
                 RescheduleReason.FromName(stored.Reason),
                 UserId.Create(stored.RescheduledBy),
                 stored.RescheduledAt,
-                stored.Note is null ? null : StoredValue.Read(RescheduleNote.Create(stored.Note), Column)),
+                stored.Note is null ? null : StoredValue.Read(RescheduleNote.Create(stored.Note), Column),
+                stored.PostponedAt),
             Column);
 
     private sealed record StoredReschedule(
@@ -51,5 +53,6 @@ internal static class ReschedulesDocument
         string Reason,
         Guid RescheduledBy,
         DateTimeOffset RescheduledAt,
-        string? Note);
+        string? Note,
+        DateTimeOffset? PostponedAt = null);
 }

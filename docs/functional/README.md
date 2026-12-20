@@ -129,13 +129,16 @@ Members may join the [waiting list for an onsite seat](scheduling-rules.md#waiti
 When all dates have room, the first eligible member receives a private invitation.
 They have up to 24 hours to enroll, bounded by the close of enrollment (ADR 0172).
 
+The principal trainer or administration can invite a qualified colleague for future occurrences.
+They can also postpone an occurrence immediately, independently of any invitation.
+If a class still needs cover when it is due to start, participants get the same
+postponement alert (USR-07, NOT-27, NOT-32).
+
 ## What is decided and not built yet
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
 - payment processing,
-- the declaration and replacement workflows that trigger the undated postponement alert (#256).
-  The email and simulated SMS consumers are ready (NOT-27, NOT-32),
 - an onsite alert if a venue change becomes possible after enrollment (NOT-30, SES-17).
 
 ## Where else to look

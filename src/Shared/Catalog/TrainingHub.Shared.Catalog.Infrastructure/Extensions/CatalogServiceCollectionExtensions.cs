@@ -77,6 +77,7 @@ public static class CatalogServiceCollectionExtensions
             // wrong one (ADR 0082).
             .AddScoped<ITrainingOwnerQuery, TrainingOwnerQuery>()
             .AddScoped<ITrainerIdentityQuery, TrainerIdentityQuery>()
+            .AddScoped<IActiveTrainerAccountQuery, ActiveTrainerAccountQuery>()
             .AddScoped<ITrainerAccountQuery, TrainerAccountQuery>()
             .AddScoped<ITrainerContactQuery, TrainerContactQuery>()
             .AddScoped<ITrainerNamesQuery, TrainerNamesQuery>()

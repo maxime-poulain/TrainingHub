@@ -522,4 +522,10 @@
   <data name="SessionCanceledPartialRefundDue" xml:space="preserve">
     <value>You are owed a partial refund of {0} € including VAT.</value>
   </data>
+  <data name="ReplacementPending" xml:space="preserve"><value>Can you teach these classes? Please reply before the first start.</value></data>
+  <data name="ReplacementAccepted" xml:space="preserve"><value>Replacement confirmed from the first class shown below</value></data>
+  <data name="ReplacementPostponed" xml:space="preserve"><value>Class postponed. A new date will follow.</value></data>
+  <data name="ReplacementDeclined" xml:space="preserve"><value>Replacement declined</value></data>
+  <data name="ReplacementExpired" xml:space="preserve"><value>Replacement invitation expired</value></data>
+  <data name="ReplacementUnavailable" xml:space="preserve"><value>Replacement unavailable</value></data>
 </root>

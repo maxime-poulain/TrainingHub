@@ -100,7 +100,8 @@ public sealed class RefundEntitlement : ValueObject
     private static TimeSpan? DeliveredDuration(
         TrainingOccurrence occurrence, OccurrenceOutcome? outcome, DateTimeOffset? canceledAt)
     {
-        if (occurrence.FirstStart > canceledAt && outcome is null)
+        // An open search prevents teaching, including after the original slot was missed.
+        if (outcome is null && (occurrence.NeedsReplacement || occurrence.FirstStart > canceledAt))
         {
             return TimeSpan.Zero;
         }

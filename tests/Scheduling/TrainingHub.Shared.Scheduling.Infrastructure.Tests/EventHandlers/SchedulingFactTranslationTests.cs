@@ -27,6 +27,33 @@ public sealed class SchedulingFactTranslationTests
             .Callback<IntegrationEvent, CancellationToken>((fact, _) => _published = fact)
             .Returns(Task.CompletedTask);
 
+    /// <summary>A missed start stages one logistical notice, separate from the private answer.</summary>
+    [Theory]
+    [InlineData("Pending", false)]
+    [InlineData("Accepted", false)]
+    [InlineData("Declined", false)]
+    [InlineData("Expired", false)]
+    [InlineData("Unavailable", false)]
+    [InlineData("Postponed", true)]
+    public async Task Replacement_StagesOneParticipantNoticeOnlyForAMissedStart(string outcome, bool postponed)
+    {
+        var occurrence = TrainingOccurrenceId.Generate();
+        var change = new TrainerReplacementChangedDomainEvent(
+            TrainingSessionId.Generate(), TrainingId.Generate(), null, null, TrainerId.Generate(), null,
+            ReplacementOutcome.FromName(outcome), Moments.ScheduleIn(30), occurrence);
+
+        await new PublishIntegrationEventWhenTrainerReplacementChangedDomainEventHandler(_publisher.Object)
+            .Handle(change, CancellationToken.None);
+
+        var expected = new TrainingOccurrencePostponedIntegrationEvent(
+            change.SessionId.Value, occurrence.Value, change.TrainingId.Value, change.FirstSlot.StartsAt);
+        _publisher.Verify(publisher => publisher.PublishAsync(expected, CancellationToken.None),
+            postponed ? Times.Once() : Times.Never());
+        _publisher.Verify(publisher => publisher.PublishAsync(It.IsAny<TrainerReplacementChangedIntegrationEvent>(),
+            CancellationToken.None), Times.Once());
+        _publisher.VerifyNoOtherCalls();
+    }
+
     /// <summary>The session identifier alone is enough for the thank-you email.</summary>
     [Fact]
     public async Task Completion_StagesOnlyTheSessionIdentifier()

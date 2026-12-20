@@ -63,6 +63,29 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
         again.Should().BeEmpty("the ledger holds the reminder already");
     }
 
+    /// <summary>No reminders or presumed delivery while the trainer search remains open.</summary>
+    [Fact]
+    public async Task AwaitingCover_DoesNotStageAReminderOrOpenAPresumedSheet()
+    {
+        var (session, calendar) = Planned(30);
+        var enrollment = Enroll(session, Moments.Now);
+        session.RequestReplacement([session.OnlyOccurrenceId()], Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, session, enrollment);
+
+        (await StageAsync(FirstDay - ADay)).Should().BeEmpty();
+        await using var read = _store.OpenSession();
+        var repository = new TrainingSessionRepository(read);
+        (await repository.GetWithOverdueOccurrencesWithoutSheetsAsync(FirstDay.AddDays(8), 10)).Should().BeEmpty();
+        (await repository.GetWithDueReplacementsAsync(FirstDay - ADay, 10)).Should().BeEmpty();
+        var postponed = (await repository.GetWithDueReplacementsAsync(FirstDay, 10)).Single();
+        postponed.ExpireReplacements(FirstDay).ShouldBeSuccess();
+        repository.Update(postponed);
+        await read.SaveChangesAsync();
+
+        await using var verify = _store.OpenSession();
+        (await new TrainingSessionRepository(verify).GetWithDueReplacementsAsync(FirstDay, 10)).Should().BeEmpty();
+    }
+
     /// <summary>
     /// A confirmed enrollment is reminded; a withdrawn one is not.
     /// </summary>

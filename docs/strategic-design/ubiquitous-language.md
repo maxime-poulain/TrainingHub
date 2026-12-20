@@ -125,7 +125,7 @@ Scheduling covers when a training takes place, who teaches it, who joins it, and
 
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
-| **Session** | One planned delivery of a training by one trainer, with its own schedule, price, and seats. A member's enrollment covers every occurrence in that session.<br>*Avoid* *course* or *training* for a scheduled delivery. | `TrainingSession`, `TrainingSessionId` | [SES-01–03][ses], [USR-07][usr], [ENR-01][enr] |
+| **Session** | One planned delivery of a training with one responsible trainer, with its own schedule, price, and seats. A member's enrollment covers every occurrence in that session.<br>*Avoid* *course* or *training* for a scheduled delivery. | `TrainingSession`, `TrainingSessionId` | [SES-01–03][ses], [USR-07][usr], [ENR-01][enr] |
 | **Session trainer** | The trainer who owned the training when they created the session. They plan its occurrences, take attendance, and grade attendees at each occurrence. Transferring the training leaves the session with this trainer. | `TrainingSession.TrainerId` | [USR-06–07][usr], [INT-02][int], [ATT-04][att], [EVA-01][eva] |
 | **Occurrence** | One scheduled part of a session. A morning class and an afternoon class on the same date can be separate occurrences, each with its own schedule and attendance sheet. Changing the schedule preserves the occurrence's identity.<br>*Avoid* *day* and *sitting* when naming an occurrence. | `TrainingOccurrence`, `TrainingOccurrenceId` | [SES-03–05][ses], [SES-09][ses], [SES-22][ses-freeze], [ATT-01][att] |
 | **Schedule** | When one occurrence starts and ends. The trainer enters one date and two times in Brussels time. The end must be later that day or exactly at the following midnight. For example, Saturday from 21:00 to 00:00 lasts three hours. | `OccurrenceSchedule` | [SES-04][ses], [SES-06–07][ses], [SES-22][ses-freeze] |
@@ -135,7 +135,7 @@ Scheduling covers when a training takes place, who teaches it, who joins it, and
 | **Publish (a session)** | The trainer makes a draft public. The training must be on offer. The draft needs one or more occurrences, all in the future, plus delivery details, a minimum, a price, and an enrollment period that has yet to close. | `TrainingSession.PublishAsync` | [LIF-02–04][lif], [PUB-03–04][pub], [PUB-06–09][pub] |
 | **Published (session)** | A session the trainer has made available for enrollment. It can stay published before enrollment opens, after it closes, or while only existing participants can attend. | `TrainingSessionStatus.Published` | [LIF-02–04][lif], [PUB-08][pub], [INT-10][int-invariants] |
 | **Offered session** | A published session anyone can see in the catalog until enrollment closes. The list includes sessions that have yet to open for enrollment and sessions with full rooms. It excludes sessions kept for existing participants. | `OfferedSessionDto` | [ENR-22][enr], [INT-10][int-invariants] |
-| **Kept for its participants** | When a training is withdrawn while people hold seats, their session stays published with its original trainer and permanently closes to newcomers. Participants can still withdraw before the session begins. If unpublishing the training causes this change, confirmed participants receive an email that the session continues. | `TrainingSession.KeptForItsParticipants`, `TrainingSessionMaintainedIntegrationEvent` | [NOT-12][not], [INT-01–04][int], [INT-10–11][int-invariants], [MIN-08][min] |
+| **Kept for its participants** | When a training is withdrawn while people hold seats, their session stays published with its original trainer and permanently closes to newcomers. Participants can still withdraw before the session begins. If unpublishing the training causes this change, confirmed participants receive an email that the session continues unless a postponed occurrence still needs a new date. | `TrainingSession.KeptForItsParticipants`, `TrainingSessionMaintainedIntegrationEvent` | [NOT-12][not], [INT-01–04][int], [INT-10–11][int-invariants], [MIN-08][min] |
 | **Canceled (session)** | A session called off before its last occurrence ends, even if teaching has already begun. TrainingHub keeps the session and the details of its cancellation on record. | `TrainingSessionStatus.Canceled` | [LIF-06][lif], [LIF-12][lif], [CAN-01][can], [CAN-06][can] |
 | **Completed** | A published session that TrainingHub closes automatically once every occurrence has an outcome. An occurrence declared *not given* counts toward completion. Individual attendance marks can still be missing. | `TrainingSessionStatus.Completed` | [LIF-13][lif], [ATT-07][att], [ATT-12][att] |
 | **Discarded** | A temporary status for a draft that nobody ever joined. TrainingHub removes the draft and frees its reserved time in the same operation. | `TrainingSessionStatus.Discarded` | [LIF-07][lif], [LIF-09][lif] |
@@ -435,3 +435,11 @@ choices. The HTTP fields and public error codes keep their original spelling.
 [usr]: ../functional/scheduling-rules.md#1-identity-members-and-trainers
 [ver]: ../functional/identity-and-access-rules.md#4-email-verification
 [xfr]: ../functional/catalog-rules.md#6-transfer-xfr
+
+### Temporary replacement
+
+The **responsible trainer** manages the session. The **assigned trainer** teaches
+an occurrence and records its attendance and evaluations. A **replacement invitation**
+names selected classes and requires the colleague's consent before any commitment moves.
+A **postponed occurrence** keeps its identity and its former slot for reference until
+a future slot is agreed. It has not been delivered (ADR 0183).

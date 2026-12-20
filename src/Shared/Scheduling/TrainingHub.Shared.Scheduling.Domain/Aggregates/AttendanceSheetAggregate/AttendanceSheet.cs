@@ -444,13 +444,13 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
 
         var schedule = occurrence.Schedule;
 
-        if (!WasHeld(session, occurrence))
+        if (occurrence.NeedsReplacement || !WasHeld(session, occurrence))
         {
             return Result<AttendanceSheet>.Failure(AttendanceSheetErrorCodes.OccurrenceNotHeld,
                 "The session was not published or was canceled before this occurrence began.");
         }
 
-        var sheet = new AttendanceSheet(AttendanceSheetId.Generate(), session.Id, trainingOccurrenceId, session.TrainerId)
+        var sheet = new AttendanceSheet(AttendanceSheetId.Generate(), session.Id, trainingOccurrenceId, occurrence.ReplacementTrainerId ?? session.TrainerId)
         {
             Schedule = schedule,
         };

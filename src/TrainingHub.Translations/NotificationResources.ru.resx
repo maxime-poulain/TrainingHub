@@ -522,4 +522,10 @@
   <data name="SessionCanceledPartialRefundDue" xml:space="preserve">
     <value>Вам полагается частичный возврат в размере {0} € с НДС.</value>
   </data>
+  <data name="ReplacementPending" xml:space="preserve"><value>Сможете провести эти занятия? Ответьте до начала первого занятия.</value></data>
+  <data name="ReplacementAccepted" xml:space="preserve"><value>Замена подтверждена с указанной даты</value></data>
+  <data name="ReplacementPostponed" xml:space="preserve"><value>Занятие перенесено. Новую дату сообщим позже.</value></data>
+  <data name="ReplacementDeclined" xml:space="preserve"><value>Замена отклонена</value></data>
+  <data name="ReplacementExpired" xml:space="preserve"><value>Срок предложения о замене истёк</value></data>
+  <data name="ReplacementUnavailable" xml:space="preserve"><value>Замена невозможна</value></data>
 </root>

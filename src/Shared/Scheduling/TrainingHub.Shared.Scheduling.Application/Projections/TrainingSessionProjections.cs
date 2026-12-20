@@ -134,6 +134,7 @@ public static class TrainingSessionProjections
         => new()
         {
             Id = occurrence.Id.Value,
+            Postponed = occurrence.PostponedAt is not null,
             StartsAt = occurrence.Schedule.StartsAt,
             EndsAt = occurrence.Schedule.EndsAt,
             OnsiteSeatsTaken = occurrence.Occupancy.Onsite,
@@ -148,6 +149,7 @@ public static class TrainingSessionProjections
                     EndsAt = reschedule.NewSchedule.EndsAt,
                     Reason = reschedule.Reason.Name,
                     RescheduledAt = reschedule.RescheduledAt,
+                    PostponedAt = reschedule.PostponedAt,
                     Note = reschedule.Note?.Value
                 })
             ]

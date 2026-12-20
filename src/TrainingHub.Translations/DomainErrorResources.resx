@@ -324,4 +324,5 @@
   <data name="AttendanceSheet.TeachingRecordChanged" xml:space="preserve">
     <value>The teaching duration has changed. Check it before trying again.</value>
   </data>
+  <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Select an eligible colleague and future occurrences. Only one occurrence can change date at a time.</value></data>
 </root>

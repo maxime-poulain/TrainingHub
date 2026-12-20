@@ -56,6 +56,9 @@ public sealed class IntegrationEventSerializerTests
         new ParticipantEnrolledIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Onsite", 3, 12, DateTimeOffset.UnixEpoch),
         new SeatOfferedIntegrationEvent(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+        new TrainerReplacementChangedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            "Accepted", DateTimeOffset.UnixEpoch),
         new EnrollmentRefusedIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
         new ParticipantWithdrewIntegrationEvent(

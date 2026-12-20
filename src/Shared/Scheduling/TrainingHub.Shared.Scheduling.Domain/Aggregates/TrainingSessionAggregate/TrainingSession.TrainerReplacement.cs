@@ -1,0 +1,237 @@
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+
+public sealed partial class TrainingSession
+{
+    private readonly List<TrainerReplacement> _replacements = [];
+
+    /// <summary>Proposals and answers, including earlier assignments.</summary>
+    public IReadOnlyCollection<TrainerReplacement> Replacements => _replacements.AsReadOnly();
+
+    /// <summary>An explicit postponement immediately supersedes any live invitation for the original appointment.</summary>
+    internal Result PostponeWithoutDate(TrainingOccurrenceId id, TrainerId assignedTrainer, DateTimeOffset now, Func<Result> release)
+    {
+        var occurrence = _occurrences.Find(item => item.Id == id);
+        if (occurrence is null)
+        {
+            return UnknownOccurrence();
+        }
+
+        if (Status != TrainingSessionStatus.Published)
+        {
+            return InvalidReplacement();
+        }
+
+        if (occurrence.PostponedAt is not null)
+        {
+            return Result.Success();
+        }
+
+        if (occurrence.FirstStart <= now || (occurrence.ReplacementTrainerId ?? TrainerId) != assignedTrainer)
+        {
+            return InvalidReplacement();
+        }
+
+        return release().Tap(() =>
+        {
+            EndInvitationsFor(id, now);
+            Postpone(occurrence, now);
+        });
+    }
+
+    private void EndInvitationsFor(TrainingOccurrenceId id, DateTimeOffset now)
+    {
+        // Consent covers a whole selection. No other appointment changes hands when an invitation lapses.
+        foreach (var invitation in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending && item.Selection.Contains(id)))
+        {
+            invitation.Finish("Expired", now);
+            Announce(invitation);
+        }
+    }
+
+    private void Postpone(TrainingOccurrence occurrence, DateTimeOffset now, TrainerId? calendarToRelease = null)
+    {
+        occurrence.Postpone(now);
+        AddDomainEvent(new TrainerReplacementChangedDomainEvent(
+            Id, TrainingId, null, null, TrainerId, null, ReplacementOutcome.Postponed, occurrence.Schedule, occurrence.Id, calendarToRelease));
+    }
+
+    /// <summary>Report an absence even if no colleague is known yet. This does not disclose the cause.</summary>
+    public Result RequestReplacement(IReadOnlyCollection<TrainingOccurrenceId> selection, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(selection);
+        var selected = _occurrences.FindAll(item => selection.Contains(item.Id));
+        if (Status != TrainingSessionStatus.Published || selected.Count == 0 || selected.Count != selection.Count
+            || selected.Exists(item => item.FirstStart <= now || item.NeedsReplacement))
+        {
+            return InvalidReplacement();
+        }
+
+        foreach (var item in selected)
+        {
+            item.RequestReplacement();
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>Ask one colleague about all selected occurrences after checking the calendar.</summary>
+    internal Result ProposeReplacement(TrainerId candidateId, UserId requestedBy,
+        IReadOnlyCollection<TrainingOccurrenceId> selection, DateTimeOffset now, OccurrenceSchedule? schedule,
+        Func<IReadOnlyCollection<TrainingOccurrence>, Result> check)
+    {
+        var selected = _occurrences.FindAll(item => selection.Contains(item.Id));
+        if (Status != TrainingSessionStatus.Published || selected.Count == 0 || selected.Count != selection.Count
+            || (schedule is not null && selected.Count != 1)
+            || selected.Exists(item => (item.FirstStart <= now && (!item.NeedsReplacement || schedule is null))
+                || (item.PostponedAt is not null && (schedule is null || schedule == item.Schedule))
+                || (item.ReplacementTrainerId ?? TrainerId) == candidateId))
+        {
+            return InvalidReplacement();
+        }
+
+        if (_replacements.Exists(other => other.Outcome == TrainerReplacement.Pending && other.ExpiresAt > now
+                && other.Selection.Any(selection.Contains)))
+        {
+            return Result.Failure(ErrorCodes.ConcurrencyConflict, "A colleague is already considering this occurrence.");
+        }
+
+        var result = schedule is null ? Result.Success()
+            : EnsureTheDurationIsKept(selected[0].Schedule, schedule).Bind(() => EnsureFits(schedule, now, selected[0]));
+        return result.Bind(() => check(selected)).Tap(() =>
+        {
+            foreach (var occurrence in selected)
+            {
+                occurrence.RequestReplacement();
+            }
+
+            var proposal = TrainerReplacement.Invite(candidateId, requestedBy, selected, now, schedule);
+            _replacements.Add(proposal);
+            Announce(proposal);
+        });
+    }
+
+    /// <summary>Apply a timely answer only if the complete selection can still be transferred.</summary>
+    internal Result AnswerReplacement(TrainerReplacementId id, TrainerId candidateId, bool accept,
+        DateTimeOffset now, Func<IReadOnlyCollection<TrainingOccurrence>, Result> reserve)
+    {
+        var proposal = _replacements.Find(item => item.Id == id && item.CandidateId == candidateId);
+        if (proposal is null)
+        {
+            return Result.Failure(ErrorCodes.NotFound, "The invitation was not found.");
+        }
+
+        if (proposal.Outcome != TrainerReplacement.Pending)
+        {
+            return Result.Failure(ErrorCodes.ConcurrencyConflict, "This invitation has ended.");
+        }
+
+        var selected = _occurrences.FindAll(item => proposal.Selection.Contains(item.Id));
+        if (Status != TrainingSessionStatus.Published || proposal.ExpiresAt <= now
+            || selected.Count != proposal.Selection.Count || selected.Exists(item => !item.NeedsReplacement))
+        {
+            return Finish(proposal, "Expired", now);
+        }
+
+        if (!accept)
+        {
+            return Finish(proposal, "Declined", now);
+        }
+
+        var schedule = proposal.ProposedSchedule;
+        var result = schedule is null || schedule == selected[0].Schedule
+            ? Confirm(null)
+            : EnsureFits(schedule, now, selected[0]).Bind(() => OccurrenceReschedule.Create(
+                selected[0].Schedule, schedule, RescheduleReason.Unforeseen, proposal.RequestedBy, now,
+                postponedAt: selected[0].PostponedAt).Match(Confirm, Result.Failure));
+
+        return result.Match(
+            () => Finish(proposal, TrainerReplacement.Accepted, now),
+            _ => Finish(proposal, "Unavailable", now));
+
+        Result Confirm(OccurrenceReschedule? move) => reserve(selected).Tap(() =>
+        {
+            foreach (var item in selected)
+            {
+                if (move is not null)
+                {
+                    item.Reschedule(move);
+                    AddDomainEvent(new TrainingOccurrenceRescheduledDomainEvent(
+                        Id, TrainingId, item.Id, move.PreviousSchedule, move.NewSchedule, move.Reason));
+                }
+
+                item.AssignTo(candidateId == TrainerId ? null : candidateId);
+            }
+        });
+    }
+
+    /// <summary>Keep earlier teaching intact when a colleague can no longer teach the next classes.</summary>
+    internal Result WithdrawSubstitute(TrainerId trainer, DateTimeOffset now, Func<TrainingOccurrenceId, Result> release)
+    {
+        if (Status != TrainingSessionStatus.Published)
+        {
+            return Result.Success();
+        }
+
+        foreach (var invitation in _replacements.Where(item => item.CandidateId == trainer && item.Outcome == TrainerReplacement.Pending))
+        {
+            invitation.Finish(invitation.ExpiresAt <= now ? "Expired" : "Unavailable", now);
+            Announce(invitation);
+        }
+
+        var result = Result.Success();
+        foreach (var item in _occurrences.Where(item => item.ReplacementTrainerId == trainer && item.Schedule.StartsAt > now))
+        {
+            result = result.Bind(() => release(item.Id)).Tap(() =>
+            {
+                item.AssignTo(null);
+                item.RequestReplacement();
+                AddDomainEvent(new TrainerReplacementChangedDomainEvent(
+                    Id, TrainingId, null, trainer, TrainerId, null, ReplacementOutcome.Unavailable, item.Schedule, item.Id));
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>Settle outstanding invitations at their exclusive deadline.</summary>
+    public Result ExpireReplacements(DateTimeOffset now)
+    {
+        if (Status == TrainingSessionStatus.Published)
+        {
+            foreach (var item in _occurrences.Where(item => item.NeedsReplacement
+                         && item.PostponedAt is null && item.Schedule.StartsAt <= now))
+            {
+                Postpone(item, now, item.ReplacementTrainerId ?? TrainerId);
+            }
+        }
+
+        foreach (var proposal in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending && item.ExpiresAt <= now))
+        {
+            proposal.Finish("Expired", now);
+            Announce(proposal);
+        }
+
+        return Result.Success();
+    }
+
+    private Result Finish(TrainerReplacement proposal, string outcome, DateTimeOffset now)
+    {
+        proposal.Finish(outcome, now);
+        Announce(proposal);
+        return Result.Success();
+    }
+
+    private void Announce(TrainerReplacement proposal)
+        => AddDomainEvent(new TrainerReplacementChangedDomainEvent(
+            Id, TrainingId, proposal.Id, proposal.CandidateId, TrainerId, proposal.RequestedBy, ReplacementOutcome.FromName(proposal.Outcome),
+            proposal.ProposedSchedule ?? _occurrences.Where(item => proposal.Selection.Contains(item.Id))
+                .MinBy(item => item.Schedule.StartsAt)!.Schedule));
+
+    private static Result InvalidReplacement()
+        => Result.Failure(TrainingSessionErrorCodes.InvalidReplacement, "Select another eligible colleague and future occurrences.");
+}

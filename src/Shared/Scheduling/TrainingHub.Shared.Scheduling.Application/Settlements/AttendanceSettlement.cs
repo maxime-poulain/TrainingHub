@@ -44,11 +44,19 @@ public sealed class AttendanceSettlement(
         var now = timeProvider.GetUtcNow();
         var endedBefore = now - AttendanceSheet.PresumptionDelay;
 
+        var due = await sessionRepository.GetWithDueReplacementsAsync(now, batchSize, cancellationToken);
+        foreach (var session in due)
+        {
+            session.ExpireReplacements(now).Switch(
+                () => sessionRepository.Update(session), errors => throw Refused("a replacement", errors));
+        }
+
+        await CommitAsync(due.Count, cancellationToken);
         var presumed = await PresumeTheOpenSheetsAsync(endedBefore, now, batchSize, cancellationToken);
         var opened = await PresumeOccurrencesWithoutSheetsAsync(endedBefore, now, batchSize, cancellationToken);
         var completed = await CompleteTheSettledSessionsAsync(batchSize, cancellationToken);
 
-        return Math.Max(presumed, Math.Max(opened, completed));
+        return Math.Max(due.Count, Math.Max(presumed, Math.Max(opened, completed)));
     }
 
     private async Task<int> PresumeTheOpenSheetsAsync(
@@ -87,7 +95,7 @@ public sealed class AttendanceSettlement(
                 .ToHashSet();
 
             foreach (var occurrence in session.Occurrences.Where(candidate =>
-                         candidate.Schedule.EndsAt <= endedBefore && !opened.Contains(candidate.Id)))
+                         !candidate.NeedsReplacement && candidate.Schedule.EndsAt <= endedBefore && !opened.Contains(candidate.Id)))
             {
                 var sheet = AttendanceSheet.OpenToPresume(session, occurrence.Id, enrollments, now)
                     .Match(created => created, errors => throw Refused("an occurrence", errors));

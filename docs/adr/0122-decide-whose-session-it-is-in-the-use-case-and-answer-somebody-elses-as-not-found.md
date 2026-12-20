@@ -1,6 +1,6 @@
 # 0122 — Decide whose session it is in the use case, and answer somebody else's as not found
 
-- **Status:** Accepted — amended by [0152](0152-answer-a-write-to-somebody-elses-training-as-not-found.md): a write to somebody else's training is answered as not found too, since an unpublished or withheld training's identifier is not public. See [0181](0181-separate-exclusion-and-correction-authority.md) for administrative exclusions
+- **Status:** Accepted — amended by [0152](0152-answer-a-write-to-somebody-elses-training-as-not-found.md): a write to somebody else's training is answered as not found too, since an unpublished or withheld training's identifier is not public. See [0181](0181-separate-exclusion-and-correction-authority.md) for administrative exclusions — amended by [0183](0183-confirm-temporary-teaching-per-occurrence.md) for temporary teaching assignments
 - **Date:** 2026-12-15
 
 ## Context

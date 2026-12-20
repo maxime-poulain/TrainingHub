@@ -52,6 +52,7 @@
                     <MudMenuItem Href="/trainings">@L["MyTrainings"]</MudMenuItem>
                     <AuthorizeView Policy="@SessionPolicies.Member" Context="trainerMember">
                         <MudMenuItem Href="/calendar">@L["MyCalendar"]</MudMenuItem>
+                        <MudMenuItem Href="/replacements">@L["Replacements"]</MudMenuItem>
                         <MudMenuItem Href="/participants">@L["ParticipantHistory"]</MudMenuItem>
                     </AuthorizeView>
                     <MudDivider/>
@@ -65,6 +66,7 @@
                     <MudMenuItem Href="/administration/trainings">@L["ModerateTrainings"]</MudMenuItem>
                     <MudMenuItem Href="/administration/outbox">@L["Outbox"]</MudMenuItem>
                     <MudMenuItem Href="/administration/attendance">@L["ManageAttendance"]</MudMenuItem>
+                    <MudMenuItem Href="/administration/replacements">@L["Replacements"]</MudMenuItem>
                     @* The one door of an account an administrator shares with the members: its own
                        password (ADR 0160). A member reaches theirs from their account page. *@
                     <MudMenuItem Href="/password">@L["ChangeMyPassword"]</MudMenuItem>

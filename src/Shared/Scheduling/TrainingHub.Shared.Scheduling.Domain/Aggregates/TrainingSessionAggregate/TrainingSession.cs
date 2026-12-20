@@ -339,7 +339,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (HasEverHadAnEnrollment && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
+        if ((HasEverHadAnEnrollment || HasReplacementActivity) && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
         {
             return Result.Failure(TrainingSessionErrorCodes.DeliveryFrozen,
                 "Somebody has enrolled: the delivery mode and the place can no longer change.");
@@ -609,6 +609,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <returns>Success, or the rule that refused it.</returns>
     public Result Unpublish(DateTimeOffset now)
         => EnsurePublished()
+            .Bind(() => !HasReplacementActivity ? Result.Success() : InvalidReplacement())
             .Bind(EnsureItTakesNewParticipants)
             .Bind(EnsureNobodyIsEnrolled)
             .Bind(EnsureNoEnrollmentHistory)
@@ -628,8 +629,8 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// <see cref="PlannedRescheduleNotice"/> before the occurrence starts. An
     /// <see cref="RescheduleReason.Unforeseen"/> one owes no notice and may be recorded until the
     /// occurrence was due to end — a trainer taken ill an hour into the morning still has an
-    /// occurrence to move — but never afterwards: an occurrence that is over was delivered or was
-    /// not, and neither is a reschedule.
+    /// occurrence to move. A postponement already confirmed without a date is the exception.
+    /// The missed appointment never began and can still be given a new date (ADR 0183).
     /// </para>
     /// <para>
     /// Either way the occurrence actually moves, keeps its duration, starts in the future, overlaps no other
@@ -665,16 +666,28 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return UnknownOccurrence();
         }
 
+        if (occurrence.PostponedAt is null && (occurrence.NeedsReplacement || occurrence.ReplacementTrainerId is not null))
+        {
+            return InvalidReplacement();
+        }
+
         var previousSchedule = occurrence.Schedule;
 
         return EnsurePublished()
-            .Bind(() => EnsureTheNoticeIsGiven(previousSchedule, reason, now))
+            // Participants have already been told that the original appointment is off.
+            .Bind(() => occurrence.PostponedAt is null ? EnsureTheNoticeIsGiven(previousSchedule, reason, now) : Result.Success())
             .Bind(() => EnsureTheDurationIsKept(previousSchedule, newSchedule))
             .Bind(() => EnsureFits(newSchedule, now, moved: occurrence))
-            .Bind(() => OccurrenceReschedule.Create(previousSchedule, newSchedule, reason, rescheduledBy, now, note)
+            .Bind(() => OccurrenceReschedule.Create(previousSchedule, newSchedule, reason, rescheduledBy, now, note, occurrence.PostponedAt)
                 .Match(
                     reschedule => commitTheTrainer().Tap(() =>
                     {
+                        if (occurrence.PostponedAt is not null)
+                        {
+                            EndInvitationsFor(occurrenceId, now);
+                            occurrence.AssignTo(null);
+                        }
+
                         occurrence.Reschedule(reschedule);
                         AddDomainEvent(new TrainingOccurrenceRescheduledDomainEvent(
                             Id,
@@ -730,6 +743,11 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         Status = TrainingSessionStatus.Canceled;
         _waitingEntries.Clear();
         Cancellation = cancellation;
+        foreach (var proposal in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending))
+        {
+            proposal.Finish("Expired", cancellation.CanceledAt);
+            Announce(proposal);
+        }
 
         AddDomainEvent(new TrainingSessionCanceledDomainEvent(
             Id,
@@ -754,7 +772,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         ArgumentNullException.ThrowIfNull(occurrencesWithAnOutcome);
 
         if (Status != TrainingSessionStatus.Published
-            || !_occurrences.TrueForAll(occurrence => occurrencesWithAnOutcome.Contains(occurrence.Id)))
+            || !_occurrences.TrueForAll(occurrence => !occurrence.NeedsReplacement && occurrencesWithAnOutcome.Contains(occurrence.Id)))
         {
             return Result.Success();
         }
@@ -1141,14 +1159,14 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     private bool MeetsMinimum => MinimumParticipants is not null && Occupancy.Total >= MinimumParticipants.Count;
 
     private bool IsOver(DateTimeOffset now)
-        => _occurrences.TrueForAll(occurrence => occurrence.Schedule.EndsAt <= now);
+        => _occurrences.TrueForAll(occurrence => !occurrence.NeedsReplacement && occurrence.Schedule.EndsAt <= now);
 
     /// <summary>
     /// Whether any occurrence has reached its first start. Moving it later cannot reopen withdrawal
     /// or allow cancellation for falling below the minimum (ADR 0123, ADR 0162).
     /// </summary>
     internal bool HasBegun(DateTimeOffset now)
-        => _occurrences.Exists(occurrence => occurrence.FirstStart <= now);
+        => _occurrences.Exists(occurrence => !occurrence.NeedsReplacement && occurrence.FirstStart <= now);
 
     private Result EnsureItTakesNewParticipants()
     {
@@ -1172,8 +1190,15 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         return Result.Success();
     }
 
+    private bool HasReplacementActivity => _replacements.Count > 0 || _occurrences.Exists(item => item.NeedsReplacement);
+
     private Result EnsureTheScheduleCanBeEdited()
     {
+        if (HasReplacementActivity)
+        {
+            return InvalidReplacement();
+        }
+
         if (IsFinal)
         {
             return FinalSession();
@@ -1217,7 +1242,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         var others = _occurrences
-            .Where(occurrence => !ReferenceEquals(occurrence, moved))
+            .Where(occurrence => occurrence.PostponedAt is null && !ReferenceEquals(occurrence, moved))
             .Select(occurrence => occurrence.Schedule)
             .ToList();
 

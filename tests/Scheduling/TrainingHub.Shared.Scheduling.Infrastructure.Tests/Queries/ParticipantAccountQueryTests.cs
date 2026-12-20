@@ -109,13 +109,75 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         (await query.GetMaintainedSessionAsync(sessionId.Value, Moments.Now)).Should().BeNull();
     }
 
-    /// <summary>Only a published session with the original start still needs an undated notice.</summary>
+    /// <summary>An undated postponement supersedes a queued reassurance, even if another class still has a date.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Maintenance_AnUndatedPostponementTakesPriorityOverReassurance(bool multipleClasses)
+    {
+        var planned = multipleClasses ? Sessions.PublishedOverTwoDays() : Sessions.Published();
+        var sessionId = await StoreAsync(planned);
+        var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        await EnrollAsync(sessionId, member);
+        await using var context = _store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var calendars = new TrainerCalendarRepository(context);
+        var session = (await sessions.GetPublishedAsync(sessionId))!;
+        var calendar = (await calendars.GetByTrainerIdAsync(session.TrainerId))!;
+        var day = session.Occurrences.MaxBy(item => item.Schedule.StartsAt)!;
+        TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Reversible, Moments.Now)
+            .ShouldBeSuccess();
+        sessions.Update(session);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        var now = Moments.Now.AddHours(1);
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day.Id, now).ShouldBeSuccess();
+        sessions.Update(session);
+        calendars.Update(calendar);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        await using var delivery = _store.OpenSession();
+        var query = new ParticipantAccountQuery(delivery, _identity);
+        var recipients = await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, day.Schedule.StartsAt);
+        recipients.Select(account => account.AccountId).Should().Equal([member.Value]);
+        (await query.GetMaintainedSessionAsync(sessionId.Value, now)).Should().BeNull();
+    }
+
+    /// <summary>A delayed warning must not tell participants to skip a class restored to its original time.</summary>
+    [Fact]
+    public async Task Postponement_RestoringTheOriginalTimeSuppressesAnOldWarning()
+    {
+        var planned = Sessions.Published();
+        var (session, calendar) = planned;
+        var day = session.Occurrences.Single();
+        var original = day.Schedule;
+        var trainer = UserId.Generate();
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day.Id, Moments.Now)
+            .ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day.Id, Moments.ScheduleIn(32),
+            RescheduleReason.Unforeseen, trainer, Moments.Now.AddHours(1)).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, day.Id, original,
+            RescheduleReason.Unforeseen, trainer, Moments.Now.AddHours(2)).ShouldBeSuccess();
+        var sessionId = await StoreAsync(planned);
+        var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
+        await EnrollAsync(sessionId, member);
+        await using var context = _store.OpenSession();
+        var query = new ParticipantAccountQuery(context, _identity);
+
+        var recipients = await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, original.StartsAt);
+
+        recipients.Should().BeEmpty();
+    }
+
+    /// <summary>Only a published session with a pending postponement still needs an undated notice.</summary>
     [Fact]
     public async Task Postponement_StopsReachingAccountsAfterAMoveOrCancellation()
     {
         var planned = Sessions.PublishedOverTwoDays();
         var day = planned.Session.Occurrences.First();
         var start = day.Schedule.StartsAt;
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(planned.Session, planned.Calendar, day.Id, Moments.Now)
+            .ShouldBeSuccess();
         var sessionId = await StoreAsync(planned);
         var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
         var enrollment = await EnrollAsync(sessionId, member);

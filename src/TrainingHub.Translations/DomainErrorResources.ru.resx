@@ -324,4 +324,5 @@
   <data name="AttendanceSheet.TeachingRecordChanged" xml:space="preserve">
     <value>Продолжительность занятия изменилась. Проверьте её и повторите попытку.</value>
   </data>
+  <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Выберите подходящего коллегу и будущие занятия. Перенести можно только одно занятие за раз.</value></data>
 </root>

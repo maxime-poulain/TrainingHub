@@ -31,6 +31,51 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
     /// <summary>Closes the connection, and the database with it.</summary>
     public async Task DisposeAsync() => await _store.DisposeAsync();
 
+    /// <summary>A pending invitation round-trips with its schedule and transfers only on acceptance.</summary>
+    [Fact]
+    public async Task Replacement_PersistsTheInvitationAndBothCalendars()
+    {
+        var (session, initial) = Sessions.Published();
+        var candidate = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var alternative = Moments.ScheduleIn(31);
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, candidate, UserId.Generate(),
+            [session.OnlyOccurrenceId()], Moments.Now, alternative).ShouldBeSuccess();
+        await using (var write = _store.OpenSession())
+        {
+            write.TrainingSessions.Add(session);
+            write.TrainerCalendars.Add(initial);
+            await write.SaveChangesAsync();
+        }
+
+        await using (var answer = _store.OpenSession())
+        {
+            var sessions = new TrainingSessionRepository(answer);
+            var calendars = new TrainerCalendarRepository(answer);
+            var current = (await sessions.GetReplacementDutiesAsync(candidate.Id, Moments.Now)).Single();
+            current.Id.Should().Be(session.Id);
+            var owner = (await calendars.GetByTrainerIdAsync(initial.Id))!;
+            var invitation = current.Replacements.Single();
+            invitation.ProposedSchedule.Should().Be(alternative);
+            invitation.Selection.Should().Equal(session.OnlyOccurrenceId());
+            TrainingSessionPlanningDomainService.AnswerReplacement(current, candidate, invitation.Id, true, true,
+                new Dictionary<TrainerId, TrainerCalendar> { [owner.Id] = owner }, Moments.Now, UserId.Generate()).ShouldBeSuccess();
+            calendars.Update(owner);
+            calendars.Add(candidate);
+            sessions.Update(current);
+            await answer.SaveChangesAsync();
+        }
+
+        await using var read = _store.OpenSession();
+        var repository = new TrainingSessionRepository(read);
+        var stored = (await repository.GetReplacementDutiesAsync(candidate.Id, Moments.Now)).Single();
+        (await repository.GetReplacementDutiesAsync(candidate.Id, alternative.StartsAt)).Should().BeEmpty();
+        (await repository.GetReplacementDutiesAsync(initial.Id, Moments.Now)).Should().BeEmpty();
+        stored.Replacements.Single().Outcome.Should().Be(TrainerReplacement.Accepted);
+        stored.Occurrences.Single().ReplacementTrainerId.Should().Be(candidate.Id);
+        (await ReadAsync(initial.Id))!.Commitments.Should().BeEmpty();
+        (await ReadAsync(candidate.Id))!.Commitments.Single().Schedule.Should().Be(alternative);
+    }
+
     /// <summary>A calendar comes back under its trainer, with every commitment it held.</summary>
     [Fact]
     public async Task ACalendar_ComesBackWithItsCommitments()

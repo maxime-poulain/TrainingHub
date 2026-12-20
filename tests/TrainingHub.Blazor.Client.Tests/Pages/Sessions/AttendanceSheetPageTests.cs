@@ -101,6 +101,35 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         }
     }
 
+    /// <summary>The missed slot remains available for planning and never opens a sheet.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UndatedPostponement_OffersAReplacementDateWithoutOpeningAttendance(bool enrolled)
+    {
+        _day.Postponed = true;
+        var planning = Render<SessionPlanning>(parameters => parameters
+            .Add(view => view.Session, _session)
+            .Add(view => view.Editable, !enrolled)
+            .Add(view => view.Reschedulable, enrolled));
+
+        planning.FindAll(".th-planning-reschedule").Should().HaveCount(enrolled ? 2 : 1);
+        planning.FindAll(".th-planning-attendance").Should().BeEmpty();
+
+        var start = _day.StartsAt;
+        _day.Postponed = false;
+        _day.Reschedules = [new OccurrenceRescheduleHttpResponse
+        {
+            PreviousStartsAt = start,
+            PostponedAt = start.AddDays(-1),
+            RescheduledAt = start.AddHours(1)
+        }];
+        _day.StartsAt = DateTimeOffset.UtcNow.AddDays(2);
+        _day.EndsAt = _day.StartsAt.AddHours(1);
+        Page().FindAll(".th-attendance-unavailable").Should().ContainSingle();
+        _attendance.VerifyNoOtherCalls();
+    }
+
     /// <summary>Only the original start of a sitting that actually began matters at cancellation.</summary>
     [Fact]
     public void CancellationDuringASittingKeepsTheSheetAfterAMove()

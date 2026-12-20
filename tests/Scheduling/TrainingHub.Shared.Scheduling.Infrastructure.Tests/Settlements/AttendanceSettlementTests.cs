@@ -6,6 +6,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.V
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -208,6 +209,84 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         (await SettleAsync(Presumable, batchSize: 2)).Should().Be(2);
         (await SettleAsync(Presumable, batchSize: 2)).Should().Be(1);
         (await SettleAsync(Presumable, batchSize: 2)).Should().Be(0);
+    }
+
+    /// <summary>A closed venue is announced once. A later date never turns the lost slot into a taught day.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EarlyPostponement_SurvivesTheOriginalDeadlineWithoutPresumingTeaching(bool announceNewDate)
+    {
+        var (original, enrolled) = await StoreASessionAsync();
+        var day = original.Occurrences.Single();
+        var declared = day.Schedule.StartsAt.AddDays(-2);
+        await using (var write = _store.OpenSession())
+        {
+            var sessions = new TrainingSessionRepository(write);
+            var calendars = new TrainerCalendarRepository(write);
+            var session = (await sessions.GetByIdAsync(original.Id))!;
+            var owner = (await calendars.GetByTrainerIdAsync(session.TrainerId))!;
+            TrainingSessionPlanningDomainService.PostponeWithoutDate(session, owner, day.Id, declared).ShouldBeSuccess();
+            var notice = session.DomainEvents.OfType<TrainerReplacementChangedDomainEvent>().Should().ContainSingle().Which;
+            notice.TrainingOccurrenceId.Should().Be(day.Id);
+            notice.Outcome.Name.Should().Be("Postponed");
+            sessions.Update(session);
+            calendars.Update(owner);
+            await new SchedulingUnitOfWork(write).SaveChangesAsync();
+        }
+
+        (await SettleAsync(day.Schedule.StartsAt)).Should().Be(0);
+        (await SettleAsync(Presumable)).Should().Be(0);
+        (await ReadSheetAsync(day.Id)).Should().BeNull();
+        var next = Moments.ScheduleIn(45);
+        await using (var change = _store.OpenSession())
+        {
+            var sessions = new TrainingSessionRepository(change);
+            var calendars = new TrainerCalendarRepository(change);
+            var session = (await sessions.GetByIdAsync(original.Id))!;
+            var owner = (await calendars.GetByTrainerIdAsync(session.TrainerId))!;
+            owner.Commitments.Should().BeEmpty();
+            session.Occurrences.Single().PostponedAt.Should().Be(declared);
+            if (announceNewDate)
+            {
+                TrainingSessionPlanningDomainService.RescheduleOccurrence(session, owner, day.Id, next,
+                    RescheduleReason.Unforeseen, Cancellations.Trainer, Presumable).ShouldBeSuccess();
+                session.DomainEvents.OfType<TrainingOccurrenceRescheduledDomainEvent>().Should().ContainSingle();
+            }
+            else
+            {
+                TrainingSessionPlanningDomainService.Cancel(session, owner, Cancellations.ByTheTrainer(Presumable))
+                    .ShouldBeSuccess();
+                var enrollments = new EnrollmentRepository(change);
+                var enrollment = (await enrollments.GetByIdAsync(enrolled.Id))!;
+                EnrollmentDomainService.CancelWithItsSession(session, enrollment).ShouldBeSuccess();
+                enrollments.Update(enrollment);
+            }
+
+            session.DomainEvents.OfType<TrainerReplacementChangedDomainEvent>().Should().BeEmpty();
+            sessions.Update(session);
+            calendars.Update(owner);
+            await new SchedulingUnitOfWork(change).SaveChangesAsync();
+        }
+
+        await using var verify = _store.OpenSession();
+        if (announceNewDate)
+        {
+            var scheduled = (await ReadSessionAsync(original.Id))!.Occurrences.Single();
+            scheduled.Reschedules.Single().PostponedAt.Should().Be(declared);
+            scheduled.InterruptedStart.Should().BeNull();
+            scheduled.FirstStart.Should().Be(next.StartsAt);
+            var calendar = (await new TrainerCalendarRepository(verify).GetByTrainerIdAsync(original.TrainerId))!;
+            calendar.Commitments.Single().Schedule.Should().Be(next);
+            (await SettleAsync(next.EndsAt + AttendanceSheet.PresumptionDelay)).Should().Be(1);
+            (await ReadSheetAsync(day.Id))!.Schedule.Should().Be(next);
+        }
+
+        var refunds = await new EnrollmentRefundQuery(verify).GetByEnrollmentIdsAsync([enrolled.Id.Value]);
+        var refund = refunds[enrolled.Id.Value];
+        refund.FullRefundDue.Should().Be(announceNewDate ? null : enrolled.AgreedPrice.AmountIncludingVat);
+        refund.PartialRefundDue.Should().BeNull();
+        refund.RefundPending.Should().BeFalse();
     }
 
     private async Task<(TrainingSession Session, Enrollment Enrollment)> StoreASessionAsync()

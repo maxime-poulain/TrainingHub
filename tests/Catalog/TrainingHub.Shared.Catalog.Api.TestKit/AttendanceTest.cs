@@ -526,6 +526,66 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         (await outsider.PutAsJsonAsync(url, new { score = 10 })).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    /// <summary>Immediate participant notice and later planning work without a replacement invitation.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Postponement_CanPrecedeTheOriginalStartAndAReplacementDate(bool administration)
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, occurrenceId, _, _) = await ADayWithAParticipantAsync();
+        var organizer = administration ? await AuthHelper.SignInAsAdministratorAsync(Factory) : trainer;
+        var route = administration ? "/Administration/replacements/postpone" : "/TrainerReplacement/postpone";
+        var session = $"/TrainingSession/{sessionId}";
+        var start = (await trainer.GetFromJsonAsync<JsonElement>(session))
+            .GetProperty("occurrences")[0].GetProperty("startsAt").GetDateTimeOffset();
+        var appointment = new { trainingSessionId = sessionId, occurrenceId, expectedStart = start };
+
+        (await organizer.PostAsJsonAsync(route, appointment)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var held = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences")[0];
+        held.GetProperty("postponed").GetBoolean().Should().BeTrue();
+        held.GetProperty("startsAt").GetDateTimeOffset().Should().Be(start);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
+        (await trainer.PostAsJsonAsync($"{session}/occurrences/{occurrenceId}/reschedule",
+            new { day = Iso(today), startsAt = "10:10:00", endsAt = "10:20:00", reason = "Unforeseen" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var moved = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences")[0];
+        moved.GetProperty("postponed").GetBoolean().Should().BeFalse();
+        moved.GetProperty("startsAt").GetDateTimeOffset().Should().Be(start.AddHours(2));
+        (await organizer.PostAsJsonAsync(route, appointment)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    /// <summary>The invited colleague gains access at the accepted start and loses it at the end.</summary>
+    [Fact]
+    public async Task Replacement_CanReviewDisciplineOnlyDuringAcceptedTeaching()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (owner, sessionId, occurrenceId, enrollmentId, _) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var candidateId = (await colleague.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var proposal = new { trainingSessionId = sessionId, candidateId, occurrenceIds = new[] { occurrenceId }, qualificationConfirmed = true };
+        (await owner.PostAsJsonAsync("/TrainerReplacement/propose", proposal)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var duties = await colleague.GetFromJsonAsync<JsonElement>("/TrainerReplacement");
+        var invitationId = duties.GetProperty("items")[0].GetProperty("slots")[0].GetProperty("invitationId").GetGuid();
+        var answer = new { trainingSessionId = sessionId, invitationId, accept = true };
+        (await colleague.PostAsJsonAsync("/TrainerReplacement/answer", answer)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var roster = $"/TrainingSession/{sessionId}/enrollments";
+        var reprimands = $"{roster}/{enrollmentId}/reprimands";
+        var minor = new { severity = "Minor", justification = "Late for class" };
+        (await colleague.GetAsync(roster)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await colleague.PostAsJsonAsync(reprimands, minor)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await AdvancePastTheEnrollmentsCloseAsync(owner, sessionId, TimeSpan.FromMinutes(10));
+        (await colleague.GetAsync(roster)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await colleague.PostAsJsonAsync(reprimands, minor)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        Factory.Clock.Advance(TimeSpan.FromMinutes(10));
+        (await colleague.GetAsync(roster)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await colleague.PostAsJsonAsync(reprimands, minor)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await owner.GetAsync(roster)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     /// <summary>Both hosts enforce the two actor routes and expose only the outcome to the member.</summary>
     [Theory]
     [InlineData(true)]

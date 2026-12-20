@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks, review disputed teaching minutes, exclude a participant and correct an exclusion | Implemented — twenty endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks, review disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover | Implemented — twenty-three endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -317,14 +317,14 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-eight consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-nine consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
   line.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
   changes, the account's erasure, a session completed or canceled, an occurrence moved or
-  postponed without a date (producer pending #256), a seat offered, taken, given back or
+  postponed without a date, a colleague invited, a seat offered, taken, given back or
   changed for one occurrence, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
@@ -335,7 +335,7 @@ verification, the account's language, account erasure.
   `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
   `TrainingSessionCompletedIntegrationEvent`, `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
   `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
-  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
+  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`,
   `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
@@ -354,7 +354,8 @@ verification, the account's language, account erasure.
   If it is missing, use a neutral greeting in the recipient's language (NOT-13).
 - **Session maintained.** On training unpublication, Scheduling stages the session ID once
   when it keeps an occupied session. The consumer checks the session and its confirmed
-  recipients again at delivery. An ended or canceled session receives no reassurance.
+  recipients again at delivery. Skip this email if the session has ended, was canceled or
+  has an occurrence awaiting a new date after a confirmed postponement.
   This email has no accompanying text (NOT-12).
 - **Undated postponement.** Notification also accepts `TrainingOccurrencePostponedIntegrationEvent`
   from the direct declaration or replacement workflow under #256. A confirmed participant receives the original start
@@ -512,6 +513,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
 | **OccurrenceRepetition** | A preview of independent occurrences | Keep Brussels hours and the total count while skipping Sundays and Belgian statutory holidays |
 | **OccurrenceReschedule** | One move of an occurrence, as it is kept | From when, to when, by whom, at what instant, in which category, with what note |
+| **ReplacementOutcome** | An update on temporary teaching cover | `Pending`, `Accepted`, `Declined`, `Expired` or `Unavailable` for an invitation. `Postponed` for a class without confirmed cover at its start (ADR 0183). |
 | **RescheduleReason** | Why an occurrence is moved | `Planned` or `Unforeseen`; a planned move needs 48 hours of notice, an unforeseen one waives it |
 | **RescheduleNote** | What the person who moved an occurrence wrote about it | Optional; at most 500 characters |
 | **SessionCancellation** | Why and when a session was canceled, and by whom when a person did it | Recorded by every cancellation, the trainer's and the system's alike |
@@ -874,10 +876,9 @@ The remaining gaps are listed here. The
   ([OPEN-15](../functional/participant-retention.md))?
 - **Payments.** Scheduling calculates entitlements. Transferring funds remains open.
   A canceled enrollment keeps its agreed price and its seat history.
-- **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. Creating the assignment belongs to #256.
-- **Participant logistics (#258).** The workflow (#256) must trigger the alert
-  immediately when a trainer or administrator declares postponement, even without
-  a replacement request, or at the scheduled start if nobody has accepted
+- **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. A colleague accepts specific future occurrences and takes their attendance and evaluations. An absence can be flagged before a colleague is known. The responsible trainer or administration can also confirm a postponement immediately, independently of any invitation (ADR 0183).
+- **Participant logistics (#258).** The replacement workflow (#256) must trigger the alert
+  immediately when postponement is certain or at the scheduled start if nobody has accepted
   by then (NOT-27). An attendance outcome comes too late. SES-17 still prevents a venue change after enrollment (NOT-30).
   A change of trainer alone requires no participant alert (NOT-31).
 

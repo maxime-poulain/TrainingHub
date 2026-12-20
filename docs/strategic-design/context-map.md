@@ -196,13 +196,12 @@ trainers because it is never shown one.
 `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
 `TrainingSessionCompletedIntegrationEvent`, `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
 `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
-`ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
+`ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
 `ParticipantChangedSeatIntegrationEvent`,
 `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by twenty-three producers when the workflow in #256 is included.
-That workflow supplies the pending producer for a postponement without a date, either
-by direct declaration or through a replacement request.
+outbox by twenty-four producers.
+The replacement workflow (#256) separates the private invitation from the public postponement notice.
 Its fact carries the session, occurrence and training identifiers and the original start.
 The reason, trainer names and replacement proposals stay private.
 The contracts live in `src/Shared/TrainingHub.Shared.Application/IntegrationEvents/`.

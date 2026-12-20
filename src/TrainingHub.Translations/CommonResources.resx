@@ -168,4 +168,5 @@
   <data name="ManageExclusions" xml:space="preserve">
     <value>Participant exclusions</value>
   </data>
+  <data name="Replacements" xml:space="preserve"><value>Trainer replacements</value></data>
 </root>

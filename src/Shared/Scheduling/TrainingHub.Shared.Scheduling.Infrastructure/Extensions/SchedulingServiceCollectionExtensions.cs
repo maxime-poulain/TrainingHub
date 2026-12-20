@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Infrastructure.Extensions;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Application.Reminders;
@@ -101,6 +102,8 @@ public static class SchedulingServiceCollectionExtensions
             .AddHostedService<ParticipantRetentionWorker>()
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
+            .AddScoped<TrainerReplacementChange>()
+            .AddScoped<IReplacementScheduleQuery, ReplacementScheduleQuery>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
             .AddScoped<IEnrollmentRepository, EnrollmentRepository>()
             .AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>()
@@ -186,6 +189,8 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<INegativeRecordQuery, NegativeRecordQuery>()
             .AddScoped<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>,
                 AlertTrainerWhenParticipantEnrolledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainerReplacementChangedIntegrationEvent>,
+                NotifyPeopleWhenTrainerReplacementChangedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<EnrollmentRefusedIntegrationEvent>,
                 NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<SeatOfferedIntegrationEvent>,

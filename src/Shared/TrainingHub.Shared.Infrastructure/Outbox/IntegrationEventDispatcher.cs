@@ -54,7 +54,8 @@ public sealed class IntegrationEventDispatcher(
     IEnumerable<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>> participantWithdrewConsumers,
     IEnumerable<IIntegrationEventHandler<TrainingSessionRemoteAccessChangedIntegrationEvent>> remoteAccessChangedConsumers,
     IEnumerable<IIntegrationEventHandler<TrainingOccurrenceReminderDueIntegrationEvent>> occurrenceReminderDueConsumers,
-    IEnumerable<IIntegrationEventHandler<ParticipantChangedSeatIntegrationEvent>> participantChangedSeatConsumers)
+    IEnumerable<IIntegrationEventHandler<ParticipantChangedSeatIntegrationEvent>> participantChangedSeatConsumers,
+    IEnumerable<IIntegrationEventHandler<TrainerReplacementChangedIntegrationEvent>> replacementConsumers)
 {
     /// <summary>
     /// Hands the fact to each of its registered consumers, in registration order, skipping the
@@ -95,6 +96,7 @@ public sealed class IntegrationEventDispatcher(
             TrainingOccurrencePostponedIntegrationEvent fact => HandleAllAsync(trainingOccurrencePostponedConsumers, fact, alreadyDelivered, cancellationToken),
             TrainingOccurrenceRescheduledIntegrationEvent fact => HandleAllAsync(trainingOccurrenceRescheduledConsumers, fact, alreadyDelivered, cancellationToken),
             ParticipantEnrolledIntegrationEvent fact => HandleAllAsync(participantEnrolledConsumers, fact, alreadyDelivered, cancellationToken),
+            TrainerReplacementChangedIntegrationEvent fact => HandleAllAsync(replacementConsumers, fact, alreadyDelivered, cancellationToken),
             EnrollmentRefusedIntegrationEvent fact => HandleAllAsync(enrollmentRefusedConsumers, fact, alreadyDelivered, cancellationToken),
             SeatOfferedIntegrationEvent fact => HandleAllAsync(seatOfferedConsumers, fact, alreadyDelivered, cancellationToken),
             ParticipantWithdrewIntegrationEvent fact => HandleAllAsync(participantWithdrewConsumers, fact, alreadyDelivered, cancellationToken),
