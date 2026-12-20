@@ -23,6 +23,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 public sealed class NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler(
     IParticipantAccountQuery participantQuery,
     ITrainingTitleQuery titleQuery,
+    ISessionCancellationDeliveryQuery deliveryQuery,
     INotificationComposer composer,
     IEmailSender emailSender)
     : IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>
@@ -50,6 +51,8 @@ public sealed class NotifyParticipantsWhenTrainingSessionCanceledIntegrationEven
 
         var title = await titleQuery.TitleOfAsync(integrationEvent.TrainingId, cancellationToken);
 
+        var delivery = await deliveryQuery.GetByTrainingSessionIdAsync(integrationEvent.TrainingSessionId, cancellationToken);
+
         foreach (var participant in participants)
         {
             var notification = composer.SessionCanceled(
@@ -58,7 +61,8 @@ public sealed class NotifyParticipantsWhenTrainingSessionCanceledIntegrationEven
                 title,
                 integrationEvent.TrainingId,
                 integrationEvent.StartsAt,
-                integrationEvent.Cause);
+                integrationEvent.Cause,
+                delivery);
 
             await emailSender.SendAsync(
                 new EmailMessage(participant.EmailAddress, notification.Subject, notification.Body),
