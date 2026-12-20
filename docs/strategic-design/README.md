@@ -4,9 +4,9 @@ The tactical side of Domain-Driven Design is visible in the code: aggregates, va
 events, specifications, repositories. The strategic side is not — it is the set of decisions about
 **where the lines are and why**, and those leave no trace in a class.
 
-These four documents hold that half. Everything in them is read off the model as it stands; nothing
-is aspirational unless it says so. The business rules a context answers to, one by one and each
-with its proof, are in the [functional rules](../functional/README.md), one page per context and one for accounts.
+These documents describe the current model and flag proposed changes explicitly.
+The [functional rules](../functional/README.md) give the evidence for each business rule,
+with one page per context and one for accounts.
 
 ## The domain, in one page
 
@@ -80,16 +80,15 @@ ports, and one context that does not exist yet but has already shaped three deci
 
 ## The documents
 
-The [business glossary](../ubiquitous-language.md) defines the terms across contexts.
-The tables in the bounded contexts document connect those terms to domain types.
-
 | Document | Answers |
 |---|---|
+| [ubiquitous-language.md](ubiquitous-language.md) | What the business terms mean in each context and how they relate across contexts |
 | [bounded-contexts.md](bounded-contexts.md) | What each context owns, in whose language, with which aggregates, actors, capabilities and use cases — and why `Trainer` and `Training` share one context while Scheduling has its own |
 | [context-map.md](context-map.md) | Who depends on whom, under which DDD pattern, and **where the seam is visible in the code** |
 | [event-storming.md](event-storming.md) | The three main flows as commands, events, policies and invariants, each event in a design-level table — with the open questions marked |
 
-Read them in that order. Each is self-contained; together they take about fifteen minutes.
+Start with the glossary for the business vocabulary. The tables in the bounded contexts
+document connect those terms to domain types.
 
 ## An honest note on scale
 
