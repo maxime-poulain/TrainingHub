@@ -330,4 +330,43 @@ public sealed class EnrollmentNoticeConsumerTests
         await consumer.HandleAsync(fact, CancellationToken.None);
         _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
     }
+
+    /// <summary>A retry after erasure, release, rejoining or expiry cannot revive an old invitation.</summary>
+    [Fact]
+    public async Task InviteMember_OnlyDeliversTheSameLiveReservation()
+    {
+        var fact = new SeatOfferedIntegrationEvent(Guid.CreateVersion7(), Guid.CreateVersion7(), ParticipantId);
+        var entries = new Mock<IWaitingEntryQuery>();
+        var clock = new Mock<TimeProvider>();
+        var now = StartsAt.AddDays(-4);
+        var deadline = now.AddHours(24);
+        clock.Setup(provider => provider.GetUtcNow()).Returns(now);
+        var consumer = new InviteMemberWhenSeatOfferedIntegrationEventHandler(
+            _participants.Object, _titles.Object, entries.Object, clock.Object, _composer.Object, _emailSender.Object);
+        var entry = new WaitingEntryDto
+        {
+            Id = fact.WaitingEntryId,
+            TrainingId = TrainingId,
+            AmountIncludingVat = 100m,
+            ExpiresAt = deadline,
+            Occurrences = [new() { StartsAt = StartsAt, EndsAt = StartsAt.AddHours(2) }]
+        };
+
+        await consumer.HandleAsync(fact, CancellationToken.None);
+        ParticipantHasAnAccount();
+        await consumer.HandleAsync(fact, CancellationToken.None);
+        entries.Setup(query => query.GetAsync(fact.TrainingSessionId, ParticipantId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entry);
+        await consumer.HandleAsync(fact with { WaitingEntryId = Guid.CreateVersion7() }, CancellationToken.None);
+        _sent.Should().BeEmpty();
+
+        _composer.Setup(composer => composer.SeatOffered("en", "Ada Lovelace", "Advanced C#",
+                fact.TrainingSessionId, entry.Id, StartsAt, 100m, deadline))
+            .Returns(new Notification("subject", "body"));
+        await consumer.HandleAsync(fact, CancellationToken.None);
+        clock.Setup(provider => provider.GetUtcNow()).Returns(deadline);
+        await consumer.HandleAsync(fact, CancellationToken.None);
+
+        _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
+    }
 }

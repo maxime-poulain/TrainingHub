@@ -60,10 +60,12 @@ public sealed class ChangeTrainingSessionDeliveryCommand : ICommand<Result>
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
 /// <param name="currentUserService">The caller, as a trainer, who must be the session's.</param>
+/// <param name="timeProvider">The instant of the change.</param>
 /// <param name="unitOfWork">The Scheduling context's own unit of work (ADR 0114).</param>
 public sealed class ChangeTrainingSessionDeliveryCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
     ICurrentUserService currentUserService,
+    TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
     : ICommandHandler<ChangeTrainingSessionDeliveryCommand, Result>
 {
@@ -80,7 +82,7 @@ public sealed class ChangeTrainingSessionDeliveryCommandHandler(
             request.ExpectedVersion,
             trainingSession => DeliveryConfigurationFactory
                 .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom)
-                .Match(trainingSession.ChangeDelivery, Result.Failure),
+                .Match(delivery => trainingSession.ChangeDelivery(delivery, timeProvider.GetUtcNow()), Result.Failure),
             cancellationToken);
 
         return changeResult.Match(_ => Result.Success(), Result.Failure);

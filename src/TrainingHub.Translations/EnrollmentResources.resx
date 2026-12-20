@@ -234,4 +234,37 @@
   <data name="StatusRefused" xml:space="preserve">
     <value>Refused</value>
   </data>
+  <data name="WaitingList" xml:space="preserve">
+    <value>Onsite waiting list</value>
+  </data>
+  <data name="JoinWaitingList" xml:space="preserve">
+    <value>Join for the entire session</value>
+  </data>
+  <data name="WaitingStatus" xml:space="preserve">
+    <value>You are waiting for an onsite seat for all dates.</value>
+  </data>
+  <data name="LeaveWaitingList" xml:space="preserve">
+    <value>Leave the list</value>
+  </data>
+  <data name="OfferPrice" xml:space="preserve">
+    <value>€{0} including VAT for all dates</value>
+  </data>
+  <data name="OfferDeadline" xml:space="preserve">
+    <value>Your seat is reserved. Accept before {0} (Brussels time).</value>
+  </data>
+  <data name="AcceptOffer" xml:space="preserve">
+    <value>Accept and enroll onsite</value>
+  </data>
+  <data name="DeclineOffer" xml:space="preserve">
+    <value>Decline the seat</value>
+  </data>
+  <data name="OfferExpired" xml:space="preserve">
+    <value>This invitation has expired or is no longer available.</value>
+  </data>
+  <data name="WaitingFailed" xml:space="preserve">
+    <value>Unable to update the waiting list. Try again.</value>
+  </data>
+  <data name="WaitingRefresh" xml:space="preserve">
+    <value>Check my request</value>
+  </data>
 </root>

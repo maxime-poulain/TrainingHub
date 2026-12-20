@@ -483,9 +483,9 @@ public sealed class EnrollmentSeatChangeTests
         EnrollmentDomainService.ChangeSeat(session, visiting, firstDay.Id, DeliveryChoice.Onsite, Moments.Now)
             .ShouldBeSuccess();
 
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 1))
+        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 1), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.CapacityBelowOccupancy);
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 2)).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 2), Moments.Now).ShouldBeSuccess();
     }
 
     private static (TrainingOccurrence First, TrainingOccurrence Second) Days(TrainingSession session)

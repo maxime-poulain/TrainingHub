@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220145341_RecordEnrollmentRefusals";
+    public override string LastMigrationId => "20261220181227_AddWaitingList";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -379,14 +379,18 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Delivery")
                     .HasColumnType("nvarchar(max)");
 
-                b.Property<bool>("EnrollmentHasBegun")
-                    .HasColumnType("bit");
-
                 b.Property<bool>("EnrollmentSettled")
                     .HasColumnType("bit");
 
+                b.Property<bool>("HasEverHadAnEnrollment")
+                    .HasColumnType("bit")
+                    .HasColumnName("EnrollmentHasBegun");
+
                 b.Property<bool>("KeptForItsParticipants")
                     .HasColumnType("bit");
+
+                b.Property<long>("LastWaitingPosition")
+                    .HasColumnType("bigint");
 
                 b.Property<int?>("MinimumParticipants")
                     .HasColumnType("int");
@@ -461,6 +465,45 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("TrainingSession", "scheduling");
             });
 
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.WaitingEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset?>("ExpiresAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid>("Member")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<long>("Position")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("TrainingSessionId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("TrainingSessionId", "Member")
+                    .IsUnique();
+
+                b.HasIndex("TrainingSessionId", "Position")
+                    .IsUnique();
+
+                b.ToTable("WaitingEntry", "scheduling");
+            });
+
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Infrastructure.Reminders.OccurrenceReminder", b =>
             {
                 b.Property<Guid>("EnrollmentId")
@@ -503,9 +546,20 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.WaitingEntry", b =>
+            {
+                b.HasOne("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession", null)
+                    .WithMany("WaitingEntries")
+                    .HasForeignKey("TrainingSessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.TrainingSession", b =>
             {
                 b.Navigation("Occurrences");
+
+                b.Navigation("WaitingEntries");
             });
 #pragma warning restore 612, 618
     }

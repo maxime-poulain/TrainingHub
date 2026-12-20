@@ -342,6 +342,12 @@ flowchart LR
     EN --> E3["🟠 ParticipantEnrolledDomainEvent"]
     TR244["Trainer"] --> C244["Refuse enrollment"]
     C244 --> EN
+    M --> C254["🔵 Join or leave the waiting list"]
+    C254 --> AG
+    AG --> E254["🟠 SeatOfferedDomainEvent"]
+    E254 --> P254["🟣 Check eligibility and invite after commit"]
+    M --> C255["🔵 Accept a reserved seat"]
+    C255 --> ES
     EN --> E244["🟠 EnrollmentRefusedDomainEvent"]
     E244 --> P244["🟣 Notify the participant after commit"]
     EN --> E4["🟠 ParticipantWithdrewDomainEvent"]
@@ -406,7 +412,8 @@ flowchart LR
     class INV,INV2,HIST,LEGACY invariant
 ```
 
-Scheduling raises eight events. Four are about sessions that already exist. Every cancellation goes
+Scheduling raises nine events. A private reservation raises `SeatOfferedDomainEvent`.
+Four are about sessions that already exist. Every cancellation goes
 through `TrainingSession.RecordCancellation`, which raises `TrainingSessionCanceledDomainEvent`.
 A trainer can cancel a published session. The system can cancel it when enrollment falls short
 of the minimum at settlement (ADR 0121) or when a training or trainer leaves the catalog
@@ -575,6 +582,7 @@ the reschedule notice. The reason for the absence stays private.
 | Reschedule an occurrence | `AttendanceSheet` | — | `TrainingOccurrenceRescheduledDomainEvent` | Move the occurrence's sheet, if it was opened, to the new schedule, in the same save; its marks stay | `RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler` |
 | Enroll in a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any occurrence | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
 | Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room for that occurrence. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
+| Offer a whole-session seat | `TrainingSession` | All occurrences have room before close and a member is waiting | `SeatOfferedDomainEvent` | Skip ineligible members and stage the invitation in the same commit | `PublishIntegrationEventWhenSeatOfferedDomainEventHandler` |
 | Refuse an enrollment | `TrainingSession` and `Enrollment` through `EnrollmentDomainService` | The active trainer owns the session, the enrollment is confirmed, the motive is valid and the first occurrence has yet to start | `EnrollmentRefusedDomainEvent` | Give back the seats, preserve the minimum decision and stage the participant notice without the motive | `PublishIntegrationEventWhenEnrollmentRefusedDomainEventHandler` |
 | Withdraw from a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment; the first occurrence has not started | `ParticipantWithdrewDomainEvent` | Commit `ParticipantWithdrewIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler` |
 | Settle a closed enrollment *(settlement worker)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published, enrollment closed, still unsettled. A departure may already have confirmed the session (ADR 0161). The worker cancels for `BelowMinimum` only before the session starts | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
@@ -593,7 +601,7 @@ the reschedule notice. The reason for the absence stays private.
 | Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 
-Scheduling's eight domain events are answered by eleven handlers. Four act inside the transaction: a
+Scheduling's nine domain events are answered by twelve handlers. Four act inside the transaction: a
 canceled session ends its enrollments, and opens the sheets of the occurrences it held, in the save that
 canceled it (ADR 0135, ADR 0149), a rescheduled occurrence takes its sheet along (ADR 0150), and a completed
 session is logged. The others each
@@ -624,6 +632,7 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `TrainingOccurrenceRescheduledIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler` |
 | `TrainingSessionRemoteAccessChangedIntegrationEvent` | `NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler` |
 | `ParticipantEnrolledIntegrationEvent` | `AlertTrainerWhenParticipantEnrolledIntegrationEventHandler`, `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
+| `SeatOfferedIntegrationEvent` | `InviteMemberWhenSeatOfferedIntegrationEventHandler` |
 | `EnrollmentRefusedIntegrationEvent` | `NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler` |
 | `ParticipantWithdrewIntegrationEvent` | `NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler`, `NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler` |
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
@@ -648,10 +657,10 @@ alert. If the count is zero or an account has gone, stop. Otherwise email the tr
 participant's name, count and history link. The ordinary enrollment notice is independent.
 The trainer alone decides on a refusal (ENR-39, ADR 0147).
 
-### Waiting list policy (decided, pending implementation)
+### Waiting list policy
 
 The [waiting list](../functional/scheduling-rules.md#waiting-list) belongs to Scheduling.
-The following steps describe the proposed flow in ADR 0172. They add no events to the implemented tables above.
+The invitation is dispatched from the Scheduling outbox after commit (ADR 0172).
 
 | Trigger | Scheduling's decision | Member outcome |
 | --- | --- | --- |

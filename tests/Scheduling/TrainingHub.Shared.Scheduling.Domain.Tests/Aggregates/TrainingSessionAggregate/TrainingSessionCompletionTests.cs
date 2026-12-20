@@ -84,7 +84,7 @@ public sealed class TrainingSessionCompletionTests
             TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, calendar,
                 occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned, UserId.Generate(), Moments.Now),
-            session.ChangeDelivery(Deliveries.Remote()),
+            session.ChangeDelivery(Deliveries.Remote(), Moments.Now),
             session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now),
             session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()),
             session.ChangePrice(Prices.Standard),

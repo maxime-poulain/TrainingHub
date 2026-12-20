@@ -225,7 +225,7 @@ public sealed class TrainingSessionDraftTests
         session.ChangeMinimumParticipants(MinimumParticipants.Create(50).ShouldBeSuccess()).ShouldBeSuccess();
 
         session.MinimumParticipants!.Count.Should().Be(50);
-        session.ChangeDelivery(Deliveries.Onsite(seats: 4))
+        session.ChangeDelivery(Deliveries.Onsite(seats: 4), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
     }
 
@@ -238,7 +238,7 @@ public sealed class TrainingSessionDraftTests
         var (session, _) = Sessions.ReadyDraft(Deliveries.Onsite(seats: 10));
         session.ChangeMinimumParticipants(MinimumParticipants.Create(8).ShouldBeSuccess()).ShouldBeSuccess();
 
-        session.ChangeDelivery(Deliveries.Onsite(seats: 6))
+        session.ChangeDelivery(Deliveries.Onsite(seats: 6), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.MinimumAboveCapacity);
 
         session.Delivery.Should().Be(Deliveries.Onsite(seats: 10));
@@ -252,7 +252,7 @@ public sealed class TrainingSessionDraftTests
     {
         var (session, _) = Sessions.ReadyDraft(Deliveries.Onsite());
 
-        session.ChangeDelivery(Deliveries.Remote()).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Remote(), Moments.Now).ShouldBeSuccess();
 
         session.Delivery!.Mode.Should().Be(DeliveryMode.Remote);
     }

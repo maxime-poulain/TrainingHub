@@ -46,6 +46,7 @@ public static class EnrollmentChange
     /// <param name="participant">The caller's account.</param>
     /// <param name="participantAsTrainer">The trainer the caller also is, or <see langword="null"/>.</param>
     /// <param name="now">The present instant, read once by the use case.</param>
+    /// <param name="offerId">The caller’s private reservation, for acceptance only.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>The enrollment, or why it was refused.</returns>
     public static async Task<Result<Enrollment>> EnrollAsync(
@@ -59,7 +60,8 @@ public static class EnrollmentChange
         UserId participant,
         TrainerId? participantAsTrainer,
         DateTimeOffset now,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        WaitingEntryId? offerId = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
@@ -84,7 +86,7 @@ public static class EnrollmentChange
                 participantVerification,
                 enrollmentRepository,
                 now,
-                cancellationToken),
+                cancellationToken, offerId),
             Result<Enrollment>.FailureAsync);
 
         return await enrollmentResult.MatchAsync(
@@ -309,4 +311,50 @@ public static class EnrollmentChange
 
     private static string SessionNotFound(Guid trainingSessionId) =>
         $"No published training session with id `{trainingSessionId}`.";
+
+    /// <summary>Joins the list or releases a particular request, under the session's version.</summary>
+    public static async Task<Result> ChangeWaitingListAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        IParticipantVerification participantVerification,
+        ISchedulingUnitOfWork unitOfWork,
+        Guid trainingSessionId,
+        Guid? waitingEntryId,
+        UserId participant,
+        TrainerId? participantAsTrainer,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+
+        var session = await trainingSessionRepository.GetPublishedAsync(
+            TrainingSessionId.Create(trainingSessionId), cancellationToken);
+        if (session is null)
+        {
+            return Result.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
+        }
+
+        var changeResult = waitingEntryId is { } id
+            ? session.LeaveWaitingList(participant, WaitingEntryId.Create(id), now)
+            : await EnrollmentDomainService.JoinWaitingListAsync(
+                session, participant, participantAsTrainer, participantVerification, enrollmentRepository, now, cancellationToken);
+
+        return await changeResult.MatchAsync(
+            async () =>
+            {
+                trainingSessionRepository.Update(session);
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
+                {
+                    return Result.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
+                }
+
+                return Result.Success();
+            },
+            Result.FailureAsync);
+    }
 }

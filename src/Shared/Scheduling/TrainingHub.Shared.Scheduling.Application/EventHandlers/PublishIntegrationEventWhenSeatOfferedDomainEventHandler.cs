@@ -1,0 +1,47 @@
+using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
+
+namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
+
+/// <summary>Checks each candidate before commit. Skipping one raises the next candidate's event.</summary>
+public sealed class PublishIntegrationEventWhenSeatOfferedDomainEventHandler(
+    ITrainingSessionRepository sessions,
+    ITrainerIdentityQuery trainers,
+    IParticipantVerification verification,
+    IEnrollmentRepository enrollments,
+    IIntegrationEventPublisher<ISchedulingUnitOfWork> publisher)
+    : IDomainEventHandler<SeatOfferedDomainEvent>
+{
+    /// <inheritdoc />
+    public async ValueTask Handle(SeatOfferedDomainEvent notification, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(notification);
+
+        var session = await sessions.GetPublishedAsync(notification.TrainingSessionId, cancellationToken);
+        if (session is null || !session.WaitingEntries.Any(entry => entry.Id == notification.WaitingEntryId))
+        {
+            return;
+        }
+
+        var member = notification.Member;
+        var trainer = await trainers.GetByUserIdAsync(member.Value, cancellationToken);
+        var eligibilityResult = await EnrollmentDomainService.CheckEligibilityAsync(
+            session, member, trainer is null ? null : TrainerId.Create(trainer.TrainerId),
+            verification, enrollments, cancellationToken);
+        if (!eligibilityResult.Match(() => true, _ => false))
+        {
+            session.LeaveWaitingList(member, notification.WaitingEntryId, notification.AcceptancePeriod.OpensAt).Switch(
+                () => sessions.Update(session),
+                _ => throw new InvalidOperationException("The candidate no longer exists."));
+            return;
+        }
+
+        await publisher.PublishAsync(new SeatOfferedIntegrationEvent(
+            session.Id.Value, notification.WaitingEntryId.Value, member.Value), cancellationToken);
+    }
+}

@@ -179,9 +179,9 @@ public sealed class TrainingSessionSeatTests
             .Create(DeliveryMode.Onsite, Deliveries.Location("Avenue Louise 54"), Deliveries.Seats(10))
             .ShouldBeSuccess();
 
-        session.ChangeDelivery(Deliveries.Hybrid())
+        session.ChangeDelivery(Deliveries.Hybrid(), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
-        session.ChangeDelivery(elsewhere)
+        session.ChangeDelivery(elsewhere, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
 
         session.Delivery.Should().Be(Deliveries.Onsite());
@@ -197,10 +197,10 @@ public sealed class TrainingSessionSeatTests
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
 
-        session.ChangeDelivery(Deliveries.Onsite(seats: 1))
+        session.ChangeDelivery(Deliveries.Onsite(seats: 1), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.CapacityBelowOccupancy);
-        session.ChangeDelivery(Deliveries.Onsite(seats: 2)).ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite(seats: 25)).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Onsite(seats: 2), Moments.Now).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Onsite(seats: 25), Moments.Now).ShouldBeSuccess();
 
         session.Delivery!.OnsiteCapacity!.Seats.Should().Be(25);
     }
@@ -218,7 +218,7 @@ public sealed class TrainingSessionSeatTests
                 remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"))
             .ShouldBeSuccess();
 
-        session.ChangeDelivery(moved).ShouldBeSuccess();
+        session.ChangeDelivery(moved, Moments.Now).ShouldBeSuccess();
 
         session.Delivery!.RemoteAccess!.Url.Should().Be(new Uri("https://meet.example.com/room-2"));
     }

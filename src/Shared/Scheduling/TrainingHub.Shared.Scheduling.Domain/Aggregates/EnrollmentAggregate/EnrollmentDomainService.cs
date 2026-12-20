@@ -39,6 +39,7 @@ public static class EnrollmentDomainService
     /// <param name="enrollments">Whether the member holds a seat or was refused in this session.</param>
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the reads.</param>
+    /// <param name="offerId">The private invitation when accepting an onsite seat.</param>
     /// <returns>
     /// The enrollment, or a refusal: the member is the session's trainer, has not proved their
     /// address, already holds a seat, was refused by the trainer, or the session refuses the seat — not published, kept for
@@ -53,7 +54,8 @@ public static class EnrollmentDomainService
         IParticipantVerification verification,
         IEnrollmentRepository enrollments,
         DateTimeOffset now,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        WaitingEntryId? offerId = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -62,40 +64,87 @@ public static class EnrollmentDomainService
         ArgumentNullException.ThrowIfNull(verification);
         ArgumentNullException.ThrowIfNull(enrollments);
 
+        if (offerId is not null && seat != DeliveryChoice.Onsite)
+        {
+            return Result<Enrollment>.Failure(TrainingSessionErrorCodes.SeatNotOffered, "An invitation is for an onsite seat.");
+        }
+
+        var eligibilityResult = await CheckEligibilityAsync(
+            trainingSession, participant, participantAsTrainer, verification, enrollments, cancellationToken);
+
+        if (offerId is null && seat == DeliveryChoice.Onsite &&
+            trainingSession.WaitingEntries.Any(entry => entry.Member == participant && entry.ExpiresAt > now))
+        {
+            return Result<Enrollment>.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Accept the reserved seat instead.");
+        }
+
+        var seatResult = eligibilityResult.Bind(() => offerId is null
+            ? trainingSession.ReserveSeat(seat, now)
+            : trainingSession.TakeOfferedSeat(participant, offerId, now));
+
+        return seatResult
+            .Bind(() => offerId is null && trainingSession.WaitingEntries.Count > 0
+                ? trainingSession.ReleaseWaitingEntry(participant, now)
+                : Result.Success())
+            .Match(
+                () => Result<Enrollment>.Success(Enrollment.Start(
+                    enrollmentId, trainingSession.Id, participant, seat,
+                    trainingSession.Price ?? throw new InvalidOperationException("A published session has no price."),
+                    now)),
+                Result<Enrollment>.Failure);
+    }
+
+    /// <summary>Checks a member before admitting them to the session's waiting list.</summary>
+    public static async Task<Result> JoinWaitingListAsync(
+        TrainingSession trainingSession, UserId participant, TrainerId? participantAsTrainer,
+        IParticipantVerification verification, IEnrollmentRepository enrollments,
+        DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSession);
+        ArgumentNullException.ThrowIfNull(participant);
+        ArgumentNullException.ThrowIfNull(verification);
+        ArgumentNullException.ThrowIfNull(enrollments);
+
+        var eligibilityResult = await CheckEligibilityAsync(
+            trainingSession, participant, participantAsTrainer, verification, enrollments, cancellationToken);
+        return eligibilityResult.Bind(() => trainingSession.JoinWaitingList(participant, now));
+    }
+
+    /// <summary>The same admission rules apply to joining, offering and enrolling.</summary>
+    public static async Task<Result> CheckEligibilityAsync(
+        TrainingSession trainingSession, UserId participant, TrainerId? participantAsTrainer,
+        IParticipantVerification verification, IEnrollmentRepository enrollments,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainingSession);
+        ArgumentNullException.ThrowIfNull(verification);
+        ArgumentNullException.ThrowIfNull(enrollments);
+
         if (participantAsTrainer is not null && participantAsTrainer == trainingSession.TrainerId)
         {
-            return Result<Enrollment>.Failure(EnrollmentErrorCodes.OwnSession,
+            return Result.Failure(EnrollmentErrorCodes.OwnSession,
                 "A trainer does not enroll in their own session.");
         }
 
         if (!await verification.IsVerifiedAsync(participant, cancellationToken))
         {
-            return Result<Enrollment>.Failure(EnrollmentErrorCodes.UnverifiedParticipant,
+            return Result.Failure(EnrollmentErrorCodes.UnverifiedParticipant,
                 "Prove your email address before enrolling: every notice about the session is sent to it.");
         }
 
         if (await enrollments.HoldsASeatAsync(trainingSession.Id, participant, cancellationToken))
         {
-            return Result<Enrollment>.Failure(EnrollmentErrorCodes.AlreadyEnrolled,
+            return Result.Failure(EnrollmentErrorCodes.AlreadyEnrolled,
                 "You already hold a seat in this session.");
         }
 
         if (await enrollments.WasRefusedAsync(trainingSession.Id, participant, cancellationToken))
         {
-            return Result<Enrollment>.Failure(EnrollmentErrorCodes.RefusedByTheTrainer,
+            return Result.Failure(EnrollmentErrorCodes.RefusedByTheTrainer,
                 "The trainer refused your enrollment in this session.");
         }
 
-        return trainingSession.ReserveSeat(seat, now).Match(
-            () => Result<Enrollment>.Success(Enrollment.Start(
-                enrollmentId,
-                trainingSession.Id,
-                participant,
-                seat,
-                // A session takes seats only once published, and publishing asks for a price.
-                trainingSession.Price ?? throw new InvalidOperationException("A published session has no price."),
-                now)),
-            Result<Enrollment>.Failure);
+        return Result.Success();
     }
 
     /// <summary>

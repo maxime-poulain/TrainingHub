@@ -314,7 +314,7 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
                 .ShouldBeSuccess();
         }
 
-        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(
                 EnrollmentPeriod.Create(Moments.Now.AddDays(-7), starts.Min()).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();

@@ -468,4 +468,10 @@
   <data name="EnrollmentRefusedContact" xml:space="preserve">
     <value>You can write to the trainer here: {0}</value>
   </data>
+  <data name="SeatOfferedSubject" xml:space="preserve">
+    <value>An onsite seat is reserved for you</value>
+  </data>
+  <data name="SeatOfferedBody" xml:space="preserve">
+    <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} (Brussels time) to enroll onsite.</value>
+  </data>
 </root>

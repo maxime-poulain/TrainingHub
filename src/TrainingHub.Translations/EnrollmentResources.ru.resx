@@ -234,4 +234,37 @@
   <data name="StatusRefused" xml:space="preserve">
     <value>Отказано</value>
   </data>
+  <data name="WaitingList" xml:space="preserve">
+    <value>Лист ожидания очных мест</value>
+  </data>
+  <data name="JoinWaitingList" xml:space="preserve">
+    <value>Встать в очередь на всю сессию</value>
+  </data>
+  <data name="WaitingStatus" xml:space="preserve">
+    <value>Вы в очереди на очное место на все даты.</value>
+  </data>
+  <data name="LeaveWaitingList" xml:space="preserve">
+    <value>Покинуть очередь</value>
+  </data>
+  <data name="OfferPrice" xml:space="preserve">
+    <value>{0} € с НДС за все даты</value>
+  </data>
+  <data name="OfferDeadline" xml:space="preserve">
+    <value>Место зарезервировано. Примите предложение до {0} (брюссельское время).</value>
+  </data>
+  <data name="AcceptOffer" xml:space="preserve">
+    <value>Принять и записаться очно</value>
+  </data>
+  <data name="DeclineOffer" xml:space="preserve">
+    <value>Отказаться от места</value>
+  </data>
+  <data name="OfferExpired" xml:space="preserve">
+    <value>Срок предложения истёк или оно больше недоступно.</value>
+  </data>
+  <data name="WaitingFailed" xml:space="preserve">
+    <value>Не удалось обновить очередь. Попробуйте ещё раз.</value>
+  </data>
+  <data name="WaitingRefresh" xml:space="preserve">
+    <value>Проверить мою заявку</value>
+  </data>
 </root>

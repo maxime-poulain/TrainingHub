@@ -185,7 +185,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new TrainerCalendarRepository(context), caller, new FixedClock(Moments.Now), unitOfWork)
                 .Handle(plan, CancellationToken.None),
             ChangeTrainingSessionDeliveryCommand delivery => await new ChangeTrainingSessionDeliveryCommandHandler(
-                sessions, caller, unitOfWork)
+                sessions, caller, new FixedClock(Now), unitOfWork)
                 .Handle(delivery, CancellationToken.None),
             ChangeTrainingSessionEnrollmentPeriodCommand enrollment => await new ChangeTrainingSessionEnrollmentPeriodCommandHandler(
                 sessions, caller, new FixedClock(Moments.Now), unitOfWork)

@@ -129,7 +129,7 @@ public sealed class TrainingSessionEventTests
         var (session, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
         session.ClearDomainEvents();
 
-        session.ChangeDelivery(RemoteIn(url, instructions)).ShouldBeSuccess();
+        session.ChangeDelivery(RemoteIn(url, instructions), Moments.Now).ShouldBeSuccess();
 
         session.DomainEvents.Should().ContainSingle().Which.Should().Be(
             new RemoteAccessChangedDomainEvent(session.Id, session.TrainingId));
@@ -144,7 +144,7 @@ public sealed class TrainingSessionEventTests
         var (session, _) = Sessions.WithAnEnrollment(Deliveries.Hybrid());
         session.ClearDomainEvents();
 
-        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 20)).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Hybrid(onsiteSeats: 20), Moments.Now).ShouldBeSuccess();
 
         session.DomainEvents.Should().BeEmpty();
     }
@@ -161,7 +161,7 @@ public sealed class TrainingSessionEventTests
         var (session, _) = published ? Sessions.Published(Deliveries.Remote()) : Sessions.ReadyDraft(Deliveries.Remote());
         session.ClearDomainEvents();
 
-        session.ChangeDelivery(RemoteIn("https://meet.example.com/room-2", null)).ShouldBeSuccess();
+        session.ChangeDelivery(RemoteIn("https://meet.example.com/room-2", null), Moments.Now).ShouldBeSuccess();
 
         session.DomainEvents.Should().BeEmpty();
     }

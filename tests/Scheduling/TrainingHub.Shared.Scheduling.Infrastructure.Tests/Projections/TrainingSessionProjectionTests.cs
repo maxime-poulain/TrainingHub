@@ -180,7 +180,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Hybrid()).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Hybrid(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();

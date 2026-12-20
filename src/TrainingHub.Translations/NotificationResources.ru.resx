@@ -468,4 +468,10 @@
   <data name="EnrollmentRefusedContact" xml:space="preserve">
     <value>Написать преподавателю можно здесь: {0}</value>
   </data>
+  <data name="SeatOfferedSubject" xml:space="preserve">
+    <value>Для вас зарезервировано очное место</value>
+  </data>
+  <data name="SeatOfferedBody" xml:space="preserve">
+    <value>Сессия {0} начнётся {1} в {2}. Стоимость всей сессии — {3} € с НДС. Чтобы записаться очно, примите предложение до {4} (брюссельское время).</value>
+  </data>
 </root>

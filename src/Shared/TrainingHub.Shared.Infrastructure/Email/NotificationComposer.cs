@@ -694,4 +694,22 @@ public sealed class NotificationComposer(
             return CultureInfo.GetCultureInfo(SupportedLanguages.Default);
         }
     }
+
+    /// <inheritdoc />
+    public Notification SeatOffered(
+        string? language, string recipient, string? title, Guid sessionId, Guid entryId,
+        DateTimeOffset startsAt, decimal price, DateTimeOffset deadline)
+        => Compose(language, () =>
+        {
+            var culture = CultureInfo.CurrentCulture;
+            var until = TimeZoneInfo.ConvertTime(deadline, Brussels).ToString("yyyy-MM-dd HH:mm:ss zzz", culture);
+            return new Notification(
+                localizer["SeatOfferedSubject"],
+                Paragraphs(
+                    localizer["SessionCanceledGreeting", recipient],
+                    localizer["SeatOfferedBody", title ?? sessionId.ToString(), Day(startsAt, culture),
+                        Time(startsAt, culture), price.ToString("N2", culture), until],
+                    publicSite.Value.LinkTo($"/waiting-list/{sessionId}/{entryId}").ToString(),
+                    localizer["SessionCanceledSignature"]));
+        });
 }

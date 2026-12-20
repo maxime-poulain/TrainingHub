@@ -95,6 +95,7 @@ public sealed class OfferedSessionsTests : ComponentTest
 
         list.WaitForAssertion(() => list.Find(".th-offered-enroll").HasAttribute("disabled").Should().BeFalse());
         list.Find(".th-offered-onsite").TextContent.Trim().Should().Be("On site: Full");
+        list.Find(".th-waiting-list").GetAttribute("href").Should().StartWith("/waiting-list/");
         list.FindAll(".th-offered-full").Should().BeEmpty();
     }
 

@@ -485,4 +485,42 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             item.GetRawText().Should().NotContain("Confidential decision").And.NotContain("refusalMotive");
         }
     }
+
+    /// <summary>Both hosts keep an invitation private, protect the last place and enroll its recipient once.</summary>
+    [Fact]
+    public async Task TheWaitingList_ReservesTheReleasedSeatForItsRecipient()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var id = await APublishedSessionOfAsync(trainer, onsiteCapacity: 2);
+        var path = $"/Enrollment/waiting/{id}";
+        var seated = await AMemberCalledAsync("Ada", verified: true);
+        var other = await AMemberCalledAsync("Grace", verified: true);
+        var waiting = await AMemberCalledAsync("Alan", verified: true);
+        var stranger = await AMemberCalledAsync("Edgar", verified: true);
+        await ShouldBeRefusedWithAsync(await waiting.PostAsync(path, null), HttpStatusCode.BadRequest, "TrainingSession.RoomAvailable");
+        var enrollment = await (await EnrollAsync(seated, id, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        (await EnrollAsync(other, id, "Onsite")).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await EnrollAsync(waiting, id, "Onsite")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await waiting.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await waiting.PostAsync(path, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var entry = await waiting.GetFromJsonAsync<JsonElement>(path);
+        var offerId = entry.GetProperty("id").GetGuid();
+        (await stranger.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await stranger.DeleteAsync($"{path}/{offerId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await seated.PostAsync($"/Enrollment/{enrollment}/withdraw", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var offer = await waiting.GetFromJsonAsync<JsonElement>(path);
+        offer.GetProperty("expiresAt").GetDateTimeOffset().Should().BeAfter(DateTimeOffset.UtcNow);
+        offer.GetProperty("amountIncludingVat").GetDecimal().Should().Be(544.5m);
+        offer.TryGetProperty("access", out _).Should().BeFalse();
+        var trainingId = entry.GetProperty("trainingId").GetGuid();
+        (await stranger.GetFromJsonAsync<JsonElement>($"/OfferedSession/trainings/{trainingId}"))
+            .GetProperty("items")[0].GetProperty("onsiteSeatsLeft").GetInt32().Should().Be(0);
+        var accept = $"{path}/{offerId}/accept";
+        (await stranger.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await EnrollAsync(stranger, id, "Onsite")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await waiting.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await waiting.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await waiting.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
 }

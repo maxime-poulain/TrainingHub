@@ -143,7 +143,7 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
                 .ShouldBeSuccess();
         }
 
-        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();

@@ -204,4 +204,23 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     {
         schedulingDbContext.TrainingSessions.Remove(trainingSession);
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetWithExpiredOffersAsync(
+        DateTimeOffset now, int count, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .Where(session => session.WaitingEntries.Any(entry => entry.ExpiresAt <= now)
+                              && session.EnrollmentPeriod != null && session.EnrollmentPeriod.ClosesAt > now)
+            .OrderBy(session => session.WaitingEntries.Min(entry => entry.ExpiresAt))
+            .Take(count)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<TrainingSession>> GetWaitingByMemberAsync(
+        UserId member, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions
+            .Where(session => session.WaitingEntries.Any(entry => entry.Member == member))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
 }

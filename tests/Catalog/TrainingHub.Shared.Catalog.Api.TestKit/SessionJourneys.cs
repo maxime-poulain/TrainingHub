@@ -30,7 +30,7 @@ internal static class SessionJourneys
     }
 
     // A hybrid session next February, open for enrollment since yesterday, published.
-    internal static Task<Guid> APublishedSessionOfAsync(HttpClient trainer)
+    internal static Task<Guid> APublishedSessionOfAsync(HttpClient trainer, int onsiteCapacity = 12)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -38,11 +38,11 @@ internal static class SessionJourneys
             Day: PlanningDay, StartsAt: "09:00:00", EndsAt: "12:00:00",
             OpensOn: today.AddDays(-1), OpensAt: "09:00:00",
             ClosesOn: today.AddDays(20), ClosesAt: "18:00:00",
-            MinimumParticipants: 2));
+            MinimumParticipants: 2), onsiteCapacity);
     }
 
     // A hybrid session of one day, described and published as the plan says.
-    internal static async Task<Guid> APublishedSessionOfAsync(HttpClient trainer, string title, SessionPlan plan)
+    internal static async Task<Guid> APublishedSessionOfAsync(HttpClient trainer, string title, SessionPlan plan, int onsiteCapacity = 12)
     {
         var sessionId = await ASessionOfAsync(trainer, title);
         var url = $"/TrainingSession/{sessionId}";
@@ -60,7 +60,7 @@ internal static class SessionJourneys
                      {
                          mode = "Hybrid",
                          place = new { street = "Rue de la Loi 16", postalCode = "1000", city = "Brussels" },
-                         onsiteCapacity = 12,
+                         onsiteCapacity,
                          remoteRoom = new { url = "https://meet.example.com/enrollment" }
                      }),
                      ("minimum-participants", new { minimumParticipants = plan.MinimumParticipants }),

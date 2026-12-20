@@ -107,6 +107,7 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<IParticipantHistoryRepository, ParticipantHistoryRepository>()
             .AddScoped<IAttendanceLookupRepository, AttendanceLookupRepository>()
             // Whether a member proved their address, asked of the store no context owns (ADR 0127).
+            .AddScoped<IWaitingEntryQuery, WaitingEntryQuery>()
             .AddScoped<IParticipantVerification, ParticipantVerification>()
             // Whether a session's training is on offer, asked by the session and passed on to the
             // Catalog through the port no context owns (ADR 0119).
@@ -176,6 +177,8 @@ public static class SchedulingServiceCollectionExtensions
                 AlertTrainerWhenParticipantEnrolledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<EnrollmentRefusedIntegrationEvent>,
                 NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<SeatOfferedIntegrationEvent>,
+                InviteMemberWhenSeatOfferedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,
                 NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,

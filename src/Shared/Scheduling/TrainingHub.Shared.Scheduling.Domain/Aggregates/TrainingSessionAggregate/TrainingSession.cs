@@ -51,7 +51,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// (ADR 0002), so a fourth arrives with its first handler.
 /// </para>
 /// </remarks>
-public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
+public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 {
     /// <summary>
     /// How long before an occurrence starts a planned reschedule must be recorded.
@@ -323,12 +323,13 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     /// <remarks>
     /// Once somebody has enrolled, the mode and the place are frozen and the room's capacity can no
-    /// longer fall below the seats already taken in it. What may still change is what nobody chose
+    /// longer fall below occupied and reserved seats. What may still change is what nobody chose
     /// a seat for: the room's capacity going up, or the address of the remote room.
     /// </remarks>
     /// <param name="delivery">The delivery configuration.</param>
+    /// <param name="now">The instant used for expired offers and any newly reserved seats.</param>
     /// <returns>Success, or every rule that refused the change.</returns>
-    public Result ChangeDelivery(DeliveryConfiguration delivery)
+    public Result ChangeDelivery(DeliveryConfiguration delivery, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(delivery);
 
@@ -345,7 +346,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
         var errors = new ErrorCollection();
 
-        if ((delivery.OnsiteCapacity?.Seats ?? 0) < SeatsTakenAtTheFullestOccurrence())
+        if ((delivery.OnsiteCapacity?.Seats ?? 0) < SeatsTakenAtTheFullestOccurrence() + ProtectedPlaces(now))
         {
             errors.Add(TrainingSessionErrorCodes.CapacityBelowOccupancy,
                 "The room's capacity cannot fall below the seats already taken in it.");
@@ -367,6 +368,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
                                         && delivery.RemoteAccess != Delivery?.RemoteAccess;
 
                 Delivery = delivery;
+                AdvanceWaitingList(now);
 
                 if (remoteRoomChanged)
                 {
@@ -721,6 +723,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
     private void RecordCancellation(SessionCancellation cancellation)
     {
         Status = TrainingSessionStatus.Canceled;
+        _waitingEntries.Clear();
         Cancellation = cancellation;
 
         AddDomainEvent(new TrainingSessionCanceledDomainEvent(
@@ -845,6 +848,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         if (!Occupancy.Equals(SeatOccupancy.Empty))
         {
             KeptForItsParticipants = true;
+            _waitingEntries.Clear();
 
             return Result.Success();
         }
@@ -889,6 +893,7 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
         }
 
         EnrollmentSettled = true;
+        _waitingEntries.Clear();
 
         return !MeetsMinimum && !HasBegun(now)
             ? Cancel(SessionCancellation.ByTheSystem(CancellationCause.BelowMinimum, now)).Bind(freeTheTrainer)
@@ -954,12 +959,10 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
             .Bind(EnsureItTakesNewParticipants)
             .Bind(() => EnsureEnrollmentIsOpen(now))
             .Bind(() => EnsureTheSeatIsOffered(choice))
-            .Bind(() => EnsureRoomForEveryOccurrence(choice))
+            .Bind(() => EnsureRoomForEveryOccurrence(choice, now))
             .Tap(() =>
             {
-                Occupancy = Occupancy.WithOneMore(choice);
-                _occurrences.ForEach(occurrence => occurrence.TakeSeat(choice));
-                HasEverHadAnEnrollment = true;
+                TakeSeat(choice);
             });
     }
 
@@ -1003,10 +1006,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
                 if (!EnrollmentSettled && EnrollmentPeriod!.HasClosedAt(now) && MeetsMinimum)
                 {
                     EnrollmentSettled = true;
+                    _waitingEntries.Clear();
                 }
 
                 Occupancy = Occupancy.WithOneFewer(choice);
                 _occurrences.ForEach(occurrence => occurrence.GiveSeatBack(SeatOn(occurrence)));
+                AdvanceWaitingList(now);
             });
 
         DeliveryChoice SeatOn(TrainingOccurrence occurrence)
@@ -1059,8 +1064,12 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
                 ? Result.Success()
                 : EnsureASeatIsHeld(occurrence, from)
                     .Bind(() => EnsureTheSeatMayStillChange(occurrence, now))
-                    .Bind(() => EnsureTheRoomSeats(occurrence, to))
-                    .Tap(() => occurrence.MoveSeat(from, to)));
+                    .Bind(() => EnsureTheRoomSeats(occurrence, to, now))
+                    .Tap(() =>
+                    {
+                        occurrence.MoveSeat(from, to);
+                        AdvanceWaitingList(now);
+                    }));
     }
 
     private static Result EnsureASeatIsHeld(TrainingOccurrence occurrence, DeliveryChoice choice)
@@ -1275,19 +1284,16 @@ public sealed class TrainingSession : AggregateRoot<TrainingSessionId>
 
     // An onsite enrollment requires a free seat at every occurrence.
     // Only the room runs out of seats: a remote room takes whoever asks (ADR 0141).
-    private Result EnsureRoomForEveryOccurrence(DeliveryChoice choice)
-        => _occurrences.Exists(occurrence => IsTheRoomFull(occurrence, choice))
+    private Result EnsureRoomForEveryOccurrence(DeliveryChoice choice, DateTimeOffset now)
+        => choice == DeliveryChoice.Onsite && !RoomForAnother(now)
             ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted,
                 "The room is full for at least one occurrence.")
             : Result.Success();
 
-    private Result EnsureTheRoomSeats(TrainingOccurrence occurrence, DeliveryChoice choice)
-        => IsTheRoomFull(occurrence, choice)
+    private Result EnsureTheRoomSeats(TrainingOccurrence occurrence, DeliveryChoice choice, DateTimeOffset now)
+        => choice == DeliveryChoice.Onsite && occurrence.Occupancy.Onsite + ProtectedPlaces(now) >= (Delivery?.OnsiteCapacity?.Seats ?? 0)
             ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Every seat in the room is taken for that occurrence.")
             : Result.Success();
-
-    private bool IsTheRoomFull(TrainingOccurrence occurrence, DeliveryChoice choice)
-        => choice == DeliveryChoice.Onsite && occurrence.Occupancy.Onsite >= (Delivery?.OnsiteCapacity?.Seats ?? 0);
 
     // The busiest occurrence sets the minimum room capacity (ADR 0142).
     private int SeatsTakenAtTheFullestOccurrence()

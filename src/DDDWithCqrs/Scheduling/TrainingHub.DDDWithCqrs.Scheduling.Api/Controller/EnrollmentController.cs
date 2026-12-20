@@ -201,4 +201,87 @@ public sealed class EnrollmentController(
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
     }
+
+    /// <summary>Requests a whole-session onsite place.</summary>
+    [HttpPost("waiting/{trainingSessionId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> JoinWaitingListAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        CancellationToken cancellationToken = default)
+    {
+        var command = HttpToApplicationMappings.ToJoinWaitingListCommand(trainingSessionId);
+        var result = await commandDispatcher.DispatchAsync(command, cancellationToken);
+
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
+    /// <summary>Removes the caller’s request, declining any offer.</summary>
+    [HttpDelete("waiting/{trainingSessionId:guid}/{waitingEntryId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> LeaveWaitingListAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid waitingEntryId,
+        CancellationToken cancellationToken = default)
+    {
+        var command = HttpToApplicationMappings.ToLeaveWaitingListCommand(trainingSessionId, waitingEntryId);
+        var result = await commandDispatcher.DispatchAsync(command, cancellationToken);
+
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
+    /// <summary>Accepts a specific invitation and enrolls onsite.</summary>
+    [HttpPost("waiting/{trainingSessionId:guid}/{waitingEntryId:guid}/accept")]
+    [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> AcceptSeatOfferAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid waitingEntryId,
+        CancellationToken cancellationToken = default)
+    {
+        var command = HttpToApplicationMappings.ToAcceptSeatOfferCommand(trainingSessionId, waitingEntryId);
+        var enrollmentId = command.EnrollmentId;
+        var result = await commandDispatcher.DispatchAsync(command, cancellationToken);
+
+        return result.Match<ActionResult>(
+            () => CreatedAtAction("GetEnrollmentById", new { enrollmentId }, enrollmentId),
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound) ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
+    }
+
+    /// <summary>Gets the caller’s active request and deadline.</summary>
+    [HttpGet("waiting/{trainingSessionId:guid}")]
+    [ProducesResponseType(typeof(WaitingEntryHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetWaitingEntryAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        CancellationToken cancellationToken = default)
+    {
+        var entry = await queryDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToGetWaitingEntryByTrainingSessionIdQuery(trainingSessionId), cancellationToken);
+        return entry is null ? NotFound() : Ok(entry.ToHttp());
+    }
 }

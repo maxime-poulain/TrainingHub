@@ -86,7 +86,7 @@ public sealed class TrainingSessionPublicationTests
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
@@ -231,7 +231,7 @@ public sealed class TrainingSessionPublicationTests
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 36), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Remote()).ShouldBeSuccess();
+        session.ChangeDelivery(Deliveries.Remote(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(10)).ShouldBeSuccess(), Moments.Now)
             .ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(3).ShouldBeSuccess()).ShouldBeSuccess();
@@ -461,7 +461,7 @@ public sealed class TrainingSessionPublicationTests
             TrainingSessionPlanningDomainService.RescheduleOccurrence(
                 session, calendar,
                 occurrenceId, Moments.ScheduleIn(days: 40), RescheduleReason.Planned, UserId.Generate(), Moments.Now),
-            session.ChangeDelivery(Deliveries.Remote()),
+            session.ChangeDelivery(Deliveries.Remote(), Moments.Now),
             session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now),
             session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()),
             session.ChangePrice(Prices.Standard),

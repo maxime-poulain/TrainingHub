@@ -174,7 +174,7 @@ public sealed class SessionOfferRules
         foreach (var session in new[] { joined, empty, draft })
         {
             session.ClearDomainEvents();
-            session.ChangeDelivery(newRoom).ShouldBeSuccess();
+            session.ChangeDelivery(newRoom, Moments.Now).ShouldBeSuccess();
         }
 
         joined.DomainEvents.OfType<RemoteAccessChangedDomainEvent>().Should().ContainSingle(

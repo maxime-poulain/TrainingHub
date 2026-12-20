@@ -11,6 +11,12 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </remarks>
 public static class TrainingSessionErrorCodes
 {
+    /// <summary>The room has space for a direct enrollment.</summary>
+    public static readonly ErrorCode RoomAvailable = new("TrainingSession.RoomAvailable");
+
+    /// <summary>The invitation is past its exclusive deadline.</summary>
+    public static readonly ErrorCode OfferExpired = new("TrainingSession.OfferExpired");
+
     /// <summary>An occurrence ends before it starts, or at the instant it starts.</summary>
     public static readonly ErrorCode OccurrenceEndsBeforeItStarts = new("TrainingSession.OccurrenceEndsBeforeItStarts");
 

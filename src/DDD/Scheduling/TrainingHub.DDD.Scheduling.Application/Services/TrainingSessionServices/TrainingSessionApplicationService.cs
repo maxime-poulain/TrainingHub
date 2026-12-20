@@ -499,7 +499,7 @@ public sealed class TrainingSessionApplicationService(
             expectedVersion,
             trainingSession => DeliveryConfigurationFactory
                 .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom)
-                .Match(trainingSession.ChangeDelivery, Result.Failure),
+                .Match(delivery => trainingSession.ChangeDelivery(delivery, timeProvider.GetUtcNow()), Result.Failure),
             cancellationToken);
     }
 

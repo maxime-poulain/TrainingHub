@@ -1,3 +1,6 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
@@ -572,4 +575,20 @@ public static class HttpToApplicationMappings
             Reason = request.Reason
         };
     }
+
+    /// <summary>Acceptance always enrolls onsite.</summary>
+    public static EnrollInTrainingSessionCommand ToAcceptSeatOfferCommand(Guid trainingSessionId, Guid waitingEntryId)
+        => new() { TrainingSessionId = trainingSessionId, WaitingEntryId = waitingEntryId, Seat = "Onsite" };
+
+    /// <summary>Requests a whole-session onsite place.</summary>
+    public static JoinWaitingListCommand ToJoinWaitingListCommand(Guid trainingSessionId)
+        => new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>Removes the caller’s request, declining any offer.</summary>
+    public static LeaveWaitingListCommand ToLeaveWaitingListCommand(Guid trainingSessionId, Guid waitingEntryId)
+        => new() { TrainingSessionId = trainingSessionId, WaitingEntryId = waitingEntryId };
+
+    /// <summary>Gets the caller’s active request and deadline.</summary>
+    public static GetWaitingEntryByTrainingSessionIdQuery ToGetWaitingEntryByTrainingSessionIdQuery(Guid trainingSessionId)
+        => new() { TrainingSessionId = trainingSessionId };
 }

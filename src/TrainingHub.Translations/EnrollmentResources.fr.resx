@@ -234,4 +234,37 @@
   <data name="StatusRefused" xml:space="preserve">
     <value>Refusée</value>
   </data>
+  <data name="WaitingList" xml:space="preserve">
+    <value>Liste d’attente en présentiel</value>
+  </data>
+  <data name="JoinWaitingList" xml:space="preserve">
+    <value>Rejoindre pour toute la session</value>
+  </data>
+  <data name="WaitingStatus" xml:space="preserve">
+    <value>Vous attendez une place en présentiel pour toutes les dates.</value>
+  </data>
+  <data name="LeaveWaitingList" xml:space="preserve">
+    <value>Quitter la liste</value>
+  </data>
+  <data name="OfferPrice" xml:space="preserve">
+    <value>{0} € TVAC pour toutes les dates</value>
+  </data>
+  <data name="OfferDeadline" xml:space="preserve">
+    <value>Votre place est réservée. Acceptez avant le {0} (heure de Bruxelles).</value>
+  </data>
+  <data name="AcceptOffer" xml:space="preserve">
+    <value>Accepter et m’inscrire en présentiel</value>
+  </data>
+  <data name="DeclineOffer" xml:space="preserve">
+    <value>Décliner la place</value>
+  </data>
+  <data name="OfferExpired" xml:space="preserve">
+    <value>Cette invitation a expiré ou n’est plus disponible.</value>
+  </data>
+  <data name="WaitingFailed" xml:space="preserve">
+    <value>Impossible de mettre à jour la liste d’attente. Réessayez.</value>
+  </data>
+  <data name="WaitingRefresh" xml:space="preserve">
+    <value>Vérifier ma demande</value>
+  </data>
 </root>

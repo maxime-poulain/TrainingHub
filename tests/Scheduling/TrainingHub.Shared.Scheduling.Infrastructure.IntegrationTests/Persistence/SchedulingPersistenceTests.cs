@@ -456,4 +456,51 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
 
         return (await scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().GetByIdAsync(id))!;
     }
+
+    /// <summary>Two owners of stale copies race for one offer. The losing write leaves no extra enrollment.</summary>
+    [Fact]
+    public async Task TwoAcceptancesOfOneOffer_OnlyOneEnrollmentCommits()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid(onsiteSeats: 2));
+        var member = UserId.Generate();
+        var seated = Enroll(session, DeliveryChoice.Onsite);
+        var other = Enroll(session, DeliveryChoice.Onsite);
+        var remote = Enroll(session, DeliveryChoice.Remote);
+        (await EnrollmentDomainService.JoinWaitingListAsync(session, member, null,
+            new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldBeSuccess();
+        EnrollmentDomainService.Withdraw(session, seated, Moments.Now).ShouldBeSuccess();
+        var id = session.WaitingEntries.Single().Id;
+        await AddAsync(session, seated, other, remote);
+
+        await using var first = database.OpenScope();
+        await using var second = database.OpenScope();
+        var (winner, remoteRead) = await ReadForAChangeAsync(first, session.Id, remote.Id);
+        var (loser, _) = await ReadForAChangeAsync(second, session.Id, remote.Id);
+        winner.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+        EnrollmentDomainService.ChangeSeat(winner, remoteRead, winner.Occurrences.First().Id, DeliveryChoice.Onsite, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
+
+        async Task StageAsync(AsyncServiceScope scope, TrainingSession current)
+        {
+            var enrollment = (await EnrollmentDomainService.EnrollAsync(current, EnrollmentId.Generate(), member, null,
+                DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now, offerId: id))
+                .ShouldBeSuccess();
+            scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Update(current);
+            scope.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Add(enrollment);
+        }
+
+        await StageAsync(first, winner);
+        await StageAsync(second, loser);
+        await first.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        var save = () => second.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        await save.Should().ThrowAsync<Exception>()
+            .Where(exception => exception is ConcurrencyConflictException || exception is UniqueConstraintViolationException);
+
+        var stored = await ReadAsync(session.Id);
+        stored.WaitingEntries.Should().BeEmpty();
+        stored.Occurrences.Should().OnlyContain(day => day.Occupancy.Onsite == 2);
+        await using var check = database.OpenScope();
+        (await check.ServiceProvider.GetRequiredService<IEnrollmentRepository>().GetConfirmedByParticipantAsync(member))
+            .Should().ContainSingle();
+    }
 }

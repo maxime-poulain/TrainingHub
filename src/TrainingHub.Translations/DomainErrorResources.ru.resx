@@ -279,4 +279,10 @@
   <data name="TrainingSession.InvalidRepetition" xml:space="preserve">
     <value>Выберите повторение по дням или неделям, количество от 1 до 1000 и дату начала, позволяющую разместить все занятия.</value>
   </data>
+  <data name="TrainingSession.RoomAvailable" xml:space="preserve">
+    <value>Есть свободное очное место. Вы можете записаться напрямую.</value>
+  </data>
+  <data name="TrainingSession.OfferExpired" xml:space="preserve">
+    <value>Срок действия приглашения истёк.</value>
+  </data>
 </root>
