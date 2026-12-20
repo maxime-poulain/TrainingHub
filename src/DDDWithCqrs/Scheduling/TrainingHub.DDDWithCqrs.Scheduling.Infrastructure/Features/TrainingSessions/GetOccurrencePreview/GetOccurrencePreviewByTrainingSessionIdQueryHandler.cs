@@ -25,16 +25,24 @@ public sealed class GetOccurrencePreviewByTrainingSessionIdQueryHandler(
 
         var sessionId = TrainingSessionId.Create(request.TrainingSessionId);
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
-        if (!await schedulingDbContext.TrainingSessions.AsNoTracking()
-            .AnyAsync(session => session.Id == sessionId && session.TrainerId == trainerId, cancellationToken))
+        var ownSession = await schedulingDbContext.TrainingSessions.AsNoTracking()
+            .Where(session => session.Id == sessionId && session.TrainerId == trainerId)
+            .Select(session => new { session.Delivery })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (ownSession is null)
         {
             return null;
         }
 
-        var commitments = await schedulingDbContext.TrainerCalendars.AsNoTracking()
+        var availability = await schedulingDbContext.TrainerCalendars.AsNoTracking()
             .Where(calendar => calendar.Id == trainerId)
-            .Select(calendar => EF.Property<List<CalendarCommitment>>(calendar, TrainerCalendarConfiguration.CommitmentsField))
+            .Select(calendar => new
+            {
+                Commitments = EF.Property<List<CalendarCommitment>>(calendar, TrainerCalendarConfiguration.CommitmentsField),
+                Periods = EF.Property<List<Unavailability>>(calendar, TrainerCalendarConfiguration.UnavailabilitiesField)
+            })
             .SingleOrDefaultAsync(cancellationToken);
-        return request.Preview.Preview(commitments ?? []);
+        return request.Preview.Preview(availability?.Commitments ?? [], availability?.Periods ?? [],
+            ownSession.Delivery?.Location?.Address);
     }
 }

@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
 using AwesomeAssertions;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Queries;
@@ -204,6 +205,25 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         (await ReadAsync(colleagues.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
+    /// <summary>A trainer can have a private calendar without having any sessions at all.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TrainerDeletion_ErasesDeclarationsEvenWithoutSessions(bool hasSession)
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var interval = Unavailability.Create(UnavailabilityId.Generate(), Moments.Now, Moments.Now.AddDays(1))
+            .ShouldBeSuccess();
+        calendar.DeclareUnavailability(interval, Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, hasSession ? [Planned(calendar, TrainingId.Generate(), 30)] : []);
+        var deletion = new TrainerDeletedIntegrationEvent(calendar.Id.Value, PhotoId: null);
+
+        await DeliverAsync(deletion);
+        await DeliverAsync(deletion);
+
+        (await ReadCalendarAsync(calendar.Id)).Unavailabilities.Should().BeEmpty();
+    }
+
     private static TrainingSession Planned(
         TrainerCalendar calendar,
         TrainingId training,
@@ -215,14 +235,14 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
         if (publish)
         {
-            session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+            session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
         }
 
         if (enroll)

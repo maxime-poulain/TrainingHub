@@ -2,7 +2,10 @@ using System.Reflection;
 using AwesomeAssertions;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using Xunit;
 
@@ -45,7 +48,7 @@ public sealed class SessionAndCalendarRules
     }
 
     /// <summary>
-    /// The trainer's calendar, changes only through the planning service.
+    /// Commitments change only through the planning service. A private declaration stands alone.
     /// </summary>
     /// <remarks>
     /// A calendar is opened alone and read by anyone; every commitment it holds belongs to an
@@ -55,17 +58,58 @@ public sealed class SessionAndCalendarRules
     [Fact]
     [ArchitectureRule("0117",
         "the aggregates' behaviors become internal, so the service is the only public path")]
+    [ArchitectureRule("0176", "the trainer's calendar check travel and own the intervals when the trainer is unavailable")]
+    [ArchitectureRule("0178", "Commitments change with the session. A declaration changes the calendar alone.")]
     public void TheTrainersCalendar_ChangesOnlyThroughThePlanningService() =>
         typeof(TrainerCalendar)
             .GetMethods(PublicMembers)
             .Where(method => !method.IsSpecialName)
             .Selected("public method of TrainerCalendar")
-            .Where(method => !(method.IsStatic && method.ReturnType == typeof(TrainerCalendar)))
+            .Where(method => !CanStandAlone(method))
             .Select(method =>
                 $"TrainerCalendar.{method.Name} is public. A commitment answers to an occurrence of " +
                 "a session, so the calendar changes only beside it, through " +
                 "TrainingSessionPlanningDomainService (ADR 0117)")
             .ShouldHold();
+
+    private static bool CanStandAlone(MethodInfo method)
+    {
+        var parameters = method.GetParameters().Select(parameter => parameter.ParameterType).ToArray();
+        if (method.IsStatic)
+        {
+            return method.Name == nameof(TrainerCalendar.OpenFor)
+                && method.ReturnType == typeof(TrainerCalendar)
+                && parameters.SequenceEqual([typeof(TrainerId)]);
+        }
+
+        return method.ReturnType == typeof(Result) && method.Name switch
+        {
+            nameof(TrainerCalendar.DeclareUnavailability) or nameof(TrainerCalendar.ChangeUnavailability)
+                => parameters.SequenceEqual([typeof(Unavailability), typeof(DateTimeOffset)]),
+            nameof(TrainerCalendar.RemoveUnavailability)
+                => parameters.SequenceEqual([typeof(UnavailabilityId), typeof(DateTimeOffset)]),
+            nameof(TrainerCalendar.EraseUnavailabilities) => parameters.Length == 0,
+            _ => false
+        };
+    }
+
+    /// <summary>The two checks that need a session's delivery must stay behind the planning service.</summary>
+    [Fact]
+    [ArchitectureRule("0178", "Commitments change with the session. A declaration changes the calendar alone.")]
+    public void DeliveryAndPublication_RequireTheCalendar()
+    {
+        foreach (var name in new[]
+                 {
+                     nameof(TrainingSessionPlanningDomainService.ChangeDelivery),
+                     nameof(TrainingSessionPlanningDomainService.PublishAsync)
+                 })
+        {
+            typeof(TrainingSessionPlanningDomainService).GetMethods(PublicMembers)
+                .Should().Contain(method => method.Name == name && method.IsStatic);
+            typeof(TrainingSession).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)
+                .Should().Contain(method => method.Name == name && method.IsAssembly);
+        }
+    }
 
     /// <summary>
     /// Every change the planning service makes, is made by nothing else.

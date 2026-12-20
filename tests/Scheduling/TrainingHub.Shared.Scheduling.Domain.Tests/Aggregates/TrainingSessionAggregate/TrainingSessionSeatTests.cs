@@ -174,14 +174,14 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void TheFirstEnrollment_FreezesTheDeliveryModeAndThePlace()
     {
-        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Onsite());
+        var (session, calendar) = Sessions.WithAnEnrollment(Deliveries.Onsite());
         var elsewhere = DeliveryConfiguration
             .Create(DeliveryMode.Onsite, Deliveries.Location("Avenue Louise 54"), Deliveries.Seats(10))
             .ShouldBeSuccess();
 
-        session.ChangeDelivery(Deliveries.Hybrid())
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
-        session.ChangeDelivery(elsewhere)
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, elsewhere, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
 
         session.Delivery.Should().Be(Deliveries.Onsite());
@@ -193,14 +193,14 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void AfterTheFirstEnrollment_ACapacityMayGrowButNotFallBelowTheSeatsTaken()
     {
-        var (session, _) = Sessions.Published(Deliveries.Onsite(seats: 10));
+        var (session, calendar) = Sessions.Published(Deliveries.Onsite(seats: 10));
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
 
-        session.ChangeDelivery(Deliveries.Onsite(seats: 1))
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(seats: 1), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.CapacityBelowOccupancy);
-        session.ChangeDelivery(Deliveries.Onsite(seats: 2)).ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite(seats: 25)).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(seats: 2), Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(seats: 25), Moments.Now).ShouldBeSuccess();
 
         session.Delivery!.OnsiteCapacity!.Seats.Should().Be(25);
     }
@@ -211,14 +211,14 @@ public sealed class TrainingSessionSeatTests
     [Fact]
     public void AfterTheFirstEnrollment_TheAddressOfTheRemoteRoomMayStillChange()
     {
-        var (session, _) = Sessions.WithAnEnrollment(Deliveries.Remote());
+        var (session, calendar) = Sessions.WithAnEnrollment(Deliveries.Remote());
         var moved = DeliveryConfiguration
             .Create(
                 DeliveryMode.Remote,
                 remoteAccess: Deliveries.RemoteRoom("https://meet.example.com/room-2"))
             .ShouldBeSuccess();
 
-        session.ChangeDelivery(moved).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, moved, Moments.Now).ShouldBeSuccess();
 
         session.Delivery!.RemoteAccess!.Url.Should().Be(new Uri("https://meet.example.com/room-2"));
     }

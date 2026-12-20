@@ -10,9 +10,15 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 /// </summary>
 public sealed class TrainerCalendarRepository(SchedulingDbContext schedulingDbContext) : ITrainerCalendarRepository
 {
-    /// <summary>
-    /// Finds the calendar of a trainer, or <see langword="null"/> when there is none.
-    /// </summary>
+    /// <inheritdoc />
+    public async Task<TrainerCalendar?> ReadByTrainerIdAsync(
+        TrainerId trainerId,
+        CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainerCalendars.AsNoTracking()
+            .FirstOrDefaultAsync(calendar => calendar.Id == trainerId, cancellationToken)
+            .ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<TrainerCalendar?> GetByTrainerIdAsync(
         TrainerId trainerId,
         CancellationToken cancellationToken = default)

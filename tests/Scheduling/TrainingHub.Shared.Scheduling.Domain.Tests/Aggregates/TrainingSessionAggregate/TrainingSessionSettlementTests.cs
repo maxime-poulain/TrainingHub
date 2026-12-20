@@ -120,7 +120,7 @@ public sealed class TrainingSessionSettlementTests
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 31), Moments.Now)
             .ShouldBeSuccess();
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
         var duringTheFirstDay = Moments.Now.AddDays(30).AddHours(1);
 
         TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, duringTheFirstDay).ShouldBeSuccess();

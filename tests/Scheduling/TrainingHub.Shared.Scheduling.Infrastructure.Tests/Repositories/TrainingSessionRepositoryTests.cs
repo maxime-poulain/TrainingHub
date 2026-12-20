@@ -78,9 +78,9 @@ public sealed class TrainingSessionRepositoryTests : IAsyncLifetime
                 AccessInstructions.Create("The room opens ten minutes early.").ShouldBeSuccess()).ShouldBeSuccess())
             .ShouldBeSuccess();
 
-        var (session, _) = Sessions.ReadyDraft(delivery);
+        var (session, calendar) = Sessions.ReadyDraft(delivery);
         session.ChangeMinimumParticipants(MinimumParticipants.Create(4).ShouldBeSuccess()).ShouldBeSuccess();
-        session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
         session.ReserveSeat(DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
         await AddAsync(session);
 

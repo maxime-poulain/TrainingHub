@@ -120,14 +120,14 @@ public sealed class EnrollmentSettlementTests : IAsyncLifetime
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldBeSuccess();
-        session.ChangeDelivery(Deliveries.Onsite()).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(Moments.OpenEnrollment(), Moments.Now).ShouldBeSuccess();
         session.ChangeMinimumParticipants(MinimumParticipants.Create(2).ShouldBeSuccess()).ShouldBeSuccess();
         session.ChangePrice(Prices.Standard).ShouldBeSuccess();
 
         if (publish)
         {
-            session.PublishOnOffer(Moments.Now).ShouldBeSuccess();
+            session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
         }
 
         for (var seat = 0; seat < participants; seat++)

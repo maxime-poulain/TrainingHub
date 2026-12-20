@@ -1,6 +1,6 @@
 # 0176 — Check travel and unavailability on the trainer's calendar
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-20
 
 ## Context

@@ -1,3 +1,5 @@
+using TrainingHub.DDD.Scheduling.Application.Services.TrainerCalendarServices;
+using TrainingHub.Shared.Scheduling.Api.Contracts.TrainerCalendars;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
@@ -18,6 +20,16 @@ namespace TrainingHub.DDD.Scheduling.Api.Mappings;
 /// </remarks>
 public static class HttpToApplicationMappings
 {
+    /// <summary>Passes the four local components of an interval to the calendar service.</summary>
+    public static UnavailabilityRequest ToApplicationRequest(this UnavailabilityHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new UnavailabilityRequest(
+            request.StartDay.GetValueOrDefault(), request.StartsAt.GetValueOrDefault(),
+            request.EndDay.GetValueOrDefault(), request.EndsAt.GetValueOrDefault());
+    }
+
     /// <summary>
     /// Builds the creation request for <c>ITrainingSessionApplicationService.CreateAsync</c>.
     /// </summary>

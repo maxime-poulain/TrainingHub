@@ -515,7 +515,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **Price** | What a seat in a session costs, in euros | An amount excluding VAT, from 0 to 100,000 euros, to the cent, and a Belgian rate of 0, 6, 12 or 21 %; the session's, not the training's; required to publish, frozen by the first enrollment ([ADR 0124](../adr/0124-price-a-session-not-a-training.md)) |
 | **EnrollmentPeriod** | When a session can be enrolled in | Closes after it opens; at publication and afterwards, closes no later than the first occurrence starts and has not closed yet; frozen by the first enrollment |
 | **SeatOccupancy** | How many seats are taken, in the room and in the remote room | Kept by the session for its participants and by each occurrence for its own seats; moved by the session alone, when `EnrollmentDomainService` asks; on no occurrence above the room's capacity for the seats in the room |
-| **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
+| **CalendarCommitment** | One stretch of a trainer's time that is spoken for | A session and occurrence ID, a schedule and the physical address when known. Only the calendar reserves a commitment. |
+| **Unavailability** | A private period when a trainer cannot teach | Identified by `UnavailabilityId`, with its start included and end excluded. Existing commitments remain until the trainer moves them. |
 | **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw or the session is canceled | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
 | **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on an occurrence is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
@@ -542,7 +543,7 @@ wherever they are read.
 trainer, so *a trainer is never in two occurrences at once* has no home in it. The calendar is that
 home. Every change that concerns both — planning, moving, removing or rescheduling an occurrence,
 canceling or discarding a session, withdrawing its training or its trainer, settling its
-enrollment — is made through `TrainingSessionPlanningDomainService`, and
+enrollment, changing delivery or publishing — is made through `TrainingSessionPlanningDomainService`, and
 the aggregates' halves of it are reachable through nothing else
 ([ADR 0117](../adr/0117-change-a-session-and-its-trainers-calendar-through-one-domain-service.md)).
 The application commits the two in one transaction, and two requests taking the same slot both
@@ -553,7 +554,7 @@ onward.
 
 - `TrainingSession` — the occurrences, the delivery, the enrollment period, the minimum of
   participants, the price, the seats taken and whether anyone has ever enrolled.
-- `TrainerCalendar` — the commitments still ahead of one trainer.
+- `TrainerCalendar` — the trainer’s commitments, travel constraints and private periods of unavailability.
 - `Enrollment` — one member's seat in one session, and what became of it.
 - `AttendanceSheet` — what was recorded of one occurrence of a session, and whether it was given.
 
@@ -590,7 +591,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A canceled session ends the enrollments that still held a seat in it, in the save that canceled
   it: each becomes `Canceled`, a withdrawn one stays withdrawn, and the seats stay counted
   ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)).
-- A session and its trainer's calendar change together or not at all.
+- A reservation changes the session and calendar together. A trainer can declare an
+  unavailable period independently. It prevents new bookings and flags commitments that
+  need to move. The calendar requires 60 free minutes between physical locations and
+  keeps medical evidence outside the system (CAL-04–11).
 - A session is published with everything at once: an occurrence, none started, a delivery, an
   enrollment period that has not closed yet and closes no later than the first occurrence, a
   minimum of participants, a price, and a training on offer, which the session asks the Catalog for itself
@@ -838,9 +842,6 @@ The remaining gaps are listed here. The
   member across every occurrence. Only acceptance creates an enrollment. Waiting and live offers
   do not freeze the session or count toward its minimum. Remote seats stay available in hybrid
   sessions under the usual enrollment rules ([ADR 0172](../adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
-- **Trainer availability (decided, #257).** Scheduling will require 60 minutes for travel
-  between locations. Declared unavailability blocks new bookings and flags commitments
-  to reschedule. Medical evidence stays with reception (CAL-08–11).
 - **No replacement of a trainer.** A session keeps the trainer it was created for.
 - **No notice for an unpublication**, nor for a change of delivery other than the remote room, nor
   for an occurrence's outcome or a completed session. Only the occurrence's outcome can establish non-delivery.

@@ -18,6 +18,9 @@ public sealed class TrainerCalendarConfiguration : AggregateRootTypeConfiguratio
     /// </summary>
     public const string CommitmentsField = "_commitments";
 
+    /// <summary>Mapped declaration field for private read projections.</summary>
+    public const string UnavailabilitiesField = "_unavailabilities";
+
     /// <summary>
     /// Maps the calendar's key under the name of what it identifies, and its commitments.
     /// </summary>
@@ -34,6 +37,15 @@ public sealed class TrainerCalendarConfiguration : AggregateRootTypeConfiguratio
         // row, rebuilt through the domain's factories (ADR 0107, ADR 0115). On the row, so that
         // every reservation rewrites it and the row version settles two of them racing for one
         // slot. Mapped on the field, because the aggregate exposes a read-only view of it.
+        builder.Ignore(calendar => calendar.Unavailabilities);
+        builder.Property<List<Unavailability>>(UnavailabilitiesField)
+            .HasColumnName("Unavailabilities")
+            .HasConversion(
+                intervals => UnavailabilitiesDocument.Write(intervals),
+                json => UnavailabilitiesDocument.Read(json),
+                ValueList.Comparer<Unavailability>())
+            .IsRequired();
+
         builder.Ignore(calendar => calendar.Commitments);
         builder.Property<List<CalendarCommitment>>(CommitmentsField)
             .HasColumnName("Commitments")

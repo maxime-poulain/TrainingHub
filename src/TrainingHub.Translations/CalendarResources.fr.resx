@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Added" xml:space="preserve">
+    <value>Indisponibilité enregistrée.</value>
+  </data>
+  <data name="BlockTime" xml:space="preserve">
+    <value>Ajouter une indisponibilité</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>La modification n’a pas pu être confirmée. Vérifiez votre calendrier avant de réessayer.</value>
+  </data>
+  <data name="ChangedElsewhere" xml:space="preserve">
+    <value>Votre calendrier a changé. Vérifiez les nouvelles dates avant de réessayer.</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Aucune indisponibilité. Ajoutez les dates où vous ne pouvez pas donner cours.</value>
+  </data>
+  <data name="EndDate" xml:space="preserve">
+    <value>Date de fin</value>
+  </data>
+  <data name="ExclusiveEnd" xml:space="preserve">
+    <value>Vous pouvez planifier une séance dès l’heure de fin.</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>Du {0} à {1}</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Impossible de charger votre calendrier.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Chargement de votre calendrier…</value>
+  </data>
+  <data name="OpenPlanning" xml:space="preserve">
+    <value>Ouvrir le planning</value>
+  </data>
+  <data name="Private" xml:space="preserve">
+    <value>Vous seul voyez ces périodes. Elles bloquent les nouvelles réservations. Remettez tout certificat médical directement à l’accueil.</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="RemoveBody" xml:space="preserve">
+    <value>Supprimer l’indisponibilité du {0} à {1} au {2} à {3} ? Les séances prévues gardent leurs dates.</value>
+  </data>
+  <data name="RemoveTitle" xml:space="preserve">
+    <value>Supprimer cette indisponibilité ?</value>
+  </data>
+  <data name="Removed" xml:space="preserve">
+    <value>Indisponibilité supprimée.</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Enregistrer</value>
+  </data>
+  <data name="StartDate" xml:space="preserve">
+    <value>Date de début</value>
+  </data>
+  <data name="StillScheduled" xml:space="preserve">
+    <value>Ces séances restent prévues. L’ajout d’une indisponibilité ne prévient pas les participants. Ouvrez chaque session pour choisir un nouvel horaire.</value>
+  </data>
+  <data name="ToReschedule" xml:space="preserve">
+    <value>Séances à reprogrammer</value>
+  </data>
+  <data name="TravelTime" xml:space="preserve">
+    <value>Prévoyez au moins 60 minutes de trajet entre deux adresses différentes. Le temps passé à donner cours en ligne ne compte pas.</value>
+  </data>
+  <data name="Unavailability" xml:space="preserve">
+    <value>Mes indisponibilités</value>
+  </data>
+  <data name="Until" xml:space="preserve">
+    <value>Au {0} à {1}</value>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Indisponibilité modifiée.</value>
+  </data>
+</root>

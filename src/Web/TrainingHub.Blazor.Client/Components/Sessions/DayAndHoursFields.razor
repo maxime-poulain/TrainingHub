@@ -1,4 +1,5 @@
 @inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<CalendarResources> CalendarText
 
 @* A day and its hours, written the way people write them — a date and two times of day — and read
    in Brussels time by the API, which keeps them as two instants (ADR 0113, ADR 0117). Shared by
@@ -32,6 +33,7 @@
                    Class="th-hours-ends" />
 </MudStack>
 <MudText Typo="Typo.caption" Color="Color.Secondary">@L["OccurrenceHoursHelper"]</MudText>
+<MudText Typo="Typo.body2" Class="th-hours-travel">@CalendarText["TravelTime"]</MudText>
 
 @code {
     /// <summary>Whether a request is using the current inputs.</summary>

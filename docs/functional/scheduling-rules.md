@@ -127,8 +127,6 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 - The [waiting list](#waiting-list) for a full room is planned (WAI-01 to WAI-11).
 - Trainers read evaluations and refusals across sessions (ENR-38). The trainer can refuse a seat before the first start (ENR-35 to ENR-37). Negative records in other sessions trigger a private alert (ENR-39).
 - No replacement of a trainer: a session keeps the trainer it was created for.
-- The calendar currently checks only overlaps (AC-SES-06). The [travel and unavailability
-  rules](#travel-and-unavailability) await implementation (#257).
 
 ### Glossary
 
@@ -351,22 +349,32 @@ Every session these consumers cancel goes through `TrainingSession.Cancel` and p
 | CAL-02 | Two occurrences of the same trainer cannot overlap, even in different sessions (`TrainerCalendar.Overlap`). | Implemented | ADR 0117 | `TrainerCalendarTests.PlanningAnOccurrence_ASlotOverlappingAnOccurrenceOfAnotherSession_IsRefused`, `TrainingSessionTest.AnOccurrence_WhileTheTrainerIsTakenByAnotherSession_IsAConflict` |
 | CAL-03 | An occurrence planned in a draft already reserves its slot. | Implemented | ADR 0117 | `TrainerCalendarTests.PlanningAnOccurrence_AFreeSlot_CommitsTheTrainer`, `TrainingSessionApplicationServiceTests.PlanOccurrence_AddsTheOccurrence_AndCommitsTheTrainer` |
 | CAL-04 | Planning, moving, removing or rescheduling an occurrence changes the session and the calendar together, through `TrainingSessionPlanningDomainService`; canceling or discarding a session frees its hours the same way. | Implemented | ADR 0117 | `SessionAndCalendarRules.TheTrainersCalendar_ChangesOnlyThroughThePlanningService`, `SessionAndCalendarRules.EveryChangeThePlanningServiceMakes_IsMadeByNothingElse`, `TrainingSessionPlanningDomainServiceTests.RescheduleOccurrence_Accepted_MovesTheTrainersCommitmentWithTheOccurrence` |
-| CAL-05 | Commitments that have ended may be dropped when the calendar is written; the history stays in the sessions. | Implemented | ADR 0117 | `TrainerCalendarTests.AWrite_DropsTheCommitmentsThatHaveEndedAndKeepsTheOneUnderWay` |
+| CAL-05 | The calendar drops ended commitments once they no longer affect travel. The history stays in the sessions. | Implemented | ADR 0117 | `TrainerCalendarTests.AWrite_DropsTheCommitmentsThatHaveEndedAndKeepsTheOneUnderWay`, `TravelAndUnavailabilityTests.Cleanup_KeepsTheLastPlaceWhileItCanStillPreventTravel` |
 | CAL-06 | Two concurrent writers of the same calendar cannot both commit the same slot while ignoring the other's version change. | Implemented | ADR 0114 | `SchedulingPersistenceTests.TwoReservationsOfOneCalendar_TheSecondLosesTheRace`, `TrainerCalendarRepositoryTests.ACalendarChangedUnderTheUnitOfWork_IsAConcurrencyConflict`, `TrainingSessionTest.TwoOccurrences_TakingTheSameSlotAtOnce_LetExactlyOneThrough` |
 | CAL-07 | A calendar holds one commitment per occurrence: reserving an occurrence it already holds is refused (`TrainerCalendar.AlreadyReserved`), whichever session asks. | Implemented | ADR 0117 | `TrainerCalendarTests.PlanningAnOccurrence_AnIdentifierAnotherSessionAlreadyCommittedTheTrainerTo_IsRefused` |
 
 #### Travel and unavailability
 
-These rules extend the overlap check. [ADR 0176](../adr/0176-check-travel-and-unavailability-on-the-trainers-calendar.md)
-proposes how the calendar will enforce them. The 60 minutes apply when the trainer
-has to travel. How to compare places and account for remote teaching is part of the proposal.
+[ADR 0176](../adr/0176-check-travel-and-unavailability-on-the-trainers-calendar.md)
+and [ADR 0178](../adr/0178-keep-unavailability-on-the-trainers-own-calendar.md)
+cover the two kinds of calendar entries. Two occurrences can touch at the same
+address. Onsite and hybrid delivery use the physical address. Remote teaching
+uses time but adds no destination. A draft can reserve time before the trainer
+sets delivery. Setting or changing delivery and publishing the session also check
+the calendar.
+
+The trainer enters a start and an exclusive end in Brussels time. The calendar
+shows the affected occurrences until their overlap ends or the trainer resolves
+it. Each declaration uses the version the trainer read. Ended declarations
+disappear from the screen. A successful declaration or reservation removes expired
+entries, and deleting the trainer clears all private periods even without a session.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
-| CAL-08 | Allow at least 60 minutes for travel when the trainer must change locations between occurrences, including across sessions. | Decided | #257 | — |
-| CAL-09 | A trainer can declare an interval of unavailability even when it overlaps a commitment. Block new occurrences and moves into the interval. | Decided | #257 | — |
-| CAL-10 | Flag every overlapping occurrence for the trainer to reschedule. Preserve the existing commitment, session and enrollments. Declaring unavailability triggers neither automatic cancellation nor a participant notice. A subsequent reschedule follows the usual notice rules. | Decided | #257 | — |
-| CAL-11 | Keep medical evidence outside TrainingHub. The trainer hands the certificate to reception. Participants receive no explanation of the trainer's personal circumstances. | Decided | #257 | — |
+| CAL-08 | Allow at least 60 minutes for travel when the trainer must change locations between occurrences, including across sessions. | Implemented | #257, ADR 0176, ADR 0178 | `TravelAndUnavailabilityTests.TravelBetweenPlaces_RequiresAnHourInEitherOrder`, `TravelAndUnavailabilityTests.InsertingRemoteTeaching_SubtractsTheTeachingTimeFromTheTrip`, `TravelAndUnavailabilityTests.ChangingDelivery_RechecksAllPlacesBeforeChangingEitherAggregate` |
+| CAL-09 | A trainer can declare an interval of unavailability even when it overlaps a commitment. Block new occurrences and moves into the interval. | Implemented | #257, ADR 0176, ADR 0178 | `TravelAndUnavailabilityTests.Unavailability_ProtectsTheOpenIntervalOnPlanningAndMoving`, `TravelAndUnavailabilityTests.RepeatedDates_RecheckTravelAndAvailabilityBeforeSavingAnything`, `TravelAndUnavailabilityTests.Rescheduling_RefusesABlockedDestinationWithoutAddingHistory` |
+| CAL-10 | Flag every overlapping occurrence for the trainer to reschedule. Preserve the existing commitment, session and enrollments. Declaring unavailability triggers neither automatic cancellation nor a participant notice. A subsequent reschedule follows the usual notice rules. | Implemented | #257, ADR 0176, ADR 0178 | `TrainerCalendarTest.DeclaringUnavailability_FlagsTheExistingOccurrenceAndBlocksNewReservations`, `TrainerCalendarTests.BlockingTime_SendsOnlyThePeriodAndRevealsEveryConflict` |
+| CAL-11 | Keep medical evidence outside TrainingHub. The trainer hands the certificate to reception. Participants receive no explanation of the trainer's personal circumstances. | Implemented | #257, ADR 0176, ADR 0178 | `TrainerCalendarTests.BlockingTime_SendsOnlyThePeriodAndRevealsEveryConflict` |
 
 ### 7. Delivery, capacity and access
 
@@ -677,8 +685,8 @@ Each scenario is written as the business would check it. Its status says whether
 | AC-SES-11 | **Given** a weekly count of three starting Thursday, November 4, 2027, **when** the trainer previews the dates, **then** the list contains November 4, 18 and 25. Armistice Day on November 11 is skipped. | Implemented | #255, ADR 0175, ADR 0177 | `OccurrenceRepetitionTests.Weekly_PreservesTheWeekdayAcrossAHoliday`, `OccurrenceRepetitionTests.Weekly_SkipsAHolidayAtTheStart` |
 | AC-SES-12 | **Given** a third date taken by another session after preview, **when** the trainer confirms, **then** no date is saved. The trainer sees the conflict and can correct the selection before retrying. | Implemented | #255, ADR 0175, ADR 0177 | `OccurrenceSelectionTests.AConflictOnTheLastDate_LeavesBothAggregatesUntouched`, `RepeatedOccurrencesTests.ARefusalAfterPreviewKeepsEveryChoiceAndPointsToEachConflict` |
 | AC-SES-13 | **Given** a Saturday outside a holiday, **when** an occurrence runs from 21:00 to 00:00, **then** it ends at the Sunday boundary. An occurrence starting on Sunday or a Belgian statutory holiday is refused. | Implemented | #255, ADR 0175, ADR 0177 | `OccurrenceRepetitionTests.Consecutive_CountsOnlyEligibleDays`, `OccurrenceSelectionTests.SundaysAndHolidays_RefuseSingleAndMovedOccurrences` |
-| AC-CAL-01 | **Given** a class ending at noon and travel to another location, **when** the trainer starts the next class at 12:59, **then** the gap is too short. 13:00 meets the travel rule. | Decided | #257 | — |
-| AC-CAL-02 | **Given** an occurrence on Tuesday from 09:00 to noon, **when** its trainer declares Tuesday unavailable, **then** the declaration succeeds, the occurrence stays scheduled and is flagged for rescheduling, and a new Tuesday afternoon occurrence is refused. | Decided | #257 | — |
+| AC-CAL-01 | **Given** a class ending at noon and travel to another location, **when** the trainer starts the next class at 12:59, **then** the gap is too short. 13:00 meets the travel rule. | Implemented | #257, ADR 0176, ADR 0178 | `TrainerCalendarTest.ASecondLocation_RequiresSixtyMinutes_AndARefusalReservesNothing` |
+| AC-CAL-02 | **Given** an occurrence on Tuesday from 09:00 to noon, **when** its trainer declares Tuesday unavailable, **then** the declaration succeeds, the occurrence stays scheduled and is flagged for rescheduling, and a new Tuesday afternoon occurrence is refused. | Implemented | #257, ADR 0176, ADR 0178 | `TrainerCalendarTest.DeclaringUnavailability_FlagsTheExistingOccurrenceAndBlocksNewReservations` |
 
 ### 3. Publication and freeze
 
@@ -849,7 +857,7 @@ Each scenario is written as the business would check it. Its status says whether
 | AC-DEL-10 | **Given** a member who takes a seat in the remote room, **when** their confirmation is composed, **then** it carries the remote room's address and what to know before joining. | Implemented | ADR 0138 | `NotificationComposerTests.EnrollmentConfirmed_SaysTheSeatAndHowToWithdraw` |
 | AC-RES-05 | **Given** an occurrence, **when** a `Planned` reschedule is recorded exactly 48 hours before its start, **then** it is accepted; **when** it is recorded slightly less than 48 hours before, **then** it is refused. | Implemented | #173 | `TrainingSessionRescheduleTests.APlannedReschedule_FortyEightHoursAheadToTheMinute_MovesTheOccurrenceAndKeepsTheTrace`, `TrainingSessionRescheduleTests.APlannedReschedule_LessThanFortyEightHoursAhead_IsRefused` |
 | AC-RES-06 | **Given** an occurrence that has started but is not over, **when** an `Unforeseen` reschedule is recorded, **then** no notice is owed, the duration must be kept and the new schedule must be in the future; **when** the occurrence's present end has passed, **then** the reschedule is refused. | Implemented | #173 | `TrainingSessionRescheduleTests.AnUnforeseenReschedule_WhileTheOccurrenceIsUnderWay_IsStillAccepted`, `TrainingSessionRescheduleTests.AReschedule_OnceTheOccurrenceWasDueToEnd_IsRefusedWhateverItsReason`, `TrainingSessionRescheduleTests.AReschedule_ANewScheduleThatIsNotInTheFuture_IsRefused` |
-| AC-SES-06 | **Given** two slots, **when** one ends exactly as the other starts, **then** both are accepted; **when** they strictly overlap, **then** the second is refused. | Implemented | — | `OccurrenceScheduleTests.Overlaps_OneScheduleEndingAsTheOtherStarts_IsFalse`, `TrainingSessionDraftTests.PlanOccurrence_ASlotStartingAsAnotherEnds_IsAccepted`, `TrainerCalendarTests.PlanningAnOccurrence_ASlotStartingAsAnotherSessionsEnds_IsAccepted` |
+| AC-SES-06 | **Given** two slots with no required trip or unavailability, **when** one ends exactly as the other starts, **then** both are accepted; **when** they strictly overlap, **then** the second is refused. | Implemented | — | `OccurrenceScheduleTests.Overlaps_OneScheduleEndingAsTheOtherStarts_IsFalse`, `TrainingSessionDraftTests.PlanOccurrence_ASlotStartingAsAnotherEnds_IsAccepted`, `TrainerCalendarTests.PlanningAnOccurrence_ASlotStartingAsAnotherSessionsEnds_IsAccepted` |
 | AC-SES-07 | **Given** a trainer's calendar holding commitments that have already ended, **when** a reservation is refused after those commitments were dropped, **then** no active commitment is changed; dropping the ended ones is allowed, because it is not committed and decides nothing. | Implemented | ADR 0117 | `TrainerCalendarTests.AWrite_DropsTheCommitmentsThatHaveEndedAndKeepsTheOneUnderWay`, `TrainerCalendarTests.MovingAnOccurrence_ASlotTakenByAnotherSession_IsRefusedAndTheTrainerStaysCommittedWhereTheyWere` |
 | AC-ENR-20 | **Given** a participant enrolled in a session, **when** they withdraw at the exact instant the first occurrence starts, **then** it is refused (a session has started once an occurrence's start is at or before the present instant); **when** they withdraw one second earlier, **then** it is accepted. | Implemented | ADR 0127, #179 | `EnrollmentDomainServiceTests.Withdraw_AroundTheFirstOccurrencesStart_IsAcceptedOnlyBeforeIt` |
 | AC-ENR-21 | **Given** a remote participant and a room full on one occurrence, **when** they ask for the room for that occurrence, **then** it is refused with `TrainingSession.SeatsExhausted` and nothing changes; **when** they ask for an occurrence the room has a seat left on, **then** it is accepted. | Implemented | ADR 0142 | `EnrollmentSeatChangeTests.ChangeSeat_ToAFullRoom_IsRefusedAndChangesNothing`, `EnrollmentSeatHandlerTests.ChangeSeat_ToARoomFullThatDay_IsRefused_AndTakenForADayWithASeatLeft` |
