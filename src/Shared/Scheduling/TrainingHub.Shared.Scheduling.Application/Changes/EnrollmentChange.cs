@@ -318,27 +318,25 @@ public static class EnrollmentChange
         IEnrollmentRepository enrollmentRepository,
         IParticipantVerification participantVerification,
         ISchedulingUnitOfWork unitOfWork,
-        Guid trainingSessionId,
-        Guid? waitingEntryId,
-        UserId participant,
-        TrainerId? participantAsTrainer,
+        WaitingListRequest request,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+        ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         var session = await trainingSessionRepository.GetPublishedAsync(
-            TrainingSessionId.Create(trainingSessionId), cancellationToken);
+            TrainingSessionId.Create(request.TrainingSessionId), cancellationToken);
         if (session is null)
         {
-            return Result.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
+            return Result.Failure(ErrorCodes.NotFound, SessionNotFound(request.TrainingSessionId));
         }
 
-        var changeResult = waitingEntryId is { } id
-            ? session.LeaveWaitingList(participant, WaitingEntryId.Create(id), now)
+        var changeResult = request.WaitingEntryId is { } id
+            ? session.LeaveWaitingList(request.Participant, WaitingEntryId.Create(id), now)
             : await EnrollmentDomainService.JoinWaitingListAsync(
-                session, participant, participantAsTrainer, participantVerification, enrollmentRepository, now, cancellationToken);
+                session, request.Participant, request.ParticipantAsTrainer, participantVerification, enrollmentRepository, now, cancellationToken);
 
         return await changeResult.MatchAsync(
             async () =>
