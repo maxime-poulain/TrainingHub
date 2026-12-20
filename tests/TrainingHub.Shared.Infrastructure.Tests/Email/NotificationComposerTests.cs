@@ -12,7 +12,7 @@ namespace TrainingHub.Shared.Infrastructure.Tests.Email;
 
 /// <summary>
 /// Behavior covered for the presenter that turns a language and a handful of facts into the
-/// twenty-one notices this application sends (ADR 0090, ADR 0091).
+/// notices this application sends (ADR 0090, ADR 0091).
 /// </summary>
 /// <remarks>
 /// Through the real localizer over the real resource files, because the property under test is
@@ -370,6 +370,35 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("Bonjour Alan Turing,");
         notification.Body.Should().Contain("Ada Lovelace s'est inscrit à votre session « C# avancé », qui commence le");
         notification.Body.Should().Contain("3 des 12 places en salle sont désormais occupées.");
+    }
+
+    /// <summary>The alert names the participant and counts negative entries. Only the linked history reveals details.</summary>
+    [Theory]
+    [InlineData("en", "Review a new participant’s history", "Hello Grace Hopper,",
+        "The record for Ada Lovelace includes 1 negative entry from another session.",
+        "The record for Ada Lovelace includes 21 negative entries from other sessions.",
+        "View participant history", "The TrainingHub team")]
+    [InlineData("fr", "Consultez l’historique d’un nouveau participant", "Bonjour Grace Hopper,",
+        "Pour Ada Lovelace, l’historique contient 1 entrée négative liée à une autre session.",
+        "Pour Ada Lovelace, l’historique contient 21 entrées négatives liées à d’autres sessions.",
+        "Voir l’historique du participant", "L'équipe TrainingHub")]
+    [InlineData("ru", "Проверьте историю нового участника", "Здравствуйте, Grace Hopper!",
+        "В истории участника Ada Lovelace есть 1 отрицательная запись по другой сессии.",
+        "В истории участника Ada Lovelace есть отрицательные записи по другим сессиям. Всего их 21.",
+        "Посмотреть историю участника", "Команда TrainingHub")]
+    public void NegativeRecordAlert_LeavesTheDetailsInTheLinkedHistory(
+        string language, string subject, string greeting, string singleEntry, string multipleEntries, string action, string signature)
+    {
+        var participantId = Guid.CreateVersion7();
+        var history = $"https://web.test/participants/{participantId}/history";
+
+        foreach (var (count, summary) in new[] { (1, singleEntry), (21, multipleEntries) })
+        {
+            var notification = _sut.NegativeRecordAlert(language, Recipient, "Ada Lovelace", count, participantId);
+
+            notification.Subject.Should().Be(subject);
+            notification.Body.Should().Be($"{greeting}\n\n{summary}\n\n{action}\n{history}\n\n{signature}");
+        }
     }
 
     /// <summary>

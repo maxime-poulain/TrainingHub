@@ -66,6 +66,67 @@ public sealed class EnrollmentNoticeConsumerTests
         _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("trainer@account.example.org", "subject", "body"));
     }
 
+    /// <summary>The separate alert names the participant and counts entries in the trainer's language.</summary>
+    [Fact]
+    public async Task ANegativeRecordWarnsOnlyTheTrainerInAdditionToTheUsualNotice()
+    {
+        TrainerHasAnAccount();
+        ParticipantHasAnAccount();
+        var fact = Enrolled();
+        _composer.Setup(composer => composer.ParticipantEnrolledForTheTrainer("fr", "Alan Turing", "Ada Lovelace", Seat))
+            .Returns(new Notification("Enrollment", "Seat"));
+        _composer.Setup(composer => composer.NegativeRecordAlert("fr", "Alan Turing", "Ada Lovelace", 2, ParticipantId))
+            .Returns(new Notification("History", "Two entries"));
+
+        await TrainerOfAnEnrollment().HandleAsync(fact, CancellationToken.None);
+        await Alert(fact, 2).HandleAsync(fact, CancellationToken.None);
+
+        _sent.Should().Equal(
+            new EmailMessage("trainer@account.example.org", "Enrollment", "Seat"),
+            new EmailMessage("trainer@account.example.org", "History", "Two entries"));
+    }
+
+    /// <summary>No email for an empty record, an erased account or a missing participant name.</summary>
+    [Theory]
+    [InlineData(0, true, true, true)]
+    [InlineData(2, false, true, true)]
+    [InlineData(2, true, false, false)]
+    [InlineData(2, true, true, false)]
+    public async Task AnEmptyRecordOrAMissingAccountSuppressesTheAlert(
+        int count, bool trainerExists, bool participantExists, bool hasName)
+    {
+        if (trainerExists)
+        {
+            TrainerHasAnAccount();
+        }
+
+        if (hasName)
+        {
+            ParticipantHasAnAccount();
+        }
+        else if (participantExists)
+        {
+            _participants.Setup(query => query.GetByParticipantIdAsync(ParticipantId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ParticipantAccountDto("ada@example.org", null, null, "en"));
+        }
+
+        var fact = Enrolled();
+        await Alert(fact, count).HandleAsync(fact, CancellationToken.None);
+
+        _sent.Should().BeEmpty();
+        _composer.VerifyNoOtherCalls();
+    }
+
+    private AlertTrainerWhenParticipantEnrolledIntegrationEventHandler Alert(ParticipantEnrolledIntegrationEvent fact, int count)
+    {
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(provider => provider.GetUtcNow()).Returns(StartsAt);
+        var records = new Mock<INegativeRecordQuery>(MockBehavior.Strict);
+        records.Setup(query => query.CountAsync(fact.EnrollmentId, ParticipantId, StartsAt, CancellationToken.None))
+            .ReturnsAsync(count);
+        return new(records.Object, _trainer.Object, _participants.Object, _composer.Object, _emailSender.Object, clock.Object);
+    }
+
     /// <summary>
     /// A withdrawal, is written to the trainer the same way.
     /// </summary>

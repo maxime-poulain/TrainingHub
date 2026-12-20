@@ -1,13 +1,13 @@
 # Participant data retention and negative records
 
 Both APIs enforce operational deadlines under [#259](https://github.com/maxime-poulain/TrainingHub/issues/259).
-Physical cleanup starts in report-only mode. Financial retention and the proposed alert
-window remain separate [open questions](scheduling-rules.md#open-questions). Alerts (#247) remain planned.
+Physical cleanup starts in report-only mode. Financial retention remains [open](scheduling-rules.md#open-questions).
+The alert window follows the 12-month history limit (ENR-39).
 
 ## Two separate decisions
 
 **OPEN-15** asks when Scheduling must stop keeping identifiable data for a particular purpose.
-**OPEN-25** asks how long a negative entry can affect a new enrollment. A financial dispute
+**OPEN-25** is settled at 12 calendar months, measured from the source event. A financial dispute
 may justify preserving evidence while the entry has already stopped influencing trainers.
 
 | Data and purpose | Operational limit | Start of the period |
@@ -23,7 +23,7 @@ interruption uses the interruption time (ATT-23). A move cannot revive expired d
 Calculate the cutoff in UTC by adding calendar months, using the last valid day for a shorter
 month. Each entry expires independently. A later incident never resets an earlier deadline.
 At the cutoff the entry is already expired. A late save, correction, read, delivery retry
-or restore never extends it. Under the proposal a provisional evaluation can count as soon as it is saved.
+or restore never extends it. A provisional evaluation can count as soon as it is saved.
 The period above sets its latest possible expiry. Do not start a deadline for an ongoing
 session from the date a seat was booked.
 
@@ -31,7 +31,7 @@ session from the date a seat was booked.
 
 Both hosts require a visible enrollment for trainer search and direct history access.
 Evaluation history follows the 12-month deadline. History hides each refusal at its 12-month deadline,
-including a refusal on hold. The enrollment remains searchable for 24 months. Alerts follow in #247.
+including a refusal on hold. The enrollment remains searchable for 24 months. The alert window ends with history visibility.
 
 - Limit history to unexpired evaluations and refusals under ENR-38. Exclude attendance marks,
   private observations, administrative reasons, financial evidence and restricted copies.
@@ -123,7 +123,7 @@ obligations separately. The proposed periods are product choices subject to this
 The deployment owner should document responsible staff, cleanup frequency, backup expiry,
 restore checks and handling of undeliverable messages before rollout.
 
-## Acceptance examples including planned alerts
+## Acceptance examples including alerts
 
 | Scenario | Expected behavior |
 |---|---|
@@ -131,7 +131,7 @@ restore checks and handling of undeliverable messages before rollout.
 | A session of ten participants once averaged 7.5. All evaluations expire. | No group average survives, even if it would be anonymous. |
 | An account is erased after a warning was queued. | A direct history link stops working and the warning is suppressed, even if the worker has yet to run. |
 | An attendance mark expires before the nightly cleanup. | Neither host allows a correction at the cutoff, even while the mark remains in storage. |
-| A negative evaluation relates to an occurrence ending March 4, 2026 at 10:00 UTC. | Under the proposed 12 months it can count at 09:59 UTC on March 4, 2027. At 10:00 UTC it drops out, even if cleanup has yet to run. |
+| A negative evaluation relates to an occurrence ending March 4, 2026 at 10:00 UTC. | It can count at 09:59 UTC on March 4, 2027. At 10:00 UTC it drops out, even if cleanup has yet to run. |
 | A positive evaluation becomes negative between enrollment and a retry. | The retry adds no warning about that evaluation. |
 | A notice for the March 4 entry queued at 09:59 UTC is retried at 10:01 UTC. | Omit the expired entry. If it was the only one, send no warning. The ordinary enrollment notice still applies. |
 | A trainer corrects attendance to absent after recording a low grade. Attendance is restored after the alert window closes, if corrections are still allowed. | The grade stops counting immediately. Restoring eligibility cannot restore an expired evaluation or restart the alert window. |
