@@ -27,9 +27,68 @@ when discussing code. Follow an explicit request to switch languages.
 Write code, documentation, tests, commits and GitHub content in
 American English. Localized resources use their target languages.
 
+## Mandatory Agent Initialization Protocol
+
+### 1. Scope
+
+Every lead agent and subagent must complete this protocol each time it starts, resumes,
+or receives a new assignment, regardless of role, specialization, or task size. Complete
+it before analyzing requirements, designing a solution, reviewing code, or making changes.
+Reading this section in both guides is part of the same initialization.
+
+### 2. Read the repository guidance
+
+Read the following files in full, in this order, from the checkout assigned to you.
+
+1. `README.md` at the repository root.
+2. `CLAUDE.md` at the repository root.
+3. `AGENTS.md` at the repository root.
+4. Every Markdown file under `.claude/`, including all subdirectories.
+5. Every Markdown file under `.agents/`, including all subdirectories.
+6. Every `AGENTS.md` and `CLAUDE.md` that applies to the directories your assignment covers.
+
+### 3. Reload every skill
+
+After reading the documentation, discover every skill under both `.claude/skills/` and
+`.agents/skills/`. Reread every `SKILL.md` in full, including entries that point to a
+shared procedure. Follow each skill's references and read all supporting files,
+additional instructions, and skill dependencies. Resolve relative paths from the
+file that contains the link.
+
+Every role reads the entire collection. Apply the workflows relevant to your assignment.
+A file listing, a previous reading, or another agent's summary cannot replace reading
+the files yourself.
+
+### 4. Report initialization
+
+Before starting the assignment, send the following report to the coordinating agent.
+The lead agent keeps the same report and makes it available to the user on request.
+
+- List every document you read by repository path.
+- List every skill you loaded and the path of each entry you read.
+- Summarize the conventions that govern your assignment.
+- Identify missing or inaccessible files, conflicting instructions, and any reading
+  you could not complete.
+
+Only claim to have read material you actually reviewed. If a file is truncated,
+read the remaining sections before marking it complete.
+
+### 5. Coordinate delegated work
+
+Repeat this protocol in every delegation, including reactivations and reassignments.
+Review each agent's report against the files in its checkout and verify completion
+before that agent starts its assignment. Resolve conflicting interpretations across
+parallel assignments so every agent applies the same project conventions.
+
+### 6. Restore context
+
+If context is lost or compacted, reload the instructions needed for the current
+assignment before continuing. If the documentation changes during the work, reread
+the affected files and references and update the initialization report.
+
 ## Before editing
 
-1. Read the relevant sections of README.md and docs/strategic-design/. Identify the actor, the
+1. Review the relevant sections of README.md and docs/strategic-design/. Identify the actor, the
    context, the business operation and what must remain true after it. Use the
    [business glossary](docs/strategic-design/ubiquitous-language.md) to distinguish terms such as training,
    session and occurrence before reading the code.
@@ -38,8 +97,8 @@ American English. Localized resources use their target languages.
    implementation is a defect unless a later decision changes the rule.
 3. Check docs/functional/ for the rule ID, status and evidence. If rules conflict, give a concrete
    example, explain the choices and ask for the missing business decision before encoding it.
-4. Read the matching rules in tests/TrainingHub.Architecture.Tests/Rules/, the skills below and
-   the closest existing implementation in both stacks. Check the working tree for user changes.
+4. Read the matching rules in tests/TrainingHub.Architecture.Tests/Rules/ and the closest
+   implementation in both stacks. Check the working tree for user changes.
 5. Consult the relevant sections of the [engineering reference](.claude/references/engineering.md)
    for commands, CI, registration, HTTP, localization, observability, C# style and documentation.
    Read its Git and GitHub section before any commit, push or pull request. Respect the user's scope.
@@ -125,8 +184,9 @@ ports. An aggregate reaches a fact through its own domain port and makes the dec
 | Investigate query performance | optimizing-ef-core-queries |
 | Design a screen | frontend-design |
 
-Read the matching `.claude/skills/<name>/SKILL.md` before editing. For UI work read traininghub-ui
-before frontend-design. For query tuning read traininghub-persistence before optimizing-ef-core-queries.
+After initialization, use this table to select the workflows to apply. For UI work, apply
+traininghub-ui before frontend-design. For query tuning, apply traininghub-persistence before
+optimizing-ef-core-queries.
 Local TrainingHub decisions take precedence over generic advice. Keep vendored skills unchanged.
 The [plugin guide](.claude/references/plugins.md) covers setup, prerequisites and data boundaries.
 
