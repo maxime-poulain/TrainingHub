@@ -552,6 +552,17 @@ enrollment freezes the terms, even if everyone later withdraws.
 [ADR 0174](docs/adr/0174-clarify-the-language-of-scheduling.md) records the agreed
 vocabulary and the names that clients can continue to use.
 
+Today the trainer plans one occurrence at a time. Two changes to Planning are
+agreed and awaiting implementation.
+
+- [Repeated occurrences](docs/functional/scheduling-rules.md#planning-repeated-occurrences)
+  (#255) will let a trainer plan three Thursdays from 21:00 until midnight in
+  Brussels. The count excludes Sundays and Belgian public holidays. The trainer
+  can correct the preview before saving all three occurrences together.
+- [Trainer availability](docs/functional/scheduling-rules.md#travel-and-unavailability)
+  (#257) will allow 60 minutes for travel between locations. Declaring a trainer
+  unavailable will block new bookings and flag existing occurrences to reschedule.
+
 An `Enrollment` is one member's seat in one session, the member named by the kernel's `UserId`. It
 is born `Confirmed` and ends once, `Withdrawn` by its member or with its erased account, or
 `Canceled` with its session
