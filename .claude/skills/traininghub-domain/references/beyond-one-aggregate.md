@@ -92,8 +92,8 @@ A specification names a business rule, or it does not exist (ADR 0028).
   through `Criteria`. That is the reason to write one: the rule is the same on both sides.
 - It is not a query language. No repository contract takes one, and no query handler touches one
   (`NoRepositoryContract_TakesASpecification`, `NoQueryHandler_TouchesASpecification`).
-- An aggregate may wear one as a boolean question about itself, as `Training.IsOwnedBy` does. That
-  list is pinned; see `references/aggregates.md`.
+- `Training.IsOwnedBy` delegates to `TrainingOwnedBySpecification`. The
+  [rule for public aggregate questions](aggregates.md#7-no-data-out) allows this method by name.
 
 ## 5. Another bounded context
 

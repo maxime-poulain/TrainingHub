@@ -74,9 +74,14 @@ component's own documentation when a parameter is not listed here.
 - Refusals arrive as `ApiException<ProblemDetails>`; show them with
   `ProblemDetailsMessages.Read(problem, fallback)`, which reads the translated domain sentences.
   Any other exception goes to `Console.Error` and the person gets one localized sentence.
-- An edit is sent on the version read (`If-Match` from the read's `ETag` header). A change's
-  answer does not carry the next version, so read the resource again afterwards; a 412 means
-  somebody else changed it first — say so and reload.
+- For a conditional edit, send the `ETag` from the GET as `If-Match`, including the quotes.
+  On success the API returns `200 OK` with the updated resource and its new `ETag` (ADR 0010).
+  The generated edit methods expose only the body. Before the next edit, reload the resource
+  with the generated GET method and read the `ETag` from `SwaggerResponse<T>.Headers`
+  (see `wrapResponseMethods` in `generator.nswag`).
+- A missing or invalid `If-Match` on a conditional edit returns `428`. A stale version returns
+  `412`. Warn the user and let them review the current version before retrying. If a write
+  without a precondition loses a race, the API returns `409` (ADR 0164). Never retry automatically.
 
 ## 7. Testing with bUnit
 
