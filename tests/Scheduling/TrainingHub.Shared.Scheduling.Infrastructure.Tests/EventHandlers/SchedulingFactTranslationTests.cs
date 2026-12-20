@@ -12,7 +12,7 @@ using Xunit;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.EventHandlers;
 
 /// <summary>
-/// How Scheduling's two domain events become the facts it publishes, through the publisher of its
+/// How Scheduling's domain events become the facts it publishes, through the publisher of its
 /// own unit of work (ADR 0132).
 /// </summary>
 public sealed class SchedulingFactTranslationTests
@@ -26,6 +26,18 @@ public sealed class SchedulingFactTranslationTests
             .Setup(publisher => publisher.PublishAsync(It.IsAny<IntegrationEvent>(), It.IsAny<CancellationToken>()))
             .Callback<IntegrationEvent, CancellationToken>((fact, _) => _published = fact)
             .Returns(Task.CompletedTask);
+
+    /// <summary>The session identifier alone is enough for the thank-you email.</summary>
+    [Fact]
+    public async Task Completion_StagesOnlyTheSessionIdentifier()
+    {
+        var completed = new TrainingSessionCompletedDomainEvent(TrainingSessionId.Generate());
+
+        await new PublishIntegrationEventWhenTrainingSessionCompletedDomainEventHandler(_publisher.Object)
+            .Handle(completed, CancellationToken.None);
+
+        _published.Should().Be(new TrainingSessionCompletedIntegrationEvent(completed.TrainingSessionId.Value));
+    }
 
     /// <summary>
     /// A cancellation, is published with its cause, whether the system decided it, and the first day.

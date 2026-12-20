@@ -38,6 +38,7 @@ public sealed class IntegrationEventSerializerTests
         new EmailVerificationRequestedIntegrationEvent(Guid.NewGuid()),
         new PasswordChangedIntegrationEvent(Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "en"),
         new AccountErasedIntegrationEvent(Guid.NewGuid(), "grace.hopper@example.org", "grace.hopper", "en"),
+        new TrainingSessionCompletedIntegrationEvent(Guid.NewGuid()),
         new TrainingSessionCanceledIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "TrainerUnavailable", false, new DateTimeOffset(2027, 3, 1, 9, 0, 0, TimeSpan.FromHours(1))),
         new TrainingOccurrenceRescheduledIntegrationEvent(

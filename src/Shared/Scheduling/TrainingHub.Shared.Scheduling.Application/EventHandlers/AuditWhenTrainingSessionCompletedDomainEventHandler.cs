@@ -8,9 +8,7 @@ namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 /// Writes an audit trail entry when a session becomes completed.
 /// </summary>
 /// <remarks>
-/// A completion leaves Scheduling as no integration event and no notice, because nothing consumes
-/// one yet (ADR 0145); the entry answers a different reader, the way the audit of a sanction does,
-/// and says when every occurrence of a session was settled.
+/// This entry records settlement independently of the participant notice (ADR 0180).
 /// </remarks>
 public sealed class AuditWhenTrainingSessionCompletedDomainEventHandler(
     ILogger<AuditWhenTrainingSessionCompletedDomainEventHandler> logger)

@@ -468,4 +468,19 @@
   <data name="EnrollmentRefusedContact" xml:space="preserve">
     <value>Написать преподавателю можно здесь: {0}</value>
   </data>
+  <data name="SessionCompletedSubject" xml:space="preserve">
+    <value>Ваша сессия TrainingHub завершена</value>
+  </data>
+  <data name="SessionCompletedGreeting" xml:space="preserve">
+    <value>Здравствуйте, {0}!</value>
+  </data>
+  <data name="SessionCompletedThanks" xml:space="preserve">
+    <value>Спасибо, что выбрали TrainingHub для обучения.</value>
+  </data>
+  <data name="SessionCompletedNext" xml:space="preserve">
+    <value>Другие курсы доступны по ссылке {0}</value>
+  </data>
+  <data name="RescheduleText" xml:space="preserve">
+    <value>TrainingHub: не приезжайте и не подключайтесь {0}. Новое время начала: {1} (Брюссель). Проверьте почту.</value>
+  </data>
 </root>

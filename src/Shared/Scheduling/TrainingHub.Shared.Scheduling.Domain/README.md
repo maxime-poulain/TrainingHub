@@ -108,7 +108,9 @@ Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)), and
 every behavior that changes an aggregate answers a `Result`, even when nothing can refuse it today
 ([ADR 0130](../../../../docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
-A session raises four domain events, all about a session that already exists, the first three below and `TrainingSessionCompletedDomainEvent`, raised by `Complete` once every occurrence has an outcome, which only a log line answers:
+A session raises four domain events. Once every occurrence has an outcome, `Complete`
+raises `TrainingSessionCompletedDomainEvent`. Scheduling logs completion and stages
+the session ID for a thank-you email (ADR 0180). The other events are
 `TrainingSessionCanceledDomainEvent` from `Cancel`, the one way a session becomes canceled whoever
 decides it, `TrainingOccurrenceRescheduledDomainEvent` from a rescheduled occurrence, and
 `RemoteAccessChangedDomainEvent` from `ChangeDelivery` when the remote room's address or

@@ -39,6 +39,7 @@ public static class IntegrationEventTypes
             [typeof(EmailVerificationRequestedIntegrationEvent)] = ("EmailVerificationRequested", 1),
             [typeof(PasswordChangedIntegrationEvent)] = ("PasswordChanged", 1),
             [typeof(AccountErasedIntegrationEvent)] = ("AccountErased", 1),
+            [typeof(TrainingSessionCompletedIntegrationEvent)] = ("TrainingSessionCompleted", 1),
             [typeof(TrainingSessionCanceledIntegrationEvent)] = ("TrainingSessionCanceled", 1),
             [typeof(TrainingOccurrenceRescheduledIntegrationEvent)] = ("TrainingOccurrenceRescheduled", 1),
             [typeof(ParticipantEnrolledIntegrationEvent)] = ("ParticipantEnrolled", 1),

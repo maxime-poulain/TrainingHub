@@ -468,4 +468,19 @@
   <data name="EnrollmentRefusedContact" xml:space="preserve">
     <value>You can write to the trainer here: {0}</value>
   </data>
+  <data name="SessionCompletedSubject" xml:space="preserve">
+    <value>Your TrainingHub session has ended</value>
+  </data>
+  <data name="SessionCompletedGreeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="SessionCompletedThanks" xml:space="preserve">
+    <value>Thank you for choosing TrainingHub for your training.</value>
+  </data>
+  <data name="SessionCompletedNext" xml:space="preserve">
+    <value>Explore other training opportunities at {0}</value>
+  </data>
+  <data name="RescheduleText" xml:space="preserve">
+    <value>TrainingHub: Do not travel or connect at {0}. New start: {1} (Brussels time). Check your email.</value>
+  </data>
 </root>

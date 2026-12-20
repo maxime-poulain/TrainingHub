@@ -160,7 +160,9 @@ public sealed class SessionNoticeConsumerTests
     [Fact]
     public async Task AMovedDay_IsWrittenToEveryParticipant_WithBothSchedules()
     {
-        Holding(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru"));
+        Holding(
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru"),
+            new ParticipantAccountDto("canceled@example.org", null, null, "fr") { CanceledEnrollmentId = Guid.CreateVersion7() });
         Titled("Advanced C#");
         var previous = new NoticeSchedule(StartsAt, StartsAt.AddHours(3));
         var moved = new NoticeSchedule(StartsAt.AddDays(7), StartsAt.AddDays(7).AddHours(3));
