@@ -361,7 +361,7 @@ public sealed class EnrollmentNoticeConsumerTests
         _sent.Should().BeEmpty();
 
         _composer.Setup(composer => composer.SeatOffered("en", "Ada Lovelace", "Advanced C#",
-                fact.TrainingSessionId, entry.Id, StartsAt, 100m, deadline))
+                new SeatOfferDetails(fact.TrainingSessionId, entry.Id, StartsAt, 100m, deadline)))
             .Returns(new Notification("subject", "body"));
         await consumer.HandleAsync(fact, CancellationToken.None);
         clock.Setup(provider => provider.GetUtcNow()).Returns(deadline);

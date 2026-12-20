@@ -42,8 +42,9 @@ public sealed class InviteMemberWhenSeatOfferedIntegrationEventHandler(
             return;
         }
 
-        var notice = composer.SeatOffered(member.Language, member.Addressee, title,
+        var offer = new SeatOfferDetails(
             integrationEvent.TrainingSessionId, entry.Id, entry.Occurrences[0].StartsAt, entry.AmountIncludingVat, deadline);
+        var notice = composer.SeatOffered(member.Language, member.Addressee, title, offer);
         await emailSender.SendAsync(new EmailMessage(member.EmailAddress, notice.Subject, notice.Body), cancellationToken);
     }
 }

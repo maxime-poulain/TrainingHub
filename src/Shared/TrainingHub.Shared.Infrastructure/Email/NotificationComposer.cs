@@ -696,20 +696,22 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
-    public Notification SeatOffered(
-        string? language, string recipient, string? title, Guid sessionId, Guid entryId,
-        DateTimeOffset startsAt, decimal price, DateTimeOffset deadline)
-        => Compose(language, () =>
+    public Notification SeatOffered(string? language, string recipient, string? title, SeatOfferDetails offer)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+
+        return Compose(language, () =>
         {
             var culture = CultureInfo.CurrentCulture;
-            var until = TimeZoneInfo.ConvertTime(deadline, Brussels).ToString("yyyy-MM-dd HH:mm:ss zzz", culture);
+            var until = TimeZoneInfo.ConvertTime(offer.Deadline, Brussels).ToString("yyyy-MM-dd HH:mm:ss zzz", culture);
             return new Notification(
                 localizer["SeatOfferedSubject"],
                 Paragraphs(
                     localizer["SessionCanceledGreeting", recipient],
-                    localizer["SeatOfferedBody", title ?? sessionId.ToString(), Day(startsAt, culture),
-                        Time(startsAt, culture), price.ToString("N2", culture), until],
-                    publicSite.Value.LinkTo($"/waiting-list/{sessionId}/{entryId}").ToString(),
+                    localizer["SeatOfferedBody", title ?? offer.SessionId.ToString(), Day(offer.StartsAt, culture),
+                        Time(offer.StartsAt, culture), offer.AmountIncludingVat.ToString("N2", culture), until],
+                    publicSite.Value.LinkTo($"/waiting-list/{offer.SessionId}/{offer.EntryId}").ToString(),
                     localizer["SessionCanceledSignature"]));
         });
+    }
 }

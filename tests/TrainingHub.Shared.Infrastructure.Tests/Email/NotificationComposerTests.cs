@@ -809,8 +809,8 @@ public sealed class NotificationComposerTests
         var request = Guid.CreateVersion7();
         var deadline = new DateTimeOffset(2027, 4, 1, 8, 15, 30, TimeSpan.Zero);
 
-        var notice = _sut.SeatOffered(language, Recipient, "C# basics", session, request,
-            deadline.AddDays(1), 129.5m, deadline);
+        var notice = _sut.SeatOffered(language, Recipient, "C# basics",
+            new SeatOfferDetails(session, request, deadline.AddDays(1), 129.5m, deadline));
 
         notice.Subject.Should().Be(subject);
         notice.Body.Should().Contain(Recipient).And.Contain("C# basics").And.Contain("129")
