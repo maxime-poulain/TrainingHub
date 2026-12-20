@@ -2,6 +2,8 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.C
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetSessionEvaluations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
@@ -471,4 +473,24 @@ public static class HttpToApplicationMappings
         Guid trainingSessionId,
         Guid trainingOccurrenceId)
         => new() { TrainingSessionId = trainingSessionId, TrainingOccurrenceId = trainingOccurrenceId };
+
+    /// <summary>Read a session's evaluation register.</summary>
+    public static GetEvaluationsByTrainingSessionIdQuery ToGetEvaluationsByTrainingSessionIdQuery(Guid trainingSessionId)
+        => new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>Write a complete assessment.</summary>
+    public static EvaluateParticipantCommand ToCommand(this EvaluateParticipantHttpRequest request,
+        Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new EvaluateParticipantCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            Score = request.Score,
+            Comment = request.Comment,
+            Motives = request.Motives
+        };
+    }
 }

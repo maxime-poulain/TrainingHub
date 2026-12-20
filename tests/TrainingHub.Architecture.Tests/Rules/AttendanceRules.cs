@@ -3,6 +3,7 @@ using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -124,5 +125,23 @@ public sealed class AttendanceRules
             "the named owner calls each; a rule that finds no caller checks nothing");
 
         return calls.Where(call => call.Owner != owner).Select(call => (call.Caller, call.Called));
+    }
+
+    /// <summary>Completion must leave the trainer the full window for each occurrence.</summary>
+    [Fact]
+    [ArchitectureRule("0148", "only the occurrence clock closes grading on a completed session")]
+    [ArchitectureRule("0167", "a grade and its explanation have independent thresholds")]
+    public void EvaluationUsesTheOccurrenceClockAndDistinctThresholds()
+    {
+        var (session, _) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [], day.Schedule.StartsAt).ShouldBeSuccess();
+        var limit = day.Schedule.EndsAt.AddDays(7);
+        OccurrenceEvaluation.IsOpenAt(TrainingSessionStatus.Completed, sheet.Schedule, limit.AddTicks(-1)).Should().BeTrue();
+        OccurrenceEvaluation.IsOpenAt(TrainingSessionStatus.Completed, sheet.Schedule, limit).Should().BeFalse();
+        var grade = EvaluationScore.Create(3).ShouldBeSuccess();
+        grade.IsNegative.Should().BeFalse();
+        grade.RequiresComment.Should().BeTrue();
+        EvaluationScore.Create(6).ShouldBeSuccess().RequiresComment.Should().BeFalse();
     }
 }

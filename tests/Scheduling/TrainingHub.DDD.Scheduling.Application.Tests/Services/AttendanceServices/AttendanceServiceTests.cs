@@ -197,6 +197,37 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         result.ShouldBeFailure().Should().Contain(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict);
     }
 
+    /// <summary>Read the amended grade after completion and reject a late write without saving.</summary>
+    [Fact]
+    public async Task Evaluate_RefusesInvalidChangesAndReadsTheLatestGrade()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+        (await _fixture.RunAttendanceAsync(service => service.EvaluateAsync(session, day, enrollment,
+            new EvaluationRequest { Score = 2, Comment = "Review" }))).ShouldBeSuccess();
+        _fixture.Now = AfterTheDay;
+        (await CloseAsync(session, day)).ShouldBeSuccess();
+        await _fixture.CompleteAsync(session);
+        (await _fixture.RunAttendanceAsync(service => service.EvaluateAsync(session, day, enrollment,
+            new EvaluationRequest { Score = 6 }))).ShouldBeSuccess();
+
+        var register = (await _fixture.RunAttendanceAsync(service => service.GetEvaluationsAsync(session))).ShouldBeSuccess();
+        var row = register.Entries.Should().ContainSingle().Which;
+        row.Score.Should().Be(6);
+        row.GradeCount.Should().Be(1);
+        row.CanEvaluate.Should().BeTrue();
+        _fixture.Now = row.Deadline;
+        (await _fixture.RunAttendanceAsync(service => service.EvaluateAsync(session, day, enrollment,
+            new EvaluationRequest { Score = 9 }), saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
+        var final = (await _fixture.RunAttendanceAsync(service => service.GetEvaluationsAsync(session))).ShouldBeSuccess();
+        final.Entries.Single().Average.Should().Be(6m);
+        final.Entries.Single().IsProvisional.Should().BeFalse();
+    }
+
     private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync(string firstname, string lastname)
     {
         var session = await _fixture.APublishedSessionAsync();

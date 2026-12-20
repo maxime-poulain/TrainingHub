@@ -429,6 +429,80 @@ public sealed class AttendanceSheetTests
         AttendanceEntry.Create(enrollmentId, DeliveryChoice.Remote, "Asleep").ShouldContainError(AttendanceSheetErrorCodes.UnknownMark);
     }
 
+    /// <summary>A grade under three and a conduct concern are independent reasons for a negative entry.</summary>
+    [Fact]
+    public void Evaluation_SeparatesTheGradeFromConduct()
+    {
+        var enrollment = EnrollmentId.Generate();
+        EvaluationScore.Create(-1).ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
+        EvaluationScore.Create(11).ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
+        OccurrenceEvaluation.Create(enrollment, 0, "Try again", [], FirstDayStart).ShouldBeSuccess().IsNegative.Should().BeTrue();
+        OccurrenceEvaluation.Create(enrollment, 2, "Review", [], FirstDayStart).ShouldBeSuccess().IsNegative.Should().BeTrue();
+        OccurrenceEvaluation.Create(enrollment, 3, "Review", [], FirstDayStart).ShouldBeSuccess().IsNegative.Should().BeFalse();
+        OccurrenceEvaluation.Create(enrollment, 10, null, ["Unknown"], FirstDayStart)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
+        OccurrenceEvaluation.Create(enrollment, 10, null, ["Other"], FirstDayStart)
+            .ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+
+        var evaluation = OccurrenceEvaluation.Create(enrollment, 10, "  Discuss privately  ",
+            ["Other", "ArrivesLate", "Other"], FirstDayStart).ShouldBeSuccess();
+        evaluation.Comment.Should().Be("Discuss privately");
+        evaluation.Motives.Should().Equal("ArrivesLate", "Other");
+        evaluation.Score.IsNegative.Should().BeFalse();
+        evaluation.IsNegative.Should().BeTrue();
+    }
+
+    /// <summary>Missing or absent marks never qualify. An invalid amendment leaves the original intact.</summary>
+    [Fact]
+    public async Task Evaluation_RequiresAttendanceAndAnExplanationBelowSix()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        var status = TrainingSessionStatus.Published;
+        sheet.Evaluate(id, 6, null, [], status, FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
+        sheet.RecordMark(id, AttendanceMark.Absent, FirstDayStart).ShouldBeSuccess();
+        sheet.Evaluate(id, 6, null, [], status, FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
+        sheet.RecordMark(id, AttendanceMark.Late, FirstDayStart).ShouldBeSuccess();
+        sheet.Evaluate(id, 6, null, [], status, FirstDayStart).ShouldBeSuccess();
+        sheet.Evaluate(id, 6, " ", [], status, FirstDayEnd).ShouldBeSuccess();
+        sheet.Evaluate(id, 5, "  ", [], status, FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        sheet.Evaluate(EnrollmentId.Generate(), 7, null, [], status, FirstDayEnd)
+            .ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
+
+        var original = sheet.Evaluations.Should().ContainSingle().Which;
+        original.Score.Value.Should().Be(6);
+        original.RecordedAt.Should().Be(FirstDayStart);
+        sheet.DomainEvents.Should().BeEmpty();
+        sheet.DeclareNotGiven(NotGivenCause.Other, null, FirstDayEnd).ShouldBeSuccess();
+        sheet.Evaluate(id, 8, null, [], status, FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
+        sheet.Evaluations.Should().ContainSingle().Which.Should().Be(original);
+    }
+
+    /// <summary>The clock closes the window independently of session completion, even for an amendment.</summary>
+    [Fact]
+    public async Task Evaluation_ClosesExactlySevenDaysAfterTheEnd()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        var deadline = FirstDayEnd.AddDays(7);
+        sheet.RecordMark(id, AttendanceMark.Present, FirstDayStart).ShouldBeSuccess();
+        sheet.Evaluate(id, 8, null, [], TrainingSessionStatus.Published, FirstDayStart.AddTicks(-1))
+            .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
+        sheet.Evaluate(id, 8, null, [], TrainingSessionStatus.Published, FirstDayStart).ShouldBeSuccess();
+        sheet.Close(FirstDayEnd).ShouldBeSuccess();
+        sheet.Evaluate(id, 9, null, [], TrainingSessionStatus.Canceled, FirstDayEnd)
+            .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
+        sheet.Evaluate(id, 9, null, [], TrainingSessionStatus.Completed, deadline.AddTicks(-1)).ShouldBeSuccess();
+        sheet.Evaluate(id, 10, null, [], TrainingSessionStatus.Completed, deadline)
+            .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
+        sheet.Evaluate(id, 10, null, [], TrainingSessionStatus.Published, deadline.AddTicks(1))
+            .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
+
+        sheet.Evaluations.Select(item => item.Score.Value).Should().Equal(8, 9);
+        sheet.Outcome!.Kind.Should().Be(DayOutcome.GivenName);
+        sheet.DomainEvents.Should().BeEmpty();
+    }
+
     private static async Task<(AttendanceSheet Sheet, Enrollment Enrollment)> OpenAsync()
     {
         var (session, _) = Sessions.PublishedOverTwoDays();

@@ -64,6 +64,16 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
         // A collection of values made of value objects: one JSON document on the sheet's own row,
         // rebuilt through the domain's factories (ADR 0107, ADR 0115). Mapped on the field, because
         // the aggregate exposes a read-only view of it.
+        builder.Ignore(sheet => sheet.EvaluationDeadline);
+        builder.Ignore(sheet => sheet.Evaluations);
+        builder.Property<List<OccurrenceEvaluation>>("_evaluations")
+            .HasColumnName("Evaluations")
+            .HasConversion(
+                evaluations => EvaluationsDocument.Write(evaluations),
+                json => EvaluationsDocument.Read(json),
+                ValueList.Comparer<OccurrenceEvaluation>())
+            .IsRequired();
+
         builder.Ignore(sheet => sheet.Entries);
         builder.Property<List<AttendanceEntry>>(EntriesField)
             .HasColumnName("Entries")

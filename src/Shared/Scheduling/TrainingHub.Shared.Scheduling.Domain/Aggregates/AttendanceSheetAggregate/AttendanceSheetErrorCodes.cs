@@ -40,4 +40,19 @@ public static class AttendanceSheetErrorCodes
 
     /// <summary>The stored or given parts do not make an outcome a day can have.</summary>
     public static readonly ErrorCode InvalidOutcome = new("AttendanceSheet.InvalidOutcome");
+
+    /// <summary>Score outside zero through ten.</summary>
+    public static readonly ErrorCode InvalidScore = new("AttendanceSheet.InvalidScore");
+
+    /// <summary>A low score or Other needs an explanation.</summary>
+    public static readonly ErrorCode MissingComment = new("AttendanceSheet.MissingComment");
+
+    /// <summary>The conduct motive is unknown.</summary>
+    public static readonly ErrorCode InvalidMotive = new("AttendanceSheet.InvalidMotive");
+
+    /// <summary>The occurrence no longer accepts evaluations.</summary>
+    public static readonly ErrorCode EvaluationClosed = new("AttendanceSheet.EvaluationClosed");
+
+    /// <summary>Only a present or late participant can be evaluated.</summary>
+    public static readonly ErrorCode AttendanceRequired = new("AttendanceSheet.AttendanceRequired");
 }

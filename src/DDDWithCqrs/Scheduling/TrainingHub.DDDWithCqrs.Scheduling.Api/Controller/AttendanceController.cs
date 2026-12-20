@@ -113,6 +113,34 @@ public sealed class AttendanceController(ICommandDispatcher commandDispatcher, I
         => Acted(await commandDispatcher.DispatchAsync(
             request.ToCommand(trainingSessionId, trainingOccurrenceId, enrollmentId), cancellationToken));
 
+    /// <summary>Read eligible participants, their latest assessments and their session averages.</summary>
+    [HttpGet("{trainingSessionId:guid}/evaluations")]
+    [ProducesResponseType(typeof(SessionEvaluationsHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetSessionEvaluationsAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId, CancellationToken cancellationToken = default)
+    {
+        var register = await queryDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToGetEvaluationsByTrainingSessionIdQuery(trainingSessionId), cancellationToken);
+        return register is null ? NotFound() : Ok(register.ToHttp());
+    }
+
+    /// <summary>Evaluate one participant on one occurrence.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/evaluations/{enrollmentId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EvaluateParticipantAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] EvaluateParticipantHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => Acted(await commandDispatcher.DispatchAsync(
+            request.ToCommand(trainingSessionId, trainingOccurrenceId, enrollmentId), cancellationToken));
+
     /// <summary>
     /// Closes the sheet, which attests that the day was given.
     /// </summary>

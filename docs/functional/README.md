@@ -32,7 +32,7 @@ Read them in this order: each stops where the next begins.
   decided rule), *Open* (waits for a decision) and *Withdrawn*. A status may carry a qualifier in
   parentheses that narrows it, such as *Implemented (screen only)* or *Open (OPEN-nn)*.
   *Decided* records a business agreement. The design for delivering it can still be *Proposed*,
-  as in ADRs 0146–0148 for attendance corrections, admission and evaluations.
+  as in ADRs 0146 and 0147 for attendance corrections and admission.
 - **Evidence.** *Source* names the records (`ADR 0127`) and pull requests (`#179`); *Tests* names
   the tests that prove the rule, as `ClassName.MethodName`. A test of the TestKit runs against both
   hosts.
@@ -79,6 +79,9 @@ Read them in this order: each stops where the next begins.
    it ends. Canceling during a sitting records it as interrupted and preserves the marks.
    A session whose every day has an outcome is completed, and from then on, like a canceled
    one, refuses every change. The trainer reaches the sheet through the API; no screen takes it yet.
+   On the Evaluations tab, the trainer grades each present or late participant for each occurrence.
+   The deadline is seven days after that occurrence ends, even for a completed session.
+   Only recorded grades count toward the session average (EVA-01 to EVA-05).
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
     is told. A suspended trainer keeps trainer reads but loses trainer writes. Scheduling cancels
@@ -95,7 +98,7 @@ The pages carry these as *Decided* or *Open*, so that a reader does not take the
 
 - the screen on which a trainer takes the attendance sheet;
 - an administrator's correction of a recorded mark (ADR 0146);
-- the evaluation of a participant, the history a trainer reads of a member, and the warning of a
+- a member’s cross-trainer history and the warning of a
   negative record (ADR 0148, ADR 0147);
 - a trainer's refusal of an enrollment for a motive (ADR 0147);
 - payments and refunds, and a waiting list.

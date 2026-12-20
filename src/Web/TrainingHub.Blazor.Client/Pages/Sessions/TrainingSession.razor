@@ -10,6 +10,7 @@
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<EvaluationResources> Evaluations
 @inject IStringLocalizer<CommonResources> Common
 
 @* One of the trainer's sessions: where it stands and what moves it on, above its days and what it
@@ -157,6 +158,9 @@
                 @* A draft was offered to nobody, so it has nobody to list. *@
                 <MudTabPanel Text="@L["TabParticipants"]" Icon="@Icons.Material.Filled.Groups" Class="th-session-participants-tab">
                     <SessionParticipants TrainingSessionId="TrainingSessionId" Occurrences="_session.Occurrences" />
+                </MudTabPanel>
+                <MudTabPanel Text="@Evaluations["Tab"]" Icon="@Icons.Material.Filled.Assessment" Class="th-session-evaluations-tab">
+                    <SessionEvaluations @key="_session.Id" Session="_session" Suspended="_standing.IsSuspended" />
                 </MudTabPanel>
             }
         </MudTabs>

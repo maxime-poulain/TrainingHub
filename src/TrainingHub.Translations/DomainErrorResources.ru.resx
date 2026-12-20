@@ -228,4 +228,19 @@
   <data name="TrainingSession.UnknownOccurrence" xml:space="preserve">
     <value>В этой сессии нет такого занятия.</value>
   </data>
+  <data name="AttendanceSheet.InvalidScore" xml:space="preserve">
+    <value>Введите целое число от 0 до 10.</value>
+  </data>
+  <data name="AttendanceSheet.MissingComment" xml:space="preserve">
+    <value>Поясните оценку ниже 6 или выбор причины «Другое».</value>
+  </data>
+  <data name="AttendanceSheet.InvalidMotive" xml:space="preserve">
+    <value>Выберите причину из списка.</value>
+  </data>
+  <data name="AttendanceSheet.EvaluationClosed" xml:space="preserve">
+    <value>Период оценки этого занятия закрыт.</value>
+  </data>
+  <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
+    <value>Оценивать можно только присутствующих или опоздавших участников.</value>
+  </data>
 </root>

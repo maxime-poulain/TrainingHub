@@ -122,7 +122,7 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 - No history of a corrected mark: a mark is overwritten and nothing of the former one is kept
   (ATT-05).
 - No waiting list.
-- No refusal of an enrollment and no evaluation of a participant. Both are decided and not built ([ADR 0147](../adr/0147-let-a-trainer-refuse-an-enrollment-for-a-motive.md), [ADR 0148](../adr/0148-let-a-trainer-evaluate-a-participant-during-a-session.md)), and still proposals.
+- Refusal of an enrollment, cross-trainer history and negative record alerts remain planned (ENR-35 to ENR-39).
 - No recurrence: each occurrence is planned one by one.
 - No replacement of a trainer: a session keeps the trainer it was created for.
 - No travel or rest time between two occurrences of one trainer: two slots back to back are
@@ -154,7 +154,7 @@ An `Enrollment` is one member's episode in one session, made and ended only thro
 | Cause | The closed category a cancellation gives: `CancellationCause`. |
 | Note | What the trainer wrote when canceling or rescheduling: `CancellationNote`, `RescheduleNote`. Only the trainer reads it again, and no notice or published fact carries it. |
 | Refusal | A trainer's decision to end the enrollment of a participant of their session before its first day, for a motive from a closed list: `EnrollmentStatus.Refused`, `ConductMotive`. Decided, not built (ADR 0147). |
-| Evaluation | The one grade, comment and motives a trainer writes about a participant during a session, until 24 hours after its last day ends: `SessionEvaluation`. Decided, not built (ADR 0148). |
+| Evaluation | One trainer’s assessment of an attendee on one occurrence. See EVA-01 through EVA-05 and ADR 0167. |
 | Negative record | A record that holds a refusal, an evaluation carrying a motive, or an evaluation under a threshold (EVA-04), provisional or final. It warns the trainer of a session when its participant enrolls (ENR-39). Decided, not built (ADR 0147). |
 | History | What a trainer reads of a member who has enrolled: the evaluations and the refusals, motive included, that any trainer recorded, each under the name of its author and the training it was written for. Decided, not built (ADR 0148). |
 | Attendance sheet | The list of the enrollments that hold a seat on one occurrence, with a mark each, taken by the trainer from the start of the day: `AttendanceSheet`, `AttendanceEntry`, `AttendanceMark`. Built, served by the API of both hosts, with no screen yet (ADR 0145, ADR 0149). |
@@ -525,14 +525,15 @@ The worker completes a published session once each day has an outcome (ATT-12). 
 
 #### Evaluation
 
-During a session its trainer writes one evaluation of each participant, a grade, a comment and motives, until 24 hours after the last day ends ([ADR 0148](../adr/0148-let-a-trainer-evaluate-a-participant-during-a-session.md)). Every trainer reads the evaluations and the refusals recorded about any member who has enrolled, under the name of the trainer who wrote each, and nobody else does. Nothing below is built.
+The session trainer records assessments on the Evaluations tab. The [per-occurrence decision](../adr/0167-evaluate-each-attendee-per-occurrence.md) amends ADR 0148 and resolves OPEN-24. Attendance is still recorded through the API pending #243. The cross-trainer history and notifications belong to ENR-38 and ENR-39.
 
 | ID | Rule | Status | Source | Tests |
 |---|---|---|---|---|
-| EVA-01 | A trainer writes one evaluation of each participant of their own session: a grade, a comment and any motives of `ConductMotive` that apply, at least one of the three (`SessionEvaluation`). It is written during the session, from its first occurrence's start, and never for an occurrence. | Decided | ADR 0148 | — |
-| EVA-02 | The evaluation is open until 24 hours after the session's last occurrence ends, and its author amends it as often as they like until then. It is then final: nobody writes or amends it, and nothing but the clock closes it. An entry saved while open is read at once by every trainer, marked provisional, and counts toward the negative record (ENR-39). | Decided | ADR 0148 | — |
-| EVA-03 | Only an enrollment that holds its seat is written to: a withdrawn, canceled or refused enrollment is not, and a canceled session is not written to afterward. An entry already written stays. A confirmed enrollment remains eligible during the evaluation window even after activity ends (EVA-02). | Decided | ADR 0148, ADR 0166 | — |
-| EVA-04 | The scale of the grade, the threshold under which it is negative, whether a final evaluation may be corrected and by whom, and whether it opens a certificate of success are OPEN-24. | Open (OPEN-24) | ADR 0148 | — |
+| EVA-01 | The active session trainer must grade each attendee marked Present or Late on each occurrence. A submission requires a score. A comment and conduct motives belong to that occurrence. The owner can read the register while suspended. Participants and administrators have no access. | Implemented | ADR 0148, ADR 0167, #245 | `AttendanceSheetTests.Evaluation_RequiresAttendanceAndAnExplanationBelowSix`, `AttendanceTest.TheTrainerEvaluatesAnAttendeeAndAmendsTheGrade`, `SessionEvaluationsTests.SuspensionKeepsTheReadOnly` |
+| EVA-02 | From the scheduled start inclusive until seven days after the scheduled end exclusive, the trainer can amend a provisional assessment. Each change keeps a dated revision. Completion leaves the window intact. At the deadline the assessment becomes final and nobody can change it. Missing grades expire without blocking completion. | Implemented | ADR 0148, ADR 0167, #245 | `AttendanceSheetTests.Evaluation_ClosesExactlySevenDaysAfterTheEnd`, `AttendanceSheetRepositoryTests.Evaluations_RoundTripEveryRevision`, `AttendanceServiceTests.Evaluate_RefusesInvalidChangesAndReadsTheLatestGrade`, `AttendanceSheetHandlerTests.Evaluate_RefusesInvalidChangesAndReadsTheLatestGrade`, `SessionEvaluationsTests.AnExpiredMissingGradeIsExcluded` |
+| EVA-03 | Eligibility follows the sheet for that enrollment, independently of enrollment activity. Absent and unmarked entries, interrupted days and days not given are excluded. Cancellation stops writes and preserves earlier revisions. A missing or unowned sheet cannot be graded. | Implemented | ADR 0148, ADR 0167, #245 | `AttendanceSheetTests.Evaluation_RequiresAttendanceAndAnExplanationBelowSix`, `AttendanceSheetTests.Evaluation_ClosesExactlySevenDaysAfterTheEnd`, `AttendancePersistenceTests.AGradeBasedOnAStaleMark_LosesTheSheetRace`, `AttendanceTest.TheTrainerEvaluatesAnAttendeeAndAmendsTheGrade` |
+| EVA-04 | Scores are integers from 0 to 10. Below 6 a nonblank comment is mandatory. The motives of ENR-35 are optional and Other requires a comment. A score below 3 or any conduct motive makes the entry negative. Evaluation grants no certificate and does not change billing. | Implemented | ADR 0148, ADR 0167, #245 | `AttendanceSheetTests.Evaluation_SeparatesTheGradeFromConduct`, `AttendanceRules.EvaluationUsesTheOccurrenceClockAndDistinctThresholds`, `SessionEvaluationsTests.ALowGradeRequiresAnExplanationAndRefreshesTheAverage` |
+| EVA-05 | The session average per enrollment uses the latest eligible score per occurrence, including zero and excluding missing grades. Show the count and round the mean to two decimal places, ties away from zero. With no grades the average is null. | Implemented | ADR 0148, ADR 0167, #245 | `EvaluationProjectionTests.TheMeanCountsOnlyTheLatestRecordedGradeForEachDay` |
 
 ### 13. Notices to participants and the trainer
 
@@ -779,7 +780,6 @@ status *Open*, and the code does what the last column says, which is not a decis
 | OPEN-13 | How are the refunds of a session canceled for its minimum carried out? | The notices are sent, because the settlement cancels through `TrainingSession.Cancel` (MIN-11, ADR 0132); refunds are not. | MIN-11 |
 | OPEN-14 | Should the interface offer a recurring schedule? | No model of recurrence exists; each occurrence is entered on its own. | — |
 | OPEN-15 | Which retention or anonymization rule applies to a participant's data? | An erased account leaves its enrollments in place, with no readable name (ENR-20). | ENR-20 |
-| OPEN-24 | Which scale does the grade of an evaluation use, under which threshold is it negative, may a final evaluation be corrected and by whom, and does it open a certificate of success? | Nothing: no evaluation exists. EVA-01 to EVA-03 decide who writes it, when and who reads it. | EVA-04, ENR-39 |
 | OPEN-25 | How long does a negative record count? | Nothing: no record exists. Once built, a refusal and an evaluation would never expire; their retention is OPEN-15. | ENR-39 |
 
 ### Settled questions

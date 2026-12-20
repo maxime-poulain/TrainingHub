@@ -289,4 +289,33 @@ public static class SchedulingToHttpMappings
             Vat = price.Vat,
             AmountIncludingVat = price.AmountIncludingVat
         };
+
+    /// <summary>Expose only the latest revision and the computed average to the session trainer.</summary>
+    public static SessionEvaluationsHttpResponse ToHttp(this SessionEvaluationsDto evaluations)
+    {
+        ArgumentNullException.ThrowIfNull(evaluations);
+        return new SessionEvaluationsHttpResponse
+        {
+            Entries =
+            [
+                .. evaluations.Entries.Select(entry => new ParticipantEvaluationHttpResponse
+                {
+                    TrainingOccurrenceId = entry.TrainingOccurrenceId,
+                    StartsAt = entry.StartsAt,
+                    Deadline = entry.Deadline,
+                    EnrollmentId = entry.EnrollmentId,
+                    Firstname = entry.Firstname,
+                    Lastname = entry.Lastname,
+                    CanEvaluate = entry.CanEvaluate,
+                    IsProvisional = entry.IsProvisional,
+                    Score = entry.Score,
+                    Comment = entry.Comment,
+                    Motives = entry.Motives,
+                    IsNegative = entry.IsNegative,
+                    Average = entry.Average,
+                    GradeCount = entry.GradeCount
+                })
+            ]
+        };
+    }
 }
