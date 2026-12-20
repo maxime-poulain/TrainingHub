@@ -361,14 +361,14 @@ public static class OwnTrainingSessionChange
     }
 
     /// <summary>
-    /// Starts a draft for a training the caller owns, under the identifier the caller chose, and
+    /// Creates a draft session for a training the caller owns, under the identifier the caller chose, and
     /// saves it.
     /// </summary>
     /// <remarks>
     /// The session's trainer is the trainer who owns the training. That fact belongs to the Training
     /// Catalog, so it is asked through <see cref="ITrainingOwnerQuery"/> (ADR 0116, ADR 0120). A
     /// training that does not exist and a training that is somebody else's answer the same thing,
-    /// because to this caller they are the same thing: not a training a session can be started for.
+    /// because to this caller they are the same thing: not a training a session can be created for.
     /// The draft starts from the price its training suggests, if any (ADR 0125).
     /// </remarks>
     /// <param name="trainingSessionRepository">Where the draft is staged.</param>

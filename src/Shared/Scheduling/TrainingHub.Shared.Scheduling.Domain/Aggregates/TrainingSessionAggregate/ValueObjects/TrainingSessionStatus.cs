@@ -8,7 +8,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </summary>
 /// <remarks>
 /// A class rather than a C# <see langword="enum"/>: the ubiquitous language names a type, and a
-/// field of an enum is not one. A session is <c>Completed</c> once every one of its days has an
+/// field of an enum is not one. A session is <c>Completed</c> once every one of its occurrences has an
 /// outcome on its attendance sheet (ADR 0145), which a worker settles.
 /// </remarks>
 public sealed class TrainingSessionStatus : ValueObject
@@ -30,15 +30,14 @@ public sealed class TrainingSessionStatus : ValueObject
     public static readonly TrainingSessionStatus Canceled = new("Canceled");
 
     /// <summary>
-    /// Every day of the session has an outcome, attested, declared not given, or presumed given. A
-    /// worker enters it once, and it is final: it says that every day is settled, not that every day
-    /// was given (ADR 0145).
+    /// Every occurrence has an outcome. This final status also covers sessions with an occurrence
+    /// declared not given (ADR 0145).
     /// </summary>
     public static readonly TrainingSessionStatus Completed = new("Completed");
 
     /// <summary>
-    /// The session was a draft, and it was thrown away. It is never stored: whoever discarded it
-    /// removes it through its repository in the same commit, so no reader ever meets one.
+    /// The session's lifecycle has ended. The repository removes the discarded draft in the
+    /// same commit. Only canceled and completed sessions have a final status (ADR 0174).
     /// </summary>
     public static readonly TrainingSessionStatus Discarded = new("Discarded");
 

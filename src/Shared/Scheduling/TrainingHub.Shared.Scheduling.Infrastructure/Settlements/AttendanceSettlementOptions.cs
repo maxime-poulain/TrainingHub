@@ -1,7 +1,7 @@
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 
 /// <summary>
-/// How often the days nobody attested are presumed and the settled sessions are completed, and how
+/// How often the occurrences nobody attested are presumed and the settled sessions are completed, and how
 /// many at a time.
 /// </summary>
 /// <remarks>

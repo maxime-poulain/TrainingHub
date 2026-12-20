@@ -67,7 +67,7 @@ public sealed class TrainerCalendar : AggregateRoot<TrainerId>
     /// Commits the trainer to an occurrence.
     /// </summary>
     /// <remarks>
-    /// Reached through <see cref="TrainingSessionPlanningDomainService.ScheduleOccurrence"/>, once
+    /// Reached through <see cref="TrainingSessionPlanningDomainService.PlanOccurrence"/>, once
     /// the session has accepted the occurrence and before it adds it (ADR 0117).
     /// </remarks>
     /// <param name="trainingSessionId">The session the occurrence belongs to.</param>

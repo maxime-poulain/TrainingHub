@@ -51,10 +51,10 @@ stacks are compared at equal business scope.
   member who proved their address enrolls, which `IParticipantVerification` answers
   ([ADR 0127](../../../../docs/adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
   It keeps the seat enrolled in and every change of seat made for one occurrence
-  (`OccurrenceSeatChange`): the seat held on a day is the seat of the last change made for it, and
+  (`OccurrenceSeatChange`): the seat held on an occurrence is the seat of the last change made for it, and
   nothing stores it a second time
   ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
-- **`EnrollmentDomainService`**, the one path by which a seat is taken, changed for a day or given back: it changes the
+- **`EnrollmentDomainService`**, the one path by which a seat is taken, changed for an occurrence or given back: it changes the
   session's seats and the enrollment as one, because the invariant between them — the seats a
   session counts are its active enrollments — belongs to neither. The use case saves both in one
   commit, and the session's version settles two members racing for the last seat
@@ -62,24 +62,26 @@ stacks are compared at equal business scope.
   also ends an enrollment with its canceled session, the seat kept counted as a record
   ([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md)). A change
   of seat moves one seat on one occurrence, until forty-eight hours before it starts and, toward
-  the room, only while the room has a seat left that day: the room's capacity is judged day by day
+  the room, only while the room has a seat left for that occurrence: the room's capacity is judged per occurrence
   ([ADR 0142](../../../../docs/adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
-- **`AttendanceSheet`**, what was recorded of one day of a session, one per occurrence: it names
-  the session, the occurrence and the session's trainer, keeps the schedule of its day, which follows the day
-  if it is rescheduled after the sheet was opened, and lists the enrollments that held a seat that day, each with an `AttendanceEntry` and its `AttendanceMark`
-  (`NotRecorded`, `Present`, `Late` or `Absent`), and the day's `DayOutcome`, which is recorded once
-  and never changes: `Given` when the trainer closes the sheet once the day has ended, `NotGiven`
-  with a `NotGivenCause` and an optional confidential note, `Interrupted` when cancellation cuts a day short (ADR 0162), or `PresumedGiven` when nobody said
-  anything for seven days (`AttendanceSheet.PresumptionDelay`). No mark is taken before the day has
-  begun. The trainer has until seven days after its scheduled end to mark, correct and append
-  private observations, even after completion. Interrupted and undelivered days freeze immediately.
-  Each entry keeps its corrections and observations. Absence excludes any grade from calculations
+- **`AttendanceSheet`** records attendance for one occurrence. It identifies the session,
+  occurrence and trainer. Each enrollment holding a seat for that occurrence has an
+  `AttendanceEntry` with its seat and `AttendanceMark` (`NotRecorded`, `Present`, `Late`
+  or `Absent`). A sheet opens on the trainer’s first action, on cancellation after the
+  first start, or when the settlement worker presumes delivery. Rescheduling preserves
+  the sheet and marks and updates its schedule.
+  The `OccurrenceOutcome` is recorded once. After the scheduled end the trainer can
+  confirm delivery (`Given`) or record `NotGiven` with a `NotGivenCause` and optional
+  confidential note. Cancellation during an occurrence records `Interrupted` (ADR 0162).
+  After seven days without an outcome the worker records `PresumedGiven`
+  (`AttendanceSheet.PresumptionDelay`).
+  Marks can be recorded from the current scheduled start. The trainer can correct them
+  and add private observations until seven days after the scheduled end, even after
+  completion. Interrupted and undelivered occurrences freeze immediately. Each entry
+  retains its corrections and observations. Absence excludes any grade from calculations
   ([ADR 0168](../../../../docs/adr/0168-keep-attendance-corrections-for-each-occurrence.md)).
-  A sheet is opened by its trainer's first gesture, by the cancellation of a session for each
-  day begun, or by the settlement for a day it presumes, and by nothing else. It keeps the schedule
-  of its day: `Reschedule` moves it with a day rescheduled after it was opened, its marks kept. A
-  published session whose every day has an outcome is `Completed`, by the settlement alone, and
-  from then on refuses every change, as a canceled session does (`TrainingSession.Completed`)
+  Only the worker completes a published session once all occurrences have outcomes.
+  Canceled and completed sessions remain final
   ([ADR 0145](../../../../docs/adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md),
   [ADR 0149](../../../../docs/adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md),
   [ADR 0150](../../../../docs/adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
@@ -106,15 +108,15 @@ Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)), and
 every behavior that changes an aggregate answers a `Result`, even when nothing can refuse it today
 ([ADR 0130](../../../../docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
-A session raises four domain events, all about a session that already exists, the first three below and `TrainingSessionCompletedDomainEvent`, raised by `Complete` once every one of its days has an outcome, which only a log line answers:
+A session raises four domain events, all about a session that already exists, the first three below and `TrainingSessionCompletedDomainEvent`, raised by `Complete` once every occurrence has an outcome, which only a log line answers:
 `TrainingSessionCanceledDomainEvent` from `Cancel`, the one way a session becomes canceled whoever
-decides it, `TrainingOccurrenceRescheduledDomainEvent` from a moved day, and
+decides it, `TrainingOccurrenceRescheduledDomainEvent` from a rescheduled occurrence, and
 `RemoteAccessChangedDomainEvent` from `ChangeDelivery` when the remote room's address or
 instructions change once somebody has enrolled in a published session, which names the session and nothing
 of the room ([ADR 0139](../../../../docs/adr/0139-announce-a-changed-remote-room-to-the-participants-who-join-it.md)). The cancellation and the reschedule carry the cause or
 the reason, never the note a trainer wrote, which stays on the session
 ([ADR 0132](../../../../docs/adr/0132-stage-each-contexts-facts-in-an-outbox-of-its-own.md)). A
-cancellation also ends the session's enrollments and opens the sheet of each day it held, in the
+cancellation also ends the session's enrollments and opens the sheet of each occurrence it held, in the
 save that canceled it
 ([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md), ADR 0149). An
 enrollment raises three more: `ParticipantEnrolledDomainEvent` as it starts, and

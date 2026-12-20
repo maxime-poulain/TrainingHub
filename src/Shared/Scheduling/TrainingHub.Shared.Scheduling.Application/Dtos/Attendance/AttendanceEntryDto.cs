@@ -1,7 +1,7 @@
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 
 /// <summary>
-/// One participant on the attendance sheet of a day, as the trainer who takes it reads it.
+/// One participant on the attendance sheet of an occurrence, as the trainer who takes it reads it.
 /// </summary>
 /// <remarks>
 /// The name is read from the participant's account when the sheet is asked for, never stored with
@@ -18,7 +18,7 @@ public sealed class AttendanceEntryDto
     /// <summary>The participant's last name, or <see langword="null"/>.</summary>
     public string? Lastname { get; init; }
 
-    /// <summary>The seat held that day, <c>Onsite</c> or <c>Remote</c>.</summary>
+    /// <summary>The seat held for that occurrence, <c>Onsite</c> or <c>Remote</c>.</summary>
     public required string Seat { get; init; }
 
     /// <summary>The mark taken: <c>NotRecorded</c>, <c>Present</c>, <c>Late</c> or <c>Absent</c>.</summary>

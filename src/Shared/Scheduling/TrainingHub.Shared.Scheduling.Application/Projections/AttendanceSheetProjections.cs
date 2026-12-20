@@ -8,7 +8,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
 
 /// <summary>
-/// The attendance sheet of a day as its trainer reads it, for both stacks.
+/// The attendance sheet of an occurrence as its trainer reads it, for both stacks.
 /// </summary>
 /// <remarks>
 /// The sheet knows its entries by enrollment; whose account each enrollment is, and the name the
@@ -87,7 +87,7 @@ public static class AttendanceSheetProjections
             ],
             Outcome = sheet.Outcome is null
                 ? null
-                : new DayOutcomeDto
+                : new OccurrenceOutcomeDto
                 {
                     Kind = sheet.Outcome.Kind,
                     RecordedAt = sheet.Outcome.RecordedAt,

@@ -42,23 +42,23 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
             return null;
         }
 
-        // The days in the order they take place, so the reminder can say which one this is.
-        var days = session.Occurrences.OrderBy(candidate => candidate.Schedule.StartsAt).ToList();
-        var day = days.FindIndex(candidate => candidate.Id.Value == trainingOccurrenceId);
+        // The occurrences in the order they take place, so the reminder can say which one this is.
+        var occurrences = session.Occurrences.OrderBy(candidate => candidate.Schedule.StartsAt).ToList();
+        var index = occurrences.FindIndex(candidate => candidate.Id.Value == trainingOccurrenceId);
 
-        if (day < 0)
+        if (index < 0)
         {
             return null;
         }
 
-        // The seat held that day, which a participant may have changed for it alone (ADR 0142).
-        var seat = enrollment.SeatHeldOn(days[day].Id).Name;
+        // The seat held for that occurrence, which a participant may have changed for it alone (ADR 0142).
+        var seat = enrollment.SeatHeldOn(occurrences[index].Id).Name;
 
         return new OccurrenceReminderDto(
-            days[day].Schedule.StartsAt,
-            days[day].Schedule.EndsAt,
-            day + 1,
-            days.Count,
+            occurrences[index].Schedule.StartsAt,
+            occurrences[index].Schedule.EndsAt,
+            index + 1,
+            occurrences.Count,
             seat,
             SessionAccess.For(enrollment.Status.Name, [seat], SessionAccess.Of(session.Delivery)));
     }

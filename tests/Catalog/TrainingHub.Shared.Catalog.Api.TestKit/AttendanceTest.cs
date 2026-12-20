@@ -140,7 +140,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     /// alone read back; before the end, the day can be neither closed nor declared.
     /// </summary>
     [Fact]
-    public async Task ADayNotGiven_KeepsItsCauseAndItsNote_AndIsNotClosedBeforeItEnds()
+    public async Task AnOccurrenceNotGiven_KeepsItsCauseAndItsNote_AndIsNotClosedBeforeItEnds()
     {
         using var trip = TravelToAMorningInBrussels();
         var (trainer, sessionId, dayId, _, _) = await ADayWithAParticipantAsync();

@@ -40,7 +40,7 @@
     <value>Votre profil de formateur n'a pas pu être créé. Réessayez dans un instant.</value>
   </data>
   <data name="BecomeTrainerIntro" xml:space="preserve">
-    <value>En tant que formateur, vous publiez des formations dans le catalogue et planifiez leurs sessions. Votre compte reste tel quel : le nom et l'adresse ci-dessous sont ceux que voient les visiteurs, et vous pourrez les modifier dans votre profil.</value>
+    <value>En tant que formateur, vous publiez des formations dans le catalogue et créez des sessions. Votre compte reste tel quel : le nom et l’adresse ci-dessous sont ceux que voient les visiteurs, et vous pourrez les modifier dans votre profil.</value>
   </data>
   <data name="BecomeTrainerInvitation" xml:space="preserve">
     <value>Vous avez quelque chose à transmettre ? Proposez vos propres formations.</value>

@@ -76,7 +76,7 @@ public sealed class TrainingSessionCompletionTests
             TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(Moments.Now)),
             await session.PublishAsync(Offers.OnOffer, Moments.Now),
             session.Unpublish(Moments.Now),
-            TrainingSessionPlanningDomainService.ScheduleOccurrence(
+            TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 40), Moments.Now),
             TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 40), Moments.Now),

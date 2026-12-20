@@ -10,7 +10,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Create;
 
 /// <summary>
-/// Starts a session for a training, as a draft.
+/// Creates a draft session for a training.
 /// </summary>
 /// <remarks>
 /// One fact besides the identifier it mints, because a draft promises nothing: everything else a
@@ -39,7 +39,7 @@ public sealed class CreateTrainingSessionCommand : ICommand<Result>
 /// Catalog, which this context may not reference, so it is asked through
 /// <see cref="ITrainingOwnerQuery"/> (ADR 0116, ADR 0120). A training that does not exist and a
 /// training that is somebody else's answer the same thing, because to this caller they are the
-/// same thing: not a training a session can be started for.
+/// same thing: not a training a session can be created for.
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the draft is staged.</param>
 /// <param name="trainingOwnerQuery">The Catalog's answer to which trainer owns a training.</param>

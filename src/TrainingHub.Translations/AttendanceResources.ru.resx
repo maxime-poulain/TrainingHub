@@ -97,7 +97,7 @@
     <value>Записано {0} в {1} по брюссельскому времени.</value>
   </data>
   <data name="RecordingLocked" xml:space="preserve">
-    <value>Отметки и наблюдения за этот день доступны только для чтения.</value>
+    <value>Отметки и наблюдения по этому занятию доступны только для чтения.</value>
   </data>
   <data name="RecordingUntil" xml:space="preserve">
     <value>Отмечать посещаемость и добавлять наблюдения можно до {0}, {1} по брюссельскому времени.</value>

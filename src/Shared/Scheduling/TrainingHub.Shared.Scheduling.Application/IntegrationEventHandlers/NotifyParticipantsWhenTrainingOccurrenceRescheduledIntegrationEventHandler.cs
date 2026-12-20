@@ -6,7 +6,7 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
 /// <summary>
-/// Tells each participant of a session that one of its days has been moved.
+/// Tells each participant of a session that one of its occurrences has been moved.
 /// </summary>
 /// <remarks>
 /// The notice writes both schedules and the category of the move, never its note, which may say

@@ -16,7 +16,7 @@ public sealed class TrainingSessionSeatTests
     /// Reserve seat, a free seat during enrollment, takes it and marks that enrollment has begun.
     /// </summary>
     [Fact]
-    public void ReserveSeat_AFreeSeatDuringEnrollment_TakesItAndMarksThatEnrollmentHasBegun()
+    public void ReserveSeat_AFreeSeatDuringEnrollment_RecordsTheFirstEnrollment()
     {
         var (session, _) = Sessions.Published(Deliveries.Hybrid());
 
@@ -24,7 +24,7 @@ public sealed class TrainingSessionSeatTests
 
         session.Occupancy.TakenFor(DeliveryChoice.Remote).Should().Be(1);
         session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(0);
-        session.EnrollmentHasBegun.Should().BeTrue();
+        session.HasEverHadAnEnrollment.Should().BeTrue();
     }
 
     /// <summary>
@@ -50,7 +50,7 @@ public sealed class TrainingSessionSeatTests
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now.AddDays(20))
             .ShouldContainError(TrainingSessionErrorCodes.EnrollmentClosed);
 
-        session.EnrollmentHasBegun.Should().BeFalse();
+        session.HasEverHadAnEnrollment.Should().BeFalse();
     }
 
     /// <summary>
@@ -111,7 +111,7 @@ public sealed class TrainingSessionSeatTests
         session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
 
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
-        session.EnrollmentHasBegun.Should().BeTrue();
+        session.HasEverHadAnEnrollment.Should().BeTrue();
         TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, calendar, session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
@@ -142,7 +142,7 @@ public sealed class TrainingSessionSeatTests
         TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 35), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 36), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.ScheduleFrozen);
         TrainingSessionPlanningDomainService.RemoveOccurrence(session, calendar, occurrenceId)

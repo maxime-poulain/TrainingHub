@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
 using TrainingHub.Blazor.Client.Pages.Trainings;
@@ -8,7 +9,7 @@ using Xunit;
 namespace TrainingHub.Blazor.Client.Tests.Pages;
 
 /// <summary>
-/// Behavior covered for the dialog that withdraws a training from public view.
+/// Behavior covered for the dialog that unpublishes a training.
 /// </summary>
 /// <remarks>
 /// The trainings page substitutes <see cref="IDialogService"/> and pins what it does with the two
@@ -19,18 +20,18 @@ namespace TrainingHub.Blazor.Client.Tests.Pages;
 /// </remarks>
 public sealed class UnpublishTrainingDialogTests : ComponentTest
 {
-    private const string Title = "Domain-Driven Design";
+    private const string Title = "Project Management";
 
     /// <summary>
-    /// Rendered, names the training and promises the withdrawal is reversible.
+    /// Rendered, names the training and promises unpublishing is reversible.
     /// </summary>
     /// <remarks>
     /// The copy replaced "this action cannot be undone", which was true of the deletion this dialog
-    /// used to confirm and is the opposite of what withdrawing means (ADR 0050). A trainer who
+    /// used to confirm and is the opposite of what unpublishing means (ADR 0050). A trainer who
     /// hesitated over an irreversible button should not hesitate over this one.
     /// </remarks>
     [Fact]
-    public async Task Rendered_NamesTheTraining_AndPromisesTheWithdrawalIsReversible()
+    public async Task Rendered_NamesTheTraining_AndPromisesUnpublishingIsReversible()
     {
         // Act
         var (dialog, _) = await OpenAsync();
@@ -38,9 +39,31 @@ public sealed class UnpublishTrainingDialogTests : ComponentTest
         // Assert
         dialog.Markup.Should().Contain(Title, "the trainer confirms a title, not an abstraction");
         dialog.Markup.Should().Contain("publish it again at any time",
-            "withdrawing is reversible, and saying so is the point (ADR 0050)");
+            "unpublishing is reversible, and saying so is the point (ADR 0050)");
         dialog.Markup.Should().NotContain("cannot be undone",
             "that sentence belonged to the deletion this dialog no longer confirms");
+    }
+
+    /// <summary>The question and action use the owner's verb in every language.</summary>
+    [Theory]
+    [InlineData("en", "Unpublish ‘Project Management’?", "Unpublish")]
+    [InlineData("fr", "Dépublier « Project Management » ?", "Dépublier")]
+    [InlineData("ru", "Снять «Project Management» с публикации?", "Снять с публикации")]
+    public async Task Unpublishing_NamesTheTrainingAndTheAction(string culture, string question, string action)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var (dialog, _) = await OpenAsync();
+
+            dialog.Find(".th-unpublish-question").TextContent.Trim().Should().Be(question);
+            dialog.Find(".th-unpublish-confirm").TextContent.Trim().Should().Be(action);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     /// <summary>

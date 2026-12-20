@@ -57,7 +57,7 @@ public sealed class TrainingDto
     public TrainingIndicativePriceDto? IndicativePrice { get; init; }
 
     /// <summary>
-    /// Whether the training is offered to the public or withdrawn from it.
+    /// Whether the training is published, unpublished or withheld.
     /// </summary>
     /// <remarks>
     /// The word the domain uses — <c>Published</c> or <c>Unpublished</c> — rather than a boolean:

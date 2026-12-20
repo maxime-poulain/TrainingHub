@@ -107,7 +107,7 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             .Should().Contain(error => error.ErrorCode == AttendanceSheetErrorCodes.AlreadyHasOutcome);
 
         var outcome = (await _fixture.GetAttendanceSheetAsync(session, day))!.Outcome!;
-        (outcome.Kind, outcome.RecordedAt).Should().Be((DayOutcome.GivenName, AfterTheDay));
+        (outcome.Kind, outcome.RecordedAt).Should().Be((OccurrenceOutcome.GivenName, AfterTheDay));
     }
 
     /// <summary>
@@ -125,7 +125,7 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         (await DeclareAsync(session, day, "VenueUnavailable", "  The pipes burst.  ")).ShouldBeSuccess();
 
         var outcome = (await _fixture.GetAttendanceSheetAsync(session, day))!.Outcome!;
-        (outcome.Kind, outcome.Cause, outcome.Note).Should().Be((DayOutcome.NotGivenName, "VenueUnavailable", "The pipes burst."));
+        (outcome.Kind, outcome.Cause, outcome.Note).Should().Be((OccurrenceOutcome.NotGivenName, "VenueUnavailable", "The pipes burst."));
     }
 
     /// <summary>
@@ -343,7 +343,7 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         => _fixture.SendAsync(new CloseAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day });
 
     private Task<Result> DeclareAsync(Guid session, Guid day, string cause, string? note = null)
-        => _fixture.SendAsync(new DeclareDayNotGivenCommand
+        => _fixture.SendAsync(new DeclareOccurrenceNotGivenCommand
         {
             TrainingSessionId = session,
             TrainingOccurrenceId = day,

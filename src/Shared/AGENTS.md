@@ -14,7 +14,7 @@
   Keep entity changes behind their root.
 - Propagate or handle each result. Use `Bind` for the next change, `Match` or `MatchAsync`
   for a returned answer and `Switch` for effects. Check state and pending events after a refusal.
-  Existing factories such as `DayOutcome.Given`, `SessionCancellation.ByTheSystem` and
+  Existing factories such as `OccurrenceOutcome.Given`, `SessionCancellation.ByTheSystem` and
   `AttendanceEntry.Begin` return values directly. See ADR 0130 for the current guard. Review any
   change to them together with their callers.
 - Pass the current instant into the domain. Ask a port for a fact and let the aggregate decide.

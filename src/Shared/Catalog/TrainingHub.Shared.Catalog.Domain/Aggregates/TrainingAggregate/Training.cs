@@ -74,7 +74,7 @@ public sealed class Training : AggregateRoot<TrainingId>
     public TrainerId TrainerId { get; private set; } = null!;
 
     /// <summary>
-    /// Whether this training is offered to the public or withdrawn from it.
+    /// Whether this training is published, unpublished or withheld.
     /// </summary>
     /// <remarks>
     /// A training is born <see cref="TrainingStatus.Published"/>, which the initializer states
@@ -279,17 +279,17 @@ public sealed class Training : AggregateRoot<TrainingId>
     }
 
     /// <summary>
-    /// Withdraws this training from public view.
+    /// Unpublishes this training.
     /// </summary>
     /// <remarks>
     /// Takes no port, and that is still a decision rather than an omission — but no longer the same
-    /// one. Withdrawing shrinks what the public sees, so no rule about capacity can stand in its
+    /// one. Unpublishing shrinks what the public sees, so no rule about capacity can stand in its
     /// way; a suspended trainer may not unpublish either, and that refusal is the boundary's rather
     /// than this aggregate's (ADR 0053). The signature stays empty so the domain does not grow a
     /// rule it would answer for one caller twice. The training keeps its title and its rows; what it
     /// gives up is its place in the quota and its entry in the search index.
     /// </remarks>
-    /// <returns>Success, or a refusal when the training was already withdrawn.</returns>
+    /// <returns>Success, or a refusal when the training was already unpublished.</returns>
     public Result Unpublish()
     {
         if (Status == TrainingStatus.Unpublished)
@@ -320,12 +320,12 @@ public sealed class Training : AggregateRoot<TrainingId>
     /// </summary>
     /// <remarks>
     /// Accepts either starting state, and that is deliberate: prohibited content is prohibited
-    /// whether or not it is currently on offer, and withholding an already-withdrawn training is
+    /// whether or not it is currently on offer, and withholding an unpublished training is
     /// precisely what stops its owner putting it back.
     /// <para>
     /// The training keeps its place in the quota. ADR 0050 made the ten count what the public can
-    /// see, on the grounds that a trainer who withdraws ten should not lose their catalog for
-    /// ever — but that argument is about a <em>voluntary</em> withdrawal, and freeing a slot by
+    /// see, on the grounds that a trainer who unpublishes ten should not lose their catalog for
+    /// ever — but that argument is about an owner choosing to unpublish, and freeing a slot by
     /// being moderated is a perverse incentive. See
     /// <see cref="Specifications.TrainingCountsTowardTheQuotaSpecification"/>.
     /// </para>
@@ -355,7 +355,7 @@ public sealed class Training : AggregateRoot<TrainingId>
     }
 
     /// <summary>
-    /// Lifts the interdiction, leaving the training withdrawn rather than on offer.
+    /// Lifts the interdiction, leaving the training unpublished.
     /// </summary>
     /// <remarks>
     /// It lands on <see cref="TrainingStatus.Unpublished"/> and never on
@@ -392,8 +392,8 @@ public sealed class Training : AggregateRoot<TrainingId>
     /// of work.
     /// <para>
     /// Deletion survives <see cref="Unpublish"/> rather than being replaced by it, and answers a
-    /// different need: the training created by mistake. Only a training its owner has withdrawn is
-    /// deleted this way (ADR 0151): a published one is withdrawn first, so nothing a visitor reads
+    /// different need: the training created by mistake. Only a training its owner has unpublished is
+    /// deleted this way (ADR 0151): a published one is unpublished first, so nothing a visitor reads
     /// is one call from gone, and a withheld one is not its owner's to remove, since deleting it
     /// would lift the interdiction and free the place in the quota it keeps (ADR 0052). Erasing an
     /// account removes every training whatever its state, through <see cref="EraseWithItsTrainer"/>.
@@ -405,7 +405,7 @@ public sealed class Training : AggregateRoot<TrainingId>
         if (Status == TrainingStatus.Published)
         {
             return Result.Failure(TrainingErrorCodes.StillPublished,
-                "Withdraw this training before deleting it.");
+                "Unpublish this training before deleting it.");
         }
 
         if (Status == TrainingStatus.Withheld)

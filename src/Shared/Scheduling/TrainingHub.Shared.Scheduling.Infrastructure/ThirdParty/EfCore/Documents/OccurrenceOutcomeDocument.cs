@@ -5,32 +5,32 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Documents;
 
 /// <summary>
-/// The <c>Outcome</c> column: what became of a day, written as one JSON document and rebuilt
+/// The <c>Outcome</c> column: what became of an occurrence, written as one JSON document and rebuilt
 /// through the domain's factories.
 /// </summary>
 /// <remarks>
 /// A value object made of value objects — a kind, an instant, an optional cause, an optional note —
 /// so the document holds plain parts (ADR 0115), and a null column while nobody has said.
 /// </remarks>
-internal static class DayOutcomeDocument
+internal static class OccurrenceOutcomeDocument
 {
     private const string Column = "Outcome";
 
     /// <summary>
     /// Writes an outcome as the document its column holds.
     /// </summary>
-    public static string Write(DayOutcome outcome)
+    public static string Write(OccurrenceOutcome outcome)
         => StoredDocument.Write(new StoredOutcome(outcome.Kind, outcome.RecordedAt, outcome.Cause?.Name, outcome.Note?.Value));
 
     /// <summary>
     /// Rebuilds an outcome from the document its column holds.
     /// </summary>
-    public static DayOutcome Read(string json)
+    public static OccurrenceOutcome Read(string json)
     {
         var stored = StoredDocument.Read<StoredOutcome>(json, Column);
 
         return StoredValue.Read(
-            DayOutcome.Create(
+            OccurrenceOutcome.Create(
                 stored.Kind,
                 stored.RecordedAt,
                 stored.Cause is null ? null : NotGivenCause.FromName(stored.Cause),

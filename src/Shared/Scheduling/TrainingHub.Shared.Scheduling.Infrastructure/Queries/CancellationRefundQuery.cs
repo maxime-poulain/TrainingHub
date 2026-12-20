@@ -49,7 +49,7 @@ public sealed class CancellationRefundQuery(SchedulingDbContext schedulingDbCont
                 session.Id,
                 session.Status,
                 session.Cancellation,
-                Days = session.Occurrences.Select(occurrence => new
+                Occurrences = session.Occurrences.Select(occurrence => new
                 {
                     Occurrence = occurrence,
                     Outcome = schedulingDbContext.AttendanceSheets
@@ -62,7 +62,7 @@ public sealed class CancellationRefundQuery(SchedulingDbContext schedulingDbCont
             {
                 session.Status,
                 session.Cancellation,
-                Days = session.Days.ConvertAll(day => (day.Occurrence, day.Outcome))
+                Occurrences = session.Occurrences.ConvertAll(item => (item.Occurrence, item.Outcome))
             }, cancellationToken)
             .ConfigureAwait(false);
 
@@ -71,7 +71,7 @@ public sealed class CancellationRefundQuery(SchedulingDbContext schedulingDbCont
             if (sessions.TryGetValue(enrollment.TrainingSessionId, out var session))
             {
                 var refundResult = enrollment.Status.FullRefundDueOnCancellation(
-                    enrollment.AgreedPrice, enrollment.CanceledAt, session.Status, session.Cancellation, session.Days);
+                    enrollment.AgreedPrice, enrollment.CanceledAt, session.Status, session.Cancellation, session.Occurrences);
                 amounts[enrollment.Id.Value] = refundResult.Match(
                     price => price?.AmountIncludingVat,
                     _ => throw new InvalidOperationException("The cancellation refund could not be determined."));

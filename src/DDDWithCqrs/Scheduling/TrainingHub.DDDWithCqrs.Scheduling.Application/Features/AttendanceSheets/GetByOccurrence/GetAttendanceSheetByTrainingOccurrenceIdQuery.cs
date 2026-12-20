@@ -4,7 +4,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
 
 /// <summary>
-/// Reads the attendance sheet of one day of a session, and only if the caller is its trainer
+/// Reads the attendance sheet of one occurrence of a session, and only if the caller is its trainer
 /// (ADR 0145).
 /// </summary>
 public sealed class GetAttendanceSheetByTrainingOccurrenceIdQuery : IQuery<AttendanceSheetDto?>

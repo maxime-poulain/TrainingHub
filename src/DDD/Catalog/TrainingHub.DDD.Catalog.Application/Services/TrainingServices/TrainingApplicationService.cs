@@ -77,12 +77,12 @@ public interface ITrainingApplicationService
     Task<Result> TransferAsync(Guid trainingId, Guid recipientTrainerId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Offers a withdrawn training to the public again (ADR 0050).
+    /// Offers an unpublished training to the public again (ADR 0050).
     /// </summary>
     Task<Result> PublishAsync(Guid trainingId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Withdraws a training from public view, keeping it in its owner's own listing (ADR 0050).
+    /// Unpublishes a training, keeping it in its owner's own listing (ADR 0050).
     /// </summary>
     Task<Result> UnpublishAsync(Guid trainingId, CancellationToken cancellationToken = default);
 

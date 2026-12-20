@@ -73,6 +73,7 @@ public sealed class SessionPlanningTests : ComponentTest
             .Add(view => view.Editable, true)
             .Add(view => view.Changed, () => changed++));
 
+        planning.Find(".th-planning-add").TextContent.Trim().Should().Be("Plan an occurrence");
         planning.Find(".th-planning-add").Click();
 
         planning.WaitForAssertion(() => _sessions.Verify(client => client.PlanTrainingOccurrenceAsync(
@@ -82,7 +83,7 @@ public sealed class SessionPlanningTests : ComponentTest
                 && request.StartsAt == new TimeSpan(13, 30, 0)
                 && request.EndsAt == new TimeSpan(17, 0, 0)))));
         changed.Should().Be(1);
-        Shown().Should().Contain(snackbar => snackbar.Message == "Day added.");
+        Shown().Should().Contain(snackbar => snackbar.Message == "Occurrence planned.");
     }
 
     /// <summary>Removing a day asks first, then removes it on the version read.</summary>
@@ -97,7 +98,7 @@ public sealed class SessionPlanningTests : ComponentTest
             .Add(view => view.Editable, true));
 
         await planning.InvokeAsync(() => planning.Find(".th-planning-remove").Click());
-        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Remove this day?"));
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Remove this occurrence?"));
         dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Remove").Click();
 
         planning.WaitForAssertion(() => _sessions.Verify(client => client.RemoveTrainingOccurrenceAsync(
@@ -139,9 +140,9 @@ public sealed class SessionPlanningTests : ComponentTest
                 && request.EndsAt == new TimeSpan(12, 0, 0)
                 && request.Reason == "Planned"
                 && request.Note == "Moved for the venue."))));
-        Shown().Should().Contain(snackbar => snackbar.Message == "Day rescheduled.");
+        Shown().Should().Contain(snackbar => snackbar.Message == "Occurrence rescheduled.");
         dialogs.Verify(service => service.ShowAsync<RescheduleDialog>(
-            "Reschedule this day",
+            "Reschedule this occurrence",
             It.Is<DialogParameters>(parameters => parameters.Get<OccurrenceChoice>(nameof(RescheduleDialog.Current))
                 == new OccurrenceChoice(new DateTime(2027, 3, 15), new TimeSpan(9, 0, 0), new TimeSpan(12, 0, 0))),
             It.IsAny<DialogOptions>()));

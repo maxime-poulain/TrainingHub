@@ -237,7 +237,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             CloseAttendanceSheetCommand close => await new CloseAttendanceSheetCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(close, CancellationToken.None),
-            DeclareDayNotGivenCommand notGiven => await new DeclareDayNotGivenCommandHandler(
+            DeclareOccurrenceNotGivenCommand notGiven => await new DeclareOccurrenceNotGivenCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(notGiven, CancellationToken.None),
             WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(

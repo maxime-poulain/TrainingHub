@@ -41,7 +41,7 @@ public sealed class AdministrationTrainingDto
     /// <summary>The training's title.</summary>
     public required string Title { get; init; }
 
-    /// <summary>Whether the training is published, withdrawn by its owner, or withheld.</summary>
+    /// <summary>Whether the training is published, unpublished by its owner, or withheld.</summary>
     public required string Status { get; init; }
 
     /// <summary>

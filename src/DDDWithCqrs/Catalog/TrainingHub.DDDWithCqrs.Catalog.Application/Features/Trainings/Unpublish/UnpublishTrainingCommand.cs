@@ -7,12 +7,12 @@ using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 namespace TrainingHub.DDDWithCqrs.Catalog.Application.Features.Trainings.Unpublish;
 
 /// <summary>
-/// Asks that a training be withdrawn from public view (ADR 0050).
+/// Asks that a training be unpublished (ADR 0050).
 /// </summary>
 public sealed class UnpublishTrainingCommand(Guid trainingId) : ICommand<Result>
 {
     /// <summary>
-    /// The training to withdraw.
+    /// The training to unpublish.
     /// </summary>
     public Guid TrainingId { get; init; } = trainingId;
 }
@@ -22,7 +22,7 @@ public sealed class UnpublishTrainingCommand(Guid trainingId) : ICommand<Result>
 /// </summary>
 /// <remarks>
 /// Takes no standing port and no counter, and that asymmetry with publishing is the record's rule
-/// showing through: withdrawing shrinks what the public can see, so nothing about the owner's
+/// showing through: unpublishing shrinks what the public can see, so nothing about the owner's
 /// standing or the size of their catalog can refuse it.
 /// </remarks>
 public sealed class UnpublishTrainingCommandHandler(

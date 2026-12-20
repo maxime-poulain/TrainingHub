@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,6 +60,47 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         _attendance.VerifyNoOtherCalls();
     }
 
+    /// <summary>A trainer can attest two occurrences on Monday independently.</summary>
+    [Theory]
+    [InlineData("en", "Occurrence given", "Occurrence not given")]
+    [InlineData("fr", "Séance dispensée", "Séance non dispensée")]
+    [InlineData("ru", "Занятие проведено", "Занятие не состоялось")]
+    public void TwoOccurrencesOnTheSameDateHaveSeparateAttendanceSheets(string culture, string given, string notGiven)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            _day.StartsAt = new DateTimeOffset(2025, 3, 17, 8, 0, 0, TimeSpan.Zero);
+            _day.EndsAt = _day.StartsAt.AddHours(3);
+            var afternoon = _session.Occurrences[1];
+            afternoon.StartsAt = _day.StartsAt.AddHours(5);
+            afternoon.EndsAt = afternoon.StartsAt.AddHours(3);
+            Read(Sheet("Given"));
+            _attendance.Setup(client => client.GetAttendanceSheetAsync(_session.Id, afternoon.Id))
+                .ReturnsAsync(SheetFor(afternoon, "NotGiven"));
+
+            var planning = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, _session));
+            planning.FindAll(".th-planning-attendance").Select(link => link.GetAttribute("href")).Should().Equal(
+                $"/sessions/{_session.Id}/attendance/{_day.Id}",
+                $"/sessions/{_session.Id}/attendance/{afternoon.Id}");
+
+            var page = Page();
+            page.Find(".th-day-hours").TextContent.Should().Contain(SessionTimes.Time(_day.StartsAt));
+            page.Find(".th-attendance-outcome").TextContent.Should().Contain(given);
+
+            page.Render(parameters => parameters
+                .Add(view => view.TrainingSessionId, _session.Id)
+                .Add(view => view.TrainingOccurrenceId, afternoon.Id));
+            page.Find(".th-day-hours").TextContent.Should().Contain(SessionTimes.Time(afternoon.StartsAt));
+            page.Find(".th-attendance-outcome").TextContent.Should().Contain(notGiven);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>Only the original start of a sitting that actually began matters at cancellation.</summary>
     [Fact]
     public void CancellationDuringASittingKeepsTheSheetAfterAMove()
@@ -74,7 +116,7 @@ public sealed class AttendanceSheetPageTests : ComponentTest
 
         var page = Page();
 
-        page.Find(".th-attendance-outcome").TextContent.Should().Contain("Day interrupted");
+        page.Find(".th-attendance-outcome").TextContent.Should().Contain("Occurrence interrupted");
         page.FindAll(".th-mark-Present").Should().BeEmpty();
         _attendance.Verify(client => client.OpenAttendanceSheetAsync(_session.Id, _day.Id), Times.Never);
         _session.Cancellation.CanceledAt = start.AddTicks(-1);
@@ -140,7 +182,7 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         page.Find(".th-attendance-close").Click();
         page.Find(".th-attendance-confirm").Click();
 
-        page.WaitForAssertion(() => page.Find(".th-attendance-outcome").TextContent.Should().Contain("Day given"));
+        page.WaitForAssertion(() => page.Find(".th-attendance-outcome").TextContent.Should().Contain("Occurrence given"));
         page.Find(".th-attendance-mark").TextContent.Should().Be("Not recorded");
         _attendance.Verify(client => client.CloseAttendanceSheetAsync(_session.Id, _day.Id), Times.Once);
         _attendance.Verify(client => client.RecordAttendanceMarkAsync(It.IsAny<Guid>(), It.IsAny<Guid>(),
@@ -167,7 +209,7 @@ public sealed class AttendanceSheetPageTests : ComponentTest
 
         page.Find(".th-attendance-confirm").Click();
 
-        page.WaitForAssertion(() => page.Find(".th-attendance-outcome").TextContent.Should().Contain("Day not given"));
+        page.WaitForAssertion(() => page.Find(".th-attendance-outcome").TextContent.Should().Contain("Occurrence not given"));
         _attendance.Verify(client => client.DeclareDayNotGivenAsync(_session.Id, _day.Id,
             It.Is<DeclareDayNotGivenHttpRequest>(body => body.Cause == cause && body.Note == expected)), Times.Once);
         if (expected is not null)
@@ -178,10 +220,10 @@ public sealed class AttendanceSheetPageTests : ComponentTest
 
     /// <summary>Once recorded, a result can only be read. Marks follow their own policy.</summary>
     [Theory]
-    [InlineData("Given", "Day given")]
-    [InlineData("NotGiven", "Day not given")]
-    [InlineData("Interrupted", "Day interrupted")]
-    [InlineData("PresumedGiven", "Day presumed given")]
+    [InlineData("Given", "Occurrence given")]
+    [InlineData("NotGiven", "Occurrence not given")]
+    [InlineData("Interrupted", "Occurrence interrupted")]
+    [InlineData("PresumedGiven", "Occurrence presumed given")]
     public void AnOutcomeIsNeverOfferedForChange(string kind, string wording)
     {
         Read(Sheet(kind));
@@ -454,10 +496,7 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         var next = _session.Occurrences[1];
         next.StartsAt = _day.StartsAt.AddDays(-1);
         next.EndsAt = _day.EndsAt.AddDays(-1);
-        var sheet = Sheet("Given");
-        sheet.TrainingOccurrenceId = next.Id;
-        sheet.StartsAt = next.StartsAt;
-        sheet.EndsAt = next.EndsAt;
+        var sheet = SheetFor(next, "Given");
         sheet.Entries = [];
         _attendance.Setup(client => client.GetAttendanceSheetAsync(_session.Id, next.Id)).ReturnsAsync(sheet);
         var page = Page();
@@ -469,7 +508,7 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         page.WaitForAssertion(() => page.FindAll(".th-attendance-empty").Should().ContainSingle());
         await page.InvokeAsync(() => pending.SetResult(Sheet("Interrupted")));
 
-        page.Find(".th-attendance-outcome").TextContent.Should().Contain("Day given");
+        page.Find(".th-attendance-outcome").TextContent.Should().Contain("Occurrence given");
         page.FindAll(".th-attendance-row").Should().BeEmpty();
     }
 
@@ -486,7 +525,7 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         page.Find(".th-attendance-confirm").Click();
 
         page.WaitForAssertion(() => page.Find(".th-attendance-error").TextContent.Should().Contain("Already settled."));
-        page.Find(".th-attendance-outcome").TextContent.Should().Contain("Day presumed given");
+        page.Find(".th-attendance-outcome").TextContent.Should().Contain("Occurrence presumed given");
         page.FindAll(".th-attendance-close").Should().BeEmpty();
     }
 
@@ -506,19 +545,21 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         page.WaitForAssertion(() => page.FindAll(".th-attendance-empty").Should().ContainSingle());
     }
 
-    private AttendanceSheetHttpResponse Sheet(string? outcome = null) => new()
+    private AttendanceSheetHttpResponse Sheet(string? outcome = null) => SheetFor(_day, outcome);
+
+    private AttendanceSheetHttpResponse SheetFor(TrainingOccurrenceHttpResponse occurrence, string? outcome) => new()
     {
         TrainingSessionId = _session.Id,
-        TrainingOccurrenceId = _day.Id,
-        StartsAt = _day.StartsAt,
-        EndsAt = _day.EndsAt,
-        CanRecord = (outcome is null or "Given") && _day.StartsAt <= DateTimeOffset.UtcNow,
-        RecordingClosesAt = _day.EndsAt.AddDays(7),
+        TrainingOccurrenceId = occurrence.Id,
+        StartsAt = occurrence.StartsAt,
+        EndsAt = occurrence.EndsAt,
+        CanRecord = (outcome is null or "Given") && occurrence.StartsAt <= DateTimeOffset.UtcNow,
+        RecordingClosesAt = occurrence.EndsAt.AddDays(7),
         Entries = [_entry],
         Outcome = outcome is null ? null : new DayOutcomeHttpResponse
         {
             Kind = outcome,
-            RecordedAt = _day.EndsAt,
+            RecordedAt = occurrence.EndsAt,
             Cause = outcome == "NotGiven" ? "Other" : null
         }
     };

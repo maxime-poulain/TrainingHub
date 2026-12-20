@@ -116,7 +116,7 @@ public static class TrainingSessionErrorCodes
     public static readonly ErrorCode Canceled = new("TrainingSession.Canceled");
 
     /// <summary>
-    /// The session is completed, every one of its days having an outcome, and a completed session no
+    /// The session is completed, every one of its occurrences having an outcome, and a completed session no
     /// longer changes (ADR 0145).
     /// </summary>
     public static readonly ErrorCode Completed = new("TrainingSession.Completed");
@@ -131,10 +131,9 @@ public static class TrainingSessionErrorCodes
     public static readonly ErrorCode AlreadyStarted = new("TrainingSession.AlreadyStarted");
 
     /// <summary>
-    /// The training this session delivers was withdrawn from its trainer: the session is kept for
-    /// the participants it has and takes no new one.
+    /// Only the current participants may attend this session after a training withdrawal.
     /// </summary>
-    public static readonly ErrorCode TrainingWithdrawn = new("TrainingSession.TrainingWithdrawn");
+    public static readonly ErrorCode SessionKeptForParticipants = new("TrainingSession.TrainingWithdrawn");
 
     /// <summary>
     /// The training this session delivers is not on offer — unpublished, withheld, gone, or given
@@ -157,7 +156,7 @@ public static class TrainingSessionErrorCodes
     /// <summary>Somebody has enrolled, so the delivery mode and the place no longer change.</summary>
     public static readonly ErrorCode DeliveryFrozen = new("TrainingSession.DeliveryFrozen");
 
-    /// <summary>Enrollment has begun or been settled, so the enrollment period no longer changes.</summary>
+    /// <summary>The enrollment period cannot change after the first enrollment or settlement.</summary>
     public static readonly ErrorCode EnrollmentPeriodFrozen = new("TrainingSession.EnrollmentPeriodFrozen");
 
     /// <summary>Somebody has enrolled, so the minimum number of participants no longer changes.</summary>

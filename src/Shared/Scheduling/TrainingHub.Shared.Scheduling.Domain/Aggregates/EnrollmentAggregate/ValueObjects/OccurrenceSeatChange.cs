@@ -6,14 +6,11 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
 /// <summary>
-/// One change of seat for one occurrence: the seat a participant left, the one they took, and when
-/// (ADR 0142).
+/// A participant's previous seat, new seat and time of change for one occurrence (ADR 0142).
 /// </summary>
 /// <remarks>
-/// An enrollment keeps every one of them, in the order they happened. Together they are both the
-/// history of the changes and the present state: the seat a participant holds on a day is the one
-/// their last change for that day took, or the seat they enrolled in when they changed nothing,
-/// which is what <see cref="SeatOn"/> answers.
+/// <see cref="SeatOn"/> reads the last change for that occurrence or falls back to the seat
+/// selected at enrollment.
 /// </remarks>
 public sealed class OccurrenceSeatChange : ValueObject
 {

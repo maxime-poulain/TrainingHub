@@ -31,7 +31,7 @@ public sealed class TrainingSessionDraftTests
         session.MinimumParticipants.Should().BeNull();
         session.Price.Should().BeNull();
         session.Occupancy.Should().Be(SeatOccupancy.Empty);
-        session.EnrollmentHasBegun.Should().BeFalse();
+        session.HasEverHadAnEnrollment.Should().BeFalse();
     }
 
     /// <summary>
@@ -54,13 +54,13 @@ public sealed class TrainingSessionDraftTests
     /// Schedule occurrence, a free future slot, adds the occurrence.
     /// </summary>
     [Fact]
-    public void ScheduleOccurrence_AFreeFutureSlot_AddsTheOccurrence()
+    public void PlanOccurrence_AFreeFutureSlot_AddsTheOccurrence()
     {
         var (session, calendar) = Sessions.Draft();
         var occurrenceId = TrainingOccurrenceId.Generate();
         var schedule = Moments.ScheduleIn(days: 30);
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, occurrenceId, schedule, Moments.Now)
             .ShouldBeSuccess();
 
@@ -76,11 +76,11 @@ public sealed class TrainingSessionDraftTests
     [Theory]
     [InlineData(0)]
     [InlineData(-2)]
-    public void ScheduleOccurrence_AStartThatIsNotInTheFuture_IsRefused(int days)
+    public void PlanOccurrence_AStartThatIsNotInTheFuture_IsRefused(int days)
     {
         var (session, calendar) = Sessions.Draft();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.OccurrenceInThePast);
 
@@ -91,11 +91,11 @@ public sealed class TrainingSessionDraftTests
     /// Schedule occurrence, a slot overlapping another occurrence, is refused.
     /// </summary>
     [Fact]
-    public void ScheduleOccurrence_ASlotOverlappingAnotherOccurrence_IsRefused()
+    public void PlanOccurrence_ASlotOverlappingAnotherOccurrence_IsRefused()
     {
         var (session, calendar) = Sessions.ReadyDraft();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30, hours: 2), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.OccurrencesOverlap);
 
@@ -106,11 +106,11 @@ public sealed class TrainingSessionDraftTests
     /// Schedule occurrence, a slot starting as another ends, is accepted.
     /// </summary>
     [Fact]
-    public void ScheduleOccurrence_ASlotStartingAsAnotherEnds_IsAccepted()
+    public void PlanOccurrence_ASlotStartingAsAnotherEnds_IsAccepted()
     {
         var (session, calendar) = Sessions.ReadyDraft();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 30, hours: 3), Moments.Now)
             .ShouldBeSuccess();
 
@@ -121,11 +121,11 @@ public sealed class TrainingSessionDraftTests
     /// Schedule occurrence, an identifier already used, is refused.
     /// </summary>
     [Fact]
-    public void ScheduleOccurrence_AnIdentifierAlreadyUsed_IsRefused()
+    public void PlanOccurrence_AnIdentifierAlreadyUsed_IsRefused()
     {
         var (session, calendar) = Sessions.ReadyDraft();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 40), Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.DuplicateOccurrence);
     }

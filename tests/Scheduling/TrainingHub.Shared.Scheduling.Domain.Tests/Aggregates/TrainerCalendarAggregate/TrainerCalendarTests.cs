@@ -43,7 +43,7 @@ public sealed class TrainerCalendarTests
         var occurrenceId = TrainingOccurrenceId.Generate();
         var schedule = Moments.ScheduleIn(days: 10);
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(session, calendar, occurrenceId, schedule, Moments.Now)
+        TrainingSessionPlanningDomainService.PlanOccurrence(session, calendar, occurrenceId, schedule, Moments.Now)
             .ShouldBeSuccess();
 
         var commitment = calendar.Commitments.Should().ContainSingle().Subject;
@@ -97,11 +97,11 @@ public sealed class TrainerCalendarTests
         var (first, calendar) = Sessions.Draft();
         var (second, _) = Sessions.DraftFor(calendar);
         var occurrenceId = TrainingOccurrenceId.Generate();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 first, calendar, occurrenceId, Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 second, calendar, occurrenceId, Moments.ScheduleIn(days: 20), Moments.Now)
             .ShouldContainError(TrainerCalendarErrorCodes.AlreadyReserved);
 
@@ -117,7 +117,7 @@ public sealed class TrainerCalendarTests
         var (session, calendar) = Sessions.Draft();
         var (other, _) = Sessions.DraftFor(calendar);
         var occurrenceId = TrainingOccurrenceId.Generate();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
 
@@ -139,7 +139,7 @@ public sealed class TrainerCalendarTests
         var (session, calendar) = Sessions.Draft();
         var (other, _) = Sessions.DraftFor(calendar);
         var occurrenceId = TrainingOccurrenceId.Generate();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
         Plan(other, calendar, Moments.ScheduleIn(days: 12)).ShouldBeSuccess();
@@ -167,10 +167,10 @@ public sealed class TrainerCalendarTests
         var (other, _) = Sessions.DraftFor(calendar);
         var occurrenceId = TrainingOccurrenceId.Generate();
         var later = Moments.Now.AddDays(2);
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 1), Moments.Now)
             .ShouldBeSuccess();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 other, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 20), later)
             .ShouldBeSuccess();
 
@@ -190,7 +190,7 @@ public sealed class TrainerCalendarTests
     {
         var (session, calendar) = Sessions.Draft();
         var occurrenceId = TrainingOccurrenceId.Generate();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 10), Moments.Now)
             .ShouldBeSuccess();
 
@@ -208,10 +208,10 @@ public sealed class TrainerCalendarTests
         var (session, calendar) = Sessions.Draft();
         var (other, _) = Sessions.DraftFor(calendar);
         var occurrenceId = TrainingOccurrenceId.Generate();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, occurrenceId, Moments.ScheduleIn(days: 1), Moments.Now)
             .ShouldBeSuccess();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 other, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 20), Moments.Now.AddDays(2))
             .ShouldBeSuccess();
 
@@ -247,14 +247,14 @@ public sealed class TrainerCalendarTests
         var (session, calendar) = Sessions.Draft();
         var ended = TrainingOccurrenceId.Generate();
         var underWay = TrainingOccurrenceId.Generate();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, ended, Moments.ScheduleIn(days: 1), Moments.Now)
             .ShouldBeSuccess();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, underWay, Moments.ScheduleIn(days: 2), Moments.Now)
             .ShouldBeSuccess();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 10),
                 Moments.Now.AddDays(2).AddHours(1))
             .ShouldBeSuccess();
@@ -264,6 +264,6 @@ public sealed class TrainerCalendarTests
     }
 
     private static Result Plan(TrainingSession session, TrainerCalendar calendar, OccurrenceSchedule schedule)
-        => TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        => TrainingSessionPlanningDomainService.PlanOccurrence(
             session, calendar, TrainingOccurrenceId.Generate(), schedule, Moments.Now);
 }

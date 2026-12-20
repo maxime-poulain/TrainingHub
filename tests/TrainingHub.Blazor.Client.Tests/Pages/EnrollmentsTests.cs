@@ -45,21 +45,32 @@ public sealed class EnrollmentsTests : ComponentTest
 
     /// <summary>A confirmed history entry never claims attendance or offers access after the last end.</summary>
     [Theory]
-    [InlineData("Published")]
-    [InlineData("Completed")]
-    public void AnInactiveConfirmation_ShowsTheEndWithoutOfferingAccess(string status)
+    [InlineData("Published", "en", "Session over")]
+    [InlineData("Published", "fr", "Session passée")]
+    [InlineData("Published", "ru", "Время сессии истекло")]
+    [InlineData("Completed", "en", "Session over")]
+    public void AnInactiveConfirmation_ShowsTheEndWithoutOfferingAccess(string status, string culture, string label)
     {
-        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionStatus: status,
-            access: new SessionAccessHttpResponse { RemoteUrl = "https://meet.example.com/old" });
-        enrollment.IsActive = false;
-        Listing(enrollment);
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", sessionStatus: status,
+                access: new SessionAccessHttpResponse { RemoteUrl = "https://meet.example.com/old" });
+            enrollment.IsActive = false;
+            Listing(enrollment);
 
-        var page = Render<Enrollments>();
+            var page = Render<Enrollments>();
 
-        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Session ended"));
-        page.FindAll(".th-enrollment-access").Should().BeEmpty();
-        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
-        page.FindAll(".th-enrollment-day-change").Should().BeEmpty();
+            page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be(label));
+            page.FindAll(".th-enrollment-access").Should().BeEmpty();
+            page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+            page.FindAll(".th-enrollment-day-change").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     /// <summary>
@@ -256,6 +267,33 @@ public sealed class EnrollmentsTests : ComponentTest
         page.FindAll(".th-enrollment-access").Should().BeEmpty();
     }
 
+    /// <summary>The participant withdraws from a session in every language.</summary>
+    [Theory]
+    [InlineData("en", "Withdraw from this session?", "Withdraw")]
+    [InlineData("fr", "Vous retirer de cette session ?", "Me retirer")]
+    [InlineData("ru", "Отказаться от участия в сессии?", "Отказаться")]
+    public async Task Withdrawing_NamesTheSessionAndTheAction(string culture, string question, string action)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            Listing(AnEnrollment(Guid.CreateVersion7(), "Project Management"));
+            var dialogs = Render<MudDialogProvider>();
+            var page = Render<Enrollments>();
+            page.WaitForAssertion(() => page.Find(".th-enrollment-withdraw").TextContent.Trim().Should().Be(action));
+
+            await page.InvokeAsync(() => page.Find(".th-enrollment-withdraw").Click());
+
+            dialogs.WaitForAssertion(() => dialogs.Find(".mud-dialog-title").TextContent.Trim().Should().Be(question));
+            dialogs.FindAll("button").Should().Contain(button => button.TextContent.Trim() == action);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>
     /// Withdrawing asks first, then gives the seat back and reads the list again; backing out sends
     /// nothing.
@@ -300,7 +338,7 @@ public sealed class EnrollmentsTests : ComponentTest
             $"You can change this seat until {SessionTimes.Day(second.SeatChangesUntil)} at {SessionTimes.Time(second.SeatChangesUntil)}.");
         page.FindAll(".th-enrollment-day-closed").Should().BeEmpty();
         page.FindAll(".th-enrollment-day-changed").Should().BeEmpty();
-        page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("Varies by day");
+        page.Find(".th-enrollment-seat").TextContent.Trim().Should().Be("Varies by occurrence");
     }
 
     /// <summary>
@@ -397,8 +435,8 @@ public sealed class EnrollmentsTests : ComponentTest
     /// <param name="action">The name of the change, on the day and in the dialog.</param>
     /// <param name="sent">The seat the API is asked for.</param>
     [Theory]
-    [InlineData("Onsite", "Follow this day remotely?", "your seat in the room is given back to the session", "Follow remotely", "Remote")]
-    [InlineData("Remote", "Come to the room on this day?", "a seat in the room is taken for you, if one is still free", "Come to the room", "Onsite")]
+    [InlineData("Onsite", "Follow this occurrence remotely?", "your seat in the room is given back to the session", "Follow remotely", "Remote")]
+    [InlineData("Remote", "Come to the room for this occurrence?", "a seat in the room is taken for you, if one is still free", "Come to the room", "Onsite")]
     public async Task ChangingADaysSeat_AsksFirst_ThenSendsTheOtherSeat(
         string held, string question, string consequence, string action, string sent)
     {
@@ -411,7 +449,7 @@ public sealed class EnrollmentsTests : ComponentTest
 
         await page.InvokeAsync(() => page.Find(".th-enrollment-day-change").Click());
         dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain(question));
-        dialogs.Markup.Should().Contain($"On {SessionTimes.Day(day.StartsAt)}, {consequence}");
+        dialogs.Markup.Should().Contain($"On {SessionTimes.Day(day.StartsAt)} at {SessionTimes.Time(day.StartsAt)}, {consequence}");
         dialogs.Markup.Should().Contain($"until {SessionTimes.Day(day.SeatChangesUntil)} at {SessionTimes.Time(day.SeatChangesUntil)}");
         dialogs.FindAll("button").Last(button => button.TextContent.Trim() == action).Click();
 
@@ -420,7 +458,7 @@ public sealed class EnrollmentsTests : ComponentTest
                 enrollment.Id, day.Id, It.Is<ChangeEnrollmentSeatHttpRequest>(request => request.Seat == sent)),
             Times.Once));
         page.WaitForAssertion(() => Shown().Should().Contain(
-            snackbar => snackbar.Message == $"Your seat is changed for {SessionTimes.Day(day.StartsAt)}."));
+            snackbar => snackbar.Message == $"Your seat has changed for the occurrence on {SessionTimes.Day(day.StartsAt)} at {SessionTimes.Time(day.StartsAt)}."));
         _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2));
     }
 
@@ -434,10 +472,10 @@ public sealed class EnrollmentsTests : ComponentTest
         page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-change").Should().ContainSingle());
 
         await page.InvokeAsync(() => page.Find(".th-enrollment-day-change").Click());
-        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Follow this day remotely?"));
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Follow this occurrence remotely?"));
         dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Cancel").Click();
 
-        dialogs.WaitForAssertion(() => dialogs.Markup.Should().NotContain("Follow this day remotely?"));
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().NotContain("Follow this occurrence remotely?"));
         _enrollments.Verify(
             client => client.ChangeEnrollmentSeatAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<ChangeEnrollmentSeatHttpRequest>()),
             Times.Never);
@@ -452,11 +490,11 @@ public sealed class EnrollmentsTests : ComponentTest
     public async Task AChangeTheSessionRefuses_SaysWhy_AndReadsTheListAgain()
     {
         Listing(AHybridEnrollment(ADay(DateTimeOffset.UtcNow.AddDays(30), "Remote")));
-        Changing().ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "The room is full on that day."));
+        Changing().ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "The room is full for that occurrence."));
 
         var page = await ChangeTheOnlyDayAsync("Come to the room");
 
-        page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == "The room is full on that day."));
+        page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == "The room is full for that occurrence."));
         page.WaitForAssertion(() => _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2)));
     }
 

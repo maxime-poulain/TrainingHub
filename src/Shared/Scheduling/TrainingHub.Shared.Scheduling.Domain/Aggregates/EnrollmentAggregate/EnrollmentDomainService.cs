@@ -170,20 +170,20 @@ public static class EnrollmentDomainService
                 return Enrollment.NotActive();
             }
 
-            if (trainingSession.HasStarted(now))
+            if (trainingSession.HasBegun(now))
             {
                 return Result.Failure(EnrollmentErrorCodes.SessionStarted,
                     "The session has begun. An enrollment can no longer be withdrawn or refused.");
             }
 
-            TrainingOccurrenceId[] daysInTheOtherSeat =
+            TrainingOccurrenceId[] occurrencesInTheOtherSeat =
             [
                 .. trainingSession.Occurrences
                     .Select(occurrence => occurrence.Id)
                     .Where(occurrenceId => enrollment.SeatOn(occurrenceId) != enrollment.Seat)
             ];
 
-            return trainingSession.ReleaseSeat(enrollment.Seat, daysInTheOtherSeat, now)
+            return trainingSession.ReleaseSeat(enrollment.Seat, occurrencesInTheOtherSeat, now)
                 .Bind(endEnrollment);
         }
     }
@@ -207,7 +207,7 @@ public static class EnrollmentDomainService
     /// <returns>
     /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
     /// a seat, the session is not published, it has no such occurrence, it does not offer that kind of seat, the occurrence has begun or
-    /// begins too soon, or every seat in the room is taken that day.
+    /// begins too soon, or every seat in the room is taken for that occurrence.
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
     public static Result ChangeSeat(

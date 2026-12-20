@@ -21,7 +21,7 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
     internal const string ReschedulesField = "_reschedules";
 
     /// <summary>
-    /// Maps the occurrence's identifier, its schedule, the seats taken that day and the history of
+    /// Maps the occurrence's identifier, its schedule, the seats taken for that occurrence and the history of
     /// its reschedules.
     /// </summary>
     public void Configure(EntityTypeBuilder<TrainingOccurrence> builder)
@@ -63,8 +63,8 @@ public sealed class TrainingOccurrenceConfiguration : IEntityTypeConfiguration<T
                 .IsRequired();
         });
 
-        // Two counts, so two columns: the room's capacity is held against the day's own count, which
-        // differs from the session's once a participant changes seat for one day (ADR 0142).
+        // Two counts, so two columns: the room's capacity is held against the occurrence's own count, which
+        // differs from the session's once a participant changes seat for one occurrence (ADR 0142).
         builder.ComplexProperty(occurrence => occurrence.Occupancy, occupancyBuilder =>
         {
             occupancyBuilder.Property(occupancy => occupancy.Onsite)

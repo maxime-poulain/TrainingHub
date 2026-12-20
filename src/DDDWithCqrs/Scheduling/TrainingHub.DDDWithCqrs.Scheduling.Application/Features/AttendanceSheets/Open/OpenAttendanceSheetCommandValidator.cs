@@ -6,7 +6,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceShee
 /// Refuses a <see cref="OpenAttendanceSheetCommand"/> whose identifiers are empty.
 /// </summary>
 /// <remarks>
-/// Whether the day has started is the sheet's to say, with its own codes (ADR 0016, ADR 0046).
+/// Whether the occurrence has started is the sheet's to say, with its own codes (ADR 0016, ADR 0046).
 /// </remarks>
 public sealed class OpenAttendanceSheetCommandValidator : AbstractValidator<OpenAttendanceSheetCommand>
 {

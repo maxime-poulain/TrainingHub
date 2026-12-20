@@ -3,7 +3,7 @@ using TrainingHub.Shared.Common;
 namespace TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 
 /// <summary>
-/// Where a training stands in its owner's catalog: offered to the public, withdrawn by its owner,
+/// Where a training stands in its owner's catalog: offered to the public, unpublished by its owner,
 /// or kept back by the administration.
 /// </summary>
 /// <remarks>
@@ -32,7 +32,7 @@ public sealed class TrainingStatus : ValueObject
     public static readonly TrainingStatus Published = new("Published");
 
     /// <summary>
-    /// The training has been withdrawn by its owner. It keeps its title and frees its place in the
+    /// The training has been unpublished by its owner. It keeps its title and frees its place in the
     /// catalog's quota, and its owner may publish it again.
     /// </summary>
     /// <remarks>

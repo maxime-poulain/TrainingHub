@@ -15,11 +15,11 @@
   <data name="AccessInstructionsLabel" xml:space="preserve">
     <value>How to get in</value>
   </data>
-  <data name="AddDay" xml:space="preserve">
-    <value>Add a day</value>
+  <data name="PlanOccurrence" xml:space="preserve">
+    <value>Plan an occurrence</value>
   </data>
-  <data name="AddDayTitle" xml:space="preserve">
-    <value>Add a day to the session</value>
+  <data name="PlanOccurrenceTitle" xml:space="preserve">
+    <value>Plan an occurrence for this session</value>
   </data>
   <data name="AmountLabel" xml:space="preserve">
     <value>Amount excluding VAT (€)</value>
@@ -55,7 +55,7 @@
     <value>Cancel the session</value>
   </data>
   <data name="CancelSessionExplanation" xml:space="preserve">
-    <value>The session will not take place, and the days it held are freed in your calendar. Participants read the cause you choose on their enrollments.</value>
+    <value>Canceling this session frees its time slots in your calendar. Participants can see the reason in My enrollments.</value>
   </data>
   <data name="CancelSessionTitle" xml:space="preserve">
     <value>Cancel this session?</value>
@@ -105,20 +105,20 @@
   <data name="CurrentPrice" xml:space="preserve">
     <value>A participant pays {0} € incl. VAT.</value>
   </data>
-  <data name="DayAdded" xml:space="preserve">
-    <value>Day added.</value>
+  <data name="OccurrencePlanned" xml:space="preserve">
+    <value>Occurrence planned.</value>
   </data>
   <data name="DayLabel" xml:space="preserve">
     <value>Day</value>
   </data>
-  <data name="DayMoved" xml:space="preserve">
-    <value>Day moved.</value>
+  <data name="OccurrenceMoved" xml:space="preserve">
+    <value>Occurrence moved.</value>
   </data>
-  <data name="DayRemoved" xml:space="preserve">
-    <value>Day removed.</value>
+  <data name="OccurrenceRemoved" xml:space="preserve">
+    <value>Occurrence removed.</value>
   </data>
-  <data name="DayRescheduled" xml:space="preserve">
-    <value>Day rescheduled.</value>
+  <data name="OccurrenceRescheduled" xml:space="preserve">
+    <value>Occurrence rescheduled.</value>
   </data>
   <data name="DeliverySaved" xml:space="preserve">
     <value>Delivery saved.</value>
@@ -133,7 +133,7 @@
     <value>Draft discarded.</value>
   </data>
   <data name="DiscardExplanation" xml:space="preserve">
-    <value>The draft and its planned days are removed, and their hours return to your calendar. This cannot be undone.</value>
+    <value>Discarding this draft removes its planned occurrences and frees their time in your calendar. This cannot be undone.</value>
   </data>
   <data name="DiscardTitle" xml:space="preserve">
     <value>Discard this draft?</value>
@@ -144,8 +144,8 @@
   <data name="EnrolledOnHeader" xml:space="preserve">
     <value>Enrolled on</value>
   </data>
-  <data name="EnrollmentBegunNotice" xml:space="preserve">
-    <value>Somebody has enrolled: the days, the delivery, the enrollment period, the minimum and the price no longer change here.</value>
+  <data name="FirstEnrollmentNotice" xml:space="preserve">
+    <value>After the first enrollment, you can only reschedule existing occurrences. The delivery mode, location, enrollment period, minimum and price stay fixed even if everyone withdraws.</value>
   </data>
   <data name="EnrollmentPeriodSaved" xml:space="preserve">
     <value>Enrollment period saved.</value>
@@ -183,17 +183,17 @@
   <data name="ModeRemote" xml:space="preserve">
     <value>Remote</value>
   </data>
-  <data name="MoreDays" xml:space="preserve">
+  <data name="MoreOccurrences" xml:space="preserve">
     <value>+{0}</value>
   </data>
-  <data name="MoveDay" xml:space="preserve">
+  <data name="MoveOccurrence" xml:space="preserve">
     <value>Move</value>
   </data>
-  <data name="MoveDayTitle" xml:space="preserve">
-    <value>Move this day</value>
+  <data name="MoveOccurrenceTitle" xml:space="preserve">
+    <value>Move this occurrence</value>
   </data>
-  <data name="NoDayPlanned" xml:space="preserve">
-    <value>No day planned yet</value>
+  <data name="NoOccurrencePlanned" xml:space="preserve">
+    <value>No occurrences planned yet</value>
   </data>
   <data name="NoDeliveryYet" xml:space="preserve">
     <value>Delivery not described yet</value>
@@ -202,7 +202,7 @@
     <value>No one is currently enrolled.</value>
   </data>
   <data name="NoSessionYet" xml:space="preserve">
-    <value>No session of this training yet. Plan one to choose its days, its place and its price.</value>
+    <value>No sessions yet. Create a session to plan its occurrences and set its location and price.</value>
   </data>
   <data name="NoteLabel" xml:space="preserve">
     <value>Note (optional)</value>
@@ -225,8 +225,8 @@
   <data name="ParticipantsLoadFailed" xml:space="preserve">
     <value>The participants could not be loaded. Try again in a moment.</value>
   </data>
-  <data name="PlanSession" xml:space="preserve">
-    <value>Plan a session</value>
+  <data name="CreateSession" xml:space="preserve">
+    <value>Create a session</value>
   </data>
   <data name="PostalCodeLabel" xml:space="preserve">
     <value>Postal code</value>
@@ -261,14 +261,14 @@
   <data name="RemoteUrlLabel" xml:space="preserve">
     <value>Remote room address</value>
   </data>
-  <data name="RemoveDay" xml:space="preserve">
+  <data name="RemoveOccurrence" xml:space="preserve">
     <value>Remove</value>
   </data>
-  <data name="RemoveDayExplanation" xml:space="preserve">
-    <value>Its hours return to your calendar.</value>
+  <data name="RemoveOccurrenceExplanation" xml:space="preserve">
+    <value>The time reserved for {0} at {1} will be free again in your calendar.</value>
   </data>
-  <data name="RemoveDayTitle" xml:space="preserve">
-    <value>Remove this day?</value>
+  <data name="RemoveOccurrenceTitle" xml:space="preserve">
+    <value>Remove this occurrence?</value>
   </data>
   <data name="RequiredField" xml:space="preserve">
     <value>Required</value>
@@ -286,7 +286,7 @@
     <value>Unforeseen move, recorded on {0}</value>
   </data>
   <data name="RescheduleExplanation" xml:space="preserve">
-    <value>Somebody has enrolled, so the move is recorded beside the day. A planned move is announced at least 48 hours ahead; an unforeseen one owes no notice. The day keeps its length.</value>
+    <value>After the first enrollment, each reschedule is recorded. Give at least 48 hours’ notice for a planned change. No notice is required for an unforeseen change. The occurrence keeps its duration.</value>
   </data>
   <data name="RescheduleNoteHelper" xml:space="preserve">
     <value>Only you read this note.</value>
@@ -295,7 +295,7 @@
     <value>Reason</value>
   </data>
   <data name="RescheduleTitle" xml:space="preserve">
-    <value>Reschedule this day</value>
+    <value>Reschedule this occurrence</value>
   </data>
   <data name="SaveDelivery" xml:space="preserve">
     <value>Save the delivery</value>
@@ -388,10 +388,10 @@
     <value>Your note: {0}</value>
   </data>
   <data name="SeatOnsiteOn" xml:space="preserve">
-    <value>On site on {0}</value>
+    <value>On site on {0} at {1}</value>
   </data>
   <data name="SeatRemoteOn" xml:space="preserve">
-    <value>Remote on {0}</value>
+    <value>Remote on {0} at {1}</value>
   </data>
   <data name="EnrollmentHeader" xml:space="preserve">
     <value>Enrollment</value>
@@ -406,7 +406,7 @@
     <value>Your decision is final. The participant loses their seat and cannot enroll in this session again. They are owed a full refund of the agreed price. Payment is handled separately.</value>
   </data>
   <data name="RefusalDeadline" xml:space="preserve">
-    <value>You can refuse only before this first day starts (Brussels time).</value>
+    <value>You can refuse enrollment only before the first occurrence begins (Brussels time).</value>
   </data>
   <data name="RefusalExplanation" xml:space="preserve">
     <value>Explanation</value>

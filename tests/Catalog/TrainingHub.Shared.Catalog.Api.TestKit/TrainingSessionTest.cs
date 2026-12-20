@@ -505,6 +505,51 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
     }
 
     /// <summary>
+    /// Unpublishing the training keeps one session for its participants and cancels the empty one.
+    /// Both decisions reach Scheduling in the same commit (ADR 0174).
+    /// </summary>
+    [Fact]
+    public async Task UnpublishingATraining_KeepsTheOccupiedSessionAndCancelsTheEmptyOne()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var occupied = await SessionJourneys.APublishedSessionOfAsync(trainer);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{occupied}"))
+            .GetProperty("trainingId").GetGuid();
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var request = new { trainingSessionId = occupied, seat = "Remote" };
+        (await member.PostAsJsonAsync("/Enrollment", request)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var created = await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var empty = await created.Content.ReadFromJsonAsync<Guid>();
+        var url = $"/TrainingSession/{empty}";
+        var planned = await PlanAsync(trainer, empty, "14:00:00", "17:00:00");
+        planned.StatusCode.Should().Be(HttpStatusCode.Created);
+        var occurrence = await planned.Content.ReadFromJsonAsync<Guid>();
+        await DescribeAsync(trainer, url, AnEnrollmentPeriod);
+        (await trainer.PostAsync($"{url}/publish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await trainer.PostAsync($"/Training/{trainingId}/unpublish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await StatusOnceSettledAsync(trainer, empty, "Canceled")).Should().Be("Canceled");
+        var canceled = await trainer.GetFromJsonAsync<JsonElement>(url);
+        canceled.GetProperty("enrollmentHasBegun").GetBoolean().Should().BeFalse();
+        canceled.GetProperty("cancellation").GetProperty("cause").GetString().Should().Be("TrainingWithdrawn");
+        await ShouldBeRefusedWithAsync(await trainer.PutAsync($"/Attendance/{empty}/occurrences/{occurrence}", content: null),
+            HttpStatusCode.BadRequest, "AttendanceSheet.DayNotHeld");
+
+        var kept = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{occupied}");
+        kept.GetProperty("status").GetString().Should().Be("Published");
+        kept.GetProperty("keptForItsParticipants").GetBoolean().Should().BeTrue();
+        kept.GetProperty("enrollmentHasBegun").GetBoolean().Should().BeTrue();
+        kept.GetProperty("remoteSeatsTaken").GetInt32().Should().Be(1);
+        var newcomer = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        await ShouldBeRefusedWithAsync(await newcomer.PostAsJsonAsync("/Enrollment", request),
+            HttpStatusCode.BadRequest, "TrainingSession.TrainingWithdrawn");
+    }
+
+    /// <summary>
     /// A trainer's suspension reaches their sessions through the outbox: a published session is
     /// canceled, and a draft is kept. The administrator acts in the Catalog; Scheduling answers
     /// the committed fact in a consumer of its own, so the read is polled rather than expected at

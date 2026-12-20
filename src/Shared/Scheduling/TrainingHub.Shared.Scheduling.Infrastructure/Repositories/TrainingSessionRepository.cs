@@ -152,7 +152,7 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<TrainingSession>> GetWithDaysWithoutASheetEndedBeforeAsync(
+    public async Task<IReadOnlyList<TrainingSession>> GetWithOverdueOccurrencesWithoutSheetsAsync(
         DateTimeOffset endedBefore,
         int count,
         CancellationToken cancellationToken = default)
@@ -167,7 +167,7 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
             .ConfigureAwait(false);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<TrainingSession>> GetWithEveryDaySettledAsync(
+    public async Task<IReadOnlyList<TrainingSession>> GetWithEveryOccurrenceSettledAsync(
         int count,
         CancellationToken cancellationToken = default)
         => await schedulingDbContext.TrainingSessions

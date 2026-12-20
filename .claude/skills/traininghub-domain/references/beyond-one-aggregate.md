@@ -77,7 +77,7 @@ ADR 0149).
 - **A factory that reads other aggregates.** `AttendanceSheet.Open` is handed the loaded session and
   its enrollments, reads them to copy the day's schedule and roster, and keeps only identifiers.
 - **A reaction in the save that caused it.** A domain event handler may add an aggregate of another
-  kind in the same transaction: `OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler`
+  kind in the same transaction: `OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler`
   opens the sheets of the days a canceled session held. It commits nothing (ADR 0002).
 
 ## 4. A specification

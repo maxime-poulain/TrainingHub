@@ -35,12 +35,12 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
             .ConfigureAwait(false);
 
         if (session is null || !enrollment.Status.IsActiveAt(
-                session.Status, session.Occurrences.Max(day => (DateTimeOffset?)day.Schedule.EndsAt), timeProvider.GetUtcNow()))
+                session.Status, session.Occurrences.Max(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt), timeProvider.GetUtcNow()))
         {
             return null;
         }
 
-        // Every kind of seat held over the session's days: both, for a participant who changed the
+        // Every kind of seat held over the session's occurrences: both, for a participant who changed the
         // seat of some of them (ADR 0142).
         return SessionAccess.For(
             enrollment.Status.Name,

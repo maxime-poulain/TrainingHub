@@ -47,13 +47,13 @@ public sealed class OccurrenceReminderQueryTests : IAsyncLifetime
         {
             StartsAt = Moments.Now.AddDays(31),
             EndsAt = Moments.Now.AddDays(31).AddHours(3),
-            Day = 2,
-            Days = 2,
+            OccurrenceNumber = 2,
+            OccurrenceCount = 2,
             Seat = "Remote",
         });
         forTheRemoteSeat!.Access!.RemoteUrl.Should().Be("https://meet.example.com/room-1");
         forTheRemoteSeat.Access.Street.Should().BeNull("a remote seat does not read the place (ADR 0138)");
-        forTheSeatInTheRoom!.Day.Should().Be(1);
+        forTheSeatInTheRoom!.OccurrenceNumber.Should().Be(1);
         forTheSeatInTheRoom.Access!.Street.Should().Be("Rue de la Loi 16");
         forTheSeatInTheRoom.Access.RemoteUrl.Should().BeNull("a seat in the room does not read the remote room (ADR 0138)");
     }
@@ -111,7 +111,7 @@ public sealed class OccurrenceReminderQueryTests : IAsyncLifetime
     {
         var id = TrainingOccurrenceId.Generate();
 
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(session, calendar, id, Moments.ScheduleIn(days: 31), Moments.Now)
+        TrainingSessionPlanningDomainService.PlanOccurrence(session, calendar, id, Moments.ScheduleIn(days: 31), Moments.Now)
             .ShouldBeSuccess();
 
         return id;

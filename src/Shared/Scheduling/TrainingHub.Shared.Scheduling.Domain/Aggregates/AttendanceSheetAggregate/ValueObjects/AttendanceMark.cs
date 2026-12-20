@@ -5,32 +5,32 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
 /// <summary>
-/// What a trainer recorded of one participant on one day: present, late or absent, or nothing yet.
+/// What a trainer recorded of one participant for one occurrence: present, late or absent, or nothing yet.
 /// </summary>
 /// <remarks>
-/// A mark is the trainer's observation and proves nothing about the day, which the sheet's outcome
+/// A mark is the trainer's observation and proves nothing about the occurrence, which the sheet's outcome
 /// does (ADR 0145): an absence refunds nothing (ATT-06). Every mark begins <see cref="NotRecorded"/>,
 /// and the trainer takes <see cref="Present"/>, <see cref="Late"/> or <see cref="Absent"/>; no one
 /// takes <see cref="NotRecorded"/> back.
 /// </remarks>
 public sealed class AttendanceMark : ValueObject
 {
-    /// <summary>The time allowed for recording after the current end of a day.</summary>
+    /// <summary>The time allowed for recording after the current end of an occurrence.</summary>
     public static readonly TimeSpan RecordingPeriod = TimeSpan.FromDays(7);
 
-    /// <summary>Completion leaves the window intact. Interrupted and undelivered days are frozen.</summary>
-    public static bool CanRecord(OccurrenceSchedule schedule, DayOutcome? outcome, DateTimeOffset now)
+    /// <summary>Completion leaves the window intact. Interrupted and undelivered occurrences are frozen.</summary>
+    public static bool CanRecord(OccurrenceSchedule schedule, OccurrenceOutcome? outcome, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(schedule);
-        return outcome?.Kind is null or DayOutcome.GivenName
+        return outcome?.Kind is null or OccurrenceOutcome.GivenName
             && schedule.StartsAt <= now && now < schedule.EndsAt + RecordingPeriod;
     }
 
-    /// <summary>Administrators can correct delivered days beyond the trainer's deadline.</summary>
-    public static bool CanCorrectAsAdministrator(OccurrenceSchedule schedule, DayOutcome? outcome, DateTimeOffset now)
+    /// <summary>Administrators can correct delivered occurrences beyond the trainer's deadline.</summary>
+    public static bool CanCorrectAsAdministrator(OccurrenceSchedule schedule, OccurrenceOutcome? outcome, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(schedule);
-        return schedule.StartsAt <= now && (outcome is null || outcome.SaysTheDayWasGiven)
+        return schedule.StartsAt <= now && (outcome is null || outcome.SaysTheOccurrenceWasGiven)
             && !ParticipantRetention.AttendanceExpired(schedule.EndsAt, outcome, now);
     }
 

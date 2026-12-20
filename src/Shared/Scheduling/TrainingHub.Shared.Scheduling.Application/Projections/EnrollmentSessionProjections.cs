@@ -150,7 +150,7 @@ public static class EnrollmentSessionProjections
             entry => entry.Value with { TrainingTitle = found.GetValueOrDefault(entry.Value.TrainingId) });
     }
 
-    // The session as this enrollment's holder reads it: each day with the seat they hold for it
+    // The session as this enrollment's holder reads it: each occurrence with the seat they hold for it
     // (ADR 0142), the access of those seats while they take part, and never what the session gives
     // every seat (ADR 0138).
     private static EnrollmentDto ReadBy(
@@ -164,10 +164,10 @@ public static class EnrollmentSessionProjections
             return enrollment with { IsActive = false, Session = null };
         }
 
-        List<EnrollmentOccurrenceDto> days =
-            [.. session.Occurrences.Select(day => day with { Seat = SeatOn(enrollment, day.Id) })];
+        List<EnrollmentOccurrenceDto> occurrences =
+            [.. session.Occurrences.Select(occurrence => occurrence with { Seat = SeatOn(enrollment, occurrence.Id) })];
         var active = EnrollmentStatus.FromName(enrollment.Status).IsActiveAt(
-            TrainingSessionStatus.FromName(session.Status), days.Max(day => (DateTimeOffset?)day.EndsAt), now);
+            TrainingSessionStatus.FromName(session.Status), occurrences.Max(occurrence => (DateTimeOffset?)occurrence.EndsAt), now);
 
         return enrollment with
         {
@@ -176,9 +176,9 @@ public static class EnrollmentSessionProjections
             RefusedByTrainerId = enrollment.RefusedAt.HasValue ? session.TrainerId : null,
             Session = session with
             {
-                Occurrences = days,
+                Occurrences = occurrences,
                 Access = active
-                    ? SessionAccess.For(enrollment.Status, [.. days.Select(day => day.Seat!).Distinct()], session.EveryAccess)
+                    ? SessionAccess.For(enrollment.Status, [.. occurrences.Select(occurrence => occurrence.Seat!).Distinct()], session.EveryAccess)
                     : null,
                 EveryAccess = null
             }
@@ -186,7 +186,7 @@ public static class EnrollmentSessionProjections
     }
 
     // The domain's rule, read from what the enrollment's read model carries: the seat of the last
-    // change made for the day, or the seat enrolled in.
+    // change made for the occurrence, or the seat enrolled in.
     private static string SeatOn(EnrollmentDto enrollment, Guid trainingOccurrenceId) =>
         enrollment.SeatChanges.LastOrDefault(change => change.TrainingOccurrenceId == trainingOccurrenceId)?.NewSeat
         ?? enrollment.Seat;

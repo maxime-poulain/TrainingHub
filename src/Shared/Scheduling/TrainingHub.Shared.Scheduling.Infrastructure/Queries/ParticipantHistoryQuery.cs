@@ -107,7 +107,7 @@ public static class ParticipantHistoryQuery
     }
 
     private static OccurrenceEvaluation? EvaluationAt(
-        AttendanceEntry entry, List<OccurrenceEvaluation> revisions, DayOutcome? outcome, DateTimeOffset enrolledAt)
+        AttendanceEntry entry, List<OccurrenceEvaluation> revisions, OccurrenceOutcome? outcome, DateTimeOffset enrolledAt)
     {
         // The first subsequent correction tells us which mark was in force at enrollment.
         var mark = entry.Corrections.FirstOrDefault(change => change.CorrectedAt > enrolledAt)?.PreviousMark ?? entry.Mark;

@@ -7,14 +7,14 @@
 @inject IStringLocalizer<AttendanceResources> AttendanceText
 @inject IStringLocalizer<CommonResources> Common
 
-@* The days a session is delivered on, the earliest first, and the ways to change them: while
-   nobody has enrolled, add one, move one, remove one; once somebody has, reschedule one, which is
-   recorded beside the day rather than written over it. Each goes through the trainer's calendar
-   with the session (ADR 0117), so a day already taken elsewhere is refused by name. *@
+@* The occurrences of a session, the earliest first, and the ways to change them: while
+   nobody has enrolled, plan one, move one, remove one; once somebody has, reschedule one, which is
+   recorded beside the occurrence rather than written over it. Each goes through the trainer's calendar
+   with the session (ADR 0117), so a time slot already taken elsewhere is refused by name. *@
 <MudStack Spacing="3" Class="pt-4">
     @if (Session.Occurrences.Count == 0)
     {
-        <MudText Typo="Typo.body1" Color="Color.Secondary" Class="th-planning-empty">@L["NoDayPlanned"]</MudText>
+        <MudText Typo="Typo.body1" Color="Color.Secondary" Class="th-planning-empty">@L["NoOccurrencePlanned"]</MudText>
     }
 
     @foreach (var occurrence in Session.Occurrences)
@@ -24,8 +24,8 @@
                 <DayTicket StartsAt="occurrence.StartsAt" EndsAt="occurrence.EndsAt">
                     @if (Session.Status == Published)
                     {
-                        @* Who follows that day from where: a participant may change seat for one
-                           day, so the room is not equally full on each (ADR 0142). *@
+                        @* Who follows that occurrence from where: a participant may change seat for one
+                           occurrence, so the room is not equally full on each (ADR 0142). *@
                         @if (Session.Delivery?.OnsiteCapacity is { } capacity)
                         {
                             <MudText Typo="Typo.caption" Class="d-block th-planning-day-seats">
@@ -68,7 +68,7 @@
                                    Disabled="_isBusy"
                                    OnClick="@(() => MoveAsync(occurrence))"
                                    Class="th-planning-move">
-                            @L["MoveDay"]
+                            @L["MoveOccurrence"]
                         </MudButton>
                         <MudButton Size="Size.Small"
                                    Variant="Variant.Text"
@@ -77,14 +77,14 @@
                                    Disabled="_isBusy"
                                    OnClick="@(() => RemoveAsync(occurrence))"
                                    Class="th-planning-remove">
-                            @L["RemoveDay"]
+                            @L["RemoveOccurrence"]
                         </MudButton>
                     </MudStack>
                 }
             </MudStack>
             @if (occurrence.Reschedules.Count > 0)
             {
-                @* The day's corrections, kept like a ledger's: what was promised before, struck
+                @* The occurrence's corrections, kept like a ledger's: what was promised before, struck
                    through rather than erased, then why it moved and when that was recorded. *@
                 <div class="th-reschedule-history">
                     @foreach (var reschedule in occurrence.Reschedules)
@@ -116,9 +116,9 @@
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Filled.Add"
                        Disabled="_isBusy"
-                       OnClick="AddAsync"
+                       OnClick="PlanAsync"
                        Class="th-planning-add">
-                @L["AddDay"]
+                @L["PlanOccurrence"]
             </MudButton>
         </div>
     }
@@ -138,13 +138,13 @@
     [Parameter]
     public string? Version { get; set; }
 
-    /// <summary>Whether the days may change from here.</summary>
+    /// <summary>Whether the occurrences may change from here.</summary>
     [Parameter]
     public bool Editable { get; set; }
 
     /// <summary>
-    /// Whether a day may be rescheduled from here: the session is published and somebody has
-    /// enrolled, so its days move only with a reason that stays on record.
+    /// Whether an occurrence may be rescheduled from here: the session is published and somebody has
+    /// enrolled, so its occurrences move only with a reason that stays on record.
     /// </summary>
     [Parameter]
     public bool Reschedulable { get; set; }
@@ -153,9 +153,9 @@
     [Parameter]
     public EventCallback Changed { get; set; }
 
-    private async Task AddAsync()
+    private async Task PlanAsync()
     {
-        var choice = await OccurrenceDialogs.AskAsync(DialogService, L["AddDayTitle"], L["AddDay"], initial: null);
+        var choice = await OccurrenceDialogs.AskAsync(DialogService, L["PlanOccurrenceTitle"], L["PlanOccurrence"], initial: null);
 
         if (choice is not null)
         {
@@ -166,7 +166,7 @@
                     StartsAt = choice.StartsAt,
                     EndsAt = choice.EndsAt
                 }),
-                L["DayAdded"]);
+                L["OccurrencePlanned"]);
         }
     }
 
@@ -174,8 +174,8 @@
     {
         var choice = await OccurrenceDialogs.AskAsync(
             DialogService,
-            L["MoveDayTitle"],
-            L["MoveDay"],
+            L["MoveOccurrenceTitle"],
+            L["MoveOccurrence"],
             new OccurrenceChoice(
                 SessionTimes.LocalDay(occurrence.StartsAt),
                 SessionTimes.LocalTime(occurrence.StartsAt),
@@ -194,23 +194,23 @@
                         StartsAt = choice.StartsAt,
                         EndsAt = choice.EndsAt
                     }),
-                L["DayMoved"]);
+                L["OccurrenceMoved"]);
         }
     }
 
     private async Task RemoveAsync(TrainingOccurrenceHttpResponse occurrence)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync(
-            L["RemoveDayTitle"],
-            L["RemoveDayExplanation"],
-            yesText: L["RemoveDay"],
+            L["RemoveOccurrenceTitle"],
+            L["RemoveOccurrenceExplanation", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt)],
+            yesText: L["RemoveOccurrence"],
             cancelText: Common["Cancel"]);
 
         if (confirmed == true)
         {
             await RunAsync(
                 () => SessionClient.RemoveTrainingOccurrenceAsync(Session.Id, occurrence.Id, Version),
-                L["DayRemoved"]);
+                L["OccurrenceRemoved"]);
         }
     }
 
@@ -238,7 +238,7 @@
                         Reason = choice.Reason,
                         Note = choice.Note
                     }),
-                L["DayRescheduled"]);
+                L["OccurrenceRescheduled"]);
         }
     }
 

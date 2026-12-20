@@ -8,14 +8,14 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.D
 namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 
 /// <summary>
-/// Keeps a sheet for every day that had begun by the cancellation. A finished day can still be
-/// attested. A day cut short gets an explicit outcome even if nobody had opened its sheet yet.
+/// Keeps a sheet for every occurrence that had begun by the cancellation. A finished occurrence can still be
+/// attested. An occurrence cut short gets an explicit outcome even if nobody had opened its sheet yet.
 /// </summary>
 /// <remarks>
 /// The session, the canceled enrollments and these sheets commit together. The roster therefore
 /// accepts a participant on either side of the transition from confirmed to canceled (ADR 0162).
 /// </remarks>
-public sealed class OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler(
+public sealed class OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler(
     ITrainingSessionRepository sessionRepository,
     IEnrollmentRepository enrollmentRepository,
     IAttendanceSheetRepository sheetRepository)
@@ -38,11 +38,11 @@ public sealed class OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainE
             .ToDictionary(sheet => sheet.TrainingOccurrenceId);
         IReadOnlyList<Enrollment>? enrollments = null;
 
-        foreach (var day in session.Occurrences.Where(day => day.FirstStart <= canceledAt))
+        foreach (var occurrence in session.Occurrences.Where(candidate => candidate.FirstStart <= canceledAt))
         {
-            if (opened.TryGetValue(day.Id, out var sheet))
+            if (opened.TryGetValue(occurrence.Id, out var sheet))
             {
-                if (day.Schedule.EndsAt > canceledAt)
+                if (occurrence.Schedule.EndsAt > canceledAt)
                 {
                     sheet.Interrupt(session).Switch(
                         () => sheetRepository.Update(sheet),
@@ -53,12 +53,12 @@ public sealed class OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainE
             }
 
             enrollments ??= await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
-            sheetRepository.Add(AttendanceSheet.Open(session, day.Id, enrollments, canceledAt).Match(
+            sheetRepository.Add(AttendanceSheet.Open(session, occurrence.Id, enrollments, canceledAt).Match(
                 created => created,
                 errors => throw Refused(errors)));
         }
     }
 
     private static InvalidOperationException Refused(IReadOnlyErrorCollection errors) =>
-        new($"A day of the canceled session refused its sheet: {string.Join(", ", errors.Select(error => error.ErrorCode))}.");
+        new($"An occurrence of the canceled session refused its sheet: {string.Join(", ", errors.Select(error => error.ErrorCode))}.");
 }

@@ -47,9 +47,8 @@ public interface ITrainingSessionRepository
     /// <remarks>
     /// The participant's question, asked once their own enrollment was found: the enrollment, not
     /// the session, is what a member addresses, so somebody else's session is never reached through
-    /// it (ADR 0122, ADR 0127). Published, canceled or completed, or a draft again after its
-    /// participants withdrew, the session is found, so that it answers for itself why it no longer
-    /// changes rather than the use case guessing (ADR 0145).
+    /// it (ADR 0122, ADR 0127). The session stays available after withdrawal, cancellation or
+    /// completion. The session itself decides which changes are still possible (ADR 0165).
     /// </remarks>
     /// <param name="id">The identifier of the session the enrollment names.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
@@ -71,24 +70,23 @@ public interface ITrainingSessionRepository
     Task<TrainingSession?> GetCanceledAsync(TrainingSessionId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds the published sessions that hold a day which ended before a given instant and has no
-    /// attendance sheet.
+    /// Finds published sessions with an overdue occurrence that has no attendance sheet.
     /// </summary>
     /// <remarks>
-    /// Asked by the worker that presumes a day nobody attested (ADR 0145). A session leaves the set
-    /// once a sheet is opened for each of those days, so a batch never comes back.
+    /// Asked by the worker that presumes an occurrence nobody attested (ADR 0145). A session leaves the set
+    /// once a sheet is opened for each of those occurrences, so a batch never comes back.
     /// </remarks>
-    /// <param name="endedBefore">Only days that ended at or before this instant.</param>
+    /// <param name="endedBefore">Only occurrences that ended at or before this instant.</param>
     /// <param name="count">How many sessions at most.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The sessions, the one whose day ended first earliest.</returns>
-    Task<IReadOnlyList<TrainingSession>> GetWithDaysWithoutASheetEndedBeforeAsync(
+    /// <returns>The matching sessions, oldest creation first.</returns>
+    Task<IReadOnlyList<TrainingSession>> GetWithOverdueOccurrencesWithoutSheetsAsync(
         DateTimeOffset endedBefore,
         int count,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds the published sessions every one of whose days has an outcome.
+    /// Finds published sessions with an outcome for every occurrence.
     /// </summary>
     /// <remarks>
     /// Asked by the worker that completes sessions (ADR 0145). The session decides whether it is
@@ -97,8 +95,8 @@ public interface ITrainingSessionRepository
     /// </remarks>
     /// <param name="count">How many sessions at most.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The sessions, in no particular order.</returns>
-    Task<IReadOnlyList<TrainingSession>> GetWithEveryDaySettledAsync(int count, CancellationToken cancellationToken = default);
+    /// <returns>The matching sessions, oldest creation first.</returns>
+    Task<IReadOnlyList<TrainingSession>> GetWithEveryOccurrenceSettledAsync(int count, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds every session of a training, whoever its trainer, with their occurrences.

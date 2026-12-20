@@ -29,7 +29,7 @@ public sealed record ParticipantAccountDto(
 
 /// <summary>
 /// Reads the accounts of the members who hold a seat in a session, or held one when it was
-/// canceled, for the notices a cancellation or a moved day produces.
+/// canceled, for the notices a cancellation or a moved occurrence produces.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -57,7 +57,7 @@ public interface IParticipantAccountQuery
 
     /// <summary>
     /// Reads the accounts of the members who hold a confirmed seat in a session's remote room on at
-    /// least one of its days (ADR 0142), for the notice that its room changed (ADR 0139).
+    /// least one of its occurrences (ADR 0142), for the notice that its room changed (ADR 0139).
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>

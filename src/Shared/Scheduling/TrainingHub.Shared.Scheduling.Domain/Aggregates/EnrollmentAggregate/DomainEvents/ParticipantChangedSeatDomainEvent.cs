@@ -15,7 +15,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Do
 /// <para>
 /// It names the enrollment, the session, the member and the change as the enrollment keeps it — the
 /// occurrence, both seats and the instant — and nothing the session holds: who the trainer is, when
-/// that day takes place and how full the room is that day are read from the session by the handler
+/// that occurrence takes place and how full the room is for that occurrence are read from the session by the handler
 /// that publishes the fact, in the same transaction.
 /// </para>
 /// </remarks>

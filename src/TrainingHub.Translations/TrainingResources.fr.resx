@@ -133,10 +133,10 @@
     <value>Un problème est survenu ; la formation n'a pas été publiée.</value>
   </data>
   <data name="TrainingNotUnpublishedRetry" xml:space="preserve">
-    <value>La formation n'a pas pu être retirée. Réessayez dans un instant.</value>
+    <value>La formation n’a pas pu être dépubliée. Réessayez dans un instant.</value>
   </data>
   <data name="TrainingNotUnpublishedWrong" xml:space="preserve">
-    <value>Un problème est survenu ; la formation n'a pas été retirée.</value>
+    <value>Une erreur a empêché la dépublication de la formation.</value>
   </data>
   <data name="TrainingNotUpdatedRetry" xml:space="preserve">
     <value>La formation n'a pas pu être mise à jour. Réessayez dans un instant.</value>
@@ -148,7 +148,7 @@
     <value>Un problème est survenu à l'enregistrement de la formation.</value>
   </data>
   <data name="TrainingUnpublished" xml:space="preserve">
-    <value>Formation retirée de la publication. Elle reste dans votre liste et peut être publiée à nouveau.</value>
+    <value>Formation dépubliée. Elle reste dans votre liste et peut être publiée à nouveau.</value>
   </data>
   <data name="TrainingUpdated" xml:space="preserve">
     <value>Formation mise à jour !</value>
@@ -163,13 +163,13 @@
     <value>Les formations n'ont pas pu être chargées. Réessayez dans un instant.</value>
   </data>
   <data name="Unpublish" xml:space="preserve">
-    <value>Retirer</value>
+    <value>Dépublier</value>
   </data>
   <data name="UnpublishTrainingTitle" xml:space="preserve">
-    <value>Retirer la formation</value>
+    <value>Dépublier la formation</value>
   </data>
   <data name="UnpublishedBadge" xml:space="preserve">
-    <value>Retirée</value>
+    <value>Dépubliée</value>
   </data>
   <data name="VatRateLabel" xml:space="preserve">
     <value>Taux de TVA</value>
@@ -177,14 +177,14 @@
   <data name="VatRatePercent" xml:space="preserve">
     <value>{0} %</value>
   </data>
-  <data name="WithdrawExplanation" xml:space="preserve">
+  <data name="UnpublishExplanation" xml:space="preserve">
     <value>Elle reste dans votre propre liste, garde son titre, et vous pouvez la publier à nouveau à tout moment.</value>
   </data>
-  <data name="WithdrawTitleEnd" xml:space="preserve">
-    <value> » de la vue publique ?</value>
+  <data name="UnpublishTitleEnd" xml:space="preserve">
+    <value> » ?</value>
   </data>
-  <data name="WithdrawTitleStart" xml:space="preserve">
-    <value>Retirer « </value>
+  <data name="UnpublishTitleStart" xml:space="preserve">
+    <value>Dépublier « </value>
   </data>
   <data name="WithheldBadge" xml:space="preserve">
     <value>Retenue</value>

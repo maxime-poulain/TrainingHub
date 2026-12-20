@@ -132,7 +132,7 @@ public sealed class TrainingSessionWithdrawalTests
             .ShouldBeSuccess();
 
         session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now)
-            .ShouldContainError(TrainingSessionErrorCodes.TrainingWithdrawn);
+            .ShouldContainError(TrainingSessionErrorCodes.SessionKeptForParticipants);
 
         session.Occupancy.Onsite.Should().Be(1);
     }

@@ -7,15 +7,15 @@ namespace TrainingHub.Shared.Scheduling.Application.Queries;
 /// </summary>
 /// <param name="StartsAt">When the occurrence starts.</param>
 /// <param name="EndsAt">When the occurrence ends.</param>
-/// <param name="Day">The occurrence's rank among the session's days, from one.</param>
-/// <param name="Days">How many days the session has.</param>
+/// <param name="OccurrenceNumber">The position of this occurrence in the session, starting at one.</param>
+/// <param name="OccurrenceCount">How many occurrences the session has.</param>
 /// <param name="Seat">The kind of seat the enrollment holds for that occurrence, by name.</param>
 /// <param name="Access">How to get in from that seat, or <see langword="null"/> when the session says nothing of it.</param>
 public sealed record OccurrenceReminderDto(
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
-    int Day,
-    int Days,
+    int OccurrenceNumber,
+    int OccurrenceCount,
     string Seat,
     SessionAccessDto? Access);
 

@@ -58,7 +58,7 @@
             {
                 <MudItem xs="12" sm="6" md="4">
                     @* The card's own surface carries the status, so a trainer reads their
-                       catalog at a glance instead of card by card. A withdrawn one sits on the
+                       catalog at a glance instead of card by card. An unpublished one sits on the
                        theme's recessed surface — the same one MudBlazor gives a data grid's group
                        rows — while a published one keeps the default and is not touched. *@
                     <MudCard Elevation="3" Class="@CardClass(training)">
@@ -68,7 +68,7 @@
                                 @* Published is what a training is unless something happened to it,
                                    so it wears no badge: one on every card would make the badge that
                                    matters harder to see. The other two are not the same thing and
-                                   are not shown as one — withdrawn is a decision its owner took,
+                                   are not shown as one — unpublishing is a decision its owner took,
                                    withheld is one taken from them (ADR 0052). *@
                                 @if (IsWithheld(training))
                                 {
@@ -114,7 +114,7 @@
                             </MudStack>
                         </MudCardContent>
                         <MudCardActions>
-                            @* Only a training's owner may edit or withdraw it — the API enforces
+                            @* Only a training's owner may edit or unpublish it — the API enforces
                                that with TrainingOwnerPolicy. This page used to load every training
                                and hide the buttons on the ones belonging to somebody else, which
                                meant the browser had already received them. It now asks for its
@@ -135,9 +135,9 @@
                                        Class="th-training-sessions">
                                 @L["Sessions"]
                             </MudButton>
-                            @* Withdrawing is the everyday act (ADR 0050), and deleting is not
+                            @* Unpublishing is the everyday act (ADR 0050), and deleting is not
                                the button a trainer reaches for to stop offering a course: it is
-                               offered further down, only for a training already withdrawn, and
+                               offered further down, only for a training already unpublished, and
                                only behind a dialog that says what it takes away (ADR 0144). *@
                             @* A withheld training is offered no lifecycle button at all. Both doors
                                are shut on the aggregate — PublishAsync and Unpublish each refuse it
@@ -156,6 +156,7 @@
                                                Disabled="@_standing.IsSuspended"
                                                Color="Color.Warning"
                                                Class="th-training-unpublish"
+                                               aria-label="@L["Unpublish"]"
                                                OnClick="@(() => OpenUnpublishDialog(training))" />
                             }
                             else
@@ -165,7 +166,7 @@
                                                Color="Color.Success"
                                                Class="th-training-publish"
                                                OnClick="@(() => PublishTraining(training.Id))" />
-                                @* The second step of two: a training on offer is withdrawn first,
+                                @* The second step of two: a training on offer is unpublished first,
                                    so nothing a visitor can see is one click from gone, and the
                                    irreversible button sits apart from the everyday ones, at the far
                                    end of the card (ADR 0144). *@
@@ -223,7 +224,7 @@
     /// that is present but set back.
     /// <para>
     /// Published returns the class it already had, so a training on offer looks exactly as it did.
-    /// Color is never the only signal either: the withdrawn card still carries the word
+    /// Color is never the only signal either: the unpublished card still carries the word
     /// <em>Unpublished</em> in its chip, for a reader who cannot see the difference in tone.
     /// </para>
     /// </remarks>
@@ -261,7 +262,7 @@
             // rules, and the cap is the server's to hold.
             _page = await TrainingClient.GetMineAsync(_currentPage, null);
 
-            // A page can still fall past the end — withdrawing keeps the row, but the list is
+            // A page can still fall past the end — unpublishing keeps the row, but the list is
             // read again after every action and the server decides how many pages there are.
             if (_currentPage > _page.TotalPages)
             {
@@ -356,7 +357,7 @@
 
     private async Task UnpublishTraining(Guid trainingId)
     {
-        // Confirmed by a dialog, unlike publishing: withdrawing takes something away from the
+        // Confirmed by a dialog, unlike publishing: unpublishing takes something away from the
         // people the training was on offer to, and that is worth one click of hesitation. Putting
         // it back takes nothing away from anybody.
         await RunTransition(

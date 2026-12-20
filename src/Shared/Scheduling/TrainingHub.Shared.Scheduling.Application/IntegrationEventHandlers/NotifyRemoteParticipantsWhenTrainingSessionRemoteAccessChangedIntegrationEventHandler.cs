@@ -11,13 +11,13 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Only the confirmed participants who follow at least one day remotely (ADR 0142): a participant
-/// in the room every day has no use for it. Each is written to in their own language, at the
+/// Only the confirmed participants who follow at least one occurrence remotely (ADR 0142): a participant
+/// in the room every occurrence has no use for it. Each is written to in their own language, at the
 /// address read beside it (ADR 0091).
 /// </para>
 /// <para>
 /// The room is read when the notice is sent, not taken from the fact, so two changes made close
-/// together both announce the room in force. Once the session's last day has ended, or once the
+/// together both announce the room in force. Once the session's last occurrence has ended, or once the
 /// session is no longer published, nobody has to join, and nothing is sent.
 /// </para>
 /// </remarks>

@@ -71,7 +71,7 @@
                                 <MudText Typo="Typo.body2">
                                     @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                                 </MudText>
-                                @if (ChoosesSeatByDay(context))
+                                @if (ChoosesSeatByOccurrence(context))
                                 {
                                     @* The seat held that day and, while the day allows it, the other one:
                                        the deadline is the API's, written rather than computed here. *@
@@ -300,7 +300,7 @@
 
     // A day's seat is a choice only where the session offers both and the enrollment still takes
     // part; elsewhere the seat is the one enrolled in, and the column beside says it.
-    private static bool ChoosesSeatByDay(EnrollmentHttpResponse enrollment) =>
+    private static bool ChoosesSeatByOccurrence(EnrollmentHttpResponse enrollment) =>
         enrollment is { Status: Confirmed, Session: { Status: not Canceled, Mode: Hybrid } };
 
     // Offered until the instant the API publishes for that day; the API decides either way, and
@@ -318,14 +318,15 @@
     {
         var toTheRoom = occurrence.Seat == Remote;
         var day = SessionTimes.Day(occurrence.StartsAt);
+        var time = SessionTimes.Time(occurrence.StartsAt);
         var untilDay = SessionTimes.Day(occurrence.SeatChangesUntil);
         var untilTime = SessionTimes.Time(occurrence.SeatChangesUntil);
 
         var confirmed = await DialogService.ShowMessageBoxAsync(
             toTheRoom ? L["ComeToTheRoomTitle"] : L["FollowRemotelyTitle"],
             toTheRoom
-                ? L["ComeToTheRoomExplanation", day, untilDay, untilTime]
-                : L["FollowRemotelyExplanation", day, untilDay, untilTime],
+                ? L["ComeToTheRoomExplanation", day, time, untilDay, untilTime]
+                : L["FollowRemotelyExplanation", day, time, untilDay, untilTime],
             yesText: toTheRoom ? L["ComeToTheRoom"] : L["FollowRemotely"],
             cancelText: Common["Cancel"]);
 
@@ -336,7 +337,7 @@
                     enrollment.Id,
                     occurrence.Id,
                     new ChangeEnrollmentSeatHttpRequest { Seat = toTheRoom ? Onsite : Remote }),
-                L["SeatChangedMessage", day],
+                L["SeatChangedMessage", day, time],
                 L["SeatChangeNotAccepted"],
                 L["SeatChangeFailed"]);
         }
@@ -382,7 +383,7 @@
 
         return seats.Length switch
         {
-            > 1 => L["SeatVariesByDay"],
+            > 1 => L["SeatVariesByOccurrence"],
             1 => SeatName(seats[0]),
             _ => SeatName(enrollment.Seat)
         };
@@ -397,7 +398,7 @@
         { Status: Refused } => L["StatusRefused"],
         { Session: { Status: Canceled } session } => L["SessionCanceled", CauseText(session.CancellationCause)],
         { Status: Canceled } => L["StatusCanceled"],
-        { Status: Confirmed, IsActive: false, Session.Status: "Published" or "Completed" } => L["StatusSessionEnded"],
+        { Status: Confirmed, IsActive: false, Session.Status: "Published" or "Completed" } => L["StatusSessionOver"],
         { Status: Confirmed } => L["StatusConfirmed"],
         _ => L["StatusWithdrawn"]
     };

@@ -52,7 +52,7 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
         // A collection of values made of value objects: one JSON document on the enrollment's own
         // row, rebuilt through the domain's factory (ADR 0107, ADR 0115). Mapped on the field,
         // because the aggregate exposes a read-only view of it. It is both the history of the
-        // changes and what the seat held on a day is read from (ADR 0142).
+        // changes and what the seat held for an occurrence is read from (ADR 0142).
         builder.Ignore(enrollment => enrollment.SeatChanges);
         builder.Property<List<OccurrenceSeatChange>>(SeatChangesField)
             .HasColumnName("SeatChanges")

@@ -13,10 +13,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AttendanceSheet.AlreadyHasOutcome" xml:space="preserve">
-    <value>Cette journée a déjà son issue, qui ne change jamais.</value>
+    <value>Le résultat de cette séance est déjà définitif.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>Cette session n'a pas eu lieu ce jour-là : elle n'est pas publiée, ou elle a été annulée avant le début de la séance.</value>
+    <value>Cette séance n’a pas eu lieu. La session n’est pas publiée ou a été annulée avant le début de la séance.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>Cette séance n'est pas terminée : sa feuille de présence ne peut pas être clôturée avant.</value>
@@ -28,13 +28,13 @@
     <value>Cette séance n'a pas commencé : sa feuille de présence n'est pas ouverte et aucune présence n'est relevée avant.</value>
   </data>
   <data name="AttendanceSheet.NotYetPresumable" xml:space="preserve">
-    <value>Une journée que personne n'a attestée est présumée donnée sept jours après sa fin.</value>
+    <value>Une séance que personne n’a attestée est présumée dispensée sept jours après sa fin.</value>
   </data>
   <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
-    <value>Ces éléments ne forment pas un résultat que peut avoir une journée.</value>
+    <value>Ces éléments ne constituent pas un résultat valide pour une séance.</value>
   </data>
   <data name="AttendanceSheet.RecordingClosed" xml:space="preserve">
-    <value>La saisie des présences est clôturée pour cette occurrence.</value>
+    <value>La saisie des présences est clôturée pour cette séance.</value>
   </data>
   <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
     <value>La correction doit remplacer une présence déjà saisie par une valeur différente.</value>
@@ -52,7 +52,7 @@
     <value>Renseignez la présence avant d’ajouter une observation.</value>
   </data>
   <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
-    <value>Ce n'est pas une cause pour une journée non donnée : TrainerUnavailable, VenueUnavailable ou Other.</value>
+    <value>Pour une séance non dispensée, choisissez TrainerUnavailable, VenueUnavailable ou Other.</value>
   </data>
   <data name="AttendanceSheet.UnknownMark" xml:space="preserve">
     <value>Ce n'est pas une présence qu'un formateur relève : Present, Late ou Absent.</value>
@@ -61,7 +61,7 @@
     <value>Cette session n'a pas une telle séance.</value>
   </data>
   <data name="AttendanceSheet.UnknownParticipant" xml:space="preserve">
-    <value>Cette inscription ne tenait aucune place ce jour-là.</value>
+    <value>Cette inscription ne réservait aucune place pour cette séance.</value>
   </data>
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>Vous avez déjà une place dans cette session.</value>
@@ -109,7 +109,7 @@
     <value>Cette formation est déjà publiée.</value>
   </data>
   <data name="Training.AlreadyUnpublished" xml:space="preserve">
-    <value>Cette formation est déjà retirée de la publication.</value>
+    <value>Cette formation est déjà dépubliée.</value>
   </data>
   <data name="Training.AlreadyWithheld" xml:space="preserve">
     <value>Cette formation est déjà retenue.</value>
@@ -124,7 +124,7 @@
     <value>Le destinataire n'est pas vérifié et ne peut pas recevoir de formation.</value>
   </data>
   <data name="Training.StillPublished" xml:space="preserve">
-    <value>Retirez cette formation de la publication avant de la supprimer.</value>
+    <value>Dépubliez cette formation avant de la supprimer.</value>
   </data>
   <data name="Training.TrainerUnverified" xml:space="preserve">
     <value>Un formateur non vérifié ne peut pas publier de nouvelle formation.</value>
@@ -208,7 +208,7 @@
     <value>Une séance se termine après son début.</value>
   </data>
   <data name="TrainingSession.OccurrenceStarted" xml:space="preserve">
-    <value>Cette journée a commencé : la place tenue pour elle ne change plus.</value>
+    <value>Cette séance a commencé. Vous ne pouvez plus changer de place.</value>
   </data>
   <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
     <value>Deux séances d'une même session ne peuvent pas se chevaucher.</value>
@@ -229,7 +229,7 @@
     <value>Quelqu'un s'est inscrit : une séance change désormais par une replanification, et la session se termine par une annulation.</value>
   </data>
   <data name="TrainingSession.SeatChangeTooLate" xml:space="preserve">
-    <value>Une place se change jusqu’à quarante-huit heures avant le début de la journée.</value>
+    <value>Vous pouvez changer de place jusqu’à quarante-huit heures avant le début de la séance.</value>
   </data>
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>Cette session ne propose aucune place de ce type.</value>
@@ -241,7 +241,7 @@
     <value>La formation que donne cette session n'est pas proposée : la session ne peut donc pas être publiée.</value>
   </data>
   <data name="TrainingSession.TrainingWithdrawn" xml:space="preserve">
-    <value>La formation que donne cette session a été retirée à son formateur : la session est maintenue pour ses participants et n'en accepte plus de nouveaux.</value>
+    <value>Cette session est réservée aux participants déjà inscrits. Elle n’accepte plus de nouvelles inscriptions.</value>
   </data>
   <data name="TrainingSession.UnknownOccurrence" xml:space="preserve">
     <value>Cette session n'a pas cette séance.</value>
@@ -256,7 +256,7 @@
     <value>Choisissez un motif de comportement dans la liste.</value>
   </data>
   <data name="AttendanceSheet.EvaluationClosed" xml:space="preserve">
-    <value>La période d’évaluation est fermée pour cette occurrence.</value>
+    <value>La période d’évaluation est fermée pour cette séance.</value>
   </data>
   <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
     <value>Seuls les participants présents ou en retard peuvent être évalués.</value>

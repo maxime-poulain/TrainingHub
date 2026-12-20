@@ -5,24 +5,25 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 
 /// <summary>
-/// What became of a day, including one interrupted by cancellation (ADR 0145, ADR 0162).
+/// The recorded outcome of one occurrence, including an interruption by cancellation
+/// (ADR 0145, ADR 0162).
 /// </summary>
 /// <remarks>
-/// Final once recorded. The kinds stay apart, and a presumed day says it was presumed, so
-/// that a refund policy can weigh an attested day and a presumed one differently.
+/// The outcome cannot change. A refund policy can distinguish an occurrence the trainer
+/// attested from one presumed given after the deadline.
 /// </remarks>
-public sealed class DayOutcome : ValueObject
+public sealed class OccurrenceOutcome : ValueObject
 {
-    /// <summary>The trainer attested the day.</summary>
+    /// <summary>The trainer attested the occurrence.</summary>
     public const string GivenName = "Given";
 
-    /// <summary>The trainer declared the day not given.</summary>
+    /// <summary>The trainer declared the occurrence not given.</summary>
     public const string NotGivenName = "NotGiven";
 
-    /// <summary>The session was canceled during the day.</summary>
+    /// <summary>The session was canceled during the occurrence.</summary>
     public const string InterruptedName = "Interrupted";
 
-    /// <summary>Nobody attested the day within the delay, so it is presumed given.</summary>
+    /// <summary>Nobody attested the occurrence within the delay, so it is presumed given.</summary>
     public const string PresumedGivenName = "PresumedGiven";
 
     /// <summary>
@@ -37,7 +38,7 @@ public sealed class DayOutcome : ValueObject
     public DateTimeOffset RecordedAt { get; private init; }
 
     /// <summary>
-    /// Why the day was not given, present if and only if the outcome is <see cref="NotGivenName"/>.
+    /// Why the occurrence was not given, present if and only if the outcome is <see cref="NotGivenName"/>.
     /// </summary>
     public NotGivenCause? Cause { get; private init; }
 
@@ -47,7 +48,7 @@ public sealed class DayOutcome : ValueObject
     /// </summary>
     public CancellationNote? Note { get; private init; }
 
-    private DayOutcome(string kind, DateTimeOffset recordedAt, NotGivenCause? cause, CancellationNote? note)
+    private OccurrenceOutcome(string kind, DateTimeOffset recordedAt, NotGivenCause? cause, CancellationNote? note)
     {
         Kind = kind;
         RecordedAt = recordedAt;
@@ -56,46 +57,46 @@ public sealed class DayOutcome : ValueObject
     }
 
     /// <summary>
-    /// Whether this outcome says the day was given, attested or presumed.
+    /// Whether this outcome says the occurrence was given, attested or presumed.
     /// </summary>
-    public bool SaysTheDayWasGiven => Kind is GivenName or PresumedGivenName;
+    public bool SaysTheOccurrenceWasGiven => Kind is GivenName or PresumedGivenName;
 
     /// <summary>
-    /// Records that a cancellation cut the day short, without asserting how much was delivered.
+    /// Records that a cancellation cut the occurrence short, without asserting how much was delivered.
     /// </summary>
     /// <param name="canceledAt">The instant of cancellation.</param>
     /// <returns>The outcome with no copy of the session's confidential cancellation note.</returns>
-    public static DayOutcome Interrupted(DateTimeOffset canceledAt)
+    public static OccurrenceOutcome Interrupted(DateTimeOffset canceledAt)
         => new(InterruptedName, canceledAt.ToUniversalTime(), cause: null, note: null);
 
     /// <summary>
-    /// The trainer attested the day.
+    /// The trainer attested the occurrence.
     /// </summary>
     /// <param name="recordedAt">The present instant.</param>
     /// <returns>The outcome.</returns>
-    public static DayOutcome Given(DateTimeOffset recordedAt)
+    public static OccurrenceOutcome Given(DateTimeOffset recordedAt)
         => new(GivenName, recordedAt.ToUniversalTime(), cause: null, note: null);
 
     /// <summary>
-    /// The trainer declared the day not given.
+    /// The trainer declared the occurrence not given.
     /// </summary>
     /// <param name="cause">Why.</param>
     /// <param name="note">What the trainer wrote, if anything.</param>
     /// <param name="recordedAt">The present instant.</param>
     /// <returns>The outcome.</returns>
-    public static DayOutcome NotGiven(NotGivenCause cause, CancellationNote? note, DateTimeOffset recordedAt)
+    public static OccurrenceOutcome NotGiven(NotGivenCause cause, CancellationNote? note, DateTimeOffset recordedAt)
     {
         ArgumentNullException.ThrowIfNull(cause);
 
-        return new DayOutcome(NotGivenName, recordedAt.ToUniversalTime(), cause, note);
+        return new OccurrenceOutcome(NotGivenName, recordedAt.ToUniversalTime(), cause, note);
     }
 
     /// <summary>
-    /// Nobody attested the day, so it is presumed given.
+    /// Nobody attested the occurrence, so it is presumed given.
     /// </summary>
     /// <param name="recordedAt">The present instant.</param>
     /// <returns>The outcome.</returns>
-    public static DayOutcome PresumedGiven(DateTimeOffset recordedAt)
+    public static OccurrenceOutcome PresumedGiven(DateTimeOffset recordedAt)
         => new(PresumedGivenName, recordedAt.ToUniversalTime(), cause: null, note: null);
 
     /// <summary>
@@ -103,18 +104,18 @@ public sealed class DayOutcome : ValueObject
     /// </summary>
     /// <param name="kind">The kind.</param>
     /// <param name="recordedAt">When it was recorded.</param>
-    /// <param name="cause">The cause, which a day not given has and no other does.</param>
-    /// <param name="note">The note, which only a day not given may carry.</param>
+    /// <param name="cause">The cause, which an occurrence not given has and no other does.</param>
+    /// <param name="note">The note, which only an occurrence not given may carry.</param>
     /// <returns>The outcome, or a refusal when the parts do not make one.</returns>
-    public static Result<DayOutcome> Create(string kind, DateTimeOffset recordedAt, NotGivenCause? cause, CancellationNote? note)
+    public static Result<OccurrenceOutcome> Create(string kind, DateTimeOffset recordedAt, NotGivenCause? cause, CancellationNote? note)
         => (kind, cause, note) switch
         {
-            (GivenName, null, null) => Result<DayOutcome>.Success(Given(recordedAt)),
-            (InterruptedName, null, null) => Result<DayOutcome>.Success(Interrupted(recordedAt)),
-            (PresumedGivenName, null, null) => Result<DayOutcome>.Success(PresumedGiven(recordedAt)),
-            (NotGivenName, not null, _) => Result<DayOutcome>.Success(NotGiven(cause, note, recordedAt)),
-            _ => Result<DayOutcome>.Failure(AttendanceSheetErrorCodes.InvalidOutcome,
-                "These parts do not make an outcome a day can have.")
+            (GivenName, null, null) => Result<OccurrenceOutcome>.Success(Given(recordedAt)),
+            (InterruptedName, null, null) => Result<OccurrenceOutcome>.Success(Interrupted(recordedAt)),
+            (PresumedGivenName, null, null) => Result<OccurrenceOutcome>.Success(PresumedGiven(recordedAt)),
+            (NotGivenName, not null, _) => Result<OccurrenceOutcome>.Success(NotGiven(cause, note, recordedAt)),
+            _ => Result<OccurrenceOutcome>.Failure(AttendanceSheetErrorCodes.InvalidOutcome,
+                "These values do not form a valid occurrence outcome.")
         };
 
     /// <summary>

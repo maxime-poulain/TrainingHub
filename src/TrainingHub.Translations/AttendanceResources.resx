@@ -19,7 +19,7 @@
     <value>Add observation</value>
   </data>
   <data name="AfterEnd" xml:space="preserve">
-    <value>You can close the sheet or declare the day not given from {0} (Brussels time).</value>
+    <value>You can close the sheet or declare the occurrence not given from {0} (Brussels time).</value>
   </data>
   <data name="Back" xml:space="preserve">
     <value>Back to session</value>
@@ -28,10 +28,10 @@
     <value>Close sheet</value>
   </data>
   <data name="ConfirmGiven" xml:space="preserve">
-    <value>Closing confirms that this day took place. This decision is final.</value>
+    <value>Closing confirms that this occurrence took place. This decision is final.</value>
   </data>
   <data name="ConfirmNotGiven" xml:space="preserve">
-    <value>Choose why this day did not take place. This decision is final.</value>
+    <value>Choose why this occurrence did not take place. This decision is final.</value>
   </data>
   <data name="CorrectedBy" xml:space="preserve">
     <value>{0} on {1} at {2} (Brussels time).</value>
@@ -40,16 +40,16 @@
     <value>Correction history ({0})</value>
   </data>
   <data name="Declare" xml:space="preserve">
-    <value>Declare day not given</value>
+    <value>Declare occurrence not given</value>
   </data>
   <data name="Empty" xml:space="preserve">
-    <value>No participant held a seat for this day.</value>
+    <value>No participant held a seat for this occurrence.</value>
   </data>
   <data name="Given" xml:space="preserve">
-    <value>Day given</value>
+    <value>Occurrence given</value>
   </data>
   <data name="Interrupted" xml:space="preserve">
-    <value>Day interrupted</value>
+    <value>Occurrence interrupted</value>
   </data>
   <data name="Late" xml:space="preserve">
     <value>Late</value>
@@ -64,7 +64,7 @@
     <value>Unrecorded marks: {0}. Closing leaves them unknown and counts no absences for them.</value>
   </data>
   <data name="NotGiven" xml:space="preserve">
-    <value>Day not given</value>
+    <value>Occurrence not given</value>
   </data>
   <data name="NotRecorded" xml:space="preserve">
     <value>Not recorded</value>
@@ -85,7 +85,7 @@
     <value>Present</value>
   </data>
   <data name="PresumedGiven" xml:space="preserve">
-    <value>Day presumed given</value>
+    <value>Occurrence presumed given</value>
   </data>
   <data name="Progress" xml:space="preserve">
     <value>Attendance recorded for {0} of {1} participants</value>
@@ -97,7 +97,7 @@
     <value>Recorded on {0} at {1} (Brussels time).</value>
   </data>
   <data name="RecordingLocked" xml:space="preserve">
-    <value>Marks and observations are read-only for this day.</value>
+    <value>Marks and observations are read-only for this occurrence.</value>
   </data>
   <data name="RecordingUntil" xml:space="preserve">
     <value>You can record attendance and observations until {0} at {1} (Brussels time).</value>
@@ -118,7 +118,7 @@
     <value>Trainer</value>
   </data>
   <data name="Unavailable" xml:space="preserve">
-    <value>No sheet is available for this day.</value>
+    <value>No sheet is available for this occurrence.</value>
   </data>
   <data name="Administrator" xml:space="preserve">
     <value>Administrator</value>

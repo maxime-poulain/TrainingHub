@@ -9,7 +9,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 
 /// <summary>
-/// Closes the caller's sheet, which attests that the day was given (ADR 0145).
+/// Closes the caller's sheet, which attests that the occurrence was given (ADR 0145).
 /// </summary>
 public sealed class CloseAttendanceSheetCommand : ICommand<Result>
 {

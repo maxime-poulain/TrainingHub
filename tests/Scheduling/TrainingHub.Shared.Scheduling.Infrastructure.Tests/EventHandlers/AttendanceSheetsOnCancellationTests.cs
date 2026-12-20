@@ -121,7 +121,7 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
         sheet.Outcome.Should().NotBeNull();
         sheet.Outcome!.Kind.Should().Be("Interrupted");
         sheet.Outcome.RecordedAt.Should().Be(canceledAt);
-        sheet.Outcome.SaysTheDayWasGiven.Should().BeFalse();
+        sheet.Outcome.SaysTheOccurrenceWasGiven.Should().BeFalse();
         sheet.Entries.Single().Mark.Should().Be(opened ? AttendanceMark.Present : AttendanceMark.NotRecorded);
         sheet.Close(day.Schedule.EndsAt).ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
         sheet.PresumeGiven(day.Schedule.EndsAt.AddDays(7)).ShouldContainError(AttendanceSheetErrorCodes.AlreadyHasOutcome);
@@ -138,7 +138,7 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
 
         foreach (var days in new[] { 30, 31 })
         {
-            TrainingSessionPlanningDomainService.ScheduleOccurrence(
+            TrainingSessionPlanningDomainService.PlanOccurrence(
                     session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days), Moments.Now)
                 .ShouldBeSuccess();
         }
@@ -193,7 +193,7 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
 
         public async Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
         {
-            var handler = new OpenTheSheetsOfTheDaysHeldWhenTrainingSessionCanceledDomainEventHandler(
+            var handler = new OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler(
                 new TrainingSessionRepository(Context), new EnrollmentRepository(Context), new AttendanceSheetRepository(Context));
 
             foreach (var canceled in domainEvents.OfType<TrainingSessionCanceledDomainEvent>())

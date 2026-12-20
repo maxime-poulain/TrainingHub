@@ -19,9 +19,10 @@ public sealed class SchedulingVocabularyRules
         var response = JsonSerializerOptions.Web.GetTypeInfo(typeof(TrainingSessionHttpResponse));
         response.Properties.Should().ContainSingle(property =>
             property.Name == "enrollmentHasBegun" && property.PropertyType == typeof(bool));
+        response.Properties.Should().NotContain(property => property.Name == "hasEverHadAnEnrollment");
 
-        TrainingSessionErrorCodes.TrainingWithdrawn.Value.Should().Be("TrainingSession.TrainingWithdrawn");
+        TrainingSessionErrorCodes.SessionKeptForParticipants.Value.Should().Be("TrainingSession.TrainingWithdrawn");
         TrainingSessionErrorCodes.EnrollmentHasBegun.Value.Should().Be("TrainingSession.EnrollmentHasBegun");
-        AttendanceSheetErrorCodes.DayNotHeld.Value.Should().Be("AttendanceSheet.DayNotHeld");
+        AttendanceSheetErrorCodes.OccurrenceNotHeld.Value.Should().Be("AttendanceSheet.DayNotHeld");
     }
 }

@@ -132,7 +132,7 @@ public sealed class TrainerCalendarRepositoryTests : IAsyncLifetime
 
     private static Result Plan(
         TrainingSession session, TrainerCalendar calendar, TrainingOccurrenceId occurrenceId, OccurrenceSchedule schedule)
-        => TrainingSessionPlanningDomainService.ScheduleOccurrence(session, calendar, occurrenceId, schedule, Moments.Now);
+        => TrainingSessionPlanningDomainService.PlanOccurrence(session, calendar, occurrenceId, schedule, Moments.Now);
 
     private async Task AddAsync(TrainerCalendar calendar)
     {

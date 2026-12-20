@@ -7,20 +7,20 @@
         @* The question is split around the emphasized title rather than templated, because the
            title is markup; the halves carry their own quotation marks so each language quotes the
            way it quotes. *@
-        <MudText>
-            @L["WithdrawTitleStart"]<strong>@TrainingTitle</strong>@L["WithdrawTitleEnd"]
+        <MudText Class="th-unpublish-question">
+            @L["UnpublishTitleStart"]<strong>@TrainingTitle</strong>@L["UnpublishTitleEnd"]
         </MudText>
         @* The copy replaced "this action cannot be undone", which was true of the deletion this
-           dialog used to confirm and is the opposite of what withdrawing means. Saying so is the
+           dialog used to confirm and is the opposite of what unpublishing means. Saying so is the
            point: a trainer who hesitated over an irreversible button should not hesitate over
            this one. See ADR 0050. *@
         <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">
-            @L["WithdrawExplanation"]
+            @L["UnpublishExplanation"]
         </MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel" Variant="Variant.Text">@Common["Cancel"]</MudButton>
-        <MudButton Color="Color.Warning" Variant="Variant.Filled" OnClick="Confirm">@L["Unpublish"]</MudButton>
+        <MudButton Class="th-unpublish-confirm" Color="Color.Warning" Variant="Variant.Filled" OnClick="Confirm">@L["Unpublish"]</MudButton>
     </DialogActions>
 </MudDialog>
 

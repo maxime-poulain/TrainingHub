@@ -38,8 +38,8 @@ public sealed class AttendanceSheetValidatorTests
             new OpenAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day })).IsValid.Should().BeTrue();
         (await new CloseAttendanceSheetCommandValidator().ValidateAsync(
             new CloseAttendanceSheetCommand { TrainingSessionId = session, TrainingOccurrenceId = day })).IsValid.Should().BeTrue();
-        (await new DeclareDayNotGivenCommandValidator().ValidateAsync(
-            new DeclareDayNotGivenCommand { TrainingSessionId = session, TrainingOccurrenceId = day, Cause = "Anything" })).IsValid.Should().BeTrue();
+        (await new DeclareOccurrenceNotGivenCommandValidator().ValidateAsync(
+            new DeclareOccurrenceNotGivenCommand { TrainingSessionId = session, TrainingOccurrenceId = day, Cause = "Anything" })).IsValid.Should().BeTrue();
         (await new RecordAttendanceObservationCommandValidator().ValidateAsync(
             new RecordAttendanceObservationCommand
             {
@@ -106,7 +106,7 @@ public sealed class AttendanceSheetValidatorTests
             nameof(RecordAttendanceMarkCommand.EnrollmentId));
         (await new OpenAttendanceSheetCommandValidator().ValidateAsync(new OpenAttendanceSheetCommand())).Errors.Should().HaveCount(2);
         (await new CloseAttendanceSheetCommandValidator().ValidateAsync(new CloseAttendanceSheetCommand())).Errors.Should().HaveCount(2);
-        (await new DeclareDayNotGivenCommandValidator().ValidateAsync(new DeclareDayNotGivenCommand { Cause = "Other" })).Errors.Should().HaveCount(2);
+        (await new DeclareOccurrenceNotGivenCommandValidator().ValidateAsync(new DeclareOccurrenceNotGivenCommand { Cause = "Other" })).Errors.Should().HaveCount(2);
         (await new GetAttendanceSheetByTrainingOccurrenceIdQueryValidator().ValidateAsync(
             new GetAttendanceSheetByTrainingOccurrenceIdQuery())).Errors.Should().HaveCount(2);
     }

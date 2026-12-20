@@ -43,9 +43,18 @@ public sealed class EnrollmentSettlementRules
     [ArchitectureRule("0165", "a session with enrollment history cannot return to draft")]
     public void AWithdrawalCannotMakeASessionDisposable()
     {
-        var (session, _) = Sessions.WithAnEnrollment();
+        var (session, _) = Sessions.Published();
+        session.EnrollmentPeriod!.HasOpenedAt(Moments.Now).Should().BeTrue();
+        session.HasEverHadAnEnrollment.Should().BeFalse();
+
+        session.ReserveSeat(DeliveryChoice.Onsite, Moments.Now).ShouldBeSuccess();
+        session.HasEverHadAnEnrollment.Should().BeTrue();
         session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
 
+        session.Occupancy.Total.Should().Be(0);
+        session.HasEverHadAnEnrollment.Should().BeTrue();
+        session.ChangePrice(Price.Create(500m, 21).ShouldBeSuccess()).ShouldContainError(TrainingSessionErrorCodes.PriceFrozen);
+        session.Price.Should().Be(Prices.Standard);
         session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.EnrollmentHasBegun);
         session.Status.Should().Be(TrainingSessionStatus.Published);
     }

@@ -27,7 +27,7 @@ Go down the table and stop at the first row that fits. Paths are under `src/Shar
 | One scalar a query must look inside | A complex property of one member | `Title` in `TrainingConfiguration` |
 | Several scalars | A complex property, one column per member | `Name`, `Bio`, `Photo` in `TrainerConfiguration`; `EnrollmentPeriod`, `Price` in `TrainingSessionConfiguration`; `Schedule` in `AttendanceSheetConfiguration` |
 | A collection of flat values | A JSON complex collection on the owner's row | `Topics` in `TrainingConfiguration` |
-| A value object made of value objects | One JSON document in one converted column | `Delivery` with `DeliveryDocument`, `Cancellation` with `CancellationDocument`, the nullable `Outcome` with `DayOutcomeDocument` |
+| A value object made of value objects | One JSON document in one converted column | `Delivery` with `DeliveryDocument`, `Cancellation` with `CancellationDocument`, the nullable `Outcome` with `OccurrenceOutcomeDocument` |
 | A collection of values made of value objects | One JSON document on the aggregate's field | `Commitments` with `CommitmentsDocument`, `SeatChanges` with `SeatChangesDocument`, `Entries` with `AttendanceEntriesDocument` (the field `_entries`, compared with `ValueList.Comparer`); `Reschedules` with `ReschedulesDocument` sits on the entity `TrainingOccurrence`'s field |
 | An entity inside an aggregate | A table of its own, reached only through its root | `TrainingOccurrenceConfiguration` |
 
@@ -142,7 +142,7 @@ builder.Property(session => session.Delivery)
     .HasConversion(delivery => DeliveryDocument.Write(delivery!), json => DeliveryDocument.Read(json));
 ```
 
-The document is an `internal static class` named for what it stores, usually its column, declared beside the mapping (`AttendanceEntriesDocument` writes the column `Entries`, `DayOutcomeDocument` the column `Outcome`):
+The document is an `internal static class` named for what it stores, usually its column, declared beside the mapping (`AttendanceEntriesDocument` writes the column `Entries`, `OccurrenceOutcomeDocument` the column `Outcome`):
 
 - `Write` builds private `sealed record Stored*` types and hands them to `StoredDocument.Write`.
 - `Read` calls `StoredDocument.Read<Stored*>(json, Column)`, then every factory of every part, each

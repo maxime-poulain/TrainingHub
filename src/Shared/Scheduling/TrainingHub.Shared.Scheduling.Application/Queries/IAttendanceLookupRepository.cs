@@ -9,7 +9,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Queries;
 /// <summary>Recorded attendance for one participant or a batch of namesakes.</summary>
 public interface IAttendanceLookupRepository
 {
-    /// <summary>Streams only the requested participants' marks, newest day first.</summary>
+    /// <summary>Streams only the requested participants' marks, newest occurrence first.</summary>
     IAsyncEnumerable<RecordedAttendance> GetRecordedAsync(
         IReadOnlyCollection<UserId> participants, CancellationToken cancellationToken);
 }
@@ -23,17 +23,17 @@ public sealed class RecordedAttendance
     /// <summary>Which training's title to ask for.</summary>
     public required TrainingId TrainingId { get; init; }
 
-    /// <summary>The marked day.</summary>
+    /// <summary>The marked occurrence.</summary>
     public required TrainingOccurrenceId TrainingOccurrenceId { get; init; }
 
-    /// <summary>The seat on that day.</summary>
+    /// <summary>The seat for that occurrence.</summary>
     public required EnrollmentId EnrollmentId { get; init; }
 
-    /// <summary>When the day takes place.</summary>
+    /// <summary>When the occurrence takes place.</summary>
     public required OccurrenceSchedule Schedule { get; init; }
 
-    /// <summary>What became of the day.</summary>
-    public DayOutcome? Outcome { get; init; }
+    /// <summary>What became of the occurrence.</summary>
+    public OccurrenceOutcome? Outcome { get; init; }
 
     /// <summary>The current mark alone.</summary>
     public required AttendanceMark Mark { get; init; }

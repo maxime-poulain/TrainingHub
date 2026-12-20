@@ -193,15 +193,15 @@ public static class HttpToApplicationMappings
     }
 
     /// <summary>
-    /// Builds the request for <c>IAttendanceApplicationService.DeclareDayNotGivenAsync</c>.
+    /// Builds the request for <c>IAttendanceApplicationService.DeclareOccurrenceNotGivenAsync</c>.
     /// </summary>
     /// <param name="request">The contract the action bound.</param>
     /// <returns>The application request.</returns>
-    public static DayNotGivenRequest ToApplicationRequest(this DeclareDayNotGivenHttpRequest request)
+    public static OccurrenceNotGivenRequest ToApplicationRequest(this DeclareDayNotGivenHttpRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return new DayNotGivenRequest { Cause = request.Cause, Note = request.Note };
+        return new OccurrenceNotGivenRequest { Cause = request.Cause, Note = request.Note };
     }
 
     /// <summary>Translate the trainer's revision.</summary>

@@ -13,7 +13,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Documen
 /// A collection of values is stored as JSON on its owner's row (ADR 0107). Each change is made of
 /// value objects — an occurrence, two seats — so the document holds plain parts and each change
 /// comes back through its factory (ADR 0115). The order of the document is the order the changes
-/// happened in, which is what the seat held on a day is read from (ADR 0142).
+/// happened in, which is what the seat held for an occurrence is read from (ADR 0142).
 /// </remarks>
 internal static class SeatChangesDocument
 {

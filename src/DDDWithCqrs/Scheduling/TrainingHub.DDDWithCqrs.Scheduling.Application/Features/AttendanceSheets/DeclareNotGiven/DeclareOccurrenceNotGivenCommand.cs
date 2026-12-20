@@ -9,9 +9,9 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 
 /// <summary>
-/// Declares, on the caller's sheet, that the day was not given (ADR 0145).
+/// Declares, on the caller's sheet, that the occurrence was not given (ADR 0145).
 /// </summary>
-public sealed class DeclareDayNotGivenCommand : ICommand<Result>
+public sealed class DeclareOccurrenceNotGivenCommand : ICommand<Result>
 {
     /// <summary>The session.</summary>
     public Guid TrainingSessionId { get; init; }
@@ -27,20 +27,20 @@ public sealed class DeclareDayNotGivenCommand : ICommand<Result>
 }
 
 /// <summary>
-/// Runs <see cref="DeclareDayNotGivenCommand"/>, through the change both stacks share.
+/// Runs <see cref="DeclareOccurrenceNotGivenCommand"/>, through the change both stacks share.
 /// </summary>
 /// <param name="trainingSessionRepository">Where sessions are found.</param>
 /// <param name="sheetRepository">Where sheets are found and staged.</param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
-public sealed class DeclareDayNotGivenCommandHandler(
+public sealed class DeclareOccurrenceNotGivenCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
     IAttendanceSheetRepository sheetRepository,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
-    : ICommandHandler<DeclareDayNotGivenCommand, Result>
+    : ICommandHandler<DeclareOccurrenceNotGivenCommand, Result>
 {
     /// <summary>
     /// Runs the command.
@@ -48,7 +48,7 @@ public sealed class DeclareDayNotGivenCommandHandler(
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>Success, or why the declaration was refused.</returns>
-    public async ValueTask<Result> Handle(DeclareDayNotGivenCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Result> Handle(DeclareOccurrenceNotGivenCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 

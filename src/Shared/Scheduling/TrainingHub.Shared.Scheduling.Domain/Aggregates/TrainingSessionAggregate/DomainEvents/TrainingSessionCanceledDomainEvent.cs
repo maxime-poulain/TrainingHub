@@ -23,7 +23,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// <param name="TrainingId">The training the session was planned for.</param>
 /// <param name="TrainerId">The trainer who was to deliver it.</param>
 /// <param name="Cause">Why it was called off.</param>
-/// <param name="FirstOccurrence">When its first day was to take place, the date its participants know it by.</param>
+/// <param name="FirstOccurrence">When its first occurrence was to take place, the date its participants know it by.</param>
 public sealed record TrainingSessionCanceledDomainEvent(
     TrainingSessionId TrainingSessionId,
     TrainingId TrainingId,

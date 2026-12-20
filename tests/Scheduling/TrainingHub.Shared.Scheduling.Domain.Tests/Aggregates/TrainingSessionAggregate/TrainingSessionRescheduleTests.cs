@@ -188,7 +188,7 @@ public sealed class TrainingSessionRescheduleTests
     {
         var (session, calendar) = Sessions.ReadyDraft();
         var first = session.OnlyOccurrenceId();
-        TrainingSessionPlanningDomainService.ScheduleOccurrence(
+        TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: 37), Moments.Now)
             .ShouldBeSuccess();
         session.PublishOnOffer(Moments.Now).ShouldBeSuccess();

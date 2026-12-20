@@ -13,10 +13,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AttendanceSheet.AlreadyHasOutcome" xml:space="preserve">
-    <value>У этого дня уже есть итог, и он больше не меняется.</value>
+    <value>Итог этого занятия уже зафиксирован и не может быть изменён.</value>
   </data>
   <data name="AttendanceSheet.DayNotHeld" xml:space="preserve">
-    <value>В этот день сессия не проводилась: она не опубликована или была отменена до начала занятия.</value>
+    <value>Это занятие не состоялось. Сессия не опубликована или была отменена до начала занятия.</value>
   </data>
   <data name="AttendanceSheet.NotOver" xml:space="preserve">
     <value>Это занятие ещё не закончилось: его лист посещаемости нельзя закрыть раньше.</value>
@@ -28,10 +28,10 @@
     <value>Это занятие ещё не началось: лист посещаемости не открывается, и отметки не ставятся раньше.</value>
   </data>
   <data name="AttendanceSheet.NotYetPresumable" xml:space="preserve">
-    <value>День, который никто не подтвердил, считается проведённым через семь дней после его окончания.</value>
+    <value>Занятие, которое никто не подтвердил, считается проведённым через семь дней после его окончания.</value>
   </data>
   <data name="AttendanceSheet.InvalidOutcome" xml:space="preserve">
-    <value>Эти части не образуют результат, который может иметь день.</value>
+    <value>Эти данные не образуют допустимый итог занятия.</value>
   </data>
   <data name="AttendanceSheet.RecordingClosed" xml:space="preserve">
     <value>Для этого занятия ввод сведений о посещаемости закрыт.</value>
@@ -52,7 +52,7 @@
     <value>Отметьте посещаемость перед добавлением наблюдения.</value>
   </data>
   <data name="AttendanceSheet.UnknownCause" xml:space="preserve">
-    <value>Это не причина для непроведённого дня: TrainerUnavailable, VenueUnavailable или Other.</value>
+    <value>Если занятие не состоялось, выберите TrainerUnavailable, VenueUnavailable или Other.</value>
   </data>
   <data name="AttendanceSheet.UnknownMark" xml:space="preserve">
     <value>Такую отметку тренер не ставит: Present, Late или Absent.</value>
@@ -61,7 +61,7 @@
     <value>В этой сессии нет такого занятия.</value>
   </data>
   <data name="AttendanceSheet.UnknownParticipant" xml:space="preserve">
-    <value>Эта запись не занимала место в тот день.</value>
+    <value>По этой записи не было места на этом занятии.</value>
   </data>
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>У вас уже есть место в этой сессии.</value>
@@ -208,7 +208,7 @@
     <value>Занятие заканчивается после начала.</value>
   </data>
   <data name="TrainingSession.OccurrenceStarted" xml:space="preserve">
-    <value>Этот день уже начался: место на него больше не меняется.</value>
+    <value>Занятие уже началось. Изменить место больше нельзя.</value>
   </data>
   <data name="TrainingSession.OccurrencesOverlap" xml:space="preserve">
     <value>Два занятия одной сессии не могут пересекаться.</value>
@@ -229,7 +229,7 @@
     <value>Кто-то уже записался: теперь занятие меняется только переносом, а сессия завершается только отменой.</value>
   </data>
   <data name="TrainingSession.SeatChangeTooLate" xml:space="preserve">
-    <value>Место можно изменить не позднее чем за сорок восемь часов до начала дня.</value>
+    <value>Место можно изменить не позднее чем за сорок восемь часов до начала занятия.</value>
   </data>
   <data name="TrainingSession.SeatNotOffered" xml:space="preserve">
     <value>В этой сессии нет мест такого типа.</value>
@@ -241,7 +241,7 @@
     <value>Курс этой сессии не предлагается, поэтому сессию нельзя опубликовать.</value>
   </data>
   <data name="TrainingSession.TrainingWithdrawn" xml:space="preserve">
-    <value>Курс этой сессии отозван у тренера: сессия сохраняется для её участников и новых не принимает.</value>
+    <value>Эта сессия доступна только тем, кто уже записался. Новые записи не принимаются.</value>
   </data>
   <data name="TrainingSession.UnknownOccurrence" xml:space="preserve">
     <value>В этой сессии нет такого занятия.</value>

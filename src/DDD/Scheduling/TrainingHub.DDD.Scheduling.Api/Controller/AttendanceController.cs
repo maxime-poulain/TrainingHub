@@ -202,7 +202,7 @@ public sealed class AttendanceController(IAttendanceApplicationService attendanc
         [NotEmptyIdentifier] Guid trainingOccurrenceId,
         [FromBody] DeclareDayNotGivenHttpRequest request,
         CancellationToken cancellationToken = default)
-        => Acted(await attendanceApplicationService.DeclareDayNotGivenAsync(
+        => Acted(await attendanceApplicationService.DeclareOccurrenceNotGivenAsync(
             trainingSessionId, trainingOccurrenceId, request.ToApplicationRequest(), cancellationToken));
 
     // No content, or the status the refusal deserves. A day that already has its outcome, or a

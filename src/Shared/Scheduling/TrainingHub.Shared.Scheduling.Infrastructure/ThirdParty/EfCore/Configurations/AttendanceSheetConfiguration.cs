@@ -28,7 +28,7 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
     internal const string EvaluationsField = "_evaluations";
 
     /// <summary>
-    /// Maps the sheet's identifiers, its day, its lines and its outcome.
+    /// Maps the sheet's identifiers, its occurrence, its lines and its outcome.
     /// </summary>
     protected override void ConfigureAggregate(EntityTypeBuilder<AttendanceSheet> builder)
     {
@@ -49,7 +49,7 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
             .HasConversion(id => id.Value, value => TrainerId.Create(value))
             .IsRequired();
 
-        // Two moments, so two columns a query can order and compare (ADR 0032). Named for the day
+        // Two moments, so two columns a query can order and compare (ADR 0032). Named for the occurrence
         // they describe, so they cannot be mistaken for the sheet's own audit instants.
         builder.ComplexProperty(sheet => sheet.Schedule, scheduleBuilder =>
         {
@@ -88,10 +88,10 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
             .IsRequired();
 
         // A value object made of value objects, so one JSON document, and a null column while
-        // nobody has said what became of the day (ADR 0115). EF Core never hands a converter a
+        // nobody has said what became of the occurrence (ADR 0115). EF Core never hands a converter a
         // null, which is what the `!` states.
         builder.Property(sheet => sheet.Outcome)
-            .HasConversion(outcome => DayOutcomeDocument.Write(outcome!), json => DayOutcomeDocument.Read(json));
+            .HasConversion(outcome => OccurrenceOutcomeDocument.Write(outcome!), json => OccurrenceOutcomeDocument.Read(json));
 
         // One sheet per occurrence. The use case asks first; this is what settles two requests
         // racing past the question.
@@ -100,8 +100,8 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
             .IsUnique();
 
         // A session's sheets, which the cancellation, the settlement and the completion read by
-        // their session. The worker's other question, the open sheets by the day they ended, scans
-        // a table that keeps one row per day held, and gains no index until it shows in a plan.
+        // their session. The worker's other question, the open sheets by the time they ended, scans
+        // a table that keeps one row per occurrence held, and gains no index until it shows in a plan.
         builder.HasIndex(sheet => sheet.TrainingSessionId);
     }
 }

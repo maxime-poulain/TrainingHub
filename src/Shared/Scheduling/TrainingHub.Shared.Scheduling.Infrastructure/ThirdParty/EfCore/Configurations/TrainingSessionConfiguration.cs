@@ -106,7 +106,8 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
                 .IsRequired();
         });
 
-        builder.Property(session => session.EnrollmentHasBegun)
+        builder.Property(session => session.HasEverHadAnEnrollment)
+            .HasColumnName("EnrollmentHasBegun")
             .IsRequired();
 
         builder.Property(session => session.KeptForItsParticipants)

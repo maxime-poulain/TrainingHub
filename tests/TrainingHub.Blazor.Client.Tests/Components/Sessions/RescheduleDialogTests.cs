@@ -66,7 +66,7 @@ public sealed class RescheduleDialogTests : ComponentTest
         var dialogService = Services.GetRequiredService<IDialogService>();
         Task<RescheduleChoice?> asking = null!;
 
-        await provider.InvokeAsync(() => { asking = RescheduleDialogs.AskAsync(dialogService, "Reschedule this day", Current); });
+        await provider.InvokeAsync(() => { asking = RescheduleDialogs.AskAsync(dialogService, "Reschedule this occurrence", Current); });
         provider.WaitForAssertion(() => provider.FindAll(".th-reschedule-confirm").Should().ContainSingle());
 
         return (provider, asking);

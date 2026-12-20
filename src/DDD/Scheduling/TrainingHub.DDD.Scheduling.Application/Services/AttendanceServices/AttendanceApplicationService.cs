@@ -13,8 +13,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 
 /// <summary>
-/// What a trainer does with the attendance sheet of a day of their own session: open it, take the
-/// mark of each participant, attest the day or declare it not given, and read it (ADR 0145).
+/// A trainer can open and read the attendance sheet for each occurrence, mark attendance
+/// and declare whether the occurrence was given (ADR 0145).
 /// </summary>
 public interface IAttendanceApplicationService
 {
@@ -30,14 +30,14 @@ public interface IAttendanceApplicationService
         EvaluationRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Opens the sheet of one day of the caller's session, for the caller to take.
+    /// Opens the sheet of one occurrence of the caller's session, for the caller to take.
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>
     /// Success, also when the sheet was already open; <see cref="ErrorCodes.NotFound"/> when the
-    /// caller has no such session or it no such occurrence; or why the day cannot be taken yet.
+    /// caller has no such session or it no such occurrence; or why the sheet cannot be opened yet.
     /// </returns>
     Task<Result> OpenSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default);
 
@@ -58,7 +58,7 @@ public interface IAttendanceApplicationService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Closes the sheet, which attests that the day was given.
+    /// Closes the sheet, which attests that the occurrence was given.
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
@@ -67,26 +67,26 @@ public interface IAttendanceApplicationService
     Task<Result> CloseSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Declares that the day was not given.
+    /// Declares that the occurrence was not given.
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
     /// <param name="request">Why, and what the trainer adds.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>Success, <see cref="ErrorCodes.NotFound"/> when the caller has no such open sheet, or why it was refused.</returns>
-    Task<Result> DeclareDayNotGivenAsync(
+    Task<Result> DeclareOccurrenceNotGivenAsync(
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
-        DayNotGivenRequest request,
+        OccurrenceNotGivenRequest request,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reads the sheet of one day of the caller's session.
+    /// Reads the sheet of one occurrence of the caller's session.
     /// </summary>
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="trainingOccurrenceId">The occurrence.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
-    /// <returns>The sheet; <see cref="ErrorCodes.NotFound"/> when the caller has none for that day.</returns>
+    /// <returns>The sheet; <see cref="ErrorCodes.NotFound"/> when the caller has none for that occurrence.</returns>
     Task<Result<AttendanceSheetDto>> GetSheetAsync(Guid trainingSessionId, Guid trainingOccurrenceId, CancellationToken cancellationToken = default);
 }
 
@@ -163,10 +163,10 @@ public sealed class AttendanceApplicationService(
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<Result> DeclareDayNotGivenAsync(
+    public Task<Result> DeclareOccurrenceNotGivenAsync(
         Guid trainingSessionId,
         Guid trainingOccurrenceId,
-        DayNotGivenRequest request,
+        OccurrenceNotGivenRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);

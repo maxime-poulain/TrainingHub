@@ -30,7 +30,7 @@ public sealed class SessionParticipantDto
 
     /// <summary>
     /// The seat held on each occurrence the participant holds another seat for than the one they
-    /// enrolled in (ADR 0142). Empty for a participant who follows every day from the same seat.
+    /// enrolled in (ADR 0142). Empty for a participant who follows every occurrence from the same seat.
     /// </summary>
     public IReadOnlyList<ParticipantSeatDto> ChangedSeats { get; init; } = [];
 

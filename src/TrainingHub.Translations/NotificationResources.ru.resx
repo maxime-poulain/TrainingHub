@@ -61,10 +61,10 @@
     <value>{0} связался(-ась) с вами по поводу «{1}»</value>
   </data>
   <data name="OccurrenceRescheduledBody" xml:space="preserve">
-    <value>Один из дней сессии курса «{0}» перенесён. Он должен был пройти {1} с {2} до {3}; теперь он пройдёт {4} с {5} до {6} по брюссельскому времени.</value>
+    <value>Занятие курса «{0}» перенесено. Оно должно было пройти {1} с {2} до {3}. Теперь оно пройдёт {4} с {5} до {6} по брюссельскому времени.</value>
   </data>
   <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
-    <value>Один из дней сессии, на которую вы записались, перенесён. Он должен был пройти {0} с {1} до {2}; теперь он пройдёт {3} с {4} до {5} по брюссельскому времени.</value>
+    <value>Занятие сессии, на которую вы записались, перенесено. Оно должно было пройти {0} с {1} до {2}. Теперь оно пройдёт {3} с {4} до {5} по брюссельскому времени.</value>
   </data>
   <data name="OccurrenceRescheduledEnrollment" xml:space="preserve">
     <value>Ваша запись остаётся в силе.</value>
@@ -76,7 +76,7 @@
     <value>Это изменение запланировано преподавателем.</value>
   </data>
   <data name="OccurrenceRescheduledSubject" xml:space="preserve">
-    <value>Один из дней вашей учебной сессии перенесён</value>
+    <value>Занятие вашей учебной сессии перенесено</value>
   </data>
   <data name="OccurrenceRescheduledUnforeseen" xml:space="preserve">
     <value>Это изменение вызвано непредвиденными обстоятельствами.</value>
@@ -157,13 +157,13 @@
     <value>Одна из ваших сессий, которая должна была начаться {0} в {1} по брюссельскому времени, отменена платформой.</value>
   </data>
   <data name="SessionCanceledForItsTrainerCalendar" xml:space="preserve">
-    <value>На сессию никто не записался; эти дни в вашем календаре снова свободны.</value>
+    <value>На сессию никто не записался. Это время в вашем календаре снова свободно.</value>
   </data>
   <data name="SessionCanceledForItsTrainerGreeting" xml:space="preserve">
     <value>Здравствуйте, {0}!</value>
   </data>
   <data name="SessionCanceledForItsTrainerParticipants" xml:space="preserve">
-    <value>Участники тоже получают уведомление, а эти дни в вашем календаре снова свободны.</value>
+    <value>Участники тоже получают уведомление. Это время в вашем календаре снова свободно.</value>
   </data>
   <data name="SessionCanceledForItsTrainerSubject" xml:space="preserve">
     <value>Одна из ваших сессий отменена</value>
@@ -364,22 +364,22 @@
     <value>Напоминание: «{0}», {1} в {2}</value>
   </data>
   <data name="OccurrenceReminderSubjectUntitled" xml:space="preserve">
-    <value>Напоминание: ваша сессия {0} в {1}</value>
+    <value>Напоминание: ваше занятие {0} в {1}</value>
   </data>
   <data name="OccurrenceReminderBody" xml:space="preserve">
-    <value>Напоминаем, что сессия курса «{0}» состоится {1}, с {2} до {3} по брюссельскому времени.</value>
+    <value>Напоминаем, что занятие курса «{0}» состоится {1}, с {2} до {3} по брюссельскому времени.</value>
   </data>
   <data name="OccurrenceReminderBodyUntitled" xml:space="preserve">
-    <value>Напоминаем, что ваша сессия состоится {0}, с {1} до {2} по брюссельскому времени.</value>
+    <value>Напоминаем, что ваше занятие состоится {0}, с {1} до {2} по брюссельскому времени.</value>
   </data>
   <data name="OccurrenceReminderDay" xml:space="preserve">
-    <value>Это день {0} из {1} дней сессии.</value>
+    <value>Это занятие {0} из {1} в этой сессии.</value>
   </data>
   <data name="OccurrenceReminderTrainer" xml:space="preserve">
     <value>Ваш преподаватель: {0}.</value>
   </data>
   <data name="OccurrenceReminderNext" xml:space="preserve">
-    <value>Все дни сессии перечислены в разделе «Мои записи».</value>
+    <value>Все занятия сессии перечислены в разделе «Мои записи».</value>
   </data>
   <data name="SeatChangedForTheTrainerSubject" xml:space="preserve">
     <value>Участник сменил место на сессии «{0}» {1}</value>
@@ -388,19 +388,19 @@
     <value>Участник сменил место на вашей сессии {0}</value>
   </data>
   <data name="SeatChangedForTheTrainerBody" xml:space="preserve">
-    <value>{0} меняет место на день вашей сессии курса «{1}», который состоится {2}, с {3} до {4} по брюссельскому времени.</value>
+    <value>{0} меняет место на занятии курса «{1}», которое состоится {2}, с {3} до {4} по брюссельскому времени.</value>
   </data>
   <data name="SeatChangedForTheTrainerBodyUntitled" xml:space="preserve">
-    <value>{0} меняет место на день вашей сессии, который состоится {1}, с {2} до {3} по брюссельскому времени.</value>
+    <value>{0} меняет место на занятии, которое состоится {1}, с {2} до {3} по брюссельскому времени.</value>
   </data>
   <data name="SeatChangedForTheTrainerNowOnsite" xml:space="preserve">
-    <value>В этот день место участника — в зале, а не дистанционное.</value>
+    <value>Теперь участник будет присутствовать на этом занятии в зале.</value>
   </data>
   <data name="SeatChangedForTheTrainerNowRemote" xml:space="preserve">
-    <value>В этот день место участника — дистанционное, а не в зале.</value>
+    <value>Теперь участник будет присутствовать на этом занятии дистанционно.</value>
   </data>
   <data name="SeatChangedForTheTrainerRoom" xml:space="preserve">
-    <value>Занято мест в зале в этот день: {0} из {1}.</value>
+    <value>На это занятие занято мест в зале: {0} из {1}.</value>
   </data>
   <data name="SeatChangeConfirmedSubject" xml:space="preserve">
     <value>Ваше место на сессии «{0}» {1} изменено</value>
@@ -409,16 +409,16 @@
     <value>Ваше место на сессии {0} изменено</value>
   </data>
   <data name="SeatChangeConfirmedBody" xml:space="preserve">
-    <value>Смена места принята для дня сессии курса «{0}», который состоится {1}, с {2} до {3} по брюссельскому времени. В остальные дни сессии место остаётся прежним.</value>
+    <value>Ваше место на занятии курса «{0}» {1} с {2} до {3} по брюссельскому времени изменено. На остальных занятиях место остаётся прежним.</value>
   </data>
   <data name="SeatChangeConfirmedBodyUntitled" xml:space="preserve">
-    <value>Смена места принята для дня вашей сессии, который состоится {0}, с {1} до {2} по брюссельскому времени. В остальные дни сессии место остаётся прежним.</value>
+    <value>Ваше место на занятии {0} с {1} до {2} по брюссельскому времени изменено. На остальных занятиях место остаётся прежним.</value>
   </data>
   <data name="SeatChangeConfirmedSeatOnsite" xml:space="preserve">
-    <value>В этот день ваше место — в зале.</value>
+    <value>На этом занятии ваше место — в зале.</value>
   </data>
   <data name="SeatChangeConfirmedSeatRemote" xml:space="preserve">
-    <value>В этот день ваше место — дистанционное.</value>
+    <value>На этом занятии ваше место — дистанционное.</value>
   </data>
   <data name="SeatChangeConfirmedNext" xml:space="preserve">
     <value>Вы можете изменить его снова до {0}, {1} по брюссельскому времени, в разделе «Мои записи». Как попасть на занятие, мы сообщим в напоминании за день до него.</value>

@@ -7,7 +7,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// <remarks>
 /// A record, because the title is the Catalog's and joins it after the session's own facts were
 /// read. Nothing only the trainer reads. How to get in is read too, and only by the holder of a
-/// confirmed enrollment, for the seats they hold over the days (ADR 0138, ADR 0142): the join that
+/// confirmed enrollment, for the seats they hold over the occurrences (ADR 0138, ADR 0142): the join that
 /// sets <see cref="Access"/> is the one place that decides it.
 /// </remarks>
 public sealed record EnrollmentSessionDto
@@ -51,7 +51,7 @@ public sealed record EnrollmentSessionDto
     /// <summary>
     /// How the enrollment's holder gets in from the seats they hold, or <see langword="null"/> when
     /// they no longer take part (ADR 0138): the place, the remote room, or both for a participant
-    /// who follows some days in the room and others remotely.
+    /// who follows some occurrences in the room and others remotely.
     /// </summary>
     public SessionAccessDto? Access { get; init; }
 

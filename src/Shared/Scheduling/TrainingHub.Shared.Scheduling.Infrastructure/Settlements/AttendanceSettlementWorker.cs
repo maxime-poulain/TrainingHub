@@ -8,8 +8,8 @@ using TrainingHub.Shared.Scheduling.Application.Settlements;
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 
 /// <summary>
-/// A hosted service that presumes, on a timer, the days nobody attested, and completes the sessions
-/// whose every day has an outcome (ADR 0145).
+/// A hosted service that presumes, on a timer, the occurrences nobody attested, and completes the sessions
+/// whose every occurrence has an outcome (ADR 0145).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -85,7 +85,7 @@ public sealed class AttendanceSettlementWorker(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Settling the attendance of the past days failed; the next poll retries.");
+            logger.LogError(exception, "Attendance settlement failed. The next poll will retry.");
         }
     }
 }

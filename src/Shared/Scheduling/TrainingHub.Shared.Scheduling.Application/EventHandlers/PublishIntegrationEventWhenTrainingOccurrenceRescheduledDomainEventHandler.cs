@@ -6,12 +6,12 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.D
 namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 
 /// <summary>
-/// Announces a moved day outside the bounded context: translates the domain event into
+/// Announces a moved occurrence outside the bounded context: translates the domain event into
 /// <see cref="TrainingOccurrenceRescheduledIntegrationEvent"/> and stages it in Scheduling's outbox.
 /// </summary>
 /// <remarks>
 /// It asks for the publisher of Scheduling's unit of work, so the fact is written by the save that
-/// moved the day and by no other (ADR 0132), and a participant is never told of a move that then
+/// moved the occurrence and by no other (ADR 0132), and a participant is never told of a move that then
 /// rolls back (ADR 0002).
 /// </remarks>
 public sealed class PublishIntegrationEventWhenTrainingOccurrenceRescheduledDomainEventHandler(

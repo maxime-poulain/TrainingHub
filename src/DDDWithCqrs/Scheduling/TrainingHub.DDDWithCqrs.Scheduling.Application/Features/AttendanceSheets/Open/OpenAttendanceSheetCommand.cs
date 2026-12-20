@@ -10,7 +10,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 namespace TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
 
 /// <summary>
-/// Opens the attendance sheet of one day of the caller's session, for the caller to take (ADR 0145).
+/// Opens the attendance sheet of one occurrence of the caller's session, for the caller to take (ADR 0145).
 /// Opening a sheet that is already open succeeds.
 /// </summary>
 public sealed class OpenAttendanceSheetCommand : ICommand<Result>

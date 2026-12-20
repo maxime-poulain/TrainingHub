@@ -20,7 +20,7 @@ public static class RecordedAttendanceQuery
         ArgumentNullException.ThrowIfNull(participants);
 
         // A participant can have several enrollments in one session. Match the precise enrollment
-        // inside the converted document before counting a day or disclosing a participant.
+        // inside the converted document before counting an occurrence or disclosing a participant.
         var candidates =
             from enrollment in context.Enrollments.AsNoTracking()
             where participants.Contains(enrollment.Participant)

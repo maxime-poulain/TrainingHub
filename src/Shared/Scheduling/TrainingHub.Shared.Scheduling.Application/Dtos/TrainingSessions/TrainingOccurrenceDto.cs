@@ -26,13 +26,12 @@ public sealed class TrainingOccurrenceDto
     public DateTimeOffset EndsAt { get; init; }
 
     /// <summary>
-    /// The seats taken in the room that day, which is the count the room's capacity is held
-    /// against (ADR 0142).
+    /// The seats taken in the room for this occurrence (ADR 0142).
     /// </summary>
     public int OnsiteSeatsTaken { get; init; }
 
     /// <summary>
-    /// The participants following that day remotely.
+    /// The participants attending that occurrence remotely.
     /// </summary>
     public int RemoteSeatsTaken { get; init; }
 

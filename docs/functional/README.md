@@ -14,7 +14,7 @@ Read them in this order: each stops where the next begins.
 |---|---|
 | [identity-and-access-rules.md](identity-and-access-rules.md) | Accounts: registering as a member, signing in and the token, proving an address, recovering a password, erasing one's account, the roles and policies, what a suspension takes away, the administrator, the browser session, anti-abuse, languages and the account notices |
 | [catalog-rules.md](catalog-rules.md) | The Catalog: becoming a trainer and the trainer's profile and portrait, trainings and their life, the quota of ten, the transfer of a training, the public catalog, contacting a trainer, the administration's sanctions, and the notices and facts the Catalog causes |
-| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their days, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (payments and refunds) |
+| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their occurrences, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (payments and refunds) |
 
 The [participant retention policy](participant-retention.md) explains financial retention (OPEN-15) and
 the 12-month alert window (OPEN-25).
@@ -57,33 +57,33 @@ the 12-month alert window (OPEN-25).
    born published. The owner can withdraw it, publish it again or transfer it unless it is withheld.
    Both hosts allow owner deletion only when it is unpublished. Account erasure removes all the
    trainer's trainings in any state. Creation, publication and transfer check the ten-training quota.
-5. **A trainer plans sessions** of their own trainings: the days, each in Brussels time; how the
+5. **A trainer creates sessions** for their own trainings and plans each occurrence in Brussels time. They set how the
    session is delivered — in a room with its capacity, in a remote room, or both; when it can be
    enrolled in; the fewest participants worth delivering it to; and its price, which starts from
-   the training's indicative price. The trainer's calendar refuses two days at once. Then the
+   the training's indicative price. The trainer's calendar rejects overlapping occurrences. Then the
    trainer publishes the session.
 6. **A member with a proven address enrolls**, holding one seat per session, in the room while it
-   has one left on every day, or remotely. They may change the seat they hold for one day until
-   forty-eight hours before it, and withdraw until the first day begins. The member and the trainer
+   has one left for every occurrence, or remotely. They may change the seat they hold for one occurrence until
+   forty-eight hours before it, and withdraw until the first occurrence begins. The member and the trainer
    are told of every seat taken, changed or given back. A withdrawal releases the seat and keeps
    the enrollment in the member's history. Even after everyone withdraws, the trainer can no
    longer return the session to draft or discard it (LIF-05, LIF-07).
    At the last scheduled end the enrollment remains confirmed but loses access to joining
    details. Participation is recorded separately for each occurrence (ENR-42–43).
 7. **When enrollment closes, the session is held to its minimum once**: canceled below it unless it
-   has already begun, confirmed at or above it. A day before each day, every participant is
-   reminded, with the way in from the seat they hold that day.
-8. **A trainer may reschedule a day** — with forty-eight hours of notice, or without for an
+   has already begun, confirmed at or above it. Twenty-four hours before each occurrence, every participant is
+   reminded, with the way in from their seat for that occurrence.
+8. **A trainer may reschedule an occurrence** — with forty-eight hours of notice, or without for an
    unforeseen reason — **or cancel the session** for a cause they choose; the participants are
    told, and cancellation ends only the enrollments that still hold a seat.
-9. **Each day is proven by its attendance sheet.** From the start of the day the trainer opens it,
-   marks each participant present, late or absent, and once the day has ended attests it as given
-   or declares it not given, with a cause. A day nobody attests is presumed given seven days after
+9. **Each occurrence has its own attendance sheet.** Once it starts, the trainer opens the sheet,
+   marks each participant present, late or absent, and once the occurrence has ended attests it as given
+   or declares it not given, with a cause. An occurrence nobody attests is presumed given seven days after
    it ends. Canceling during a sitting records it as interrupted and preserves the marks.
-   A session whose every day has an outcome is completed, and from then on, like a canceled
+   A session whose every occurrence has an outcome is completed, and from then on, like a canceled
    one, refuses changes to its schedule. From Planning the trainer opens a sheet for each
    started occurrence. The page saves individual marks immediately. The trainer confirms
-   delivery or gives a reason for a day that did not take place (ATT-24).
+   delivery or gives a reason for an occurrence that did not take place (ATT-24).
    The trainer can correct a mark and add a private observation without grading, even for
    an absence. The sheet shows each change and its time. Recording closes seven days after
    the occurrence ends, or immediately if interrupted or declared not given (ATT-05, ATT-26–27).
@@ -102,7 +102,7 @@ the 12-month alert window (OPEN-25).
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
     is told. A suspended trainer keeps trainer reads but loses trainer writes. Scheduling cancels
-    their published sessions whose last day has yet to end.
+    their published sessions whose last occurrence has yet to end.
 11. **An account erases itself**, with its password: a trainer leaves with their trainings and
     portrait, their sessions are withdrawn, and a member's seats in sessions not yet begun are given
     back.

@@ -53,6 +53,6 @@ The read contract is `IQuery<TrainingSessionDto?>`. Its handler scopes the read 
 trainer and projects with `TrainingSessionProjections.ToDtoExpression` before materialization.
 Returning `TrainingSession` and mapping it later in the controller breaks the query contract.
 
-Both writes call `TrainingSessionPlanningDomainService.ScheduleOccurrence` to coordinate the
+Both writes call `TrainingSessionPlanningDomainService.PlanOccurrence` to coordinate the
 session and the trainer's calendar. On success both controllers return 201 with the occurrence
 ID in the body and the session URL in the Location header. Test a calendar conflict on both paths.
