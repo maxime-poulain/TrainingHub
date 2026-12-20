@@ -435,4 +435,19 @@
   <data name="ReceivedBodyUnnamed" xml:space="preserve">
     <value>Un collègue vous a cédé sa formation « {0} ». Elle figure désormais parmi vos formations, dans l’état où elle était.</value>
   </data>
+  <data name="EnrollmentRefusedSubject" xml:space="preserve">
+    <value>Votre inscription a été refusée</value>
+  </data>
+  <data name="EnrollmentRefusedBody" xml:space="preserve">
+    <value>Le formateur a refusé votre inscription à « {0} ».</value>
+  </data>
+  <data name="EnrollmentRefusedUntitled" xml:space="preserve">
+    <value>Le formateur a refusé votre inscription.</value>
+  </data>
+  <data name="EnrollmentRefusedRefund" xml:space="preserve">
+    <value>Vous avez droit au remboursement intégral du prix convenu.</value>
+  </data>
+  <data name="EnrollmentRefusedContact" xml:space="preserve">
+    <value>Vous pouvez écrire au formateur ici : {0}</value>
+  </data>
 </root>

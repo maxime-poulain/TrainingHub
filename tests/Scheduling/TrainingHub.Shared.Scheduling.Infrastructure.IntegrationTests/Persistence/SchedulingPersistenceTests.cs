@@ -272,6 +272,40 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             .ShouldContainError(TrainingSessionErrorCodes.SeatsExhausted);
     }
 
+    /// <summary>Competing decisions can return one seat only once, whichever commits first.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefusalAndWithdrawal_OnlyOneCanCommit(bool refusalFirst)
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        await AddAsync(session, enrollment);
+        await using var trainer = database.OpenScope();
+        await using var member = database.OpenScope();
+        var (refusing, forTrainer) = await ReadForAChangeAsync(trainer, session.Id, enrollment.Id);
+        var (withdrawing, forMember) = await ReadForAChangeAsync(member, session.Id, enrollment.Id);
+        var motive = ConductMotive.Create("ArrivesLate", null).ShouldBeSuccess();
+        var now = Moments.Now.AddTicks(1);
+        EnrollmentDomainService.Refuse(refusing, forTrainer, motive, now).ShouldBeSuccess();
+        EnrollmentDomainService.Withdraw(withdrawing, forMember, now).ShouldBeSuccess();
+
+        var refusal = () => CommitAChangeAsync(trainer, refusing, forTrainer);
+        var withdrawal = () => CommitAChangeAsync(member, withdrawing, forMember);
+        await (refusalFirst ? refusal : withdrawal)();
+        var losingCommit = refusalFirst ? withdrawal : refusal;
+        await losingCommit.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var fresh = database.OpenScope();
+        var (saved, ended) = await ReadForAChangeAsync(fresh, session.Id, enrollment.Id);
+        saved.Occupancy.Should().Be(SeatOccupancy.Empty);
+        ended.RefusalMotive.Should().Be(refusalFirst ? motive : null);
+        ended.RefusedAt.Should().Be(refusalFirst ? now : null);
+        ended.WithdrawnAt.Should().Be(refusalFirst ? null : now);
+        var enrollments = fresh.ServiceProvider.GetRequiredService<IEnrollmentRepository>();
+        (await enrollments.WasRefusedAsync(session.Id, enrollment.Participant)).Should().Be(refusalFirst);
+    }
+
     /// <summary>A worker that read before a withdrawal cannot overwrite the saved seat and verdict.</summary>
     [Fact]
     public async Task SettleEnrollment_AWithdrawalCommitsFirst_TheStaleWorkerLosesTheRace()

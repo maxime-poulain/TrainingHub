@@ -37,6 +37,27 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
+    /// <summary>A refusal starts retention even if the last occurrence is much later.</summary>
+    [Fact]
+    public async Task RefusalExpiresOnBothMemberReadsExactlyTwoYearsAfterTheDecision()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        var refusalResult = await _fixture.RunAsync(service =>
+            service.RefuseEnrollmentAsync(session.Id, enrolled.Id, "ArrivesLate", null));
+        refusalResult.ShouldBeSuccess();
+
+        var deadline = _fixture.Now.AddMonths(24);
+        _fixture.Now = deadline.AddTicks(-1);
+        var detailResult = await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id));
+        detailResult.ShouldBeSuccess().Status.Should().Be("Refused");
+
+        _fixture.Now = deadline;
+        (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldContainError(ErrorCodes.NotFound);
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        page.TotalCount.Should().Be(0);
+    }
+
     /// <summary>Expired enrollments disappear from all public reads before the cleanup worker runs.</summary>
     [Fact]
     public async Task RetentionHidesMemberHistoryAndRosterAtTheLastEndPlusTwoYears()

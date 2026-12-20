@@ -5,6 +5,7 @@ using Moq;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Components.Sessions;
 using TrainingHub.Blazor.Client.Infrastructure;
+using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
 
@@ -102,7 +103,7 @@ public sealed class SessionParticipantsTests : ComponentTest
 
         var roster = Render<SessionParticipants>(parameters => parameters.Add(view => view.TrainingSessionId, SessionId));
 
-        roster.WaitForAssertion(() => roster.Find(".th-participants-empty").TextContent.Trim().Should().Be("Nobody has enrolled yet."));
+        roster.WaitForAssertion(() => roster.Find(".th-participants-empty").TextContent.Trim().Should().Be("No one is currently enrolled."));
         roster.FindAll(".th-participants").Should().BeEmpty();
     }
 
@@ -118,6 +119,273 @@ public sealed class SessionParticipantsTests : ComponentTest
 
         roster.WaitForAssertion(() => roster.Find(".th-participants-failed").TextContent.Trim()
             .Should().Be("The participants could not be loaded. Try again in a moment."));
+    }
+
+    /// <summary>A pending response cannot put another session's participants or actions on screen.</summary>
+    [Fact]
+    public async Task AnEarlierRosterArrivingLastCannotReplaceTheCurrentOne()
+    {
+        var pending = new TaskCompletionSource<PagedHttpResponseOfSessionParticipantHttpResponse>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _sessions.Setup(client => client.GetTrainingSessionParticipantsAsync(SessionId, 1, 20)).Returns(pending.Task);
+        var next = Guid.CreateVersion7();
+        _sessions.Setup(client => client.GetTrainingSessionParticipantsAsync(next, 1, 20)).ReturnsAsync(APage(1, 0, 0));
+        var roster = Render<SessionParticipants>(parameters => parameters.Add(view => view.TrainingSessionId, SessionId));
+        roster.FindAll(".th-participants-loading").Should().ContainSingle();
+
+        roster.Render(parameters => parameters.Add(view => view.TrainingSessionId, next));
+        roster.WaitForAssertion(() => roster.FindAll(".th-participants-empty").Should().ContainSingle());
+        var renderCount = roster.RenderCount;
+        await roster.InvokeAsync(() => pending.SetResult(APage(1, 1, 1, EligibleParticipant())));
+        roster.WaitForState(() => roster.RenderCount > renderCount);
+
+        roster.FindAll(".th-participant-name, .th-participant-refuse").Should().BeEmpty();
+    }
+
+    /// <summary>Suspension prevents a refusal even before the deadline. The server closes the window at the first start.</summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void SuspensionOrTheFirstStartLeavesTheRosterReadOnly(bool suspended, bool canRefuse)
+    {
+        var participant = EligibleParticipant();
+        participant.CanRefuse = canRefuse;
+        Answering(1, APage(1, 1, 1, participant));
+
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.ReadOnly, suspended));
+
+        roster.Find(".th-participant-name").TextContent.Should().Contain("Ada Lovelace");
+        roster.FindAll(".th-participant-refuse").Should().BeEmpty();
+    }
+
+    /// <summary>The trainer sees who, when, the full consequences and the shared motives before deciding.</summary>
+    [Fact]
+    public async Task KeepingTheEnrollmentSendsNothing()
+    {
+        Answering(1, APage(1, 1, 1, EligibleParticipant()));
+        var first = ADay(new DateTimeOffset(2027, 3, 15, 23, 30, 0, TimeSpan.Zero));
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.Occurrences, [ADay(first.StartsAt.AddDays(1)), first]));
+        roster.Find(".th-participant-refuse").GetAttribute("aria-label").Should().Be("Refuse enrollment for Ada Lovelace?");
+
+        var dialog = await OpenAsync(roster);
+
+        dialog.Markup.Should().Contain("Refuse enrollment for Ada Lovelace?");
+        dialog.Find(".th-day").TextContent.Should().Contain(SessionTimes.Day(first.StartsAt));
+        dialog.Find(".th-refusal-consequences").TextContent.Should().Contain("final").And.Contain("full refund");
+        dialog.Find(".th-refusal-privacy").TextContent.Should().Contain("Trainers can read");
+        dialog.FindComponents<MudSelectItem<string>>().Select(item => item.Instance.Value).Should().Equal(
+            "NotActive", "NotProactive", "DisturbsOthers", "ArrivesLate", "RepeatedAbsences", "DisrespectfulBehavior", "Other");
+        dialog.Find(".th-refusal-confirm").HasAttribute("disabled").Should().BeTrue();
+        dialog.Find(".th-refusal-keep").Click();
+
+        roster.WaitForAssertion(() => roster.Find(".th-participant-refuse").HasAttribute("disabled").Should().BeFalse());
+        _sessions.Verify(client => client.RefuseEnrollmentAsync(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<RefuseEnrollmentHttpRequest>()), Times.Never);
+        _sessions.Verify(client => client.GetTrainingSessionParticipantsAsync(SessionId, 1, 20), Times.Once);
+    }
+
+    /// <summary>Other requires one to five hundred characters after trimming. The next read restores the last remaining page.</summary>
+    [Fact]
+    public async Task RefusalReleasesTheLastSeatOnAPageAndRefreshesTheSession()
+    {
+        var participant = EligibleParticipant();
+        var remaining = AParticipant("Grace", "Hopper", "Remote");
+        _sessions.SetupSequence(client => client.GetTrainingSessionParticipantsAsync(SessionId, 1, 20))
+            .ReturnsAsync(APage(1, 21, 2, remaining))
+            .ReturnsAsync(APage(1, 20, 1, remaining));
+        _sessions.SetupSequence(client => client.GetTrainingSessionParticipantsAsync(SessionId, 2, 20))
+            .ReturnsAsync(APage(2, 21, 2, participant))
+            .ReturnsAsync(APage(2, 20, 1));
+        var changed = 0;
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.Changed, () => changed++));
+        await roster.InvokeAsync(() => roster.FindComponent<MudPagination>().Instance.SelectedChanged.InvokeAsync(2));
+
+        var dialog = await OpenAsync(roster);
+        await ChooseAsync(dialog, "Other");
+        dialog.Find(".th-refusal-confirm").HasAttribute("disabled").Should().BeTrue();
+        await ExplainAsync(dialog, "   ");
+        dialog.Find(".th-refusal-confirm").HasAttribute("disabled").Should().BeTrue();
+        await ExplainAsync(dialog, " x ");
+        dialog.Find(".th-refusal-confirm").HasAttribute("disabled").Should().BeFalse();
+        var note = new string('x', 500);
+        await ExplainAsync(dialog, note + "x");
+        dialog.Find(".th-refusal-confirm").HasAttribute("disabled").Should().BeTrue();
+        await ExplainAsync(dialog, " " + note + " ");
+        dialog.Find(".th-refusal-confirm").HasAttribute("disabled").Should().BeFalse();
+        dialog.Find(".th-refusal-confirm").Click();
+
+        roster.WaitForAssertion(() => roster.Find(".th-participants-count").TextContent.Trim().Should().Be("Enrolled: 20"));
+        roster.Find(".th-participant-name").TextContent.Should().Contain("Grace Hopper");
+        roster.FindAll(".th-participants-pages").Should().BeEmpty();
+        changed.Should().Be(1);
+        Shown().Should().Contain(message => message.Message == "You refused the enrollment for Ada Lovelace.");
+        _sessions.Verify(client => client.RefuseEnrollmentAsync(SessionId, participant.EnrollmentId,
+            It.Is<RefuseEnrollmentHttpRequest>(body => body.Motive == "Other" && body.Explanation == note)), Times.Once);
+    }
+
+    /// <summary>A dialog can outlive the refusal window. Only the server determines whether the first day has begun.</summary>
+    [Fact]
+    public async Task AStaleRefusalShowsTheDeadlineAndRefreshesTheRoster()
+    {
+        var participant = EligibleParticipant();
+        var closed = AParticipant("Ada", "Lovelace", "Onsite");
+        closed.EnrollmentId = participant.EnrollmentId;
+        _sessions.SetupSequence(client => client.GetTrainingSessionParticipantsAsync(SessionId, 1, 20))
+            .ReturnsAsync(APage(1, 1, 1, participant))
+            .ReturnsAsync(APage(1, 1, 1, closed));
+        _sessions.Setup(client => client.RefuseEnrollmentAsync(SessionId, participant.EnrollmentId,
+            It.IsAny<RefuseEnrollmentHttpRequest>())).ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, "The session has started."));
+        var roster = Render<SessionParticipants>(parameters => parameters.Add(view => view.TrainingSessionId, SessionId));
+
+        var dialog = await OpenAsync(roster);
+        await ChooseAsync(dialog, "Other");
+        await ExplainAsync(dialog, "Private observation");
+        await ChooseAsync(dialog, "ArrivesLate");
+        dialog.FindAll(".th-refusal-explanation").Should().BeEmpty();
+        dialog.Find(".th-refusal-confirm").Click();
+
+        roster.WaitForAssertion(() => roster.Find(".th-refusal-failed").TextContent.Should().Contain("The session has started."));
+        roster.FindAll(".th-participant-refuse").Should().BeEmpty();
+        roster.Find(".th-participant-name").TextContent.Should().Contain("Ada Lovelace");
+        Shown().Should().BeEmpty();
+        _sessions.Verify(client => client.RefuseEnrollmentAsync(SessionId, participant.EnrollmentId,
+            It.Is<RefuseEnrollmentHttpRequest>(body => body.Motive == "ArrivesLate" && body.Explanation == null)), Times.Once);
+    }
+
+    /// <summary>A pending refusal belongs to its original session. A late reply cannot name someone on the next roster.</summary>
+    [Fact]
+    public async Task LeavingTheRosterWhileSavingSuppressesTheOldConfirmation()
+    {
+        var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var participant = EligibleParticipant();
+        Answering(1, APage(1, 1, 1, participant));
+        _sessions.Setup(client => client.RefuseEnrollmentAsync(SessionId, participant.EnrollmentId,
+            It.IsAny<RefuseEnrollmentHttpRequest>())).Returns(pending.Task);
+        var next = Guid.CreateVersion7();
+        var remaining = AParticipant("Grace", "Hopper", "Remote");
+        remaining.CanRefuse = true;
+        _sessions.Setup(client => client.GetTrainingSessionParticipantsAsync(next, 1, 20))
+            .ReturnsAsync(APage(1, 1, 1, remaining));
+        var changed = 0;
+        var roster = Render<SessionParticipants>(parameters => parameters
+            .Add(view => view.TrainingSessionId, SessionId)
+            .Add(view => view.Changed, () => changed++));
+        var dialog = await OpenAsync(roster);
+        await ChooseAsync(dialog, "ArrivesLate");
+        dialog.Find(".th-refusal-confirm").Click();
+        roster.WaitForAssertion(() => _sessions.Verify(client => client.RefuseEnrollmentAsync(
+            SessionId, participant.EnrollmentId, It.IsAny<RefuseEnrollmentHttpRequest>()), Times.Once));
+
+        roster.Render(parameters => parameters.Add(view => view.TrainingSessionId, next));
+        roster.WaitForAssertion(() => roster.Find(".th-participant-name").TextContent.Should().Contain("Grace Hopper"));
+        roster.Find(".th-participant-refuse").HasAttribute("disabled").Should().BeFalse();
+        var renderCount = roster.RenderCount;
+        await roster.InvokeAsync(pending.SetResult);
+        roster.WaitForState(() => roster.RenderCount > renderCount);
+
+        Shown().Should().BeEmpty();
+        changed.Should().Be(0);
+        roster.Markup.Should().NotContain("Ada Lovelace");
+        _sessions.Verify(client => client.GetTrainingSessionParticipantsAsync(next, 1, 20), Times.Once);
+    }
+
+    /// <summary>A choice made in a dialog from another roster cannot refuse an enrollment in either session.</summary>
+    [Fact]
+    public async Task ChangingSessionsWhileChoosingAMotiveInvalidatesTheDialog()
+    {
+        Answering(1, APage(1, 1, 1, EligibleParticipant()));
+        var next = Guid.CreateVersion7();
+        _sessions.Setup(client => client.GetTrainingSessionParticipantsAsync(next, 1, 20)).ReturnsAsync(APage(1, 0, 0));
+        var roster = Render<SessionParticipants>(parameters => parameters.Add(view => view.TrainingSessionId, SessionId));
+        var dialog = await OpenAsync(roster);
+        await ChooseAsync(dialog, "Other");
+        await ExplainAsync(dialog, "Private observation");
+
+        roster.Render(parameters => parameters.Add(view => view.TrainingSessionId, next));
+        roster.WaitForAssertion(() => roster.FindAll(".th-participants-empty").Should().ContainSingle());
+        var renderCount = roster.RenderCount;
+        dialog.Find(".th-refusal-confirm").Click();
+        roster.WaitForState(() => roster.RenderCount > renderCount);
+
+        _sessions.Verify(client => client.RefuseEnrollmentAsync(It.IsAny<Guid>(), It.IsAny<Guid>(),
+            It.IsAny<RefuseEnrollmentHttpRequest>()), Times.Never);
+        roster.Markup.Should().NotContain("Private observation");
+        Shown().Should().BeEmpty();
+    }
+
+    /// <summary>A suspension that took effect after opening the tab also disables further attempts.</summary>
+    [Fact]
+    public async Task ANewSuspensionClosesTheActionAndRefreshesTheStanding()
+    {
+        var participant = EligibleParticipant();
+        Answering(1, APage(1, 1, 1, participant));
+        Standing.Setup(source => source.RefreshAsync()).ReturnsAsync(new TrainerStanding(true, "Private reason"));
+        _sessions.Setup(client => client.RefuseEnrollmentAsync(SessionId, participant.EnrollmentId,
+            It.IsAny<RefuseEnrollmentHttpRequest>())).ThrowsAsync(ApiExceptions.Bare(403));
+        var roster = Render<SessionParticipants>(parameters => parameters.Add(view => view.TrainingSessionId, SessionId));
+
+        var dialog = await OpenAsync(roster);
+        await ChooseAsync(dialog, "NotProactive");
+        dialog.Find(".th-refusal-confirm").Click();
+
+        roster.WaitForAssertion(() => roster.Find(".th-refusal-failed").TextContent.Should().Contain("Suspended accounts"));
+        roster.FindAll(".th-participant-refuse").Should().BeEmpty();
+        roster.Markup.Should().NotContain("Private reason");
+        Standing.Verify(source => source.RefreshAsync(), Times.Once);
+    }
+
+    /// <summary>A lost reply and a failed refresh leave no stale actions. Retry reads the roster without resending the refusal.</summary>
+    [Fact]
+    public async Task AnOutageOffersAReadOnlyRetry()
+    {
+        var participant = EligibleParticipant();
+        _sessions.SetupSequence(client => client.GetTrainingSessionParticipantsAsync(SessionId, 1, 20))
+            .ReturnsAsync(APage(1, 1, 1, participant))
+            .ThrowsAsync(ApiExceptions.Unreachable())
+            .ReturnsAsync(APage(1, 0, 0));
+        _sessions.Setup(client => client.RefuseEnrollmentAsync(SessionId, participant.EnrollmentId,
+            It.IsAny<RefuseEnrollmentHttpRequest>())).ThrowsAsync(new HttpRequestException("Private response"));
+        var roster = Render<SessionParticipants>(parameters => parameters.Add(view => view.TrainingSessionId, SessionId));
+
+        var dialog = await OpenAsync(roster);
+        await ChooseAsync(dialog, "RepeatedAbsences");
+        dialog.Find(".th-refusal-confirm").Click();
+
+        roster.WaitForAssertion(() => roster.FindAll(".th-participants-retry").Should().ContainSingle());
+        roster.Find(".th-refusal-failed").TextContent.Should().Contain("Check the participant list");
+        roster.FindAll(".th-participant-refuse").Should().BeEmpty();
+        roster.Markup.Should().NotContain("Private response");
+        roster.Find(".th-participants-retry").Click();
+        roster.WaitForAssertion(() => roster.FindAll(".th-participants-empty").Should().ContainSingle());
+        _sessions.Verify(client => client.RefuseEnrollmentAsync(SessionId, participant.EnrollmentId,
+            It.IsAny<RefuseEnrollmentHttpRequest>()), Times.Once);
+    }
+
+    private async Task<IRenderedComponent<MudDialogProvider>> OpenAsync(IRenderedComponent<SessionParticipants> roster)
+    {
+        var dialog = Render<MudDialogProvider>();
+        await roster.InvokeAsync(() => roster.Find(".th-participant-refuse").Click());
+        dialog.WaitForAssertion(() => dialog.FindAll(".th-refusal-confirm").Should().ContainSingle());
+        return dialog;
+    }
+
+    private static Task ChooseAsync(IRenderedComponent<MudDialogProvider> dialog, string motive) =>
+        dialog.InvokeAsync(() => dialog.FindComponent<MudSelect<string>>().Instance.ValueChanged.InvokeAsync(motive));
+
+    private static Task ExplainAsync(IRenderedComponent<MudDialogProvider> dialog, string explanation) =>
+        dialog.InvokeAsync(() => dialog.FindComponent<MudTextField<string>>().Instance.ValueChanged.InvokeAsync(explanation));
+
+    private static SessionParticipantHttpResponse EligibleParticipant()
+    {
+        var participant = AParticipant("Ada", "Lovelace", "Onsite");
+        participant.CanRefuse = true;
+        return participant;
     }
 
     private void Answering(int page, PagedHttpResponseOfSessionParticipantHttpResponse answer) =>

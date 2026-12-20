@@ -213,4 +213,22 @@
   <data name="CanceledOn" xml:space="preserve">
     <value>Canceled on {0}.</value>
   </data>
+  <data name="ActionsHeader" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="ContactTrainer" xml:space="preserve">
+    <value>Write to the trainer</value>
+  </data>
+  <data name="RefusedByTrainer" xml:space="preserve">
+    <value>The trainer refused your enrollment.</value>
+  </data>
+  <data name="RefusedOn" xml:space="preserve">
+    <value>The trainer refused your enrollment on {0}.</value>
+  </data>
+  <data name="RefundDue" xml:space="preserve">
+    <value>You are owed a full refund of {0} €. Payment is handled separately.</value>
+  </data>
+  <data name="StatusRefused" xml:space="preserve">
+    <value>Refused</value>
+  </data>
 </root>

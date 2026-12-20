@@ -317,7 +317,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-two consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its twenty-three consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
@@ -333,7 +333,7 @@ verification, the account's language, account erasure.
   `EmailVerificationRequestedIntegrationEvent`,
   `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
   `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
-  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`,
+  `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`,
   `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
@@ -517,7 +517,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | An occurrence of a session and its schedule; put in a calendar by the calendar alone |
 | **Enrollment** | One member's place in one session, from the moment they enroll to the moment they withdraw or the session is canceled | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
 | **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on a day is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
-| **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, or `Canceled` with its session; confirmation survives the last occurrence and carries no attendance verdict |
+| **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
+| **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, `Refused`, or `Canceled` with its session; confirmation survives the last occurrence and carries no attendance verdict |
 | **EnrollmentDomainService** | The one way a seat is taken, changed for a day or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each day's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding. A published session with occupied seats stays open only to its current participants |
@@ -629,7 +630,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   inactive at the last scheduled end. Scheduling stops returning joining details then, even
   when the attendance worker is still waiting for a day outcome. Individual participation
   depends on marks and day outcomes (ENR-42–43, [ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
-- A trainer can read another trainer's latest eligible assessment by participant. The
+- A trainer can read another trainer's latest eligible evaluation and unexpired refusal motive by participant. The
   history excludes attendance marks, correction reasons and private observations. Names
   and titles come from the current accounts and Catalog (ENR-38, ADR 0171).
 - Present and late attendees require a grade per occurrence. Each evaluation window ends
@@ -727,7 +728,7 @@ Every one of them exists twice, once per application style.
 | Open the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has begun; asking again changes nothing |
 | Read the attendance sheet of one own day | Trainer | `AttendanceSheet`, each participant named by their account |
 | Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
-| Find a participant and read their history | Any trainer | Match both names against retained enrollments. Read eligible assessments by account, including provisional grades, without opening a session (ENR-38). |
+| Find a participant and read their history | Any trainer | Match both names against retained enrollments. Read eligible evaluations and refusals by account, including provisional grades, without opening a session (ENR-38). |
 | Read evaluations | Session trainer | Latest eligible grades and their session mean per enrollment (EVA-05). |
 | Find a participant and read that person's marks | Administrator | Both names, then the selected account. No session roster (ADM-07). |
 | Correct a recorded mark | Administrator | `AttendanceSheet` requires a different mark and a confidential reason. Only administration may change that mark again. Corrections stop after 24 months and cannot create a first mark or change the outcome (ATT-13). |
@@ -804,6 +805,10 @@ session the system canceled, to the member and the trainer for a seat taken, cha
 given back, to the participants who follow remotely for a new room, and the reminder (ADR 0132,
 ADR 0136, ADR 0139, ADR 0140, ADR 0143).
 
+A trainer can refuse an enrollment before the first start (ENR-35–37). The enrollment and
+the session change in one save. The participant alone receives an email. The agreed price
+determines the full refund due (FIN-23). The decision survives expiry of the motive.
+
 ### What this context does not do yet
 
 The remaining gaps are listed here. The
@@ -812,15 +817,12 @@ The remaining gaps are listed here. The
 - **Financial retention and trainer alerts.** The [retention policy](../functional/participant-retention.md)
   leaves two decisions open. How long must financial evidence remain linked to an enrollment
   (OPEN-15)? How long can a negative entry affect an alert (OPEN-25)?
-- **Refusal and exclusion.** The session trainer can end one enrollment before the
-  first start by refusal or during the session by exclusion. The planned refund covers
-  the full agreed price for refusal and the remaining instructional hours for exclusion.
-  Personal absence leaves delivered hours consumed (ENR-35, ENR-44, FIN-23–24).
+- **Exclusion.** After the first start, the planned refund covers remaining instructional
+  hours. Personal absence leaves delivered hours consumed (ENR-44, FIN-24).
 - **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.
-- **Enrollment refusals and alerts.** The refusal workflow (#244) and warning about a
-  negative record (#247) remain planned. A session canceled before the
+- **Negative record alerts.** The warning to the trainer (#247) remains planned. A session canceled before the
   attendance sheet existed has no sheet for the days it held (ADR 0149).
 - **Waiting list (decided, WAI-01–11).** Today a full room refuses an onsite seat. Scheduling
   will keep the order of requests per session and reserve room capacity for the first eligible

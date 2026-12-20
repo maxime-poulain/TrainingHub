@@ -340,6 +340,10 @@ flowchart LR
     ES --> EN["🟡 Enrollment"]
     ES --> AG
     EN --> E3["🟠 ParticipantEnrolledDomainEvent"]
+    TR244["Trainer"] --> C244["Refuse enrollment"]
+    C244 --> EN
+    EN --> E244["🟠 EnrollmentRefusedDomainEvent"]
+    E244 --> P244["🟣 Notify the participant after commit"]
     EN --> E4["🟠 ParticipantWithdrewDomainEvent"]
     EN --> E5["🟠 ParticipantChangedSeatDomainEvent"]
     E3 --> P3["🟣 Publish ParticipantEnrolledIntegrationEvent"]
@@ -402,7 +406,7 @@ flowchart LR
     class INV,INV2,HIST,LEGACY invariant
 ```
 
-Scheduling raises seven events. Four are about sessions that already exist. Every cancellation goes
+Scheduling raises eight events. Four are about sessions that already exist. Every cancellation goes
 through `TrainingSession.RecordCancellation`, which raises `TrainingSessionCanceledDomainEvent`.
 A trainer can cancel a published session. The system can cancel it when enrollment falls short
 of the minimum at settlement (ADR 0121) or when a training or trainer leaves the catalog
@@ -412,7 +416,7 @@ A day moves through
 translated into a fact staged in Scheduling's own outbox, written by the save that decided it, and
 the notices to the participants, and to the trainer when the system decided a cancellation, wait
 on it (ADR 0132). Both carry the cause or the reason, never the note a trainer wrote: the note is
-confidential, and a notice reads the category. The other three are a member's: `ParticipantEnrolledDomainEvent` when they take a seat,
+confidential, and a notice reads the category. Three seat events follow a member’s own actions. `ParticipantEnrolledDomainEvent` when they take a seat,
 `ParticipantWithdrewDomainEvent` when they give it back by their own choice, and
 `ParticipantChangedSeatDomainEvent` when they change the seat they hold for one day. A seat given
 back for an erased account raises nothing, because the member chose nothing, and a request for the
@@ -555,6 +559,7 @@ Neither decision cancels the session.
 | Reschedule an occurrence | `AttendanceSheet` | — | `TrainingOccurrenceRescheduledDomainEvent` | Move the day's sheet, if it was opened, to the new schedule, in the same save; its marks stay | `RescheduleTheSheetWhenTrainingOccurrenceRescheduledDomainEventHandler` |
 | Enroll in a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | Not the session's own trainer; an address proved; no seat held in it already; the session published, open to newcomers and to enrollment; a seat it offers, and a room not full on any day | `ParticipantEnrolledDomainEvent` | Commit `ParticipantEnrolledIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler` |
 | Change seat for one occurrence | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment in a published session; a seat the session offers; the occurrence more than 48 hours away; a seat left in the room that day. The seat already held changes nothing | `ParticipantChangedSeatDomainEvent` | Commit `ParticipantChangedSeatIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantChangedSeatDomainEventHandler` |
+| Refuse an enrollment | `TrainingSession` and `Enrollment` through `EnrollmentDomainService` | The active trainer owns the session, the enrollment is confirmed, the motive is valid and the first occurrence has yet to start | `EnrollmentRefusedDomainEvent` | Give back the seats, preserve the minimum decision and stage the participant notice without the motive | `PublishIntegrationEventWhenEnrollmentRefusedDomainEventHandler` |
 | Withdraw from a session | `TrainingSession` and `Enrollment`, decided by `EnrollmentDomainService` | The session neither canceled nor completed, which answers first; a confirmed enrollment; the first occurrence has not started | `ParticipantWithdrewDomainEvent` | Commit `ParticipantWithdrewIntegrationEvent` to Scheduling's outbox; the worker confirms to the member and tells the trainer | `PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler` |
 | Settle a closed enrollment *(settlement worker)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Published, enrollment closed, still unsettled. A departure may already have confirmed the session (ADR 0161). The worker cancels for `BelowMinimum` only before the session starts | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
 | Withdraw a training *(the catalog's facts)* | `TrainingSession` and `TrainerCalendar`, decided by `TrainingSessionPlanningDomainService` | Apply the draft rules above (INT-01–04). Keep published sessions with occupied seats for current participants. Cancel empty published sessions for `TrainingWithdrawn` unless already over. Deletion or transfer also cancels legacy drafts with history unless already over | `TrainingSessionCanceledDomainEvent`, when it cancels | The two of a cancellation | The two of a cancellation |
@@ -572,7 +577,7 @@ Neither decision cancels the session.
 | Complete a session *(attendance worker)* | `TrainingSession` | Published, and every one of its days has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log that the session is completed; nothing leaves Scheduling | `AuditWhenTrainingSessionCompletedDomainEventHandler` |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
 
-Scheduling's seven domain events are answered by ten handlers. Four act inside the transaction: a
+Scheduling's eight domain events are answered by eleven handlers. Four act inside the transaction: a
 canceled session ends its enrollments, and opens the sheets of the days it held, in the save that
 canceled it (ADR 0135, ADR 0149), a moved day takes its sheet along (ADR 0150), and a completed
 session is logged. The others each
@@ -603,6 +608,7 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `TrainingOccurrenceRescheduledIntegrationEvent` | `NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler` |
 | `TrainingSessionRemoteAccessChangedIntegrationEvent` | `NotifyRemoteParticipantsWhenTrainingSessionRemoteAccessChangedIntegrationEventHandler` |
 | `ParticipantEnrolledIntegrationEvent` | `NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler`, `NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler` |
+| `EnrollmentRefusedIntegrationEvent` | `NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler` |
 | `ParticipantWithdrewIntegrationEvent` | `NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler`, `NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler` |
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
 | `TrainingOccurrenceReminderDueIntegrationEvent` | `RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler` |
@@ -611,7 +617,9 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 
 A trainer searches by first and last name, then selects the account. Scheduling checks
 enrollment visibility and current account existence on direct access too. It projects
-the latest eligible evaluations with current author names and training titles. This
+eligible evaluations and unexpired refusal motives with current author names and training titles.
+Before paging, merge occurrence starts and refusal decisions in descending order. At a tie,
+refusals precede evaluations, with enrollment IDs ordering simultaneous refusals. This
 read emits no event and opens no session aggregate (ENR-38, ADR 0171).
 
 ### Open question about a future alert

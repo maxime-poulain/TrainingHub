@@ -73,7 +73,7 @@
     <value>Тренер не может записаться на собственную сессию.</value>
   </data>
   <data name="Enrollment.SessionStarted" xml:space="preserve">
-    <value>Сессия уже началась: участник больше не может от неё отказаться.</value>
+    <value>Сессия уже началась. Отменить или отклонить запись больше нельзя.</value>
   </data>
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Подтвердите адрес электронной почты перед записью: все уведомления о сессии приходят на него.</value>
@@ -260,5 +260,14 @@
   </data>
   <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
     <value>Оценивать можно только присутствующих или опоздавших участников.</value>
+  </data>
+  <data name="Enrollment.InvalidMotive" xml:space="preserve">
+    <value>Выберите причину отказа.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation" xml:space="preserve">
+    <value>Пояснение от 1 до 500 символов обязательно только для причины «Другое».</value>
+  </data>
+  <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
+    <value>Преподаватель отклонил вашу запись на эту сессию.</value>
   </data>
 </root>

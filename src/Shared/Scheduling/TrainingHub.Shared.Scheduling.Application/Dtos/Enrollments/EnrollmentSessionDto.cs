@@ -15,6 +15,9 @@ public sealed record EnrollmentSessionDto
     /// <summary>The session.</summary>
     public required Guid Id { get; init; }
 
+    /// <summary>Identifies the contact for a refused enrollment.</summary>
+    public Guid TrainerId { get; init; }
+
     /// <summary>The training the session delivers.</summary>
     public required Guid TrainingId { get; init; }
 

@@ -31,7 +31,7 @@ public sealed class EnrollmentHttpResponse
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 
-    /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, or <c>Canceled</c> with its session.</summary>
+    /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, <c>Refused</c>, or <c>Canceled</c> with its session.</summary>
     public required string Status { get; init; }
 
     /// <summary>Whether the enrollment is confirmed in a published session whose last occurrence has yet to end.</summary>
@@ -45,6 +45,12 @@ public sealed class EnrollmentHttpResponse
     /// or <see langword="null"/> while it has not been.
     /// </summary>
     public DateTimeOffset? CanceledAt { get; init; }
+
+    /// <summary>When the trainer refused this enrollment, if applicable.</summary>
+    public DateTimeOffset? RefusedAt { get; init; }
+
+    /// <summary>The trainer the refused participant may contact through the catalog.</summary>
+    public Guid? RefusedByTrainerId { get; init; }
 
     /// <summary>
     /// The session the enrollment is for — which training, when, how, where, and whether it still

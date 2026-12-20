@@ -15,6 +15,13 @@ public static class ParticipantRetention
     /// <summary>Calendar months during which grades, private observations and outcome notes remain available.</summary>
     public const int EvaluationMonths = 12;
 
+    /// <summary>Calendar months during which trainers may read a refusal and its explanation.</summary>
+    public const int RefusalMonths = 12;
+
+    /// <summary>Whether the motive has expired, independently of the enrollment itself.</summary>
+    public static bool RefusalExpired(DateTimeOffset refusedAt, DateTimeOffset now)
+        => now >= refusedAt.ToUniversalTime().AddMonths(RefusalMonths);
+
     /// <summary>Whether the operational enrollment has reached its deadline.</summary>
     public static bool EnrollmentExpired(DateTimeOffset endedAt, DateTimeOffset now)
         => now >= endedAt.ToUniversalTime().AddMonths(EnrollmentMonths);

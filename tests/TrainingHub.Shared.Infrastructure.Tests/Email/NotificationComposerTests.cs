@@ -734,4 +734,19 @@ public sealed class NotificationComposerTests
             notification.Body.Should().Contain($"A day of the session of “{title}” has been moved.");
         }
     }
+
+    /// <summary>The participant receives the trainer's contact page and the refund entitlement.</summary>
+    [Theory]
+    [InlineData("en", "Your enrollment was refused", "full refund")]
+    [InlineData("fr", "Votre inscription a été refusée", "remboursement intégral")]
+    [InlineData("ru", "Ваша запись отклонена", "полный возврат")]
+    public void RefusalNamesTheTrainingAndLinksTheTrainer(string language, string subject, string refund)
+    {
+        var trainerId = Guid.CreateVersion7();
+        var notification = _sut.EnrollmentRefused(language, Recipient, "C# basics", trainerId);
+
+        notification.Subject.Should().Be(subject);
+        notification.Body.Should().Contain(Recipient).And.Contain("C# basics")
+            .And.Contain(refund).And.Contain($"/catalog/trainers/{trainerId}");
+    }
 }

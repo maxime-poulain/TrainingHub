@@ -11,12 +11,6 @@ public sealed class OccurrenceEvaluation : ValueObject
     /// <summary>Time after the end of one occurrence during which the trainer can grade.</summary>
     public static readonly TimeSpan GracePeriod = TimeSpan.FromDays(7);
 
-    private static readonly string[] KnownMotives =
-    [
-        "NotActive", "NotProactive", "DisturbsOthers", "ArrivesLate",
-        "RepeatedAbsences", "DisrespectfulBehavior", "Other"
-    ];
-
     /// <summary>The enrollment on this sheet.</summary>
     public EnrollmentId EnrollmentId { get; }
 
@@ -64,14 +58,14 @@ public sealed class OccurrenceEvaluation : ValueObject
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(motives);
-        if (motives.Any(motive => !KnownMotives.Contains(motive)))
+        if (motives.Any(motive => !ConductMotive.IsKnown(motive)))
         {
             return Result<OccurrenceEvaluation>.Failure(AttendanceSheetErrorCodes.InvalidMotive, "Unknown conduct motive.");
         }
 
         return EvaluationScore.Create(score).Bind(grade =>
         {
-            if ((grade.RequiresComment || motives.Contains("Other")) && string.IsNullOrWhiteSpace(comment))
+            if ((grade.RequiresComment || motives.Contains(ConductMotive.OtherName)) && string.IsNullOrWhiteSpace(comment))
             {
                 return Result<OccurrenceEvaluation>.Failure(AttendanceSheetErrorCodes.MissingComment,
                     "Explain a grade below 6 or a conduct motive of Other.");

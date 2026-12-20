@@ -435,4 +435,19 @@
   <data name="ReceivedBodyUnnamed" xml:space="preserve">
     <value>A colleague handed you their training “{0}”. It is now among your trainings, in the state it was in.</value>
   </data>
+  <data name="EnrollmentRefusedSubject" xml:space="preserve">
+    <value>Your enrollment was refused</value>
+  </data>
+  <data name="EnrollmentRefusedBody" xml:space="preserve">
+    <value>The trainer refused your enrollment in “{0}”.</value>
+  </data>
+  <data name="EnrollmentRefusedUntitled" xml:space="preserve">
+    <value>The trainer refused your enrollment.</value>
+  </data>
+  <data name="EnrollmentRefusedRefund" xml:space="preserve">
+    <value>You are entitled to a full refund of the agreed price.</value>
+  </data>
+  <data name="EnrollmentRefusedContact" xml:space="preserve">
+    <value>You can write to the trainer here: {0}</value>
+  </data>
 </root>

@@ -1,6 +1,6 @@
 # 0147 — Let a trainer refuse an enrollment for a motive
 
-- **Status:** Proposed
+- **Status:** Accepted for refusals (ENR-35–37). The alert remains proposed (#247).
 - **Date:** 2026-12-18
 
 ## Context

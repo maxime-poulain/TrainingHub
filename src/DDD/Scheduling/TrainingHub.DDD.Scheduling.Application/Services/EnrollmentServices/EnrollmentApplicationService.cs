@@ -183,7 +183,7 @@ public sealed class EnrollmentApplicationService(
 
         var session = sessions.SingleOrDefault();
         var now = timeProvider.GetUtcNow();
-        var end = enrollment.WithdrawnAt ?? enrollment.CanceledAt
+        var end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt
             ?? session?.Occurrences.Max(day => (DateTimeOffset?)day.Schedule.EndsAt);
         if (end is null || ParticipantRetention.EnrollmentExpired(end.Value, now))
         {

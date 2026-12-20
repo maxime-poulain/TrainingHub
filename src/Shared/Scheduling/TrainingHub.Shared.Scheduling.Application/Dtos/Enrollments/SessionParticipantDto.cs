@@ -13,6 +13,9 @@ public sealed class SessionParticipantDto
     /// <summary>The enrollment.</summary>
     public required Guid EnrollmentId { get; init; }
 
+    /// <summary>Whether this enrollment can still be refused at the time of the read.</summary>
+    public bool CanRefuse { get; init; }
+
     /// <summary>The participant's first name, or <see langword="null"/>.</summary>
     public string? Firstname { get; init; }
 

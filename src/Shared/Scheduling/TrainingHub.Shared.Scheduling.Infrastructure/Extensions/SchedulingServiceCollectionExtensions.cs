@@ -169,6 +169,8 @@ public static class SchedulingServiceCollectionExtensions
                 NotifyTrainerWhenParticipantEnrolledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantEnrolledIntegrationEvent>,
                 NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<EnrollmentRefusedIntegrationEvent>,
+                NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,
                 NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>,

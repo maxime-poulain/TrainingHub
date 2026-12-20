@@ -60,31 +60,41 @@ public sealed class ParticipantHistoryTests : ComponentTest
         page.FindAll(".th-history-pages").Should().BeEmpty();
     }
 
-    /// <summary>Back restores the search criteria and asks for fresh matches on the same page.</summary>
+    /// <summary>A trainer reads another trainer's refusal as plain text and returns to fresh search results.</summary>
     [Fact]
     public async Task BackToSearchRefreshesTheSamePageWithoutKeepingAnAssessment()
     {
+        var authorization = this.AddAuthorization();
+        authorization.SetAuthorized("Alan Turing");
+        authorization.SetPolicies(SessionPolicies.Trainer, SessionPolicies.Member);
+        const string explanation = "See the <strong>résumé & references</strong>.";
         _history.Setup(client => client.SearchEnrolledParticipantsAsync("Ada", "Lovelace", 1, null))
             .ReturnsAsync(Match(Guid.CreateVersion7(), 1));
         _history.SetupSequence(client => client.SearchEnrolledParticipantsAsync("Ada", "Lovelace", 2, null))
             .ReturnsAsync(Match(_participantId, 2))
             .ReturnsAsync(new PagedHttpResponseOfEnrolledParticipantHttpResponse { Page = 2 });
         _history.Setup(client => client.GetParticipantHistoryAsync(_participantId, 1, null))
-            .ReturnsAsync(Entries(Evaluation()));
+            .ReturnsAsync(Entries(Evaluation(), Refusal("Other", explanation)));
         var page = Render<ParticipantHistory>();
         await TypeAsync(page, 0, "Lovelace");
         await TypeAsync(page, 1, "Ada");
         page.Find(".th-history-search").Click();
         await NextAsync(page);
 
+        page.Find(".th-history-open").GetAttribute("href").Should().Be($"/participants/{_participantId}/history");
         page.Render(parameters => parameters.Add(view => view.ParticipantId, _participantId));
         page.Find(".th-history-comment").TextContent.Should().Contain("Revise proofs.");
+        page.FindAll(".th-history-author")[1].TextContent.Should().Contain("Katherine Johnson");
+        page.Find(".th-history-refusal").TextContent.Should().Be("Other");
+        page.Find(".th-history-explanation").TextContent.Should().Be(explanation);
+        page.FindAll(".th-history-explanation strong").Should().BeEmpty();
         page.Find(".th-history-back").GetAttribute("href").Should().Be("/participants");
         page.Render(parameters => parameters.Add(view => view.ParticipantId, null));
 
         page.FindAll(".th-history-no-match").Should().ContainSingle();
         page.FindAll(".th-history-entry").Should().BeEmpty();
-        page.Markup.Should().NotContain("Revise proofs.");
+        page.Find(".th-history").TextContent.Should().NotContain("Revise proofs.")
+            .And.NotContain(explanation).And.NotContain("Katherine Johnson");
         page.FindComponents<MudTextField<string>>()[0].Instance.GetState(field => field.Value).Should().Be("Lovelace");
         _history.Verify(client => client.SearchEnrolledParticipantsAsync("Ada", "Lovelace", 2, null), Times.Exactly(2));
     }
@@ -126,15 +136,8 @@ public sealed class ParticipantHistoryTests : ComponentTest
         final.TrainingTitle = null;
         final.Comment = null;
         final.Motives = [];
-        var refusal = new ParticipantHistoryEntryHttpResponse
-        {
-            ParticipantFirstname = "Ada",
-            ParticipantLastname = "Lovelace",
-            TrainingTitle = "Algebra",
-            RecordedAt = entry.RecordedAt,
-            RefusalMotive = "Other",
-            RefusalExplanation = "See the training agreement."
-        };
+        const string explanation = "See the <strong>training agreement</strong>.";
+        var refusal = Refusal("Other", explanation);
         _history.Setup(client => client.GetParticipantHistoryAsync(_participantId, 1, null))
             .ReturnsAsync(Entries(entry, final));
         _history.Setup(client => client.GetParticipantHistoryAsync(_participantId, 2, null))
@@ -162,18 +165,45 @@ public sealed class ParticipantHistoryTests : ComponentTest
 
         await NextAsync(page);
 
-        page.Find(".th-history-refusal").TextContent.Should().Contain("Other");
-        page.Markup.Should().Contain("See the training agreement.").And.NotContain("Revise proofs.");
+        page.Find(".th-history-title").TextContent.Should().Contain("Ada Lovelace");
+        page.Find(".th-history-author").TextContent.Should().Contain("Katherine Johnson");
+        page.Find(".th-history-training").TextContent.Should().Contain("Algebra");
+        page.Find(".th-history-date").TextContent.Should().Contain("January").And.Contain("2026").And.Contain("00:15");
+        page.Find(".th-history-refusal").TextContent.Should().Be("Other");
+        page.Find(".th-history-explanation").TextContent.Should().Be(explanation);
+        page.FindAll(".th-history-comment").Should().BeEmpty();
+        page.FindAll(".th-history-motives").Should().BeEmpty();
         page.FindAll(".th-history-grade").Should().BeEmpty();
         page.FindAll(".th-history-status").Should().BeEmpty();
     }
 
-    /// <summary>When a page disappears, the remaining records are still reachable.</summary>
+    /// <summary>A refusal displays only its own reason. Only Other can carry an explanation.</summary>
+    [Theory]
+    [InlineData("RepeatedAbsences", "Repeated absences")]
+    [InlineData("UnknownMotive", "Reason unavailable")]
+    public void RefusalHidesUnrelatedDetailsAndUnknownCodes(string motive, string label)
+    {
+        var refusal = Refusal(motive, "Unrelated explanation");
+        refusal.AdditionalProperties["observation"] = "Private note";
+        refusal.AdditionalProperties["email"] = "private@example.org";
+        refusal.AdditionalProperties["mark"] = "Absent";
+        _history.Setup(client => client.GetParticipantHistoryAsync(_participantId, 1, null))
+            .ReturnsAsync(Entries(refusal));
+
+        var page = Open();
+
+        page.Find(".th-history-refusal").TextContent.Should().Be(label);
+        page.FindAll(".th-history-explanation").Should().BeEmpty();
+        page.Markup.Should().NotContain("Unrelated explanation").And.NotContain("Private note")
+            .And.NotContain("private@example.org").And.NotContain("Absent").And.NotContain(motive);
+    }
+
+    /// <summary>When the last page disappears, a fresh read drops expired refusals and keeps the remaining grade.</summary>
     [Fact]
     public async Task HistoryReturnsToTheFirstPageWhenRecordsExpire()
     {
         _history.SetupSequence(client => client.GetParticipantHistoryAsync(_participantId, 1, null))
-            .ReturnsAsync(Entries(Evaluation(), Evaluation()))
+            .ReturnsAsync(Entries(Evaluation(), Refusal("Other", "Expired explanation")))
             .ReturnsAsync(Entries(Evaluation()));
         _history.Setup(client => client.GetParticipantHistoryAsync(_participantId, 2, null))
             .ReturnsAsync(new PagedHttpResponseOfParticipantHistoryEntryHttpResponse
@@ -183,9 +213,14 @@ public sealed class ParticipantHistoryTests : ComponentTest
                 TotalCount = 1
             });
         var page = Open();
+        page.Find(".th-history-count").TextContent.Should().Contain("History entries: 3");
+        page.Find(".th-history-explanation").TextContent.Should().Be("Expired explanation");
 
         await NextAsync(page);
 
+        page.Find(".th-history-count").TextContent.Should().Contain("History entries: 1");
+        page.Find(".th-history-grade").TextContent.Should().Contain("0/10");
+        page.Markup.Should().NotContain("Expired explanation").And.NotContain("Katherine Johnson");
         page.FindAll(".th-history-entry").Should().ContainSingle();
         page.FindAll(".th-history-pages").Should().BeEmpty();
     }
@@ -205,11 +240,12 @@ public sealed class ParticipantHistoryTests : ComponentTest
         page.Render(parameters => parameters.Add(view => view.ParticipantId, next));
         page.WaitForAssertion(() => page.FindAll(".th-history-empty").Should().ContainSingle());
         var renderCount = page.RenderCount;
-        await page.InvokeAsync(() => pending.SetResult(Entries(Evaluation())));
+        await page.InvokeAsync(() => pending.SetResult(Entries(Evaluation(), Refusal("Other", "Private explanation"))));
         page.WaitForState(() => page.RenderCount > renderCount);
 
         page.FindAll(".th-history-entry").Should().BeEmpty();
-        page.Markup.Should().NotContain("Lovelace");
+        page.Find(".th-history-empty").TextContent.Should().Contain("No evaluations or enrollment refusals");
+        page.Markup.Should().NotContain("Lovelace").And.NotContain("Private explanation");
     }
 
     /// <summary>Retry a failed read without disclosing any private response detail or retrying access denial.</summary>
@@ -244,23 +280,29 @@ public sealed class ParticipantHistoryTests : ComponentTest
         page.Markup.Should().NotContain("Private details");
     }
 
-    /// <summary>Both the recorded concern and the current assessment status follow the reader's language.</summary>
+    /// <summary>The same conduct motive reads alike on evaluations and refusals in every language.</summary>
     [Theory]
-    [InlineData("fr", "Provisoire", "Perturbe les autres")]
-    [InlineData("ru", "Предварительная", "Мешает другим")]
-    public void HistoryUsesTheReadersLanguage(string culture, string status, string motive)
+    [InlineData("en", "Provisional", "Disrupts others", "Enrollment refused", "Other")]
+    [InlineData("fr", "Provisoire", "Perturbe les autres", "Inscription refusée", "Autre")]
+    [InlineData("ru", "Предварительная", "Мешает другим", "Отказ в записи", "Другое")]
+    public void HistoryUsesTheReadersLanguage(string culture, string status, string motive, string refused, string other)
     {
         var previous = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
         try
         {
             _history.Setup(client => client.GetParticipantHistoryAsync(_participantId, 1, null))
-                .ReturnsAsync(Entries(Evaluation()));
+                .ReturnsAsync(Entries(Evaluation(), Refusal("DisturbsOthers"), Refusal("Other", "Check the agreement.")));
 
             var page = Open();
 
             page.Find(".th-history-status").TextContent.Should().Contain(status);
             page.Find(".th-history-motives").TextContent.Should().Contain(motive);
+            page.FindAll(".th-history-refused").Select(label => label.TextContent).Should().Equal(refused, refused);
+            page.FindAll(".th-history-refusal").Select(reason => reason.TextContent).Should().Equal(motive, other);
+            page.Find(".th-history-explanation").TextContent.Should().Be("Check the agreement.");
+            page.FindAll(".th-history-grade").Should().ContainSingle();
+            page.FindAll(".th-history-status").Should().ContainSingle();
         }
         finally
         {
@@ -295,6 +337,19 @@ public sealed class ParticipantHistoryTests : ComponentTest
             Page = 1,
             TotalCount = entries.Length == 2 ? 3 : entries.Length,
             TotalPages = entries.Length == 2 ? 2 : 1
+        };
+
+    private static ParticipantHistoryEntryHttpResponse Refusal(string motive, string? explanation = null) =>
+        new()
+        {
+            ParticipantFirstname = "Ada",
+            ParticipantLastname = "Lovelace",
+            TrainerFirstname = "Katherine",
+            TrainerLastname = "Johnson",
+            TrainingTitle = "Algebra",
+            RecordedAt = new DateTimeOffset(2025, 12, 31, 23, 15, 0, TimeSpan.Zero),
+            RefusalMotive = motive,
+            RefusalExplanation = explanation
         };
 
     private static ParticipantHistoryEntryHttpResponse Evaluation() =>

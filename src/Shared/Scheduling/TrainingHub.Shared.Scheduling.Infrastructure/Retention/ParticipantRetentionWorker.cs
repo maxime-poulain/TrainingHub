@@ -24,6 +24,8 @@ public sealed class ParticipantRetentionWorker(
 
             var cutoff = timeProvider.GetUtcNow();
             var offset = 0;
+            var refusalOffset = 0;
+            var motives = 0;
             var due = 0;
             var reminders = 0;
             try
@@ -43,9 +45,23 @@ public sealed class ParticipantRetentionWorker(
                     }
                 }
 
+                while (true)
+                {
+                    stoppingToken.ThrowIfCancellationRequested();
+                    await using var scope = scopeFactory.CreateAsyncScope();
+                    var batch = scope.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>();
+                    var (scanned, expired) = await batch.ProcessRefusalsAsync(cutoff, settings, refusalOffset, stoppingToken);
+                    motives += expired;
+                    refusalOffset += scanned;
+                    if (scanned < settings.BatchSize)
+                    {
+                        break;
+                    }
+                }
+
                 logger.LogInformation(
-                    "Participant retention reviewed {Scanned} sheets. Due sheets {Due}, reminders {Reminders}, report only {ReportOnly}.",
-                    offset, due, reminders, settings.ReportOnly);
+                    "Participant retention reviewed {Scanned} sheets. Due sheets {Due}, reminders {Reminders}, refusal motives {Motives}, report only {ReportOnly}.",
+                    offset, due, reminders, motives, settings.ReportOnly);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

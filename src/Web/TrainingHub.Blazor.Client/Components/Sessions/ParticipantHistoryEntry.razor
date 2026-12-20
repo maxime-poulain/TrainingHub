@@ -17,12 +17,12 @@
     </div>
     @if (Entry.RefusalMotive is { } refusal)
     {
-        <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["EnrollmentRefused"]</MudText>
+        <MudText Typo="Typo.subtitle2" Class="th-cue-label th-history-refused">@L["EnrollmentRefused"]</MudText>
         <div class="th-history-notes">
-            <MudText Class="th-history-refusal">@L[refusal]</MudText>
-            @if (!string.IsNullOrWhiteSpace(Entry.RefusalExplanation))
+            <MudText Typo="Typo.subtitle2" Class="th-history-refusal">@ConductMotives.Label(refusal, L)</MudText>
+            @if (refusal == ConductMotives.Other && !string.IsNullOrWhiteSpace(Entry.RefusalExplanation))
             {
-                <MudText Class="th-history-comment">@Entry.RefusalExplanation</MudText>
+                <MudText Class="th-history-explanation">@Entry.RefusalExplanation</MudText>
             }
         </div>
     }
@@ -41,7 +41,7 @@
                 @if (Entry.Motives.Count > 0)
                 {
                     <MudText Typo="Typo.subtitle2" Class="th-history-motives">
-                        @(string.Join(", ", Entry.Motives.Select(motive => L[motive].Value)))
+                        @(string.Join(", ", Entry.Motives.Select(motive => ConductMotives.Label(motive, L))))
                     </MudText>
                 }
                 @if (!string.IsNullOrWhiteSpace(Entry.Comment))

@@ -28,6 +28,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.G
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetParticipants;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.PlanOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RefuseEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RemoveOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
@@ -116,6 +117,21 @@ public static class HttpToApplicationMappings
     /// <returns>The command.</returns>
     public static DiscardTrainingSessionCommand ToDiscardTrainingSessionCommand(Guid trainingSessionId) =>
         new() { TrainingSessionId = trainingSessionId };
+
+    /// <summary>Combines the identifiers on the route with the trainer's reason.</summary>
+    public static RefuseEnrollmentCommand ToRefuseEnrollmentCommand(
+        this RefuseEnrollmentHttpRequest request, Guid trainingSessionId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return new RefuseEnrollmentCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            EnrollmentId = enrollmentId,
+            Motive = request.Motive,
+            Explanation = request.Explanation
+        };
+    }
 
     /// <summary>
     /// Builds the command that cancels a session, for the cause the trainer chose.

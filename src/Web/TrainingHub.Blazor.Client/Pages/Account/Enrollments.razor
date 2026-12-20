@@ -17,10 +17,18 @@
 <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
     <MudText Typo="Typo.h4" GutterBottom="true">@L["MyEnrollments"]</MudText>
 
-    @if (_page is null)
+    @if (_loadFailed)
     {
         <MudStack AlignItems="AlignItems.Center" Class="my-8">
-            <MudProgressCircular Indeterminate="true" Size="Size.Large" />
+            <MudText role="alert" Color="Color.Error" Class="th-enrollments-failed">@L["EnrollmentsLoadFailed"]</MudText>
+            <MudButton Color="Color.Primary" OnClick="LoadAsync" Class="th-enrollments-retry">@Common["Retry"]</MudButton>
+        </MudStack>
+    }
+    else if (_page is null)
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="my-8">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Class="th-enrollments-loading"
+                                 aria-label="@L["MyEnrollments"]" />
         </MudStack>
     }
     else if (_page.Items.Count == 0)
@@ -40,7 +48,7 @@
                 <MudTh>@L["SeatHeader"]</MudTh>
                 <MudTh>@L["PriceHeader"]</MudTh>
                 <MudTh>@L["StatusHeader"]</MudTh>
-                <MudTh />
+                <MudTh>@L["ActionsHeader"]</MudTh>
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="@L["TrainingHeader"]" Class="th-enrollment-training">
@@ -105,7 +113,7 @@
                                 }
                             </div>
                         }
-                        @if (context.IsActive && context.Session?.Access is { } access)
+                        @if (context.Status == Confirmed && context.IsActive && context.Session?.Access is { } access)
                         {
                             @* How to get in from the seats held, which only a participant reads
                                (ADR 0138): the remote room, the place, or both when the days differ. *@
@@ -151,20 +159,35 @@
                     @L["PriceLine", SessionTimes.Euros(context.AgreedPrice.AmountIncludingVat), SessionTimes.Euros(context.AgreedPrice.AmountExcludingVat)]
                 </MudTd>
                 <MudTd DataLabel="@L["StatusHeader"]">
-                    <MudChip T="string" Size="Size.Small" Color="@StatusColor(context)" Class="th-enrollment-status">
-                        @StatusText(context)
-                    </MudChip>
-                    @if (context.CanceledAt is { } canceledAt)
-                    {
-                        @* The instant its session was canceled, which the enrollment keeps
-                           (ADR 0135), so the date reads even when the session could not be. *@
-                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-canceled-on">
-                            @L["CanceledOn", SessionTimes.Day(canceledAt)]
-                        </MudText>
-                    }
+                    <div>
+                        <MudChip T="string" Size="Size.Small" Color="@StatusColor(context)" Class="th-enrollment-status">
+                            @StatusText(context)
+                        </MudChip>
+                        @if (context.Status == Refused)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-enrollment-refusal">
+                                @(context.RefusedAt is { } refusedAt ? L["RefusedOn", SessionTimes.Day(refusedAt)] : L["RefusedByTrainer"])
+                            </MudText>
+                            <MudText Typo="Typo.body2" Class="th-enrollment-refund">
+                                @L["RefundDue", SessionTimes.Euros(context.AgreedPrice.AmountIncludingVat)]
+                            </MudText>
+                        }
+                        else if (context.CanceledAt is { } canceledAt)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-canceled-on">
+                                @L["CanceledOn", SessionTimes.Day(canceledAt)]
+                            </MudText>
+                        }
+                    </div>
                 </MudTd>
-                <MudTd>
-                    @if (CanWithdraw(context))
+                <MudTd DataLabel="@L["ActionsHeader"]">
+                    @if (context.Status == Refused && context.RefusedByTrainerId is { } trainerId)
+                    {
+                        <MudLink Href="@($"/catalog/trainers/{trainerId}")" Class="th-enrollment-contact">
+                            @L["ContactTrainer"]
+                        </MudLink>
+                    }
+                    else if (CanWithdraw(context))
                     {
                         <MudButton Size="Size.Small"
                                    Color="Color.Error"
@@ -182,7 +205,7 @@
         @if (_page.TotalPages > 1)
         {
             <MudStack AlignItems="AlignItems.Center" Class="mt-6">
-                <MudPagination Count="@_page.TotalPages" Selected="@_currentPage" SelectedChanged="OnPageSelectedAsync" />
+                <MudPagination Count="@_page.TotalPages" Selected="@_currentPage" SelectedChanged="OnPageSelectedAsync" Class="th-enrollments-pages" />
             </MudStack>
         }
     }
@@ -191,6 +214,7 @@
 @code {
     // The words the API publishes (ADR 0127, ADR 0128), compared ordinally: protocol values.
     private const string Confirmed = "Confirmed";
+    private const string Refused = "Refused";
     private const string Canceled = "Canceled";
     private const string Remote = "Remote";
     private const string Onsite = "Onsite";
@@ -199,6 +223,8 @@
     private PagedHttpResponseOfEnrollmentHttpResponse? _page;
     private int _currentPage = 1;
     private bool _isBusy;
+    private bool _loadFailed;
+    private int _request;
 
     /// <inheritdoc />
     protected override Task OnInitializedAsync() => LoadAsync();
@@ -211,22 +237,34 @@
 
     private async Task LoadAsync()
     {
+        var request = ++_request;
+        _page = null;
+        _loadFailed = false;
         try
         {
-            _page = await EnrollmentClient.GetMineAsync(_currentPage, null);
-
-            // A page emptied by a withdrawal on the last one steps back rather than showing nothing.
-            if (_page.Items.Count == 0 && _currentPage > 1)
+            var enrollments = await EnrollmentClient.GetMineAsync(_currentPage, null);
+            if (request != _request)
             {
-                _currentPage = Math.Max(1, _page.TotalPages);
-                _page = await EnrollmentClient.GetMineAsync(_currentPage, null);
+                return;
             }
+
+            // A page can disappear between reads as the history expires.
+            if (_currentPage > 1 && _currentPage > enrollments.TotalPages && enrollments.Items.Count == 0)
+            {
+                _currentPage = Math.Max(1, enrollments.TotalPages);
+                await LoadAsync();
+                return;
+            }
+
+            _page = enrollments;
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine(exception);
-            _page ??= new PagedHttpResponseOfEnrollmentHttpResponse();
-            Snackbar.Add(L["EnrollmentsLoadFailed"], Severity.Error);
+            Console.Error.WriteLine(exception.GetType().Name);
+            if (request == _request)
+            {
+                _loadFailed = true;
+            }
         }
     }
 
@@ -349,11 +387,11 @@
 
     private string SeatName(string seat) => seat == Remote ? L["ModeRemote"] : L["ModeOnsite"];
 
-    // An enrollment ends with its canceled session (ADR 0135); the session's cause says why, and
-    // when the session could not be read the enrollment's own status still says it was not the
-    // participant's doing.
+    // A refusal is final even when the session is later canceled or cannot be read (ADR 0147).
+    // For enrollments ended by a cancellation, the session's cause says why (ADR 0135).
     private string StatusText(EnrollmentHttpResponse enrollment) => enrollment switch
     {
+        { Status: Refused } => L["StatusRefused"],
         { Session: { Status: Canceled } session } => L["SessionCanceled", CauseText(session.CancellationCause)],
         { Status: Canceled } => L["StatusCanceled"],
         { Status: Confirmed, IsActive: false, Session.Status: "Published" or "Completed" } => L["StatusSessionEnded"],
@@ -363,7 +401,7 @@
 
     private static Color StatusColor(EnrollmentHttpResponse enrollment) => enrollment switch
     {
-        { Session.Status: Canceled } or { Status: Canceled } => Color.Error,
+        { Session.Status: Canceled } or { Status: Canceled or Refused } => Color.Error,
         { Status: Confirmed, IsActive: true } => Color.Success,
         _ => Color.Default
     };

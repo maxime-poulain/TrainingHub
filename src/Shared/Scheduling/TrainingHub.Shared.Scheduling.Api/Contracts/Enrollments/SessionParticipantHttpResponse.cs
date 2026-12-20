@@ -12,6 +12,9 @@ public sealed class SessionParticipantHttpResponse
     /// <summary>The enrollment that holds the seat.</summary>
     public required Guid EnrollmentId { get; init; }
 
+    /// <summary>Whether this enrollment can still be refused at the time of the read.</summary>
+    public bool CanRefuse { get; init; }
+
     /// <summary>The participant's first name, or <see langword="null"/> when the account has none.</summary>
     public string? Firstname { get; init; }
 

@@ -318,6 +318,17 @@ public sealed class NotificationComposer(
                [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]]));
 
     /// <inheritdoc />
+    public Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId)
+        => Compose(language, () => new Notification(
+            localizer["EnrollmentRefusedSubject"],
+            Paragraphs(
+                localizer["SessionCanceledGreeting", recipient],
+                title is null ? localizer["EnrollmentRefusedUntitled"] : localizer["EnrollmentRefusedBody", title],
+                localizer["EnrollmentRefusedRefund"],
+                localizer["EnrollmentRefusedContact", publicSite.Value.LinkTo($"/catalog/trainers/{trainerId}")],
+                localizer["SessionCanceledSignature"])));
+
+    /// <inheritdoc />
     public Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat)
         => ForTheMember(language, recipient, seat, (day, time) => seat.Title is null
             ? (localizer["WithdrawalConfirmedSubjectUntitled", day],

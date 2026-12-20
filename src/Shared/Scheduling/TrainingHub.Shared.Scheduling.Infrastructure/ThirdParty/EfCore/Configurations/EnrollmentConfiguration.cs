@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Configurations;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -75,6 +76,25 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
 
         builder.Property(enrollment => enrollment.CanceledAt)
             .HasPrecision(7);
+
+        builder.Property(enrollment => enrollment.RefusedAt)
+            .HasPrecision(7);
+
+        builder.ComplexProperty(enrollment => enrollment.RefusalMotive, motiveBuilder =>
+        {
+            motiveBuilder.IsRequired(false);
+
+            motiveBuilder.Property(motive => motive.Name)
+                .HasColumnName("RefusalMotive")
+                .HasMaxLength(32)
+                .IsRequired();
+
+            motiveBuilder.Property(motive => motive.Explanation)
+                .HasColumnName("RefusalExplanation")
+                .HasMaxLength(ConductMotive.MaximumExplanationLength);
+        });
+
+        builder.Ignore(enrollment => enrollment.RefusalRefundDue);
 
         // Two scalars, so a complex property, required: an enrollment always agreed to a price
         // (ADR 0124). The amount including VAT is computed and has no column.

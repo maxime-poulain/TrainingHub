@@ -73,7 +73,7 @@
     <value>A trainer does not enroll in their own session.</value>
   </data>
   <data name="Enrollment.SessionStarted" xml:space="preserve">
-    <value>The session has begun: a participant can no longer withdraw from it.</value>
+    <value>The session has begun. An enrollment can no longer be withdrawn or refused.</value>
   </data>
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Prove your email address before enrolling: every notice about the session is sent to it.</value>
@@ -260,5 +260,14 @@
   </data>
   <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
     <value>Only participants marked present or late can be evaluated.</value>
+  </data>
+  <data name="Enrollment.InvalidMotive" xml:space="preserve">
+    <value>Choose a conduct motive for the refusal.</value>
+  </data>
+  <data name="Enrollment.InvalidExplanation" xml:space="preserve">
+    <value>Only Other takes an explanation. It requires between 1 and 500 characters.</value>
+  </data>
+  <data name="Enrollment.RefusedByTheTrainer" xml:space="preserve">
+    <value>The trainer refused your enrollment in this session.</value>
   </data>
 </root>
