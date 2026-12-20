@@ -1,0 +1,74 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using TrainingHub.DDDWithCqrs.Scheduling.Api.Mappings;
+using TrainingHub.Shared.CQS;
+using TrainingHub.Shared.Api.Contracts;
+using TrainingHub.Shared.Api.Contracts.Mappings;
+using TrainingHub.Shared.Api.Contracts.Pagination;
+using TrainingHub.Shared.Api.Controllers;
+using TrainingHub.Shared.Api.Http;
+using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
+
+namespace TrainingHub.DDDWithCqrs.Scheduling.Api.Controller;
+
+/// <summary>Resolve one participant and correct a recorded mark without exposing the roster.</summary>
+[Route("Administration/attendance")]
+public sealed class AttendanceAdministrationController(
+    ICommandDispatcher commandDispatcher, IQueryDispatcher queryDispatcher)
+    : AdministrationControllerBase
+{
+    /// <summary>Find participants with recorded attendance by first and last name.</summary>
+    [HttpGet("participants")]
+    [ProducesResponseType(typeof(PagedHttpResponse<AttendanceParticipantHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedHttpResponse<AttendanceParticipantHttpResponse>>> SearchParticipantsAsync(
+        [FromQuery, Required, StringLength(50)] string firstname,
+        [FromQuery, Required, StringLength(50)] string lastname,
+        [FromQuery] PaginationHttpRequest? pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await queryDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToAttendanceParticipantsQuery(firstname, lastname, pagination), cancellationToken);
+        return Ok(page.ToHttp(items => items.ToHttp()));
+    }
+
+    /// <summary>Read the selected participant's marks without grades, reasons or observations.</summary>
+    [HttpGet("participants/{participantId:guid}/marks")]
+    [ProducesResponseType(typeof(PagedHttpResponse<ParticipantMarkHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedHttpResponse<ParticipantMarkHttpResponse>>> GetParticipantMarksAsync(
+        [NotEmptyIdentifier] Guid participantId,
+        [FromQuery] PaginationHttpRequest? pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await queryDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToParticipantMarksQuery(participantId, pagination), cancellationToken);
+        return Ok(page.ToHttp(items => items.ToHttp()));
+    }
+
+    /// <summary>Correct a recorded mark only if it still matches the one the administrator reviewed.</summary>
+    [HttpPost("occurrences/{trainingOccurrenceId:guid}/enrollments/{enrollmentId:guid}/corrections")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CorrectMarkAsync(
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] CorrectAttendanceMarkHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(trainingOccurrenceId, enrollmentId), cancellationToken);
+        return result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound)
+                ? NotFound()
+                : this.Problem(errors.Any(error => error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? StatusCodes.Status409Conflict
+                    : StatusCodes.Status400BadRequest, errors));
+    }
+}

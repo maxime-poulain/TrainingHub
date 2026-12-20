@@ -1,5 +1,6 @@
 using TrainingHub.Shared.CQS;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
@@ -226,6 +227,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             RecordAttendanceObservationCommand observation => await new RecordAttendanceObservationCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(observation, CancellationToken.None),
+            CorrectAttendanceMarkCommand correction => await new CorrectAttendanceMarkCommandHandler(
+                new AttendanceSheetRepository(context), unitOfWork, new SignedInMember(UserId.Generate(), null), new FixedClock(Now))
+                .Handle(correction, CancellationToken.None),
             RecordAttendanceMarkCommand mark => await new RecordAttendanceMarkCommandHandler(
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(mark, CancellationToken.None),

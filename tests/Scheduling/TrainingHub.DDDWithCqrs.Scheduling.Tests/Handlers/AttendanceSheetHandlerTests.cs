@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
@@ -261,11 +262,59 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         final.CanRecord.Should().BeFalse();
         var entry = final.Entries.Single();
         var change = entry.Corrections.Should().ContainSingle().Which;
-        (change.PreviousMark, change.NewMark, change.AuthorRole, change.CorrectedAt)
-            .Should().Be(("Late", "Absent", "Trainer", DuringTheDay));
+        (change.PreviousMark, change.NewMark, change.IsAdministrative, change.CorrectedAt)
+            .Should().Be(("Late", "Absent", false, DuringTheDay));
         var note = entry.Observations.Should().ContainSingle().Which;
         (note.Text, note.RecordedAt).Should().Be(("Absent again", DuringTheDay));
         (await _fixture.GetEvaluationsAsync(session))!.Entries.Should().BeEmpty();
+    }
+
+    /// <summary>A lost race saves no history. A successful correction protects the mark against trainer edits.</summary>
+    [Fact]
+    public async Task CorrectMark_HandlesAConcurrentSaveAndLocksTheCommittedMark()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Present")).ShouldBeSuccess();
+        var command = new CorrectAttendanceMarkCommand
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            ExpectedMark = "Present",
+            Mark = "Absent",
+            Reason = "Incorrect signature"
+        };
+
+        var raceResult = await _fixture.SendAsync(command,
+            saveFails: new ConcurrencyConflictException("Another request changed the sheet.", new InvalidOperationException()));
+        raceResult.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldContainError(AttendanceSheetErrorCodes.MarkLocked);
+
+        var entry = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single();
+        entry.IsMarkLocked.Should().BeTrue();
+        entry.Mark.Should().Be("Absent");
+        var correction = entry.Corrections.Should().ContainSingle().Which;
+        (correction.PreviousMark, correction.NewMark, correction.IsAdministrative, correction.CorrectedAt)
+            .Should().Be(("Present", "Absent", true, DuringTheDay));
+    }
+
+    /// <summary>Correction never opens a missing sheet.</summary>
+    [Fact]
+    public async Task CorrectMark_WithoutASheet_ReturnsNotFoundWithoutSaving()
+    {
+        var command = new CorrectAttendanceMarkCommand
+        {
+            TrainingOccurrenceId = Guid.NewGuid(),
+            EnrollmentId = Guid.NewGuid(),
+            ExpectedMark = "Present",
+            Mark = "Late",
+            Reason = "Arrival time confirmed"
+        };
+
+        (await _fixture.SendAsync(command, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
     }
 
     private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync()

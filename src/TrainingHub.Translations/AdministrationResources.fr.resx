@@ -240,4 +240,49 @@
   <data name="WithholdTrainingTitle" xml:space="preserve">
     <value>Retenir la formation</value>
   </data>
+  <data name="AttendanceRequestFailed" xml:space="preserve">
+    <value>La demande a échoué. Veuillez réessayer.</value>
+  </data>
+  <data name="BackToSearch" xml:space="preserve">
+    <value>Retour aux participants</value>
+  </data>
+  <data name="ConfirmCorrection" xml:space="preserve">
+    <value>Confirmer la correction</value>
+  </data>
+  <data name="ConfidentialReason" xml:space="preserve">
+    <value>Le motif est obligatoire et confidentiel. Le formateur voit la correction et ne peut pas l’annuler.</value>
+  </data>
+  <data name="CorrectMark" xml:space="preserve">
+    <value>Corriger</value>
+  </data>
+  <data name="FindParticipant" xml:space="preserve">
+    <value>Saisissez le nom et le prénom, puis vérifiez l’adresse e-mail du participant.</value>
+  </data>
+  <data name="MarkConflict" xml:space="preserve">
+    <value>La présence a changé. Vérifiez la mention actuelle avant de réessayer.</value>
+  </data>
+  <data name="MarkSaved" xml:space="preserve">
+    <value>Présence corrigée.</value>
+  </data>
+  <data name="NoMarksFound" xml:space="preserve">
+    <value>Aucune présence à afficher pour ce participant.</value>
+  </data>
+  <data name="NoParticipantsFound" xml:space="preserve">
+    <value>Aucun participant ne correspond à ce nom et ce prénom.</value>
+  </data>
+  <data name="ReplaceWith" xml:space="preserve">
+    <value>Nouvelle mention de présence</value>
+  </data>
+  <data name="ShowMarks" xml:space="preserve">
+    <value>Voir les présences</value>
+  </data>
+  <data name="ShowMarksFor" xml:space="preserve">
+    <value>Voir les présences de {0}</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>Titre de la formation indisponible</value>
+  </data>
+  <data name="CorrectMarkFor" xml:space="preserve">
+    <value>Corriger la présence pour {0} le {1} à {2}</value>
+  </data>
 </root>

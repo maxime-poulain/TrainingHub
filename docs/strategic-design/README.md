@@ -118,16 +118,17 @@ Three choices keep it from doing that:
   `Proposed`: its terms were promised to be types and were not yet, so they were kept outside the
   sections the rules read. The lifecycle is built, so the section is gone and the terms sit in the
   language table where every other term does. The category was never meant to have residents for
-  long. Decided work that is not built yet — the administrator's correction of a sheet, the
+  long. Decided work that is not built yet — the
   cross-trainer history of evaluations and the refusal of an enrollment
-  (ADR 0146, ADR 0148, ADR 0147) — is listed under Scheduling's *What this context does not do
+  (ADR 0148, ADR 0147) — is listed under Scheduling's *What this context does not do
   yet*, never among the terms of the language.
 - **The documents answer to a test.** See below.
 
 The trainer takes attendance from each started day in Planning. A recorded outcome is final,
 and a missing mark stays unknown when the sheet closes (ATT-24, ATT-25). The sheet keeps a history of corrections
 and private observations for each participant. Its recording window follows the occurrence
-even after session completion (ATT-05, ATT-26–27).
+even after session completion (ATT-05, ATT-26–27). An administrator may correct an existing
+mark with a confidential reason after that window closes (ATT-13, ADM-07).
 Scheduling keeps each evaluation on the attendance sheet of its occurrence. The evaluation
 window is independent of session completion. See [EVA-01 to EVA-05](../functional/scheduling-rules.md#evaluation).
 

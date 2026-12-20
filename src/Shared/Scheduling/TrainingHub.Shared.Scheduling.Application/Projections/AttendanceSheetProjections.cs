@@ -64,12 +64,13 @@ public static class AttendanceSheetProjections
                         Firstname = name?.Firstname,
                         Lastname = name?.Lastname,
                         Seat = entry.Seat.Name,
+                        IsMarkLocked = entry.IsMarkLocked,
                         Mark = entry.Mark.Name,
                         Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionDto
                         {
                             PreviousMark = change.PreviousMark.Name,
                             NewMark = change.NewMark.Name,
-                            AuthorRole = change.AuthorRole,
+                            IsAdministrative = change.IsAdministrative,
                             CorrectedAt = change.CorrectedAt
                         })],
                         Observations = [.. entry.Observations.Select(note => new AttendanceObservationDto

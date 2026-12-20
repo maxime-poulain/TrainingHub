@@ -9,8 +9,8 @@ public sealed class AttendanceCorrectionDto
     /// <summary>The replacement mark.</summary>
     public required string NewMark { get; init; }
 
-    /// <summary>The role of the author, without account details.</summary>
-    public required string AuthorRole { get; init; }
+    /// <summary>Whether this was an administrative correction.</summary>
+    public required bool IsAdministrative { get; init; }
 
     /// <summary>When the change was made.</summary>
     public required DateTimeOffset CorrectedAt { get; init; }

@@ -81,6 +81,7 @@ public sealed class MainLayoutTests : ComponentTest
         Links(layout).Should().Contain("/catalog");
         Links(layout).Should().NotContain("/login",
             "a signed-in trainer is not invited to sign in again");
+        Links(layout).Should().NotContain("/administration/attendance");
         Links(layout).Should().NotContain("/administration/trainers",
             "the administration's doors are the role's, not everybody's (ADR 0051)");
     }
@@ -120,7 +121,7 @@ public sealed class MainLayoutTests : ComponentTest
     }
 
     /// <summary>
-    /// The open menu, offers an administrator the three administration doors too.
+    /// The open menu, offers an administrator the administration doors too.
     /// </summary>
     /// <remarks>
     /// Hiding them from everyone else is courtesy, not security — the API refuses the calls
@@ -129,7 +130,7 @@ public sealed class MainLayoutTests : ComponentTest
     /// kind of broken.
     /// </remarks>
     [Fact]
-    public void TheOpenMenu_OffersAnAdministratorTheThreeAdministrationDoorsToo()
+    public void TheOpenMenu_OffersAnAdministratorTheAdministrationDoorsToo()
     {
         // Arrange
         var authorization = this.AddAuthorization();
@@ -147,6 +148,7 @@ public sealed class MainLayoutTests : ComponentTest
                 .And.Contain("/administration/trainers")
                 .And.Contain("/administration/trainings")
                 .And.Contain("/administration/outbox")
+                .And.Contain("/administration/attendance")
                 .And.Contain("/password", "an administrator changes their own password too (ADR 0160)"));
 
         Links(layout).Should().NotContain("/trainings").And.NotContain("/profile",

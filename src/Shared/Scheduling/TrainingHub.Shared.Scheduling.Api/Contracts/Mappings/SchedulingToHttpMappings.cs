@@ -42,11 +42,12 @@ public static class SchedulingToHttpMappings
                     Lastname = entry.Lastname,
                     Seat = entry.Seat,
                     Mark = entry.Mark,
+                    IsMarkLocked = entry.IsMarkLocked,
                     Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionHttpResponse
                     {
                         PreviousMark = change.PreviousMark,
                         NewMark = change.NewMark,
-                        AuthorRole = change.AuthorRole,
+                        AuthorRole = change.IsAdministrative ? "Administrator" : "Trainer",
                         CorrectedAt = change.CorrectedAt
                     })],
                     Observations = [.. entry.Observations.Select(note => new AttendanceObservationHttpResponse
@@ -331,5 +332,34 @@ public static class SchedulingToHttpMappings
                 })
             ]
         };
+    }
+
+    /// <summary>Publish only the fields needed for administrative attendance correction.</summary>
+    public static List<AttendanceParticipantHttpResponse> ToHttp(this IEnumerable<AttendanceParticipantDto> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return [.. items.Select(item => new AttendanceParticipantHttpResponse
+        {
+            ParticipantId = item.ParticipantId,
+            Firstname = item.Firstname,
+            Lastname = item.Lastname,
+            Email = item.Email
+        })];
+    }
+
+    /// <summary>Publish only the fields needed for administrative attendance correction.</summary>
+    public static List<ParticipantMarkHttpResponse> ToHttp(this IEnumerable<ParticipantMarkDto> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return [.. items.Select(item => new ParticipantMarkHttpResponse
+        {
+            TrainingOccurrenceId = item.TrainingOccurrenceId,
+            EnrollmentId = item.EnrollmentId,
+            TrainingTitle = item.TrainingTitle,
+            StartsAt = item.StartsAt,
+            EndsAt = item.EndsAt,
+            Mark = item.Mark,
+            CanCorrect = item.CanCorrect
+        })];
     }
 }

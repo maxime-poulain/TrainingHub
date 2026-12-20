@@ -273,6 +273,57 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             HttpStatusCode.BadRequest, "TrainingSession.Completed");
     }
 
+    /// <summary>Both hosts keep administrative corrections separate from trainer and member access.</summary>
+    [Fact]
+    public async Task AdministratorCorrectsOnlyRecordedMarksWithAPrivateReason()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var sheet = Sheet(sessionId, dayId);
+        var marks = $"{sheet}/marks/{enrollmentId}";
+        const string root = "/Administration/attendance";
+        var target = $"{root}/occurrences/{dayId}/enrollments/{enrollmentId}/corrections";
+        var change = new { expectedMark = "Absent", mark = "Present", reason = "Verified the signed register" };
+
+        (await admin.PostAsJsonAsync(target, change)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await admin.PostAsJsonAsync(target, change)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await trainer.PutAsJsonAsync(marks, new { mark = "Absent" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await admin.GetAsync(sheet)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.PostAsJsonAsync(target, change)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var entry = (await trainer.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("entries")[0];
+        var first = Uri.EscapeDataString(entry.GetProperty("firstname").GetString()!);
+        var last = Uri.EscapeDataString(entry.GetProperty("lastname").GetString()!);
+        var search = $"{root}/participants?firstname={first}&lastname={last}";
+        (await member.GetAsync(search)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var matches = await admin.GetFromJsonAsync<JsonElement>(search);
+        var person = matches.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        var participantId = person.GetProperty("participantId").GetGuid();
+        var list = $"{root}/participants/{participantId}/marks";
+        (await trainer.GetAsync(list)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var page = await admin.GetFromJsonAsync<JsonElement>(list);
+        var row = page.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        row.GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+        row.GetProperty("mark").GetString().Should().Be("Absent");
+        row.GetProperty("canCorrect").GetBoolean().Should().BeTrue();
+        row.TryGetProperty("observations", out _).Should().BeFalse();
+
+        (await admin.PostAsJsonAsync(target, change)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await admin.PostAsJsonAsync(target, change)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await trainer.PutAsJsonAsync(marks, new { mark = "Late" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var corrected = (await trainer.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("entries")[0];
+        corrected.GetProperty("mark").GetString().Should().Be("Present");
+        corrected.GetProperty("isMarkLocked").GetBoolean().Should().BeTrue();
+        var correction = corrected.GetProperty("corrections").EnumerateArray().Should().ContainSingle().Which;
+        correction.GetProperty("authorRole").GetString().Should().Be("Administrator");
+        correction.TryGetProperty("reason", out _).Should().BeFalse();
+        corrected.GetRawText().Should().NotContain(change.reason);
+        (await admin.GetStringAsync(list)).Should().NotContain(change.reason);
+    }
+
     /// <summary>A correction changes eligibility without losing grades or disclosing the trainer's private notes.</summary>
     [Fact]
     public async Task CorrectingAttendanceKeepsPrivateHistoryAndRecomputesEligibility()

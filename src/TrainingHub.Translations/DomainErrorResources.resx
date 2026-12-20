@@ -39,6 +39,12 @@
   <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
     <value>The correction must replace a recorded mark with a different mark.</value>
   </data>
+  <data name="AttendanceSheet.InvalidCorrectionReason" xml:space="preserve">
+    <value>Enter a reason of 1 to 500 characters.</value>
+  </data>
+  <data name="AttendanceSheet.MarkLocked" xml:space="preserve">
+    <value>Only an administrator can change this mark.</value>
+  </data>
   <data name="AttendanceSheet.InvalidObservation" xml:space="preserve">
     <value>Enter an observation of 1 to 500 characters.</value>
   </data>

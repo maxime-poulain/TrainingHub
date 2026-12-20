@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.EvaluateParticipant;
@@ -57,6 +58,34 @@ public sealed class AttendanceSheetValidatorTests
             })).IsValid.Should().BeTrue();
         (await new GetAttendanceSheetByTrainingOccurrenceIdQueryValidator().ValidateAsync(
             new GetAttendanceSheetByTrainingOccurrenceIdQuery { TrainingSessionId = session, TrainingOccurrenceId = day })).IsValid.Should().BeTrue();
+    }
+
+    /// <summary>Only the target identifiers belong to the validator. The domain validates both marks and the reason.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CorrectMark_ValidatesBothIdentifiersOnly(bool missing)
+    {
+        var command = new CorrectAttendanceMarkCommand
+        {
+            TrainingOccurrenceId = missing ? Guid.Empty : Guid.NewGuid(),
+            EnrollmentId = missing ? Guid.Empty : Guid.NewGuid(),
+            ExpectedMark = "Unknown",
+            Mark = "NotRecorded",
+            Reason = string.Empty
+        };
+
+        var result = await new CorrectAttendanceMarkCommandValidator().ValidateAsync(command);
+
+        if (missing)
+        {
+            result.Errors.Select(error => error.PropertyName).Should().BeEquivalentTo(
+                nameof(CorrectAttendanceMarkCommand.TrainingOccurrenceId), nameof(CorrectAttendanceMarkCommand.EnrollmentId));
+        }
+        else
+        {
+            result.Errors.Should().BeEmpty();
+        }
     }
 
     /// <summary>An empty identifier is refused, each by its own error.</summary>

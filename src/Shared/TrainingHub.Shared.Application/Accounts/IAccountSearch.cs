@@ -1,0 +1,25 @@
+namespace TrainingHub.Shared.Application.Accounts;
+
+/// <summary>Accounts whose holders stated both names, in stable batches.</summary>
+public interface IAccountSearch
+{
+    /// <summary>Finds namesakes, with an address to distinguish them.</summary>
+    Task<IReadOnlyList<AccountMatchDto>> FindByNameAsync(
+        string firstname, string lastname, int offset, int count, CancellationToken cancellationToken);
+}
+
+/// <summary>One current account matching both names.</summary>
+public sealed class AccountMatchDto
+{
+    /// <summary>The Identity account.</summary>
+    public required Guid UserId { get; init; }
+
+    /// <summary>The first name as stated.</summary>
+    public required string Firstname { get; init; }
+
+    /// <summary>The last name as stated.</summary>
+    public required string Lastname { get; init; }
+
+    /// <summary>The address that distinguishes namesakes.</summary>
+    public required string Email { get; init; }
+}

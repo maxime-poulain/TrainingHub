@@ -1,3 +1,5 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Lookup;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.DeclareNotGiven;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.GetByOccurrence;
@@ -506,6 +508,30 @@ public static class HttpToApplicationMappings
             TrainingOccurrenceId = trainingOccurrenceId,
             EnrollmentId = enrollmentId,
             Text = request.Text
+        };
+    }
+
+    /// <summary>Find enrolled people by both names.</summary>
+    public static SearchAttendanceParticipantsQuery ToAttendanceParticipantsQuery(
+        string firstname, string lastname, PaginationHttpRequest? pagination) =>
+        new() { Firstname = firstname, Lastname = lastname, Paging = pagination.ToPageRequest() };
+
+    /// <summary>Request the selected person's recorded marks.</summary>
+    public static GetAttendanceMarksByParticipantIdQuery ToParticipantMarksQuery(Guid participantId, PaginationHttpRequest? pagination) =>
+        new() { ParticipantId = participantId, Paging = pagination.ToPageRequest() };
+
+    /// <summary>Take the correction target from the route.</summary>
+    public static CorrectAttendanceMarkCommand ToCommand(this CorrectAttendanceMarkHttpRequest request,
+        Guid trainingOccurrenceId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new CorrectAttendanceMarkCommand
+        {
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            ExpectedMark = request.ExpectedMark,
+            Mark = request.Mark,
+            Reason = request.Reason
         };
     }
 }

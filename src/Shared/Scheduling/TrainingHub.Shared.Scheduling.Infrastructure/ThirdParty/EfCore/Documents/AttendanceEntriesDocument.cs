@@ -26,7 +26,8 @@ internal static class AttendanceEntriesDocument
             entry.Seat.Name,
             entry.Mark.Name,
             [.. entry.Corrections.Select(change => new StoredCorrection(
-                change.PreviousMark.Name, change.NewMark.Name, change.Author.Value, change.CorrectedAt))],
+                change.PreviousMark.Name, change.NewMark.Name, change.Author.Value, change.CorrectedAt,
+                change.IsAdministrative, change.Reason?.Text))],
             [.. entry.Observations.Select(note => new StoredObservation(note.Text, note.RecordedAt))])));
 
     /// <summary>
@@ -44,17 +45,19 @@ internal static class AttendanceEntriesDocument
             Column));
 
     private static AttendanceCorrection ReadCorrection(StoredCorrection change)
-        => StoredValue.Read(AttendanceCorrection.Create(
+        => StoredValue.Read(AttendanceCorrection.Restore(
             StoredValue.Read(AttendanceMark.Take(change.PreviousMark), Column),
             StoredValue.Read(AttendanceMark.Take(change.NewMark), Column),
             UserId.Create(change.Author),
-            change.CorrectedAt), Column);
+            change.CorrectedAt, change.IsAdministrative, change.Reason), Column);
 
     // Sheets written before ADR 0168 only carry the first three fields.
     private sealed record StoredEntry(Guid EnrollmentId, string Seat, string Mark,
         List<StoredCorrection>? Corrections = null, List<StoredObservation>? Observations = null);
 
-    private sealed record StoredCorrection(string PreviousMark, string NewMark, Guid Author, DateTimeOffset CorrectedAt);
+    // Every correction written before administrative access was made by the trainer.
+    private sealed record StoredCorrection(string PreviousMark, string NewMark, Guid Author, DateTimeOffset CorrectedAt,
+        bool IsAdministrative = false, string? Reason = null);
 
     private sealed record StoredObservation(string Text, DateTimeOffset RecordedAt);
 }

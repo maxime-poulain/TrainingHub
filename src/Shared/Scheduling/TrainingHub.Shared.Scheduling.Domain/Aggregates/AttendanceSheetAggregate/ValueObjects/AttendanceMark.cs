@@ -26,6 +26,13 @@ public sealed class AttendanceMark : ValueObject
             && schedule.StartsAt <= now && now < schedule.EndsAt + RecordingPeriod;
     }
 
+    /// <summary>Administrators can correct delivered days beyond the trainer's deadline.</summary>
+    public static bool CanCorrectAsAdministrator(OccurrenceSchedule schedule, DayOutcome? outcome, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
+        return schedule.StartsAt <= now && (outcome is null || outcome.SaysTheDayWasGiven);
+    }
+
     /// <summary>Nothing was recorded of the participant yet.</summary>
     public static readonly AttendanceMark NotRecorded = new("NotRecorded");
 

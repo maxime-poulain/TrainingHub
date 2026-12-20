@@ -1,6 +1,6 @@
 # 0168 — Keep attendance corrections for each occurrence
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0169](0169-correct-recorded-attendance-from-administration.md) for administrative corrections
 - **Amends:** [0149](0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)
 - **Date:** 2026-12-20
 

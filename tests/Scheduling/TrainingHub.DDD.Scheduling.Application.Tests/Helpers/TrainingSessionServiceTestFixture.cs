@@ -5,9 +5,12 @@ using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.Shared;
 using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -212,6 +215,29 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new AccountNames(_accountNames));
 
         return await useCase(service);
+    }
+
+    /// <summary>The administrator has no trainer identity or enrollment.</summary>
+    public UserId Administrator { get; } = UserId.Generate();
+
+    /// <summary>Correct a mark as a separate account with no trainer identity.</summary>
+    public async Task<Result> CorrectMarkAsync(Guid occurrenceId, Guid enrollmentId, AttendanceCorrectionRequest request,
+        Exception? saveFails = null)
+    {
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+        var service = new AttendanceCorrectionApplicationService(new AttendanceSheetRepository(context), unitOfWork,
+            new SignedInMember(Administrator, null), new FixedClock(Now));
+        return await service.CorrectMarkAsync(occurrenceId, enrollmentId, request);
+    }
+
+    /// <summary>Read the private history independently of the trainer's projection.</summary>
+    public async Task<AttendanceSheet?> ReadSheetAsync(Guid occurrenceId)
+    {
+        await using var context = _store.OpenSession();
+        return await new AttendanceSheetRepository(context).GetByOccurrenceAsync(TrainingOccurrenceId.Create(occurrenceId));
     }
 
     /// <summary>Runs the offer's read as anybody would, in a scope of its own.</summary>

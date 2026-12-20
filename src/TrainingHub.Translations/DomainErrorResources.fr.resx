@@ -39,6 +39,12 @@
   <data name="AttendanceSheet.InvalidCorrection" xml:space="preserve">
     <value>La correction doit remplacer une présence déjà saisie par une valeur différente.</value>
   </data>
+  <data name="AttendanceSheet.InvalidCorrectionReason" xml:space="preserve">
+    <value>Saisissez un motif de 1 à 500 caractères.</value>
+  </data>
+  <data name="AttendanceSheet.MarkLocked" xml:space="preserve">
+    <value>Seul un administrateur peut modifier cette présence.</value>
+  </data>
   <data name="AttendanceSheet.InvalidObservation" xml:space="preserve">
     <value>Saisissez une observation de 1 à 500 caractères.</value>
   </data>

@@ -516,8 +516,8 @@ into the outbox, to be acted on after the commit.
 No row carries *(no command yet)* any longer: the trainer-deletion row waited years for its
 command and got it at the account's own door rather than the administration's (ADR 0085). Four
 other commands changed hands along the way: suspending a trainer, reinstating one, withholding a
-training and releasing it are administrative decisions, and they are issued by four of the eight endpoints
-under `/Administration`. Two others list trainers and trainings, and two operate the outbox. Three of the four have since earned an integration event as well
+training and releasing it are administrative decisions, and they are issued by four of the eleven endpoints
+under `/Administration`. Two others list trainers and trainings, and two operate the outbox. The remaining three find participants, list their marks and correct one mark. Three of the four have since earned an integration event as well
 (ADR 0056): the excuse ADR 0050 recorded — no surface raises the sanction, no context consumes it
 — was retired by those endpoints and by the consumers now waiting, the notice to the trainer and
 the index that has to stop offering what was taken down.
@@ -557,6 +557,7 @@ answer (ADR 0052).
 | Open an attendance sheet | `AttendanceSheet` | The occurrence belongs to the session and has begun; the session held that day: published, completed, or canceled once the day had begun; the trainer is the session's, and somebody else's is not found. Idempotent | *(none)* | — | — |
 | Evaluate an attendee | `AttendanceSheet` | Owner, present or late, before the seven-day deadline. Keep each revision. Scores below 6 and Other require a comment (EVA-01 to EVA-04). | *(none)* | Recompute the mean on read from recorded scores (EVA-05) | — |
 | Add a private observation (ATT-27) | `AttendanceSheet` | A marked entry within the recording window. Keep observations on the sheet only, independently of grades | *(none)* | — | — |
+| Correct a recorded mark as administrator (ATT-13, ADM-07) | `AttendanceSheet` | Verify the reviewed mark, keep the confidential reason and lock further trainer changes to the mark. No event. |
 | Take or correct a mark from Planning (ATT-05, ATT-24, ATT-26) | `AttendanceSheet` | Within the occurrence window, keep both marks, author and instant for each replacement. A correction to absent removes the grade from all calculations | *(none)* | — | — |
 | Close the sheet (ATT-25) | `AttendanceSheet` | The occurrence has ended and the day has no outcome; the day is `Given` | *(none)* | — | — |
 | Declare a day not given | `AttendanceSheet` | The occurrence has ended and the day has no outcome; a cause among `TrainerUnavailable`, `VenueUnavailable` and `Other`, and an optional confidential note | *(none)* | — | — |

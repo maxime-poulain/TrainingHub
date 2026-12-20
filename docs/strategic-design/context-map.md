@@ -159,6 +159,7 @@ of it.
 | `Shared/UserId.cs` and `Shared/ICurrentUserService.cs` | The participant of an enrollment, and the author of a reschedule or of a cancellation, are accounts named by `UserId`. A trainer is never named that way ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
 | `Shared.Api/Controllers/MemberControllerBase.cs` | The base Scheduling's enrollment endpoints derive from: any account but an administrator's (ADR 0126) |
 | `Shared.Application/Queries/IAccountVerificationQuery.cs`, behind `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | Whether a member proved their address, asked when they enroll (ADR 0090, ADR 0127) |
+| `Shared.Application/Accounts/IAccountSearch.cs` | Identity supplies exact name matches to Scheduling. Only people with recorded marks appear in administration (ADM-07). |
 | `Shared.Application/Accounts/IAccountNameStore.cs` | The name a roster and an attendance sheet show, read when either is read |
 | `Shared.Scheduling.Application/Queries/IParticipantAccountQuery.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantAccountQuery.cs` | The address, the name and the language a notice needs, read from the Identity store when the notice is written (ADR 0091, ADR 0132) |
 | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | Scheduling's consumer of `AccountErasedIntegrationEvent`: the erased account's seats in sessions not begun are given back, its enrollments stay as history, and nobody is told (ADR 0127, ADR 0136) |

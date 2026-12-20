@@ -29,4 +29,7 @@ public sealed class AttendanceEntryHttpResponse
 
     /// <summary>Confidential observations, oldest first.</summary>
     public required IReadOnlyList<AttendanceObservationHttpResponse> Observations { get; init; }
+
+    /// <summary>Whether an administrator has taken responsibility for further mark changes.</summary>
+    public bool IsMarkLocked { get; init; }
 }

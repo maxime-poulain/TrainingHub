@@ -1,6 +1,6 @@
 # 0146 — Let only the trainer take the attendance sheet
 
-- **Status:** Proposed — its trainer's half is built with ADR 0145, behind the ownership guard of ADR 0122; the administrator's correction is not built
+- **Status:** Accepted — amended by [0169](0169-correct-recorded-attendance-from-administration.md) for administrative corrections
 - **Date:** 2026-12-18
 
 ## Context

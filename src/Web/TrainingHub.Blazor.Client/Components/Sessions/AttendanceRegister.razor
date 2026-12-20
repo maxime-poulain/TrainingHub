@@ -77,7 +77,11 @@
                                 <MudText Typo="Typo.body2" Color="Color.Secondary">@Words[entry.Seat == "Remote" ? "SeatRemote" : "SeatOnsite"]</MudText>
                                 <MudText Typo="Typo.body2" Class="th-attendance-mark" aria-live="polite">@L[entry.Mark]</MudText>
                             </div>
-                            @if (mayRecord)
+                            @if (entry.IsMarkLocked)
+                            {
+                                <MudText Typo="Typo.caption" Class="th-mark-locked">@L["AdministrativelyLocked"]</MudText>
+                            }
+                            else if (mayRecord)
                             {
                                 <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap" role="group" aria-label="@NameOf(entry)">
                                     @foreach (var mark in Marks)
