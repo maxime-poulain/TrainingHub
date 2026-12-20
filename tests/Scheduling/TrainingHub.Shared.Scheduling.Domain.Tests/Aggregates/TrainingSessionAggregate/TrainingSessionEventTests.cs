@@ -135,6 +135,23 @@ public sealed class TrainingSessionEventTests
             new RemoteAccessChangedDomainEvent(session.Id, session.TrainingId));
     }
 
+    /// <summary>A refused venue change cannot trigger an alert, even when the remote room also changes.</summary>
+    [Fact]
+    public void ChangeDelivery_AFrozenVenue_AnnouncesNothing()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment(Deliveries.Hybrid());
+        var changed = DeliveryConfiguration.Create(
+            DeliveryMode.Hybrid, Deliveries.Location("Avenue Louise 54"), Deliveries.Seats(10),
+            Deliveries.RemoteRoom("https://meet.example.com/room-2")).ShouldBeSuccess();
+        session.ClearDomainEvents();
+
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, changed, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
+
+        session.Delivery.Should().Be(Deliveries.Hybrid());
+        session.DomainEvents.Should().BeEmpty();
+    }
+
     /// <summary>
     /// The same remote room beside a bigger room, announces nothing: nobody has a new way in.
     /// </summary>

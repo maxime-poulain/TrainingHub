@@ -474,4 +474,19 @@
   <data name="SeatOfferedBody" xml:space="preserve">
     <value>La session {0} commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC. Acceptez avant le {4} (heure de Bruxelles) pour vous inscrire en présentiel.</value>
   </data>
+  <data name="SessionCompletedSubject" xml:space="preserve">
+    <value>Votre session TrainingHub est terminée</value>
+  </data>
+  <data name="SessionCompletedGreeting" xml:space="preserve">
+    <value>Bonjour {0},</value>
+  </data>
+  <data name="SessionCompletedThanks" xml:space="preserve">
+    <value>Merci d’avoir choisi TrainingHub pour votre formation.</value>
+  </data>
+  <data name="SessionCompletedNext" xml:space="preserve">
+    <value>Découvrez nos autres formations sur {0}</value>
+  </data>
+  <data name="RescheduleText" xml:space="preserve">
+    <value>TrainingHub : ne vous déplacez pas et ne vous connectez pas le {0}. Nouveau début le {1} (heure de Bruxelles). Consultez votre e-mail.</value>
+  </data>
 </root>

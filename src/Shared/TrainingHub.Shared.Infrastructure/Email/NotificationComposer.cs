@@ -43,6 +43,28 @@ public sealed class NotificationComposer(
     private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
 
     /// <inheritdoc />
+    public string RescheduleText(string? language, DateTimeOffset previousStart, DateTimeOffset newStart)
+    {
+        var culture = Resolve(language);
+        return Compose(language, () => localizer["RescheduleText",
+            TimeZoneInfo.ConvertTime(previousStart, Brussels).ToString("g", culture),
+            TimeZoneInfo.ConvertTime(newStart, Brussels).ToString("g", culture)].Value);
+    }
+
+    /// <inheritdoc />
+    public Notification SessionCompleted(string? language, string recipient)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+
+        return Compose(language, () => new Notification(
+            localizer["SessionCompletedSubject"],
+            Paragraphs(
+                localizer["SessionCompletedGreeting", recipient],
+                localizer["SessionCompletedThanks"],
+                localizer["SessionCompletedNext", publicSite.Value.LinkTo("/catalog")])));
+    }
+
+    /// <inheritdoc />
     public Notification Welcome(string? language, string recipient)
     {
         ArgumentNullException.ThrowIfNull(recipient);
@@ -653,7 +675,7 @@ public sealed class NotificationComposer(
     /// <summary>
     /// Runs a composition with the reader's culture pinned, and puts back whatever was there.
     /// </summary>
-    private static Notification Compose(string? language, Func<Notification> compose)
+    private static T Compose<T>(string? language, Func<T> compose)
     {
         var before = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = Resolve(language);

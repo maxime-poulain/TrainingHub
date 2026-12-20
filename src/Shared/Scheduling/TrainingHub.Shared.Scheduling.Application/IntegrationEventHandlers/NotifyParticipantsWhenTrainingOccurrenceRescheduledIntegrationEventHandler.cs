@@ -47,7 +47,7 @@ public sealed class NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrati
         var previous = new NoticeSchedule(integrationEvent.PreviousStartsAt, integrationEvent.PreviousEndsAt);
         var moved = new NoticeSchedule(integrationEvent.NewStartsAt, integrationEvent.NewEndsAt);
 
-        foreach (var participant in participants)
+        foreach (var participant in participants.Where(account => account.CanceledEnrollmentId is null))
         {
             var notification = composer.OccurrenceRescheduled(
                 participant.Language,

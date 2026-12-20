@@ -36,6 +36,38 @@ public sealed class NotificationComposerTests
 
     private static readonly Guid TrainingId = Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e");
 
+    /// <summary>Both starts reflect the clock in Brussels even across a daylight saving transition.</summary>
+    [Theory]
+    [InlineData("fr", "ne vous déplacez pas", "09:00", "10:00")]
+    [InlineData("ru", "не приезжайте", "09:00", "10:00")]
+    [InlineData(null, "Do not travel", "9:00", "10:00")]
+    public void RescheduleText_UsesTheRecipientsLanguageAndBrusselsTime(
+        string? language, string action, string original, string updated)
+    {
+        var first = new DateTimeOffset(2027, 3, 26, 8, 0, 0, TimeSpan.Zero);
+
+        var text = _sut.RescheduleText(language, first, first.AddDays(3));
+
+        text.Should().Contain(action).And.Contain(original).And.Contain(updated);
+    }
+
+    /// <summary>The email thanks the reader for their choice, without claiming they attended.</summary>
+    [Theory]
+    [InlineData("en", "Your TrainingHub session has ended", "Hello Grace Hopper,",
+        "Thank you for choosing TrainingHub for your training.", "Explore other training opportunities at")]
+    [InlineData("fr", "Votre session TrainingHub est terminée", "Bonjour Grace Hopper,",
+        "Merci d’avoir choisi TrainingHub pour votre formation.", "Découvrez nos autres formations sur")]
+    [InlineData("ru", "Ваша сессия TrainingHub завершена", "Здравствуйте, Grace Hopper!",
+        "Спасибо, что выбрали TrainingHub для обучения.", "Другие курсы доступны по ссылке")]
+    public void Completion_ThanksWithoutCertifyingAttendance(
+        string language, string subject, string greeting, string thanks, string next)
+    {
+        var notice = _sut.SessionCompleted(language, Recipient);
+
+        notice.Subject.Should().Be(subject);
+        notice.Body.Should().Be($"{greeting}\n\n{thanks}\n\n{next} https://web.test/catalog");
+    }
+
     /// <summary>
     /// Verification link, the default culture, writes the english subject and body around the link.
     /// </summary>

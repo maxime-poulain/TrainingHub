@@ -159,10 +159,14 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<IRemoteRoomQuery, RemoteRoomQuery>()
             .AddScoped<ISessionCancellationDeliveryQuery, SessionCancellationDeliveryQuery>()
             .AddScoped<ICancellationRefundQuery, CancellationRefundQuery>()
+            .AddScoped<IIntegrationEventHandler<TrainingSessionCompletedIntegrationEvent>,
+                ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingSessionCanceledIntegrationEvent>,
                 NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler>()
+            .AddScoped<IIntegrationEventHandler<TrainingOccurrenceRescheduledIntegrationEvent>,
+                TextParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler>()
             .AddScoped<IIntegrationEventHandler<TrainingOccurrenceRescheduledIntegrationEvent>,
                 NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler>()
             // A seat taken or given back by its member: the trainer is told, and the member is sent

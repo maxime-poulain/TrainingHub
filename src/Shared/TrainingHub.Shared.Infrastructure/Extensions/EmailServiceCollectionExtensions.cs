@@ -50,6 +50,7 @@ public static class EmailServiceCollectionExtensions
             .ValidateOnStart();
 
         return services
+            .AddScoped<ISmsSender, SimulatedSmsSender>()
             .AddSingleton<IEmailSender, SmtpEmailSender>()
             // The presenter half of the same mechanics (ADR 0090, every notice since ADR 0091):
             // the consumer hands facts to this port and mails back whatever prose it answers.

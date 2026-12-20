@@ -23,6 +23,17 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed partial class IntegrationEventRules
 {
+    /// <summary>Completion can trigger a thank-you without exposing the contents of any sheet.</summary>
+    [Fact]
+    [ArchitectureRule("0180", "the completion fact carries only the session identifier")]
+    public void Completion_CarriesOnlyTheSessionIdentifier() =>
+        typeof(TrainingSessionCompletedIntegrationEvent).GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .Selected("completion fact property")
+            .Where(property => property.Name != nameof(TrainingSessionCompletedIntegrationEvent.TrainingSessionId)
+                               || property.PropertyType != typeof(Guid))
+            .Select(property => $"{property.Name} must stay off the completion fact")
+            .ShouldHold();
+
     private static readonly string[] RemoteRoomWords = ["Url", "Uri", "RemoteAccess", "Instructions"];
 
     private static IEnumerable<Type> IntegrationEvents =>

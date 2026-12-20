@@ -17,6 +17,9 @@ public sealed record ParticipantAccountDto(
     string? Lastname,
     string? Language)
 {
+    /// <summary>The account used to address a simulated logistics text.</summary>
+    public Guid AccountId { get; init; }
+
     /// <summary>The enrollment that ended with the session, for a cancellation notice.</summary>
     public Guid? CanceledEnrollmentId { get; init; }
 

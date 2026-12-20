@@ -474,4 +474,19 @@
   <data name="SeatOfferedBody" xml:space="preserve">
     <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} (Brussels time) to enroll onsite.</value>
   </data>
+  <data name="SessionCompletedSubject" xml:space="preserve">
+    <value>Your TrainingHub session has ended</value>
+  </data>
+  <data name="SessionCompletedGreeting" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="SessionCompletedThanks" xml:space="preserve">
+    <value>Thank you for choosing TrainingHub for your training.</value>
+  </data>
+  <data name="SessionCompletedNext" xml:space="preserve">
+    <value>Explore other training opportunities at {0}</value>
+  </data>
+  <data name="RescheduleText" xml:space="preserve">
+    <value>TrainingHub: Do not travel or connect at {0}. New start: {1} (Brussels time). Check your email.</value>
+  </data>
 </root>

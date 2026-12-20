@@ -22,10 +22,12 @@ a second context, Scheduling. It answers on its own what the catalog does to a t
 trainer, and it cancels a session still below its minimum once its enrollment closes. Its trainer
 proves each day on an attendance sheet, closing it as given or declaring it not given; a day nobody
 attests is presumed given seven days after it ends, and a published session whose every day has an
-outcome is completed (ADR 0145, ADR 0149). A canceled
-session ends the enrollments that still held a seat in it, and Scheduling tells its participants and
-its trainer what changed: a cancellation, a day that moved, a seat taken, changed or given back, a
-new remote room, and a reminder a day before each occurrence.
+outcome is completed (ADR 0145, ADR 0149). At completion, confirmed participants receive
+a thank-you email that makes no claim about attendance (ADR 0180). A cancellation ends
+the enrollments that still held a seat. Scheduling announces cancellations, reschedules,
+seat changes and remote access changes to the people concerned. It reminds each
+participant a day before each occurrence. A reschedule can also trigger a simulated
+text message before both start times (NOT-32).
 
 Two facts about the catalog are worth stating immediately, because they explain most of the
 design:

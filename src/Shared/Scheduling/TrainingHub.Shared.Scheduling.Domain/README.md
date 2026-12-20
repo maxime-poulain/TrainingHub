@@ -112,8 +112,9 @@ A session raises five domain events. A whole-session reservation raises `SeatOff
 A member can leave or accept through their current `WaitingEntryId`. Each entry has a position
 under the session's version. The busiest occurrence limits capacity and an offer protects a
 place on every date until its exclusive deadline ([ADR 0172](../../../../docs/adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
-`Complete` raises `TrainingSessionCompletedDomainEvent` once every occurrence has an outcome,
-which only a log line answers. The three remaining events are
+Once every occurrence has an outcome, `Complete`
+raises `TrainingSessionCompletedDomainEvent`. Scheduling logs completion and stages
+the session ID for a thank-you email (ADR 0180). The other events are
 `TrainingSessionCanceledDomainEvent` from `Cancel`, the one way a session becomes canceled whoever
 decides it, `TrainingOccurrenceRescheduledDomainEvent` from a rescheduled occurrence, and
 `RemoteAccessChangedDomainEvent` from `ChangeDelivery` when the remote room's address or
