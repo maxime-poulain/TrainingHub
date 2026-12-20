@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Unpublish;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
@@ -36,6 +38,21 @@ public sealed class UnpublishTrainingSessionCommandHandlerTests : IAsyncLifetime
 
         (await _fixture.ReadSessionAsync(sessionId))!.Status.Should().Be(TrainingSessionStatus.Draft);
         (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().ContainSingle();
+    }
+
+    /// <summary>Even with the last seat released, the handler refuses the change before saving.</summary>
+    [Fact]
+    public async Task AfterTheLastWithdrawal_UnpublishDoesNotSave()
+    {
+        var sessionId = await _fixture.APublishedSessionAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = sessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        (await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId))).ShouldBeSuccess();
+
+        var result = await _fixture.SendAsync(Unpublish(sessionId), saveFails: new InvalidOperationException());
+
+        result.ShouldContainError(TrainingSessionErrorCodes.EnrollmentHasBegun);
+        (await _fixture.ReadSessionAsync(sessionId))!.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
     /// <summary>A draft is refused by name.</summary>

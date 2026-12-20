@@ -315,17 +315,19 @@ public sealed class TrainingSessionPublicationTests
     }
 
     /// <summary>
-    /// Unpublish, once the last participant left, is accepted, and the schedule their enrollment
-    /// froze stays frozen.
+    /// A withdrawal frees the seat but preserves the session and its schedule.
     /// </summary>
     [Fact]
-    public void Unpublish_OnceTheLastParticipantLeft_KeepsTheScheduleFrozen()
+    public void Unpublish_AfterTheLastWithdrawal_IsRefused()
     {
         var (session, calendar) = Sessions.WithAnEnrollment();
         session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
 
-        session.Unpublish(Moments.Now).ShouldBeSuccess();
+        session.Unpublish(Moments.Now).ShouldContainError(TrainingSessionErrorCodes.EnrollmentHasBegun);
 
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        session.DomainEvents.Should().BeEmpty();
+        calendar.Commitments.Should().ContainSingle();
         session.EnrollmentHasBegun.Should().BeTrue();
         TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                 session, calendar, session.OnlyOccurrenceId(), Moments.ScheduleIn(days: 35), Moments.Now)

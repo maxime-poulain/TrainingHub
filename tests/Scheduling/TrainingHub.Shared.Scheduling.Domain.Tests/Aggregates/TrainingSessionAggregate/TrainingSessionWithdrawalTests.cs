@@ -14,6 +14,45 @@ public sealed class TrainingSessionWithdrawalTests
 {
     private static readonly DateTimeOffset AfterEverything = Moments.Now.AddDays(60);
 
+    /// <summary>A pre-0165 draft with history survives both manual and automatic removal attempts.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FinalWithdrawal_CancelsALegacyDraftWithHistory(bool trainerRemoved)
+    {
+        var (session, calendar) = LegacyDraftWithHistory();
+
+        TrainingSessionPlanningDomainService.Discard(session, calendar)
+            .ShouldContainError(TrainingSessionErrorCodes.EnrollmentHasBegun);
+        session.Status.Should().Be(TrainingSessionStatus.Draft);
+        session.DomainEvents.Should().BeEmpty();
+        calendar.Commitments.Should().ContainSingle();
+
+        var result = trainerRemoved
+            ? TrainingSessionPlanningDomainService.WithdrawTrainer(session, calendar, TrainerWithdrawal.Final, Moments.Now)
+            : TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Final, Moments.Now);
+
+        result.ShouldBeSuccess();
+        session.Status.Should().Be(TrainingSessionStatus.Canceled);
+        session.Cancellation!.Cause.Should().Be(trainerRemoved ? CancellationCause.TrainerWithdrawn : CancellationCause.TrainingWithdrawn);
+        session.DomainEvents.Should().ContainSingle();
+        calendar.Commitments.Should().BeEmpty();
+    }
+
+    /// <summary>The system frees a past draft without announcing a cancellation after its end.</summary>
+    [Fact]
+    public void FinalWithdrawal_PreservesAnExpiredLegacyDraftWithoutCancelingIt()
+    {
+        var (session, calendar) = LegacyDraftWithHistory();
+
+        TrainingSessionPlanningDomainService.WithdrawTraining(session, calendar, TrainingWithdrawal.Final, AfterEverything)
+            .ShouldBeSuccess();
+
+        session.Status.Should().Be(TrainingSessionStatus.Draft);
+        session.DomainEvents.Should().BeEmpty();
+        calendar.Commitments.Should().BeEmpty();
+    }
+
     /// <summary>
     /// Withdraw training, final, discards a draft and frees its trainer.
     /// </summary>
@@ -304,4 +343,13 @@ public sealed class TrainingSessionWithdrawalTests
 
     private static TrainingWithdrawal Withdrawal(string name)
         => name == "Final" ? TrainingWithdrawal.Final : TrainingWithdrawal.Reversible;
+
+    private static PlannedSession LegacyDraftWithHistory()
+    {
+        var planned = Sessions.WithAnEnrollment();
+        planned.Session.ReleaseSeat(DeliveryChoice.Onsite, [], Moments.Now).ShouldBeSuccess();
+        // Recreate a persisted state that Unpublish no longer allows.
+        typeof(TrainingSession).GetProperty(nameof(TrainingSession.Status))!.SetValue(planned.Session, TrainingSessionStatus.Draft);
+        return planned;
+    }
 }

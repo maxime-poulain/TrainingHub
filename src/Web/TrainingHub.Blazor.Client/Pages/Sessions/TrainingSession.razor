@@ -53,14 +53,17 @@
             <MudStack Row="true" Spacing="2">
                 @if (IsDraft)
                 {
-                    <MudButton Variant="Variant.Text"
-                               Color="Color.Error"
-                               StartIcon="@Icons.Material.Filled.DeleteOutline"
-                               Disabled="@(_standing.IsSuspended || _isBusy)"
-                               OnClick="DiscardAsync"
-                               Class="th-session-discard">
-                        @L["Discard"]
-                    </MudButton>
+                    @if (!_session.EnrollmentHasBegun)
+                    {
+                        <MudButton Variant="Variant.Text"
+                                   Color="Color.Error"
+                                   StartIcon="@Icons.Material.Filled.DeleteOutline"
+                                   Disabled="@(_standing.IsSuspended || _isBusy)"
+                                   OnClick="DiscardAsync"
+                                   Class="th-session-discard">
+                            @L["Discard"]
+                        </MudButton>
+                    }
                     <MudButton Variant="Variant.Filled"
                                Color="Color.Primary"
                                StartIcon="@Icons.Material.Filled.Publish"

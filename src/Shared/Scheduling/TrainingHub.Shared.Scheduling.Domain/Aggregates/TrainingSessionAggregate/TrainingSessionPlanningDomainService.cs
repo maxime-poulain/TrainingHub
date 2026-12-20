@@ -158,8 +158,8 @@ public static class TrainingSessionPlanningDomainService
     /// <param name="trainingSession">The session.</param>
     /// <param name="trainerCalendar">The calendar of the session's trainer.</param>
     /// <returns>
-    /// Success, or a refusal: the session is not a draft, or the calendar refused to free the
-    /// trainer.
+    /// Success, or a refusal: the session is not a draft, has enrollment history, or the calendar
+    /// refused to free the trainer.
     /// </returns>
     public static Result Discard(TrainingSession trainingSession, TrainerCalendar trainerCalendar)
     {
@@ -175,7 +175,7 @@ public static class TrainingSessionPlanningDomainService
     /// </summary>
     /// <remarks>
     /// The session cannot refuse. A session with participants is kept and takes nobody new; a
-    /// published one with nobody in it is canceled; a draft is discarded when the withdrawal is
+    /// published one with nobody in it is canceled; a draft without enrollment history is discarded when the withdrawal is
     /// final, and its repository removes it (ADR 0118). Nothing refuses freeing the trainer today
     /// either, and its answer is chained all the same (ADR 0130).
     /// </remarks>
@@ -203,7 +203,7 @@ public static class TrainingSessionPlanningDomainService
     /// </summary>
     /// <remarks>
     /// The session cannot refuse. Nobody is left to deliver it, so a published session is canceled
-    /// whoever enrolled, unless it is already over; a draft is discarded when the trainer left for
+    /// whoever enrolled, unless it is already over; a draft without enrollment history is discarded when the trainer left for
     /// good, and kept, with its hours, when they are only suspended (ADR 0118). Nothing refuses
     /// freeing the trainer today either, and its answer is chained all the same (ADR 0130).
     /// </remarks>

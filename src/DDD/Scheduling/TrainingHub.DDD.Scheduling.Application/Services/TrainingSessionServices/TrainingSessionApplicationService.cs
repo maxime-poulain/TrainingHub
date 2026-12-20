@@ -162,7 +162,7 @@ public interface ITrainingSessionApplicationService
     Task<Result> PublishAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Takes the caller's empty published session back to draft before its first occurrence starts.
+    /// Returns the caller's published session to draft before its first enrollment and first occurrence.
     /// </summary>
     /// <param name="trainingSessionId">The session to unpublish.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>

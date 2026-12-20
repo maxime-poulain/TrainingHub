@@ -170,6 +170,40 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         await second.Should().ThrowAsync<UniqueConstraintViolationException>();
     }
 
+    /// <summary>The first enrollment and a return to draft cannot both commit from the same version.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyOneOfEnrollmentAndUnpublishCanCommit(bool enrollmentFirst)
+    {
+        var (session, _) = Sessions.Published();
+        await AddAsync(session);
+        await using var member = database.OpenScope();
+        await using var trainer = database.OpenScope();
+        var offered = member.ServiceProvider.GetRequiredService<ITrainingSessionRepository>();
+        var owned = trainer.ServiceProvider.GetRequiredService<ITrainingSessionRepository>();
+        var enrolling = (await offered.GetPublishedAsync(session.Id))!;
+        var unpublishing = (await owned.GetByIdAsync(session.Id))!;
+        var enrollment = Enroll(enrolling, DeliveryChoice.Onsite);
+        member.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Add(enrollment);
+        offered.Update(enrolling);
+        unpublishing.Unpublish(Moments.Now).ShouldBeSuccess();
+        owned.Update(unpublishing);
+
+        var winner = enrollmentFirst ? member : trainer;
+        var loser = enrollmentFirst ? trainer : member;
+        await winner.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        var commit = () => loser.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        await commit.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        var stored = await ReadAsync(session.Id);
+        stored.EnrollmentHasBegun.Should().Be(enrollmentFirst);
+        stored.Status.Should().Be(enrollmentFirst ? TrainingSessionStatus.Published : TrainingSessionStatus.Draft);
+        await using var fresh = database.OpenScope();
+        var saved = await fresh.ServiceProvider.GetRequiredService<IEnrollmentRepository>().GetByIdAsync(enrollment.Id);
+        (saved is not null).Should().Be(enrollmentFirst);
+    }
+
     /// <summary>Asking for the seat already held leaves both SQL Server row versions intact (ENR-29).</summary>
     [Fact]
     public async Task RepeatingASeatRequest_PreservesBothRowVersions()

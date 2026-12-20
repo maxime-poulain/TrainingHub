@@ -409,7 +409,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
             TrainingSessionErrorCodes.NotDraft);
 
     /// <summary>
-    /// Takes the caller's empty published session back to draft before its first occurrence starts.
+    /// Returns the caller's published session to draft before its first enrollment and first occurrence.
     /// </summary>
     /// <remarks>
     /// The session keeps everything it says and the hours it holds in its trainer's calendar. No
@@ -419,7 +419,7 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 204 No Content when the session is a draft again.
-    /// 400 Bad Request when somebody is enrolled, the session has started, or it is kept for its
+    /// 400 Bad Request when anyone ever enrolled, the session has started, or it is kept for its
     /// participants.
     /// 403 Forbidden when the caller is suspended.
     /// 404 Not Found when the caller has no such session.
@@ -442,13 +442,14 @@ public sealed class TrainingSessionController(ITrainingSessionApplicationService
     /// Discards one of the caller's drafts, and gives its hours back to the trainer's calendar.
     /// </summary>
     /// <remarks>
-    /// A draft was promised to nobody, so it leaves no trace: it is deleted. No <c>If-Match</c>, as
+    /// Only drafts without enrollment history can be deleted. No <c>If-Match</c>, as
     /// for deleting a training: discarding a draft twice finds nothing the second time.
     /// </remarks>
     /// <param name="trainingSessionId">The session the route names.</param>
     /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
     /// <returns>
     /// 204 No Content when the draft is gone.
+    /// 400 Bad Request when the draft has enrollment history.
     /// 403 Forbidden when the caller is suspended.
     /// 404 Not Found when the caller has no such session.
     /// 409 Conflict when the session is not a draft — a published one is canceled instead — or
