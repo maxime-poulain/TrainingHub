@@ -198,8 +198,8 @@
   <data name="NoDeliveryYet" xml:space="preserve">
     <value>Delivery not described yet</value>
   </data>
-  <data name="NoParticipantYet" xml:space="preserve">
-    <value>Nobody has enrolled yet.</value>
+  <data name="NoCurrentParticipants" xml:space="preserve">
+    <value>No one is currently enrolled.</value>
   </data>
   <data name="NoSessionYet" xml:space="preserve">
     <value>No session of this training yet. Plan one to choose its days, its place and its price.</value>
@@ -392,5 +392,44 @@
   </data>
   <data name="SeatRemoteOn" xml:space="preserve">
     <value>Remote on {0}</value>
+  </data>
+  <data name="EnrollmentHeader" xml:space="preserve">
+    <value>Enrollment</value>
+  </data>
+  <data name="EnrollmentRefused" xml:space="preserve">
+    <value>You refused the enrollment for {0}.</value>
+  </data>
+  <data name="KeepEnrollment" xml:space="preserve">
+    <value>Keep enrollment</value>
+  </data>
+  <data name="RefusalConsequences" xml:space="preserve">
+    <value>Your decision is final. The participant loses their seat and cannot enroll in this session again. They are owed a full refund of the agreed price. Payment is handled separately.</value>
+  </data>
+  <data name="RefusalDeadline" xml:space="preserve">
+    <value>You can refuse only before this first day starts (Brussels time).</value>
+  </data>
+  <data name="RefusalExplanation" xml:space="preserve">
+    <value>Explanation</value>
+  </data>
+  <data name="RefusalFailed" xml:space="preserve">
+    <value>We could not confirm the refusal. Check the participant list before trying again.</value>
+  </data>
+  <data name="RefusalLength" xml:space="preserve">
+    <value>Enter 1 to {0} characters. Leading and trailing spaces do not count.</value>
+  </data>
+  <data name="RefusalMotive" xml:space="preserve">
+    <value>Reason for refusal</value>
+  </data>
+  <data name="RefusalMotiveRequired" xml:space="preserve">
+    <value>Choose a reason for refusal.</value>
+  </data>
+  <data name="RefusalPrivacy" xml:space="preserve">
+    <value>Trainers can read your reason and explanation in the participant’s history. The participant receives an email without these details.</value>
+  </data>
+  <data name="RefuseEnrollment" xml:space="preserve">
+    <value>Refuse enrollment</value>
+  </data>
+  <data name="RefuseEnrollmentFor" xml:space="preserve">
+    <value>Refuse enrollment for {0}?</value>
   </data>
 </root>

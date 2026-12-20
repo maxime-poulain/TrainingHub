@@ -5,8 +5,8 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.V
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 
 /// <summary>
-/// Enrolls a member in a session, changes the seat they hold on one of its occurrences and withdraws
-/// them from it, changing the session's seats and the enrollment as one — the decision neither aggregate can own.
+/// Enrolls a member in a session, changes the seat they hold on one occurrence and gives it back
+/// on withdrawal or refusal, keeping the session and enrollment in step.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -18,7 +18,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </para>
 /// <para>
 /// Static and stateless: the aggregates, the ports that answer a fact, and the present instant
-/// arrive as parameters. An enrollment is born and withdrawn through here alone, and a rule holds
+/// arrive as parameters. An enrollment is started and ended through here alone, and a rule holds
 /// that nothing else in the product takes or gives back a session's seat.
 /// </para>
 /// </remarks>
@@ -36,12 +36,12 @@ public static class EnrollmentDomainService
     /// </param>
     /// <param name="seat">The kind of seat asked for.</param>
     /// <param name="verification">Whether the member proved their address.</param>
-    /// <param name="enrollments">Whether the member already holds a seat in the session.</param>
+    /// <param name="enrollments">Whether the member holds a seat or was refused in this session.</param>
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the reads.</param>
     /// <returns>
     /// The enrollment, or a refusal: the member is the session's trainer, has not proved their
-    /// address, already holds a seat, or the session refuses the seat — not published, kept for
+    /// address, already holds a seat, was refused by the trainer, or the session refuses the seat — not published, kept for
     /// the participants it has, enrollment not open, no such seat, or none left.
     /// </returns>
     public static async Task<Result<Enrollment>> EnrollAsync(
@@ -80,6 +80,12 @@ public static class EnrollmentDomainService
                 "You already hold a seat in this session.");
         }
 
+        if (await enrollments.WasRefusedAsync(trainingSession.Id, participant, cancellationToken))
+        {
+            return Result<Enrollment>.Failure(EnrollmentErrorCodes.RefusedByTheTrainer,
+                "The trainer refused your enrollment in this session.");
+        }
+
         return trainingSession.ReserveSeat(seat, now).Match(
             () => Result<Enrollment>.Success(Enrollment.Start(
                 enrollmentId,
@@ -90,6 +96,23 @@ public static class EnrollmentDomainService
                 trainingSession.Price ?? throw new InvalidOperationException("A published session has no price."),
                 now)),
             Result<Enrollment>.Failure);
+    }
+
+    /// <summary>
+    /// The session's trainer refuses an enrollment before the first occurrence starts.
+    /// The enrollment retains the motive and the participant cannot rejoin this session (ADR 0147).
+    /// </summary>
+    /// <param name="trainingSession">The session owned by the trainer making the decision.</param>
+    /// <param name="enrollment">The enrollment to refuse.</param>
+    /// <param name="motive">The trainer's confidential reason.</param>
+    /// <param name="now">The present instant.</param>
+    /// <returns>Success if the enrollment still holds a seat and the session has not begun or ended.</returns>
+    public static Result Refuse(TrainingSession trainingSession, Enrollment enrollment, ConductMotive motive, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(motive);
+
+        return GiveTheSeatBack(trainingSession, enrollment, now,
+            () => enrollment.Refuse(motive, trainingSession.TrainerId, trainingSession.TrainingId, now));
     }
 
     /// <summary>
@@ -105,7 +128,7 @@ public static class EnrollmentDomainService
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
     public static Result Withdraw(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
-        => GiveTheSeatBack(trainingSession, enrollment, now, byItsParticipant: true);
+        => GiveTheSeatBack(trainingSession, enrollment, now, () => enrollment.Withdraw(now, byItsParticipant: true));
 
     /// <summary>
     /// Withdraws the enrollment of an account that was erased, giving the seat back without
@@ -120,13 +143,13 @@ public static class EnrollmentDomainService
     /// </returns>
     /// <exception cref="ArgumentException">The enrollment is for another session: a defect of the caller.</exception>
     public static Result WithdrawTheErasedAccount(TrainingSession trainingSession, Enrollment enrollment, DateTimeOffset now)
-        => GiveTheSeatBack(trainingSession, enrollment, now, byItsParticipant: false);
+        => GiveTheSeatBack(trainingSession, enrollment, now, () => enrollment.Withdraw(now, byItsParticipant: false));
 
     private static Result GiveTheSeatBack(
         TrainingSession trainingSession,
         Enrollment enrollment,
         DateTimeOffset now,
-        bool byItsParticipant)
+        Func<Result> endEnrollment)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollment);
@@ -137,7 +160,7 @@ public static class EnrollmentDomainService
         }
 
         // A session canceled or completed answers first: what became of the seat with it is no
-        // longer the participant's to change (ADR 0145).
+        // longer open to withdrawal or refusal (ADR 0145).
         return trainingSession.EnsureNotFinal().Bind(GiveItBack);
 
         Result GiveItBack()
@@ -150,7 +173,7 @@ public static class EnrollmentDomainService
             if (trainingSession.HasStarted(now))
             {
                 return Result.Failure(EnrollmentErrorCodes.SessionStarted,
-                    "The session has begun: a participant can no longer withdraw from it.");
+                    "The session has begun. An enrollment can no longer be withdrawn or refused.");
             }
 
             TrainingOccurrenceId[] daysInTheOtherSeat =
@@ -161,7 +184,7 @@ public static class EnrollmentDomainService
             ];
 
             return trainingSession.ReleaseSeat(enrollment.Seat, daysInTheOtherSeat, now)
-                .Bind(() => enrollment.Withdraw(now, byItsParticipant));
+                .Bind(endEnrollment);
         }
     }
 

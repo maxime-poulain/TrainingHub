@@ -435,4 +435,19 @@
   <data name="ReceivedBodyUnnamed" xml:space="preserve">
     <value>Коллега передал(а) вам свой тренинг «{0}». Теперь он среди ваших тренингов, в том состоянии, в котором был.</value>
   </data>
+  <data name="EnrollmentRefusedSubject" xml:space="preserve">
+    <value>Ваша запись отклонена</value>
+  </data>
+  <data name="EnrollmentRefusedBody" xml:space="preserve">
+    <value>Преподаватель отклонил вашу запись на обучение «{0}».</value>
+  </data>
+  <data name="EnrollmentRefusedUntitled" xml:space="preserve">
+    <value>Преподаватель отклонил вашу запись.</value>
+  </data>
+  <data name="EnrollmentRefusedRefund" xml:space="preserve">
+    <value>Вам полагается полный возврат согласованной стоимости обучения.</value>
+  </data>
+  <data name="EnrollmentRefusedContact" xml:space="preserve">
+    <value>Написать преподавателю можно здесь: {0}</value>
+  </data>
 </root>

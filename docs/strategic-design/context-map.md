@@ -187,13 +187,13 @@ trainers because it is never shown one.
 `PasswordResetRequestedIntegrationEvent`, `EmailVerificationRequestedIntegrationEvent`,
 `PasswordChangedIntegrationEvent`, `AccountErasedIntegrationEvent`,
 `TrainingSessionCanceledIntegrationEvent`, `TrainingOccurrenceRescheduledIntegrationEvent`,
-`ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`,
+`ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`,
 `ParticipantChangedSeatIntegrationEvent`,
 `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by eighteen producers, counting one producer per distinct fact type consumed by Notification.
+outbox by nineteen producers, counting one producer per distinct fact type consumed by Notification.
 The contracts live in `src/Shared/TrainingHub.Shared.Application/IntegrationEvents/`.
-Six facts come from `Shared.Catalog.Application/EventHandlers/` and six from
+Six facts come from `Shared.Catalog.Application/EventHandlers/` and seven from
 `Shared.Scheduling.Application/EventHandlers/`, which writes to Scheduling's own outbox (ADR 0132).
 The reminder batch stages one more (ADR 0140). The remaining five go through the Catalog outbox
 from the contact, password reset request, password change, verification and account erasure flows

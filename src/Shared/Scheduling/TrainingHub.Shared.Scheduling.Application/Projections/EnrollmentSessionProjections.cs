@@ -28,6 +28,7 @@ public static class EnrollmentSessionProjections
         {
             Id = session.Id.Value,
             TrainingId = session.TrainingId.Value,
+            TrainerId = session.TrainerId.Value,
             Status = session.Status.Name,
             CancellationCause = CauseOf(session.Cancellation),
             Mode = ModeOf(session.Delivery),
@@ -153,6 +154,7 @@ public static class EnrollmentSessionProjections
         return enrollment with
         {
             IsActive = active,
+            RefusedByTrainerId = enrollment.RefusedAt.HasValue ? session.TrainerId : null,
             Session = session with
             {
                 Occurrences = days,

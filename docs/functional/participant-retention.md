@@ -2,8 +2,7 @@
 
 Both APIs enforce operational deadlines under [#259](https://github.com/maxime-poulain/TrainingHub/issues/259).
 Physical cleanup starts in report-only mode. Financial retention and the proposed alert
-window remain separate [open questions](scheduling-rules.md#open-questions). Refusals (#244)
-and alerts (#247) describe future behavior below.
+window remain separate [open questions](scheduling-rules.md#open-questions). Alerts (#247) remain planned.
 
 ## Two separate decisions
 
@@ -31,8 +30,8 @@ session from the date a seat was booked.
 ## What a trainer can learn
 
 Both hosts require a visible enrollment for trainer search and direct history access.
-Evaluation history follows the 12-month deadline. Refusals and alert delivery below
-describe the intended behavior of #244 and #247.
+Evaluation history follows the 12-month deadline. The history of refusal motives and alert delivery
+follow in #246 and #247.
 
 - Limit history to unexpired evaluations and refusals under ENR-38. Exclude attendance marks,
   private observations, administrative reasons, financial evidence and restricted copies.
@@ -54,7 +53,7 @@ describe the intended behavior of #244 and #247.
 |---|---|
 | Identity and Scheduling | Erasure removes the account name. Scheduling withdraws confirmed seats in published sessions that have yet to start. It retains the enrollment, including the participant ID, agreed price and seat changes. A persistent ID still links records across sessions (ENR-20, ERA-05–07). |
 | Attendance sheets | `AttendanceEntriesDocument` stores enrollment IDs, marks, correction history and private observations in `Entries`. `EvaluationsDocument` stores every revision, including scores, comments and conduct motives, in `Evaluations`. Free text may identify people. Removing an enrollment alone leaves those JSON records in place (ATT-05, ATT-27, EVA-01–05). |
-| Refusals | Include the motive and any explanation when refusals are introduced (ENR-35–39). Expiring an alert must preserve the rule against enrolling again in the same session while enrollment remains possible. |
+| Refusals | The 12-month cleanup removes the motive and explanation outside held sessions. The status survives the 24-month visibility window to enforce the same-session ban and preserve refund evidence (ENR-35–37, FIN-23). |
 | Delivery and operations | An erasure message carries the account ID and email. By default the outbox sweeps delivered messages after 14 days. Pending and poison messages require separate review. API file logging defaults to 31 retained files (ERA-07, `OutboxOptions`, `ApiLoggingOptions`). |
 
 The deployment owner must document backup rotation and how to reapply erasures before restoring access. The repository defines no backup expiry schedule.

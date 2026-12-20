@@ -159,4 +159,7 @@
   <data name="ParticipantHistory" xml:space="preserve">
     <value>История участников</value>
   </data>
+  <data name="Retry" xml:space="preserve">
+    <value>Повторить попытку</value>
+  </data>
 </root>

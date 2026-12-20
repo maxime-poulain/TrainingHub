@@ -50,10 +50,10 @@ public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
         var trainingSessionId = TrainingSessionId.Create(request.TrainingSessionId);
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
-        var isTheCallers = await schedulingDbContext.TrainingSessions
-            .AnyAsync(session => session.Id == trainingSessionId && session.TrainerId == trainerId, cancellationToken);
+        var ownedSession = await schedulingDbContext.TrainingSessions.AsNoTracking()
+            .SingleOrDefaultAsync(session => session.Id == trainingSessionId && session.TrainerId == trainerId, cancellationToken);
 
-        if (!isTheCallers)
+        if (ownedSession is null)
         {
             return null;
         }
@@ -66,6 +66,6 @@ public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
             .NewestFirst<Enrollment, EnrollmentId>()
             .ToPagedResultAsync(request.Paging, cancellationToken);
 
-        return await enrollments.ToParticipantsAsync(accountNames, cancellationToken);
+        return await enrollments.ToParticipantsAsync(accountNames, ownedSession, now, cancellationToken);
     }
 }

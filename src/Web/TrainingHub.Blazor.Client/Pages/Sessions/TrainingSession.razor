@@ -157,7 +157,16 @@
             {
                 @* A draft was offered to nobody, so it has nobody to list. *@
                 <MudTabPanel Text="@L["TabParticipants"]" Icon="@Icons.Material.Filled.Groups" Class="th-session-participants-tab">
-                    <SessionParticipants TrainingSessionId="TrainingSessionId" Occurrences="_session.Occurrences" />
+                    @* A trainer claim alone does not let an administrator refuse an enrollment. *@
+                    <AuthorizeView Policy="@SessionPolicies.Member">
+                        <Authorized>
+                            <SessionParticipants TrainingSessionId="_session.Id" Occurrences="_session.Occurrences"
+                                                 ReadOnly="@(_standing.IsSuspended || !IsPublished)" Changed="ReloadAsync" />
+                        </Authorized>
+                        <NotAuthorized>
+                            <SessionParticipants TrainingSessionId="_session.Id" Occurrences="_session.Occurrences" ReadOnly="true" />
+                        </NotAuthorized>
+                    </AuthorizeView>
                 </MudTabPanel>
                 <MudTabPanel Text="@Evaluations["Tab"]" Icon="@Icons.Material.Filled.Assessment" Class="th-session-evaluations-tab">
                     <SessionEvaluations @key="_session.Id" Session="_session" Suspended="_standing.IsSuspended" />
@@ -178,6 +187,7 @@
     private TrainingSessionHttpResponse? _session;
     private string? _version;
     private string? _title;
+    private int _request;
     private bool _isLoading = true;
     private bool _notFound;
     private bool _isBusy;
@@ -215,45 +225,72 @@
         && !_standing.IsSuspended;
 
     /// <inheritdoc />
-    protected override async Task OnInitializedAsync()
+    protected override Task OnParametersSetAsync()
     {
-        _standing = await StandingSource.GetAsync();
-        await ReloadAsync();
+        // Blazor can reuse the page for a different session. Do not keep the previous roster
+        // or its actions while checking ownership of the session in the new route.
+        _isLoading = true;
+        _session = null;
+        _title = null;
+        _publishNeeds = [];
+        return ReloadAsync();
+    }
 
-        if (_session is not null)
+    private async Task<string?> ReadTitleAsync(Guid trainingId)
+    {
+        try
         {
-            try
-            {
-                _title = (await TrainingClient.GetTrainingByIdAsync(_session.TrainingId)).Result.Title;
-            }
-            catch (Exception exception)
-            {
-                Console.Error.WriteLine(exception);
-            }
+            return (await TrainingClient.GetTrainingByIdAsync(trainingId)).Result.Title;
         }
-
-        _isLoading = false;
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            return null;
+        }
     }
 
     // Reads the session and the version the next edit is made on: an edit answers the session
     // without the header, so reading it again is how the page stays on the API's version.
     private async Task ReloadAsync()
     {
+        var request = ++_request;
+        _notFound = false;
         try
         {
             var read = await SessionClient.GetTrainingSessionByIdAsync(TrainingSessionId);
-            _session = read.Result;
-            _version = read.Headers.TryGetValue("ETag", out var etag) ? etag.FirstOrDefault() : null;
-        }
-        catch (ApiException exception) when (exception.StatusCode == StatusNotFound)
-        {
-            _session = null;
-            _notFound = true;
+            if (request != _request)
+            {
+                return;
+            }
+
+            var standing = await StandingSource.GetAsync();
+            var title = _title ?? await ReadTitleAsync(read.Result.TrainingId);
+            if (request == _request)
+            {
+                _standing = standing;
+                _title = title;
+                _session = read.Result;
+                _version = read.Headers.TryGetValue("ETag", out var etag) ? etag.FirstOrDefault() : null;
+            }
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine(exception);
-            _session = null;
+            if (request == _request)
+            {
+                _session = null;
+                _notFound = exception is ApiException { StatusCode: StatusNotFound };
+                if (!_notFound)
+                {
+                    Console.Error.WriteLine(exception);
+                }
+            }
+        }
+        finally
+        {
+            if (request == _request)
+            {
+                _isLoading = false;
+            }
         }
     }
 

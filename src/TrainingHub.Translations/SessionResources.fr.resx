@@ -198,8 +198,8 @@
   <data name="NoDeliveryYet" xml:space="preserve">
     <value>Déroulement pas encore décrit</value>
   </data>
-  <data name="NoParticipantYet" xml:space="preserve">
-    <value>Personne ne s'est encore inscrit.</value>
+  <data name="NoCurrentParticipants" xml:space="preserve">
+    <value>Aucun participant n’est inscrit pour le moment.</value>
   </data>
   <data name="NoSessionYet" xml:space="preserve">
     <value>Aucune session de cette formation pour l'instant. Planifiez-en une pour choisir ses jours, son lieu et son prix.</value>
@@ -392,5 +392,44 @@
   </data>
   <data name="SeatRemoteOn" xml:space="preserve">
     <value>À distance le {0}</value>
+  </data>
+  <data name="EnrollmentHeader" xml:space="preserve">
+    <value>Inscription</value>
+  </data>
+  <data name="EnrollmentRefused" xml:space="preserve">
+    <value>Vous avez refusé l’inscription de {0}.</value>
+  </data>
+  <data name="KeepEnrollment" xml:space="preserve">
+    <value>Maintenir l’inscription</value>
+  </data>
+  <data name="RefusalConsequences" xml:space="preserve">
+    <value>Votre décision est définitive. Le participant perd sa place et ne pourra plus se réinscrire à cette session. Il a droit au remboursement intégral du prix convenu. Le versement se fait séparément.</value>
+  </data>
+  <data name="RefusalDeadline" xml:space="preserve">
+    <value>Vous pouvez refuser l’inscription uniquement avant le début de cette première journée (heure de Bruxelles).</value>
+  </data>
+  <data name="RefusalExplanation" xml:space="preserve">
+    <value>Explication</value>
+  </data>
+  <data name="RefusalFailed" xml:space="preserve">
+    <value>Le refus n’a pas pu être confirmé. Vérifiez la liste des participants avant de réessayer.</value>
+  </data>
+  <data name="RefusalLength" xml:space="preserve">
+    <value>Saisissez de 1 à {0} caractères. Les espaces au début et à la fin ne comptent pas.</value>
+  </data>
+  <data name="RefusalMotive" xml:space="preserve">
+    <value>Motif du refus</value>
+  </data>
+  <data name="RefusalMotiveRequired" xml:space="preserve">
+    <value>Choisissez un motif de refus.</value>
+  </data>
+  <data name="RefusalPrivacy" xml:space="preserve">
+    <value>Les formateurs peuvent consulter le motif et l’explication dans l’historique du participant. Le participant reçoit un e-mail sans ces détails.</value>
+  </data>
+  <data name="RefuseEnrollment" xml:space="preserve">
+    <value>Refuser l’inscription</value>
+  </data>
+  <data name="RefuseEnrollmentFor" xml:space="preserve">
+    <value>Refuser l’inscription de {0} ?</value>
   </data>
 </root>

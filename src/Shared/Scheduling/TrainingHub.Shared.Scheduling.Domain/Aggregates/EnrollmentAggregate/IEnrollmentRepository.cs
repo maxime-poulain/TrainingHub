@@ -98,6 +98,9 @@ public interface IEnrollmentRepository
     /// <returns><see langword="true"/> when a confirmed enrollment exists.</returns>
     Task<bool> HoldsASeatAsync(TrainingSessionId trainingSessionId, UserId participant, CancellationToken cancellationToken = default);
 
+    /// <summary>Whether this trainer refused the member in this session, even if the reason expired.</summary>
+    Task<bool> WasRefusedAsync(TrainingSessionId trainingSessionId, UserId participant, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Stages a new enrollment.
     /// </summary>

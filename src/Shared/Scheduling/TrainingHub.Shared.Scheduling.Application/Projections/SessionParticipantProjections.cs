@@ -2,6 +2,9 @@ using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
 
@@ -20,16 +23,23 @@ public static class SessionParticipantProjections
     /// </summary>
     /// <param name="enrollments">The page of the session's confirmed enrollments.</param>
     /// <param name="accountNames">Where the names live.</param>
+    /// <param name="session">The session of the caller.</param>
+    /// <param name="now">The time of the read.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns>The same page, each enrollment named, in the order given.</returns>
     public static async Task<PagedResult<SessionParticipantDto>> ToParticipantsAsync(
         this PagedResult<Enrollment> enrollments,
         IAccountNameStore accountNames,
+        TrainingSession session,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(enrollments);
         ArgumentNullException.ThrowIfNull(accountNames);
 
+        ArgumentNullException.ThrowIfNull(session);
+        var canRefuse = session.Status == TrainingSessionStatus.Published
+            && session.Occurrences.All(day => day.FirstStart > now);
         var names = await accountNames.FindManyAsync(
             [.. enrollments.Items.Select(enrollment => enrollment.Participant.Value).Distinct()],
             cancellationToken);
@@ -41,6 +51,7 @@ public static class SessionParticipantProjections
             return new SessionParticipantDto
             {
                 EnrollmentId = enrollment.Id.Value,
+                CanRefuse = canRefuse && enrollment.Status == EnrollmentStatus.Confirmed,
                 Firstname = name?.Firstname,
                 Lastname = name?.Lastname,
                 Seat = enrollment.Seat.Name,

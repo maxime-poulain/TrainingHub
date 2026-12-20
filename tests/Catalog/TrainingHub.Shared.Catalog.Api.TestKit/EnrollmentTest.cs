@@ -382,4 +382,44 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             .Select(error => error.GetProperty("errorCode").GetString())
             .Should().Contain(errorCode);
     }
+
+    /// <summary>A trainer alone may free a seat. A member can contact them without reading the reason.</summary>
+    [Fact]
+    public async Task RefusalIsPrivateAndPreventsAnotherEnrollmentInTheSession()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var other = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(owner);
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        var roster = $"/TrainingSession/{sessionId}/enrollments";
+        var route = $"{roster}/{enrollmentId}/refuse";
+        var request = new { motive = "Other", explanation = "Confidential decision" };
+
+        (await owner.GetFromJsonAsync<JsonElement>(roster)).GetProperty("items")[0]
+            .GetProperty("canRefuse").GetBoolean().Should().BeTrue();
+        (await other.PostAsJsonAsync(route, request)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.PostAsJsonAsync(route, request)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await ShouldBeRefusedWithAsync(await owner.PostAsJsonAsync(route, new { motive = "Other" }),
+            HttpStatusCode.BadRequest, "Enrollment.InvalidExplanation");
+
+        (await owner.PostAsJsonAsync(route, request)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.GetFromJsonAsync<JsonElement>(roster)).GetProperty("items").EnumerateArray().Should().BeEmpty();
+        await ShouldBeRefusedWithAsync(await owner.PostAsJsonAsync(route, request),
+            HttpStatusCode.Conflict, "Enrollment.NotActive");
+        await ShouldBeRefusedWithAsync(await EnrollAsync(member, sessionId, "Remote"),
+            HttpStatusCode.BadRequest, "Enrollment.RefusedByTheTrainer");
+
+        var mine = await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine");
+        var detail = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        foreach (var item in new[] { detail, mine.GetProperty("items")[0] })
+        {
+            item.GetProperty("status").GetString().Should().Be("Refused");
+            item.GetProperty("isActive").GetBoolean().Should().BeFalse();
+            item.GetProperty("refusedByTrainerId").GetGuid().Should().NotBeEmpty();
+            item.GetProperty("refusedAt").GetDateTimeOffset().Should().NotBe(default);
+            item.GetProperty("agreedPrice").GetProperty("amountIncludingVat").GetDecimal().Should().Be(544.5m);
+            item.GetRawText().Should().NotContain("Confidential decision").And.NotContain("refusalMotive");
+        }
+    }
 }

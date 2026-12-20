@@ -112,6 +112,42 @@ public static class EnrollmentChange
             Result<Enrollment>.FailureAsync);
     }
 
+    /// <summary>Checks ownership before reading or changing the enrollment and commits both roots together.</summary>
+    public static async Task<Result> RefuseAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        Guid enrollmentId,
+        string motive,
+        string? explanation,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(enrollmentRepository);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        var changeResult = await OwnTrainingSessionChange.ActAsync(
+            trainingSessionRepository, unitOfWork, trainerId, trainingSessionId,
+            async session =>
+            {
+                var enrollment = await enrollmentRepository.GetByIdAsync(EnrollmentId.Create(enrollmentId), cancellationToken);
+                if (enrollment is null || enrollment.TrainingSessionId != session.Id)
+                {
+                    return Result.Failure(ErrorCodes.NotFound, EnrollmentNotFound(enrollmentId));
+                }
+
+                return ConductMotive.Create(motive, explanation).Match(
+                    reason => EnrollmentDomainService.Refuse(session, enrollment, reason, timeProvider.GetUtcNow())
+                        .Tap(() => enrollmentRepository.Update(enrollment)),
+                    Result.Failure);
+            },
+            cancellationToken);
+
+        return changeResult.Match(_ => Result.Success(), Result.Failure);
+    }
+
     /// <summary>
     /// Withdraws the caller from a session they enrolled in.
     /// </summary>

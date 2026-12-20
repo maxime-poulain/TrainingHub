@@ -1,0 +1,77 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<SessionResources> L
+@inject IStringLocalizer<EvaluationResources> Motives
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (FirstDay is { } day)
+            {
+                <DayTicket StartsAt="day.StartsAt" EndsAt="day.EndsAt">
+                    <MudText Typo="Typo.caption">@L["RefusalDeadline"]</MudText>
+                </DayTicket>
+            }
+            <MudAlert Severity="Severity.Warning" Class="th-refusal-consequences">
+                @L["RefusalConsequences"]
+            </MudAlert>
+            <MudSelect T="string" Value="@_motive" ValueChanged="ChooseMotive"
+                       Label="@L["RefusalMotive"]" Variant="Variant.Outlined"
+                       Required="true" RequiredError="@L["RefusalMotiveRequired"]" Class="th-refusal-motive">
+                @foreach (var motive in ConductMotives.All)
+                {
+                    <MudSelectItem T="string" Value="@motive">@Motives[motive]</MudSelectItem>
+                }
+            </MudSelect>
+            @if (_motive == ConductMotives.Other)
+            {
+                <MudTextField T="string" @bind-Value="_explanation" Immediate="true" Lines="3"
+                              Label="@L["RefusalExplanation"]" HelperText="@L["RefusalLength", MaxLength]"
+                              Error="@(Explanation?.Length > MaxLength)" ErrorText="@L["RefusalLength", MaxLength]"
+                              Variant="Variant.Outlined" Class="th-refusal-explanation" />
+            }
+            <MudText Typo="Typo.body2" Class="th-refusal-privacy">@L["RefusalPrivacy"]</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Keep" Class="th-refusal-keep">@L["KeepEnrollment"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@(!CanConfirm)"
+                   OnClick="Confirm" Class="th-refusal-confirm">
+            @L["RefuseEnrollment"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const int MaxLength = 500;
+    private string? _motive;
+    private string? _explanation;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <summary>The first occurrence of the session whose enrollment is at stake.</summary>
+    [Parameter]
+    public TrainingOccurrenceHttpResponse? FirstDay { get; set; }
+
+    private string? Explanation => _motive == ConductMotives.Other ? _explanation?.Trim() : null;
+
+    private bool CanConfirm => _motive is not null && ConductMotives.All.Contains(_motive)
+        && (_motive != ConductMotives.Other || Explanation?.Length is > 0 and <= MaxLength);
+
+    private void ChooseMotive(string? motive)
+    {
+        _motive = motive;
+        _explanation = null;
+    }
+
+    private void Keep() => MudDialog.Cancel();
+
+    private void Confirm()
+    {
+        if (CanConfirm && _motive is { } motive)
+        {
+            MudDialog.Close(DialogResult.Ok(new RefuseEnrollmentHttpRequest { Motive = motive, Explanation = Explanation }));
+        }
+    }
+}
