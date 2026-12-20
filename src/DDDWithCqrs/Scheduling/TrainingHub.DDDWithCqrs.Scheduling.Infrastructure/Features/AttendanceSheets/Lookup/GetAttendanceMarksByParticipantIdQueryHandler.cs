@@ -1,5 +1,6 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Lookup;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.CQS;
@@ -13,6 +14,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceS
 /// <summary>Reads one participant's marks directly from Scheduling.</summary>
 public sealed class GetAttendanceMarksByParticipantIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
+    IAccountSearch accounts,
     ITrainingTitleQuery trainingTitles,
     TimeProvider timeProvider)
     : IQueryHandler<GetAttendanceMarksByParticipantIdQuery, PagedResult<ParticipantMarkDto>>
@@ -24,6 +26,7 @@ public sealed class GetAttendanceMarksByParticipantIdQueryHandler(
         ArgumentNullException.ThrowIfNull(request);
 
         return await schedulingDbContext.GetRecordedAsync([UserId.Create(request.ParticipantId)], cancellationToken)
-            .ToParticipantMarksAsync(request.Paging, trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
+            .ToParticipantMarksAsync(request.Paging, request.ParticipantId, accounts, trainingTitles,
+                timeProvider.GetUtcNow(), cancellationToken);
     }
 }

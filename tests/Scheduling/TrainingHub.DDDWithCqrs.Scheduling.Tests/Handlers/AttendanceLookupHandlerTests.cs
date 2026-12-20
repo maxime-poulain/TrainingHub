@@ -1,6 +1,8 @@
 using AwesomeAssertions;
+using Moq;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Lookup;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.Lookup;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
@@ -11,6 +13,23 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers;
 public sealed class AttendanceLookupHandlerTests(AttendanceLookupFixture fixture)
     : IClassFixture<AttendanceLookupFixture>
 {
+    /// <summary>A saved identifier cannot expose marks after account erasure.</summary>
+    [Fact]
+    public async Task ErasedAccountHidesExistingMarksById()
+    {
+        await using var context = fixture.Store.OpenSession();
+        var accounts = new Mock<IAccountSearch>(MockBehavior.Strict);
+        accounts.Setup(search => search.ExistsAsync(fixture.Participant.Value, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        var handler = new GetAttendanceMarksByParticipantIdQueryHandler(context, accounts.Object, fixture, fixture);
+
+        var pageResult = await handler.Handle(
+            new GetAttendanceMarksByParticipantIdQuery { ParticipantId = fixture.Participant.Value }, CancellationToken.None);
+
+        pageResult.TotalCount.Should().Be(0);
+        pageResult.Items.Should().BeEmpty();
+    }
+
     /// <summary>Neither a first name nor a last name alone identifies a match.</summary>
     [Theory]
     [InlineData("Ada", "Byron")]
@@ -18,7 +37,7 @@ public sealed class AttendanceLookupHandlerTests(AttendanceLookupFixture fixture
     public async Task SearchRequiresBothNamesToMatch(string first, string last)
     {
         await using var context = fixture.Store.OpenSession();
-        var handler = new SearchAttendanceParticipantsQueryHandler(context, fixture.Accounts);
+        var handler = new SearchAttendanceParticipantsQueryHandler(context, fixture.Accounts, fixture);
 
         var pageResult = await handler.Handle(
             new SearchAttendanceParticipantsQuery { Firstname = first, Lastname = last }, CancellationToken.None);
@@ -31,8 +50,8 @@ public sealed class AttendanceLookupHandlerTests(AttendanceLookupFixture fixture
     public async Task SearchThenReadTheSelectedParticipantsOlderDay()
     {
         await using var context = fixture.Store.OpenSession();
-        var search = new SearchAttendanceParticipantsQueryHandler(context, fixture.Accounts);
-        var marks = new GetAttendanceMarksByParticipantIdQueryHandler(context, fixture, fixture);
+        var search = new SearchAttendanceParticipantsQueryHandler(context, fixture.Accounts, fixture);
+        var marks = new GetAttendanceMarksByParticipantIdQueryHandler(context, fixture.Accounts, fixture, fixture);
 
         var participantsResult = await search.Handle(
             new SearchAttendanceParticipantsQuery { Firstname = "Ada", Lastname = "Lovelace" }, CancellationToken.None);

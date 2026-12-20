@@ -1,0 +1,47 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+
+namespace TrainingHub.Shared.Scheduling.Domain;
+
+/// <summary>Participant records expire independently of the next cleanup run.</summary>
+public static class ParticipantRetention
+{
+    /// <summary>Calendar months after the enrollment ends.</summary>
+    public const int EnrollmentMonths = 24;
+
+    /// <summary>Calendar months during which marks and their corrections remain available.</summary>
+    public const int AttendanceMonths = 24;
+
+    /// <summary>Calendar months during which grades, private observations and outcome notes remain available.</summary>
+    public const int EvaluationMonths = 12;
+
+    /// <summary>Whether the operational enrollment has reached its deadline.</summary>
+    public static bool EnrollmentExpired(DateTimeOffset endedAt, DateTimeOffset now)
+        => now >= endedAt.ToUniversalTime().AddMonths(EnrollmentMonths);
+
+    /// <summary>Whether an occurrence's marks and correction history have expired.</summary>
+    public static bool AttendanceExpired(DateTimeOffset endsAt, DayOutcome? outcome, DateTimeOffset now)
+        => now >= EndInUtc(endsAt, outcome).AddMonths(AttendanceMonths);
+
+    /// <summary>Whether all revisions of an evaluation and the day's private notes have expired.</summary>
+    public static bool EvaluationExpired(DateTimeOffset endsAt, DayOutcome? outcome, DateTimeOffset now)
+        => now >= EndInUtc(endsAt, outcome).AddMonths(EvaluationMonths);
+
+    /// <summary>Whether this sheet still holds any data due for removal.</summary>
+    public static bool NeedsCleanup(AttendanceSheet sheet, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        if (!EvaluationExpired(sheet.Schedule.EndsAt, sheet.Outcome, now))
+        {
+            return false;
+        }
+
+        return sheet.Evaluations.Count > 0
+            || sheet.Outcome?.Note is not null
+            || (sheet.Entries.Count > 0 && AttendanceExpired(sheet.Schedule.EndsAt, sheet.Outcome, now))
+            || sheet.Entries.Any(entry => entry.Observations.Count > 0);
+    }
+
+    private static DateTimeOffset EndInUtc(DateTimeOffset endsAt, DayOutcome? outcome)
+        => (outcome is { Kind: DayOutcome.InterruptedName } ? outcome.RecordedAt : endsAt).ToUniversalTime();
+}

@@ -31,11 +31,11 @@ public sealed class AttendanceLookupApplicationService(
     public Task<PagedResult<AttendanceParticipantDto>> SearchParticipantsAsync(
         string firstname, string lastname, PageRequest paging, CancellationToken cancellationToken = default)
         => AttendanceLookupProjections.SearchParticipantsAsync(
-            firstname, lastname, paging, accounts, repository.GetRecordedAsync, cancellationToken);
+            firstname, lastname, paging, accounts, timeProvider.GetUtcNow(), repository.GetRecordedAsync, cancellationToken);
 
     /// <inheritdoc />
     public Task<PagedResult<ParticipantMarkDto>> GetParticipantMarksAsync(
         Guid participantId, PageRequest paging, CancellationToken cancellationToken = default)
         => repository.GetRecordedAsync([UserId.Create(participantId)], cancellationToken)
-            .ToParticipantMarksAsync(paging, trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
+            .ToParticipantMarksAsync(paging, participantId, accounts, trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
 }

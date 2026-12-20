@@ -18,6 +18,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 using TrainingHub.Shared.Scheduling.Infrastructure.Settlements;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
@@ -88,7 +89,16 @@ public static class SchedulingServiceCollectionExtensions
                 $"'{OccurrenceReminderOptions.SectionName}:{nameof(OccurrenceReminderOptions.BatchSize)}' must be positive.")
             .ValidateOnStart();
 
+        services.AddOptions<ParticipantRetentionOptions>()
+            .Bind(configuration.GetSection(ParticipantRetentionOptions.SectionName))
+            .Validate(settings => settings.HourUtc is >= 0 and < 24, "ParticipantRetention:HourUtc must be 0 to 23.")
+            .Validate(settings => settings.BatchSize is > 0 and <= 500, "ParticipantRetention:BatchSize must be 1 to 500.")
+            .Validate(settings => !settings.HeldSessionIds.Contains(Guid.Empty), "A session hold needs a valid identifier.")
+            .ValidateOnStart();
+
         return services
+            .AddScoped<ParticipantRetentionBatch>()
+            .AddHostedService<ParticipantRetentionWorker>()
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()

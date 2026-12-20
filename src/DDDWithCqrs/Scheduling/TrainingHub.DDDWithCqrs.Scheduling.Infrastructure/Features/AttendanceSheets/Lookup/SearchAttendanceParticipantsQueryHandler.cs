@@ -12,7 +12,8 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceS
 /// <summary>Matches namesakes against recorded attendance directly in Scheduling.</summary>
 public sealed class SearchAttendanceParticipantsQueryHandler(
     SchedulingDbContext schedulingDbContext,
-    IAccountSearch accounts)
+    IAccountSearch accounts,
+    TimeProvider timeProvider)
     : IQueryHandler<SearchAttendanceParticipantsQuery, PagedResult<AttendanceParticipantDto>>
 {
     /// <inheritdoc />
@@ -22,7 +23,8 @@ public sealed class SearchAttendanceParticipantsQueryHandler(
         ArgumentNullException.ThrowIfNull(request);
 
         return await AttendanceLookupProjections.SearchParticipantsAsync(
-            request.Firstname, request.Lastname, request.Paging, accounts, schedulingDbContext.GetRecordedAsync,
+            request.Firstname, request.Lastname, request.Paging, accounts, timeProvider.GetUtcNow(),
+            schedulingDbContext.GetRecordedAsync,
             cancellationToken);
     }
 }

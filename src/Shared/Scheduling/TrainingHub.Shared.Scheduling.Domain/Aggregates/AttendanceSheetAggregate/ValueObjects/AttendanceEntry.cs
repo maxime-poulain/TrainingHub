@@ -122,6 +122,9 @@ public sealed class AttendanceEntry : ValueObject
                 Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark,
                     Array.AsReadOnly<AttendanceCorrection>([.. Corrections, correction]), Observations)));
 
+    internal AttendanceEntry WithoutObservations()
+        => Observations.Count == 0 ? this : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections, []);
+
     internal Result<AttendanceEntry> WithObservation(string text, DateTimeOffset now)
         => Mark == AttendanceMark.NotRecorded
             ? MissingMark()

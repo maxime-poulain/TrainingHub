@@ -632,6 +632,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - Present and late attendees require a grade per occurrence. Each evaluation window ends
   seven days after its occurrence. Missing grades never block completion or lower the
   average (EVA-01 through EVA-05, ADR 0167).
+- `ParticipantRetention` limits access independently of physical cleanup. Evaluations and
+  private notes expire after 12 months. Attendance and operational enrollment history expire
+  after 24 months (RET-01 through RET-04, ADR 0170). Both APIs recalculate
+  [session averages](../functional/participant-retention.md#session-averages) from surviving
+  eligible grades. No historical average is kept, even anonymously.
 - The scheduled start opens recording. Seven days after the scheduled end, first marks,
   trainer corrections and observations close together. Administrative corrections lock only the mark (ATT-13). Interruption and non-delivery freeze entries
   immediately. A given day keeps its window after completion (ATT-26, ADR 0168).
@@ -721,7 +726,7 @@ Every one of them exists twice, once per application style.
 | Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
 | Read evaluations | Session trainer | Latest eligible grades and their session mean per enrollment (EVA-05). |
 | Find a participant and read that person's marks | Administrator | Both names, then the selected account. No session roster (ADM-07). |
-| Correct a recorded mark | Administrator | `AttendanceSheet` requires a different mark and a confidential reason. Only administration may change that mark again. No deadline, first mark or outcome change (ATT-13). |
+| Correct a recorded mark | Administrator | `AttendanceSheet` requires a different mark and a confidential reason. Only administration may change that mark again. Corrections stop after 24 months and cannot create a first mark or change the outcome (ATT-13). |
 | Take the mark of one participant | Trainer | `AttendanceSheet`, first mark or correction within the occurrence window (ATT-05, ATT-26) |
 | Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
 | Close the attendance sheet of one own day | Trainer | `AttendanceSheet`, once the day has ended; the day is `Given` |
@@ -800,6 +805,9 @@ ADR 0136, ADR 0139, ADR 0140, ADR 0143).
 The remaining gaps are listed here. The
 [functional rules](../functional/scheduling-rules.md) carry each item's status:
 
+- **Financial retention and trainer alerts.** The [retention policy](../functional/participant-retention.md)
+  leaves two decisions open. How long must financial evidence remain linked to an enrollment
+  (OPEN-15)? How long can a negative entry affect an alert (OPEN-25)?
 - **No payment and no refund.** An enrollment is confirmed without paying, and a session canceled
   with participants owes them a refund this platform does not compute yet; the seats it took and
   each agreed price stay on record for that day.

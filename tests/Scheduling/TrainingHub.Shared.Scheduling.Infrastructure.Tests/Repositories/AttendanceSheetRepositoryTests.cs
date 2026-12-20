@@ -8,7 +8,9 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
 
@@ -233,6 +235,56 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
 
         await using var reading = _store.OpenSession();
         (await new AttendanceSheetRepository(reading).GetOccurrencesWithAnOutcomeAsync([day.Id])).Should().Equal(day.Id);
+    }
+
+    /// <summary>A hold or a preview leaves all evidence intact. Replaying a committed pass changes nothing.</summary>
+    [Fact]
+    public async Task Retention_RespectsHoldsAndRemovesPrivateDataInStages()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), AfterTheDay).ShouldBeSuccess();
+        sheet.RecordObservation(enrollment.Id, "Confidential", AfterTheDay).ShouldBeSuccess();
+        sheet.Evaluate(enrollment.Id, 7, null, [], session.Status, AfterTheDay).ShouldBeSuccess();
+        sheet.Close(AfterTheDay).ShouldBeSuccess();
+        await AddAsync(sheet);
+        await using (var context = _store.OpenSession())
+        {
+            context.OccurrenceReminders.Add(new OccurrenceReminder(
+                enrollment.Id, day.Id, day.Schedule.StartsAt, false, day.Schedule.StartsAt.AddDays(-1)));
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var settings = new ParticipantRetentionOptions();
+        var first = day.Schedule.EndsAt.AddMonths(12);
+        var last = day.Schedule.EndsAt.AddMonths(24);
+        (await ReviewAsync(last)).Should().Be((1, 1, 1));
+        settings.ReportOnly = false;
+        settings.HeldSessionIds = [session.Id.Value];
+        (await ReviewAsync(last)).Should().Be((1, 0, 0));
+        (await ReadAsync(day.Id))!.Evaluations.Should().ContainSingle();
+
+        settings.HeldSessionIds = [];
+        (await ReviewAsync(first)).Should().Be((1, 1, 0));
+        var retained = (await ReadAsync(day.Id))!;
+        retained.Evaluations.Should().BeEmpty();
+        retained.Entries.Single().Observations.Should().BeEmpty();
+        retained.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
+
+        (await ReviewAsync(last)).Should().Be((1, 1, 1));
+        (await ReviewAsync(last)).Should().Be((1, 0, 0));
+        var cleaned = (await ReadAsync(day.Id))!;
+        cleaned.Entries.Should().BeEmpty();
+        cleaned.Outcome.Should().Be(sheet.Outcome);
+
+        async Task<(int Scanned, int Due, int Reminders)> ReviewAsync(DateTimeOffset now)
+        {
+            await using var context = _store.OpenSession();
+            var batch = new ParticipantRetentionBatch(context,
+                new AttendanceSheetRepository(context), new SchedulingUnitOfWork(context));
+            return await batch.ProcessAsync(now, settings, 0);
+        }
     }
 
     private async Task<(TrainingSession Session, Enrollment Enrollment)> StoreASessionAsync()

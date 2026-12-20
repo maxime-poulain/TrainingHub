@@ -19,6 +19,25 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
 {
     private TrainingSessionCommandTestFixture _fixture = null!;
 
+    /// <summary>The clock hides the expired row from member and trainer queries without deleting it.</summary>
+    [Fact]
+    public async Task RetentionHidesMemberHistoryAndRosterBeforeCleanup()
+    {
+        var sessionId = await _fixture.APublishedSessionAsync();
+        var command = new EnrollInTrainingSessionCommand { TrainingSessionId = sessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+        var enrolled = (await _fixture.GetEnrollmentAsync(command.EnrollmentId))!;
+        var deadline = enrolled.Session!.Occurrences.Max(day => day.EndsAt).AddMonths(24);
+        _fixture.Now = deadline.AddSeconds(-1);
+        (await _fixture.GetMemberEnrollmentsAsync()).TotalCount.Should().Be(1);
+
+        _fixture.Now = deadline;
+        (await _fixture.GetEnrollmentAsync(command.EnrollmentId)).Should().BeNull();
+        (await _fixture.GetMemberEnrollmentsAsync()).TotalCount.Should().Be(0);
+        (await _fixture.GetParticipantsAsync(sessionId))!.TotalCount.Should().Be(0);
+        (await _fixture.ReadEnrollmentAsync(command.EnrollmentId)).Should().NotBeNull();
+    }
+
     /// <summary>The last end cuts off access even before the attendance worker completes the session.</summary>
     [Fact]
     public async Task AtTheLastEnd_ConfirmedHistoryLosesAccessOnBothReads()

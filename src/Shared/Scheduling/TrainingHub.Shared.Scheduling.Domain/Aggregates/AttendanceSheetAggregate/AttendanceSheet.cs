@@ -139,6 +139,35 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         return ChangeEntry(enrollmentId, now, entry => entry.WithMark(mark, author, now));
     }
 
+    /// <summary>Remove expired personal records while preserving the occurrence's delivery outcome.</summary>
+    public Result RemoveExpiredData(DateTimeOffset now)
+    {
+        if (!ParticipantRetention.EvaluationExpired(Schedule.EndsAt, Outcome, now))
+        {
+            return Result.Success();
+        }
+
+        _evaluations.Clear();
+        if (Outcome is { Note: not null, Cause: { } cause } outcome)
+        {
+            Outcome = DayOutcome.NotGiven(cause, null, outcome.RecordedAt);
+        }
+
+        if (ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
+        {
+            _entries.Clear();
+        }
+        else
+        {
+            for (var index = 0; index < _entries.Count; index++)
+            {
+                _entries[index] = _entries[index].WithoutObservations();
+            }
+        }
+
+        return Result.Success();
+    }
+
     /// <summary>Correct an existing mark after checking the version the administrator reviewed.</summary>
     public Result CorrectMarkByAdministrator(EnrollmentId enrollmentId, AttendanceMark expectedMark,
         AttendanceMark mark, AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now)

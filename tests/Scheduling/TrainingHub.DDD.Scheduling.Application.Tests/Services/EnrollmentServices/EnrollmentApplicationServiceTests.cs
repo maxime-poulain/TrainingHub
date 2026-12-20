@@ -37,6 +37,25 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         (await _fixture.ReadSessionAsync(session.Id))!.Status.Should().Be(TrainingSessionStatus.Published);
     }
 
+    /// <summary>Expired enrollments disappear from all public reads before the cleanup worker runs.</summary>
+    [Fact]
+    public async Task RetentionHidesMemberHistoryAndRosterAtTheLastEndPlusTwoYears()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        var deadline = enrolled.Session!.Occurrences.Max(day => day.EndsAt).AddMonths(24);
+        _fixture.Now = deadline.AddSeconds(-1);
+        (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
+
+        _fixture.Now = deadline;
+        (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldContainError(ErrorCodes.NotFound);
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        page.TotalCount.Should().Be(0);
+        var rosterResult = await _fixture.RunAsync(service => service.GetParticipantsAsync(session.Id, new PageRequest()));
+        rosterResult.ShouldBeSuccess().TotalCount.Should().Be(0);
+        (await _fixture.ReadEnrollmentAsync(enrolled.Id))!.AgreedPrice.AmountIncludingVat.Should().Be(enrolled.AgreedPrice.AmountIncludingVat);
+    }
+
     /// <summary>The last end cuts off access even before the attendance worker completes the session.</summary>
     [Fact]
     public async Task AtTheLastEnd_ConfirmedHistoryLosesAccessOnBothReads()

@@ -1,6 +1,6 @@
 # 0169 — Correct recorded attendance from administration
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention
 - **Amends:** [0146](0146-let-only-the-trainer-take-the-attendance-sheet.md), [0168](0168-keep-attendance-corrections-for-each-occurrence.md)
 - **Date:** 2026-12-20
 

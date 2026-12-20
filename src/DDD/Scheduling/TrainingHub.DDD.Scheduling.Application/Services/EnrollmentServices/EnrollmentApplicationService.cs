@@ -148,9 +148,10 @@ public sealed class EnrollmentApplicationService(
         var enrollment = await EnrollmentChange.FindOwnAsync(
             enrollmentRepository, UserId.Create(currentUserService.UserId), enrollmentId, cancellationToken);
 
-        return enrollment is null
+        var visible = enrollment is null ? null : await ReadAsync(enrollment, cancellationToken);
+        return visible is null
             ? Result<EnrollmentDto>.Failure(ErrorCodes.NotFound, EnrollmentChange.EnrollmentNotFound(enrollmentId))
-            : Result<EnrollmentDto>.Success(await ReadAsync(enrollment, cancellationToken));
+            : Result<EnrollmentDto>.Success(visible);
     }
 
     /// <inheritdoc />
@@ -160,8 +161,9 @@ public sealed class EnrollmentApplicationService(
     {
         ArgumentNullException.ThrowIfNull(paging);
 
+        var now = timeProvider.GetUtcNow();
         var page = await enrollmentRepository.GetPageByParticipantAsync(
-            UserId.Create(currentUserService.UserId), paging, cancellationToken);
+            UserId.Create(currentUserService.UserId), paging, now, cancellationToken);
 
         var sessions = await trainingSessionRepository.GetForEnrollmentsAsync(
             [.. page.Items.Select(enrollment => enrollment.TrainingSessionId).Distinct()], cancellationToken);
@@ -169,17 +171,26 @@ public sealed class EnrollmentApplicationService(
         return await page.Map(enrollment => enrollment.ToDto()).WithSessionsAsync(
             sessions.ToDictionary(session => session.Id.Value, session => session.ToEnrollmentSessionDto()),
             trainingTitles,
-            timeProvider.GetUtcNow(),
+            now,
             cancellationToken);
     }
 
     // One enrollment with its session and its training's title, as its participant reads it.
-    private async Task<EnrollmentDto> ReadAsync(Enrollment enrollment, CancellationToken cancellationToken)
+    private async Task<EnrollmentDto?> ReadAsync(Enrollment enrollment, CancellationToken cancellationToken)
     {
         var sessions = await trainingSessionRepository.GetForEnrollmentsAsync(
             [enrollment.TrainingSessionId], cancellationToken);
 
+        var session = sessions.SingleOrDefault();
+        var now = timeProvider.GetUtcNow();
+        var end = enrollment.WithdrawnAt ?? enrollment.CanceledAt
+            ?? session?.Occurrences.Max(day => (DateTimeOffset?)day.Schedule.EndsAt);
+        if (end is null || ParticipantRetention.EnrollmentExpired(end.Value, now))
+        {
+            return null;
+        }
+
         return await enrollment.ToDto().WithSessionAsync(
-            sessions.SingleOrDefault()?.ToEnrollmentSessionDto(), trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
+            session?.ToEnrollmentSessionDto(), trainingTitles, now, cancellationToken);
     }
 }

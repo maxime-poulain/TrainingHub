@@ -383,7 +383,8 @@ public sealed class TrainingSessionApplicationService(
             return Result<PagedResult<SessionParticipantDto>>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
         }
 
-        var enrollments = await enrollmentRepository.GetParticipantPageBySessionAsync(trainingSession.Id, paging, cancellationToken);
+        var enrollments = await enrollmentRepository.GetParticipantPageBySessionAsync(
+            trainingSession.Id, paging, timeProvider.GetUtcNow(), cancellationToken);
 
         return Result<PagedResult<SessionParticipantDto>>.Success(
             await enrollments.ToParticipantsAsync(accountNames, cancellationToken));

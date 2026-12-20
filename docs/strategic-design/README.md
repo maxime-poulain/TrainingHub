@@ -128,7 +128,7 @@ The trainer takes attendance from each started day in Planning. A recorded outco
 and a missing mark stays unknown when the sheet closes (ATT-24, ATT-25). The sheet keeps a history of corrections
 and private observations for each participant. Its recording window follows the occurrence
 even after session completion (ATT-05, ATT-26–27). An administrator may correct an existing
-mark with a confidential reason after that window closes (ATT-13, ADM-07).
+mark with a confidential reason after that window closes until attendance expires (ATT-13, RET-03, ADM-07).
 Scheduling keeps each evaluation on the attendance sheet of its occurrence. The evaluation
 window is independent of session completion. See [EVA-01 to EVA-05](../functional/scheduling-rules.md#evaluation).
 

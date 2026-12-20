@@ -75,4 +75,53 @@ public sealed class EvaluationProjectionTests
             row.CanEvaluate.Should().BeFalse();
         });
     }
+
+    /// <summary>Expired grades disappear from both totals before any background removal.</summary>
+    [Fact]
+    public async Task ExpiryExcludesGradesAndPrivateDetailsBeforeCleanup()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var member = PublishedSessions.Enroll(session, UserId.Generate());
+        var accounts = new Mock<IAccountNameStore>();
+        accounts.Setup(store => store.FindManyAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, AccountHolderName>());
+        var sheets = session.Occurrences.OrderBy(day => day.Schedule.StartsAt)
+            .Select(day => AttendanceSheet.Open(session, day.Id, [member], day.Schedule.StartsAt).ShouldBeSuccess())
+            .ToArray();
+        foreach (var sheet in sheets)
+        {
+            sheet.RecordMark(member.Id, AttendanceMark.Present, UserId.Generate(), sheet.Schedule.StartsAt).ShouldBeSuccess();
+        }
+
+        var first = sheets[0];
+        var second = sheets[1];
+        first.RecordObservation(member.Id, "Confidential", first.Schedule.EndsAt).ShouldBeSuccess();
+        first.Evaluate(member.Id, 8, "Private", ["Other"], session.Status, first.Schedule.EndsAt).ShouldBeSuccess();
+        second.Evaluate(member.Id, 0, "Review", [], session.Status, second.Schedule.EndsAt).ShouldBeSuccess();
+        var deadline = first.Schedule.EndsAt.AddMonths(12);
+
+        var partial = await sheets.ToEvaluationsAsync([member], session.Status, accounts.Object, deadline, CancellationToken.None);
+        var expired = partial.Entries.Should().ContainSingle(row => row.TrainingOccurrenceId == first.TrainingOccurrenceId.Value).Which;
+        expired.Score.Should().BeNull();
+        expired.Motives.Should().BeEmpty();
+        expired.Comment.Should().BeNull();
+        expired.IsNegative.Should().BeFalse();
+        expired.Average.Should().Be(0m);
+        expired.GradeCount.Should().Be(1);
+
+        var final = await sheets.ToEvaluationsAsync([member], session.Status, accounts.Object,
+            second.Schedule.EndsAt.AddMonths(12), CancellationToken.None);
+        final.Entries.Should().HaveCount(2).And.AllSatisfy(row =>
+        {
+            row.Average.Should().BeNull();
+            row.GradeCount.Should().Be(0);
+        });
+
+        var attendance = await first.ToDtoAsync([member], accounts.Object, deadline);
+        attendance.Entries.Should().ContainSingle().Which.Observations.Should().BeEmpty();
+        var hidden = await first.ToDtoAsync([member], accounts.Object, first.Schedule.EndsAt.AddMonths(24));
+        hidden.Entries.Should().BeEmpty();
+        first.Evaluations.Should().ContainSingle();
+        first.Entries.Single().Observations.Should().ContainSingle();
+    }
 }

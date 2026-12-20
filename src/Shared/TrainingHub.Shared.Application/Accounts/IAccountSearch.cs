@@ -3,6 +3,9 @@ namespace TrainingHub.Shared.Application.Accounts;
 /// <summary>Accounts whose holders stated both names, in stable batches.</summary>
 public interface IAccountSearch
 {
+    /// <summary>Whether the selected account still exists when its history is requested.</summary>
+    Task<bool> ExistsAsync(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Finds namesakes, with an address to distinguish them.</summary>
     Task<IReadOnlyList<AccountMatchDto>> FindByNameAsync(
         string firstname, string lastname, int offset, int count, CancellationToken cancellationToken);

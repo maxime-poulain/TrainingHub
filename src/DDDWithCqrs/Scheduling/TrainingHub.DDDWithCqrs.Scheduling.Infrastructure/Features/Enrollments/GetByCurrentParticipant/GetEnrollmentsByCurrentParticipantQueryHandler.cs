@@ -9,6 +9,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.GetByCurrentParticipant;
@@ -39,10 +40,11 @@ public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var now = timeProvider.GetUtcNow();
 
         var participant = UserId.Create(currentUserService.UserId);
 
-        var page = await schedulingDbContext.Enrollments
+        var page = await schedulingDbContext.VisibleEnrollments(now)
             .Where(enrollment => enrollment.Participant == participant)
             .NewestFirst<Enrollment, EnrollmentId>()
             .ToPagedResultAsync(EnrollmentProjections.ToDtoExpression, request.Paging, cancellationToken);
@@ -55,6 +57,6 @@ public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
             .ToListAsync(cancellationToken);
 
         return await page.WithSessionsAsync(
-            sessions.ToDictionary(session => session.Id), trainingTitles, timeProvider.GetUtcNow(), cancellationToken);
+            sessions.ToDictionary(session => session.Id), trainingTitles, now, cancellationToken);
     }
 }

@@ -28,6 +28,7 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false) : IEnrollmentRe
     public Task<PagedResult<Enrollment>> GetPageByParticipantAsync(
         UserId participant,
         PageRequest paging,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default)
         => throw new NotSupportedException("No test reads a page through this repository.");
 
@@ -47,6 +48,7 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false) : IEnrollmentRe
     public Task<PagedResult<Enrollment>> GetParticipantPageBySessionAsync(
         TrainingSessionId trainingSessionId,
         PageRequest paging,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default)
         => throw new NotSupportedException("No test reads a page through this repository.");
 

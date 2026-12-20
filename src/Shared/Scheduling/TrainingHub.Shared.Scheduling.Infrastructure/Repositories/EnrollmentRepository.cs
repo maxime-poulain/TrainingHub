@@ -4,6 +4,7 @@ using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
@@ -33,8 +34,9 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
     public async Task<PagedResult<Enrollment>> GetPageByParticipantAsync(
         UserId participant,
         PageRequest paging,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default)
-        => await schedulingDbContext.Enrollments
+        => await schedulingDbContext.VisibleEnrollments(now)
             .Where(enrollment => enrollment.Participant == participant)
             .NewestFirst<Enrollment, EnrollmentId>()
             .ToPagedResultAsync(paging, cancellationToken)
@@ -65,8 +67,9 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
     public async Task<PagedResult<Enrollment>> GetParticipantPageBySessionAsync(
         TrainingSessionId trainingSessionId,
         PageRequest paging,
+        DateTimeOffset now,
         CancellationToken cancellationToken = default)
-        => await schedulingDbContext.Enrollments
+        => await schedulingDbContext.VisibleEnrollments(now)
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed
                                      || enrollment.Status == EnrollmentStatus.Canceled))
