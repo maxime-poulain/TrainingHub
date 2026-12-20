@@ -273,6 +273,85 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             HttpStatusCode.BadRequest, "TrainingSession.Completed");
     }
 
+    /// <summary>Another trainer can read an assessment without gaining access to the sheet or its private notes.</summary>
+    [Fact]
+    public async Task AnotherTrainerReadsOnlyTheParticipantsCurrentEvaluation()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (owner, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(owner, sessionId, TimeSpan.FromMinutes(15));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var author = await owner.GetFromJsonAsync<JsonElement>("/Auth/me");
+        var sheet = Sheet(sessionId, dayId);
+        (await owner.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var seat = (await owner.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("entries")[0];
+        var lastname = Uri.EscapeDataString(seat.GetProperty("lastname").GetString()!);
+        const string root = "/ParticipantHistory/participants";
+        var search = $"{root}?firstname=Test&lastname={lastname}";
+        (await trainer.GetAsync($"{root}?firstname=Test")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await trainer.GetAsync($"{root}/{Guid.Empty}/history")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        (await trainer.GetAsync($"{search}&page=0")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var searchResponse = await trainer.GetAsync(search);
+        searchResponse.Headers.CacheControl!.NoStore.Should().BeTrue();
+        var matches = await searchResponse.Content.ReadFromJsonAsync<JsonElement>();
+        var match = matches.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        match.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("participantId", "firstname", "lastname");
+        var participantId = match.GetProperty("participantId").GetGuid();
+        var history = $"{root}/{participantId}/history";
+        (await trainer.GetAsync($"{history}?pageSize=101")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await trainer.GetFromJsonAsync<JsonElement>(history)).GetProperty("totalCount").GetInt32().Should().Be(0);
+
+        (await owner.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Present" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.PutAsJsonAsync($"{sheet}/observations/{enrollmentId}", new { text = "Private information" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var evaluation = $"{sheet}/evaluations/{enrollmentId}";
+        (await owner.PutAsJsonAsync(evaluation, new { score = 7 })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await owner.PutAsJsonAsync(evaluation, new { score = 0, comment = "Review", motives = new[] { "NotActive" } }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // The author is the account holder, even after they change their public trainer profile.
+        var profile = new { firstname = "Public", lastname = "Profile", contactEmail = "profile@example.org" };
+        (await owner.PutWithIfMatchAsync("/Trainer/me", profile, await owner.GetETagAsync("/Trainer/me")))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        using var response = await trainer.GetAsync(history);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        var page = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var entry = page.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        entry.GetProperty("trainerFirstname").GetString().Should().Be(author.GetProperty("firstname").GetString());
+        entry.GetProperty("trainerLastname").GetString().Should().Be(author.GetProperty("lastname").GetString());
+        entry.GetProperty("participantLastname").GetString().Should().Be(seat.GetProperty("lastname").GetString());
+        entry.GetProperty("motives")[0].GetString().Should().Be("NotActive");
+        entry.GetProperty("trainingTitle").GetString().Should().Be("A training held this morning");
+        entry.GetProperty("score").GetInt32().Should().Be(0);
+        entry.GetProperty("comment").GetString().Should().Be("Review");
+        entry.GetProperty("isProvisional").GetBoolean().Should().BeTrue();
+        entry.TryGetProperty("mark", out _).Should().BeFalse();
+        entry.TryGetProperty("observations", out _).Should().BeFalse();
+        entry.TryGetProperty("corrections", out _).Should().BeFalse();
+
+        entry.GetRawText().Should().NotContain("Private information");
+        (await trainer.GetAsync(sheet)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.GetAsync(history)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        (await owner.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Absent" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetFromJsonAsync<JsonElement>(history)).GetProperty("totalCount").GetInt32().Should().Be(0);
+        (await owner.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Late" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetFromJsonAsync<JsonElement>(history)).GetProperty("totalCount").GetInt32().Should().Be(1);
+
+        (await member.PostAsJsonAsync("/Auth/erase-account", new { password = AuthHelper.MemberPassword }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        foreach (var address in new[] { search, history })
+        {
+            var erased = await trainer.GetFromJsonAsync<JsonElement>(address);
+            erased.GetProperty("totalCount").GetInt32().Should().Be(0);
+            erased.GetProperty("items").GetArrayLength().Should().Be(0);
+        }
+    }
+
     /// <summary>Both hosts keep administrative corrections separate from trainer and member access.</summary>
     [Fact]
     public async Task AdministratorCorrectsOnlyRecordedMarksWithAPrivateReason()

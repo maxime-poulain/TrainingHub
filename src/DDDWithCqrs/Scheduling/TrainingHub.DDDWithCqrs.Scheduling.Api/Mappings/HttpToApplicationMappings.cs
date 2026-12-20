@@ -1,3 +1,4 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Lookup;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
@@ -518,6 +519,15 @@ public static class HttpToApplicationMappings
 
     /// <summary>Request the selected person's recorded marks.</summary>
     public static GetAttendanceMarksByParticipantIdQuery ToParticipantMarksQuery(Guid participantId, PaginationHttpRequest? pagination) =>
+        new() { ParticipantId = participantId, Paging = pagination.ToPageRequest() };
+
+    /// <summary>Find enrolled people by both names.</summary>
+    public static SearchEnrolledParticipantsQuery ToEnrolledParticipantsQuery(
+        string firstname, string lastname, PaginationHttpRequest? pagination) =>
+        new() { Firstname = firstname, Lastname = lastname, Paging = pagination.ToPageRequest() };
+
+    /// <summary>Request the selected person's history.</summary>
+    public static GetParticipantHistoryByParticipantIdQuery ToParticipantHistoryQuery(Guid participantId, PaginationHttpRequest? pagination) =>
         new() { ParticipantId = participantId, Paging = pagination.ToPageRequest() };
 
     /// <summary>Take the correction target from the route.</summary>

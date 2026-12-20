@@ -362,4 +362,37 @@ public static class SchedulingToHttpMappings
             CanCorrect = item.CanCorrect
         })];
     }
+
+    /// <summary>Publish the enrolled participant’s name and identifier without contact details.</summary>
+    public static List<EnrolledParticipantHttpResponse> ToHttp(this IEnumerable<EnrolledParticipantDto> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return [.. items.Select(item => new EnrolledParticipantHttpResponse
+        {
+            ParticipantId = item.ParticipantId,
+            Firstname = item.Firstname,
+            Lastname = item.Lastname
+        })];
+    }
+
+    /// <summary>Publish history entries without attendance data or private observations.</summary>
+    public static List<ParticipantHistoryEntryHttpResponse> ToHttp(this IEnumerable<ParticipantHistoryEntryDto> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return [.. items.Select(item => new ParticipantHistoryEntryHttpResponse
+        {
+            ParticipantFirstname = item.Participant.Firstname,
+            ParticipantLastname = item.Participant.Lastname,
+            TrainerFirstname = item.Author?.Firstname,
+            TrainerLastname = item.Author?.Lastname,
+            TrainingTitle = item.TrainingTitle,
+            RecordedAt = item.RecordedAt,
+            Score = item.Score,
+            IsProvisional = item.IsProvisional,
+            Comment = item.Comment,
+            Motives = item.Motives,
+            RefusalMotive = item.RefusalMotive,
+            RefusalExplanation = item.RefusalExplanation
+        })];
+    }
 }

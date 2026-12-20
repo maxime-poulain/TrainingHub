@@ -24,7 +24,7 @@ public sealed record TrainerAccountDto(
     string? Language);
 
 /// <summary>
-/// Reads the account behind a trainer, for the notices a sanction or a canceled session produces.
+/// Reads the accounts behind trainers for notices and participant history.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -48,6 +48,10 @@ public sealed record TrainerAccountDto(
 /// </remarks>
 public interface ITrainerAccountQuery
 {
+    /// <summary>Account identifiers for reading the current names of a page of authors (ADR 0171).</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> FindAccountIdsAsync(
+        IReadOnlyCollection<Guid> trainerIds, CancellationToken cancellationToken);
+
     /// <summary>
     /// The account that trainer signs in with, or <see langword="null"/> when the trainer is gone
     /// or has no address on file.

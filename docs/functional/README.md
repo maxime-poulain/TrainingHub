@@ -93,6 +93,8 @@ OPEN-25, the data each covers and the decisions needed before sharing a particip
    On the Evaluations tab, the trainer grades each present or late participant for each occurrence.
    The deadline is seven days after that occurrence ends, even for a completed session.
    Only recorded grades count toward the session average (EVA-01 to EVA-05).
+   A trainer can also find an enrolled member by both names and read assessments
+   across trainers without seeing the attendance sheet (ENR-38).
 10. **The administration sanctions, and never deletes**: it suspends and reinstates a trainer, and
     withholds and releases a training; a sanction always carries a written reason, and the trainer
     is told. A suspended trainer keeps trainer reads but loses trainer writes. Scheduling cancels
@@ -107,8 +109,7 @@ Notices are written in their recipient's language: English, French or Russian.
 
 The pages carry these as *Decided* or *Open*, so that a reader does not take them for features:
 
-- a member’s cross-trainer history and the warning of a
-  negative record (ADR 0148, ADR 0147);
+- the warning of a negative record (ADR 0148, ADR 0147);
 - a trainer's refusal of an enrollment for a motive (ADR 0147);
 - payments and refunds, and a waiting list.
 

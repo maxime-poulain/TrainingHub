@@ -102,4 +102,61 @@
   <data name="Tab" xml:space="preserve">
     <value>Оценки</value>
   </data>
+  <data name="BackToParticipants" xml:space="preserve">
+    <value>К поиску участников</value>
+  </data>
+  <data name="EnrollmentRefused" xml:space="preserve">
+    <value>Отказ в записи</value>
+  </data>
+  <data name="FindByName" xml:space="preserve">
+    <value>Введите фамилию и имя участника полностью, как они указаны в его учётной записи.</value>
+  </data>
+  <data name="HistoryDenied" xml:space="preserve">
+    <value>У вашей учётной записи нет доступа к истории участников.</value>
+  </data>
+  <data name="HistoryLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить данные участников. Повторите попытку.</value>
+  </data>
+  <data name="NoHistory" xml:space="preserve">
+    <value>Нет доступных записей об этом участнике.</value>
+  </data>
+  <data name="NoMatch" xml:space="preserve">
+    <value>Участники не найдены. Проверьте написание фамилии и имени.</value>
+  </data>
+  <data name="OpenHistory" xml:space="preserve">
+    <value>Посмотреть историю</value>
+  </data>
+  <data name="RecordedAt" xml:space="preserve">
+    <value>{0} в {1} (по времени Брюсселя)</value>
+  </data>
+  <data name="RecordedBy" xml:space="preserve">
+    <value>Автор записи — {0} {1}</value>
+  </data>
+  <data name="SearchParticipants" xml:space="preserve">
+    <value>Найти</value>
+  </data>
+  <data name="UnavailableTrainer" xml:space="preserve">
+    <value>Имя преподавателя недоступно</value>
+  </data>
+  <data name="UnavailableTraining" xml:space="preserve">
+    <value>Курс недоступен</value>
+  </data>
+  <data name="LoadingHistory" xml:space="preserve">
+    <value>Загружаем историю участника…</value>
+  </data>
+  <data name="SearchingParticipants" xml:space="preserve">
+    <value>Ищем участников…</value>
+  </data>
+  <data name="Matches" xml:space="preserve">
+    <value>Найдено участников: {0}</value>
+  </data>
+  <data name="MatchNumber" xml:space="preserve">
+    <value>Результат {0}</value>
+  </data>
+  <data name="HistoryCount" xml:space="preserve">
+    <value>Записей в истории: {0}</value>
+  </data>
+  <data name="InvalidHistoryLink" xml:space="preserve">
+    <value>Ссылка недействительна. Вернитесь к поиску участника.</value>
+  </data>
 </root>

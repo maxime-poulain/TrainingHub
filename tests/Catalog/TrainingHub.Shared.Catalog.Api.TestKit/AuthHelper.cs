@@ -14,6 +14,7 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </summary>
 public static class AuthHelper
 {
+    internal const string MemberPassword = "a-long-test-password";
     private static int _counter;
 
     /// <summary>
@@ -28,8 +29,8 @@ public static class AuthHelper
         {
             Username = $"testuser{id}",
             Email = $"testuser{id}@example.com",
-            Password = "a-long-test-password",
-            ConfirmPassword = "a-long-test-password",
+            Password = MemberPassword,
+            ConfirmPassword = MemberPassword,
             Firstname = firstname,
             Lastname = $"User{id}"
         };

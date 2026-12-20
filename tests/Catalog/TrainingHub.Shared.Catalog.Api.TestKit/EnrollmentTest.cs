@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using TrainingHub.Shared.Api.Authorization;
 using Xunit;
 using static TrainingHub.Shared.Catalog.Api.TestKit.SessionJourneys;
 
@@ -152,6 +155,71 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null),
             HttpStatusCode.Conflict,
             "Enrollment.NotActive");
+    }
+
+    /// <summary>Both reads require a trainer and exclude administrators, even with a trainer profile.</summary>
+    [Fact]
+    public async Task ParticipantHistoryRequiresATrainerWithoutAdministrativeAccess()
+    {
+        const string root = "/ParticipantHistory/participants";
+        var search = $"{root}?firstname=Ada&lastname=Lovelace";
+        var history = $"{root}/{Guid.NewGuid()}/history";
+        var visitor = Factory.CreateClient();
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var trainer = Factory.CreateClient();
+        var request = AuthHelper.CreateUniqueRegisterRequest();
+        (await AuthHelper.RegisterTrainerAsync(trainer, request)).EnsureSuccessStatusCode();
+        var trainerId = (await trainer.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        (await administrator.PostAsJsonAsync($"/Administration/trainers/{trainerId}/suspend",
+            new { reason = "Review pending" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        foreach (var address in new[] { search, history })
+        {
+            (await visitor.GetAsync(address)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            (await member.GetAsync(address)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await administrator.GetAsync(address)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            using var response = await trainer.GetAsync(address);
+            response.StatusCode.Should().Be(HttpStatusCode.OK, "a suspended trainer keeps read access");
+            response.Headers.CacheControl!.NoStore.Should().BeTrue();
+            (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalCount").GetInt32().Should().Be(0);
+        }
+
+        // Grant the role through Identity, then sign in again to obtain both claims.
+        using var scope = Factory.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser<Guid>>>();
+        var user = await users.FindByNameAsync(request.Username);
+        (await users.AddToRoleAsync(user!, IdentityRoles.Administrator)).Succeeded.Should().BeTrue();
+        trainer.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await AuthHelper.LoginAsync(trainer, request.Username, request.Password));
+
+        (await trainer.GetAsync(search)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.GetAsync(history)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>A former participant remains searchable without exposing their enrollment or implying a refusal.</summary>
+    [Fact]
+    public async Task WithdrawalKeepsTheParticipantSearchableWithoutGeneratingARefusal()
+    {
+        var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(owner);
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var roster = await owner.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments");
+        var lastname = Uri.EscapeDataString(roster.GetProperty("items")[0].GetProperty("lastname").GetString()!);
+        (await member.PostAsync($"/Enrollment/{enrollmentId}/withdraw", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var reader = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        const string root = "/ParticipantHistory/participants";
+        var matches = await reader.GetFromJsonAsync<JsonElement>($"{root}?firstname=Ada&lastname={lastname}");
+        var person = matches.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        var participantId = person.GetProperty("participantId").GetGuid();
+        using var history = await reader.GetAsync($"{root}/{participantId}/history");
+
+        history.StatusCode.Should().Be(HttpStatusCode.OK);
+        history.Headers.CacheControl!.NoStore.Should().BeTrue();
+        (await history.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalCount").GetInt32().Should().Be(0);
     }
 
     /// <summary>The last withdrawal leaves the session available and the enrollment history intact.</summary>
