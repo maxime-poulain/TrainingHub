@@ -1723,6 +1723,9 @@ Every error that *does* carry a body carries the same one — an RFC 7807 proble
 `application/problem+json`. A failure that broke a field names it under `errors`; a failure that
 broke a business rule carries this API's own codes under `domainErrors`. See ADR 0012.
 
+Only the owner’s enrollment detail (`GET /Enrollment/{enrollmentId}`) can include a printable
+`statement` or `participation` counts. Counts can be available even without a statement (ENR-57).
+
 | Verb | Route | Notes |
 |---|---|---|
 | `POST` | `/Auth/register` | Opens a member's account, with the holder's first and last name; a registration creates no trainer ([ADR 0126](docs/adr/0126-register-a-member-and-make-a-trainer-by-choice.md)). `201` with the account's identifier and `Location: /Auth/me`; `409` when the username or email is taken, `400` otherwise, both keyed by field |

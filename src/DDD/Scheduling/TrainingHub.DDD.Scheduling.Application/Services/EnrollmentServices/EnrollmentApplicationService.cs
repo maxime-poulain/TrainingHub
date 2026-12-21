@@ -252,13 +252,16 @@ public sealed class EnrollmentApplicationService(
 
         var detail = await enrollment.ToDto().WithSessionAsync(
             session?.ToEnrollmentSessionDto(), trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
-        if (!detail.CanHaveStatement(now))
+        if (!detail.NeedsAttendanceSheets(now))
         {
-            return detail;
+            return detail.WithParticipation([], now);
         }
 
         var evidence = await sheets.GetBySessionAsync(enrollment.TrainingSessionId, cancellationToken);
-        return await detail.WithStatementAsync(evidence, names, currentUserService.UserId, now, cancellationToken);
+        var participation = detail.WithParticipation(evidence, now);
+        return participation.CanHaveStatement(now)
+            ? await participation.WithStatementAsync(evidence, names, currentUserService.UserId, now, cancellationToken)
+            : participation;
     }
 
     /// <inheritdoc />

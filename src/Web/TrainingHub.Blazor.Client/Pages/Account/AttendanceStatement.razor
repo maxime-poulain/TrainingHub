@@ -8,24 +8,58 @@
 @inject IStringLocalizer<AttendanceResources> Marks
 @inject IStringLocalizer<SessionResources> Sessions
 
-<PageTitle>@L["StatementTitle"] — TrainingHub</PageTitle>
+<PageTitle>@L["ParticipationLink"] — TrainingHub</PageTitle>
 <MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
     <MudButton Href="/account/enrollments" StartIcon="@Icons.Material.Filled.ArrowBack"
                Class="th-back mb-4" Color="Color.Primary">@L["MyEnrollments"]</MudButton>
     @if (_loading)
     {
-        <MudProgressLinear Class="th-statement-loading" Indeterminate="true" aria-label="@L["StatementTitle"]" />
+        <MudProgressLinear Class="th-statement-loading" Indeterminate="true" aria-label="@L["ParticipationLink"]" />
     }
     else if (_failed)
     {
         <MudAlert Severity="Severity.Error" Class="th-statement-error">@L["StatementFailed"]</MudAlert>
     }
-    else if (_statement is { } statement)
+    else if (_enrollment?.Participation is { } summary)
+    {
+        <MudPaper Outlined="true" Class="th-participation pa-5 mb-4">
+            <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                <MudText Typo="Typo.h5" HtmlTag="h1">@L["ParticipationTitle"]</MudText>
+                <MudButton StartIcon="@Icons.Material.Filled.Refresh" Color="Color.Primary"
+                           Class="th-participation-refresh" OnClick="LoadAsync">@L["ParticipationRefresh"]</MudButton>
+            </MudStack>
+            <MudText Typo="Typo.body1">@(_enrollment.AgreedTitle ?? _enrollment.Session?.TrainingTitle)</MudText>
+            <MudGrid Class="my-2" Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-cue-label">@L["ParticipationMarks"]</MudText>
+                    <ul class="pl-4 th-participation-marks">
+                        <li>@L["ParticipationPresent", summary.Present]</li>
+                        <li>@L["ParticipationLate", summary.Late]</li>
+                        <li>@L["ParticipationAbsent", summary.Absent]</li>
+                    </ul>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-cue-label">@L["ParticipationUnmarked"]</MudText>
+                    <ul class="pl-4 th-participation-unmarked">
+                        <li>@L["ParticipationUnknown", summary.Unknown]</li>
+                        <li>@L["ParticipationUndelivered", summary.Undelivered]</li>
+                        <li>@L["ParticipationPending", summary.Pending]</li>
+                    </ul>
+                </MudItem>
+            </MudGrid>
+            @if (summary.Interrupted > 0)
+            {
+                <MudText Typo="Typo.body2" Class="th-participation-interrupted">@L["ParticipationInterrupted", summary.Interrupted]</MudText>
+            }
+            <MudText Typo="Typo.body2" Class="th-participation-minutes">@L["ParticipationMinutesUnknown"]</MudText>
+        </MudPaper>
+    }
+    @if (_enrollment?.Statement is { } statement)
     {
         <MudPaper Outlined="true" Class="pa-5">
             <article @ref="_document" class="th-statement">
-                <MudText Typo="Typo.h4" HtmlTag="h1">@L["StatementTitle"]</MudText>
-                <MudText Typo="Typo.h6" HtmlTag="h2">@statement.TrainingTitle</MudText>
+                <MudText Typo="Typo.h4" HtmlTag="@(_enrollment.Participation is null ? "h1" : "h2")">@L["StatementTitle"]</MudText>
+                <MudText Typo="Typo.h6" HtmlTag="@(_enrollment.Participation is null ? "h2" : "h3")">@statement.TrainingTitle</MudText>
                 <MudText Typo="Typo.body1">@statement.ParticipantName</MudText>
                 <MudText Typo="Typo.body2" Class="mt-4">@L["StatementDates"]</MudText>
                 <ul class="pl-4 my-2">
@@ -46,7 +80,7 @@
             <MudAlert Severity="Severity.Error" Class="th-statement-print-error">@Sessions["PrintFailed"]</MudAlert>
         }
     }
-    else
+    else if (_enrollment is not null)
     {
         <MudAlert Severity="Severity.Info" Class="th-statement-empty">@L["StatementEmpty"]</MudAlert>
     }
@@ -57,7 +91,7 @@
     [Parameter]
     public Guid EnrollmentId { get; set; }
 
-    private AttendanceStatementHttpResponse? _statement;
+    private EnrollmentHttpResponse? _enrollment;
     private ElementReference _document;
     private bool _loading;
     private bool _failed;
@@ -65,19 +99,21 @@
     private int _request;
 
     /// <inheritdoc />
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
         var request = ++_request;
         _loading = true;
         _failed = false;
         _printFailed = false;
-        _statement = null;
+        _enrollment = null;
         try
         {
             var enrollment = await Enrollments.GetEnrollmentByIdAsync(EnrollmentId);
             if (request == _request)
             {
-                _statement = enrollment.Statement;
+                _enrollment = enrollment;
             }
         }
         catch (Exception exception)

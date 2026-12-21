@@ -309,11 +309,50 @@
   <data name="PaymentBlocked" xml:space="preserve">
     <value>Сумма остаётся к возврату. Для выплаты нужна подпись в срок.</value>
   </data>
+  <data name="ParticipationLink" xml:space="preserve">
+    <value>Посещаемость и справка</value>
+  </data>
+  <data name="ParticipationTitle" xml:space="preserve">
+    <value>Сводка посещаемости</value>
+  </data>
+  <data name="ParticipationRefresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="ParticipationMarks" xml:space="preserve">
+    <value>Отметки о посещении</value>
+  </data>
+  <data name="ParticipationPresent" xml:space="preserve">
+    <value>Присутствие: {0}</value>
+  </data>
+  <data name="ParticipationLate" xml:space="preserve">
+    <value>Опоздания: {0}</value>
+  </data>
+  <data name="ParticipationAbsent" xml:space="preserve">
+    <value>Пропуски: {0}</value>
+  </data>
+  <data name="ParticipationUnmarked" xml:space="preserve">
+    <value>Занятия без отметки</value>
+  </data>
+  <data name="ParticipationUnknown" xml:space="preserve">
+    <value>Нет данных о посещении: {0}</value>
+  </data>
+  <data name="ParticipationUndelivered" xml:space="preserve">
+    <value>Не состоялись: {0}</value>
+  </data>
+  <data name="ParticipationPending" xml:space="preserve">
+    <value>Предстоят, идут или перенесены: {0}</value>
+  </data>
+  <data name="ParticipationInterrupted" xml:space="preserve">
+    <value>Прерванные занятия уже учтены выше. Количество прерванных занятий: {0}.</value>
+  </data>
+  <data name="ParticipationMinutesUnknown" xml:space="preserve">
+    <value>Нет подтверждённых данных о продолжительности вашего присутствия в минутах.</value>
+  </data>
   <data name="StatementTitle" xml:space="preserve">
     <value>Справка о посещении</value>
   </data>
   <data name="StatementFailed" xml:space="preserve">
-    <value>Не удалось открыть справку. Вернитесь к своим записям и повторите попытку.</value>
+    <value>Не удалось открыть сводку посещаемости или справку. Вернитесь к своим записям и повторите попытку.</value>
   </data>
   <data name="StatementEmpty" xml:space="preserve">
     <value>Справка недоступна. Для неё нужны ваше имя, название курса и хотя бы одно проведённое занятие с отметкой о присутствии или опоздании.</value>

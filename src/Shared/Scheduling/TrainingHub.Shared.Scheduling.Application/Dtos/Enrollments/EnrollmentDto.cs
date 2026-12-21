@@ -7,6 +7,9 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// </summary>
 public sealed record EnrollmentDto
 {
+    /// <summary>Current participation counts on the owner's detail only.</summary>
+    public ParticipationSummaryDto? Participation { get; init; }
+
     /// <summary>On the owner's detail only, the current evidence that can be printed.</summary>
     public AttendanceStatementDto? Statement { get; init; }
 

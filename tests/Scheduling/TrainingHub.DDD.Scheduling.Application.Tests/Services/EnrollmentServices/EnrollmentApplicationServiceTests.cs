@@ -24,6 +24,31 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
 {
     private TrainingSessionServiceTestFixture _fixture = null!;
 
+    /// <summary>An undelivered day never counts against the member, even if a mark was taken first.</summary>
+    [Fact]
+    public async Task ParticipationDistinguishesMissingMarksFromAbsences()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrolledAsync(session.Id, "Onsite");
+        var days = enrollment.Session!.Occurrences;
+        async Task<ParticipationSummaryDto> ReadAsync() =>
+            (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess().Participation!;
+
+        (await ReadAsync()).Pending.Should().Be(2);
+        _fixture.Now = days[0].EndsAt;
+        (await ReadAsync()).Should().BeEquivalentTo(new { Unknown = 1, Absent = 0, Pending = 1 });
+        (await _fixture.RunAttendanceAsync(service => service.OpenSheetAsync(session.Id, days[0].Id))).ShouldBeSuccess();
+        (await _fixture.RunAttendanceAsync(service => service.RecordMarkAsync(
+            session.Id, days[0].Id, enrollment.Id, new AttendanceMarkRequest { Mark = "Absent" }))).ShouldBeSuccess();
+        (await ReadAsync()).Should().BeEquivalentTo(new { Unknown = 0, Absent = 1, Pending = 1 });
+        (await _fixture.RunAttendanceAsync(service => service.DeclareOccurrenceNotGivenAsync(
+            session.Id, days[0].Id, new OccurrenceNotGivenRequest { Cause = "VenueUnavailable", Note = "Private" })))
+            .ShouldBeSuccess();
+
+        _fixture.Now = days[1].EndsAt;
+        (await ReadAsync()).Should().BeEquivalentTo(new { Undelivered = 1, Unknown = 1, Absent = 0, Pending = 0 });
+    }
+
     /// <summary>Even a present mark needs confirmed delivery and unexpired evidence.</summary>
     [Theory]
     [InlineData(true)]
@@ -54,8 +79,13 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
 
         _fixture.Now = first.EndsAt.AddMonths(24).AddTicks(-1);
         ((await ReadAsync()) is not null).Should().Be(!presumed);
+        async Task<ParticipationSummaryDto> SummaryAsync() =>
+            (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess().Participation!;
+
+        (await SummaryAsync()).Should().BeEquivalentTo(new { Present = 1, Unknown = 1 });
         _fixture.Now = first.EndsAt.AddMonths(24);
         (await ReadAsync()).Should().BeNull();
+        (await SummaryAsync()).Should().BeEquivalentTo(new { Present = 0, Unknown = 2 });
     }
 
     /// <summary>A mark needs confirmed teaching and the next copy reflects the latest correction.</summary>

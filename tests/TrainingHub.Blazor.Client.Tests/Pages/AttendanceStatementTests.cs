@@ -54,6 +54,69 @@ public sealed class AttendanceStatementTests : ComponentTest
         }
     }
 
+    /// <summary>A missing statement does not hide recorded marks or the limits of the evidence.</summary>
+    [Theory]
+    [InlineData("en", "Participation summary", "Absent: 3", "Attendance unknown: 4", "minutes")]
+    [InlineData("fr", "Bilan de participation", "Absences : 3", "Présence inconnue : 4", "minutes")]
+    [InlineData("ru", "Сводка посещаемости", "Пропуски: 3", "Нет данных о посещении: 4", "минутах")]
+    public void SummaryIsAvailableWithoutAStatement(string culture, string title, string absent,
+        string unknown, string minutes)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            _client.Setup(client => client.GetEnrollmentByIdAsync(_id)).ReturnsAsync(new EnrollmentHttpResponse
+            {
+                AgreedTitle = "Workshop",
+                Participation = new EnrollmentParticipationSummaryHttpResponse
+                {
+                    Present = 1,
+                    Late = 2,
+                    Absent = 3,
+                    Unknown = 4,
+                    Undelivered = 5,
+                    Pending = 6,
+                    Interrupted = 2
+                }
+            });
+
+            var page = Render<AttendanceStatement>(parameters => parameters.Add(view => view.EnrollmentId, _id));
+
+            page.Find(".th-participation").TextContent.Should().Contain(title).And.Contain("Workshop");
+            page.Find(".th-participation-marks").TextContent.Should().Contain("1").And.Contain("2").And.Contain(absent);
+            page.Find(".th-participation-unmarked").TextContent.Should().Contain(unknown).And.Contain("5").And.Contain("6");
+            page.Find(".th-participation-interrupted").TextContent.Should().Contain("2");
+            page.Find(".th-participation-minutes").TextContent.Should().Contain(minutes).And.NotContain("0");
+            page.FindAll(".th-statement-empty").Should().ContainSingle();
+            page.FindAll(".th-statement-print").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>One read updates both views while keeping the summary outside the printable article.</summary>
+    [Fact]
+    public void RefreshReplacesAnAbsenceAfterCorrection()
+    {
+        _client.SetupSequence(client => client.GetEnrollmentByIdAsync(_id))
+            .ReturnsAsync(new EnrollmentHttpResponse { Participation = new EnrollmentParticipationSummaryHttpResponse { Absent = 1 } })
+            .ReturnsAsync(Issued());
+
+        var page = Render<AttendanceStatement>(parameters => parameters.Add(view => view.EnrollmentId, _id));
+        page.Find(".th-participation-marks").TextContent.Should().Contain("Absent: 1");
+        page.Find(".th-participation-refresh").Click();
+
+        page.WaitForAssertion(() => page.Find(".th-participation-marks").TextContent.Should()
+            .Contain("Present: 1").And.Contain("Late: 1").And.Contain("Absent: 0"));
+        page.FindAll(".th-participation-interrupted").Should().BeEmpty();
+        page.FindAll(".th-statement").Should().ContainSingle();
+        page.FindAll(".th-statement .th-participation").Should().BeEmpty();
+        page.FindAll(".th-statement-print").Should().ContainSingle();
+    }
+
     /// <summary>Without evidence the participant sees why there is no print action.</summary>
     [Fact]
     public void MissingEvidenceExplainsWhyNoStatementIsAvailable()
@@ -82,6 +145,7 @@ public sealed class AttendanceStatementTests : ComponentTest
         page.WaitForAssertion(() => page.FindAll(".th-statement-error").Should().ContainSingle());
         await page.InvokeAsync(() => pending.SetResult(Issued()));
 
+        page.FindAll(".th-participation").Should().BeEmpty();
         page.FindAll(".th-statement").Should().BeEmpty();
         page.FindAll(".th-statement-print").Should().BeEmpty();
     }
@@ -104,6 +168,7 @@ public sealed class AttendanceStatementTests : ComponentTest
     private static EnrollmentHttpResponse Issued() => new()
     {
         AgreedTitle = "Private enrollment title",
+        Participation = new EnrollmentParticipationSummaryHttpResponse { Present = 1, Late = 1 },
         Statement = new AttendanceStatementHttpResponse
         {
             ParticipantName = "Ada Lovelace",
