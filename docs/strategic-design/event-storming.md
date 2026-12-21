@@ -581,7 +581,8 @@ uses the same decision once, including the amount when known. Neither event
 carries amounts or attendance marks. No money changes hands.
 
 Before the first start, refusing an enrollment entitles the participant to a full refund
-(FIN-23, #244). From that first start, **Exclude participant** checks the trainer's
+(FIN-23, #244). The refusal fact carries no amount: the participant notice reads it from the
+refused enrollment when it is written, and a free session is told that nothing is refunded. From that first start, **Exclude participant** checks the trainer's
 ownership, a confirmed replacement assignment or the center's authority, then the grounds and recorded reprimands.
 It ends one enrollment and keeps the decision on that enrollment. A reprimand never
 triggers exclusion by itself. **Correct exclusion** restores the enrollment and retains

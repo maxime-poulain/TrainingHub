@@ -269,7 +269,17 @@ public interface INotificationComposer
     Notification OccurrenceReminder(string? language, string recipient, OccurrenceReminderNotice reminder, AccessNotice? access);
 
     /// <summary>Gives the participant a way to contact the trainer following a refusal.</summary>
-    Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId);
+    /// <remarks>
+    /// The refusal entitles the participant to the full agreed price (FIN-23). The notice states that
+    /// amount when it is known, says that a free session leaves nothing to refund, and otherwise states
+    /// the entitlement without an amount. No money moves (OPEN-13).
+    /// </remarks>
+    /// <param name="language">The language its reader reads in.</param>
+    /// <param name="recipient">The participant's name, as the greeting should say it.</param>
+    /// <param name="title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
+    /// <param name="trainerId">The trainer whose public page the participant can write from (ADR 0082).</param>
+    /// <param name="fullRefundDue">The agreed price in euros including VAT, zero for a free session, or null when it could not be read.</param>
+    Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId, decimal? fullRefundDue = null);
 
     /// <summary>Invites the member to accept a reserved place, without revealing access details.</summary>
     Notification SeatOffered(string? language, string recipient, string? title, SeatOfferDetails offer);

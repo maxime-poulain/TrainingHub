@@ -613,7 +613,7 @@ The cancellation email includes any established amount. No funds move
 Before the first occurrence starts, the active trainer can refuse an enrollment from the roster.
 The refusal frees the seat, preserves the freeze and bars a new enrollment in that session.
 The participant sees the full refund due and a contact link in My enrollments and receives
-one email. Only the trainer sees the confirmation in Blazor. The motive and any explanation
+one email that states the amount, or says that a free session leaves nothing to refund. Only the trainer sees the confirmation in Blazor. The motive and any explanation
 expire after 12 months. Payments remain outside this workflow (ENR-35–37, FIN-23).
 
 The session trainer grades each present or late participant from the Evaluations tab.

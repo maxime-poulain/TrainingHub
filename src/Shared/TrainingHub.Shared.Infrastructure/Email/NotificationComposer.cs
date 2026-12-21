@@ -421,15 +421,19 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
-    public Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId)
-        => Compose(language, () => new Notification(
+    public Notification EnrollmentRefused(string? language, string recipient, string? title, Guid trainerId, decimal? fullRefundDue = null)
+    {
+        var culture = Resolve(language);
+
+        return Compose(language, () => new Notification(
             localizer["EnrollmentRefusedSubject"],
             Paragraphs(
                 localizer["SessionCanceledGreeting", recipient],
                 title is null ? localizer["EnrollmentRefusedUntitled"] : localizer["EnrollmentRefusedBody", title],
-                localizer["EnrollmentRefusedRefund"],
+                RefusalRefund(fullRefundDue, culture),
                 localizer["EnrollmentRefusedContact", publicSite.Value.LinkTo($"/catalog/trainers/{trainerId}")],
                 localizer["SessionCanceledSignature"])));
+    }
 
     /// <inheritdoc />
     public Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat)
@@ -732,6 +736,15 @@ public sealed class NotificationComposer(
         null => [],
         0 => [localizer["SessionCanceledFree"]],
         { } amount => [localizer["SessionCanceledRefundDue", amount.ToString("N2", culture)]]
+    };
+
+    // The full agreed price is owed on refusal (FIN-23). A free session is told that nothing is
+    // refunded, as a canceled one is; an amount that could not be read keeps the entitlement alone.
+    private string RefusalRefund(decimal? fullRefundDue, CultureInfo culture) => fullRefundDue switch
+    {
+        null => localizer["EnrollmentRefusedRefund"],
+        0 => localizer["SessionCanceledFree"],
+        { } amount => localizer["SessionCanceledRefundDue", amount.ToString("N2", culture)]
     };
 
     /// <summary>Joins the paragraphs of a plain-text body.</summary>

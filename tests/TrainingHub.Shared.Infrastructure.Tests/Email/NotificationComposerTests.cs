@@ -467,9 +467,9 @@ public sealed class NotificationComposerTests
         notification.Body.Should().Contain("Nous vous prions de nous excuser pour ce contretemps.");
     }
 
-    /// <summary>Without an established entitlement, only the cancellation is confirmed.</summary>
+    /// <summary>An unknown amount leaves the refund sentence out: only the cancellation is confirmed.</summary>
     [Fact]
-    public void SessionCanceled_SaysTheEnrollmentIsCanceled_AndPromisesNoRefund()
+    public void SessionCanceled_WithAnUnknownAmount_LeavesTheRefundSentenceOut()
     {
         var notification = _sut.SessionCanceled("fr", "Grace", "C# avancé", TrainingId, SessionStart, "Other");
 
@@ -940,6 +940,33 @@ public sealed class NotificationComposerTests
         notification.Subject.Should().Be(subject);
         notification.Body.Should().Contain(Recipient).And.Contain("C# basics")
             .And.Contain(refund).And.Contain($"/catalog/trainers/{trainerId}");
+    }
+
+    /// <summary>
+    /// A refusal states the agreed amount owed, and a free session promises nothing to refund, as the
+    /// cancellation notice does (FIN-23, NOT-10). An amount that could not be read keeps the
+    /// entitlement without one.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "You are entitled to a full refund of the agreed price.",
+        "You are owed a full refund of 544.50 € including VAT.", "This session was free. There is no amount to refund.")]
+    [InlineData("fr", "Vous avez droit au remboursement intégral du prix convenu.",
+        "Un remboursement intégral de 544,50 € TVAC vous est dû.", "Cette session était gratuite. Aucune somme n’est à rembourser.")]
+    [InlineData("ru", "Вам полагается полный возврат согласованной стоимости обучения.",
+        "Вам полагается полный возврат в размере 544,50 € с НДС.", "Сессия была бесплатной, поэтому возврат средств не требуется.")]
+    public void EnrollmentRefused_StatesTheAmountDue_OrThatTheSessionWasFree(
+        string language, string entitlement, string amount, string free)
+    {
+        var trainerId = Guid.CreateVersion7();
+        var unread = _sut.EnrollmentRefused(language, Recipient, "C# basics", trainerId);
+        var priced = _sut.EnrollmentRefused(language, Recipient, "C# basics", trainerId, fullRefundDue: 544.50m);
+        var gratis = _sut.EnrollmentRefused(language, Recipient, "C# basics", trainerId, fullRefundDue: 0m);
+
+        unread.Body.Should().Contain(entitlement);
+        priced.Subject.Should().Be(unread.Subject);
+        priced.Body.Should().Be(unread.Body.Replace(entitlement, amount, StringComparison.Ordinal));
+        gratis.Subject.Should().Be(unread.Subject);
+        gratis.Body.Should().Be(unread.Body.Replace(entitlement, free, StringComparison.Ordinal));
     }
 
     /// <summary>Only the member receives the price, local deadline and private link.</summary>

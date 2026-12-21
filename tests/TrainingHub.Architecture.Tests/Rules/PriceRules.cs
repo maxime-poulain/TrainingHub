@@ -48,16 +48,33 @@ public sealed class PriceRules
     }
 
     /// <summary>The participant must never see a partial amount presented as a full refund or a free session.</summary>
+    /// <remarks>
+    /// Both member reads carry the decision in three members: an established full amount, an
+    /// established partial amount and whether evidence is still missing. A partial refund that rounds
+    /// to the whole price stays partial, zero stays a free session, and a pending decision has no
+    /// amount. Folding them into one amount, or letting the pending flag be unknown, would let one
+    /// read say what the other cannot.
+    /// </remarks>
     [Fact]
-    [ArchitectureRule("0182", "full, partial and pending refund decisions stay distinct on both member reads")]
+    [ArchitectureRule("0182",
+        "Scheduling computes one refund on the agreed price for the total share of teaching not delivered. Round the final amount up to the cent")]
     public void PartialRefundsKeepTheAmountAndPendingStateSeparate()
     {
-        foreach (var contract in new[] { typeof(EnrollmentDto), typeof(EnrollmentHttpResponse) })
-        {
-            (contract.GetProperty("FullRefundDue")?.PropertyType).Should().Be(typeof(decimal?));
-            (contract.GetProperty("PartialRefundDue")?.PropertyType).Should().Be(typeof(decimal?));
-            (contract.GetProperty("RefundPending")?.PropertyType).Should().Be(typeof(bool));
-        }
+        (string Name, Type Type, string Spelled)[] decision =
+        [
+            ("FullRefundDue", typeof(decimal?), "decimal?"),
+            ("PartialRefundDue", typeof(decimal?), "decimal?"),
+            ("RefundPending", typeof(bool), "bool")
+        ];
+
+        new[] { typeof(EnrollmentDto), typeof(EnrollmentHttpResponse) }
+            .Selected("member read of an enrollment")
+            .SelectMany(contract => decision
+                .Where(member => contract.GetProperty(member.Name)?.PropertyType != member.Type)
+                .Select(member =>
+                    $"{contract.FullName}.{member.Name} is missing or not a {member.Spelled}. Each member " +
+                    "read keeps the full amount, the partial amount and the pending state apart, so a partial refund is never read as a full one and a pending decision never as an amount"))
+            .ShouldHold();
     }
 
     /// <summary>Both member reads and cancellation delivery must use the same Scheduling decision.</summary>

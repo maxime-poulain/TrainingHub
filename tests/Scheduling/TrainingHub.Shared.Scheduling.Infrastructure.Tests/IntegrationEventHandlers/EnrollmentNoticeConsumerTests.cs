@@ -334,20 +334,27 @@ public sealed class EnrollmentNoticeConsumerTests
             .Setup(query => query.GetByParticipantIdAsync(ParticipantId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"));
 
-    /// <summary>Only the participant receives a refusal and erasure stops delivery.</summary>
+    /// <summary>
+    /// Only the participant receives a refusal, stating the amount the refused enrollment owes, and
+    /// erasure stops delivery.
+    /// </summary>
     [Fact]
     public async Task ARefusalGoesOnlyToTheParticipant()
     {
+        var enrollmentId = Guid.CreateVersion7();
         var fact = new EnrollmentRefusedIntegrationEvent(
-            Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId);
+            enrollmentId, Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId);
+        var refunds = new Mock<IEnrollmentRefundQuery>(MockBehavior.Strict);
+        refunds.Setup(query => query.GetRefusalRefundDueAsync(enrollmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0m);
         var consumer = new NotifyParticipantWhenEnrollmentRefusedIntegrationEventHandler(
-            _participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
+            _participants.Object, _titles.Object, refunds.Object, _composer.Object, _emailSender.Object);
 
         await consumer.HandleAsync(fact, CancellationToken.None);
         _sent.Should().BeEmpty();
 
         ParticipantHasAnAccount();
-        _composer.Setup(composer => composer.EnrollmentRefused("en", "Ada Lovelace", "Advanced C#", TrainerId))
+        _composer.Setup(composer => composer.EnrollmentRefused("en", "Ada Lovelace", "Advanced C#", TrainerId, 0m))
             .Returns(new Notification("subject", "body"));
         await consumer.HandleAsync(fact, CancellationToken.None);
         _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));

@@ -85,4 +85,20 @@ public sealed class EnrollmentRefundQuery(SchedulingDbContext schedulingDbContex
 
         return amounts;
     }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The enrollment is read whole, untracked, so that the refusal's entitlement stays the
+    /// enrollment's own decision (<see cref="Enrollment.RefusalRefundDue"/>) rather than a copy here.
+    /// </remarks>
+    public async Task<decimal?> GetRefusalRefundDueAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+    {
+        var id = EnrollmentId.Create(enrollmentId);
+        var enrollment = await schedulingDbContext.Enrollments
+            .AsNoTracking()
+            .FirstOrDefaultAsync(stored => stored.Id == id, cancellationToken)
+            .ConfigureAwait(false);
+
+        return enrollment?.RefusalRefundDue?.AmountIncludingVat;
+    }
 }
