@@ -22,6 +22,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="trainingTitles">What the Catalog calls a training.</param>
+/// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
 /// <param name="timeProvider">The clock for enrollment activity and access.</param>
@@ -29,6 +30,7 @@ public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
     SchedulingDbContext schedulingDbContext,
     ICurrentUserService currentUserService,
     ITrainingTitleQuery trainingTitles,
+    ITrainingOfferQuery trainingOffers,
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
     TimeProvider timeProvider)
@@ -62,6 +64,6 @@ public sealed class GetEnrollmentsByCurrentParticipantQueryHandler(
             .ToListAsync(cancellationToken);
 
         return await page.WithSessionsAsync(
-            sessions.ToDictionary(session => session.Id), trainingTitles, refunds, exclusions, now, cancellationToken);
+            sessions.ToDictionary(session => session.Id), trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
     }
 }

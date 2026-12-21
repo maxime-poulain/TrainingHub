@@ -23,6 +23,7 @@ public static class EnrollmentProjections
         Seat = enrollment.Seat.Name,
         SeatChanges = SeatChangesOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
+        AgreedTitle = AgreedTitleOf(enrollment),
         FullRefundDue = RefundOnRefusal(enrollment),
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,
@@ -48,6 +49,8 @@ public static class EnrollmentProjections
     private static DateOnly? DeadlineOf(Enrollment enrollment) => enrollment.ExclusionDocument?.SignatureDeadline;
 
     private static decimal? RefundOnRefusal(Enrollment enrollment) => enrollment.RefusalRefundDue?.AmountIncludingVat;
+
+    private static string? AgreedTitleOf(Enrollment enrollment) => enrollment.AgreedTitle?.Value;
 
     // A method rather than an initializer inside the expression: the changes are one stored
     // document on the enrollment's row, mapped through a field the expression cannot name, so the

@@ -29,6 +29,14 @@ public sealed class EnrollmentHttpResponse
     public required TrainingSessionPriceHttpResponse AgreedPrice { get; init; }
 
     /// <summary>
+    /// What the training was called when the participant enrolled, which a later rename or the
+    /// training's deletion does not move (ADR 0185), or <see langword="null"/> on an enrollment
+    /// taken before titles were kept. What the catalog calls the training now is read on
+    /// <see cref="EnrollmentSessionHttpResponse.TrainingTitle"/>.
+    /// </summary>
+    public string? AgreedTitle { get; init; }
+
+    /// <summary>
     /// Full refund due in euros including VAT, or null when no full entitlement is established.
     /// This amount does not indicate a payment.
     /// </summary>

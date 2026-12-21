@@ -43,6 +43,210 @@ public sealed class EnrollmentsTests : ComponentTest
         page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
     }
 
+    /// <summary>
+    /// A training renamed since keeps the title the member enrolled under, still a link while the
+    /// training is on offer, and says its present name underneath in the member's language
+    /// (ENR-50, ADR 0185).
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="presentName">What the line under the title says.</param>
+    [Theory]
+    [InlineData("en", "Now called “Advanced DDD”.")]
+    [InlineData("fr", "Désormais intitulée « Advanced DDD ».")]
+    [InlineData("ru", "Теперь называется «Advanced DDD».")]
+    public void ATrainingRenamedSince_KeepsTheTitleEnrolledUnder_AndSaysItsPresentName(string culture, string presentName)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var enrollment = AnEnrollmentTakenAs("Practical DDD", nowCalled: "Advanced DDD");
+            Listing(enrollment);
+
+            var page = Render<Enrollments>();
+
+            page.WaitForAssertion(() => page.Find("a.th-enrollment-title").TextContent.Trim().Should().Be("Practical DDD"));
+            page.Find("a.th-enrollment-title").GetAttribute("href").Should().Be($"/catalog/{enrollment.Session!.TrainingId}");
+            page.Find(".th-enrollment-renamed").TextContent.Trim().Should().Be(presentName);
+            page.FindAll(".th-enrollment-title-gone, .th-enrollment-training-deleted").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// A title whose capitals alone changed is the same name to the catalog, so the list says
+    /// nothing of a rename.
+    /// </summary>
+    [Fact]
+    public void ATitleWhoseCapitalsAloneChanged_IsNotARename()
+    {
+        Listing(AnEnrollmentTakenAs("Practical DDD", nowCalled: "PRACTICAL DDD"));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-title").TextContent.Trim().Should().Be("Practical DDD"));
+        page.FindAll(".th-enrollment-renamed").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A training its owner deleted since keeps the title enrolled under, struck through, with the
+    /// word that says so beside it in the member's language, the session's days still there and
+    /// nothing to open in the catalog (ENR-50, ADR 0185).
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="word">The word beside the struck title.</param>
+    [Theory]
+    [InlineData("en", "Canceled")]
+    [InlineData("fr", "Annulée")]
+    [InlineData("ru", "Отменён")]
+    public void ATrainingDeletedSince_KeepsItsTitleStruckThrough_AndSaysSo(string culture, string word)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            Listing(AnEnrollmentTakenAs("Practical DDD", nowCalled: null, onOffer: false));
+
+            var page = Render<Enrollments>();
+
+            page.WaitForAssertion(() => page.Find("del.th-enrollment-title-gone").TextContent.Trim().Should().Be("Practical DDD"));
+            page.Find(".th-enrollment-training-deleted").TextContent.Trim().Should().Be(word);
+            page.FindAll(".th-enrollment-training a, .th-enrollment-renamed").Should().BeEmpty();
+            page.FindAll(".th-enrollment-day").Should().ContainSingle();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// The word beside a deleted training is said of the training, not of the seat: a session with
+    /// seats taken outlives its training, so the enrollment's own status still reads as it was
+    /// (ENR-50, ADR 0185).
+    /// </summary>
+    [Fact]
+    public void ATrainingDeletedSince_LeavesTheEnrollmentsOwnStatusAsItWas()
+    {
+        Listing(AnEnrollmentTakenAs("Practical DDD", nowCalled: null, onOffer: false));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-training-deleted").TextContent.Trim().Should().Be("Canceled"));
+        page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Confirmed");
+    }
+
+    /// <summary>
+    /// A training taken off the catalog, by its trainer or by an administrator, keeps its title and
+    /// offers no link: the list opens nothing a visitor could not open, and gives no reason.
+    /// </summary>
+    /// <param name="presentTitle">What the catalog calls the training now.</param>
+    /// <param name="renamed">Whether the list says the training's present name.</param>
+    [Theory]
+    [InlineData("Practical DDD", false)]
+    [InlineData("Advanced DDD", true)]
+    public void ATrainingOffTheCatalog_KeepsItsTitle_WithoutALink(string presentTitle, bool renamed)
+    {
+        Listing(AnEnrollmentTakenAs("Practical DDD", nowCalled: presentTitle, onOffer: false));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find("span.th-enrollment-title").TextContent.Trim().Should().Be("Practical DDD"));
+        page.FindAll(".th-enrollment-training a, .th-enrollment-title-gone, .th-enrollment-training-deleted").Should().BeEmpty();
+        page.FindAll(".th-enrollment-renamed").Should().HaveCount(renamed ? 1 : 0);
+    }
+
+    /// <summary>
+    /// An enrollment taken before titles were kept reads what the catalog calls the training now,
+    /// as a link while it is on offer and as plain text once it is not (ENR-50).
+    /// </summary>
+    /// <param name="onOffer">Whether the training is on offer.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnEnrollmentThatKeptNoTitle_ReadsTheCatalogsPresentOne(bool onOffer)
+    {
+        Listing(AnEnrollmentTakenAs(null, nowCalled: "Event storming", onOffer: onOffer));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-title").TextContent.Trim().Should().Be("Event storming"));
+        page.FindAll(".th-enrollment-training a").Should().HaveCount(onOffer ? 1 : 0);
+        page.FindAll(".th-enrollment-renamed, .th-enrollment-title-gone, .th-enrollment-training-deleted").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An enrollment that kept no title, of a training the catalog no longer holds, falls back on a
+    /// neutral label beside the session's days, in the member's language: no title is borrowed
+    /// from anywhere else (ENR-50).
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="label">The neutral label.</param>
+    [Theory]
+    [InlineData("en", "A training no longer offered")]
+    [InlineData("fr", "Une formation qui n'est plus proposée")]
+    [InlineData("ru", "Курс больше не предлагается")]
+    public void AnEnrollmentThatKeptNoTitle_OfADeletedTraining_FallsBackOnANeutralLabel(string culture, string label)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            Listing(AnEnrollmentTakenAs(null, nowCalled: null, onOffer: false));
+
+            var page = Render<Enrollments>();
+
+            page.WaitForAssertion(() => page.Find(".th-enrollment-training").TextContent.Trim().Should().Be(label));
+            page.FindAll(".th-enrollment-title, .th-enrollment-training-deleted, .th-enrollment-training a").Should().BeEmpty();
+            page.FindAll(".th-enrollment-day").Should().ContainSingle();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// An enrollment whose session could not be read still says the title enrolled under, as plain
+    /// text: nothing is known of the training, so nothing is struck through or linked. One that
+    /// kept no title falls back on the neutral label.
+    /// </summary>
+    /// <param name="agreedTitle">The title the enrollment kept, if any.</param>
+    /// <param name="shown">What the training cell reads.</param>
+    [Theory]
+    [InlineData("Practical DDD", "Practical DDD")]
+    [InlineData(null, "A training no longer offered")]
+    public void AnEnrollmentWithoutItsSession_SaysTheTitleItKept(string? agreedTitle, string shown)
+    {
+        Listing(AnEnrollmentTakenAs(agreedTitle, nowCalled: "Event storming", sessionRead: false));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-training").TextContent.Trim().Should().Be(shown));
+        page.FindAll(".th-enrollment-training a, .th-enrollment-title-gone, .th-enrollment-training-deleted, .th-enrollment-renamed")
+            .Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Two enrollments on the same days, in trainings deleted since, are told apart by the titles
+    /// each was taken under: the case the kept title exists for.
+    /// </summary>
+    [Fact]
+    public void TwoEnrollmentsOfDeletedTrainings_AreToldApartByTheirOwnTitles()
+    {
+        Listing(
+            AnEnrollmentTakenAs("Practical DDD", nowCalled: null, onOffer: false),
+            AnEnrollmentTakenAs("Event storming", nowCalled: null, onOffer: false));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-title-gone").Select(title => title.TextContent.Trim())
+            .Should().Equal("Practical DDD", "Event storming"));
+    }
+
     /// <summary>A confirmed history entry never claims attendance or offers access after the last end.</summary>
     [Theory]
     [InlineData("Published", "en", "Session over")]
@@ -1022,6 +1226,23 @@ public sealed class EnrollmentsTests : ComponentTest
         SeatChangesUntil = startsAt.AddHours(-48)
     };
 
+    // An enrollment taken under one title, in a training the catalog calls another now, or none
+    // once the training is deleted; `agreedTitle` is none for an enrollment that kept no title.
+    private static EnrollmentHttpResponse AnEnrollmentTakenAs(
+        string? agreedTitle, string? nowCalled, bool onOffer = true, bool sessionRead = true)
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), nowCalled ?? "Deleted since", sessionRead: sessionRead);
+        enrollment.AgreedTitle = agreedTitle;
+        if (enrollment.Session is { } session)
+        {
+            session.TrainingTitle = nowCalled;
+            session.TrainingIsOnOffer = onOffer;
+        }
+
+        return enrollment;
+    }
+
+    // An enrollment taken under the title the catalog still states, in a training on offer.
     private static EnrollmentHttpResponse AnEnrollment(
         Guid trainingId,
         string title,
@@ -1038,6 +1259,7 @@ public sealed class EnrollmentsTests : ComponentTest
             Id = Guid.CreateVersion7(),
             TrainingSessionId = Guid.CreateVersion7(),
             Seat = "Onsite",
+            AgreedTitle = title,
             AgreedPrice = new TrainingSessionPriceHttpResponse
             {
                 AmountExcludingVat = 450,
@@ -1053,6 +1275,7 @@ public sealed class EnrollmentsTests : ComponentTest
                 Id = Guid.CreateVersion7(),
                 TrainingId = trainingId,
                 TrainingTitle = title,
+                TrainingIsOnOffer = true,
                 Status = sessionStatus,
                 CancellationCause = cause,
                 Mode = "Onsite",

@@ -27,7 +27,7 @@ public static class EnrollmentDomainService
 {
     /// <summary>
     /// Enrolls a member in a session: takes a seat of the kind asked for and starts the enrollment,
-    /// at the session's present price.
+    /// at the session's present price and under the title its training carries now.
     /// </summary>
     /// <param name="trainingSession">The session, published.</param>
     /// <param name="enrollmentId">The identifier of the new enrollment.</param>
@@ -41,6 +41,10 @@ public static class EnrollmentDomainService
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the reads.</param>
     /// <param name="offerId">The private invitation when accepting an onsite seat.</param>
+    /// <param name="agreedTitle">
+    /// What the Catalog calls the session's training now, for the enrollment to keep (ADR 0185), or
+    /// <see langword="null"/> when it states none: a fact handed in, which refuses nothing.
+    /// </param>
     /// <returns>
     /// The enrollment, or a refusal: the member is the session's trainer, has not proved their
     /// address, already holds a seat, was refused by the trainer, or the session refuses the seat — not published, kept for
@@ -56,7 +60,8 @@ public static class EnrollmentDomainService
         IEnrollmentRepository enrollments,
         DateTimeOffset now,
         CancellationToken cancellationToken = default,
-        WaitingEntryId? offerId = null)
+        WaitingEntryId? offerId = null,
+        AgreedTitle? agreedTitle = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -91,6 +96,7 @@ public static class EnrollmentDomainService
                 () => Result<Enrollment>.Success(Enrollment.Start(
                     enrollmentId, trainingSession.Id, participant, seat,
                     trainingSession.Price ?? throw new InvalidOperationException("A published session has no price."),
+                    agreedTitle,
                     now)),
                 Result<Enrollment>.Failure);
     }

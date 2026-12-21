@@ -5,10 +5,11 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// where, and whether it still takes place (ADR 0128).
 /// </summary>
 /// <remarks>
-/// A record, because the title is the Catalog's and joins it after the session's own facts were
-/// read. Nothing only the trainer reads. How to get in is read too, and only by the holder of a
-/// confirmed enrollment, for the seats they hold over the occurrences (ADR 0138, ADR 0142): the join that
-/// sets <see cref="Access"/> is the one place that decides it.
+/// A record, because the title is the Catalog's and joins it, with whether the training is still on
+/// offer, after the session's own facts were read. Nothing only the trainer reads. How to get in is
+/// read too, and only by the holder of a confirmed enrollment, for the seats they hold over the
+/// occurrences (ADR 0138, ADR 0142): the join that sets <see cref="Access"/> is the one place that
+/// decides it.
 /// </remarks>
 public sealed record EnrollmentSessionDto
 {
@@ -23,9 +24,16 @@ public sealed record EnrollmentSessionDto
 
     /// <summary>
     /// The training's title as the Catalog states it when read, or <see langword="null"/> when the
-    /// training no longer exists.
+    /// training no longer exists. The title the participant enrolled under is the enrollment's own
+    /// (ADR 0185).
     /// </summary>
     public string? TrainingTitle { get; init; }
+
+    /// <summary>
+    /// Whether the training is on offer when read: published, and offered by a trainer who is not
+    /// suspended. Anybody can open its sheet in the catalog then, and nobody otherwise (ADR 0185).
+    /// </summary>
+    public bool TrainingIsOnOffer { get; init; }
 
     /// <summary>Where the session stands: <c>Published</c> or <c>Canceled</c>.</summary>
     public required string Status { get; init; }

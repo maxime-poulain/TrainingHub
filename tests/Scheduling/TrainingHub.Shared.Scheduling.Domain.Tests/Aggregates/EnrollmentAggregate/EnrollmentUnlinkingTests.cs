@@ -14,6 +14,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Aggregates.EnrollmentAggreg
 /// </summary>
 public sealed class EnrollmentUnlinkingTests
 {
+    // The title the training carried when the seat was taken.
+    private const string Title = "Practical DDD";
+
     /// <summary>
     /// The owner's example, then the leap day: an end on February 29 or 28 of a leap year reaches its
     /// 24 months on February 28 (RET-01), and its unlinking 31 days later, at the same time of day.
@@ -65,7 +68,8 @@ public sealed class EnrollmentUnlinkingTests
 
     /// <summary>
     /// 31 days after the 24 months the participant becomes the enrollment's own key and every discipline
-    /// detail goes, while the seat, its changes, the agreed price and the exclusion instant stay.
+    /// detail goes, while the seat, its changes, the agreed price, the agreed title (ENR-49) and the
+    /// exclusion instant stay.
     /// </summary>
     [Fact]
     public async Task UnlinkExpiredParticipant_WhenTheGraceEnds_UnlinksAndKeepsWhatTotalsRead()
@@ -89,6 +93,7 @@ public sealed class EnrollmentUnlinkingTests
         enrollment.Seat.Should().Be(DeliveryChoice.Onsite);
         enrollment.SeatChanges.Should().Equal(changes);
         enrollment.AgreedPrice.Should().Be(Prices.Standard);
+        enrollment.AgreedTitle.Should().Be(AgreedTitle.Create(Title).ShouldBeSuccess());
         enrollment.DomainEvents.Should().BeEmpty();
     }
 
@@ -98,7 +103,8 @@ public sealed class EnrollmentUnlinkingTests
     {
         var (session, _) = Sessions.PublishedOverTwoDays();
         var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(),
-            null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now))
+            null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now,
+            agreedTitle: AgreedTitle.Create(Title).ShouldBeSuccess()))
             .ShouldBeSuccess();
         var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
         EnrollmentDomainService.ChangeSeat(session, enrollment, first.Id, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();

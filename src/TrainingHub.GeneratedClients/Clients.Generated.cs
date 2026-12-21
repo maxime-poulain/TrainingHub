@@ -18887,6 +18887,15 @@ namespace TrainingHub.GeneratedClients
         public TrainingSessionPriceHttpResponse AgreedPrice { get; set; } = new TrainingSessionPriceHttpResponse();
 
         /// <summary>
+        /// What the training was called when the participant enrolled, which a later rename or the
+        /// <br/>training's deletion does not move (ADR 0185), or `null` on an enrollment
+        /// <br/>taken before titles were kept. What the catalog calls the training now is read on
+        /// <br/>string? EnrollmentSessionHttpResponse.TrainingTitle.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("agreedTitle")]
+        public string? AgreedTitle { get; set; } = default!;
+
+        /// <summary>
         /// Full refund due in euros including VAT, or null when no full entitlement is established.
         /// <br/>This amount does not indicate a payment.
         /// </summary>
@@ -19128,10 +19137,19 @@ namespace TrainingHub.GeneratedClients
 
         /// <summary>
         /// The training's title as the catalog states it now, or `null` when the
-        /// <br/>training no longer exists.
+        /// <br/>training no longer exists. The title the participant enrolled under is
+        /// <br/>string? EnrollmentHttpResponse.AgreedTitle.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("trainingTitle")]
         public string? TrainingTitle { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the training is on offer now, so that its sheet opens in the catalog: published,
+        /// <br/>and offered by a trainer who is not suspended. A training withdrawn, withheld or deleted
+        /// <br/>since is not, and nothing links to it (ADR 0185).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("trainingIsOnOffer")]
+        public bool TrainingIsOnOffer { get; set; } = default!;
 
         /// <summary>
         /// Where the session stands: `Published` or `Canceled`.

@@ -144,6 +144,15 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
                 .HasColumnName("AgreedVatRate");
         });
 
+        // One text, so one converted column (ADR 0032), read back through the factory: a null on an
+        // enrollment taken before titles were kept, or whose training the Catalog could not name
+        // (ADR 0185). Nothing searches it, so it needs no complex property (ADR 0060).
+        builder.Property(enrollment => enrollment.AgreedTitle)
+            .HasConversion(
+                title => title!.Value,
+                value => StoredValue.Read(AgreedTitle.Create(value), "AgreedTitle"))
+            .HasMaxLength(AgreedTitle.MaximumLength);
+
         // One seat per member and session among the enrollments that hold one. The use case asks
         // first; this is what settles two requests racing past the question (ADR 0127).
         builder.HasIndex(enrollment => new { enrollment.TrainingSessionId, enrollment.Participant })

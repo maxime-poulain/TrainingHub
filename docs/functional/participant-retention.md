@@ -57,7 +57,7 @@ including a refusal on hold. The enrollment remains searchable for 24 months. Th
 
 | Store | Current behavior and policy implications |
 |---|---|
-| Identity and Scheduling | Erasure removes the account name. Scheduling withdraws confirmed seats in published sessions that have yet to start. It retains the enrollment, including the participant ID, agreed price and seat changes. The ID links records across sessions until cleanup unlinks each enrollment, 31 days after its operational window (ENR-20, ERA-05–07, RET-04). |
+| Identity and Scheduling | Erasure removes the account name. Scheduling withdraws confirmed seats in published sessions that have yet to start. It retains the enrollment, including the participant ID, agreed price, agreed title and seat changes. The ID links records across sessions until cleanup unlinks each enrollment, 31 days after its operational window (ENR-20, ERA-05–07, RET-04). |
 | Attendance sheets | `AttendanceEntriesDocument` stores enrollment IDs, marks, correction history and private observations in `Entries`. `EvaluationsDocument` stores every revision, including scores, comments and conduct motives, in `Evaluations`. Free text may identify people. Removing an enrollment alone leaves those JSON records in place (ATT-05, ATT-27, EVA-01–05). |
 | Refusals | The 12-month cleanup removes the motive and explanation outside held sessions. The status survives the 24-month visibility window to enforce the same-session ban and preserve refund evidence (ENR-35–37, FIN-23). |
 | Delivery and operations | An erasure message carries the account ID and email. By default the outbox sweeps delivered messages after 14 days. Pending and poison messages require separate review. API file logging defaults to 31 retained files (ERA-07, `OutboxOptions`, `ApiLoggingOptions`). |
@@ -112,7 +112,7 @@ unlinked is in neither, so the night after a cleanup reports none due. At the fi
 pass at or after 31 days after the end of the 24 calendar months that follow the enrollment end
 (UTC), replace the account key with the enrollment's own key and clear refusal, reprimand, exclusion and correction
 details. The required key remains unique per episode without a lookup back to the account.
-Keep the agreed price, seat history, exclusion time and refund amounts. A hold delays the
+Keep the agreed price, agreed title, seat history, exclusion time and refund amounts. A hold delays the
 write without extending visibility. Unknown ends require review. Preview mode never writes.
 
 The 31 days run from the end of the window, never from the enrollment's end. During them the
@@ -188,5 +188,5 @@ restore checks and handling of undeliverable messages before rollout.
 | A notice for the March 4 entry queued at 09:59 UTC is retried at 10:01 UTC. | Omit the expired entry. If it was the only one, send no warning. The ordinary enrollment notice still applies. |
 | A trainer corrects attendance to absent after recording a low grade. Attendance is restored after the alert window closes, if corrections are still allowed. | The grade stops counting immediately. Restoring eligibility cannot restore an expired evaluation or restart the alert window. |
 | A refusal expires while the session still accepts enrollments. | The refusal stops contributing to alerts. The participant still cannot enroll again in that session. |
-| A session ended on March 1, 2027. | Its enrollments leave every list on March 1, 2029 and keep their participant until April 1, 2029. The first nightly pass from then with cleanup enabled unlinks them. Their seats, agreed prices and refunds stay. |
+| A session ended on March 1, 2027. | Its enrollments leave every list on March 1, 2029 and keep their participant until April 1, 2029. The first nightly pass from then with cleanup enabled unlinks them. Their seats, agreed prices, agreed titles and refunds stay. |
 | A participant erases their account with a refund outstanding. | Keep the agreed price and the evidence needed to settle the refund. Removing the account name alone does not establish anonymity. |

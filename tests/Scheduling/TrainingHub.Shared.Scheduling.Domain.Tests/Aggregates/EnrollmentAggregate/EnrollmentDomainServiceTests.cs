@@ -622,6 +622,38 @@ public sealed class EnrollmentDomainServiceTests
         enrollment.AgreedPrice.Should().Be(agreed);
     }
 
+    /// <summary>
+    /// The title the training carries when the seat is taken is the one the enrollment keeps, and
+    /// giving the seat back does not move it (ENR-49, ADR 0185).
+    /// </summary>
+    [Fact]
+    public async Task EnrollAsync_KeepsTheTitleTheTrainingCarries_AndWithdrawingLeavesIt()
+    {
+        var (session, _) = Sessions.Published();
+        var title = AgreedTitle.Create("Practical DDD").ShouldBeSuccess();
+
+        var enrollment = (await EnrollAsync(session, agreedTitle: title)).ShouldBeSuccess();
+
+        enrollment.AgreedTitle.Should().Be(title);
+        EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now).ShouldBeSuccess();
+        enrollment.AgreedTitle.Should().Be(title);
+    }
+
+    /// <summary>
+    /// A training the Catalog could not name refuses nothing: the member takes the seat, and the
+    /// enrollment keeps no title (ENR-49).
+    /// </summary>
+    [Fact]
+    public async Task EnrollAsync_WithoutATitleToKeep_StillTakesTheSeat()
+    {
+        var (session, _) = Sessions.Published();
+
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+
+        enrollment.AgreedTitle.Should().BeNull();
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1);
+    }
+
     // The session of #309: two occurrences, two participants who met the minimum, and the worker's
     // verdict at the close, so that it stays published whoever leaves afterwards.
     private async Task<(TrainingSession Session, TrainerCalendar Calendar, Enrollment Enrollment)> AConfirmedSessionOverTwoDaysAsync()
@@ -653,7 +685,8 @@ public sealed class EnrollmentDomainServiceTests
         UserId? participant = null,
         TrainerId? asTrainer = null,
         bool verified = true,
-        bool alreadyHoldsASeat = false)
+        bool alreadyHoldsASeat = false,
+        AgreedTitle? agreedTitle = null)
         => EnrollmentDomainService.EnrollAsync(
             session,
             EnrollmentId.Generate(),
@@ -662,5 +695,6 @@ public sealed class EnrollmentDomainServiceTests
             seat ?? DeliveryChoice.Onsite,
             new ParticipantVerifications(verified),
             new EnrollmentQuestions(alreadyHoldsASeat),
-            Moments.Now);
+            Moments.Now,
+            agreedTitle: agreedTitle);
 }

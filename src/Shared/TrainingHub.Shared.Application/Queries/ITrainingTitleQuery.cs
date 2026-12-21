@@ -6,8 +6,9 @@ namespace TrainingHub.Shared.Application.Queries;
 /// </summary>
 /// <remarks>
 /// Asked by Scheduling when a member reads their enrollments, answered by the Training Catalog,
-/// which owns the title. Read when it is asked and never copied, so a training renamed since is read
-/// renamed. One question for a whole page, so a page costs one read whatever its length.
+/// which owns the title. It answers the title of the moment, so a training renamed since is read
+/// renamed. The one copy made of an answer is the title an enrollment keeps from the moment its seat
+/// is taken (ADR 0185). One question for a whole page, so a page costs one read whatever its length.
 /// </remarks>
 public interface ITrainingTitleQuery
 {
