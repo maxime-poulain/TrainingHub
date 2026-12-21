@@ -781,6 +781,7 @@ Every one of them exists twice, once per application style.
 | Find a participant and read that person's marks | Administrator | Both names, then the selected account. No session roster (ADM-07). |
 | Correct a recorded mark | Administrator | `AttendanceSheet` requires a different mark and a confidential reason. Only administration may change that mark again. Corrections stop after 24 months and cannot create a first mark or change the outcome (ATT-13). |
 | Take the mark of one participant | Trainer | `AttendanceSheet`, first mark or correction within the occurrence window (ATT-05, ATT-26) |
+| Offer support after repeated absences | Assigned trainer | Only the second retained absence on that trainer’s confirmed teaching for this enrollment carries a private prompt (ATT-28) |
 | Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
 | Close the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has ended; the occurrence is `Given` |
 | Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |

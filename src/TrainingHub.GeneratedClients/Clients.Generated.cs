@@ -17269,6 +17269,12 @@ namespace TrainingHub.GeneratedClients
     {
 
         /// <summary>
+        /// Whether this is the second confirmed absence for this enrollment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("offerSupport")]
+        public bool OfferSupport { get; set; } = default!;
+
+        /// <summary>
         /// The enrollment that holds the seat.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("enrollmentId")]

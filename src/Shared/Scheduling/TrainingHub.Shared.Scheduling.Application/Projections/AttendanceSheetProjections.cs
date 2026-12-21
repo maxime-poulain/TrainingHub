@@ -4,6 +4,7 @@ using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
 
@@ -21,6 +22,7 @@ public static class AttendanceSheetProjections
     /// </summary>
     /// <param name="sheet">The sheet.</param>
     /// <param name="enrollments">The enrollments of the sheet's session, which say whose each seat is.</param>
+    /// <param name="history">Sheets from the same session for an eligible absence.</param>
     /// <param name="accountNames">Where the names live.</param>
     /// <param name="now">The instant used to determine whether recording is open.</param>
     /// <param name="cancellationToken">A token to cancel the read.</param>
@@ -28,6 +30,7 @@ public static class AttendanceSheetProjections
     public static async Task<AttendanceSheetDto> ToDtoAsync(
         this AttendanceSheet sheet,
         IReadOnlyCollection<Enrollment> enrollments,
+        IReadOnlyCollection<AttendanceSheet> history,
         IAccountNameStore accountNames,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
@@ -36,6 +39,9 @@ public static class AttendanceSheetProjections
         ArgumentNullException.ThrowIfNull(enrollments);
         ArgumentNullException.ThrowIfNull(accountNames);
 
+        var prompts = sheet.SecondAbsences(history, now);
+        var confirmed = enrollments.Where(enrollment => enrollment.Status == EnrollmentStatus.Confirmed)
+            .Select(enrollment => enrollment.Id).ToHashSet();
         var notesExpired = ParticipantRetention.EvaluationExpired(sheet.Schedule.EndsAt, sheet.Outcome, now);
         IReadOnlyCollection<AttendanceEntry> entries = ParticipantRetention.AttendanceExpired(
             sheet.Schedule.EndsAt, sheet.Outcome, now) ? [] : sheet.Entries;
@@ -69,6 +75,7 @@ public static class AttendanceSheetProjections
                         Lastname = name?.Lastname,
                         Seat = entry.Seat.Name,
                         IsMarkLocked = entry.IsMarkLocked,
+                        OfferSupport = confirmed.Contains(entry.EnrollmentId) && prompts.Contains(entry.EnrollmentId),
                         Mark = entry.Mark.Name,
                         Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionDto
                         {

@@ -114,6 +114,12 @@
                                 </MudStack>
                             }
                         </MudStack>
+                        @if (entry.OfferSupport)
+                        {
+                            <MudAlert Severity="Severity.Info" Class="th-offer-support mt-2" role="status">
+                                @L["OfferSupport"]
+                            </MudAlert>
+                        }
                         <AttendanceHistory Entry="entry" Participant="@NameOf(entry)"
                                            CanRecord="mayRecord" Busy="_busy" OnSave="@(text => ObserveAsync(entry, text))" />
                     </div>

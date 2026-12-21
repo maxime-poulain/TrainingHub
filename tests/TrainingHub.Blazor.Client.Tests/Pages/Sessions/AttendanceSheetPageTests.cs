@@ -263,6 +263,32 @@ public sealed class AttendanceSheetPageTests : ComponentTest
         page.FindAll(".th-mark-Late").Count.Should().Be(kind == "Given" ? 1 : 0);
     }
 
+    /// <summary>The register displays the current private prompt once and removes it on refresh.</summary>
+    [Fact]
+    public void CorrectingAnAbsenceClearsTheSupportPrompt()
+    {
+        _entry.Mark = "Absent";
+        _entry.OfferSupport = true;
+        var corrected = Sheet("Given");
+        corrected.Entries = [new AttendanceEntryHttpResponse
+        {
+            EnrollmentId = _entry.EnrollmentId,
+            Firstname = _entry.Firstname,
+            Lastname = _entry.Lastname,
+            Seat = _entry.Seat,
+            Mark = "Late"
+        }];
+        _attendance.SetupSequence(client => client.GetAttendanceSheetAsync(_session.Id, _day.Id))
+            .ReturnsAsync(Sheet("Given")).ReturnsAsync(corrected);
+        var page = Page();
+        page.FindAll(".th-offer-support").Should().ContainSingle();
+
+        page.Find(".th-mark-Late").Click();
+
+        page.WaitForAssertion(() => page.FindAll(".th-offer-support").Should().BeEmpty());
+        page.Find(".th-attendance-mark").TextContent.Should().Contain("Late");
+    }
+
     /// <summary>An open history stays with its enrollment if rows move during a correction.</summary>
     [Fact]
     public void CorrectingAMarkReloadsTheHistoryForThatEnrollment()
