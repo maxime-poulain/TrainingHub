@@ -100,6 +100,49 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             .Should().BeFalse("a seat in the room has no use for the remote room");
     }
 
+    /// <summary>A rename, transfer, withdrawal and deletion preserve the participant's own evidence on both reads.</summary>
+    [Fact]
+    public async Task CatalogChanges_KeepTheOriginalTitleButRemoveThePublicLink()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("trainingId").GetGuid();
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        var resource = $"/Training/{trainingId}";
+
+        (await trainer.PutWithIfMatchAsync(resource, TrainingRequests.ValidEdition("Advanced DDD"),
+            await trainer.GetETagAsync(resource))).StatusCode.Should().Be(HttpStatusCode.OK);
+        await CheckHistoryAsync(true);
+        var recipient = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var recipientId = (await recipient.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        (await trainer.PostAsJsonAsync($"{resource}/transfer", new { recipientTrainerId = recipientId }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await CheckHistoryAsync(true);
+        (await recipient.PostAsync($"{resource}/unpublish", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await CheckHistoryAsync(false);
+        (await recipient.DeleteAsync(resource)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await CheckHistoryAsync(false);
+
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await stranger.GetAsync($"/Enrollment/{enrollmentId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await stranger.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("totalCount").GetInt32().Should().Be(0);
+
+        async Task CheckHistoryAsync(bool onOffer)
+        {
+            var item = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+            var page = await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine");
+            foreach (var enrollment in new[] { item, page.GetProperty("items")[0] })
+            {
+                var session = enrollment.GetProperty("session");
+                session.GetProperty("trainingTitle").GetString().Should().Be("A training to enroll in");
+                session.GetProperty("isTrainingOnOffer").GetBoolean().Should().Be(onOffer);
+                session.GetProperty("occurrences").GetArrayLength().Should().Be(1);
+            }
+        }
+    }
+
     /// <summary>
     /// The session's own trainer, a member whose address is not verified, a seat the domain does
     /// not know and a draft are each refused, and nobody signed in is not let in at all.
@@ -519,8 +562,14 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         var accept = $"{path}/{offerId}/accept";
         (await stranger.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await EnrollAsync(stranger, id, "Onsite")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var resource = $"/Training/{trainingId}";
+        (await trainer.PutWithIfMatchAsync(resource, TrainingRequests.ValidEdition("Title at acceptance"),
+            await trainer.GetETagAsync(resource))).StatusCode.Should().Be(HttpStatusCode.OK);
         (await waiting.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await waiting.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var accepted = await waiting.GetFromJsonAsync<JsonElement>("/Enrollment/mine");
+        accepted.GetProperty("items")[0].GetProperty("session").GetProperty("trainingTitle")
+            .GetString().Should().Be("Title at acceptance");
         (await waiting.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 }

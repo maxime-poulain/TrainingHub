@@ -204,7 +204,7 @@ public sealed partial class ParticipantRetentionRules
     private static async Task<bool> KeepsItsParticipantAsync(DateTimeOffset endedAt, DateTimeOffset now)
     {
         var (session, _) = Sessions.Published();
-        var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(), null,
+        var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), Sessions.Title, UserId.Generate(), null,
                 DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now))
             .ShouldBeSuccess();
         var participant = enrollment.Participant;

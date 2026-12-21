@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -9,6 +10,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 /// </summary>
 public static class Sessions
 {
+    /// <summary>The title Catalog supplies for an ordinary enrollment.</summary>
+    public static EnrollmentTitle Title => EnrollmentTitle.Create("Practical DDD").ShouldBeSuccess();
+
     /// <summary>
     /// An empty draft, and the empty calendar of its trainer.
     /// </summary>

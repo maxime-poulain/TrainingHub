@@ -134,6 +134,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
         var trainingId = Guid.NewGuid();
         _trainingOwners.Add(trainingId, owner);
+        _trainingTitles.Add(trainingId, "Practical DDD");
 
         return trainingId;
     }
@@ -265,7 +266,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 .Handle(reinstate, CancellationToken.None),
             EnrollInTrainingSessionCommand enroll => await new EnrollInTrainingSessionCommandHandler(
                 sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified), member,
-                new FixedClock(Moments.Now), unitOfWork)
+                new FixedClock(Moments.Now), new TrainingTitles(_trainingTitles), unitOfWork)
                 .Handle(enroll, CancellationToken.None),
             ChangeEnrollmentSeatCommand changeSeat => await new ChangeEnrollmentSeatCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
@@ -497,6 +498,11 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     private sealed class TrainingTitles(Dictionary<Guid, string> titles) : ITrainingTitleQuery
     {
+        public Task<IReadOnlyDictionary<Guid, TrainingVisibility>> FindVisibilityAsync(
+            IReadOnlyCollection<Guid> trainingIds, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyDictionary<Guid, TrainingVisibility>>(
+                trainingIds.Where(titles.ContainsKey).ToDictionary(id => id, _ => new TrainingVisibility(true, false)));
+
         public Task<IReadOnlyDictionary<Guid, string>> FindTitlesAsync(
             IReadOnlyCollection<Guid> trainingIds,
             CancellationToken cancellationToken = default)

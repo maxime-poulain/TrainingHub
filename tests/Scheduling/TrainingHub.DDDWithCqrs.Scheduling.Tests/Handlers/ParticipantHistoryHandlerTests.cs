@@ -110,7 +110,7 @@ public sealed class ParticipantHistoryHandlerTests(AttendanceLookupFixture fixtu
             {
                 var session = PublishedSessions.Planned(calendar, days: 41 + id);
                 var enrollment = (await EnrollmentDomainService.EnrollAsync(session,
-                    EnrollmentId.Create(new Guid(id, 0, 0, new byte[8])), participant, null, DeliveryChoice.Onsite,
+                    EnrollmentId.Create(new Guid(id, 0, 0, new byte[8])), Sessions.Title, participant, null, DeliveryChoice.Onsite,
                     new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldBeSuccess();
                 var motive = ConductMotive.Create(reason, null).ShouldBeSuccess();
                 EnrollmentDomainService.Refuse(session, enrollment, motive, when).ShouldBeSuccess();

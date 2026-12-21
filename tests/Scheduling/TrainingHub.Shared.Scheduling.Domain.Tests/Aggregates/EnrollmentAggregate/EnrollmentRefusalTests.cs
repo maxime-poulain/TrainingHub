@@ -187,7 +187,7 @@ public sealed class EnrollmentRefusalTests
     public async Task EnrollAsync_AfterRefusal_DoesNotReserveAnotherSeat()
     {
         var (session, _) = Sessions.Published();
-        var result = await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(),
+        var result = await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), Sessions.Title, UserId.Generate(),
             null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(wasRefused: true), Moments.Now);
 
         result.ShouldContainError(EnrollmentErrorCodes.RefusedByTheTrainer);
@@ -218,7 +218,7 @@ public sealed class EnrollmentRefusalTests
     }
 
     private static async Task<Enrollment> EnrollAsync(TrainingSession session)
-        => (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(),
+        => (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), Sessions.Title, UserId.Generate(),
             null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now))
             .ShouldBeSuccess();
 }

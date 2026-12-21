@@ -212,4 +212,5 @@ simpler from the outside.
 | [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) | Prorate refunds by undelivered teaching time | Accepted |
 | [0183](0183-confirm-temporary-teaching-per-occurrence.md) | Confirm temporary teaching per occurrence | Accepted |
 | [0184](0184-unlink-a-participant-31-days-after-the-operational-window.md) | Unlink a participant 31 days after the operational window | Accepted |
+| [0185](0185-keep-the-training-title-on-each-enrollment.md) | Keep the training title on each enrollment | Proposed |
 | [0186](0186-keep-confirmed-seats-active-while-dates-are-pending.md) | Keep confirmed seats active while dates are pending | Proposed |

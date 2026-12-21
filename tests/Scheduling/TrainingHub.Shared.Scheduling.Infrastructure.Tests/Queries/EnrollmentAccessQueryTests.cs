@@ -151,6 +151,7 @@ public sealed class EnrollmentAccessQueryTests : IAsyncLifetime
         => EnrollmentDomainService.EnrollAsync(
                 session,
                 EnrollmentId.Generate(),
+                Sessions.Title,
                 UserId.Create(Guid.NewGuid()),
                 null,
                 seat,

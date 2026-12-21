@@ -46,6 +46,34 @@ public sealed class TrainingOfferQueryTests : IAsyncLifetime
         await _connection.DisposeAsync();
     }
 
+    /// <summary>Only moderation hides a historical title. Every unavailable offer loses its link.</summary>
+    [Fact]
+    public async Task Visibility_DistinguishesModerationFromWithdrawalAndSuspension()
+    {
+        var offered = await ATrainingAsync(Trainer());
+        var withdrawn = await ATrainingAsync(Trainer(), item => item.Unpublish().ShouldBeSuccess());
+        var withheld = await ATrainingAsync(Trainer(), item =>
+            item.Withhold(WithholdingReason.Create("Misleading claims.").ShouldBeSuccess()).ShouldBeSuccess());
+        var owner = Trainer();
+        var suspended = await ATrainingAsync(owner);
+        owner.Suspend(SuspensionReason.Create("Repeated breaches.").ShouldBeSuccess()).ShouldBeSuccess();
+        await _context.SaveChangesAsync();
+
+        var query = new TrainingTitleQuery(_context);
+        var visibility = await query.FindVisibilityAsync(
+            [offered.Id.Value, withdrawn.Id.Value, withheld.Id.Value, suspended.Id.Value, Guid.NewGuid()]);
+
+        visibility.Should().HaveCount(4);
+        visibility[offered.Id.Value].OnOffer.Should().BeTrue();
+        visibility[withdrawn.Id.Value].OnOffer.Should().BeFalse();
+        visibility[withdrawn.Id.Value].Withheld.Should().BeFalse();
+        visibility[withheld.Id.Value].Withheld.Should().BeTrue();
+        visibility[withheld.Id.Value].OnOffer.Should().BeFalse();
+        visibility[suspended.Id.Value].OnOffer.Should().BeFalse();
+        visibility[suspended.Id.Value].Withheld.Should().BeFalse();
+        (await query.FindVisibilityAsync([])).Should().BeEmpty();
+    }
+
     /// <summary>A published training of an active trainer is on offer.</summary>
     [Fact]
     public async Task APublishedTrainingOfAnActiveTrainer_IsOnOffer()

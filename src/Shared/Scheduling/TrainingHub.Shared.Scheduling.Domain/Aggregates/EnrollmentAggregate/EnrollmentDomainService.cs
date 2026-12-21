@@ -31,6 +31,7 @@ public static class EnrollmentDomainService
     /// </summary>
     /// <param name="trainingSession">The session, published.</param>
     /// <param name="enrollmentId">The identifier of the new enrollment.</param>
+    /// <param name="title">The title offered when this member takes the seat.</param>
     /// <param name="participant">The member enrolling.</param>
     /// <param name="participantAsTrainer">
     /// The trainer the member also is, or <see langword="null"/> when they are nobody's trainer.
@@ -49,6 +50,7 @@ public static class EnrollmentDomainService
     public static async Task<Result<Enrollment>> EnrollAsync(
         TrainingSession trainingSession,
         EnrollmentId enrollmentId,
+        EnrollmentTitle title,
         UserId participant,
         TrainerId? participantAsTrainer,
         DeliveryChoice seat,
@@ -60,6 +62,7 @@ public static class EnrollmentDomainService
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
+        ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(participant);
         ArgumentNullException.ThrowIfNull(seat);
         ArgumentNullException.ThrowIfNull(verification);
@@ -89,7 +92,7 @@ public static class EnrollmentDomainService
                 : Result.Success())
             .Match(
                 () => Result<Enrollment>.Success(Enrollment.Start(
-                    enrollmentId, trainingSession.Id, participant, seat,
+                    enrollmentId, trainingSession.Id, participant, seat, title,
                     trainingSession.Price ?? throw new InvalidOperationException("A published session has no price."),
                     now)),
                 Result<Enrollment>.Failure);

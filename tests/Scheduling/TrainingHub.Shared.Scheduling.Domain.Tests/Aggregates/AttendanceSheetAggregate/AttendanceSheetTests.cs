@@ -842,6 +842,7 @@ public sealed class AttendanceSheetTests
         => (await EnrollmentDomainService.EnrollAsync(
             session,
             EnrollmentId.Generate(),
+            Sessions.Title,
             UserId.Create(Guid.NewGuid()),
             participantAsTrainer: null,
             seat,

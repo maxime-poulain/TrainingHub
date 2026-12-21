@@ -86,6 +86,7 @@ public sealed class OccurrenceReminderPersistenceTests(SchedulingDatabase databa
         var enrollment = (await EnrollmentDomainService.EnrollAsync(
                 session,
                 EnrollmentId.Generate(),
+                Sessions.Title,
                 UserId.Create(Guid.NewGuid()),
                 null,
                 DeliveryChoice.Onsite,

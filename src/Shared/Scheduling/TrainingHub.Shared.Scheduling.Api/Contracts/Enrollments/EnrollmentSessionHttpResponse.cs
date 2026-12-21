@@ -12,11 +12,11 @@ public sealed class EnrollmentSessionHttpResponse
     /// <summary>The training the session delivers, to open in the catalog.</summary>
     public required Guid TrainingId { get; init; }
 
-    /// <summary>
-    /// The training's title as the catalog states it now, or <see langword="null"/> when the
-    /// training no longer exists.
-    /// </summary>
+    /// <summary>The original title, absent for legacy enrollments and while withheld.</summary>
     public string? TrainingTitle { get; init; }
+
+    /// <summary>Whether the training currently has a public Catalog page.</summary>
+    public bool IsTrainingOnOffer { get; init; }
 
     /// <summary>Where the session stands: <c>Published</c> or <c>Canceled</c>.</summary>
     public required string Status { get; init; }

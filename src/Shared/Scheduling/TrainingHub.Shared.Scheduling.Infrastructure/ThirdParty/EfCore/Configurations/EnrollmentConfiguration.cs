@@ -50,6 +50,12 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
             .HasConversion(id => id.Value, value => UserId.Create(value))
             .IsRequired();
 
+        builder.Property(enrollment => enrollment.TitleAtEnrollment)
+            .HasConversion(title => title!.Value,
+                value => StoredValue.Read(EnrollmentTitle.Create(value), "TitleAtEnrollment"))
+            .HasMaxLength(EnrollmentTitle.MaximumLength)
+            .IsRequired(false);
+
         builder.Property(enrollment => enrollment.Seat)
             .HasConversion(seat => seat.Name, value => DeliveryChoice.FromName(value))
             .HasMaxLength(10)

@@ -508,6 +508,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         => EnrollmentDomainService.EnrollAsync(
                 session,
                 EnrollmentId.Generate(),
+                Sessions.Title,
                 UserId.Generate(),
                 null,
                 seat,
@@ -586,7 +587,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
 
         async Task StageAsync(AsyncServiceScope scope, TrainingSession current)
         {
-            var enrollment = (await EnrollmentDomainService.EnrollAsync(current, EnrollmentId.Generate(), member, null,
+            var enrollment = (await EnrollmentDomainService.EnrollAsync(current, EnrollmentId.Generate(), Sessions.Title, member, null,
                 DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now, offerId: id))
                 .ShouldBeSuccess();
             scope.ServiceProvider.GetRequiredService<ITrainingSessionRepository>().Update(current);

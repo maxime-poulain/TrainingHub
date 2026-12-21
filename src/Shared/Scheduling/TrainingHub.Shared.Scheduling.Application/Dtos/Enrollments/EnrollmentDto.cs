@@ -10,6 +10,9 @@ public sealed record EnrollmentDto
     /// <summary>The enrollment.</summary>
     public required Guid Id { get; init; }
 
+    /// <summary>The wording agreed for this enrollment, before the moderation check.</summary>
+    internal string? TitleAtEnrollment { get; init; }
+
     /// <summary>The session followed.</summary>
     public required Guid TrainingSessionId { get; init; }
 

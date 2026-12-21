@@ -133,6 +133,7 @@ public sealed class OccurrenceReminderQueryTests : IAsyncLifetime
         => EnrollmentDomainService.EnrollAsync(
                 session,
                 EnrollmentId.Generate(),
+                Sessions.Title,
                 UserId.Create(Guid.NewGuid()),
                 null,
                 seat,

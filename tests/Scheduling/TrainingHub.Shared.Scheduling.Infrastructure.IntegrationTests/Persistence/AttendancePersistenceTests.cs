@@ -180,6 +180,7 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         var enrollment = EnrollmentDomainService.EnrollAsync(
                 session,
                 EnrollmentId.Generate(),
+                Sessions.Title,
                 UserId.Generate(),
                 null,
                 DeliveryChoice.Onsite,

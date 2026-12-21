@@ -135,8 +135,8 @@
   <data name="TrainingHeader" xml:space="preserve">
     <value>Training</value>
   </data>
-  <data name="TrainingNoLongerOffered" xml:space="preserve">
-    <value>A training no longer offered</value>
+  <data name="TrainingTitleUnavailable" xml:space="preserve">
+    <value>Training title unavailable</value>
   </data>
   <data name="UpcomingSessions" xml:space="preserve">
     <value>Upcoming sessions</value>

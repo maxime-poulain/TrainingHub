@@ -18,6 +18,15 @@ public sealed class EnrollmentDomainServiceTests
 {
     private readonly UserId _member = UserId.Create(Guid.NewGuid());
 
+    /// <summary>A title keeps the spelling that Catalog supplied and rejects blank or oversized text.</summary>
+    [Fact]
+    public void EnrollmentTitle_PreservesCaseAndRejectsInvalidText()
+    {
+        EnrollmentTitle.Create("Practical DDD").ShouldBeSuccess().Should().NotBe(EnrollmentTitle.Create("Practical ddd").ShouldBeSuccess());
+        EnrollmentTitle.Create(" ").ShouldContainError(EnrollmentErrorCodes.InvalidTitle);
+        EnrollmentTitle.Create(new string('t', EnrollmentTitle.MaximumLength + 1)).ShouldContainError(EnrollmentErrorCodes.InvalidTitle);
+    }
+
     /// <summary>
     /// A verified member enrolls: a seat is taken, and the enrollment is confirmed at the session's
     /// present price.
@@ -32,6 +41,7 @@ public sealed class EnrollmentDomainServiceTests
         enrollment.TrainingSessionId.Should().Be(session.Id);
         enrollment.Participant.Should().Be(_member);
         enrollment.Seat.Should().Be(DeliveryChoice.Onsite);
+        enrollment.TitleAtEnrollment.Should().Be(Sessions.Title);
         enrollment.AgreedPrice.Should().Be(session.Price);
         enrollment.EnrolledAt.Should().Be(Moments.Now);
         enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
@@ -507,6 +517,7 @@ public sealed class EnrollmentDomainServiceTests
         => EnrollmentDomainService.EnrollAsync(
             session,
             EnrollmentId.Generate(),
+            Sessions.Title,
             participant ?? _member,
             asTrainer,
             seat ?? DeliveryChoice.Onsite,

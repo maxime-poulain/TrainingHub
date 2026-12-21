@@ -6,6 +6,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Projections;
@@ -95,8 +96,8 @@ public sealed class SessionAccessTests
         var withEveryAccess = EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression.Compile();
         var titles = new Mock<ITrainingTitleQuery>();
         titles
-            .Setup(query => query.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<Guid, string>());
+            .Setup(query => query.FindVisibilityAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, TrainingVisibility>());
         var (published, _) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid());
         var read = withEveryAccess(published) with { Id = sessionId };
 
@@ -111,6 +112,34 @@ public sealed class SessionAccessTests
         remote.Session.Access.Street.Should().BeNull();
         withdrawn.Session!.Access.Should().BeNull();
         session.Access.Should().BeNull("a session read on its own carries no access for anybody");
+    }
+
+    /// <summary>Withholding hides the title. Deletion or withdrawal removes only the public link.</summary>
+    [Theory]
+    [InlineData(true, true, null)]
+    [InlineData(true, false, "Practical DDD")]
+    [InlineData(false, false, "Practical DDD")]
+    public async Task HistoryRespectsModerationAndKeepsTheOriginalDates(bool exists, bool withheld, string? expected)
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate()).ToDto();
+        var visibility = new Dictionary<Guid, TrainingVisibility>();
+        if (exists)
+        {
+            visibility.Add(session.TrainingId.Value, new TrainingVisibility(false, withheld));
+        }
+
+        var titles = new Mock<ITrainingTitleQuery>(MockBehavior.Strict);
+        titles.Setup(query => query.FindVisibilityAsync(
+                It.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == session.TrainingId.Value), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(visibility);
+
+        var read = await enrollment.WithSessionAsync(session.ToEnrollmentSessionDto(), titles.Object,
+            Mock.Of<IEnrollmentRefundQuery>(), Mock.Of<IExclusionRefundQuery>(), Moments.Now);
+
+        read.Session!.TrainingTitle.Should().Be(expected);
+        read.Session.IsTrainingOnOffer.Should().BeFalse();
+        read.Session.Occurrences.Single().StartsAt.Should().Be(session.Occurrences.Single().Schedule.StartsAt);
     }
 
     private static EnrollmentDto Enrollment(Guid sessionId, string seat, string status = "Confirmed") =>

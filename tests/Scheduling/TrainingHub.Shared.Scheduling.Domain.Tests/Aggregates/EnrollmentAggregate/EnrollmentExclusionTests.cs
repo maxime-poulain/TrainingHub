@@ -283,7 +283,7 @@ public sealed class EnrollmentExclusionTests
 
     private static async Task<Enrollment> EnrollAsync(TrainingSession session)
     {
-        var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(),
+        var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), Sessions.Title, UserId.Generate(),
             null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now))
             .ShouldBeSuccess();
         enrollment.ClearDomainEvents();

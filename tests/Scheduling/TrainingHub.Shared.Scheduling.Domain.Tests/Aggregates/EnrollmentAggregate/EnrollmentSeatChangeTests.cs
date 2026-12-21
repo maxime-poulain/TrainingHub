@@ -509,6 +509,7 @@ public sealed class EnrollmentSeatChangeTests
         => EnrollmentDomainService.EnrollAsync(
             session,
             EnrollmentId.Generate(),
+            Sessions.Title,
             UserId.Create(Guid.NewGuid()),
             participantAsTrainer: null,
             seat,
