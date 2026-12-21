@@ -9,6 +9,9 @@ namespace TrainingHub.Shared.Scheduling.Api.Contracts.Attendance;
 /// </remarks>
 public sealed class AttendanceEntryHttpResponse
 {
+    /// <summary>Whether this is the second confirmed absence for this enrollment.</summary>
+    public bool OfferSupport { get; init; }
+
     /// <summary>The enrollment that holds the seat.</summary>
     public required Guid EnrollmentId { get; init; }
 

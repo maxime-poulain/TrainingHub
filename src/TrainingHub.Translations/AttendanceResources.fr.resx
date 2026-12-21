@@ -162,4 +162,5 @@
   <data name="TeachingApplies" xml:space="preserve">
     <value>Cette correction modifie le calcul du remboursement pour tous les participants.</value>
   </data>
+  <data name="OfferSupport" xml:space="preserve"><value>Deux absences enregistrées. Proposez votre aide en privé.</value></data>
 </root>

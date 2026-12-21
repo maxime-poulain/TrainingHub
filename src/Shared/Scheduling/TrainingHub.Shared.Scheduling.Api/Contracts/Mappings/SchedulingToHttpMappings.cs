@@ -41,6 +41,7 @@ public static class SchedulingToHttpMappings
                     Firstname = entry.Firstname,
                     Lastname = entry.Lastname,
                     Seat = entry.Seat,
+                    OfferSupport = entry.OfferSupport,
                     Mark = entry.Mark,
                     IsMarkLocked = entry.IsMarkLocked,
                     Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionHttpResponse

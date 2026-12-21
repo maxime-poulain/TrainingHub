@@ -3,6 +3,7 @@ using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -826,6 +827,62 @@ public sealed class AttendanceSheetTests
         sheet.RemoveExpiredData(FirstDayEnd.AddMonths(12)).ShouldBeSuccess();
 
         sheet.Outcome.Should().Be(OccurrenceOutcome.NotGiven(NotGivenCause.Other, null, FirstDayEnd.AddDays(1)));
+    }
+
+    /// <summary>A replacement cannot infer the mark on another trainer's sheet.</summary>
+    [Fact]
+    public async Task EarlierTeachingRemainsPrivateDuringCover()
+    {
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        var now = days[0].Schedule.EndsAt;
+        var replacement = TrainerCalendar.OpenFor(TrainerId.Generate());
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, replacement, Author, [days[1].Id], now)
+            .ShouldBeSuccess();
+        var calendars = new Dictionary<TrainerId, TrainerCalendar> { [initial.Id] = initial };
+        TrainingSessionPlanningDomainService.AnswerReplacement(session, replacement, session.Replacements.Single().Id,
+            true, true, calendars, now, UserId.Generate()).ShouldBeSuccess();
+
+        var sheets = days.Select(day =>
+        {
+            var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], day.Schedule.StartsAt).ShouldBeSuccess();
+            sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, Author, day.Schedule.StartsAt).ShouldBeSuccess();
+            sheet.Close(day.Schedule.EndsAt).ShouldBeSuccess();
+            return sheet;
+        }).ToArray();
+        sheets[1].SecondAbsences(sheets, days[1].Schedule.EndsAt).Should().BeEmpty();
+    }
+
+    /// <summary>Repeated reads and a third absence create no additional prompt or disciplinary event.</summary>
+    [Fact]
+    public async Task OnlyOneSheetOffersSupportWhileTheEvidenceIsRetained()
+    {
+        var (session, calendar) = Sessions.ReadyDraft(Deliveries.Hybrid());
+        foreach (var day in new[] { 31, 32 })
+        {
+            TrainingSessionPlanningDomainService.PlanOccurrence(
+                session, calendar, TrainingOccurrenceId.Generate(), Moments.ScheduleIn(days: day), Moments.Now)
+                .ShouldBeSuccess();
+        }
+
+        session.PublishOnOffer(calendar, Moments.Now).ShouldBeSuccess();
+        var enrollment = await EnrollAsync(session, DeliveryChoice.Onsite);
+        var sheets = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).Select(day =>
+        {
+            var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], day.Schedule.StartsAt).ShouldBeSuccess();
+            sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, Author, day.Schedule.StartsAt).ShouldBeSuccess();
+            sheet.Close(day.Schedule.EndsAt).ShouldBeSuccess();
+            return sheet;
+        }).ToArray();
+
+        var now = sheets[2].Schedule.EndsAt;
+        sheets[0].SecondAbsences(sheets, now).Should().BeEmpty();
+        sheets[1].SecondAbsences(sheets, now).Should().Equal(enrollment.Id);
+        sheets[1].SecondAbsences(sheets, now).Should().Equal(enrollment.Id);
+        sheets[2].SecondAbsences(sheets, now).Should().BeEmpty();
+        sheets[1].SecondAbsences(sheets, FirstDayEnd.AddMonths(24)).Should().BeEmpty();
+        sheets.SelectMany(sheet => sheet.DomainEvents).Should().BeEmpty();
     }
 
     private static async Task<(AttendanceSheet Sheet, Enrollment Enrollment)> OpenAsync()

@@ -162,4 +162,5 @@
   <data name="TeachingApplies" xml:space="preserve">
     <value>Исправление повлияет на расчёт возврата для всех участников.</value>
   </data>
+  <data name="OfferSupport" xml:space="preserve"><value>Отмечены два пропуска. Предложите помощь в личной беседе.</value></data>
 </root>

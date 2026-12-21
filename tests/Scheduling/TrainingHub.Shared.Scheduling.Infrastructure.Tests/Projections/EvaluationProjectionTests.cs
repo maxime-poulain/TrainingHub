@@ -117,9 +117,9 @@ public sealed class EvaluationProjectionTests
             row.GradeCount.Should().Be(0);
         });
 
-        var attendance = await first.ToDtoAsync([member], accounts.Object, deadline);
+        var attendance = await first.ToDtoAsync([member], [first, second], accounts.Object, deadline);
         attendance.Entries.Should().ContainSingle().Which.Observations.Should().BeEmpty();
-        var hidden = await first.ToDtoAsync([member], accounts.Object, first.Schedule.EndsAt.AddMonths(24));
+        var hidden = await first.ToDtoAsync([member], [first, second], accounts.Object, first.Schedule.EndsAt.AddMonths(24));
         hidden.Entries.Should().BeEmpty();
         first.Evaluations.Should().ContainSingle();
         first.Entries.Single().Observations.Should().ContainSingle();

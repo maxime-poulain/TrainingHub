@@ -383,6 +383,38 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         }
     }
 
+    /// <summary>Two marks of absence on the same day are still one absence. Only the trainer sees the flag.</summary>
+    [Fact]
+    public async Task CorrectingOneDayDoesNotCreateRepeatedAbsences()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var sheet = Sheet(sessionId, dayId);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        foreach (var mark in new[] { "Absent", "Present", "Absent" })
+        {
+            (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark }))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        var entry = (await trainer.GetFromJsonAsync<JsonElement>(sheet)).GetProperty("entries")[0];
+        entry.GetProperty("offerSupport").GetBoolean().Should().BeFalse();
+        (await member.GetAsync(sheet)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var planned = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
+        var next = planned.GetProperty("occurrences")[1];
+        Factory.Clock.Advance(next.GetProperty("endsAt").GetDateTimeOffset().AddMinutes(5) - Factory.Clock.GetUtcNow());
+        var second = Sheet(sessionId, next.GetProperty("id").GetGuid());
+        (await trainer.PutAsync(second, content: null)).EnsureSuccessStatusCode();
+        (await trainer.PutAsJsonAsync($"{second}/marks/{enrollmentId}", new { mark = "Absent" })).EnsureSuccessStatusCode();
+        (await trainer.PostAsync($"{second}/close", content: null)).EnsureSuccessStatusCode();
+        (await trainer.GetFromJsonAsync<JsonElement>(second)).GetProperty("entries")[0]
+            .GetProperty("offerSupport").GetBoolean().Should().BeTrue();
+        (await member.GetStringAsync($"/Enrollment/{enrollmentId}")).Should().NotContain("offerSupport");
+    }
+
     /// <summary>Both hosts keep administrative corrections separate from trainer and member access.</summary>
     [Fact]
     public async Task AdministratorCorrectsOnlyRecordedMarksWithAPrivateReason()

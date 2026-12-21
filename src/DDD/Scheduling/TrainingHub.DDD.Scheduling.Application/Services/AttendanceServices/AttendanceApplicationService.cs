@@ -210,7 +210,11 @@ public sealed class AttendanceApplicationService(
 
         var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(sheet.TrainingSessionId, cancellationToken);
 
-        return Result<AttendanceSheetDto>.Success(await sheet.ToDtoAsync(enrollments, accountNames, timeProvider.GetUtcNow(), cancellationToken));
+        var history = sheet.HasConfirmedAbsences()
+            ? await sheetRepository.GetBySessionAsync(sheet.TrainingSessionId, cancellationToken)
+            : [];
+
+        return Result<AttendanceSheetDto>.Success(await sheet.ToDtoAsync(enrollments, history, accountNames, timeProvider.GetUtcNow(), cancellationToken));
     }
 
     /// <inheritdoc />

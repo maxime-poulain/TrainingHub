@@ -76,6 +76,12 @@ public sealed class GetAttendanceSheetByTrainingOccurrenceIdQueryHandler(
                                      || enrollment.Status == EnrollmentStatus.Canceled))
             .ToListAsync(cancellationToken);
 
-        return await sheet.ToDtoAsync(enrollments, accountNames, timeProvider.GetUtcNow(), cancellationToken);
+        var history = sheet.HasConfirmedAbsences()
+            ? await schedulingDbContext.AttendanceSheets.AsNoTracking()
+                .Where(day => day.TrainingSessionId == trainingSessionId)
+                .ToListAsync(cancellationToken)
+            : [];
+
+        return await sheet.ToDtoAsync(enrollments, history, accountNames, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

@@ -350,6 +350,39 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         (await _fixture.SendAsync(command, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
     }
 
+    /// <summary>One unmarked day keeps the second participant below the threshold.</summary>
+    [Fact]
+    public async Task RepeatedAbsencesAreCountedPerEnrollment()
+    {
+        var session = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var days = (await _fixture.ReadSessionAsync(session))!.Occurrences.OrderBy(item => item.FirstStart).ToArray();
+        var first = days[0].Id.Value;
+        var second = days[1].Id.Value;
+        var onsite = new EnrollInTrainingSessionCommand { TrainingSessionId = session, Seat = "Onsite" };
+        (await _fixture.SendAsync(onsite)).ShouldBeSuccess();
+        _fixture.SignInAsAnotherMember();
+        var remote = new EnrollInTrainingSessionCommand { TrainingSessionId = session, Seat = "Remote" };
+        (await _fixture.SendAsync(remote)).ShouldBeSuccess();
+
+        _fixture.Now = AfterTheDay;
+        (await OpenAsync(session, first)).ShouldBeSuccess();
+        (await MarkAsync(session, first, onsite.EnrollmentId, "Absent")).ShouldBeSuccess();
+        (await CloseAsync(session, first)).ShouldBeSuccess();
+        _fixture.Now = AfterTheDay.AddDays(1);
+        (await OpenAsync(session, second)).ShouldBeSuccess();
+        (await MarkAsync(session, second, onsite.EnrollmentId, "Absent")).ShouldBeSuccess();
+        (await MarkAsync(session, second, remote.EnrollmentId, "Absent")).ShouldBeSuccess();
+        (await CloseAsync(session, second)).ShouldBeSuccess();
+
+        var sheet = (await _fixture.GetAttendanceSheetAsync(session, second))!;
+        sheet.Entries.Where(entry => entry.OfferSupport).Select(entry => entry.EnrollmentId)
+            .Should().Equal(onsite.EnrollmentId);
+        (await MarkAsync(session, first, onsite.EnrollmentId, "Present")).ShouldBeSuccess();
+        (await _fixture.GetAttendanceSheetAsync(session, second))!.Entries.Should().OnlyContain(entry => !entry.OfferSupport);
+        _fixture.SignInAsAnotherTrainer();
+        (await _fixture.GetAttendanceSheetAsync(session, second)).Should().BeNull();
+    }
+
     private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync()
     {
         var session = await _fixture.APublishedSessionAsync();

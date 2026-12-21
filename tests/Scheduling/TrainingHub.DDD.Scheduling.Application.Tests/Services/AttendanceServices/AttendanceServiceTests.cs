@@ -344,6 +344,37 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         (await _fixture.ReadSheetAsync(day))!.Entries.Single().Corrections.Should().BeEmpty();
     }
 
+    /// <summary>A mark on a day that was never given cannot trigger a support prompt.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyTheSecondDeliveredAbsenceOffersSupport(bool firstWasGiven)
+    {
+        var session = (await _fixture.APublishedSessionOverTwoDaysAsync()).Id;
+        var days = (await _fixture.ReadSessionAsync(session))!.Occurrences.OrderBy(item => item.FirstStart).ToArray();
+        var first = days[0].Id.Value;
+        var second = days[1].Id.Value;
+        var enrollment = (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(
+            new EnrollmentRequest { TrainingSessionId = session, Seat = "Onsite" }))).ShouldBeSuccess();
+
+        _fixture.Now = AfterTheDay;
+        (await OpenAsync(session, first)).ShouldBeSuccess();
+        (await MarkAsync(session, first, enrollment, "Absent")).ShouldBeSuccess();
+        (firstWasGiven ? await CloseAsync(session, first) : await DeclareAsync(session, first, "VenueUnavailable"))
+            .ShouldBeSuccess();
+
+        _fixture.Now = AfterTheDay.AddDays(1);
+        (await OpenAsync(session, second)).ShouldBeSuccess();
+        (await MarkAsync(session, second, enrollment, "Absent")).ShouldBeSuccess();
+        (await GetAsync(session, second)).ShouldBeSuccess().Entries.Single().OfferSupport.Should().BeFalse();
+        (await CloseAsync(session, second)).ShouldBeSuccess();
+
+        (await GetAsync(session, first)).ShouldBeSuccess().Entries.Single().OfferSupport.Should().BeFalse();
+        (await GetAsync(session, second)).ShouldBeSuccess().Entries.Single().OfferSupport.Should().Be(firstWasGiven);
+        (await MarkAsync(session, second, enrollment, "Late")).ShouldBeSuccess();
+        (await GetAsync(session, second)).ShouldBeSuccess().Entries.Single().OfferSupport.Should().BeFalse();
+    }
+
     private async Task<(Guid Session, Guid Day)> ASessionWithAParticipantAsync(string firstname, string lastname)
     {
         var session = await _fixture.APublishedSessionAsync();
