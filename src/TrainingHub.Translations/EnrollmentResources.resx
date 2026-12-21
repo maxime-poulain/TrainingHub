@@ -153,6 +153,9 @@
   <data name="TrainingDeleted" xml:space="preserve">
     <value>Canceled</value>
   </data>
+  <data name="TrainingWithheld" xml:space="preserve">
+    <value>Withheld</value>
+  </data>
   <data name="UpcomingSessions" xml:space="preserve">
     <value>Upcoming sessions</value>
   </data>

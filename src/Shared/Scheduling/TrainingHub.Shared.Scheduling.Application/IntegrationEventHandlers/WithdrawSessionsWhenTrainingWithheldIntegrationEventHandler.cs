@@ -3,7 +3,6 @@ using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
@@ -13,13 +12,16 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// <remarks>
 /// The administration may release it, so the withdrawal is reversible, exactly as when its trainer
 /// unpublishes it: drafts wait, a session with participants is kept for them, and one with nobody
-/// in it is canceled (ADR 0118).
+/// in it is canceled (ADR 0118). The participants of a session this first keeps are told that it
+/// continues, as they are after an unpublication, and never why: the reason on the fact is read
+/// by nothing here (NOT-12, ADR 0187).
 /// </remarks>
 public sealed class WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler(
     ITrainingSessionRepository sessionRepository,
     ITrainerCalendarRepository calendarRepository,
     ISchedulingUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IIntegrationEventPublisher<ISchedulingUnitOfWork> publisher)
     : IIntegrationEventHandler<TrainingWithheldIntegrationEvent>
 {
     /// <inheritdoc />
@@ -38,13 +40,7 @@ public sealed class WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler(
         var sessions = await sessionRepository.GetByTrainingIdAsync(
             TrainingId.Create(integrationEvent.TrainingId), cancellationToken);
 
-        await SessionDecisions.ApplyAsync(
-            sessions,
-            (session, calendar) => TrainingSessionPlanningDomainService.WithdrawTraining(
-                session, calendar, TrainingWithdrawal.Reversible, now),
-            sessionRepository,
-            calendarRepository,
-            unitOfWork,
-            cancellationToken);
+        await SessionDecisions.WithdrawTrainingReversiblyAsync(
+            sessions, now, sessionRepository, calendarRepository, unitOfWork, publisher, cancellationToken);
     }
 }

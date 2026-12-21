@@ -153,6 +153,9 @@
   <data name="TrainingDeleted" xml:space="preserve">
     <value>Отменён</value>
   </data>
+  <data name="TrainingWithheld" xml:space="preserve">
+    <value>Изъят</value>
+  </data>
   <data name="UpcomingSessions" xml:space="preserve">
     <value>Ближайшие сессии</value>
   </data>

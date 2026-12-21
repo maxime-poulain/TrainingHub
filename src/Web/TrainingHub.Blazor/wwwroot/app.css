@@ -373,6 +373,13 @@
     color: var(--mud-palette-text-secondary);
 }
 
+/* A training the administration withholds is suspended, not gone: its title stays as it was, and
+   the word beside it is written in the warning's own hue, deepened with the text color so that a
+   caption this small is still read on paper and on the dark surface alike. */
+.th-enrollment-training-withheld {
+    color: color-mix(in srgb, var(--mud-palette-warning-darken) 70%, var(--mud-palette-text-primary));
+}
+
 /* The same brass margin as the day ticket's reschedules, here under each attendance entry. */
 .th-attendance-ledger {
     display: grid;

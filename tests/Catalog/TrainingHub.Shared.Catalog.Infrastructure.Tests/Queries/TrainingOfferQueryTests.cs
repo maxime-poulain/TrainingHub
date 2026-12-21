@@ -141,8 +141,8 @@ public sealed class TrainingOfferQueryTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Asked about no training, or about the empty identifier alone, the Catalog names none,
-    /// without asking the database.
+    /// Asked about no training, or about the empty identifier alone, the Catalog names none on
+    /// offer and none withheld, without asking the database.
     /// </summary>
     [Fact]
     public async Task OfNoTraining_NoneIsNamed_WithoutAskingTheDatabase()
@@ -156,9 +156,51 @@ public sealed class TrainingOfferQueryTests : IAsyncLifetime
 
         (await catalog.FindOnOfferAsync([])).Should().BeEmpty();
         (await catalog.FindOnOfferAsync([Guid.Empty])).Should().BeEmpty();
+        (await catalog.FindWithheldAsync([])).Should().BeEmpty();
+        (await catalog.FindWithheldAsync([Guid.Empty])).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Asked which of several trainings the administration withholds, the Catalog names the
+    /// withheld ones alone, whether they were published or not before and whatever the standing of
+    /// their trainer. It leaves out the one on offer, the one its trainer withdrew, the one
+    /// released since and the one it never held, in one answer (ADR 0187).
+    /// </summary>
+    [Fact]
+    public async Task OfSeveralTrainings_OnlyThoseWithheldAreNamed()
+    {
+        var offered = await ATrainingAsync(Trainer());
+        var withdrawn = await ATrainingAsync(Trainer("alan.turing@example.com"), training => training.Unpublish().ShouldBeSuccess());
+        var withheld = await ATrainingAsync(Trainer("edsger.dijkstra@example.com"), Withhold);
+        var withheldOnceWithdrawn = await ATrainingAsync(Trainer("grace.hopper@example.com"), training =>
+        {
+            training.Unpublish().ShouldBeSuccess();
+            Withhold(training);
+        });
+        var released = await ATrainingAsync(Trainer("barbara.liskov@example.com"), training =>
+        {
+            Withhold(training);
+            training.Release().ShouldBeSuccess();
+        });
+        var suspendedTrainer = Trainer("donald.knuth@example.com");
+        var withheldOfASuspendedTrainer = await ATrainingAsync(suspendedTrainer, Withhold);
+        suspendedTrainer.Suspend(SuspensionReason.Create("Repeated breaches.").ShouldBeSuccess()).ShouldBeSuccess();
+        await _context.SaveChangesAsync();
+
+        var named = await new TrainingOfferQuery(_context).FindWithheldAsync(
+        [
+            offered.Id.Value, withdrawn.Id.Value, withheld.Id.Value, withheldOnceWithdrawn.Id.Value, released.Id.Value,
+            withheldOfASuspendedTrainer.Id.Value, Guid.NewGuid(), withheld.Id.Value, Guid.Empty
+        ]);
+
+        named.Should().BeEquivalentTo(
+            [withheld.Id.Value, withheldOnceWithdrawn.Id.Value, withheldOfASuspendedTrainer.Id.Value]);
     }
 
     private Task<bool> IsOnOfferAsync(Guid trainingId) => new TrainingOfferQuery(_context).IsOnOfferAsync(trainingId);
+
+    private static void Withhold(Training training) =>
+        training.Withhold(WithholdingReason.Create("Misleading claims.").ShouldBeSuccess()).ShouldBeSuccess();
 
     private static Trainer Trainer(string contactEmail = "ada.lovelace@example.com") =>
         new TrainerBuilder()

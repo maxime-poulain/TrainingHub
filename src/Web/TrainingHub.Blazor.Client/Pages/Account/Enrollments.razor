@@ -74,6 +74,14 @@
                             <del class="th-enrollment-title th-enrollment-title-gone">@title</del>
                             <MudText Typo="Typo.caption" Color="Color.Error" Class="ms-1 th-enrollment-training-deleted">@L["TrainingDeleted"]</MudText>
                         }
+                        else if (context.Session is { TrainingIsWithheld: true })
+                        {
+                            @* Withheld by the administration: suspended, not gone. The title stays
+                               as it was and the word says what keeps it out of the catalog, never
+                               why: the reason is the training's owner's to read (ADR 0187). *@
+                            <span class="th-enrollment-title">@title</span>
+                            <MudText Typo="Typo.caption" Class="ms-1 th-enrollment-training-withheld">@L["TrainingWithheld"]</MudText>
+                        }
                         else
                         {
                             <span class="th-enrollment-title">@title</span>

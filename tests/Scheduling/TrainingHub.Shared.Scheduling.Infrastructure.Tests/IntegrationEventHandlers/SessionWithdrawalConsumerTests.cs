@@ -163,7 +163,10 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A withheld training, is answered as an unpublished one.
+    /// A withheld training is answered as an unpublished one: its drafts wait, its empty session is
+    /// canceled, and the session with a participant is kept and announced to them once, however
+    /// often the fact is delivered. The notice names the session alone: the reason the
+    /// administration gave travels on the fact it answers and goes no further (INT-04, NOT-12).
     /// </summary>
     [Fact]
     public async Task AWithheldTraining_IsAnsweredAsAnUnpublishedOne()
@@ -171,15 +174,42 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         var training = TrainingId.Generate();
         var draft = Planned(calendar, training, days: 30, publish: false);
-        var attended = Planned(calendar, training, days: 31, enroll: true);
-        await StoreAsync(calendar, draft, attended);
+        var empty = Planned(calendar, training, days: 31);
+        var attended = Planned(calendar, training, days: 32, enroll: true);
+        await StoreAsync(calendar, draft, empty, attended);
+        var fact = new TrainingWithheldIntegrationEvent(training.Value, Guid.NewGuid(), "Title", "Misleading claims.");
 
-        await DeliverAsync(new TrainingWithheldIntegrationEvent(training.Value, Guid.NewGuid(), "Title", "Reason"));
+        await DeliverAsync(fact);
+        await DeliverAsync(fact);
 
         (await ReadAsync(draft.Id))!.Status.Should().Be(TrainingSessionStatus.Draft);
+        (await ReadAsync(empty.Id))!.Status.Should().Be(TrainingSessionStatus.Canceled);
         (await ReadAsync(attended.Id))!.KeptForItsParticipants.Should().BeTrue();
         await using var context = _store.OpenSession();
-        (await context.Set<OutboxMessage>().AnyAsync(row => row.Name == "TrainingSessionMaintained")).Should().BeFalse();
+        var message = await context.Set<OutboxMessage>().SingleAsync(row => row.Name == "TrainingSessionMaintained");
+        IntegrationEventSerializer.Deserialize(message.Name, message.Version, message.Payload)
+            .Should().Be(new TrainingSessionMaintainedIntegrationEvent(attended.Id.Value));
+        message.Payload.Should().NotContain("Misleading", "participants are never told why a training was withheld");
+    }
+
+    /// <summary>
+    /// A session whose participants were already told that it continues is not announced again:
+    /// withholding a training its trainer had unpublished stages no second notice (NOT-12).
+    /// </summary>
+    [Fact]
+    public async Task WithholdingATrainingAlreadyUnpublished_StagesNoSecondNotice()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var training = TrainingId.Generate();
+        var kept = Planned(calendar, training, days: 32, enroll: true);
+        await StoreAsync(calendar, kept);
+
+        await DeliverAsync(new TrainingUnpublishedIntegrationEvent(training.Value, Guid.NewGuid()));
+        await DeliverAsync(new TrainingWithheldIntegrationEvent(training.Value, Guid.NewGuid(), "Title", "Misleading claims."));
+
+        (await ReadAsync(kept.Id))!.KeptForItsParticipants.Should().BeTrue();
+        await using var context = _store.OpenSession();
+        (await context.Set<OutboxMessage>().CountAsync(row => row.Name == "TrainingSessionMaintained")).Should().Be(1);
     }
 
     /// <summary>
@@ -350,7 +380,9 @@ public sealed class SessionWithdrawalConsumerTests : IAsyncLifetime
                         new OutboxIntegrationEventPublisher<ISchedulingUnitOfWork>(new OutboxSession(context), clock))
                     .HandleAsync(unpublished, CancellationToken.None),
             TrainingWithheldIntegrationEvent withheld =>
-                new WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler(sessions, calendars, unitOfWork, clock)
+                new WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler(
+                        sessions, calendars, unitOfWork, clock,
+                        new OutboxIntegrationEventPublisher<ISchedulingUnitOfWork>(new OutboxSession(context), clock))
                     .HandleAsync(withheld, CancellationToken.None),
             TrainerDeletedIntegrationEvent trainerDeleted =>
                 new WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler(sessions, calendars, unitOfWork, clock)

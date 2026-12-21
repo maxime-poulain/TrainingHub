@@ -86,6 +86,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     private readonly RosterAccounts _accounts = new();
     private readonly Dictionary<Guid, string> _trainingTitles = [];
     private readonly HashSet<Guid> _trainingsOffTheOffer = [];
+    private readonly HashSet<Guid> _withheldTrainings = [];
 
     private TrainingSessionCommandTestFixture(SchedulingStore store) => _store = store;
 
@@ -172,11 +173,29 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     public void NameTraining(Guid trainingId, string title) => _trainingTitles[trainingId] = title;
 
     /// <summary>
-    /// Takes a training off the catalog's offer, as its trainer withdrawing it or an administrator
-    /// withholding it does: the Catalog still holds it and still states its title.
+    /// Takes a training off the catalog's offer, as its trainer withdrawing it does: the Catalog
+    /// still holds it and still states its title.
     /// </summary>
     /// <param name="trainingId">The training.</param>
     public void TakeTrainingOffTheOffer(Guid trainingId) => _trainingsOffTheOffer.Add(trainingId);
+
+    /// <summary>
+    /// Makes the Catalog answer that the administration withholds a training: off the offer, still
+    /// held and still titled, and said to be withheld.
+    /// </summary>
+    /// <param name="trainingId">The training.</param>
+    public void WithholdTraining(Guid trainingId)
+    {
+        _trainingsOffTheOffer.Add(trainingId);
+        _withheldTrainings.Add(trainingId);
+    }
+
+    /// <summary>
+    /// Makes the Catalog answer that the administration released a training: no longer withheld,
+    /// and still off the offer until its owner publishes it again.
+    /// </summary>
+    /// <param name="trainingId">The training.</param>
+    public void ReleaseTraining(Guid trainingId) => _withheldTrainings.Remove(trainingId);
 
     /// <summary>Makes the Catalog forget a training, as its deletion does.</summary>
     /// <param name="trainingId">The training.</param>
@@ -333,7 +352,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
         return await new GetEnrollmentByIdQueryHandler(
                 context, _accounts, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
-                new TrainingOffers(_trainingTitles, _trainingsOffTheOffer),
+                new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings),
                 new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
     }
@@ -355,7 +374,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
         return await new GetEnrollmentsByCurrentParticipantQueryHandler(
                 context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
-                new TrainingOffers(_trainingTitles, _trainingsOffTheOffer),
+                new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings),
                 new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentsByCurrentParticipantQuery(), CancellationToken.None);
     }
@@ -528,7 +547,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     // The Catalog's answer to which trainings anybody can open: those it still holds, unless a test
     // took one off the offer.
-    private sealed class TrainingOffers(Dictionary<Guid, string> titles, HashSet<Guid> offTheOffer) : ITrainingOfferQuery
+    private sealed class TrainingOffers(Dictionary<Guid, string> titles, HashSet<Guid> offTheOffer, HashSet<Guid> withheld)
+        : ITrainingOfferQuery
     {
         public Task<bool> IsOnOfferAsync(Guid trainingId, CancellationToken cancellationToken = default)
             => Task.FromResult(titles.ContainsKey(trainingId) && !offTheOffer.Contains(trainingId));
@@ -538,6 +558,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlySet<Guid>>(
                 trainingIds.Where(id => titles.ContainsKey(id) && !offTheOffer.Contains(id)).ToHashSet());
+
+        public Task<IReadOnlySet<Guid>> FindWithheldAsync(
+            IReadOnlyCollection<Guid> trainingIds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlySet<Guid>>(
+                trainingIds.Where(id => titles.ContainsKey(id) && withheld.Contains(id)).ToHashSet());
     }
 
     private sealed class TrainingTitles(Dictionary<Guid, string> titles) : ITrainingTitleQuery

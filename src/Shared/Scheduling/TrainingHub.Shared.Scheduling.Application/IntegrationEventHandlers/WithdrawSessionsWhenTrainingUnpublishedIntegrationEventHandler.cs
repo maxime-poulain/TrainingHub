@@ -3,7 +3,6 @@ using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
@@ -13,7 +12,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 /// <remarks>
 /// The trainer may publish it again, so the withdrawal is reversible: drafts wait for it, while a
 /// published session with participants is kept for them and one with nobody in it is canceled
-/// (ADR 0118).
+/// (ADR 0118). The participants of a session this first keeps are told that it continues (NOT-12).
 /// </remarks>
 public sealed class WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler(
     ITrainingSessionRepository sessionRepository,
@@ -39,26 +38,7 @@ public sealed class WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandl
         var sessions = await sessionRepository.GetByTrainingIdAsync(
             TrainingId.Create(integrationEvent.TrainingId), cancellationToken);
 
-        // A replay sees the committed flag. Only the transition caused by this unpublication
-        // belongs to this notice, even though deletion and moderation can keep sessions too.
-        var candidates = sessions.Where(session => !session.KeptForItsParticipants).ToList();
-
-        await SessionDecisions.ApplyAsync(
-            sessions,
-            (session, calendar) => TrainingSessionPlanningDomainService.WithdrawTraining(
-                session, calendar, TrainingWithdrawal.Reversible, now),
-            sessionRepository,
-            calendarRepository,
-            unitOfWork,
-            cancellationToken,
-            beforeCommit: token => PublishMaintainedAsync(candidates, token));
-    }
-
-    private async Task PublishMaintainedAsync(IEnumerable<TrainingSession> candidates, CancellationToken cancellationToken)
-    {
-        foreach (var session in candidates.Where(candidate => candidate.KeptForItsParticipants))
-        {
-            await publisher.PublishAsync(new TrainingSessionMaintainedIntegrationEvent(session.Id.Value), cancellationToken);
-        }
+        await SessionDecisions.WithdrawTrainingReversiblyAsync(
+            sessions, now, sessionRepository, calendarRepository, unitOfWork, publisher, cancellationToken);
     }
 }

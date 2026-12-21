@@ -26,6 +26,13 @@ public sealed class EnrollmentSessionHttpResponse
     /// </summary>
     public required bool TrainingIsOnOffer { get; init; }
 
+    /// <summary>
+    /// Whether the administration withholds the training now. It says nothing of the session,
+    /// whose own status reads apart, and never why: the reason is the training's owner's to read
+    /// (ADR 0187).
+    /// </summary>
+    public required bool TrainingIsWithheld { get; init; }
+
     /// <summary>Where the session stands: <c>Published</c> or <c>Canceled</c>.</summary>
     public required string Status { get; init; }
 

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using AwesomeAssertions;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainers;
 using TrainingHub.Shared.Catalog.Api.Contracts.Trainings;
@@ -140,6 +141,66 @@ public abstract class AdministrativeNoticeTest<TFactory>(TFactory factory) : Int
     }
 
     /// <summary>
+    /// Withholding a training, tells the participants of its session that it continues, and never why.
+    /// </summary>
+    /// <remarks>
+    /// The participant's side of a withholding, end to end (ADR 0187). The Catalog commits the
+    /// withholding; Scheduling keeps the session for its participants from the delivered fact and
+    /// stages the notice in its own outbox; the participant receives the reassurance an
+    /// unpublication earns (NOT-12). Their own read says that the training is withheld from the
+    /// instant it is, and the reason written to its owner reaches neither the message nor the read.
+    /// A release takes the word away and leaves the training off the offer, where its owner
+    /// publishes it again.
+    /// </remarks>
+    [Fact]
+    public async Task WithholdingATraining_TellsItsParticipantsThatTheirSessionContinues_AndNeverWhy()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await SessionJourneys.APublishedSessionOfAsync(trainer);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("trainingId").GetGuid();
+        var (member, memberAddress) = await RegisterMemberAsync();
+        var enrolled = await member.PostAsJsonAsync("/Enrollment", new { trainingSessionId = sessionId, seat = "Onsite" });
+        enrolled.StatusCode.Should().Be(HttpStatusCode.Created);
+        var enrollmentId = await enrolled.Content.ReadFromJsonAsync<Guid>();
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        (await administrator.PostAsJsonAsync(
+            $"/Administration/trainings/{trainingId}/withhold",
+            new WithholdTrainingHttpRequest { Reason = "Reported for misleading claims." }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var read = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        foreach (var enrollment in new[] { read, listed })
+        {
+            var session = enrollment.GetProperty("session");
+            session.GetProperty("trainingIsWithheld").GetBoolean().Should().BeTrue();
+            session.GetProperty("trainingIsOnOffer").GetBoolean().Should().BeFalse();
+            session.GetProperty("trainingTitle").GetString().Should().Be("A training to enroll in");
+            enrollment.GetProperty("status").GetString().Should().Be("Confirmed");
+            enrollment.GetRawText().Should().NotContain("misleading", "the reason is its owner's to read (ADR 0052)");
+        }
+
+        var text = await Mailbox.WaitForEmailAsync(Factory, memberAddress, "Your TrainingHub session remains on schedule");
+
+        text.Should().Contain("A training to enroll in").And.Contain("is still valid");
+        text.Should().NotContain("misleading", "a participant is never told why a training left the catalog")
+            .And.NotContain("withheld");
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("keptForItsParticipants").GetBoolean().Should().BeTrue();
+
+        (await administrator.PostAsync($"/Administration/trainings/{trainingId}/release", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var released = (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}")).GetProperty("session");
+        released.GetProperty("trainingIsWithheld").GetBoolean().Should().BeFalse();
+        released.GetProperty("trainingIsOnOffer").GetBoolean()
+            .Should().BeFalse("a released training is its owner's to publish again (ADR 0052)");
+    }
+
+    /// <summary>
     /// Suspending a russian speaking trainer, writes to them in russian.
     /// </summary>
     /// <remarks>
@@ -220,6 +281,23 @@ public abstract class AdministrativeNoticeTest<TFactory>(TFactory factory) : Int
         var profile = await client.GetFromJsonAsync<TrainerHttpResponse>("/Trainer/me");
 
         return new RegisteredTrainer(profile!.Id, request.Email, contactAddress, client);
+    }
+
+    // A verified member who offers nothing, registered in English, whose account address the
+    // proof can watch.
+    private async Task<(HttpClient Client, string AccountAddress)> RegisterMemberAsync()
+    {
+        var client = Factory.CreateClient();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+
+        var request = AuthHelper.CreateUniqueRegisterRequest();
+        (await AuthHelper.RegisterAsync(client, request)).EnsureSuccessStatusCode();
+        await AuthHelper.MarkEmailVerifiedAsync(Factory, request.Username);
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", await AuthHelper.LoginAsync(client, request.Username, request.Password));
+
+        return (client, request.Email);
     }
 
     private static async Task<Guid> CreateTrainingAsync(HttpClient client, string title)
