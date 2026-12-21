@@ -19256,6 +19256,14 @@ namespace TrainingHub.GeneratedClients
         public bool TrainingIsOnOffer { get; set; } = default!;
 
         /// <summary>
+        /// Whether the administration withholds the training now. It says nothing of the session,
+        /// <br/>whose own status reads apart, and never why: the reason is the training's owner's to read
+        /// <br/>(ADR 0187).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("trainingIsWithheld")]
+        public bool TrainingIsWithheld { get; set; } = default!;
+
+        /// <summary>
         /// Where the session stands: `Published` or `Canceled`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("status")]

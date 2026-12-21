@@ -45,4 +45,20 @@ public interface ITrainingOfferQuery
     Task<IReadOnlySet<Guid>> FindOnOfferAsync(
         IReadOnlyCollection<Guid> trainingIds,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Which of some trainings the administration withholds: the one thing a participant is told
+    /// about a training that left the offer (ADR 0187). It says that a training is withheld and
+    /// nothing more: the reason the administration wrote is its owner's to read (ADR 0052), and
+    /// no question here carries it.
+    /// </summary>
+    /// <param name="trainingIds">The identifiers of the trainings.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>
+    /// The identifiers of the withheld trainings; one that is not withheld, or that no longer
+    /// exists, is absent.
+    /// </returns>
+    Task<IReadOnlySet<Guid>> FindWithheldAsync(
+        IReadOnlyCollection<Guid> trainingIds,
+        CancellationToken cancellationToken = default);
 }

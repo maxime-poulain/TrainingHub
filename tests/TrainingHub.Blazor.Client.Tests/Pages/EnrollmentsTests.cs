@@ -158,8 +158,9 @@ public sealed class EnrollmentsTests : ComponentTest
     }
 
     /// <summary>
-    /// A training taken off the catalog, by its trainer or by an administrator, keeps its title and
-    /// offers no link: the list opens nothing a visitor could not open, and gives no reason.
+    /// A training off the catalog that nobody withholds, because its trainer unpublished it or the
+    /// administration released it, keeps its title and offers no link: the list opens nothing a
+    /// visitor could not open, and puts no word beside the title (ENR-50, ADR 0187).
     /// </summary>
     /// <param name="presentTitle">What the catalog calls the training now.</param>
     /// <param name="renamed">Whether the list says the training's present name.</param>
@@ -173,8 +174,83 @@ public sealed class EnrollmentsTests : ComponentTest
         var page = Render<Enrollments>();
 
         page.WaitForAssertion(() => page.Find("span.th-enrollment-title").TextContent.Trim().Should().Be("Practical DDD"));
-        page.FindAll(".th-enrollment-training a, .th-enrollment-title-gone, .th-enrollment-training-deleted").Should().BeEmpty();
+        page.FindAll(".th-enrollment-training a, .th-enrollment-title-gone, .th-enrollment-training-deleted, .th-enrollment-training-withheld")
+            .Should().BeEmpty();
         page.FindAll(".th-enrollment-renamed").Should().HaveCount(renamed ? 1 : 0);
+    }
+
+    /// <summary>
+    /// A training the administration withholds keeps the title enrolled under as it was, neither
+    /// struck through nor a link, with the word that says so beside it in the member's language.
+    /// The session's days are still there and the enrollment's own status reads as it was: the
+    /// word is said of the training, and the session still takes place (ENR-50, ADR 0187).
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="word">The word beside the title.</param>
+    [Theory]
+    [InlineData("en", "Withheld")]
+    [InlineData("fr", "Retenue")]
+    [InlineData("ru", "Изъят")]
+    public void ATrainingWithheld_KeepsItsTitleAsItWas_AndSaysSoBesideIt(string culture, string word)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            Listing(AnEnrollmentTakenAs("Practical DDD", nowCalled: "Practical DDD", onOffer: false, withheld: true));
+
+            var page = Render<Enrollments>();
+
+            page.WaitForAssertion(() => page.Find(".th-enrollment-training-withheld").TextContent.Trim().Should().Be(word));
+            page.Find("span.th-enrollment-title").TextContent.Trim().Should().Be("Practical DDD");
+            WordsOf(page.Find(".th-enrollment-training").TextContent).Should().Be($"Practical DDD {word}");
+            page.FindAll(".th-enrollment-training a, .th-enrollment-title-gone, .th-enrollment-training-deleted, .th-enrollment-renamed")
+                .Should().BeEmpty();
+            page.FindAll(".th-enrollment-day").Should().ContainSingle();
+            page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// The word beside a withheld training is said of the training, not of the seat: whatever
+    /// became of the enrollment, its own status still reads as it was (ENR-50, ADR 0187).
+    /// </summary>
+    /// <param name="status">Where the enrollment stands.</param>
+    [Theory]
+    [InlineData("Confirmed")]
+    [InlineData("Withdrawn")]
+    [InlineData("Refused")]
+    public void ATrainingWithheld_LeavesTheEnrollmentsOwnStatusAsItWas(string status)
+    {
+        var enrollment = AnEnrollmentTakenAs("Practical DDD", nowCalled: "Practical DDD", onOffer: false, withheld: true);
+        enrollment.Status = status;
+        enrollment.IsActive = status == "Confirmed";
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-training-withheld").TextContent.Trim().Should().Be("Withheld"));
+        page.Find(".th-enrollment-status").TextContent.Trim().Should().Be(status);
+    }
+
+    /// <summary>
+    /// A withheld training renamed since says both: the word beside the title enrolled under, and
+    /// its present name underneath (ENR-50).
+    /// </summary>
+    [Fact]
+    public void ATrainingWithheldAndRenamedSince_SaysBoth()
+    {
+        Listing(AnEnrollmentTakenAs("Practical DDD", nowCalled: "Advanced DDD", onOffer: false, withheld: true));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-training-withheld").TextContent.Trim().Should().Be("Withheld"));
+        page.Find("span.th-enrollment-title").TextContent.Trim().Should().Be("Practical DDD");
+        page.Find(".th-enrollment-renamed").TextContent.Trim().Should().Be("Now called “Advanced DDD”.");
     }
 
     /// <summary>
@@ -1278,6 +1354,11 @@ public sealed class EnrollmentsTests : ComponentTest
         page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
     }
 
+    // What a cell reads once its line breaks and indentation are one space each, as a reader hears
+    // it: a title and the word beside it stay two words.
+    private static string WordsOf(string text) =>
+        string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     private void Listing(params EnrollmentHttpResponse[] enrollments) =>
         _enrollments
             .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
@@ -1379,8 +1460,9 @@ public sealed class EnrollmentsTests : ComponentTest
 
     // An enrollment taken under one title, in a training the catalog calls another now, or none
     // once the training is deleted; `agreedTitle` is none for an enrollment that kept no title.
+    // A training the administration withholds is off the offer, and the API says both.
     private static EnrollmentHttpResponse AnEnrollmentTakenAs(
-        string? agreedTitle, string? nowCalled, bool onOffer = true, bool sessionRead = true)
+        string? agreedTitle, string? nowCalled, bool onOffer = true, bool sessionRead = true, bool withheld = false)
     {
         var enrollment = AnEnrollment(Guid.CreateVersion7(), nowCalled ?? "Deleted since", sessionRead: sessionRead);
         enrollment.AgreedTitle = agreedTitle;
@@ -1388,6 +1470,7 @@ public sealed class EnrollmentsTests : ComponentTest
         {
             session.TrainingTitle = nowCalled;
             session.TrainingIsOnOffer = onOffer;
+            session.TrainingIsWithheld = withheld;
         }
 
         return enrollment;

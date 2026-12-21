@@ -215,6 +215,7 @@ public static class SchedulingToHttpMappings
                 TrainingId = enrollment.Session.TrainingId,
                 TrainingTitle = enrollment.Session.TrainingTitle,
                 TrainingIsOnOffer = enrollment.Session.TrainingIsOnOffer,
+                TrainingIsWithheld = enrollment.Session.TrainingIsWithheld,
                 Status = enrollment.Session.Status,
                 CancellationCause = enrollment.Session.CancellationCause,
                 Mode = enrollment.Session.Mode,

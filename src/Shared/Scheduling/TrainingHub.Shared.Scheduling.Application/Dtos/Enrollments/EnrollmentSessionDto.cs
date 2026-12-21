@@ -6,10 +6,10 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// </summary>
 /// <remarks>
 /// A record, because the title is the Catalog's and joins it, with whether the training is still on
-/// offer, after the session's own facts were read. Nothing only the trainer reads. How to get in is
-/// read too, and only by the holder of a confirmed enrollment, for the seats they hold over the
-/// occurrences (ADR 0138, ADR 0142): the join that sets <see cref="Access"/> is the one place that
-/// decides it.
+/// offer or withheld, after the session's own facts were read. Nothing only the trainer reads. How
+/// to get in is read too, and only by the holder of a confirmed enrollment, for the seats they hold
+/// over the occurrences (ADR 0138, ADR 0142): the join that sets <see cref="Access"/> is the one
+/// place that decides it.
 /// </remarks>
 public sealed record EnrollmentSessionDto
 {
@@ -34,6 +34,12 @@ public sealed record EnrollmentSessionDto
     /// suspended. Anybody can open its sheet in the catalog then, and nobody otherwise (ADR 0185).
     /// </summary>
     public bool TrainingIsOnOffer { get; init; }
+
+    /// <summary>
+    /// Whether the administration withholds the training when read. The participant is told that
+    /// it is, and never why (ADR 0187).
+    /// </summary>
+    public bool TrainingIsWithheld { get; init; }
 
     /// <summary>Where the session stands: <c>Published</c> or <c>Canceled</c>.</summary>
     public required string Status { get; init; }

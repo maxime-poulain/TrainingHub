@@ -43,5 +43,10 @@ public sealed class TrainingOfferTests
         public Task<IReadOnlySet<Guid>> FindOnOfferAsync(
             IReadOnlyCollection<Guid> trainingIds, CancellationToken cancellationToken = default)
             => throw new NotSupportedException("A session asks about one training.");
+
+        // Nor does it ask which trainings are withheld: that is said to a participant (ADR 0187).
+        public Task<IReadOnlySet<Guid>> FindWithheldAsync(
+            IReadOnlyCollection<Guid> trainingIds, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("A session asks whether its training is on offer.");
     }
 }

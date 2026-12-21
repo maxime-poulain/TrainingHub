@@ -721,7 +721,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 | File | What it does |
 |---|---|
 | `Shared.Application/Queries/ITrainingOwnerQuery.cs` | Answers which trainer owns a training, as the catalog's trainer, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
-| `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model, about one training or about those of a page of a member's enrollments ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)) |
+| `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model, about one training or about those of a page of a member's enrollments ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)). It also names which trainings of such a page the administration withholds, as identifiers and never the reason ([ADR 0187](../adr/0187-tell-a-participant-that-their-training-is-withheld-never-why.md)) |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` | Answers the price a training suggests, in plain numbers, or none. Asked once, when a session is created, through `StartingPriceFactory`; the session keeps its own price afterwards ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
@@ -794,7 +794,7 @@ Every one of them exists twice, once per application style.
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the training's title is asked of the Catalog once and kept by the enrollment (ENR-49) |
 | Change the seat held for one occurrence | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the session's version settles the last seat of the room |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
-| Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title and place on the offer are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50) |
+| Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title, place on the offer and withholding are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50) |
 | Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |
 
 And six reactions, written once for both stacks, each run by the outbox after the fact it
@@ -814,7 +814,7 @@ a draft. Both outcomes preserve enrollment history
 | `TrainingDeleted` | Empty published sessions are canceled unless already over. Sessions with occupied seats close to newcomers. Drafts follow the final withdrawal rule above. |
 | `TrainingTransferred` | The same, for every session not given by the training's current owner, who plans their own |
 | `TrainingUnpublished` | Empty published sessions are canceled unless already over. Sessions with occupied seats close to newcomers. Drafts are kept. |
-| `TrainingWithheld` | The same as an unpublication |
+| `TrainingWithheld` | The same as an unpublication, the notice to the participants of a session it keeps included (INT-04). Scheduling reads the training from the fact and never the reason |
 | `TrainerDeleted` | Published sessions still to end are canceled, even with participants. Drafts follow the final withdrawal rule above. Only an erased account deletes a trainer |
 | `TrainerSuspended` | Published sessions still to end are canceled, even with participants. Drafts keep their hours. A reinstatement brings none back |
 

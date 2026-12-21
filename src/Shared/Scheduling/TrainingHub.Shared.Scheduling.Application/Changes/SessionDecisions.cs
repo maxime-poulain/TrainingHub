@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
@@ -92,6 +93,52 @@ internal static class SessionDecisions
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Withdraws a training that may come back from every session of it, and stages the fact that
+    /// reassures the participants of each published session this delivery first keeps for them.
+    /// </summary>
+    /// <remarks>
+    /// Its trainer unpublished the training or the administration withheld it: either may be undone,
+    /// and the sessions answer both the same way (ADR 0118). A replay sees the committed flag, so
+    /// only the transition this delivery causes is announced, and a session an earlier withdrawal
+    /// had already kept is not announced again (NOT-12). The fact names the session and nothing
+    /// else: why the training left the catalog is not Scheduling's to tell (ADR 0187).
+    /// </remarks>
+    /// <param name="sessions">Every session of the training.</param>
+    /// <param name="now">The instant of the delivery.</param>
+    /// <param name="sessionRepository">The sessions' repository.</param>
+    /// <param name="calendarRepository">The calendars' repository.</param>
+    /// <param name="unitOfWork">The unit of work the reaction commits through.</param>
+    /// <param name="publisher">Stages the fact in the transaction that keeps the session.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    internal static Task WithdrawTrainingReversiblyAsync(
+        IReadOnlyCollection<TrainingSession> sessions,
+        DateTimeOffset now,
+        ITrainingSessionRepository sessionRepository,
+        ITrainerCalendarRepository calendarRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        IIntegrationEventPublisher<ISchedulingUnitOfWork> publisher,
+        CancellationToken cancellationToken)
+    {
+        var candidates = sessions.Where(session => !session.KeptForItsParticipants).ToList();
+
+        return ApplyAsync(
+            sessions,
+            (session, calendar) => TrainingSessionPlanningDomainService.WithdrawTraining(
+                session, calendar, TrainingWithdrawal.Reversible, now),
+            sessionRepository,
+            calendarRepository,
+            unitOfWork,
+            cancellationToken,
+            beforeCommit: async token =>
+            {
+                foreach (var session in candidates.Where(candidate => candidate.KeptForItsParticipants))
+                {
+                    await publisher.PublishAsync(new TrainingSessionMaintainedIntegrationEvent(session.Id.Value), token);
+                }
+            });
     }
 
     private static bool WithdrawAssignments(TrainerWithdrawal kind, DateTimeOffset now, TrainerCalendar calendar,

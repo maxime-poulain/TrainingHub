@@ -515,12 +515,16 @@ given back meanwhile stages its fact with the first scheduled start, or with non
 sessions with occupied seats for their current participants and cancels empty ones unless
 already over. Losing the trainer cancels even sessions with participants unless already over.
 
-When unpublishing a training first causes a session to be kept for its participants,
-Scheduling stages `TrainingSessionMaintainedIntegrationEvent` with only the session
-ID in the same transaction. The consumer checks that the session is still published
-and has not ended. If a postponed class still needs a new date, only the postponement
-notice applies (NOT-27). Otherwise, the consumer emails confirmed participants that
-the session continues as planned (NOT-12). No SMS accompanies this email.
+When unpublishing or withholding a training first causes a session to be kept for its
+participants, Scheduling stages `TrainingSessionMaintainedIntegrationEvent` with only the
+session ID in the same transaction. Both consumers take one step for it, so a session an
+earlier withdrawal already kept is not announced again, and the fact names neither its cause
+nor the administration's reason, which stays its owner's to read
+([ADR 0187](../adr/0187-tell-a-participant-that-their-training-is-withheld-never-why.md)).
+The notice's consumer checks that the session is still published and has not ended. If a
+postponed class still needs a new date, only the postponement notice applies (NOT-27).
+Otherwise, it emails confirmed participants that the session continues as planned (NOT-12,
+INT-04). No SMS accompanies this email.
 
 A reversible withdrawal (`TrainingUnpublished`, `TrainingWithheld` or `TrainerSuspended`)
 keeps drafts and their calendar reservations. A final withdrawal (`TrainingDeleted`,
@@ -556,7 +560,7 @@ it preserves the draft without announcing a cancellation
 | Reinstate a trainer | `Trainer` | The trainer is suspended | `TrainerReinstatedDomainEvent` | Record the lifting | `AuditWhenTrainerReinstatedDomainEventHandler` |
 | Reinstate a trainer | `Trainer` | — | `TrainerReinstatedDomainEvent` | Commit `TrainerReinstatedIntegrationEvent` to the outbox; the worker notifies the account and shows the catalog again after the commit | `PublishIntegrationEventWhenTrainerReinstatedDomainEventHandler` |
 | Withhold a training | `Training` | It is not already withheld | `TrainingWithheldDomainEvent` | Record the decision and its reason | `AuditWhenTrainingWithheldDomainEventHandler` |
-| Withhold a training | `Training` | — | `TrainingWithheldDomainEvent` | Commit `TrainingWithheldIntegrationEvent` to the outbox; after the commit the worker notifies the owner and removes the entry, and Scheduling withdraws it from its sessions | `PublishIntegrationEventWhenTrainingWithheldDomainEventHandler` |
+| Withhold a training | `Training` | — | `TrainingWithheldDomainEvent` | Commit `TrainingWithheldIntegrationEvent` to the outbox; after the commit the worker notifies the owner and removes the entry, and Scheduling withdraws it from its sessions and tells the participants of each session it keeps that theirs continues, never why (INT-04) | `PublishIntegrationEventWhenTrainingWithheldDomainEventHandler` |
 | Release a training | `Training` | It is withheld | `TrainingReleasedDomainEvent` | Record the lifting | `AuditWhenTrainingReleasedDomainEventHandler` |
 
 Fourteen events, eighteen handlers, and two commands that raise nothing — both by decision.
@@ -679,7 +683,7 @@ fact or on a timer, and named for what it does:
 | `TrainingDeletedIntegrationEvent` | `WithdrawSessionsWhenTrainingDeletedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for good |
 | `TrainingTransferredIntegrationEvent` | `WithdrawSessionsWhenTrainingTransferredIntegrationEventHandler` | The same, for the sessions not given by the training's current owner, read through `ITrainingOwnerQuery` |
 | `TrainingUnpublishedIntegrationEvent` | `WithdrawSessionsWhenTrainingUnpublishedIntegrationEventHandler` | `TrainingSessionPlanningDomainService` for reversible withdrawal. Stage `TrainingSessionMaintainedIntegrationEvent` when Scheduling first keeps a session for its participants (NOT-12) |
-| `TrainingWithheldIntegrationEvent` | `WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
+| `TrainingWithheldIntegrationEvent` | `WithdrawSessionsWhenTrainingWithheldIntegrationEventHandler` | The same reversible withdrawal, and the same fact staged when a session is first kept (INT-04, NOT-12). It reads the training from the fact and never the reason ([ADR 0187](../adr/0187-tell-a-participant-that-their-training-is-withheld-never-why.md)) |
 | `TrainerDeletedIntegrationEvent` | `WithdrawSessionsWhenTrainerDeletedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for good |
 | `TrainerSuspendedIntegrationEvent` | `WithdrawSessionsWhenTrainerSuspendedIntegrationEventHandler` | `TrainingSessionPlanningDomainService`, for now |
 | `AccountErasedIntegrationEvent` | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | `EnrollmentDomainService` |

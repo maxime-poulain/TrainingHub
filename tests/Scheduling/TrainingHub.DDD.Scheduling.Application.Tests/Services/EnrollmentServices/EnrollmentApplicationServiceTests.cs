@@ -469,6 +469,44 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A training the administration withholds is said to be withheld on both of the member's
+    /// reads, beside the title enrolled under, until it is released. One on offer is not, and
+    /// neither is one its trainer took off the offer or one released since: the word says the
+    /// administration's decision and nothing else (ENR-50, ADR 0187).
+    /// </summary>
+    [Fact]
+    public async Task MyEnrollments_SayThatTheTrainingIsWithheld_UntilItIsReleased()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.NameTraining(session.TrainingId, "Practical DDD");
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        enrolled.Session!.TrainingIsWithheld.Should().BeFalse("a training on offer is not withheld");
+
+        _fixture.TakeTrainingOffTheOffer(session.TrainingId);
+
+        (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess()
+            .Session!.TrainingIsWithheld.Should().BeFalse("its trainer withdrew it, and nobody withheld it");
+
+        _fixture.WithholdTraining(session.TrainingId);
+
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        var read = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
+        foreach (var enrollment in new[] { page.Items.Single(), read })
+        {
+            enrollment.AgreedTitle.Should().Be("Practical DDD");
+            enrollment.Session!.TrainingTitle.Should().Be("Practical DDD");
+            enrollment.Session.TrainingIsOnOffer.Should().BeFalse();
+            enrollment.Session.TrainingIsWithheld.Should().BeTrue();
+        }
+
+        _fixture.ReleaseTraining(session.TrainingId);
+
+        var released = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
+        released.Session!.TrainingIsWithheld.Should().BeFalse();
+        released.Session.TrainingIsOnOffer.Should().BeFalse("a released training is its owner's to publish again");
+    }
+
+    /// <summary>
     /// A training the Catalog does not name is no reason to refuse the seat: the enrollment is taken
     /// and keeps no title (ENR-49).
     /// </summary>

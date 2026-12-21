@@ -35,9 +35,23 @@ public sealed class TrainingOfferQuery(TrainingContext trainingContext) : ITrain
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlySet<Guid>> FindOnOfferAsync(
+    public Task<IReadOnlySet<Guid>> FindOnOfferAsync(
         IReadOnlyCollection<Guid> trainingIds,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        AmongAsync(trainingIds, OnOffer, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<IReadOnlySet<Guid>> FindWithheldAsync(
+        IReadOnlyCollection<Guid> trainingIds,
+        CancellationToken cancellationToken = default) =>
+        AmongAsync(trainingIds, Withheld, cancellationToken);
+
+    // Which of the trainings named are among those a definition selects. A page that names no
+    // training is answered without a read.
+    private static async Task<IReadOnlySet<Guid>> AmongAsync(
+        IReadOnlyCollection<Guid> trainingIds,
+        Func<IQueryable<TrainingId>> selected,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(trainingIds);
 
@@ -48,12 +62,12 @@ public sealed class TrainingOfferQuery(TrainingContext trainingContext) : ITrain
             return new HashSet<Guid>();
         }
 
-        var onOffer = await OnOffer()
-            .Where(offered => ids.Contains(offered))
+        var found = await selected()
+            .Where(training => ids.Contains(training))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return onOffer.Select(offered => offered.Value).ToHashSet();
+        return found.Select(training => training.Value).ToHashSet();
     }
 
     // The one definition both answers read: published, and offered by a trainer who is not suspended.
@@ -66,4 +80,12 @@ public sealed class TrainingOfferQuery(TrainingContext trainingContext) : ITrain
                 training => training.TrainerId,
                 trainer => trainer.Id,
                 (training, trainer) => training.Id);
+
+    // Withheld by the administration, whatever the standing of its trainer. The reason stays in
+    // the row: this answers identifiers alone (ADR 0187).
+    private IQueryable<TrainingId> Withheld() =>
+        trainingContext.Trainings
+            .AsNoTracking()
+            .Where(training => training.Status == TrainingStatus.Withheld)
+            .Select(training => training.Id);
 }

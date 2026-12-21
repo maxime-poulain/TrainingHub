@@ -157,8 +157,10 @@ public static class EnrollmentSessionProjections
         enrollment.CanceledAt.HasValue ||
         (enrollment.Status == EnrollmentStatus.Confirmed.Name && session?.Status == TrainingSessionStatus.Completed.Name);
 
-    // Two questions to the Catalog for every training the sessions deliver: what it is called now,
-    // and which of those it still holds anybody can open in the catalog (ADR 0185).
+    // What the Catalog says of every training the sessions deliver: what it is called now, which
+    // of those it still holds anybody can open in the catalog (ADR 0185) and, of the ones nobody
+    // can, which the administration withholds (ADR 0187). A page whose trainings are all on offer
+    // asks the first two alone.
     private static async Task<IReadOnlyDictionary<Guid, EnrollmentSessionDto>> TitledAsync(
         IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
         ITrainingTitleQuery titles,
@@ -175,12 +177,18 @@ public static class EnrollmentSessionProjections
 
         var onOffer = await offers.FindOnOfferAsync([.. found.Keys], cancellationToken);
 
+        Guid[] offTheOffer = [.. found.Keys.Where(training => !onOffer.Contains(training))];
+        IReadOnlySet<Guid> withheld = offTheOffer.Length > 0
+            ? await offers.FindWithheldAsync(offTheOffer, cancellationToken)
+            : new HashSet<Guid>();
+
         return sessions.ToDictionary(
             entry => entry.Key,
             entry => entry.Value with
             {
                 TrainingTitle = found.GetValueOrDefault(entry.Value.TrainingId),
-                TrainingIsOnOffer = onOffer.Contains(entry.Value.TrainingId)
+                TrainingIsOnOffer = onOffer.Contains(entry.Value.TrainingId),
+                TrainingIsWithheld = withheld.Contains(entry.Value.TrainingId)
             });
     }
 

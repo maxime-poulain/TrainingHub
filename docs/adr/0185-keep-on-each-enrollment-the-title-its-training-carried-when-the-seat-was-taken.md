@@ -1,6 +1,6 @@
 # 0185 — Keep on each enrollment the title its training carried when the seat was taken
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0187](0187-tell-a-participant-that-their-training-is-withheld-never-why.md): a participant now reads that the administration withholds their training, in a notice and in a word on the page this record left silent
 - **Amends:** [0128](0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)
 - **Date:** 2026-12-21
 
