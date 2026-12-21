@@ -34,17 +34,16 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
             .SingleOrDefaultAsync(candidate => candidate.Id == enrollment.TrainingSessionId, cancellationToken)
             .ConfigureAwait(false);
 
-        if (session is null || !enrollment.Status.IsActiveAt(
-                session.Status, session.Occurrences.Max(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt), timeProvider.GetUtcNow()))
+        if (session is null || !enrollment.Status.IsActiveAt(session.Status, session.LastScheduledEnd, timeProvider.GetUtcNow()))
         {
             return null;
         }
 
-        // Every kind of seat held over the session's occurrences: both, for a participant who changed the
-        // seat of some of them (ADR 0142).
+        // Every kind of seat held over the occurrences that still have a date: both, for a participant
+        // who changed the seat of some of them (ADR 0142). A former slot gives no way in (ADR 0186).
         return SessionAccess.For(
             enrollment.Status.Name,
-            enrollment.SeatsHeldOver(session.Occurrences.Select(occurrence => occurrence.Id)),
+            enrollment.SeatsHeldOver(session.Occurrences.Where(occurrence => !occurrence.AwaitsNewDate).Select(occurrence => occurrence.Id)),
             SessionAccess.Of(session.Delivery));
     }
 }

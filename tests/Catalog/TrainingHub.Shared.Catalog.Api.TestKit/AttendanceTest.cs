@@ -632,6 +632,116 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             await member.PostAsync(withdrawal, content: null), HttpStatusCode.Conflict, "Enrollment.NotActive");
     }
 
+    /// <summary>
+    /// With its only day postponed without a new date the member's seat is held and gives no way
+    /// in: both reads say that new dates are pending, before the former slot and once it has gone
+    /// by, while the trainer reads since when and the offer which slot it was. A new date brings the
+    /// appointment, the activity and the way in back (ENR-52 to ENR-56, #310).
+    /// </summary>
+    [Fact]
+    public async Task EveryDayPostponed_HoldsTheSeatWithoutAccess_UntilANewDateIsSet()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        var session = $"/TrainingSession/{sessionId}";
+        var asked = Factory.Clock.GetUtcNow();
+        var start = await PostponeTheOnlyDayAsync(trainer, sessionId, dayId);
+
+        var held = await trainer.GetFromJsonAsync<JsonElement>(session);
+        var since = held.GetProperty("occurrences")[0].GetProperty("postponedAt").GetDateTimeOffset();
+        since.Should().BeOnOrAfter(asked).And.BeOnOrBefore(Factory.Clock.GetUtcNow());
+        (await trainer.GetFromJsonAsync<JsonElement>("/TrainerReplacement"))
+            .GetProperty("items")[0].GetProperty("slots")[0].GetProperty("postponedAt").GetDateTimeOffset().Should().Be(since);
+        var offered = (await Factory.CreateClient().GetFromJsonAsync<JsonElement>(
+                $"/OfferedSession/trainings/{held.GetProperty("trainingId").GetGuid()}"))
+            .GetProperty("items")[0].GetProperty("occurrences")[0];
+        offered.GetProperty("postponed").GetBoolean().Should().BeTrue();
+        offered.GetProperty("startsAt").GetDateTimeOffset().Should().Be(start);
+        await ShouldHoldASeatAwaitingNewDatesAsync(member, enrollmentId);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        await ShouldHoldASeatAwaitingNewDatesAsync(member, enrollmentId);
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
+        (await trainer.PostAsJsonAsync($"{session}/occurrences/{dayId}/reschedule",
+            new { day = Iso(today), startsAt = "10:10:00", endsAt = "10:20:00", reason = "Unforeseen" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("isActive").GetBoolean().Should().BeTrue();
+            item.GetProperty("awaitsNewDates").GetBoolean().Should().BeFalse();
+            var read = item.GetProperty("session");
+            read.GetProperty("access").GetProperty("remoteUrl").GetString().Should().Be("https://meet.example.com/enrollment");
+            var day = read.GetProperty("occurrences")[0];
+            day.GetProperty("postponed").GetBoolean().Should().BeFalse();
+            day.GetProperty("startsAt").GetDateTimeOffset().Should().Be(start.AddHours(2));
+        }
+
+        var dated = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences")[0];
+        (dated.TryGetProperty("postponedAt", out var still) && still.ValueKind != JsonValueKind.Null)
+            .Should().BeFalse("the day has a date again");
+    }
+
+    /// <summary>
+    /// Nothing was taught, so the seat can still be given back once every former slot has gone by:
+    /// the member withdraws while new dates are pending, once, and the seat is free again
+    /// (ENR-10, ENR-53, #310).
+    /// </summary>
+    [Fact]
+    public async Task EveryDayPostponed_PastItsFormerEnd_LeavesWithdrawalOpen()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await PostponeTheOnlyDayAsync(trainer, sessionId, dayId);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        await ShouldHoldASeatAwaitingNewDatesAsync(member, enrollmentId);
+        var withdrawal = $"/Enrollment/{enrollmentId}/withdraw";
+
+        (await member.PostAsync(withdrawal, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("status").GetString().Should().Be("Withdrawn");
+            item.GetProperty("awaitsNewDates").GetBoolean().Should().BeFalse();
+        }
+
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("occurrences")[0].GetProperty("remoteSeatsTaken").GetInt32().Should().Be(0);
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsync(withdrawal, content: null), HttpStatusCode.Conflict, "Enrollment.NotActive");
+    }
+
+    /// <summary>
+    /// A session canceled while new dates are pending is canceled like any other: the enrollment
+    /// ends with it, the whole price is owed because nothing was taught, and no new date can be set
+    /// afterward (ENR-53, FIN-07, #310).
+    /// </summary>
+    [Fact]
+    public async Task CanceledWhileEveryDayAwaitsANewDate_EndsTheEnrollment_AndNoNewDateRevivesIt()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        var session = $"/TrainingSession/{sessionId}";
+        await PostponeTheOnlyDayAsync(trainer, sessionId, dayId);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+
+        (await trainer.PostAsJsonAsync($"{session}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsJsonAsync($"{session}/occurrences/{dayId}/reschedule",
+                new { day = Iso(today), startsAt = "10:10:00", endsAt = "10:20:00", reason = "Unforeseen" }),
+            HttpStatusCode.BadRequest, "TrainingSession.Canceled");
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("status").GetString().Should().Be("Canceled");
+            item.GetProperty("isActive").GetBoolean().Should().BeFalse();
+            item.GetProperty("awaitsNewDates").GetBoolean().Should().BeFalse();
+            item.GetProperty("fullRefundDue").GetDecimal().Should().Be(544.50m);
+        }
+    }
+
     /// <summary>The invited colleague gains access at the accepted start and loses it at the end.</summary>
     [Fact]
     public async Task Replacement_CanReviewDisciplineOnlyDuringAcceptedTeaching()
@@ -871,6 +981,45 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         }
 
         settled.Should().BeTrue("the settlement worker settles a session once its enrollment has closed");
+    }
+
+    // Calls the only day of the session off without a new date, as its trainer, and answers the
+    // start it had.
+    private static async Task<DateTimeOffset> PostponeTheOnlyDayAsync(HttpClient trainer, Guid sessionId, Guid dayId)
+    {
+        var start = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("occurrences")[0].GetProperty("startsAt").GetDateTimeOffset();
+        (await trainer.PostAsJsonAsync("/TrainerReplacement/postpone",
+                new { trainingSessionId = sessionId, occurrenceId = dayId, expectedStart = start }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        return start;
+    }
+
+    // The enrollment as its member reads it alone, then in their list.
+    private static async Task<JsonElement[]> BothReadsOfAsync(HttpClient member, Guid enrollmentId)
+        =>
+        [
+            await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}"),
+            (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+                .GetProperty("items").EnumerateArray().Should().ContainSingle().Which
+        ];
+
+    // A seat held while every day awaits a new date: confirmed in a published session, neither
+    // active nor over, its day read as a former slot and nothing saying how to get in.
+    private static async Task ShouldHoldASeatAwaitingNewDatesAsync(HttpClient member, Guid enrollmentId)
+    {
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("status").GetString().Should().Be("Confirmed");
+            item.GetProperty("isActive").GetBoolean().Should().BeFalse();
+            item.GetProperty("awaitsNewDates").GetBoolean().Should().BeTrue();
+            var session = item.GetProperty("session");
+            session.GetProperty("status").GetString().Should().Be("Published");
+            session.GetProperty("occurrences")[0].GetProperty("postponed").GetBoolean().Should().BeTrue();
+            (session.TryGetProperty("access", out var access) && access.ValueKind != JsonValueKind.Null)
+                .Should().BeFalse("a former slot gives no way in");
+        }
     }
 
     private static async Task ShouldBeRefusedWithAsync(HttpResponseMessage response, HttpStatusCode status, string errorCode)

@@ -91,6 +91,7 @@ public static class SchedulingToHttpMappings
                 {
                     Id = occurrence.Id,
                     Postponed = occurrence.Postponed,
+                    PostponedAt = occurrence.PostponedAt,
                     StartsAt = occurrence.StartsAt,
                     EndsAt = occurrence.EndsAt,
                     OnsiteSeatsTaken = occurrence.OnsiteSeatsTaken,
@@ -199,6 +200,7 @@ public static class SchedulingToHttpMappings
             EnrolledAt = enrollment.EnrolledAt,
             Status = enrollment.Status,
             IsActive = enrollment.IsActive,
+            AwaitsNewDates = enrollment.AwaitsNewDates,
             WithdrawnAt = enrollment.WithdrawnAt,
             CanceledAt = enrollment.CanceledAt,
             ExcludedAt = enrollment.ExcludedAt,
@@ -366,9 +368,10 @@ public static class SchedulingToHttpMappings
         ];
     }
 
-    // An occurrence's times, as a visitor reads them on an offered session.
+    // An occurrence's times, as a visitor reads them on an offered session, and whether they are
+    // a former slot awaiting a new date.
     private static SessionOccurrenceHttpResponse ToHttp(this SessionOccurrenceDto occurrence)
-        => new() { StartsAt = occurrence.StartsAt, EndsAt = occurrence.EndsAt };
+        => new() { StartsAt = occurrence.StartsAt, EndsAt = occurrence.EndsAt, Postponed = occurrence.Postponed };
 
     // One translation of a price, for the session's, an offered session's and an enrollment's.
     private static TrainingSessionPriceHttpResponse ToHttp(this TrainingSessionPriceDto price)

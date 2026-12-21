@@ -50,10 +50,14 @@
                             }
                         </MudStack>
 
+                        @* A day awaiting a new date is offered as the former slot it is, never as a date
+                           to keep free (ADR 0186). *@
                         @foreach (var occurrence in session.Occurrences)
                         {
                             <MudText Typo="Typo.subtitle1" Class="th-offered-occurrence">
-                                @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                                @(occurrence.Postponed
+                                    ? L["OccurrenceFormerSlotPending", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                                    : L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)])
                             </MudText>
                         }
 

@@ -10,4 +10,10 @@ public sealed class SessionOccurrenceHttpResponse
 
     /// <summary>When it ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
+
+    /// <summary>
+    /// The occurrence was postponed and a new date has yet to be confirmed: <c>startsAt</c> and
+    /// <c>endsAt</c> then read its former slot, an appointment no longer.
+    /// </summary>
+    public bool Postponed { get; init; }
 }

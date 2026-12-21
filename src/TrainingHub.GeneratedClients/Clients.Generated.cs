@@ -19025,10 +19025,19 @@ namespace TrainingHub.GeneratedClients
         public string Status { get; set; } = default!;
 
         /// <summary>
-        /// Whether the enrollment is confirmed in a published session whose last occurrence has yet to end.
+        /// Whether the enrollment is confirmed in a published session whose last scheduled occurrence
+        /// <br/>has yet to end. The former slot of a postponed occurrence is no scheduled end.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("isActive")]
         public bool IsActive { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the enrollment holds its seat with nothing left to attend until a date is set: it is
+        /// <br/>confirmed, its session is published, no scheduled end is ahead and an occurrence awaits a
+        /// <br/>new date. Never true of an active enrollment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("awaitsNewDates")]
+        public bool AwaitsNewDates { get; set; } = default!;
 
         /// <summary>
         /// When the participant withdrew, or `null` while they have not.
@@ -19124,7 +19133,8 @@ namespace TrainingHub.GeneratedClients
         public System.DateTimeOffset? InterruptedStart { get; set; } = default!;
 
         /// <summary>
-        /// The displayed slot was postponed and a replacement date has yet to be confirmed.
+        /// The occurrence was postponed and a new date has yet to be confirmed: `startsAt` and
+        /// <br/>`endsAt` then read its former slot, an appointment no longer.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("postponed")]
         public bool Postponed { get; set; } = default!;
@@ -21716,6 +21726,12 @@ namespace TrainingHub.GeneratedClients
         public bool Postponed { get; set; } = default!;
 
         /// <summary>
+        /// Since when the occurrence awaits a new date, or `null` while it has one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("postponedAt")]
+        public System.DateTimeOffset? PostponedAt { get; set; } = default!;
+
+        /// <summary>
         /// CanPropose.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("canPropose")]
@@ -22044,6 +22060,13 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("endsAt")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset EndsAt { get; set; } = default!;
+
+        /// <summary>
+        /// The occurrence was postponed and a new date has yet to be confirmed: `startsAt` and
+        /// <br/>`endsAt` then read its former slot, an appointment no longer.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("postponed")]
+        public bool Postponed { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -22456,6 +22479,12 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("postponed")]
         public bool Postponed { get; set; } = default!;
+
+        /// <summary>
+        /// Since when the occurrence awaits a new date, or `null` while it has one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("postponedAt")]
+        public System.DateTimeOffset? PostponedAt { get; set; } = default!;
 
         /// <summary>
         /// The instant the occurrence starts.

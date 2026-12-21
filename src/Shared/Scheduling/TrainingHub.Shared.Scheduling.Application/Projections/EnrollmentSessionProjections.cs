@@ -49,7 +49,7 @@ public static class EnrollmentSessionProjections
         Id = occurrence.Id.Value,
         StartsAt = occurrence.Schedule.StartsAt,
         EndsAt = occurrence.Schedule.EndsAt,
-        Postponed = occurrence.PostponedAt.HasValue,
+        Postponed = occurrence.AwaitsNewDate,
         InterruptedStart = occurrence.InterruptedStart
     };
 
@@ -186,7 +186,8 @@ public static class EnrollmentSessionProjections
 
     // The session as this enrollment's holder reads it: each occurrence with the seat they hold for it
     // (ADR 0142), the access of those seats while they take part, and never what the session gives
-    // every seat (ADR 0138).
+    // every seat (ADR 0138). An occurrence awaiting a new date keeps a former slot, which is no
+    // appointment: it keeps nobody active, ends nothing and gives no way in (ADR 0186).
     private static EnrollmentDto ReadBy(
         EnrollmentDto enrollment,
         EnrollmentSessionDto? session,
@@ -201,12 +202,16 @@ public static class EnrollmentSessionProjections
 
         List<EnrollmentOccurrenceDto> occurrences =
             [.. session.Occurrences.Select(occurrence => occurrence with { Seat = SeatOn(enrollment, occurrence.Id) })];
-        var active = EnrollmentStatus.FromName(enrollment.Status).IsActiveAt(
-            TrainingSessionStatus.FromName(session.Status), occurrences.Max(occurrence => (DateTimeOffset?)occurrence.EndsAt), now);
+        List<EnrollmentOccurrenceDto> scheduled = [.. occurrences.Where(occurrence => !occurrence.Postponed)];
+        var status = EnrollmentStatus.FromName(enrollment.Status);
+        var sessionStatus = TrainingSessionStatus.FromName(session.Status);
+        var lastScheduledEnd = scheduled.Max(occurrence => (DateTimeOffset?)occurrence.EndsAt);
+        var active = status.IsActiveAt(sessionStatus, lastScheduledEnd, now);
 
         return enrollment with
         {
             IsActive = active,
+            AwaitsNewDates = status.AwaitsNewDatesAt(sessionStatus, lastScheduledEnd, scheduled.Count < occurrences.Count, now),
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
             PartialRefundDue = refund?.PartialRefundDue,
             RefundPending = refund?.RefundPending ?? false,
@@ -216,7 +221,7 @@ public static class EnrollmentSessionProjections
             {
                 Occurrences = occurrences,
                 Access = active
-                    ? SessionAccess.For(enrollment.Status, [.. occurrences.Select(occurrence => occurrence.Seat!).Distinct()], session.EveryAccess)
+                    ? SessionAccess.For(enrollment.Status, [.. scheduled.Select(occurrence => occurrence.Seat!).Distinct()], session.EveryAccess)
                     : null,
                 EveryAccess = null
             }

@@ -7,6 +7,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Replacements;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
@@ -158,6 +159,54 @@ public class TrainerReplacementChangeTests
         var stored = await new TrainingSessionRepository(verify).GetByIdAsync(session.Id);
         stored!.Replacements.Should().BeEmpty();
         stored.Occurrences.Single(item => item.Id == slot.Id).PostponedAt.Should().Be(Moments.Now);
+    }
+
+    /// <summary>
+    /// ENR-56. The trainer and the administration read since when each occurrence awaits a new
+    /// date, the session that has waited longest first: nothing else brings an old postponement
+    /// back in front of whoever must set its date (ADR 0186).
+    /// </summary>
+    /// <param name="administration">Whether the administration reads, rather than the trainer.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADayAwaitingANewDate_SaysSinceWhen_AndTheLongestWaitComesFirst(bool administration)
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        // The roles are dealt against the order of the identifiers, the last tie-break of the page,
+        // so that the wait alone explains the order read.
+        var sessions = new[] { 30, 31, 32 }.Select(days => PublishedSessions.Planned(calendar, days))
+            .OrderByDescending(session => session.Id.Value.ToString(), StringComparer.Ordinal).ToArray();
+        var (longest, recent, dated) = (sessions[0], sessions[1], sessions[2]);
+        _user.SetupGet(user => user.TrainerId).Returns(calendar.Id.Value);
+        _titles.Setup(query => query.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string>());
+        await using (var seed = store.OpenSession())
+        {
+            seed.TrainingSessions.AddRange(dated, recent, longest);
+            seed.TrainerCalendars.Add(calendar);
+            await seed.SaveChangesAsync();
+        }
+
+        foreach (var (session, hours) in new[] { (longest, 1), (recent, 2) })
+        {
+            var slot = session.Occurrences.Single();
+            _clock.Setup(clock => clock.GetUtcNow()).Returns(Moments.Now.AddHours(hours));
+            await using var postpone = store.OpenSession();
+            (await PostponeAsync(
+                postpone, new PostponeOccurrenceRequest(session.Id.Value, slot.Id.Value, slot.Schedule.StartsAt), administration))
+                .ShouldBeSuccess();
+        }
+
+        _clock.Setup(clock => clock.GetUtcNow()).Returns(Moments.Now.AddHours(3));
+        await using var read = store.OpenSession();
+        var listed = (await ReadAsync(read, administration)).Items;
+
+        listed.Select(item => item.TrainingSessionId).Should().Equal(longest.Id.Value, recent.Id.Value, dated.Id.Value);
+        listed.Select(item => item.Slots.Single().PostponedAt).Should().Equal(
+            Moments.Now.AddHours(1), Moments.Now.AddHours(2), null);
+        listed.Select(item => item.Slots.Single().Postponed).Should().Equal(true, true, false);
     }
 
     /// <summary>Declare the appointment impossible through the shared change or a host's use case.</summary>

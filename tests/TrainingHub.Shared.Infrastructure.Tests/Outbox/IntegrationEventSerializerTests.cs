@@ -102,6 +102,33 @@ public sealed class IntegrationEventSerializerTests
     }
 
     /// <summary>
+    /// ENR-53. A seat taken or given back while every occurrence awaits a new date carries no
+    /// start, and survives the round trip without one: the absence is the fact, never a default
+    /// instant a notice would print as a day (ADR 0186).
+    /// </summary>
+    [Fact]
+    public void ASeatFactWithoutAStart_SurvivesTheRoundTripWithoutOne()
+    {
+        IntegrationEvent[] facts =
+        [
+            new ParticipantEnrolledIntegrationEvent(
+                Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Onsite", 3, 12, null),
+            new ParticipantWithdrewIntegrationEvent(
+                Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Remote", 0, null, null)
+        ];
+
+        foreach (var fact in facts)
+        {
+            var (name, version) = IntegrationEventTypes.NameOf(fact.GetType());
+
+            var roundTripped = IntegrationEventSerializer.Deserialize(name, version, IntegrationEventSerializer.Serialize(fact));
+
+            roundTripped.Should().Be(fact);
+            roundTripped.Should().BeAssignableTo<IParticipantSeatFact>().Which.StartsAt.Should().BeNull();
+        }
+    }
+
+    /// <summary>
     /// A payload, is never empty braces.
     /// </summary>
     /// <remarks>

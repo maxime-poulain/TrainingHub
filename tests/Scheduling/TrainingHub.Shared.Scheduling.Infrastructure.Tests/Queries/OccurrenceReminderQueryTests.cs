@@ -71,6 +71,40 @@ public sealed class OccurrenceReminderQueryTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A reminder queued before its day was postponed without a new date reads nothing, so a late
+    /// delivery or a retry announces no former slot. Once a date is set, the reminder owed for the
+    /// new start reads that start (ENR-52, NOT-21, #310).
+    /// </summary>
+    [Fact]
+    public async Task PostponedWithoutANewDate_AnAlreadyQueuedReminderReadsNothing_UntilADateIsSet()
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        var day = session.OnlyOccurrenceId();
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day, Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, session, enrollment);
+
+        (await AskAsync(enrollment.Id, day)).Should().BeNull("a former slot is no appointment (ADR 0186)");
+
+        await using (var context = _store.OpenSession())
+        {
+            var sessions = new TrainingSessionRepository(context);
+            var calendars = new TrainerCalendarRepository(context);
+            var stored = (await sessions.GetByIdAsync(session.Id))!;
+            var itsCalendar = (await calendars.GetByTrainerIdAsync(stored.TrainerId))!;
+            TrainingSessionPlanningDomainService.RescheduleOccurrence(
+                    stored, itsCalendar, day, Moments.ScheduleIn(days: 40), RescheduleReason.Unforeseen,
+                    UserId.Create(Guid.NewGuid()), Moments.Now.AddDays(1))
+                .ShouldBeSuccess();
+            sessions.Update(stored);
+            calendars.Update(itsCalendar);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await AskAsync(enrollment.Id, day))!.StartsAt.Should().Be(Moments.Now.AddDays(40));
+    }
+
+    /// <summary>
     /// A seat changed for one day, reads that day's seat and its way in; the other day reads the
     /// seat enrolled in (ADR 0142).
     /// </summary>

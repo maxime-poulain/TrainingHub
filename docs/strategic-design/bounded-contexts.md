@@ -669,6 +669,12 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   inactive at the last scheduled end. Scheduling stops returning joining details then, even
   when the attendance worker is still waiting for an occurrence outcome. Individual participation
   depends on marks and occurrence outcomes (ENR-42–43, [ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
+- The former slot of an occurrence that awaits a new date is no appointment. It keeps no enrollment
+  active and ends none: a confirmed seat with nothing left scheduled awaits new dates, held without
+  joining details and open to withdrawal while no occurrence has begun. A seat fact carries the
+  first scheduled start or none, and whoever is offered the session reads a former slot as one.
+  Nothing is stored: each read derives it from the recorded postponement
+  (ENR-52–56, [ADR 0186](../adr/0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md)).
 - A trainer can read another trainer's latest eligible evaluation and unexpired refusal motive by participant. The
   history excludes attendance marks, correction reasons and private observations. Names
   and titles come from the current accounts and Catalog (ENR-38, ADR 0171).

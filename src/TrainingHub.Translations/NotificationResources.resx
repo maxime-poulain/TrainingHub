@@ -291,6 +291,18 @@
   <data name="EnrolledForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} has enrolled in your session that begins on {1} at {2}, Brussels time.</value>
   </data>
+  <data name="EnrolledForTheTrainerSubjectPending" xml:space="preserve">
+    <value>New participant in “{0}”</value>
+  </data>
+  <data name="EnrolledForTheTrainerSubjectPendingUntitled" xml:space="preserve">
+    <value>New participant in your session</value>
+  </data>
+  <data name="EnrolledForTheTrainerBodyPending" xml:space="preserve">
+    <value>{0} has enrolled in your session of “{1}”, which awaits new dates.</value>
+  </data>
+  <data name="EnrolledForTheTrainerBodyPendingUntitled" xml:space="preserve">
+    <value>{0} has enrolled in your session that awaits new dates.</value>
+  </data>
   <data name="NegativeRecordAlertSubject" xml:space="preserve">
     <value>Review a new participant’s history</value>
   </data>
@@ -315,6 +327,18 @@
   <data name="WithdrewForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} has withdrawn from your session that begins on {1} at {2}, Brussels time.</value>
   </data>
+  <data name="WithdrewForTheTrainerSubjectPending" xml:space="preserve">
+    <value>A participant withdrew from “{0}”</value>
+  </data>
+  <data name="WithdrewForTheTrainerSubjectPendingUntitled" xml:space="preserve">
+    <value>A participant withdrew from your session</value>
+  </data>
+  <data name="WithdrewForTheTrainerBodyPending" xml:space="preserve">
+    <value>{0} has withdrawn from your session of “{1}”, which awaits new dates.</value>
+  </data>
+  <data name="WithdrewForTheTrainerBodyPendingUntitled" xml:space="preserve">
+    <value>{0} has withdrawn from your session that awaits new dates.</value>
+  </data>
   <data name="EnrollmentConfirmedSubject" xml:space="preserve">
     <value>Your enrollment in “{0}” on {1} is confirmed</value>
   </data>
@@ -326,6 +350,18 @@
   </data>
   <data name="EnrollmentConfirmedBodyUntitled" xml:space="preserve">
     <value>Your enrollment in the session that begins on {0} at {1}, Brussels time, is confirmed.</value>
+  </data>
+  <data name="EnrollmentConfirmedSubjectPending" xml:space="preserve">
+    <value>Your enrollment in “{0}” is confirmed</value>
+  </data>
+  <data name="EnrollmentConfirmedSubjectPendingUntitled" xml:space="preserve">
+    <value>Your enrollment is confirmed</value>
+  </data>
+  <data name="EnrollmentConfirmedBodyPending" xml:space="preserve">
+    <value>Your enrollment in the session of “{0}” is confirmed. Its dates were postponed and new ones have yet to be set: we will write to you as soon as they are.</value>
+  </data>
+  <data name="EnrollmentConfirmedBodyPendingUntitled" xml:space="preserve">
+    <value>Your enrollment in the session is confirmed. Its dates were postponed and new ones have yet to be set: we will write to you as soon as they are.</value>
   </data>
   <data name="EnrollmentConfirmedSeatOnsite" xml:space="preserve">
     <value>Your seat is in the room.</value>
@@ -347,6 +383,18 @@
   </data>
   <data name="WithdrawalConfirmedBodyUntitled" xml:space="preserve">
     <value>Your withdrawal from the session that was to begin on {0} at {1}, Brussels time, is recorded, and your seat is given back.</value>
+  </data>
+  <data name="WithdrawalConfirmedSubjectPending" xml:space="preserve">
+    <value>Your withdrawal from “{0}”</value>
+  </data>
+  <data name="WithdrawalConfirmedSubjectPendingUntitled" xml:space="preserve">
+    <value>Your withdrawal from the session</value>
+  </data>
+  <data name="WithdrawalConfirmedBodyPending" xml:space="preserve">
+    <value>Your withdrawal from the session of “{0}”, which awaited new dates, is recorded, and your seat is given back.</value>
+  </data>
+  <data name="WithdrawalConfirmedBodyPendingUntitled" xml:space="preserve">
+    <value>Your withdrawal from the session that awaited new dates is recorded, and your seat is given back.</value>
   </data>
   <data name="WithdrawalConfirmedNext" xml:space="preserve">
     <value>If you change your mind, you can enroll again while seats remain and enrollment is open.</value>
@@ -491,6 +539,9 @@
   </data>
   <data name="SeatOfferedBody" xml:space="preserve">
     <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} (Brussels time) to enroll onsite.</value>
+  </data>
+  <data name="SeatOfferedBodyPending" xml:space="preserve">
+    <value>{0} awaits new dates: the ones first announced were postponed. The full session costs €{1} including VAT. Accept before {2} (Brussels time) to enroll onsite.</value>
   </data>
   <data name="SessionCompletedSubject" xml:space="preserve">
     <value>Your TrainingHub session has ended</value>

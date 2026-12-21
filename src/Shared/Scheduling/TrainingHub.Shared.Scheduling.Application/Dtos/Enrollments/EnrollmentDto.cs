@@ -56,8 +56,18 @@ public sealed record EnrollmentDto
     /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, <c>Refused</c>, <c>Excluded</c>, or <c>Canceled</c> with its session.</summary>
     public required string Status { get; init; }
 
-    /// <summary>Whether the enrollment is confirmed in a published session whose last occurrence has yet to end.</summary>
+    /// <summary>
+    /// Whether the enrollment is confirmed in a published session whose last scheduled occurrence
+    /// has yet to end. The former slot of an occurrence awaiting a new date is no scheduled end (ADR 0186).
+    /// </summary>
     public bool IsActive { get; init; }
+
+    /// <summary>
+    /// Whether the enrollment holds its seat with nothing left to attend until a date is set: it is
+    /// confirmed, its session is published, no scheduled end is ahead and an occurrence awaits a
+    /// new date. Never true of an active enrollment (ADR 0186).
+    /// </summary>
+    public bool AwaitsNewDates { get; init; }
 
     /// <summary>When the participant gave the seat back, or <see langword="null"/>.</summary>
     public DateTimeOffset? WithdrawnAt { get; init; }

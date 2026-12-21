@@ -240,6 +240,47 @@ public sealed class EnrollmentNoticeConsumerTests
     }
 
     /// <summary>
+    /// ENR-53. A seat taken or given back while every occurrence awaits a new date reaches the
+    /// trainer and the member without a start, so that no notice names a day, and the member's
+    /// confirmation carries the access as it is read then: none (ADR 0186).
+    /// </summary>
+    [Fact]
+    public async Task ASeatChangedWhileEveryOccurrenceAwaitsANewDate_ReachesEveryNoticeWithoutAStart()
+    {
+        TrainerHasAnAccount();
+        ParticipantHasAnAccount();
+        var pending = Seat with { StartsAt = null };
+        var enrolled = Enrolled() with { StartsAt = null };
+        var withdrew = Withdrew() with { StartsAt = null };
+        _composer.Setup(composer => composer.ParticipantEnrolledForTheTrainer("fr", "Alan Turing", "Ada Lovelace", pending))
+            .Returns(new Notification("enrolled", "for the trainer"));
+        _composer.Setup(composer => composer.ParticipantWithdrewForTheTrainer("fr", "Alan Turing", "Ada Lovelace", pending))
+            .Returns(new Notification("withdrew", "for the trainer"));
+        _composer.Setup(composer => composer.EnrollmentConfirmed("en", "Ada Lovelace", pending, null))
+            .Returns(new Notification("enrolled", "for the member"));
+        _composer.Setup(composer => composer.WithdrawalConfirmed("en", "Ada Lovelace", pending))
+            .Returns(new Notification("withdrew", "for the member"));
+
+        await TrainerOfAnEnrollment().HandleAsync(enrolled, CancellationToken.None);
+        await new NotifyParticipantWhenParticipantEnrolledIntegrationEventHandler(
+                _participants.Object, new Mock<IEnrollmentAccessQuery>().Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(enrolled, CancellationToken.None);
+        await new NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler(
+                _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+                NullLogger<NotifyTrainerWhenParticipantWithdrewIntegrationEventHandler>.Instance)
+            .HandleAsync(withdrew, CancellationToken.None);
+        await new NotifyParticipantWhenParticipantWithdrewIntegrationEventHandler(
+                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(withdrew, CancellationToken.None);
+
+        _sent.Should().Equal(
+            new EmailMessage("trainer@account.example.org", "enrolled", "for the trainer"),
+            new EmailMessage("ada@example.org", "enrolled", "for the member"),
+            new EmailMessage("trainer@account.example.org", "withdrew", "for the trainer"),
+            new EmailMessage("ada@example.org", "withdrew", "for the member"));
+    }
+
+    /// <summary>
     /// A change of seat for one day, is written to the trainer in their language, naming the
     /// participant, the day, the seat held on it now and the room as the change left it; a trainer
     /// or a participant whose account is gone is written nothing (ADR 0143).
@@ -388,6 +429,49 @@ public sealed class EnrollmentNoticeConsumerTests
         await consumer.HandleAsync(fact, CancellationToken.None);
         clock.Setup(provider => provider.GetUtcNow()).Returns(deadline);
         await consumer.HandleAsync(fact, CancellationToken.None);
+
+        _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
+    }
+
+    /// <summary>
+    /// ENR-55. An offered seat names the first start that still stands, and none while every
+    /// occurrence awaits a new date: a former slot is offered to nobody as the day the session
+    /// begins (ADR 0186).
+    /// </summary>
+    /// <param name="everyDayPostponed">Whether the second day lost its date as well.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InviteMember_NamesTheFirstStartThatStillStands(bool everyDayPostponed)
+    {
+        ParticipantHasAnAccount();
+        var fact = new SeatOfferedIntegrationEvent(Guid.CreateVersion7(), Guid.CreateVersion7(), ParticipantId);
+        var now = StartsAt.AddDays(-4);
+        var deadline = now.AddHours(24);
+        var clock = new Mock<TimeProvider>();
+        clock.Setup(provider => provider.GetUtcNow()).Returns(now);
+        var entries = new Mock<IWaitingEntryQuery>();
+        entries.Setup(query => query.GetAsync(fact.TrainingSessionId, ParticipantId, now, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new WaitingEntryDto
+            {
+                Id = fact.WaitingEntryId,
+                TrainingId = TrainingId,
+                AmountIncludingVat = 100m,
+                ExpiresAt = deadline,
+                Occurrences =
+                [
+                    new() { StartsAt = StartsAt, EndsAt = StartsAt.AddHours(2), Postponed = true },
+                    new() { StartsAt = StartsAt.AddDays(1), EndsAt = StartsAt.AddDays(1).AddHours(2), Postponed = everyDayPostponed }
+                ]
+            });
+        DateTimeOffset? firstStartThatStands = everyDayPostponed ? null : StartsAt.AddDays(1);
+        _composer.Setup(composer => composer.SeatOffered("en", "Ada Lovelace", "Advanced C#",
+                new SeatOfferDetails(fact.TrainingSessionId, fact.WaitingEntryId, firstStartThatStands, 100m, deadline)))
+            .Returns(new Notification("subject", "body"));
+
+        await new InviteMemberWhenSeatOfferedIntegrationEventHandler(
+                _participants.Object, _titles.Object, entries.Object, clock.Object, _composer.Object, _emailSender.Object)
+            .HandleAsync(fact, CancellationToken.None);
 
         _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
     }

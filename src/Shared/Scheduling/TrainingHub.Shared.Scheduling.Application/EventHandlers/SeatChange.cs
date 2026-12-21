@@ -10,7 +10,7 @@ namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 /// </summary>
 /// <remarks>
 /// The enrollment's events name the session and nothing more (ADR 0136). Its training, its trainer,
-/// its first occurrence and its seats are read here, inside the save that changed the seat, from the
+/// its first scheduled occurrence and its seats are read here, inside the save that changed the seat, from the
 /// session this unit of work holds, so the count is the one the change produced.
 /// </remarks>
 /// <param name="TrainingId">The training the session is planned for.</param>
@@ -22,8 +22,11 @@ namespace TrainingHub.Shared.Scheduling.Application.EventHandlers;
 /// How many seats the room offers, or <see langword="null"/> for a remote seat, which no capacity
 /// bounds.
 /// </param>
-/// <param name="StartsAt">When its first occurrence begins.</param>
-internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTaken, int? Seats, DateTimeOffset StartsAt)
+/// <param name="StartsAt">
+/// When its first scheduled occurrence begins, or <see langword="null"/> while every occurrence
+/// awaits a new date: a former slot is announced to nobody as the day the session begins (ADR 0186).
+/// </param>
+internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTaken, int? Seats, DateTimeOffset? StartsAt)
 {
     /// <summary>
     /// Reads the session a seat was taken in or given back to.
@@ -49,7 +52,7 @@ internal sealed record SeatChange(Guid TrainingId, Guid TrainerId, int SeatsTake
             session.TrainerId.Value,
             session.Occurrences.Max(occurrence => occurrence.Occupancy.TakenFor(seat)),
             seat == DeliveryChoice.Onsite ? session.Delivery?.OnsiteCapacity?.Seats : null,
-            session.Occurrences.Min(occurrence => occurrence.Schedule.StartsAt));
+            session.FirstScheduledStart);
     }
 
     /// <summary>The fact a seat taken becomes, the session's side read here.</summary>

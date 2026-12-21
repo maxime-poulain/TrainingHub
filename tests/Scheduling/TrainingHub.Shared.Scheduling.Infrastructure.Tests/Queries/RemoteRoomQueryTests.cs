@@ -53,6 +53,36 @@ public sealed class RemoteRoomQueryTests : IAsyncLifetime
         (await AskAsync(TrainingSessionId.Generate())).Should().BeNull();
     }
 
+    /// <summary>
+    /// The former slot of a day postponed without a new date ends nothing: the room is announced
+    /// until the last day that kept its date ends, and to nobody while every day awaits a new one
+    /// (ENR-52, NOT-19, #310).
+    /// </summary>
+    [Fact]
+    public async Task ADayPostponedWithoutANewDate_IsNoEndToAnnounceTheRoomUntil()
+    {
+        var planned = Sessions.PublishedOverTwoDays();
+        var days = planned.Session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).ToArray();
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(planned.Session, planned.Calendar, days[1].Id, Moments.Now)
+            .ShouldBeSuccess();
+        var session = await StoreAsync(planned);
+
+        (await AskAsync(session.Id)).Should().Be(new RemoteRoomDto(
+            "https://meet.example.com/room-1",
+            null,
+            days[0].Schedule.EndsAt));
+
+        await using (var context = _store.OpenSession())
+        {
+            var stored = (await new TrainingSessionRepository(context).GetByIdAsync(session.Id))!;
+            var calendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(stored.TrainerId))!;
+            TrainingSessionPlanningDomainService.PostponeWithoutDate(stored, calendar, days[0].Id, Moments.Now).ShouldBeSuccess();
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await AskAsync(session.Id)).Should().BeNull();
+    }
+
     private async Task<TrainingSession> StoreAsync(PlannedSession planned)
     {
         await using var context = _store.OpenSession();

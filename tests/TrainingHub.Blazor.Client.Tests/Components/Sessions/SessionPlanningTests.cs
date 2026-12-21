@@ -299,6 +299,30 @@ public sealed class SessionPlanningTests : ComponentTest
         planning.FindAll(".th-planning-day-remote").Should().HaveCount(remoteLines);
     }
 
+    /// <summary>
+    /// A day awaiting a new date tells its trainer since when, and one read without that instant
+    /// still says a new date is pending; a day that kept its date says neither (ENR-56, #310).
+    /// </summary>
+    [Fact]
+    public void ADayAwaitingADate_TellsItsTrainerSinceWhen()
+    {
+        var postponedAt = new DateTimeOffset(2027, 3, 10, 14, 0, 0, TimeSpan.Zero);
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        session.Occurrences.First().Postponed = true;
+        session.Occurrences.First().PostponedAt = postponedAt;
+
+        var planning = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, session));
+
+        planning.FindAll(".th-planning-postponed").Should().ContainSingle()
+            .Which.TextContent.Trim().Should().Be($"Postponed on {SessionTimes.Day(postponedAt)}, new date pending");
+
+        session.Occurrences.First().PostponedAt = null;
+        var withoutItsInstant = Render<SessionPlanning>(parameters => parameters.Add(view => view.Session, session));
+
+        withoutItsInstant.FindAll(".th-planning-postponed").Should().ContainSingle()
+            .Which.TextContent.Trim().Should().Be("Postponed, new date pending");
+    }
+
     /// <summary>A session read only shows its days and offers no way to change them.</summary>
     [Fact]
     public void AFrozenSession_ShowsItsDaysOnly()

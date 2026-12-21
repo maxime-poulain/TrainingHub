@@ -56,15 +56,33 @@ public sealed class EnrollmentStatus : ValueObject
     private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled, Refused, Excluded];
 
     /// <summary>
-    /// A confirmed enrollment is active until the last occurrence ends, even between occurrences.
-    /// Completion may be recorded later. Neither confirmation nor activity proves attendance.
+    /// A confirmed enrollment is active until the last scheduled occurrence ends, even between
+    /// occurrences. Completion may be recorded later. Neither confirmation nor activity proves attendance.
     /// </summary>
     /// <param name="sessionStatus">The session's current status.</param>
-    /// <param name="lastEnd">The latest scheduled end, or null when there are no occurrences.</param>
+    /// <param name="lastScheduledEnd">
+    /// The latest end still scheduled, or null when no occurrence has one. The former slot of an
+    /// occurrence awaiting a new date is none (ADR 0186).
+    /// </param>
     /// <param name="now">The instant of the read.</param>
     /// <returns>Whether the participant still has an active enrollment.</returns>
-    public bool IsActiveAt(TrainingSessionStatus sessionStatus, DateTimeOffset? lastEnd, DateTimeOffset now)
-        => this == Confirmed && sessionStatus == TrainingSessionStatus.Published && now < lastEnd;
+    public bool IsActiveAt(TrainingSessionStatus sessionStatus, DateTimeOffset? lastScheduledEnd, DateTimeOffset now)
+        => this == Confirmed && sessionStatus == TrainingSessionStatus.Published && now < lastScheduledEnd;
+
+    /// <summary>
+    /// A confirmed enrollment awaits new dates while its published session has nothing scheduled
+    /// ahead and an occurrence still to be given a date. The seat is held and nothing can be
+    /// joined, so this is neither activity nor the end of the session (ADR 0186).
+    /// </summary>
+    /// <param name="sessionStatus">The session's current status.</param>
+    /// <param name="lastScheduledEnd">The latest end still scheduled, or null when no occurrence has one.</param>
+    /// <param name="anOccurrenceAwaitsANewDate">Whether an occurrence was postponed without a new date.</param>
+    /// <param name="now">The instant of the read.</param>
+    /// <returns>Whether the participant holds a seat with nothing left to attend until a date is set.</returns>
+    public bool AwaitsNewDatesAt(
+        TrainingSessionStatus sessionStatus, DateTimeOffset? lastScheduledEnd, bool anOccurrenceAwaitsANewDate, DateTimeOffset now)
+        => this == Confirmed && sessionStatus == TrainingSessionStatus.Published
+           && anOccurrenceAwaitsANewDate && !IsActiveAt(sessionStatus, lastScheduledEnd, now);
 
     /// <summary>
     /// Determines the full refund owed when no occurrence was delivered (FIN-07, FIN-10, FIN-11).

@@ -9,8 +9,9 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 /// <inheritdoc />
 /// <remarks>
 /// The session is read whole, with its occurrences, and nothing is tracked: this runs in the scope
-/// the delivery worker opened. The last occurrence's end is taken in memory, since the schedule is stored
-/// as a moment no provider orders the same way.
+/// the delivery worker opened. The last scheduled end is the session's to say, in memory, since the
+/// schedule is stored as a moment no provider orders the same way. While every occurrence awaits a
+/// new date there is none, and nobody is told how to join a former slot (ADR 0186).
 /// </remarks>
 public sealed class RemoteRoomQuery(SchedulingDbContext schedulingDbContext) : IRemoteRoomQuery
 {
@@ -26,14 +27,11 @@ public sealed class RemoteRoomQuery(SchedulingDbContext schedulingDbContext) : I
 
         if (session?.Status != TrainingSessionStatus.Published
             || session.Delivery?.RemoteAccess is not { } room
-            || session.Occurrences.Count == 0)
+            || session.LastScheduledEnd is not { } lastScheduledEnd)
         {
             return null;
         }
 
-        return new RemoteRoomDto(
-            room.Url.AbsoluteUri,
-            room.Instructions?.Value,
-            session.Occurrences.Max(occurrence => occurrence.Schedule.EndsAt));
+        return new RemoteRoomDto(room.Url.AbsoluteUri, room.Instructions?.Value, lastScheduledEnd);
     }
 }

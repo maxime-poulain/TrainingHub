@@ -17,8 +17,8 @@ public interface IRemoteRoomQuery
     /// <param name="trainingSessionId">The session.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
     /// <returns>
-    /// The room and when the session's last occurrence ends, or <see langword="null"/> when the session is
-    /// not published or has no remote room.
+    /// The room and when the session's last scheduled occurrence ends, or <see langword="null"/> when the
+    /// session is not published, has no remote room or has no occurrence left with a date (ADR 0186).
     /// </returns>
     Task<RemoteRoomDto?> GetByTrainingSessionIdAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 }
@@ -28,5 +28,5 @@ public interface IRemoteRoomQuery
 /// </summary>
 /// <param name="Url">The room's address.</param>
 /// <param name="Instructions">What to know before joining it, or <see langword="null"/>.</param>
-/// <param name="EndsAt">When the session's last occurrence ends; after it, nobody has to join.</param>
+/// <param name="EndsAt">When the session's last scheduled occurrence ends; after it, nobody has to join.</param>
 public sealed record RemoteRoomDto(string Url, string? Instructions, DateTimeOffset EndsAt);

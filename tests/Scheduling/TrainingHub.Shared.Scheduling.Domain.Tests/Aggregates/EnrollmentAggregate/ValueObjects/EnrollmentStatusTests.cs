@@ -32,4 +32,49 @@ public sealed class EnrollmentStatusTests
         EnrollmentStatus.Confirmed.IsActiveAt(TrainingSessionStatus.Canceled, end, Moments.Now).Should().BeFalse();
         EnrollmentStatus.Confirmed.IsActiveAt(TrainingSessionStatus.Draft, end, Moments.Now).Should().BeFalse();
     }
+
+    /// <summary>
+    /// ENR-52. With nothing scheduled ahead and an occurrence still to be given a date, a confirmed
+    /// seat is held: the enrollment is neither active nor over. The last scheduled end is exclusive.
+    /// </summary>
+    [Fact]
+    public void AwaitsNewDatesAt_WithNothingScheduledAhead_HoldsTheSeatWithoutActivity()
+    {
+        var now = Moments.Now;
+        var confirmed = EnrollmentStatus.Confirmed;
+
+        confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Published, null, true, now).Should().BeTrue();
+        confirmed.IsActiveAt(TrainingSessionStatus.Published, null, now).Should().BeFalse();
+
+        confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Published, now.AddTicks(1), true, now).Should().BeFalse();
+        confirmed.IsActiveAt(TrainingSessionStatus.Published, now.AddTicks(1), now).Should().BeTrue();
+        confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Published, now, true, now).Should().BeTrue();
+        confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Published, now.AddTicks(-1), true, now).Should().BeTrue();
+    }
+
+    /// <summary>ENR-52. A session whose every occurrence kept its date is over once the last one ends: nothing is awaited.</summary>
+    [Fact]
+    public void AwaitsNewDatesAt_WithNoOccurrenceAwaitingADate_IsNeverTrue()
+    {
+        var now = Moments.Now;
+
+        EnrollmentStatus.Confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Published, now, false, now).Should().BeFalse();
+        EnrollmentStatus.Confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Published, now.AddDays(1), false, now).Should().BeFalse();
+        EnrollmentStatus.Confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Published, null, false, now).Should().BeFalse();
+    }
+
+    /// <summary>ENR-52. A seat given back, refused or lost holds nothing, and neither does a seat in a session that left the offer.</summary>
+    [Fact]
+    public void AwaitsNewDatesAt_OutsideAConfirmedSeatInAPublishedSession_IsNeverTrue()
+    {
+        var now = Moments.Now;
+
+        EnrollmentStatus.Withdrawn.AwaitsNewDatesAt(TrainingSessionStatus.Published, null, true, now).Should().BeFalse();
+        EnrollmentStatus.Refused.AwaitsNewDatesAt(TrainingSessionStatus.Published, null, true, now).Should().BeFalse();
+        EnrollmentStatus.Excluded.AwaitsNewDatesAt(TrainingSessionStatus.Published, null, true, now).Should().BeFalse();
+        EnrollmentStatus.Canceled.AwaitsNewDatesAt(TrainingSessionStatus.Canceled, null, true, now).Should().BeFalse();
+        EnrollmentStatus.Confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Canceled, null, true, now).Should().BeFalse();
+        EnrollmentStatus.Confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Completed, null, true, now).Should().BeFalse();
+        EnrollmentStatus.Confirmed.AwaitsNewDatesAt(TrainingSessionStatus.Draft, null, true, now).Should().BeFalse();
+    }
 }

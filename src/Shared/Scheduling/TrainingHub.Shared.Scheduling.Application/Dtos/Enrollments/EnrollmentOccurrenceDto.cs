@@ -21,7 +21,10 @@ public sealed record EnrollmentOccurrenceDto
     /// <summary>The first start if the occurrence was moved while under way, otherwise null.</summary>
     public DateTimeOffset? InterruptedStart { get; init; }
 
-    /// <summary>The displayed slot was postponed and a replacement date has yet to be confirmed.</summary>
+    /// <summary>
+    /// The occurrence was postponed and a new date has yet to be confirmed: the slot read here is
+    /// its former one, an appointment no longer (ADR 0186).
+    /// </summary>
     public bool Postponed { get; init; }
 
     /// <summary>When it ends.</summary>

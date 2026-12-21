@@ -48,7 +48,7 @@
                                 <MudLink Href="@($"/catalog/trainers/{slot.AssignedTrainerId}")">@L["AssignedTrainer"]</MudLink>
                                 @if (slot.Postponed || slot.NeedsReplacement)
                                 {
-                                    <MudText Color="Color.Warning">@(slot.Postponed ? L["Postponed"] : L["WaitingForTrainer"])</MudText>
+                                    <MudText Color="Color.Warning" Class="th-replacement-hold">@HoldText(slot)</MudText>
                                 }
                                 @if (slot.ProposedStart is { } start && slot.ProposedEnd is { } end)
                                 {
@@ -191,6 +191,15 @@
 
     /// <inheritdoc />
     protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    // Why a class is on hold. One called off without a new date says since when it awaits it, so an
+    // old postponement reads as one to whoever must set the date (ADR 0186).
+    private string HoldText(ReplacementSlotHttpResponse slot) => slot switch
+    {
+        { PostponedAt: { } since } => L["PostponedSince", SessionTimes.Day(since)],
+        { Postponed: true } => L["Postponed"],
+        _ => L["WaitingForTrainer"]
+    };
 
     private async Task LoadAsync(int page)
     {

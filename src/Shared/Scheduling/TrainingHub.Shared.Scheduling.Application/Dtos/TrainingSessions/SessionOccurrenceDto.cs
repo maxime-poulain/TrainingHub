@@ -11,4 +11,10 @@ public sealed class SessionOccurrenceDto
 
     /// <summary>When it ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
+
+    /// <summary>
+    /// The occurrence was postponed and a new date has yet to be confirmed: the slot read here is
+    /// its former one, an appointment no longer (ADR 0186).
+    /// </summary>
+    public bool Postponed { get; init; }
 }

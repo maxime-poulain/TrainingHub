@@ -27,7 +27,8 @@ public static class OfferedSessionProjections
                 .Select(occurrence => new SessionOccurrenceDto
                 {
                     StartsAt = occurrence.Schedule.StartsAt,
-                    EndsAt = occurrence.Schedule.EndsAt
+                    EndsAt = occurrence.Schedule.EndsAt,
+                    Postponed = occurrence.PostponedAt != null
                 })
                 .ToList(),
             Mode = ModeOf(session.Delivery),

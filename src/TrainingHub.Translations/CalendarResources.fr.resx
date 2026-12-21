@@ -93,6 +93,7 @@
   <data name="WaitingForTrainer" xml:space="preserve"><value>Remplaçant recherché</value></data>
   <data name="WaitingForAnswer" xml:space="preserve"><value>En attente de réponse</value></data>
   <data name="Postponed" xml:space="preserve"><value>Reporté, nouvelle date à convenir</value></data>
+  <data name="PostponedSince" xml:space="preserve"><value>Reporté le {0}, nouvelle date à convenir</value></data>
   <data name="NewSlot" xml:space="preserve"><value>Convenir d’un autre horaire pour ce cours</value></data>
   <data name="NewTime" xml:space="preserve"><value>Horaire proposé</value></data>
   <data name="ReplacementDeadline" xml:space="preserve"><value>Répondez pour cet ensemble de cours avant le {0} à {1}.</value></data>

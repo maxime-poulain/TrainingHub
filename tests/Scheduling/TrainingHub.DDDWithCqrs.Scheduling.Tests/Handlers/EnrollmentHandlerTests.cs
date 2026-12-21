@@ -7,11 +7,14 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.R
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RescheduleOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
 
@@ -523,6 +526,196 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
             seatsTaken.Should().Equal(1, 1);
         }
     }
+
+    /// <summary>
+    /// With every day postponed without a new date nothing is left to attend. From inside the first
+    /// former slot to long after the last former end, both queries say the seat is held and awaits
+    /// new dates, never that the enrollment is active or its session over, and give no way in.
+    /// Nothing has begun, so the seat can still be given back, on every day (ENR-52, ENR-10, #310).
+    /// </summary>
+    /// <param name="hoursFromTheLastFormerEnd">When the member reads, counted from the last former end.</param>
+    [Theory]
+    [InlineData(-26)]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(24 * 30)]
+    public async Task EveryDayPostponed_HoldsTheSeatWithoutAccess_AndLeavesWithdrawalOpen(int hoursFromTheLastFormerEnd)
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var enrolled = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var days = enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, days[0].Id);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, days[1].Id);
+        _fixture.Now = days[1].EndsAt.AddHours(hoursFromTheLastFormerEnd);
+
+        var detail = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var page = await _fixture.GetMemberEnrollmentsAsync();
+
+        foreach (var read in new[] { detail, page.Items.Single() })
+        {
+            read.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
+            read.IsActive.Should().BeFalse();
+            read.AwaitsNewDates.Should().BeTrue();
+            read.Session!.Status.Should().Be("Published");
+            read.Session.Access.Should().BeNull();
+            read.Session.Occurrences.Select(day => day.Postponed).Should().Equal(true, true);
+        }
+
+        (await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId))).ShouldBeSuccess();
+
+        var stored = (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!;
+        stored.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        stored.WithdrawnAt.Should().Be(_fixture.Now);
+        (await OnsiteSeatsByDayAsync(trainingSessionId)).Should().Equal(0, 0);
+        var afterwards = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        afterwards.AwaitsNewDates.Should().BeFalse();
+        afterwards.IsActive.Should().BeFalse();
+    }
+
+    /// <summary>
+    /// A day that keeps its date keeps the enrollment active until that day ends, whatever the former
+    /// slot of the postponed day beside it. At that very instant the seat awaits new dates instead of
+    /// reading as a session that is over, access stops, and the seat is kept because the session
+    /// has begun (ENR-52, ENR-42, ENR-11, #310).
+    /// </summary>
+    /// <param name="postponeTheFirstDay">Whether the first day is the postponed one, or the second.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADayThatKeepsItsDate_KeepsTheEnrollmentActiveUntilItEnds_ThenTheSeatAwaitsNewDates(bool postponeTheFirstDay)
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var enrolled = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var days = enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        var (postponed, kept) = postponeTheFirstDay ? (days[0], days[1]) : (days[1], days[0]);
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, postponed.Id);
+
+        _fixture.Now = kept.EndsAt.AddTicks(-1);
+        var before = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var pageBefore = await _fixture.GetMemberEnrollmentsAsync();
+        _fixture.Now = kept.EndsAt;
+        var after = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var pageAfter = await _fixture.GetMemberEnrollmentsAsync();
+        var result = await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId));
+
+        foreach (var read in new[] { before, pageBefore.Items.Single() })
+        {
+            read.IsActive.Should().BeTrue();
+            read.AwaitsNewDates.Should().BeFalse();
+            read.Session!.Access!.Street.Should().Be("Rue de la Loi 16");
+        }
+
+        foreach (var read in new[] { after, pageAfter.Items.Single() })
+        {
+            read.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
+            read.IsActive.Should().BeFalse();
+            read.AwaitsNewDates.Should().BeTrue();
+            read.Session!.Status.Should().Be("Published");
+            read.Session.Access.Should().BeNull();
+        }
+
+        result.ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+        (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+        (await OnsiteSeatsByDayAsync(trainingSessionId)).Should().Equal(1, 1);
+    }
+
+    /// <summary>
+    /// A new date makes a postponed day an appointment again: the enrollment is active until that
+    /// day ends, with the way in for the seat held on it, while the other day still awaits its own
+    /// date and takes the seat back to waiting once the dated one is over (ENR-54, #310).
+    /// </summary>
+    [Fact]
+    public async Task OnceADayHasItsNewDate_TheEnrollmentIsActiveAgain_WhileTheOtherDayStillAwaitsItsOwn()
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var days = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, days[0].Id);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, days[1].Id);
+        _fixture.Now = days[1].EndsAt.AddDays(2);
+
+        (await _fixture.SendAsync(AWeekLater(trainingSessionId, days[0].Id))).ShouldBeSuccess();
+
+        var active = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var pageActive = await _fixture.GetMemberEnrollmentsAsync();
+        _fixture.Now = days[0].EndsAt.AddDays(7);
+        var waiting = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var pageWaiting = await _fixture.GetMemberEnrollmentsAsync();
+
+        foreach (var read in new[] { active, pageActive.Items.Single() })
+        {
+            read.IsActive.Should().BeTrue();
+            read.AwaitsNewDates.Should().BeFalse();
+            read.Session!.Access!.Street.Should().Be("Rue de la Loi 16");
+            read.Session.Occurrences.Should().BeEquivalentTo(
+            [
+                new { days[0].Id, StartsAt = days[0].StartsAt.AddDays(7), Postponed = false },
+                new { days[1].Id, days[1].StartsAt, Postponed = true }
+            ]);
+        }
+
+        foreach (var read in new[] { waiting, pageWaiting.Items.Single() })
+        {
+            read.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
+            read.IsActive.Should().BeFalse();
+            read.AwaitsNewDates.Should().BeTrue();
+            read.Session!.Access.Should().BeNull();
+        }
+    }
+
+    /// <summary>
+    /// A session canceled while every day awaits a new date is canceled like any other: the seat
+    /// awaits nothing any longer, and no new date can be set that would revive it (ENR-53, #310).
+    /// </summary>
+    [Fact]
+    public async Task CanceledWhileEveryDayAwaitsANewDate_TheSeatAwaitsNothing_AndNoNewDateRevivesIt()
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var days = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, days[0].Id);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, days[1].Id);
+        _fixture.Now = days[1].EndsAt.AddDays(2);
+        (await _fixture.SendAsync(new CancelTrainingSessionCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            Cause = "VenueUnavailable"
+        })).ShouldBeSuccess();
+
+        var result = await _fixture.SendAsync(AWeekLater(trainingSessionId, days[0].Id));
+        var detail = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var page = await _fixture.GetMemberEnrollmentsAsync();
+
+        result.ShouldContainError(TrainingSessionErrorCodes.Canceled);
+        foreach (var read in new[] { detail, page.Items.Single() })
+        {
+            read.IsActive.Should().BeFalse();
+            read.AwaitsNewDates.Should().BeFalse();
+            read.Session!.Status.Should().Be("Canceled");
+            read.Session.Access.Should().BeNull();
+        }
+    }
+
+    // The first day's hours a week later: a slot that follows both former ones.
+    private static RescheduleTrainingOccurrenceCommand AWeekLater(Guid trainingSessionId, Guid occurrenceId) => new()
+    {
+        TrainingSessionId = trainingSessionId,
+        TrainingOccurrenceId = occurrenceId,
+        Day = new DateOnly(2027, 3, 22),
+        StartsAt = new TimeOnly(9, 0),
+        EndsAt = new TimeOnly(12, 0),
+        Reason = "Unforeseen"
+    };
 
     /// <summary>
     /// An hour into the former slot of a day postponed without a new date, a withdrawal that loses

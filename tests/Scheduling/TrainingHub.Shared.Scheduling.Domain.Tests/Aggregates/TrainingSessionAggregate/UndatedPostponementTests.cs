@@ -165,4 +165,67 @@ public sealed class UndatedPostponementTests
         day.NeedsReplacement.Should().BeFalse();
         initial.Commitments.Should().HaveCount(2);
     }
+
+    /// <summary>
+    /// ENR-52. A former slot is no appointment: it is neither the day the session begins nor the
+    /// end of anything, and a new date brings the occurrence back among the scheduled ones.
+    /// </summary>
+    [Fact]
+    public void PostponeWithoutDate_TakesTheFormerSlotOutOfWhatIsScheduled_UntilANewDateIsSet()
+    {
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(item => item.Schedule.StartsAt).ToArray();
+        var first = days[0].Schedule;
+        var second = days[1].Schedule;
+        session.FirstScheduledStart.Should().Be(first.StartsAt);
+        session.LastScheduledEnd.Should().Be(second.EndsAt);
+
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, initial, days[1].Id, Moments.Now).ShouldBeSuccess();
+
+        days[1].AwaitsNewDate.Should().BeTrue();
+        days[0].AwaitsNewDate.Should().BeFalse();
+        session.FirstScheduledStart.Should().Be(first.StartsAt);
+        session.LastScheduledEnd.Should().Be(first.EndsAt);
+
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, initial, days[0].Id, Moments.Now).ShouldBeSuccess();
+
+        session.FirstScheduledStart.Should().BeNull();
+        session.LastScheduledEnd.Should().BeNull();
+        days[0].Schedule.Should().Be(first, "the former slot stays readable as a reference");
+
+        var next = Moments.ScheduleIn(40);
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, initial, days[0].Id, next,
+            RescheduleReason.Unforeseen, _owner, Moments.Now).ShouldBeSuccess();
+
+        days[0].AwaitsNewDate.Should().BeFalse();
+        session.FirstScheduledStart.Should().Be(next.StartsAt);
+        session.LastScheduledEnd.Should().Be(next.EndsAt);
+    }
+
+    /// <summary>
+    /// ENR-52. A search for cover keeps its date: the occurrence stays an appointment until its
+    /// start passes without cover, and the missed start is then recorded as a postponement.
+    /// </summary>
+    [Fact]
+    public void ASearchForCover_KeepsTheOccurrenceScheduled_UntilItsStartPassesWithoutCover()
+    {
+        var (session, _) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        var slot = day.Schedule;
+        TrainingSessionPlanningDomainService.ProposeReplacement(session, _candidate, _owner, [day.Id], Moments.Now)
+            .ShouldBeSuccess();
+
+        day.NeedsReplacement.Should().BeTrue();
+        day.AwaitsNewDate.Should().BeFalse();
+        session.FirstScheduledStart.Should().Be(slot.StartsAt);
+        session.LastScheduledEnd.Should().Be(slot.EndsAt);
+
+        session.ExpireReplacements(slot.StartsAt.AddTicks(-1)).ShouldBeSuccess();
+        day.AwaitsNewDate.Should().BeFalse();
+
+        session.ExpireReplacements(slot.StartsAt).ShouldBeSuccess();
+        day.AwaitsNewDate.Should().BeTrue();
+        session.FirstScheduledStart.Should().BeNull();
+        session.LastScheduledEnd.Should().BeNull();
+    }
 }

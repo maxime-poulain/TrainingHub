@@ -5,15 +5,18 @@
 @inject IStringLocalizer<CommonResources> Common
 
 @* The one question enrolling asks — which seat — beside what the member is agreeing to: the days,
-   and the price, frozen the moment they confirm (ADR 0124, ADR 0127). The refusal is read here,
-   where another seat can still be chosen (ADR 0128). *@
+   and the price, frozen the moment they confirm (ADR 0124, ADR 0127). A day awaiting a new date
+   is named as the former slot it is (ADR 0186). The refusal is read here, where another seat can
+   still be chosen (ADR 0128). *@
 <MudDialog>
     <DialogContent>
         <MudStack Spacing="3">
             @foreach (var occurrence in Session.Occurrences)
             {
                 <MudText Typo="Typo.body1" Class="th-enroll-occurrence">
-                    @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                    @(occurrence.Postponed
+                        ? L["OccurrenceFormerSlotPending", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                        : L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)])
                 </MudText>
             }
 

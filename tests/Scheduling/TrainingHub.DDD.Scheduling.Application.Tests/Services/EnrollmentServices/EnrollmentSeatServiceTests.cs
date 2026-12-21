@@ -63,6 +63,36 @@ public sealed class EnrollmentSeatServiceTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The seat held for a day postponed without a new date gives no way in: a participant in the
+    /// room one day and in the remote room the other reads only the way into the day that kept its
+    /// date, on both reads (ENR-52, ENR-34, #310).
+    /// </summary>
+    /// <param name="postponeTheRemoteDay">Whether the postponed day is the one followed remotely, or the one in the room.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APostponedDay_GivesNoWayIn_ThroughTheSeatHeldForIt(bool postponeTheRemoteDay)
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrollmentId = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        var days = await DaysAsync(session.Id);
+        (await ChangeSeatAsync(enrollmentId, days[1], "Remote")).ShouldBeSuccess();
+
+        await _fixture.PostponeWithoutDateAsync(session.Id, postponeTheRemoteDay ? days[1] : days[0]);
+
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        var read = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollmentId))).ShouldBeSuccess();
+        foreach (var enrollment in new[] { page.Items.Single(), read })
+        {
+            enrollment.IsActive.Should().BeTrue();
+            enrollment.AwaitsNewDates.Should().BeFalse();
+            enrollment.Session!.Occurrences.Select(day => day.Seat).Should().Equal("Onsite", "Remote");
+            enrollment.Session.Access!.Street.Should().Be(postponeTheRemoteDay ? "Rue de la Loi 16" : null);
+            enrollment.Session.Access.RemoteUrl.Should().Be(postponeTheRemoteDay ? null : "https://meet.example.com/session");
+        }
+    }
+
+    /// <summary>
     /// The trainer reads the seats taken day by day, and the roster names the days a participant
     /// follows from another seat than the one they enrolled in.
     /// </summary>

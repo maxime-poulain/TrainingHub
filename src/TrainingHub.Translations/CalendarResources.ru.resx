@@ -93,6 +93,7 @@
   <data name="WaitingForTrainer" xml:space="preserve"><value>Требуется замена</value></data>
   <data name="WaitingForAnswer" xml:space="preserve"><value>Ожидаем ответа</value></data>
   <data name="Postponed" xml:space="preserve"><value>Перенесено, дата уточняется</value></data>
+  <data name="PostponedSince" xml:space="preserve"><value>Перенос объявлен: {0}. Новая дата уточняется.</value></data>
   <data name="NewSlot" xml:space="preserve"><value>Согласовать новое время занятия</value></data>
   <data name="NewTime" xml:space="preserve"><value>Предложенное время</value></data>
   <data name="ReplacementDeadline" xml:space="preserve"><value>Ответьте по всем этим занятиям до {0} в {1}.</value></data>

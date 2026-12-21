@@ -36,6 +36,10 @@ public sealed class ReplacementScheduleQuery(
         var page = await sessions.OrderByDescending(item => item.Replacements.Any(invitation =>
                 invitation.Outcome == TrainerReplacement.Pending && invitation.ExpiresAt > now))
             .ThenByDescending(item => item.Occurrences.Any(slot => slot.NeedsReplacement || slot.Schedule.StartsAt > now))
+            // Among them, the sessions with an occurrence awaiting a new date, the longest wait first:
+            // nothing else brings an old postponement back in front of its organizer (ADR 0186).
+            .ThenByDescending(item => item.Occurrences.Any(slot => slot.PostponedAt != null))
+            .ThenBy(item => item.Occurrences.Min(slot => slot.PostponedAt))
             .ThenBy(item => item.Id).ToPagedResultAsync(paging, cancellationToken);
         var names = await titles.FindTitlesAsync([.. page.Items.Select(item => item.TrainingId.Value).Distinct()], cancellationToken);
         return page.Map(session =>
@@ -52,7 +56,7 @@ public sealed class ReplacementScheduleQuery(
                 }
 
                 slots.Add(new ReplacementSlotDto(item.Id.Value, assigned.Value, item.Schedule.StartsAt, item.Schedule.EndsAt,
-                    item.NeedsReplacement, item.PostponedAt is not null,
+                    item.NeedsReplacement, item.AwaitsNewDate, item.PostponedAt,
                     session.Status == TrainingSessionStatus.Published && invitation is null && (administration || session.TrainerId == trainer) && (item.FirstStart > now || item.NeedsReplacement),
                     session.Status == TrainingSessionStatus.Published && (administration || session.TrainerId == trainer)
                         && item.PostponedAt is null && item.FirstStart > now,

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -5,6 +6,7 @@ using Moq;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Authorization;
 using TrainingHub.Blazor.Client.Components;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
@@ -97,6 +99,51 @@ public sealed class OfferedSessionsTests : ComponentTest
         list.Find(".th-offered-onsite").TextContent.Trim().Should().Be("On site: Full");
         list.Find(".th-waiting-list").GetAttribute("href").Should().StartWith("/waiting-list/");
         list.FindAll(".th-offered-full").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A day awaiting a new date is offered as the former slot it is, never as a date to keep free,
+    /// in every language; the day that kept its date reads as it always did (ENR-55, #310).
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="former">How a former slot is worded.</param>
+    [Theory]
+    [InlineData("en", "Was planned for {0}, {1} – {2}. New date pending.")]
+    [InlineData("fr", "Était prévu le {0}, {1} – {2}. Nouvelle date à convenir.")]
+    [InlineData("ru", "Было запланировано: {0}, {1} – {2}. Новая дата уточняется.")]
+    public void ADayAwaitingANewDate_IsOfferedAsAFormerSlot_InEveryLanguage(string culture, string former)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            AddAuthorization();
+            var session = OfferedSessionSamples.Offered("Onsite", onsiteLeft: 3);
+            var dated = session.Occurrences.Single();
+            var undated = new SessionOccurrenceHttpResponse
+            {
+                StartsAt = dated.StartsAt.AddDays(-7),
+                EndsAt = dated.EndsAt.AddDays(-7),
+                Postponed = true
+            };
+            session.Occurrences = [undated, dated];
+            Offering(session);
+
+            var list = Render<OfferedSessions>(parameters => parameters.Add(component => component.TrainingId, TrainingId));
+
+            list.WaitForAssertion(() => list.FindAll(".th-offered-occurrence").Select(day => day.TextContent.Trim()).Should().Equal(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    former,
+                    SessionTimes.Day(undated.StartsAt),
+                    SessionTimes.Time(undated.StartsAt),
+                    SessionTimes.Time(undated.EndsAt)),
+                $"{SessionTimes.Day(dated.StartsAt)}, {SessionTimes.Time(dated.StartsAt)} – {SessionTimes.Time(dated.EndsAt)}"));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     /// <summary>A training offered in no session says so, and an unreachable offer says that instead.</summary>

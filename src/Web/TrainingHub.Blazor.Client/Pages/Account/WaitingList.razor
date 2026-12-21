@@ -24,7 +24,11 @@
         {
             @foreach (var occurrence in entry.Occurrences)
             {
-                <MudText>@L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]</MudText>
+                <MudText Class="th-waiting-occurrence">
+                    @(occurrence.Postponed
+                        ? L["OccurrenceFormerSlotPending", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                        : L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)])
+                </MudText>
             }
             <MudText>@L["OfferPrice", SessionTimes.Euros(entry.AmountIncludingVat)]</MudText>
             @if (entry.ExpiresAt is { } deadline)

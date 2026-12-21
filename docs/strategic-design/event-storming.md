@@ -505,6 +505,12 @@ or event changes the confirmed enrollment. The member still sees the session in 
 without joining details. Later, the attendance worker can complete the session. That event
 records no individual attendance ([ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
 
+**New dates pending (ENR-52–54).** A postponement without a date takes the occurrence out of what
+is scheduled. No command or event changes the confirmed enrollment: at each read, a seat with
+nothing left scheduled awaits new dates, and a new date makes it active again. A seat taken or
+given back meanwhile stages its fact with the first scheduled start, or with none
+([ADR 0186](../adr/0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md)).
+
 **Catalog withdrawals.** When a training leaves the catalog, Scheduling keeps published
 sessions with occupied seats for their current participants and cancels empty ones unless
 already over. Losing the trainer cancels even sessions with participants unless already over.
