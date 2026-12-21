@@ -2,40 +2,36 @@
 name: traininghub-use-case
 description: Implement or review a TrainingHub use case in both classic DDD with Application Services and DDD with CQRS. Use for service methods, commands, queries, HTTP operations and behavior parity.
 ---
+
 # Deliver the same business operation twice
 
-Apply Railway Oriented Programming in both stacks. A public business action that would
-return `void` or a bare `Task` returns `Result` or `Task<Result>` even if it always succeeds.
-Private and protected helpers may return `void`.
-Use `Result<T>` for a business value or a collection of errors. Propagate the result or
-consume it with `Match`, `MatchAsync` or `Switch`. Use `Bind` for a subsequent change.
-An event-only operation is still a change. Save only after the whole chain succeeds.
+A use case is one decision in the shared domain and two ways of organizing the work around it.
+The contract of each stack, with the architecture rule that holds it, is in the "Use cases, in
+both stacks" and "HTTP boundary" sections of `.claude/references/engineering.md`. This skill is
+the order of work across both stacks and the comparison that closes it.
 
-1. Locate its functional ID, context, actor, ownership rule and closest sibling in each stack.
-   Read ADRs 0048, 0129 and 0130 and the relevant sections of `.claude/references/engineering.md`.
-   For a new rule, use traininghub-domain. Keep the decision in the shared domain.
-2. Write down the observable outcomes before editing. Include success, refusal, missing resource,
-   competing write and the expected effects. Check which outcomes actually apply.
-   Both stacks share Scheduling's `OwnTrainingSessionChange`, `EnrollmentChange` and
-   `AttendanceChange` workflows. Check these before repeating load, ownership and save logic.
-   Opening an attendance sheet by occurrence returns 204 even on a repeat. Only the domain needs
-   to generate the sheet ID.
-3. **Classic DDD (`src/DDD`).** Follow the verb on the Application Service. Create, Enroll
-   and Plan return `Result<Guid>`.
-   The identifier comes from the domain. A planned occurrence has its own ID even though the session is its root.
-   Other mutations return `Result`. Pass a request to the service and read back with a retrieval
-   method if needed. Keep asynchronous signatures consistent with the neighboring service.
-4. **DDD with CQRS (`src/DDDWithCqrs`).** For a 201 response, put the new ID on the command.
-   Commands return `Result`.
-   Include a validator for every command, even an empty one, and for queries with rejectable input.
-   Reject empty identifiers and use `Current` for caller-scoped
-   messages without an ID. Build messages in `HttpToApplicationMappings`. Every query returns
-   a DTO or a list or page of DTOs. Reject aggregates and domain entities even inside a DTO.
-   Compare the answer declared by `IQuery<T>` in Application with the handler in Infrastructure.
-5. Check ownership before mutation. Translate failures at the boundary. Verify both operations
-   expose the same route, statuses, problem codes, version semantics and response shape.
-   Keep the shared TestKit's Scheduling assertions in JSON to preserve context boundaries.
-6. Cover both paths using traininghub-verification. Regenerate clients if the API changed.
+## The method
+
+1. **Locate the operation.** Find its functional ID, context, actor, ownership rule and closest
+   sibling in each stack. Read ADRs 0048, 0129 and 0130 and those two sections. A new or changed
+   rule is written in the shared domain first, with traininghub-domain.
+2. **Write down the observable outcomes before editing**: success, refusal, missing resource,
+   competing write and the effects of each. Keep the ones that actually apply.
+3. **Look for a shared workflow before writing load, ownership and save logic.** Scheduling's
+   `OwnTrainingSessionChange`, `EnrollmentChange` and `AttendanceChange` serve both stacks.
+4. **Classic DDD (`src/DDD`).** Add the method to the Application Service beside its closest
+   neighbor, with that neighbor's asynchronous signature. Build its request in
+   `HttpToApplicationMappings` and call it from the controller, which reads back what it changed
+   when the response carries it.
+5. **DDD with CQRS (`src/DDDWithCqrs`).** Add the message, its validator and its handler in the
+   folder of the use case. Build the message in `HttpToApplicationMappings` and dispatch it from
+   the controller. For a query, compare the answer `IQuery<T>` declares in Application with what
+   its handler returns in Infrastructure.
+6. **Compare the two hosts.** Send both the same request, somebody else's resource included, and
+   verify the same route, statuses, problem codes, version semantics and response shape. Keep
+   the shared TestKit's Scheduling assertions in JSON to preserve context boundaries.
+7. **Prove both paths** with traininghub-verification, and regenerate the clients if the API
+   changed.
 
 For a review, trace both paths without editing. Check the same request against the two
 controllers, including the status, body, Location or ETag, and the absence of a commit on
@@ -52,6 +48,8 @@ separately from differences demonstrated in the code or by a failing test.
 The read contract is `IQuery<TrainingSessionDto?>`. Its handler scopes the read to the
 trainer and projects with `TrainingSessionProjections.ToDtoExpression` before materialization.
 Returning `TrainingSession` and mapping it later in the controller breaks the query contract.
+So does a DTO that holds the session. `EveryQueryHandler_AnswersWithADto` reads the name of the
+answer and not its members, so only a review catches that one.
 
 Both writes call `TrainingSessionPlanningDomainService.PlanOccurrence` to coordinate the
 session and the trainer's calendar. On success both controllers return 201 with the occurrence

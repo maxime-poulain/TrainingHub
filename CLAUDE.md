@@ -27,64 +27,39 @@ when discussing code. Follow an explicit request to switch languages.
 Write code, documentation, tests, commits and GitHub content in
 American English. Localized resources use their target languages.
 
-## Mandatory Agent Initialization Protocol
+## Load the skills the task needs
 
-### 1. Scope
+The rules in this file apply to every task. A skill adds the procedure for one kind of task
+and says when to open each of its references.
 
-Every lead agent and subagent must complete this protocol each time it starts, resumes,
-or receives a new assignment, regardless of role, specialization, or task size. Complete
-it before analyzing requirements, designing a solution, reviewing code, or making changes.
-Reading this section in both guides is part of the same initialization.
+| When the task | Load from `.claude/skills/` |
+|---|---|
+| Adds or changes an operation of the hosts: a service method, command, query or endpoint | traininghub-use-case |
+| Models or reviews a business rule, value, event or aggregate of the shared domain | traininghub-domain |
+| Checks that a rule holds across transitions, concurrent requests, workers and retries | traininghub-invariants |
+| Maps, migrates or queries stored data through EF Core | traininghub-persistence |
+| Changes a Blazor screen, a dialog or a translation | traininghub-ui |
+| Records, amends or questions an architectural decision | traininghub-adr |
+| Chooses, runs or reports the evidence for a change | traininghub-verification |
+| Restructures C# without changing behavior | csharp-refactoring |
+| Tunes a query, once traininghub-persistence is loaded | optimizing-ef-core-queries |
+| Designs a screen, once traininghub-ui is loaded | frontend-design |
 
-### 2. Read the repository guidance
-
-Read the following files in full, in this order, from the checkout assigned to you.
-
-1. `README.md` at the repository root.
-2. `CLAUDE.md` at the repository root.
-3. `AGENTS.md` at the repository root.
-4. Every Markdown file under `.claude/`, including all subdirectories.
-5. Every Markdown file under `.agents/`, including all subdirectories.
-6. Every `AGENTS.md` and `CLAUDE.md` that applies to the directories your assignment covers.
-
-### 3. Reload every skill
-
-After reading the documentation, discover every skill under both `.claude/skills/` and
-`.agents/skills/`. Reread every `SKILL.md` in full, including entries that point to a
-shared procedure. Follow each skill's references and read all supporting files,
-additional instructions, and skill dependencies. Resolve relative paths from the
-file that contains the link.
-
-Every role reads the entire collection. Apply the workflows relevant to your assignment.
-A file listing, a previous reading, or another agent's summary cannot replace reading
-the files yourself.
-
-### 4. Report initialization
-
-Before starting the assignment, send the following report to the coordinating agent.
-The lead agent keeps the same report and makes it available to the user on request.
-
-- List every document you read by repository path.
-- List every skill you loaded and the path of each entry you read.
-- Summarize the conventions that govern your assignment.
-- Identify missing or inaccessible files, conflicting instructions, and any reading
-  you could not complete.
-
-Only claim to have read material you actually reviewed. If a file is truncated,
-read the remaining sections before marking it complete.
-
-### 5. Coordinate delegated work
-
-Repeat this protocol in every delegation, including reactivations and reassignments.
-Review each agent's report against the files in its checkout and verify completion
-before that agent starts its assignment. Resolve conflicting interpretations across
-parallel assignments so every agent applies the same project conventions.
-
-### 6. Restore context
-
-If context is lost or compacted, reload the instructions needed for the current
-assignment before continuing. If the documentation changes during the work, reread
-the affected files and references and update the initialization report.
+- Load every skill the task matches before analyzing or editing, whether you lead the work or
+  were delegated a part of it. A new use case usually needs four: traininghub-use-case,
+  traininghub-domain, traininghub-persistence and traininghub-verification.
+- Invoke a skill through the Skill tool. Claude Code restores an invoked skill after compaction
+  but not a file you read, so reopen the references and decisions the current step depends on.
+- Read the `AGENTS.md` of each directory you change. `src/Shared`, `src/DDD`, `src/DDDWithCqrs`,
+  `src/Web`, `tests` and `docs` each hold one, and Claude Code does not load them by itself.
+- When you delegate, name in the prompt the skills the agent must load, its checkout and its
+  scope. The built-in Explore and Plan agents start without this file, so give them the rules
+  they need. Settle shared contracts, ADR numbers and functional IDs before parallel agents edit.
+- Name the skills and documents you loaded in your report. Claim only what you read.
+- Before adding or renaming a skill, read [Maintain a shared skill](AGENTS.md#maintain-a-shared-skill).
+  Codex reaches each procedure through its own entry under `.agents/skills/`.
+- Local TrainingHub decisions take precedence over generic advice. Keep vendored skills unchanged.
+  The [plugin guide](.claude/references/plugins.md) covers setup, prerequisites and data boundaries.
 
 ## Before editing
 
@@ -168,27 +143,6 @@ ports. An aggregate reaches a fact through its own domain port and makes the dec
   for flat value collections in JSON and private `Stored*` shapes for nested value documents.
   Rebuild through domain factories. No `OwnsOne`, `OwnsMany` or constructor added solely for EF Core.
   Generate migrations for the owning context alone.
-
-## Choose the relevant skills
-
-| Task | Skill under .claude/skills/ |
-|---|---|
-| Model or review a business concept | traininghub-domain |
-| Add a use case across both stacks | traininghub-use-case |
-| Check a rule across transitions, transactions or workers | traininghub-invariants |
-| Map, migrate or query data | traininghub-persistence |
-| Change Blazor or translations | traininghub-ui |
-| Record or revise an architectural decision | traininghub-adr |
-| Check the evidence for a change before delivery | traininghub-verification |
-| Preserve behavior during a C# refactoring | csharp-refactoring |
-| Investigate query performance | optimizing-ef-core-queries |
-| Design a screen | frontend-design |
-
-After initialization, use this table to select the workflows to apply. For UI work, apply
-traininghub-ui before frontend-design. For query tuning, apply traininghub-persistence before
-optimizing-ef-core-queries.
-Local TrainingHub decisions take precedence over generic advice. Keep vendored skills unchanged.
-The [plugin guide](.claude/references/plugins.md) covers setup, prerequisites and data boundaries.
 
 ## Before delivery
 

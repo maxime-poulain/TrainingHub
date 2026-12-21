@@ -25,8 +25,7 @@ repository look like mistakes to a general checklist and are not. Do not "fix" t
 - **A JSON document column written from a hand-declared storage shape**, where a general guide
   would nest one complex type in another, serialize the type or add a table.
 - **Two round trips for a page**, a count and then the slice, with `OFFSET` (ADR 0001).
-- **The layered stack pages whole aggregates** while CQRS queries project directly to DTOs.
-  Never return a domain entity or aggregate from a query, even inside a DTO. The
+- **The layered stack pages whole aggregates** while CQRS queries project directly to DTOs. The
   difference is the comparison this repository exists to show (ADR 0029).
 - **A host migrates nothing outside Development** (ADR 0003).
 - **An aggregate's own entities are auto-included**, because its rules need all of them.

@@ -18,13 +18,9 @@ General DDD knowledge is welcome for finding the aggregate a rule belongs to and
 in the language of the business. Several decisions here differ from what a general guide teaches.
 Do not "fix" them:
 
-- **A business refusal is a `Result`, never an exception.** An exception is for a programming
-  error, such as a null argument.
-- **Every public business method returns `Result` or `Result<T>`.** A public action that
-  only raises an event still returns `Result.Success()`, as in `Trainer.MarkForDeletion`.
-  A value-producing operation returns `Result<T>` with the value or the errors. Trace both
-  branches in each caller. Private and protected helpers such as `AddDomainEvent` may return
-  `void`. Preserve the additional ADR 0130 guard on internal aggregate root mutations.
+- **A business refusal is a `Result`, never an exception**, and a behavior answers one even
+  when nothing can refuse it today (ADR 0130). An exception is for a programming error, such as
+  a null argument.
 - **No domain service by default.** A fact the aggregate lacks comes to it through a port declared
   beside it, and the aggregate decides (ADR 0030). A domain service exists only by record.
 - **One use case may change a session and its trainer's calendar together**, through one recorded
@@ -46,8 +42,9 @@ one, never a quiet edit.
    the aggregate. Keep request objects out of the domain. Read
    `references/values-and-identifiers.md`.
 3. **Write the behavior on the aggregate, and make it answer a `Result`.** Guard, check every rule,
-   then change, raise the fact, and answer. Read `references/aggregates.md` before writing or
-   changing any behavior; it holds the rule on return types and how to write one nothing refuses.
+   then change, raise the fact, and answer. Read `references/aggregates.md` before writing,
+   changing or reviewing any behavior; it holds what each kind of method answers, how to write a
+   behavior nothing refuses and how a caller uses the answer.
 4. **Bring what the aggregate lacks to it.** A fact through a port beside the aggregate; a decision
    with no home through a recorded domain service. Read `references/beyond-one-aggregate.md`.
 5. **Prove it in the domain's own test project.** Use the builders and `Result` assertions.
@@ -55,8 +52,9 @@ one, never a quiet edit.
 
 ## Before calling it done
 
-- Every public or internal aggregate root mutation answers `Result` or `Task<Result>`.
-  Check the signature of the business operation separately from its helpers.
+- Every public or internal mutation of an aggregate root answers `Result` or `Task<Result>`,
+  whatever its helpers return, and every caller uses the answer with `Match`, `MatchAsync`,
+  `Bind` or `Switch`.
 - No public constructor, no public setter, no mutable collection handed out, no reference to
   another aggregate; every new class is sealed.
 - Every value object has one private constructor and a factory answering `Result<T>`.
@@ -65,7 +63,6 @@ one, never a quiet edit.
 - Nothing is changed before the last check has passed. A fact is raised only for what changed.
 - No clock is read in a domain project: the behavior takes `DateTimeOffset now`.
 - No new `*Service` in the domain without its record and its pin.
-- Every caller uses the answer, with `Match`, `MatchAsync`, `Bind` or `Switch`. None drops it.
 - Facts in the domain test project cover each refusal and the success, with AwesomeAssertions.
 - XML documentation on every public member, a clean Release build with zero warnings and the
   architecture suite green. If a decision changed, a new record, its row in `docs/adr/README.md`
