@@ -16,7 +16,7 @@ Read them in this order: each stops where the next begins.
 | [catalog-rules.md](catalog-rules.md) | The Catalog: becoming a trainer and the trainer's profile and portrait, trainings and their life, the quota of ten, the transfer of a training, the public catalog, contacting a trainer, the administration's sanctions, and the notices and facts the Catalog causes |
 | [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their occurrences, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (payments and refunds) |
 
-The [participant retention policy](participant-retention.md) explains financial retention (OPEN-15) and
+The [participant retention policy](participant-retention.md) explains retention and unlinking (OPEN-15) and
 the 12-month alert window (OPEN-25).
 
 ## How to read a rule
@@ -30,7 +30,7 @@ the 12-month alert window (OPEN-25).
   share one numbering across the three pages: `OPEN-01` to `OPEN-25` are Scheduling's, `OPEN-26` to
   `OPEN-35` the accounts', `OPEN-36` to `OPEN-46` the Catalog's. Scheduling also owns
   the resolved participant notice questions `OPEN-47`, `OPEN-48` and `OPEN-49`
-  (NOT-27, NOT-29 and NOT-12).
+  (NOT-27, NOT-29 and NOT-12), and the participant rights question `OPEN-50`.
 - **A status that says what master does**, never what was hoped: *Implemented* (the code does it and
   a use case reaches it), *Domain only*, *Decided* (agreed, nothing builds it yet), *Observed* (what
   the code does with no business decision behind it), *Known gap* (the product differs from a

@@ -105,6 +105,59 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!.RefusalMotive.Should().Be(motive);
     }
 
+    /// <summary>
+    /// Refusals on February 28 and 29, 2028 both close their window on February 28, 2030 and are due
+    /// for unlinking 31 days later, on March 31, at the same UTC time, never as the window closes (ADR 0184).
+    /// A leap-day refusal later in the day waits for its own time on both dates.
+    /// </summary>
+    [Fact]
+    public async Task UnlinkingDue_Waits31DaysAfterTheLeapDayAnniversary()
+    {
+        var ids = new List<EnrollmentId>();
+        DateTimeOffset[] refusals =
+        [
+            new(2028, 2, 28, 15, 0, 0, TimeSpan.Zero),
+            new(2028, 2, 29, 15, 0, 0, TimeSpan.Zero),
+            new(2028, 2, 29, 20, 0, 0, TimeSpan.Zero),
+        ];
+        foreach (var refusedAt in refusals)
+        {
+            var session = PublishedSessions.Planned(TrainerCalendar.OpenFor(TrainerId.Generate()), days: 1100);
+            var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+            EnrollmentDomainService.Refuse(session, enrollment, ConductMotive.Create("ArrivesLate", null).ShouldBeSuccess(), refusedAt)
+                .ShouldBeSuccess();
+            await using var setup = _store.OpenSession();
+            new TrainingSessionRepository(setup).Add(session);
+            new EnrollmentRepository(setup).Add(enrollment);
+            await new SchedulingUnitOfWork(setup).SaveChangesAsync();
+            ids.Add(enrollment.Id);
+        }
+
+        var closes = new DateTimeOffset(2030, 2, 28, 15, 0, 0, TimeSpan.Zero);
+        var due = new DateTimeOffset(2030, 3, 31, 15, 0, 0, TimeSpan.Zero);
+
+        var lateDue = due.AddHours(5);
+
+        (await CountRetainedAsync(closes)).Should().Be(2);
+        (await CountRetainedAsync(closes.AddHours(5))).Should().Be(3);
+        (await UnlinkingDueAsync(closes)).Should().BeEmpty();
+        (await UnlinkingDueAsync(due.AddTicks(-1))).Should().BeEmpty();
+        (await UnlinkingDueAsync(due)).Should().BeEquivalentTo(ids.Take(2));
+        (await UnlinkingDueAsync(lateDue.AddTicks(-1))).Should().BeEquivalentTo(ids.Take(2));
+        (await UnlinkingDueAsync(lateDue)).Should().BeEquivalentTo(ids);
+    }
+
+    private async Task<IReadOnlyList<EnrollmentId>> UnlinkingDueAsync(DateTimeOffset now)
+    {
+        await using var context = _store.OpenSession();
+        var batch = new ParticipantRetentionBatch(context, new AttendanceSheetRepository(context),
+            new EnrollmentRepository(context), new SchedulingUnitOfWork(context));
+        var ids = await batch.UnlinkingDueIdsAsync(now, CancellationToken.None);
+        // Nothing here is held or unlinked yet, so every due key still names its participant.
+        (await batch.CountUnlinkingDueEnrollmentsAsync(now, [])).Should().Be((ids.Count, 0));
+        return ids;
+    }
+
     private async Task<int> CountRetainedAsync(DateTimeOffset now)
     {
         await using var context = _store.OpenSession();

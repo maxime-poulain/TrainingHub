@@ -669,8 +669,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   average (EVA-01 through EVA-05, ADR 0167).
 - `ParticipantRetention` limits access independently of physical cleanup. Evaluations and
   private notes expire after 12 months. Attendance and operational enrollment history expire
-  after 24 months. The nightly review counts retained enrollments past that limit, and those
-  with no known end apart, without identifying participants or removing evidence. A failed batch is
+  after 24 months. The nightly review counts retained enrollments past that limit, those
+  among them due for unlinking and those a hold keeps linked, and those with no known end
+  apart, without identifying participants or removing evidence. Thirty-one days
+  after that limit, cleanup unlinks each enrollment from its participant and keeps its seat,
+  agreed price and refunds (RET-04, ADR 0184). A failed batch is
   retried row by row, and only a row that fails again waits for the next pass. Account erasure hides disciplinary cases
   from the roster and administrative lookup (RET-01 through RET-06, ADR 0170). Both APIs recalculate
   [session averages](../functional/participant-retention.md#session-averages) from surviving
@@ -873,8 +876,9 @@ determines the full refund due (FIN-23). The decision survives expiry of the mot
 The remaining gaps are listed here. The
 [functional rules](../functional/scheduling-rules.md) carry each item's status:
 
-- **Financial retention.** How long must financial evidence remain linked to an enrollment
-  ([OPEN-15](../functional/participant-retention.md))?
+- **Participant rights.** What safeguards apply to copies outside Scheduling, what may
+  participants access or contest, on what legal basis are assessments shared across trainers,
+  and is an impact assessment required ([OPEN-50](../functional/scheduling-rules.md#open-questions))?
 - **Payments.** Scheduling calculates entitlements. Transferring funds remains open.
   A canceled enrollment keeps its agreed price and its seat history.
 - **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. A colleague accepts specific future occurrences and takes their attendance and evaluations. An absence can be flagged before a colleague is known. The responsible trainer or administration can also confirm a postponement immediately, independently of any invitation (ADR 0183).

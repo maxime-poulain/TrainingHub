@@ -18,12 +18,32 @@ public sealed class ParticipantRetentionBatch(
     public Task<int> CountRetainedEnrollmentsAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
         => context.CountExpiredEnrollmentsAsync(now, cancellationToken);
 
-    /// <summary>Read only keys whose known end is at least 24 calendar months ago.</summary>
-    public async Task<IReadOnlyList<EnrollmentId>> ExpiredIdsAsync(DateTimeOffset now, CancellationToken cancellationToken)
-        => await context.ExpiredEnrollments(now).AsNoTracking()
+    /// <summary>
+    /// Count the enrollments past their deadline that still name their participant (ADR 0184): those
+    /// cleanup would unlink now, and apart from them those a hold keeps linked. Rows already unlinked
+    /// are in neither total.
+    /// </summary>
+    public async Task<(int Due, int Held)> CountUnlinkingDueEnrollmentsAsync(
+        DateTimeOffset now, IReadOnlyCollection<Guid> heldSessionIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(heldSessionIds);
+
+        // Keys only, as the unlinking step reads them. An unlinked row names its own key as participant.
+        var rows = await context.UnlinkingDueEnrollments(now).AsNoTracking()
+            .Select(row => new { row.Enrollment.Id, row.Enrollment.Participant, row.Enrollment.TrainingSessionId })
+            .ToListAsync(cancellationToken);
+        var linked = rows.Where(row => row.Participant.Value != row.Id.Value).ToList();
+        var held = linked.Count(row => heldSessionIds.Contains(row.TrainingSessionId.Value));
+
+        return (linked.Count - held, held);
+    }
+
+    /// <summary>Read only the keys whose 24 calendar months, counted from the known end, closed 31 days ago or more.</summary>
+    public async Task<IReadOnlyList<EnrollmentId>> UnlinkingDueIdsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => await context.UnlinkingDueEnrollments(now).AsNoTracking()
             .OrderBy(row => row.Enrollment.Id).Select(row => row.Enrollment.Id).ToListAsync(cancellationToken);
 
-    /// <summary>Recheck expiry in the writing scope. Holds and preview mode never change a row.</summary>
+    /// <summary>Recheck the deadline in the writing scope. Holds and preview mode never change a row.</summary>
     public async Task UnlinkExpiredAsync(
         DateTimeOffset now, ParticipantRetentionOptions settings, IReadOnlyList<EnrollmentId> ids,
         CancellationToken cancellationToken)
@@ -35,7 +55,7 @@ public sealed class ParticipantRetentionBatch(
             return;
         }
 
-        var page = await context.ExpiredEnrollments(now).AsTracking()
+        var page = await context.UnlinkingDueEnrollments(now).AsTracking()
             .Where(row => ids.Contains(row.Enrollment.Id)).ToListAsync(cancellationToken);
         var changed = false;
         foreach (var row in page)

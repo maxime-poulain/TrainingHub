@@ -3,6 +3,11 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
@@ -10,7 +15,8 @@ using Xunit;
 namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
-/// What expiry does to the lists, to the stored model and to the nightly review (ADR 0170).
+/// What expiry does to the lists, to the stored model and to the nightly review (ADR 0170), and when
+/// an enrollment is unlinked from its participant (ADR 0184).
 /// </summary>
 /// <remarks>
 /// The deadlines themselves are checked by <see cref="AttendanceRules.RetentionSeparatesGradesFromCorrections"/>.
@@ -116,9 +122,10 @@ public sealed partial class ParticipantRetentionRules
     /// The nightly review, only reports until a deployment turns cleanup on.
     /// </summary>
     /// <remarks>
-    /// Turning <c>ReportOnly</c> off removes sheet details for good, and the financial retention
-    /// decision it depends on is still open (OPEN-15). The default therefore reports, and no
-    /// settings file in the repository switches it off on a host's behalf.
+    /// Turning <c>ReportOnly</c> off removes sheet details and unlinks enrollments for good, so the
+    /// deployment owner does it only after reviewing the overdue counts, the backups and the holds
+    /// (ADR 0184). The default therefore reports, and no settings file in the repository switches it
+    /// off on a host's behalf.
     /// </remarks>
     [Fact]
     [ArchitectureRule("0170", "Review sheets nightly. Report counts by default.")]
@@ -141,9 +148,68 @@ public sealed partial class ParticipantRetentionRules
             .Where(file => CleanupTurnedOn().IsMatch(SourceTree.ReadText(file)))
             .Select(file =>
                 $"'{SourceTree.Relative(file)}' sets ParticipantRetention:ReportOnly to false. Only the " +
-                "deployment owner turns cleanup on, once OPEN-15 is decided (ADR 0170)")
+                "deployment owner turns cleanup on, after reviewing the overdue counts, the backups and the holds (ADR 0170, ADR 0184)")
             .Concat(defaultViolations)
             .ShouldHold();
+    }
+
+    /// <summary>
+    /// An enrollment's participant is unlinked 31 days after the window that hides the enrollment closes.
+    /// </summary>
+    /// <remarks>
+    /// Two deadlines follow each other: RET-01 hides the enrollment at 24 calendar months, and RET-04
+    /// unlinks its participant 31 days later. Each is checked a tick before and at its instant, for an
+    /// ordinary end and for a leap-day end, whose 24 months close on February 28. The domain behavior
+    /// the nightly review calls is checked at the same instants, because a deadline the helper keeps
+    /// and the behavior ignores protects nothing.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0184",
+        "Unlink an enrollment from its participant 31 days after its 24-month operational window closes, and keep hiding it at 24 months.")]
+    public async Task UnlinkingWaits31DaysAfterTheWindowCloses()
+    {
+        var boundaries = new List<(string Boundary, bool Holds)>();
+        foreach (var (name, end) in new[]
+                 {
+                     ("an enrollment", new DateTimeOffset(2027, 3, 1, 0, 0, 0, TimeSpan.Zero)),
+                     ("an enrollment that ended on a leap day", new DateTimeOffset(2028, 2, 29, 10, 0, 0, TimeSpan.Zero)),
+                 })
+        {
+            var closes = end.AddMonths(ParticipantRetention.EnrollmentMonths);
+            var due = closes.AddDays(ParticipantRetention.UnlinkingGraceDays);
+            boundaries.AddRange(
+            [
+                ($"{name} stays visible until its 24 months close", !ParticipantRetention.EnrollmentExpired(end, closes.AddTicks(-1))),
+                ($"{name} is hidden as its 24 months close", ParticipantRetention.EnrollmentExpired(end, closes)),
+                ($"{name} keeps its participant as its 24 months close",
+                    !ParticipantRetention.UnlinkingDue(end, closes) && await KeepsItsParticipantAsync(end, closes)),
+                ($"{name} keeps its participant until 31 days after its 24 months",
+                    !ParticipantRetention.UnlinkingDue(end, due.AddTicks(-1)) && await KeepsItsParticipantAsync(end, due.AddTicks(-1))),
+                ($"{name} is unlinked 31 days after its 24 months",
+                    ParticipantRetention.UnlinkingDue(end, due) && !await KeepsItsParticipantAsync(end, due)),
+            ]);
+        }
+
+        boundaries
+            .Selected("retention boundary")
+            .Where(boundary => !boundary.Holds)
+            .Select(boundary =>
+                $"{nameof(ParticipantRetention)} or {nameof(Enrollment)}.{nameof(Enrollment.UnlinkExpiredParticipant)} no longer says that " +
+                $"{boundary.Boundary}. The enrollment is hidden at 24 months and unlinked 31 days later, in UTC (ADR 0184)")
+            .ShouldHold();
+    }
+
+    // Whether a confirmed enrollment that ended at that instant still names its participant after the
+    // domain behavior the nightly review calls.
+    private static async Task<bool> KeepsItsParticipantAsync(DateTimeOffset endedAt, DateTimeOffset now)
+    {
+        var (session, _) = Sessions.Published();
+        var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(), null,
+                DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now))
+            .ShouldBeSuccess();
+        var participant = enrollment.Participant;
+        enrollment.UnlinkExpiredParticipant(endedAt, now).ShouldBeSuccess();
+        return enrollment.Participant == participant;
     }
 
     // The code of a file without its whole-line comments, so a sentence about a door is not taken for one.

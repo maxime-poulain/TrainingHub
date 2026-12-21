@@ -21,6 +21,12 @@ public static class ParticipantRetention
     /// <summary>Only a year of exclusion decisions can contribute to another trainer's alert.</summary>
     public const int ExclusionMonths = 12;
 
+    /// <summary>
+    /// Days after the operational window of <see cref="EnrollmentMonths"/> closes before an enrollment
+    /// is unlinked from its participant (RET-04, ADR 0184).
+    /// </summary>
+    public const int UnlinkingGraceDays = 31;
+
     /// <summary>Whether the motive has expired, independently of the enrollment itself.</summary>
     public static bool RefusalExpired(DateTimeOffset refusedAt, DateTimeOffset now)
         => now >= refusedAt.ToUniversalTime().AddMonths(RefusalMonths);
@@ -28,6 +34,13 @@ public static class ParticipantRetention
     /// <summary>Whether the operational enrollment has reached its deadline.</summary>
     public static bool EnrollmentExpired(DateTimeOffset endedAt, DateTimeOffset now)
         => now >= endedAt.ToUniversalTime().AddMonths(EnrollmentMonths);
+
+    /// <summary>
+    /// Whether the enrollment's operational window and the grace after it have passed, so its
+    /// participant is due to be unlinked. The months follow <see cref="EnrollmentExpired"/>, leap day included.
+    /// </summary>
+    public static bool UnlinkingDue(DateTimeOffset endedAt, DateTimeOffset now)
+        => now >= endedAt.ToUniversalTime().AddMonths(EnrollmentMonths).AddDays(UnlinkingGraceDays);
 
     /// <summary>Whether an occurrence's marks and correction history have expired.</summary>
     public static bool AttendanceExpired(DateTimeOffset endsAt, OccurrenceOutcome? outcome, DateTimeOffset now)

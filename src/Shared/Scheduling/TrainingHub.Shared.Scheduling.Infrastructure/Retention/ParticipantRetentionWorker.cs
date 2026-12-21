@@ -32,7 +32,7 @@ public sealed class ParticipantRetentionWorker(
             var cutoff = timeProvider.GetUtcNow();
             await ReviewSheetsAsync(settings, cutoff, stoppingToken);
             await ReviewRefusalsAsync(settings, cutoff, stoppingToken);
-            await CountEnrollmentsAsync(cutoff, stoppingToken);
+            await CountEnrollmentsAsync(settings, cutoff, stoppingToken);
             if (!settings.ReportOnly)
             {
                 await UnlinkExpiredAsync(settings, cutoff, stoppingToken);
@@ -87,29 +87,38 @@ public sealed class ParticipantRetentionWorker(
 
     private async Task UnlinkExpiredAsync(ParticipantRetentionOptions settings, DateTimeOffset cutoff, CancellationToken stoppingToken)
     {
+        // The step names predate the 31 days (ADR 0184) and stay as logged: these keys are the ones due
+        // for unlinking, not every expired enrollment.
         IReadOnlyList<EnrollmentId> ids = [];
-        if (await TryAsync("the expired enrollment keys", 0, async batch => ids = await batch.ExpiredIdsAsync(cutoff, stoppingToken)))
+        if (await TryAsync("the expired enrollment keys", 0, async batch => ids = await batch.UnlinkingDueIdsAsync(cutoff, stoppingToken)))
         {
             await ReviewInChunksAsync("an expired enrollment", ids, settings.BatchSize,
                 (batch, chunk) => batch.UnlinkExpiredAsync(cutoff, settings, chunk, stoppingToken), stoppingToken);
         }
     }
 
-    // RET-05: two anonymous totals, never a breakdown. An enrollment with no known end has no deadline
-    // to compare, so it is counted apart for review rather than guessed into either total.
-    private async Task CountEnrollmentsAsync(DateTimeOffset cutoff, CancellationToken stoppingToken)
+    // RET-05: anonymous totals, never a breakdown. An enrollment with no known end has no deadline to
+    // compare, so it is counted apart for review rather than guessed into any total. Among the retained,
+    // those past the 31 days that still name their participant are counted before this pass unlinks
+    // them: outside holds, how many cleanup unlinks now, or would unlink in report-only; under a hold,
+    // how many it keeps linked.
+    private async Task CountEnrollmentsAsync(ParticipantRetentionOptions settings, DateTimeOffset cutoff, CancellationToken stoppingToken)
     {
         int retained = 0, undated = 0;
+        (int Due, int Held) unlinking = (0, 0);
         if (await TryAsync("the enrollment count", 0, async batch =>
             {
                 retained = await batch.CountRetainedEnrollmentsAsync(cutoff, stoppingToken);
+                unlinking = await batch.CountUnlinkingDueEnrollmentsAsync(cutoff, settings.HeldSessionIds, stoppingToken);
                 undated = await batch.CountUndatedEnrollmentsAsync(stoppingToken);
             }))
         {
             logger.LogInformation(
-                "Participant retention counted {RetainedEnrollments} retained enrollments past operational expiry " +
+                "Participant retention counted {RetainedEnrollments} retained enrollments past operational expiry, " +
+                "{UnlinkingDueEnrollments} of them still linked and due for unlinking, " +
+                "{HeldUnlinkingDueEnrollments} more kept linked by a hold, " +
                 "and {UndatedEnrollments} enrollments with no known end.",
-                retained, undated);
+                retained, unlinking.Due, unlinking.Held, undated);
         }
     }
 

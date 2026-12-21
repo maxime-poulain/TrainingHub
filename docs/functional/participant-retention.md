@@ -1,12 +1,15 @@
 # Participant data retention and negative records
 
 Both APIs enforce operational deadlines under [#259](https://github.com/maxime-poulain/TrainingHub/issues/259).
-Physical cleanup starts in report-only mode. Financial retention remains [open](scheduling-rules.md#open-questions).
+Physical cleanup starts in report-only mode. An enrollment is unlinked from its participant
+31 days after its 24-month operational window ([ADR 0184](../adr/0184-unlink-a-participant-31-days-after-the-operational-window.md)). What participants may access or contest
+remains [open](scheduling-rules.md#open-questions) (OPEN-50).
 The alert window follows the 12-month history limit (ENR-39).
 
 ## Two separate decisions
 
-**OPEN-15** asks when Scheduling must stop keeping identifiable data for a particular purpose.
+**OPEN-15** asked when Scheduling must stop keeping identifiable data for a particular purpose.
+The owner settled it: 31 days after the 24-month window, unlink (RET-04).
 **OPEN-25** is settled at 12 calendar months, measured from the source event. A financial dispute
 may justify preserving evidence while the entry has already stopped influencing trainers.
 
@@ -16,6 +19,7 @@ may justify preserving evidence while the entry has already stopped influencing 
 | Attendance marks and correction history for attendance disputes | 24 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
 | Observations, evaluations, all revisions, comments and conduct motives | 12 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
 | Refusal motive and explanation (#244) | 12 calendar months | Time of refusal. |
+| The enrollment's link to the participant's account, and its discipline details | 24 calendar months, then 31 days | The enrollment's own end, as for its details. |
 | Contribution to a negative record (#247) | 12 calendar months at most | Same starting point as the source evaluation, exclusion or refusal. |
 
 For a rescheduled occurrence use its updated scheduled end (ATT-20). Only a recorded
@@ -53,7 +57,7 @@ including a refusal on hold. The enrollment remains searchable for 24 months. Th
 
 | Store | Current behavior and policy implications |
 |---|---|
-| Identity and Scheduling | Erasure removes the account name. Scheduling withdraws confirmed seats in published sessions that have yet to start. It retains the enrollment, including the participant ID, agreed price and seat changes. A persistent ID still links records across sessions (ENR-20, ERA-05–07). |
+| Identity and Scheduling | Erasure removes the account name. Scheduling withdraws confirmed seats in published sessions that have yet to start. It retains the enrollment, including the participant ID, agreed price and seat changes. The ID links records across sessions until cleanup unlinks each enrollment, 31 days after its operational window (ENR-20, ERA-05–07, RET-04). |
 | Attendance sheets | `AttendanceEntriesDocument` stores enrollment IDs, marks, correction history and private observations in `Entries`. `EvaluationsDocument` stores every revision, including scores, comments and conduct motives, in `Evaluations`. Free text may identify people. Removing an enrollment alone leaves those JSON records in place (ATT-05, ATT-27, EVA-01–05). |
 | Refusals | The 12-month cleanup removes the motive and explanation outside held sessions. The status survives the 24-month visibility window to enforce the same-session ban and preserve refund evidence (ENR-35–37, FIN-23). |
 | Delivery and operations | An erasure message carries the account ID and email. By default the outbox sweeps delivered messages after 14 days. Pending and poison messages require separate review. API file logging defaults to 31 retained files (ERA-07, `OutboxOptions`, `ApiLoggingOptions`). |
@@ -100,12 +104,22 @@ row per enrollment. Held sessions count too. An enrollment with no known end sta
 that count. A second total reports those enrollments for separate review. The log contains
 no participant or enrollment identifiers, names, amounts, case details or per-session breakdown.
 
-Both modes count expired rows, including those already unlinked. At the first cleanup
-pass at or after 24 calendar months from the enrollment end (UTC), replace the account
-key with the enrollment's own key and clear refusal, reprimand, exclusion and correction
+Both modes count expired rows, including those already unlinked. Among them, before the pass
+unlinks any, they count those past their deadline that still name their participant: outside
+held sessions as `UnlinkingDueEnrollments`, which is what cleanup unlinks in that pass or would
+unlink in preview, and in held sessions as `HeldUnlinkingDueEnrollments`. An enrollment already
+unlinked is in neither, so the night after a cleanup reports none due. At the first cleanup
+pass at or after 31 days after the end of the 24 calendar months that follow the enrollment end
+(UTC), replace the account key with the enrollment's own key and clear refusal, reprimand, exclusion and correction
 details. The required key remains unique per episode without a lookup back to the account.
 Keep the agreed price, seat history, exclusion time and refund amounts. A hold delays the
 write without extending visibility. Unknown ends require review. Preview mode never writes.
+
+The 31 days run from the end of the window, never from the enrollment's end. During them the
+enrollment is hidden from every list and still linked, and a hold placed then still stops the
+unlinking. A session that ended on March 1, 2027 stays readable until March 1, 2029, and its
+enrollments are unlinked from April 1, 2029. An end on February 28 or 29, 2028 closes its
+window on February 28, 2030 and is unlinked from March 31, 2030.
 
 This is unlinking within Scheduling. Other stores, exported identifiers and small groups
 can still permit identification. Review these before claiming anonymous data.
@@ -134,12 +148,12 @@ Keep a minimal restriction for the same participant and session while re-enrollm
 possible (ENR-36), even if the explanation expires first. Remove it when it can no longer
 affect admission. A retained refusal status alone cannot extend the alert window.
 
-RET-04 is the sole exception to participant immutability under ENR-15. FIN-05 still
+RET-04 is the sole exception to participant immutability under ENR-15 (ADR 0184). FIN-05 still
 protects the agreed price. Hold sessions with outstanding disputes or refunds requiring
 the participant identity before enabling cleanup. Record
 the purpose, authority, scope, owner and review date for each exception. Release the hold
 when its grounds end and apply the original deadline. Do not enable cleanup until the
-financial retention schedule and the treatment of existing records are approved.
+deployment owner has approved the treatment of existing records.
 
 For existing records, use the original business dates. First report overdue counts without
 changing data. Isolate records with missing dates for review. A rollout must never restart
@@ -153,6 +167,7 @@ where designated or qualified counsel. Confirm the basis and necessity of each u
 sharing subjective assessments across trainers. Review participant notices, access,
 rectification, objection, erasure and restrictions, and whether a data protection impact
 assessment is required. A hidden field in the application cannot settle a data subject request.
+These questions are OPEN-50.
 
 Where the [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) applies, review Articles
 5–6, 12–22, 25, 30, 32 and 35. Check sensitive free text under Article 9 and local financial
@@ -173,4 +188,5 @@ restore checks and handling of undeliverable messages before rollout.
 | A notice for the March 4 entry queued at 09:59 UTC is retried at 10:01 UTC. | Omit the expired entry. If it was the only one, send no warning. The ordinary enrollment notice still applies. |
 | A trainer corrects attendance to absent after recording a low grade. Attendance is restored after the alert window closes, if corrections are still allowed. | The grade stops counting immediately. Restoring eligibility cannot restore an expired evaluation or restart the alert window. |
 | A refusal expires while the session still accepts enrollments. | The refusal stops contributing to alerts. The participant still cannot enroll again in that session. |
+| A session ended on March 1, 2027. | Its enrollments leave every list on March 1, 2029 and keep their participant until April 1, 2029. The first nightly pass from then with cleanup enabled unlinks them. Their seats, agreed prices and refunds stay. |
 | A participant erases their account with a refund outstanding. | Keep the agreed price and the evidence needed to settle the refund. Removing the account name alone does not establish anonymity. |
