@@ -24,8 +24,55 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 /// </remarks>
 /// <typeparam name="TFactory">The suite's fixture.</typeparam>
 public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
-    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource
+    where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
 {
+    /// <summary>The participant alone can read their printable evidence after teaching is confirmed.</summary>
+    [Fact]
+    public async Task OnlyTheParticipantCanReadTheirStatement()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, "Practical DDD", new SessionPlan(
+            Day: PlanningDay, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay, ClosesAt: "08:05:00", MinimumParticipants: 1));
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var enrollment = await (await EnrollAsync(member, session, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var url = $"/Enrollment/{enrollment}";
+        var detail = await member.GetFromJsonAsync<JsonElement>(url);
+        var day = detail.GetProperty("session").GetProperty("occurrences")[0].GetProperty("id").GetGuid();
+        var sheet = $"/Attendance/{session}/occurrences/{day}";
+
+        Factory.Clock.Advance(TimeSpan.FromMinutes(25));
+        var settled = false;
+        for (var attempt = 0; attempt < 40 && !settled; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            settled = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{session}"))
+                .GetProperty("enrollmentSettled").GetBoolean();
+        }
+
+        settled.Should().BeTrue();
+        (await trainer.PutAsync(sheet, content: null)).EnsureSuccessStatusCode();
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollment}", new { mark = "Present" })).EnsureSuccessStatusCode();
+        (await trainer.PostAsync($"{sheet}/close", content: null)).EnsureSuccessStatusCode();
+
+        (await trainer.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var requestedAt = Factory.Clock.GetUtcNow();
+        var statement = (await member.GetFromJsonAsync<JsonElement>(url)).GetProperty("statement");
+        statement.GetProperty("participantName").GetString().Should().StartWith("Ada ");
+        statement.GetProperty("trainingTitle").GetString().Should().Be("Practical DDD");
+        statement.GetProperty("revision").GetString().Should().NotBeNullOrWhiteSpace();
+        statement.GetProperty("issuedAt").GetDateTimeOffset().Should().BeOnOrAfter(requestedAt).And.BeOnOrBefore(Factory.Clock.GetUtcNow());
+        var attested = statement.GetProperty("occurrences").EnumerateArray().Should().ContainSingle().Subject;
+        attested.GetProperty("mark").GetString().Should().Be("Present");
+        attested.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("startsAt", "mark");
+        var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items")[0];
+        (listed.TryGetProperty("statement", out var copy) && copy.ValueKind != JsonValueKind.Null).Should().BeFalse();
+    }
+
     /// <summary>
     /// A member enrolls, reads the enrollment and their list, the trainer reads them on the roster,
     /// and a second enrollment in the same session is a conflict.

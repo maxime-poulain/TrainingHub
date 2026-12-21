@@ -1,6 +1,10 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
 using AwesomeAssertions;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Open;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordMark;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
@@ -20,6 +24,65 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Tests.Handlers;
 public sealed class EnrollmentHandlerTests : IAsyncLifetime
 {
     private TrainingSessionCommandTestFixture _fixture = null!;
+
+    /// <summary>A mark needs confirmed teaching and the next copy reflects the latest correction.</summary>
+    [Fact]
+    public async Task StatementReflectsOnlyCurrentAttendance()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.NameTraining((await _fixture.ReadSessionAsync(session))!.TrainingId.Value, "Practical DDD");
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = session, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var day = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Session!.Occurrences.Single();
+
+        async Task<AttendanceStatementDto?> ReadAsync() =>
+            (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Statement;
+        async Task MarkAsync(string mark) =>
+            (await _fixture.SendAsync(new RecordAttendanceMarkCommand
+            {
+                TrainingSessionId = session,
+                TrainingOccurrenceId = day.Id,
+                EnrollmentId = enroll.EnrollmentId,
+                Mark = mark
+            })).ShouldBeSuccess();
+
+        _fixture.Now = day.EndsAt;
+        (await _fixture.SendAsync(new OpenAttendanceSheetCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day.Id
+        })).ShouldBeSuccess();
+        await MarkAsync("Present");
+        (await ReadAsync()).Should().BeNull();
+        (await _fixture.SendAsync(new CloseAttendanceSheetCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day.Id
+        })).ShouldBeSuccess();
+        var statement = (await ReadAsync())!;
+        statement.ParticipantName.Should().Be("Ada Lovelace");
+        statement.TrainingTitle.Should().Be("Practical DDD");
+        statement.IssuedAt.Should().Be(_fixture.Now);
+        var attested = statement.Occurrences.Should().ContainSingle().Which;
+        attested.StartsAt.Should().Be(day.StartsAt);
+        attested.Mark.Should().Be("Present");
+        _fixture.Now = _fixture.Now.AddMinutes(1);
+        (await ReadAsync())!.Revision.Should().Be(statement.Revision);
+
+        await MarkAsync("Late");
+        var corrected = (await ReadAsync())!;
+        corrected.Revision.Should().NotBe(statement.Revision);
+        corrected.Occurrences.Single().Mark.Should().Be("Late");
+        await MarkAsync("Absent");
+        (await ReadAsync()).Should().BeNull();
+        await MarkAsync("Present");
+        (await ReadAsync())!.Revision.Should().NotBe(statement.Revision);
+        _fixture.NameAccount(_fixture.Member, "Ada", " ");
+        (await ReadAsync()).Should().BeNull();
+        _fixture.EraseMemberAccount();
+        (await ReadAsync()).Should().BeNull();
+    }
 
     /// <summary>Neither the administrator's saved link nor the trainer's roster can reveal a former member's case.</summary>
     [Theory]

@@ -300,4 +300,31 @@
   <data name="PaymentBlocked" xml:space="preserve">
     <value>Сумма остаётся к возврату. Для выплаты нужна подпись в срок.</value>
   </data>
+  <data name="StatementTitle" xml:space="preserve">
+    <value>Справка о посещении</value>
+  </data>
+  <data name="StatementFailed" xml:space="preserve">
+    <value>Не удалось открыть справку. Вернитесь к своим записям и повторите попытку.</value>
+  </data>
+  <data name="StatementEmpty" xml:space="preserve">
+    <value>Справка недоступна. Для неё нужны ваше имя, название курса и хотя бы одно проведённое занятие с отметкой о присутствии или опоздании.</value>
+  </data>
+  <data name="StatementDates" xml:space="preserve">
+    <value>Посещённые занятия по времени начала (брюссельское время)</value>
+  </data>
+  <data name="StatementLine" xml:space="preserve">
+    <value>{0} в {1} — {2}</value>
+  </data>
+  <data name="StatementScope" xml:space="preserve">
+    <value>Справка подтверждает только зарегистрированное присутствие. Она не удостоверяет количество часов или результаты оценки.</value>
+  </data>
+  <data name="StatementIssued" xml:space="preserve">
+    <value>Выдано TrainingHub {0}</value>
+  </data>
+  <data name="StatementRevision" xml:space="preserve">
+    <value>Версия {0}. Чтобы проверить изменения, сравните код с кодом на новой копии, полученной от участника.</value>
+  </data>
+  <data name="StatementPrint" xml:space="preserve">
+    <value>Распечатать справку</value>
+  </data>
 </root>

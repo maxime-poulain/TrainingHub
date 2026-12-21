@@ -17480,6 +17480,91 @@ namespace TrainingHub.GeneratedClients
     }
 
     /// <summary>
+    /// Evidence of observed attendance for one enrollment, issued to its participant.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AttendanceStatementHttpResponse
+    {
+
+        /// <summary>
+        /// The account holder's current name.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("participantName")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ParticipantName { get; set; } = default!;
+
+        /// <summary>
+        /// The title at enrollment, or the current title for an older enrollment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("trainingTitle")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string TrainingTitle { get; set; } = default!;
+
+        /// <summary>
+        /// When the participant requested this copy.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issuedAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset IssuedAt { get; set; } = default!;
+
+        /// <summary>
+        /// Compare this reference with a fresh copy to check for changes.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("revision")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Revision { get; set; } = default!;
+
+        /// <summary>
+        /// Confirmed teaching with observed participation, in chronological order.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("occurrences")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public System.Collections.Generic.List<AttestedOccurrenceHttpResponse> Occurrences { get; set; } = new System.Collections.Generic.List<AttestedOccurrenceHttpResponse>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One occurrence the participant attended, with no assertion about duration.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AttestedOccurrenceHttpResponse
+    {
+
+        /// <summary>
+        /// Scheduled start of the occurrence.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("startsAt")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public System.DateTimeOffset StartsAt { get; set; } = default!;
+
+        /// <summary>
+        /// The current recorded mark, Present or Late.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mark")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Mark { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
     /// The body of `POST /Auth/become-trainer`: what a member's trainer starts with.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -18848,6 +18933,9 @@ namespace TrainingHub.GeneratedClients
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EnrollmentHttpResponse
     {
+
+        [System.Text.Json.Serialization.JsonPropertyName("statement")]
+        public AttendanceStatementHttpResponse? Statement { get; set; } = default!;
 
         /// <summary>
         /// The enrollment.

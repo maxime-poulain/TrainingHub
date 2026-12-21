@@ -1,0 +1,114 @@
+@page "/account/enrollments/{EnrollmentId:guid}/statement"
+@attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IEnrollmentClient Enrollments
+@inject IJSRuntime JS
+@inject IStringLocalizer<EnrollmentResources> L
+@inject IStringLocalizer<AttendanceResources> Marks
+@inject IStringLocalizer<SessionResources> Sessions
+
+<PageTitle>@L["StatementTitle"] — TrainingHub</PageTitle>
+<MudContainer MaxWidth="MaxWidth.Small" Class="my-4">
+    <MudButton Href="/account/enrollments" StartIcon="@Icons.Material.Filled.ArrowBack"
+               Class="th-back mb-4" Color="Color.Primary">@L["MyEnrollments"]</MudButton>
+    @if (_loading)
+    {
+        <MudProgressLinear Class="th-statement-loading" Indeterminate="true" aria-label="@L["StatementTitle"]" />
+    }
+    else if (_failed)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-statement-error">@L["StatementFailed"]</MudAlert>
+    }
+    else if (_statement is { } statement)
+    {
+        <MudPaper Outlined="true" Class="pa-5">
+            <article @ref="_document" class="th-statement">
+                <MudText Typo="Typo.h4" HtmlTag="h1">@L["StatementTitle"]</MudText>
+                <MudText Typo="Typo.h6" HtmlTag="h2">@statement.TrainingTitle</MudText>
+                <MudText Typo="Typo.body1">@statement.ParticipantName</MudText>
+                <MudText Typo="Typo.body2" Class="mt-4">@L["StatementDates"]</MudText>
+                <ul class="pl-4 my-2">
+                    @foreach (var occurrence in statement.Occurrences)
+                    {
+                        <li>@L["StatementLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), Marks[occurrence.Mark]]</li>
+                    }
+                </ul>
+                <MudText Typo="Typo.body2">@L["StatementScope"]</MudText>
+                <MudText Typo="Typo.caption" HtmlTag="p" Class="mt-4">@L["StatementIssued", SessionTimes.Day(statement.IssuedAt)]</MudText>
+                <MudText Typo="Typo.caption" HtmlTag="p" Class="text-break">@L["StatementRevision", statement.Revision]</MudText>
+            </article>
+        </MudPaper>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Print"
+                   Class="th-statement-print mt-4" OnClick="PrintAsync">@L["StatementPrint"]</MudButton>
+        @if (_printFailed)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-statement-print-error">@Sessions["PrintFailed"]</MudAlert>
+        }
+    }
+    else
+    {
+        <MudAlert Severity="Severity.Info" Class="th-statement-empty">@L["StatementEmpty"]</MudAlert>
+    }
+</MudContainer>
+
+@code {
+    /// <summary>The enrollment selected in My enrollments.</summary>
+    [Parameter]
+    public Guid EnrollmentId { get; set; }
+
+    private AttendanceStatementHttpResponse? _statement;
+    private ElementReference _document;
+    private bool _loading;
+    private bool _failed;
+    private bool _printFailed;
+    private int _request;
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var request = ++_request;
+        _loading = true;
+        _failed = false;
+        _printFailed = false;
+        _statement = null;
+        try
+        {
+            var enrollment = await Enrollments.GetEnrollmentByIdAsync(EnrollmentId);
+            if (request == _request)
+            {
+                _statement = enrollment.Statement;
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            if (request == _request)
+            {
+                _failed = true;
+            }
+        }
+        finally
+        {
+            if (request == _request)
+            {
+                _loading = false;
+            }
+        }
+    }
+
+    private async Task PrintAsync()
+    {
+        _printFailed = false;
+        var document = _document;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./exclusion.js");
+            await module.InvokeVoidAsync("printDocument", document);
+        }
+        catch (JSException)
+        {
+            _printFailed = true;
+        }
+    }
+}

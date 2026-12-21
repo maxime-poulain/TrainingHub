@@ -773,6 +773,7 @@ Every one of them exists twice, once per application style.
 | Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
 | Open the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has begun. After cancellation the trainer can only reopen an existing sheet, without changing it (ATT-17) |
+| Print an attendance statement | Enrollment owner | Scheduling combines the account name and training title with retained evidence from this enrollment alone (ENR-51) |
 | Read the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, each participant named by their account |
 | Evaluate an attendee | Session trainer | `AttendanceSheet` keeps each `OccurrenceEvaluation` revision per enrollment and occurrence (EVA-01 to EVA-04). |
 | Find a participant and read their history | Any trainer | Match both names against retained enrollments. Read eligible evaluations and refusals by account, including provisional grades, without opening a session (ENR-38). |

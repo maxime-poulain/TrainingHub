@@ -175,6 +175,23 @@ public static class SchedulingToHttpMappings
             ],
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
             AgreedTitle = enrollment.AgreedTitle,
+            Statement = enrollment.Statement is { } statement
+                ? new AttendanceStatementHttpResponse
+                {
+                    ParticipantName = statement.ParticipantName,
+                    TrainingTitle = statement.TrainingTitle,
+                    IssuedAt = statement.IssuedAt,
+                    Revision = statement.Revision,
+                    Occurrences =
+                    [
+                        .. statement.Occurrences.Select(day => new AttestedOccurrenceHttpResponse
+                        {
+                            StartsAt = day.StartsAt,
+                            Mark = day.Mark
+                        })
+                    ]
+                }
+                : null,
             FullRefundDue = enrollment.FullRefundDue,
             PartialRefundDue = enrollment.PartialRefundDue,
             RefundPending = enrollment.RefundPending,

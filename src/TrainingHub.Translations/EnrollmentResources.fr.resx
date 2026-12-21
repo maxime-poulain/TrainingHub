@@ -300,4 +300,31 @@
   <data name="PaymentBlocked" xml:space="preserve">
     <value>La somme reste due. Le versement exige une signature dans le délai prévu.</value>
   </data>
+  <data name="StatementTitle" xml:space="preserve">
+    <value>Attestation de présence</value>
+  </data>
+  <data name="StatementFailed" xml:space="preserve">
+    <value>Impossible d’ouvrir cette attestation. Revenez à vos inscriptions et réessayez.</value>
+  </data>
+  <data name="StatementEmpty" xml:space="preserve">
+    <value>Aucune attestation disponible. Il faut votre nom, un titre de formation et au moins un cours donné avec une présence ou un retard enregistré.</value>
+  </data>
+  <data name="StatementDates" xml:space="preserve">
+    <value>Présences enregistrées par début de cours (heure de Bruxelles)</value>
+  </data>
+  <data name="StatementLine" xml:space="preserve">
+    <value>{0} à {1} — {2}</value>
+  </data>
+  <data name="StatementScope" xml:space="preserve">
+    <value>Cette attestation confirme uniquement les présences enregistrées. Elle ne certifie ni la durée de présence ni les résultats d’évaluation.</value>
+  </data>
+  <data name="StatementIssued" xml:space="preserve">
+    <value>Délivrée par TrainingHub le {0}</value>
+  </data>
+  <data name="StatementRevision" xml:space="preserve">
+    <value>Version {0}. Pour vérifier si le relevé a changé, comparez cette référence avec celle d’une nouvelle copie fournie par le participant.</value>
+  </data>
+  <data name="StatementPrint" xml:space="preserve">
+    <value>Imprimer l’attestation</value>
+  </data>
 </root>

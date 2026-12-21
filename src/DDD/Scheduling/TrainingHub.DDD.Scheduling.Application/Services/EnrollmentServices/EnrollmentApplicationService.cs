@@ -9,6 +9,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -91,6 +92,8 @@ public interface IEnrollmentApplicationService
 /// shared <see cref="EnrollmentChange"/>, which the CQRS stack calls too.
 /// </remarks>
 /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
+/// <param name="sheets">Evidence for the owner’s attendance statement.</param>
+/// <param name="names">The name the member registered.</param>
 /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
 /// <param name="participantVerification">Whether the caller proved their address.</param>
 /// <param name="currentUserService">The caller.</param>
@@ -107,6 +110,8 @@ public interface IEnrollmentApplicationService
 /// <param name="refunds">Refunds after cancellation or completion.</param>
 public sealed class EnrollmentApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
+    IAttendanceSheetRepository sheets,
+    IAccountNameStore names,
     IEnrollmentRepository enrollmentRepository,
     IParticipantVerification participantVerification,
     ICurrentUserService currentUserService,
@@ -245,8 +250,15 @@ public sealed class EnrollmentApplicationService(
             return null;
         }
 
-        return await enrollment.ToDto().WithSessionAsync(
+        var detail = await enrollment.ToDto().WithSessionAsync(
             session?.ToEnrollmentSessionDto(), trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
+        if (!detail.CanHaveStatement(now))
+        {
+            return detail;
+        }
+
+        var evidence = await sheets.GetBySessionAsync(enrollment.TrainingSessionId, cancellationToken);
+        return await detail.WithStatementAsync(evidence, names, currentUserService.UserId, now, cancellationToken);
     }
 
     /// <inheritdoc />
