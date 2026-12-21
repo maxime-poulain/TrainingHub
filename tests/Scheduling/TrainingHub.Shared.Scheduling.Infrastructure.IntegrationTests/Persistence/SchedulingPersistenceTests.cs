@@ -410,6 +410,39 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         (await enrollments.WasRefusedAsync(session.Id, enrollment.Participant)).Should().Be(refusalFirst);
     }
 
+    /// <summary>
+    /// Two requests withdraw one enrollment past the former start of a day postponed without a new
+    /// date. Both decide on the same read, a second apart, and only the first to commit is stored:
+    /// the seat goes back once, at its instant (ENR-10, #309).
+    /// </summary>
+    [Fact]
+    public async Task TwoWithdrawalsPastAPostponedDay_GiveTheSeatBackOnce()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var leaving = Enroll(session, DeliveryChoice.Onsite);
+        var staying = Enroll(session, DeliveryChoice.Onsite);
+        var postponed = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, postponed.Id, Moments.Now).ShouldBeSuccess();
+        await AddAsync(session, leaving, staying);
+        var now = postponed.Schedule.StartsAt.AddHours(1);
+        await using var oneRequest = database.OpenScope();
+        await using var anotherRequest = database.OpenScope();
+        var (readByOne, forOne) = await ReadForAChangeAsync(oneRequest, session.Id, leaving.Id);
+        var (readByAnother, forAnother) = await ReadForAChangeAsync(anotherRequest, session.Id, leaving.Id);
+        EnrollmentDomainService.Withdraw(readByOne, forOne, now).ShouldBeSuccess();
+        EnrollmentDomainService.Withdraw(readByAnother, forAnother, now.AddSeconds(1)).ShouldBeSuccess();
+
+        await CommitAChangeAsync(oneRequest, readByOne, forOne);
+        var losingCommit = () => CommitAChangeAsync(anotherRequest, readByAnother, forAnother);
+        await losingCommit.Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var fresh = database.OpenScope();
+        var (saved, withdrawn) = await ReadForAChangeAsync(fresh, session.Id, leaving.Id);
+        saved.Occurrences.Should().OnlyContain(day => day.Occupancy.Onsite == 1, "the participant who stays still holds theirs");
+        withdrawn.WithdrawnAt.Should().Be(now);
+        EnrollmentDomainService.Withdraw(saved, withdrawn, now).ShouldContainError(EnrollmentErrorCodes.NotActive);
+    }
+
     /// <summary>A worker that read before a withdrawal cannot overwrite the saved seat and verdict.</summary>
     [Fact]
     public async Task SettleEnrollment_AWithdrawalCommitsFirst_TheStaleWorkerLosesTheRace()

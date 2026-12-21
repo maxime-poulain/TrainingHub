@@ -448,6 +448,194 @@ public sealed class EnrollmentsTests : ComponentTest
         page.FindAll(".th-enrollment-withdraw, .th-enrollment-day-change").Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A day postponed without a new date has no start left to reach: once its former slot has
+    /// begun, that day says a new date is pending and the member still withdraws from the whole
+    /// session while another day is to come, in every language (ENR-10, #309).
+    /// </summary>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="notice">What the postponed day says.</param>
+    /// <param name="action">The name of the withdrawal.</param>
+    [Theory]
+    [InlineData("en", "Postponed, new date pending", "Withdraw")]
+    [InlineData("fr", "Reporté, nouvelle date à convenir", "Me retirer")]
+    [InlineData("ru", "Перенесено, дата уточняется", "Отказаться")]
+    public void APostponedDay_PastItsFormerStart_LeavesWithdrawalOpen(string culture, string notice, string action)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            Listing(AnEnrollmentOver(
+                APostponedDay(DateTimeOffset.UtcNow.AddHours(-1)), ADay(DateTimeOffset.UtcNow.AddDays(2), "Onsite")));
+
+            var page = Render<Enrollments>();
+
+            page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
+            var days = page.FindAll(".th-enrollment-day");
+            days[0].TextContent.Should().Contain(notice);
+            days[1].TextContent.Should().NotContain(notice);
+            page.FindAll(".th-enrollment-withdraw").Should().ContainSingle()
+                .Which.TextContent.Trim().Should().Be(action);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// Beside a postponed day, withdrawal follows the first start of the days that still have one:
+    /// offered before it, gone once it is reached.
+    /// </summary>
+    /// <param name="hoursToTheNextStart">How far ahead the next dated day starts; negative once it began.</param>
+    /// <param name="offered">Whether withdrawal is offered.</param>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(-1, false)]
+    public void BesideAPostponedDay_WithdrawalClosesWhenTheNextDayBegins(int hoursToTheNextStart, bool offered)
+    {
+        Listing(AnEnrollmentOver(
+            APostponedDay(DateTimeOffset.UtcNow.AddDays(-2)),
+            ADay(DateTimeOffset.UtcNow.AddHours(hoursToTheNextStart), "Onsite")));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
+        page.FindAll(".th-enrollment-withdraw").Should().HaveCount(offered ? 1 : 0);
+    }
+
+    /// <summary>
+    /// While every day awaits a new date none has a start to reach, even once every former start
+    /// is behind: an enrollment the API still reads as active, its last former slot not over yet,
+    /// keeps its way out.
+    /// </summary>
+    [Fact]
+    public void EveryDayPostponed_LeavesWithdrawalOpen_WhileTheEnrollmentIsActive()
+    {
+        Listing(AnEnrollmentOver(
+            APostponedDay(DateTimeOffset.UtcNow.AddDays(-1)),
+            APostponedDay(DateTimeOffset.UtcNow.AddHours(-1))));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
+        page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// A day that began and was moved keeps withdrawal closed, whatever was postponed beside it
+    /// (ENR-11).
+    /// </summary>
+    [Fact]
+    public void AnInterruptedDay_BesideAPostponedOne_KeepsWithdrawalClosed()
+    {
+        var interrupted = ADay(DateTimeOffset.UtcNow.AddDays(4), "Onsite");
+        interrupted.InterruptedStart = DateTimeOffset.UtcNow.AddDays(-1);
+        Listing(AnEnrollmentOver(interrupted, APostponedDay(DateTimeOffset.UtcNow.AddHours(-1))));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A postponed day reopens nothing that is over: a canceled session and an enrollment already
+    /// withdrawn offer no withdrawal.
+    /// </summary>
+    /// <param name="sessionStatus">Where the session stands.</param>
+    /// <param name="status">Where the enrollment stands.</param>
+    [Theory]
+    [InlineData("Canceled", "Canceled")]
+    [InlineData("Published", "Withdrawn")]
+    public void APostponedDay_ReopensNothingThatIsOver(string sessionStatus, string status)
+    {
+        var enrollment = AnEnrollment(
+            Guid.CreateVersion7(), "Event storming", sessionStatus, sessionStatus == "Canceled" ? "TrainerUnavailable" : null, status);
+        enrollment.Session!.Occurrences =
+            [APostponedDay(DateTimeOffset.UtcNow.AddHours(-1)), ADay(DateTimeOffset.UtcNow.AddDays(2), "Onsite")];
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Past a postponed day's former start, confirming the withdrawal sends it once and reads the
+    /// list again, which then shows the enrollment withdrawn and offers nothing more.
+    /// </summary>
+    [Fact]
+    public async Task WithdrawingPastAPostponedDay_SendsTheWithdrawalOnce()
+    {
+        var enrollment = AnEnrollmentOver(
+            APostponedDay(DateTimeOffset.UtcNow.AddHours(-1)), ADay(DateTimeOffset.UtcNow.AddDays(2), "Onsite"));
+        var withdrawn = AnEnrollment(enrollment.Session!.TrainingId, "Event storming", status: "Withdrawn");
+        withdrawn.Id = enrollment.Id;
+        withdrawn.Session!.Occurrences = enrollment.Session.Occurrences;
+        _enrollments.SetupSequence(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(APageOf(enrollment))
+            .ReturnsAsync(APageOf(withdrawn));
+
+        var page = await WithdrawFromTheOnlySessionAsync();
+
+        page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == "You withdrew from the session."));
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(enrollment.Id), Times.Once);
+        page.WaitForAssertion(() => _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2)));
+        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Withdrawn"));
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+    }
+
+    /// <summary>Backing out of a withdrawal sends nothing and reads nothing again.</summary>
+    [Fact]
+    public async Task BackingOutOfAWithdrawal_SendsNothing()
+    {
+        Listing(AnEnrollmentOver(
+            APostponedDay(DateTimeOffset.UtcNow.AddHours(-1)), ADay(DateTimeOffset.UtcNow.AddDays(2), "Onsite")));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-withdraw").Should().ContainSingle());
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-withdraw").Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Withdraw from this session?"));
+        dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Cancel").Click();
+
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().NotContain("Withdraw from this session?"));
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Once);
+        page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// A session that begins while the confirmation is open refuses the withdrawal: the member reads
+    /// the domain's sentence, and the list read again no longer offers a way out.
+    /// </summary>
+    [Fact]
+    public async Task AWithdrawalTheSessionRefuses_SaysWhy_AndReadsTheListAgain()
+    {
+        var open = AnEnrollmentOver(
+            APostponedDay(DateTimeOffset.UtcNow.AddDays(-2)), ADay(DateTimeOffset.UtcNow.AddHours(1), "Onsite"));
+        var begun = AnEnrollmentOver(
+            APostponedDay(DateTimeOffset.UtcNow.AddDays(-2)), ADay(DateTimeOffset.UtcNow.AddMinutes(-1), "Onsite"));
+        begun.Id = open.Id;
+        _enrollments.SetupSequence(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(APageOf(open))
+            .ReturnsAsync(APageOf(begun));
+        _enrollments.Setup(client => client.WithdrawEnrollmentAsync(open.Id)).ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(
+            400, "The session has begun. An enrollment can no longer be withdrawn or refused."));
+
+        var page = await WithdrawFromTheOnlySessionAsync();
+
+        page.WaitForAssertion(() => Shown().Should().Contain(snackbar =>
+            snackbar.Message == "The session has begun. An enrollment can no longer be withdrawn or refused."));
+        page.WaitForAssertion(() => _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2)));
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(open.Id), Times.Once);
+    }
+
     /// <summary>A day already begun says its seat alone: nothing about it can change anymore.</summary>
     [Fact]
     public void ADayAlreadyBegun_SaysItsSeatAlone()
@@ -753,13 +941,15 @@ public sealed class EnrollmentsTests : ComponentTest
     private void Listing(params EnrollmentHttpResponse[] enrollments) =>
         _enrollments
             .Setup(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
-            .ReturnsAsync(new PagedHttpResponseOfEnrollmentHttpResponse
-            {
-                Items = [.. enrollments],
-                Page = 1,
-                TotalCount = enrollments.Length,
-                TotalPages = 1
-            });
+            .ReturnsAsync(APageOf(enrollments));
+
+    private static PagedHttpResponseOfEnrollmentHttpResponse APageOf(params EnrollmentHttpResponse[] enrollments) => new()
+    {
+        Items = [.. enrollments],
+        Page = 1,
+        TotalCount = enrollments.Length,
+        TotalPages = 1
+    };
 
     private Moq.Language.Flow.ISetup<IEnrollmentClient, Task> Changing() =>
         _enrollments.Setup(client => client.ChangeEnrollmentSeatAsync(
@@ -779,6 +969,20 @@ public sealed class EnrollmentsTests : ComponentTest
         return page;
     }
 
+    // Asks for the one withdrawal the page offers and confirms it.
+    private async Task<IRenderedComponent<Enrollments>> WithdrawFromTheOnlySessionAsync()
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-withdraw").Should().ContainSingle());
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-withdraw").Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Withdraw from this session?"));
+        dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Withdraw").Click();
+
+        return page;
+    }
+
     // A confirmed enrollment in a session that offers both seats, delivered on the days given.
     private static EnrollmentHttpResponse AHybridEnrollment(params EnrollmentOccurrenceHttpResponse[] days)
     {
@@ -787,6 +991,24 @@ public sealed class EnrollmentsTests : ComponentTest
         enrollment.Session.Occurrences = [.. days];
 
         return enrollment;
+    }
+
+    // A confirmed enrollment in a session delivered on the days given, on site.
+    private static EnrollmentHttpResponse AnEnrollmentOver(params EnrollmentOccurrenceHttpResponse[] days)
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming");
+        enrollment.Session!.Occurrences = [.. days];
+
+        return enrollment;
+    }
+
+    // A day called off without a new date: the API keeps publishing its former slot, flagged.
+    private static EnrollmentOccurrenceHttpResponse APostponedDay(DateTimeOffset formerStart)
+    {
+        var day = ADay(formerStart, "Onsite");
+        day.Postponed = true;
+
+        return day;
     }
 
     // A day with the seat held for it; the seat may change until 48 hours before it starts, which

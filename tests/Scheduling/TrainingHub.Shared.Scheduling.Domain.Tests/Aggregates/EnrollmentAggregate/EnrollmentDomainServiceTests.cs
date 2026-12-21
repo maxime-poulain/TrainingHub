@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -242,6 +243,160 @@ public sealed class EnrollmentDomainServiceTests
     }
 
     /// <summary>
+    /// An occurrence postponed without a new date has no start left to reach: once its former slot
+    /// has begun, a participant still withdraws from the whole session, the seat goes back once on
+    /// every occurrence, and a second request finds no seat left to give back (ENR-10, ADR 0183, #309).
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_PastTheFormerStartOfAPostponedOccurrence_GivesTheSeatBackOnce()
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        var first = FirstOf(session);
+        PostponeOnTheEveOfTheSession(session, calendar, first);
+        var anHourIntoTheFormerSlot = first.Schedule.StartsAt.AddHours(1);
+        enrollment.ClearDomainEvents();
+
+        EnrollmentDomainService.Withdraw(session, enrollment, anHourIntoTheFormerSlot).ShouldBeSuccess();
+        EnrollmentDomainService.Withdraw(session, enrollment, anHourIntoTheFormerSlot)
+            .ShouldContainError(EnrollmentErrorCodes.NotActive);
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        enrollment.WithdrawnAt.Should().Be(anHourIntoTheFormerSlot);
+        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(
+            new ParticipantWithdrewDomainEvent(enrollment.Id, session.Id, _member, DeliveryChoice.Onsite));
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1, "the other participant still holds theirs");
+        session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy.TakenFor(DeliveryChoice.Onsite) == 1);
+    }
+
+    /// <summary>
+    /// Beside an occurrence postponed without a new date, the session begins with the next occurrence
+    /// that still has a start: a withdrawal one second before it is accepted, and one at that very
+    /// instant is refused and changes nothing (ENR-10, ENR-11, #309).
+    /// </summary>
+    /// <param name="secondsBeforeTheStart">How long before the next occurrence starts the participant withdraws.</param>
+    /// <param name="accepted">Whether the withdrawal is accepted.</param>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public async Task Withdraw_BesideAPostponedOccurrence_IsAcceptedOnlyBeforeTheNextStart(int secondsBeforeTheStart, bool accepted)
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        PostponeOnTheEveOfTheSession(session, calendar, FirstOf(session));
+        var nextStart = LastOf(session).Schedule.StartsAt;
+        enrollment.ClearDomainEvents();
+
+        var result = EnrollmentDomainService.Withdraw(session, enrollment, nextStart.AddSeconds(-secondsBeforeTheStart));
+
+        if (accepted)
+        {
+            result.ShouldBeSuccess();
+            enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
+            session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1);
+        }
+        else
+        {
+            result.ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+            enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+            enrollment.DomainEvents.Should().BeEmpty();
+            session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy.TakenFor(DeliveryChoice.Onsite) == 2);
+        }
+    }
+
+    /// <summary>
+    /// While every occurrence awaits a new date the session has not begun, however many former
+    /// slots have started: a participant still withdraws (ENR-10, ADR 0183).
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_WhileEveryOccurrenceAwaitsANewDate_GivesTheSeatBack()
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        PostponeOnTheEveOfTheSession(session, calendar, FirstOf(session));
+        PostponeOnTheEveOfTheSession(session, calendar, LastOf(session));
+        var anHourIntoTheLastFormerSlot = LastOf(session).Schedule.StartsAt.AddHours(1);
+
+        EnrollmentDomainService.Withdraw(session, enrollment, anHourIntoTheLastFormerSlot).ShouldBeSuccess();
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy.TakenFor(DeliveryChoice.Onsite) == 1);
+    }
+
+    /// <summary>
+    /// An occurrence that begins closes withdrawal, whatever awaits a new date beside it (ENR-11).
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_OnceAnOccurrenceHasBegun_IsRefused_WhateverAwaitsANewDateBesideIt()
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        PostponeOnTheEveOfTheSession(session, calendar, LastOf(session));
+        var duringTheFirstOccurrence = FirstOf(session).Schedule.StartsAt.AddMinutes(30);
+
+        EnrollmentDomainService.Withdraw(session, enrollment, duringTheFirstOccurrence)
+            .ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(2);
+    }
+
+    /// <summary>
+    /// An occurrence that began and was interrupted keeps the session begun wherever it is moved:
+    /// with its new date still ahead and the other occurrence awaiting one, nothing left on the
+    /// schedule has started, and withdrawal stays closed (ENR-11, ADR 0162, #309).
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_AfterAnInterruptedOccurrenceWasMoved_StaysRefused_WhateverAwaitsANewDateBesideIt()
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        var first = FirstOf(session);
+        var second = LastOf(session);
+        PostponeOnTheEveOfTheSession(session, calendar, second);
+        var newDate = Moments.ScheduleIn(40);
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, first.Id, newDate,
+            RescheduleReason.Unforeseen, Cancellations.Trainer, first.Schedule.StartsAt.AddMinutes(30)).ShouldBeSuccess();
+        var betweenTheFormerSlotAndTheNewDate = second.Schedule.EndsAt.AddDays(1);
+        enrollment.ClearDomainEvents();
+
+        EnrollmentDomainService.Withdraw(session, enrollment, betweenTheFormerSlotAndTheNewDate)
+            .ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+
+        first.Schedule.Should().Be(newDate);
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+        enrollment.DomainEvents.Should().BeEmpty();
+        session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(2);
+    }
+
+    /// <summary>
+    /// A start missed while its trainer awaited cover is postponed by the worker: a withdrawal just
+    /// past it is accepted whether the worker ran before or after. Either order leaves the session
+    /// published with the seat given back once, and only the instant the postponement is recorded
+    /// differs (ENR-10, ADR 0183).
+    /// </summary>
+    /// <param name="workerFirst">Whether the worker records the postponement before the participant withdraws.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Withdraw_AroundTheSettlementOfAMissedStart_IsAcceptedInEitherOrder(bool workerFirst)
+    {
+        var (session, _, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        var first = FirstOf(session);
+        var missedStart = first.Schedule.StartsAt;
+        session.RequestReplacement([first.Id], missedStart.AddDays(-1)).ShouldBeSuccess();
+        if (workerFirst)
+        {
+            session.ExpireReplacements(missedStart.AddSeconds(15)).ShouldBeSuccess();
+        }
+
+        EnrollmentDomainService.Withdraw(session, enrollment, missedStart.AddSeconds(30)).ShouldBeSuccess();
+
+        session.ExpireReplacements(missedStart.AddSeconds(45)).ShouldBeSuccess();
+        enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        session.Status.Should().Be(TrainingSessionStatus.Published);
+        first.PostponedAt.Should().Be(missedStart.AddSeconds(workerFirst ? 15 : 45));
+        session.Occurrences.Should().OnlyContain(occurrence => occurrence.Occupancy.TakenFor(DeliveryChoice.Onsite) == 1);
+    }
+
+    /// <summary>
     /// A canceled session answers a withdrawal itself, whether its enrollments have been ended yet or
     /// not: the participant hears that it is canceled, not that their enrollment holds no seat
     /// (ADR 0145).
@@ -466,6 +621,31 @@ public sealed class EnrollmentDomainServiceTests
             .ShouldContainError(TrainingSessionErrorCodes.PriceFrozen);
         enrollment.AgreedPrice.Should().Be(agreed);
     }
+
+    // The session of #309: two occurrences, two participants who met the minimum, and the worker's
+    // verdict at the close, so that it stays published whoever leaves afterwards.
+    private async Task<(TrainingSession Session, TrainerCalendar Calendar, Enrollment Enrollment)> AConfirmedSessionOverTwoDaysAsync()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        (await EnrollAsync(session, participant: UserId.Create(Guid.NewGuid()))).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.SettleEnrollment(session, calendar, session.EnrollmentPeriod!.ClosesAt)
+            .ShouldBeSuccess();
+
+        return (session, calendar, enrollment);
+    }
+
+    // The trainer postpones one occurrence without a new date the day before the session's first start.
+    private static void PostponeOnTheEveOfTheSession(TrainingSession session, TrainerCalendar calendar, TrainingOccurrence occurrence)
+        => TrainingSessionPlanningDomainService
+            .PostponeWithoutDate(session, calendar, occurrence.Id, FirstOf(session).Schedule.StartsAt.AddDays(-1))
+            .ShouldBeSuccess();
+
+    private static TrainingOccurrence FirstOf(TrainingSession session)
+        => session.Occurrences.MinBy(occurrence => occurrence.Schedule.StartsAt)!;
+
+    private static TrainingOccurrence LastOf(TrainingSession session)
+        => session.Occurrences.MaxBy(occurrence => occurrence.Schedule.StartsAt)!;
 
     private Task<TrainingHub.Shared.Common.Results.Result<Enrollment>> EnrollAsync(
         TrainingSession session,
