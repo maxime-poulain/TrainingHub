@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Accounts;
 using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
@@ -21,6 +22,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// found rather than read and refused (ADR 0122, ADR 0127).
 /// </remarks>
 /// <param name="schedulingDbContext">The Scheduling context, read and never written here.</param>
+/// <param name="names">The name the member registered.</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="trainingTitles">What the Catalog calls a training (ADR 0128).</param>
 /// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
@@ -29,6 +31,7 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <param name="timeProvider">The clock for enrollment activity and access.</param>
 public sealed class GetEnrollmentByIdQueryHandler(
     SchedulingDbContext schedulingDbContext,
+    IAccountNameStore names,
     ICurrentUserService currentUserService,
     ITrainingTitleQuery trainingTitles,
     ITrainingOfferQuery trainingOffers,
@@ -69,7 +72,15 @@ public sealed class GetEnrollmentByIdQueryHandler(
             .Select(EnrollmentSessionProjections.ToEnrollmentSessionDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return await enrollment.WithSessionAsync(
+        var detail = await enrollment.WithSessionAsync(
             session, trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
+        if (!detail.CanHaveStatement(now))
+        {
+            return detail;
+        }
+
+        var evidence = await schedulingDbContext.AttendanceSheets.AsNoTracking()
+            .Where(sheet => sheet.TrainingSessionId == sessionId).ToListAsync(cancellationToken);
+        return await detail.WithStatementAsync(evidence, names, currentUserService.UserId, now, cancellationToken);
     }
 }

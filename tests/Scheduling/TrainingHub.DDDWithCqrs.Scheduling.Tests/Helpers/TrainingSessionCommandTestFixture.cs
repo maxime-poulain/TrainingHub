@@ -325,7 +325,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         await using var context = _store.OpenSession();
 
         return await new GetEnrollmentByIdQueryHandler(
-                context, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
+                context, _accounts, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
                 new TrainingOffers(_trainingTitles, _trainingsOffTheOffer),
                 new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context), new FixedClock(Now))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);

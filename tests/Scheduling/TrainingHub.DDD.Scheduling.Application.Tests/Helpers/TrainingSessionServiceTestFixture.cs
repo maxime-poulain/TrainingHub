@@ -212,6 +212,8 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
         var service = new EnrollmentApplicationService(
             new TrainingSessionRepository(context),
+            new AttendanceSheetRepository(context),
+            _accounts,
             new EnrollmentRepository(context),
             new Verification(_unverifiedAccounts),
             ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInMember(Member, MemberAsTrainer),

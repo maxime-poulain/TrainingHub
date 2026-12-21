@@ -7,6 +7,9 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// </summary>
 public sealed record EnrollmentDto
 {
+    /// <summary>On the owner's detail only, the current evidence that can be printed.</summary>
+    public AttendanceStatementDto? Statement { get; init; }
+
     /// <summary>The enrollment.</summary>
     public required Guid Id { get; init; }
 

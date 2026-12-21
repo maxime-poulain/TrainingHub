@@ -247,6 +247,11 @@
                     </div>
                 </MudTd>
                 <MudTd DataLabel="@L["ActionsHeader"]">
+                    @if (context.Status is Confirmed or Canceled or Excluded)
+                    {
+                        <MudButton Href="@($"/account/enrollments/{context.Id}/statement")" Size="Size.Small"
+                                   Class="th-enrollment-statement" Color="Color.Primary">@L["StatementTitle"]</MudButton>
+                    }
                     @if (context.Status == Refused && context.RefusedByTrainerId is { } trainerId)
                     {
                         <MudLink Href="@($"/catalog/trainers/{trainerId}")" Class="th-enrollment-contact">

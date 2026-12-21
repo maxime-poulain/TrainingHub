@@ -20,6 +20,24 @@ public sealed class EnrollmentsTests : ComponentTest
 {
     private readonly Mock<IEnrollmentClient> _enrollments = new();
 
+    /// <summary>Only enrollments that could have attendance evidence link to a statement.</summary>
+    [Theory]
+    [InlineData("Confirmed", true)]
+    [InlineData("Excluded", true)]
+    [InlineData("Canceled", true)]
+    [InlineData("Refused", false)]
+    [InlineData("Withdrawn", false)]
+    public void StatementLinkUsesTheEnrollmentId(string status, bool linked)
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", status: status);
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        var link = page.FindAll(".th-enrollment-statement").SingleOrDefault();
+        (link?.GetAttribute("href")).Should().Be(linked ? $"/account/enrollments/{enrollment.Id}/statement" : null);
+    }
+
     /// <summary>Registers the enrollment client.</summary>
     public EnrollmentsTests() => Services.AddSingleton(_enrollments.Object);
 

@@ -7,6 +7,9 @@ namespace TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 /// </summary>
 public sealed class EnrollmentHttpResponse
 {
+    /// <summary>On the owner's detail only, the current evidence that can be printed.</summary>
+    public AttendanceStatementHttpResponse? Statement { get; init; }
+
     /// <summary>The enrollment.</summary>
     public required Guid Id { get; init; }
 
