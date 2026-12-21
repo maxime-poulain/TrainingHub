@@ -21,7 +21,8 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </para>
 /// <para>
 /// What it was made of never changes: the session, the participant, the seat first taken, the agreed
-/// price and the instant. The seat held on one occurrence may change, and each such change is kept
+/// price and the instant. The one exception is the participant, unlinked 31 days after the
+/// operational window closes (ADR 0184). The seat held on one occurrence may change, and each such change is kept
 /// (ADR 0142). Only withdrawal allows another enrollment in the same session. An exclusion
 /// ends participation during the session and preserves historical seats. An administrator
 /// can restore that same enrollment, keeping both decisions (ADR 0181).
@@ -286,13 +287,14 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     }
 
     /// <summary>
-    /// Sever the account link after the retention query has established expiry (RET-04).
+    /// Sever the account link 31 days after the operational window closes (RET-04, ADR 0184).
     /// The required participant key becomes unique to this episode, even across repeated
     /// enrollments. No account is created and no mapping to the former account is kept.
+    /// Before that instant, or with no known end, nothing changes.
     /// </summary>
     public Result UnlinkExpiredParticipant(DateTimeOffset? endedAt, DateTimeOffset now)
     {
-        if (endedAt is null || !ParticipantRetention.EnrollmentExpired(endedAt.Value, now))
+        if (endedAt is null || !ParticipantRetention.UnlinkingDue(endedAt.Value, now))
         {
             return Result.Success();
         }

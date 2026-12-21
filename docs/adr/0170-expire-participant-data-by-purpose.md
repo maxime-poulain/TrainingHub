@@ -1,6 +1,6 @@
 # 0170 — Expire participant data by purpose
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0184](0184-unlink-a-participant-31-days-after-the-operational-window.md): the financial retention decision is taken, and the participant is unlinked 31 days after the 24 months
 - **Amends:** [0167](0167-evaluate-each-attendee-per-occurrence.md), [0169](0169-correct-recorded-attendance-from-administration.md)
 - **Date:** 2026-12-20
 

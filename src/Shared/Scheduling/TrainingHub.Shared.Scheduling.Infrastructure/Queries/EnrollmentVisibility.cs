@@ -20,8 +20,10 @@ public static class EnrollmentVisibility
         this SchedulingDbContext context, DateTimeOffset now, CancellationToken cancellationToken)
         => ByExpiry(context, now, expired: true).CountAsync(cancellationToken);
 
-    internal static IQueryable<EnrollmentEnd> ExpiredEnrollments(this SchedulingDbContext context, DateTimeOffset now)
-        => DatedByExpiry(context, now, expired: true);
+    // RET-04: the enrollments whose window closed at least 31 days ago (ADR 0184). Expired at the instant
+    // 31 days earlier is due now, with RET-01's leap-day rule, while RET-01 still hides them at 24 months.
+    internal static IQueryable<EnrollmentEnd> UnlinkingDueEnrollments(this SchedulingDbContext context, DateTimeOffset now)
+        => DatedByExpiry(context, now.AddDays(-ParticipantRetention.UnlinkingGraceDays), expired: true);
 
     // Neither visible nor expired: nothing says when these ended, so they wait for a person to review them.
     internal static Task<int> CountUndatedEnrollmentsAsync(this SchedulingDbContext context, CancellationToken cancellationToken)

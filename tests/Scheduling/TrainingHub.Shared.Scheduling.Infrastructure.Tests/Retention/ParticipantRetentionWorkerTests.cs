@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
@@ -21,11 +22,11 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Retention;
 
 /// <summary>
 /// The nightly review as a host runs it: on its own clock, in scopes it opens, and judged on what
-/// the store holds afterwards and on what it logged (RET-04, RET-05, ADR 0170).
+/// the store holds afterwards and on what it logged (RET-04, RET-05, ADR 0170, ADR 0184).
 /// </summary>
 public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
 {
-    // More than 24 months after every occurrence and refusal below, one hour before the default hour.
+    // More than 24 months and 31 days after every occurrence and refusal below, one hour before the default hour.
     private static readonly DateTimeOffset LongAfter = new(2029, 6, 1, 1, 0, 0, TimeSpan.Zero);
 
     private readonly CapturedLog<ParticipantRetentionWorker> _log = new();
@@ -281,9 +282,84 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         _log.Single("DueSheets").Should().Be(1);
     }
 
-    private async Task RunOnePassAsync(ParticipantRetentionOptions settings)
+    /// <summary>
+    /// The enrollment leaves every list as its 24 months close, but keeps its participant through the
+    /// 31 days that follow. The first pass at or after their end unlinks it (RET-01, RET-04).
+    /// </summary>
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(1, ParticipantRetention.UnlinkingGraceDays, false)]
+    [InlineData(0, ParticipantRetention.UnlinkingGraceDays, true)]
+    public async Task Unlinking_Waits31DaysAfterTheWindowCloses(int laterMilliseconds, int days, bool unlinked)
     {
-        var clock = new ManualClock(LongAfter);
+        // The worker cuts off at HourUtc:00:00.000, so the stored end moves instead of the pass: a
+        // millisecond later puts the pass just before the deadline.
+        var end = Moments.Now.AddMilliseconds(laterMilliseconds);
+        var refused = await StoreARefusalAsync(end);
+        var closes = end.AddMonths(ParticipantRetention.EnrollmentMonths);
+        var pass = Moments.Now.AddMonths(ParticipantRetention.EnrollmentMonths).AddDays(days);
+        (await VisiblePageOfAsync(refused.Participant, closes.AddTicks(-1))).TotalCount.Should().Be(1);
+
+        await RunOnePassAsync(new ParticipantRetentionOptions { HourUtc = pass.Hour, ReportOnly = false }, pass.AddHours(-1));
+
+        (await ReadEnrollmentAsync(refused.Id)).Participant.Should().Be(unlinked ? UserId.Create(refused.Id.Value) : refused.Participant);
+        (await VisiblePageOfAsync(refused.Participant, pass)).TotalCount.Should().Be(0);
+        _log.Single("RetainedEnrollments").Should().Be(1);
+        _log.Single("UnlinkingDueEnrollments").Should().Be(unlinked ? 1 : 0);
+        _log.Single("HeldUnlinkingDueEnrollments").Should().Be(0);
+    }
+
+    /// <summary>At the end of the 31 days, report-only and a hold each leave the participant linked.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Unlinking_AtItsDeadline_WaitsForCleanupAndForAHold(bool reportOnly, bool held)
+    {
+        var refused = await StoreARefusalAsync();
+        var due = Moments.Now.AddMonths(ParticipantRetention.EnrollmentMonths).AddDays(ParticipantRetention.UnlinkingGraceDays);
+
+        await RunOnePassAsync(
+            new ParticipantRetentionOptions
+            {
+                HourUtc = due.Hour,
+                ReportOnly = reportOnly,
+                HeldSessionIds = held ? [refused.TrainingSessionId.Value] : [],
+            },
+            due.AddHours(-1));
+
+        (await ReadEnrollmentAsync(refused.Id)).Participant.Should().Be(refused.Participant);
+        _log.Single("UnlinkingDueEnrollments").Should().Be(held ? 0 : 1);
+        _log.Single("HeldUnlinkingDueEnrollments").Should().Be(held ? 1 : 0);
+    }
+
+    /// <summary>
+    /// The count says what cleanup would unlink, so it falls to zero once a pass has unlinked the row,
+    /// while the row stays retained (RET-05).
+    /// </summary>
+    [Fact]
+    public async Task Unlinking_TheNightAfterCleanup_ReportsNoneDue()
+    {
+        var refused = await StoreARefusalAsync();
+        var settings = new ParticipantRetentionOptions { HourUtc = LongAfter.Hour, ReportOnly = false };
+
+        await RunOnePassAsync(settings, LongAfter.AddHours(-1));
+        await RunOnePassAsync(settings, LongAfter.AddDays(1).AddHours(-1));
+
+        (await ReadEnrollmentAsync(refused.Id)).Participant.Should().Be(UserId.Create(refused.Id.Value));
+        _log.All("UnlinkingDueEnrollments").Should().Equal(1, 0);
+        _log.All("HeldUnlinkingDueEnrollments").Should().Equal(0, 0);
+        _log.All("RetainedEnrollments").Should().Equal(1, 1);
+    }
+
+    private async Task<PagedResult<Enrollment>> VisiblePageOfAsync(UserId participant, DateTimeOffset now)
+    {
+        await using var context = _store.OpenSession();
+        return await new EnrollmentRepository(context).GetPageByParticipantAsync(participant, new PageRequest(), now);
+    }
+
+    private async Task RunOnePassAsync(ParticipantRetentionOptions settings, DateTimeOffset? start = null)
+    {
+        var clock = new ManualClock(start ?? LongAfter);
         await using var services = Services();
         using var worker = Worker(services, settings, clock);
         await worker.StartAsync(CancellationToken.None);
@@ -341,13 +417,13 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         return (session, enrollment, day.Id);
     }
 
-    private async Task<Enrollment> StoreARefusalAsync()
+    private async Task<Enrollment> StoreARefusalAsync(DateTimeOffset? refusedAt = null)
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
         var session = PublishedSessions.Planned(calendar, days: 30);
         var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
         var motive = ConductMotive.Create("Other", "Private explanation").ShouldBeSuccess();
-        EnrollmentDomainService.Refuse(session, enrollment, motive, Moments.Now).ShouldBeSuccess();
+        EnrollmentDomainService.Refuse(session, enrollment, motive, refusedAt ?? Moments.Now).ShouldBeSuccess();
 
         await using var context = _store.OpenSession();
         new TrainerCalendarRepository(context).Add(calendar);

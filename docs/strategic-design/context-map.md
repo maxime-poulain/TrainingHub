@@ -167,10 +167,11 @@ of it.
 **What it costs.** Nothing of an account is copied onto an enrollment, so a roster and a notice
 read the account when they are written, and an erased account's past enrollments name nobody.
 Scheduling still holds the participant ID. This allows records to be linked even after Identity
-has erased the name. Administrative attendance and discipline lookups check for a current account.
+has erased the name, until cleanup unlinks each enrollment 31 days after its operational window
+(RET-04, ADR 0184). Administrative attendance and discipline lookups check for a current account.
 The roster withholds disciplinary details when there is no account name. The nightly review
-counts retained enrollments entirely within Scheduling (ERA-07, RET-05–06,
-[OPEN-15](../functional/participant-retention.md)).
+counts retained enrollments and unlinks them entirely within Scheduling (ERA-07, RET-04–06,
+[participant retention](../functional/participant-retention.md)).
 
 **Waiting list.** Scheduling owns request order, offer deadlines and room capacity.
 Identity supplies the same account verification and recipient details used for enrollment.

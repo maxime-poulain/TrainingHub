@@ -461,6 +461,26 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         (await report.CountUndatedEnrollmentsAsync()).Should().Be(undatedCount, "the enrollment has a known end");
     }
 
+    /// <summary>
+    /// SQL Server finds an enrollment due for unlinking 31 days after its last occurrence's 24 months,
+    /// not as they close nor a tick before the 31 days are over (ADR 0184).
+    /// </summary>
+    [Fact]
+    public async Task UnlinkingDue_UsesTheLastOccurrenceAndWaits31DaysAfterTheWindow()
+    {
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        await AddAsync(session, enrollment);
+        var closes = session.Occurrences.Max(day => day.Schedule.EndsAt).AddMonths(ParticipantRetention.EnrollmentMonths);
+        var due = closes.AddDays(ParticipantRetention.UnlinkingGraceDays);
+        await using var review = database.OpenScope();
+        var batch = review.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>();
+
+        (await batch.UnlinkingDueIdsAsync(closes, CancellationToken.None)).Should().NotContain(enrollment.Id);
+        (await batch.UnlinkingDueIdsAsync(due.AddTicks(-1), CancellationToken.None)).Should().NotContain(enrollment.Id);
+        (await batch.UnlinkingDueIdsAsync(due, CancellationToken.None)).Should().Contain(enrollment.Id);
+    }
+
     /// <summary>SQL Server counts an enrollment whose session is missing as undated, and never as retained.</summary>
     [Fact]
     public async Task RetentionReport_CountsAnEnrollmentWithNoKnownEndApart()

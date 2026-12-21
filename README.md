@@ -84,22 +84,25 @@ that no longer exists fails the build
 
 [Participant retention](docs/functional/participant-retention.md) limits access to grades and
 private observations to 12 months and to attendance and operational enrollment history to
-24 months. Enrollment IDs and financial evidence remain linked. After account erasure,
+24 months. Thirty-one days later, cleanup unlinks each enrollment from its participant and
+keeps its seat, agreed price and refunds
+([ADR 0184](docs/adr/0184-unlink-a-participant-31-days-after-the-operational-window.md)). After account erasure,
 administrative links and trainer rosters stop showing the participant’s disciplinary case.
 
 Both APIs run a nightly review at 02:00 UTC in batches of 50 sheets. Configure
 `ParticipantRetention:HourUtc`, `BatchSize` and `HeldSessionIds` in the same section on each host.
 Keep `ParticipantRetention:ReportOnly` at its default of `true` until the deployment owner
-has reviewed overdue counts, backups and holds, and until the financial retention schedule and
-the treatment of existing records are approved under
-[OPEN-15](docs/functional/participant-retention.md#other-statistics-and-exceptions). Setting it
-to `false` enables irreversible removal of expired sheet details and linked reminders. Holds
-protect storage only. When a batch fails, its rows are retried one at a time. Only a row that
+has reviewed overdue counts, backups and holds, and the treatment of existing records. Setting it
+to `false` enables irreversible removal of expired sheet details and linked reminders, and the
+unlinking of enrollments 31 days after their window. Holds protect storage only. When a batch fails, its rows are retried one at a time. Only a row that
 fails again is skipped: it is logged by step, position and exception type, never its content,
 and waits for the next pass.
 Each host reports `RetainedEnrollments` as a single count of enrollments past the
 operational deadline, including held sessions, and `UndatedEnrollments` for those with no
-known end. Both modes preserve these enrollments.
+known end. Among the retained, `UnlinkingDueEnrollments` counts those past the 31 days that
+still name their participant outside held sessions, which is what cleanup unlinks in that pass,
+and `HeldUnlinkingDueEnrollments` those a hold keeps linked. Unlinked enrollments are in neither,
+so the night after a cleanup reports none due. Both modes preserve these enrollments.
 Compare successive counts on one host. Adding totals across hosts would double count them.
 
 ---
