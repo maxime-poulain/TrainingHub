@@ -177,6 +177,18 @@ public static class SchedulingToHttpMappings
             ],
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
             AgreedTitle = enrollment.AgreedTitle,
+            Participation = enrollment.Participation is { } summary
+                ? new EnrollmentParticipationSummaryHttpResponse
+                {
+                    Present = summary.Present,
+                    Late = summary.Late,
+                    Absent = summary.Absent,
+                    Unknown = summary.Unknown,
+                    Undelivered = summary.Undelivered,
+                    Pending = summary.Pending,
+                    Interrupted = summary.Interrupted
+                }
+                : null,
             Statement = enrollment.Statement is { } statement
                 ? new AttendanceStatementHttpResponse
                 {

@@ -18940,6 +18940,9 @@ namespace TrainingHub.GeneratedClients
     public partial class EnrollmentHttpResponse
     {
 
+        [System.Text.Json.Serialization.JsonPropertyName("participation")]
+        public EnrollmentParticipationSummaryHttpResponse? Participation { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("statement")]
         public AttendanceStatementHttpResponse? Statement { get; set; } = default!;
 
@@ -19159,6 +19162,80 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("seatChangesUntil")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.DateTimeOffset SeatChangesUntil { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Observations for one enrollment, independent of the printable statement.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class EnrollmentParticipationSummaryHttpResponse
+    {
+
+        /// <summary>
+        /// Marked present.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("present")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int Present { get; set; } = default!;
+
+        /// <summary>
+        /// Marked late, counted separately from present.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("late")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int Late { get; set; } = default!;
+
+        /// <summary>
+        /// Marked absent on an occurrence that was not called off.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("absent")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int Absent { get; set; } = default!;
+
+        /// <summary>
+        /// Past or interrupted occurrences without a retained mark.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("unknown")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int Unknown { get; set; } = default!;
+
+        /// <summary>
+        /// Occurrences declared not given or canceled before the start.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("undelivered")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int Undelivered { get; set; } = default!;
+
+        /// <summary>
+        /// Upcoming, ongoing or postponed occurrences without a mark.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("pending")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int Pending { get; set; } = default!;
+
+        /// <summary>
+        /// Occurrences cut short by cancellation, also counted under their mark or unknown.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("interrupted")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int Interrupted { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

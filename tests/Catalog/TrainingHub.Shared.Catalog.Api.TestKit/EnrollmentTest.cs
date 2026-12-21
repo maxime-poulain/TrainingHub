@@ -61,7 +61,13 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
 
         (await trainer.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         var requestedAt = Factory.Clock.GetUtcNow();
-        var statement = (await member.GetFromJsonAsync<JsonElement>(url)).GetProperty("statement");
+        var updated = await member.GetFromJsonAsync<JsonElement>(url);
+        detail.GetProperty("participation").GetProperty("pending").GetInt32().Should().Be(1);
+        var summary = updated.GetProperty("participation");
+        summary.GetProperty("present").GetInt32().Should().Be(1);
+        summary.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(
+            "present", "late", "absent", "unknown", "undelivered", "pending", "interrupted");
+        var statement = updated.GetProperty("statement");
         statement.GetProperty("participantName").GetString().Should().StartWith("Ada ");
         statement.GetProperty("trainingTitle").GetString().Should().Be("Practical DDD");
         statement.GetProperty("revision").GetString().Should().NotBeNullOrWhiteSpace();
@@ -70,6 +76,7 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         attested.GetProperty("mark").GetString().Should().Be("Present");
         attested.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo("startsAt", "mark");
         var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items")[0];
+        (listed.TryGetProperty("participation", out var counts) && counts.ValueKind != JsonValueKind.Null).Should().BeFalse();
         (listed.TryGetProperty("statement", out var copy) && copy.ValueKind != JsonValueKind.Null).Should().BeFalse();
     }
 

@@ -74,13 +74,16 @@ public sealed class GetEnrollmentByIdQueryHandler(
 
         var detail = await enrollment.WithSessionAsync(
             session, trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
-        if (!detail.CanHaveStatement(now))
+        if (!detail.NeedsAttendanceSheets(now))
         {
-            return detail;
+            return detail.WithParticipation([], now);
         }
 
         var evidence = await schedulingDbContext.AttendanceSheets.AsNoTracking()
             .Where(sheet => sheet.TrainingSessionId == sessionId).ToListAsync(cancellationToken);
-        return await detail.WithStatementAsync(evidence, names, currentUserService.UserId, now, cancellationToken);
+        var participation = detail.WithParticipation(evidence, now);
+        return participation.CanHaveStatement(now)
+            ? await participation.WithStatementAsync(evidence, names, currentUserService.UserId, now, cancellationToken)
+            : participation;
     }
 }

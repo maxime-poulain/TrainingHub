@@ -309,11 +309,50 @@
   <data name="PaymentBlocked" xml:space="preserve">
     <value>The amount is still owed. Payment requires a signature within the deadline.</value>
   </data>
+  <data name="ParticipationLink" xml:space="preserve">
+    <value>Participation and statement</value>
+  </data>
+  <data name="ParticipationTitle" xml:space="preserve">
+    <value>Participation summary</value>
+  </data>
+  <data name="ParticipationRefresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ParticipationMarks" xml:space="preserve">
+    <value>Recorded marks</value>
+  </data>
+  <data name="ParticipationPresent" xml:space="preserve">
+    <value>Present: {0}</value>
+  </data>
+  <data name="ParticipationLate" xml:space="preserve">
+    <value>Late: {0}</value>
+  </data>
+  <data name="ParticipationAbsent" xml:space="preserve">
+    <value>Absent: {0}</value>
+  </data>
+  <data name="ParticipationUnmarked" xml:space="preserve">
+    <value>Classes without a mark</value>
+  </data>
+  <data name="ParticipationUnknown" xml:space="preserve">
+    <value>Attendance unknown: {0}</value>
+  </data>
+  <data name="ParticipationUndelivered" xml:space="preserve">
+    <value>Not held: {0}</value>
+  </data>
+  <data name="ParticipationPending" xml:space="preserve">
+    <value>Upcoming, in progress or postponed: {0}</value>
+  </data>
+  <data name="ParticipationInterrupted" xml:space="preserve">
+    <value>Classes cut short are already included in the counts above. Interrupted classes: {0}.</value>
+  </data>
+  <data name="ParticipationMinutesUnknown" xml:space="preserve">
+    <value>The time you attended in minutes could not be verified.</value>
+  </data>
   <data name="StatementTitle" xml:space="preserve">
     <value>Attendance statement</value>
   </data>
   <data name="StatementFailed" xml:space="preserve">
-    <value>Could not open this statement. Return to My enrollments and try again.</value>
+    <value>Could not load your participation summary or statement. Return to My enrollments and try again.</value>
   </data>
   <data name="StatementEmpty" xml:space="preserve">
     <value>No statement is available. It requires your name, a training title and at least one confirmed class with a present or late mark.</value>

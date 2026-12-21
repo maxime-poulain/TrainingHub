@@ -309,11 +309,50 @@
   <data name="PaymentBlocked" xml:space="preserve">
     <value>La somme reste due. Le versement exige une signature dans le délai prévu.</value>
   </data>
+  <data name="ParticipationLink" xml:space="preserve">
+    <value>Bilan et attestation</value>
+  </data>
+  <data name="ParticipationTitle" xml:space="preserve">
+    <value>Bilan de participation</value>
+  </data>
+  <data name="ParticipationRefresh" xml:space="preserve">
+    <value>Actualiser</value>
+  </data>
+  <data name="ParticipationMarks" xml:space="preserve">
+    <value>Présences relevées</value>
+  </data>
+  <data name="ParticipationPresent" xml:space="preserve">
+    <value>Présences : {0}</value>
+  </data>
+  <data name="ParticipationLate" xml:space="preserve">
+    <value>Retards : {0}</value>
+  </data>
+  <data name="ParticipationAbsent" xml:space="preserve">
+    <value>Absences : {0}</value>
+  </data>
+  <data name="ParticipationUnmarked" xml:space="preserve">
+    <value>Cours sans relevé</value>
+  </data>
+  <data name="ParticipationUnknown" xml:space="preserve">
+    <value>Présence inconnue : {0}</value>
+  </data>
+  <data name="ParticipationUndelivered" xml:space="preserve">
+    <value>Cours non donnés : {0}</value>
+  </data>
+  <data name="ParticipationPending" xml:space="preserve">
+    <value>À venir, en cours ou reportés : {0}</value>
+  </data>
+  <data name="ParticipationInterrupted" xml:space="preserve">
+    <value>Les cours interrompus sont déjà comptés ci-dessus. Nombre de cours interrompus : {0}.</value>
+  </data>
+  <data name="ParticipationMinutesUnknown" xml:space="preserve">
+    <value>La durée de votre présence en minutes n’est pas vérifiée.</value>
+  </data>
   <data name="StatementTitle" xml:space="preserve">
     <value>Attestation de présence</value>
   </data>
   <data name="StatementFailed" xml:space="preserve">
-    <value>Impossible d’ouvrir cette attestation. Revenez à vos inscriptions et réessayez.</value>
+    <value>Impossible d’ouvrir votre bilan ou votre attestation. Revenez à vos inscriptions et réessayez.</value>
   </data>
   <data name="StatementEmpty" xml:space="preserve">
     <value>Aucune attestation disponible. Il faut votre nom, un titre de formation et au moins un cours donné avec une présence ou un retard enregistré.</value>

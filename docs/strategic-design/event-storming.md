@@ -706,6 +706,13 @@ And the notices are written by consumers of Scheduling's own facts, after the co
 | `ParticipantChangedSeatIntegrationEvent` | `NotifyParticipantWhenParticipantChangedSeatIntegrationEventHandler`, `NotifyTrainerWhenParticipantChangedSeatIntegrationEventHandler` |
 | `TrainingOccurrenceReminderDueIntegrationEvent` | `RemindParticipantWhenTrainingOccurrenceReminderDueIntegrationEventHandler` |
 
+### Checking participation
+
+The owner opens one enrollment. Scheduling reads the current marks for that enrollment,
+omits private observations and counts each eligible occurrence once (ENR-57).
+A correction changes the next read. An interruption can accompany a mark and adds
+no extra class. TrainingHub records no verified minutes per participant.
+
 ### Participant history
 
 A trainer searches by first and last name, then selects the account. Scheduling checks

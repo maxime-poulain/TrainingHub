@@ -28,6 +28,41 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
 {
     private TrainingSessionCommandTestFixture _fixture = null!;
 
+    /// <summary>The owner's counts reflect current marks, even when there is no printable evidence.</summary>
+    [Fact]
+    public async Task ParticipationDistinguishesMissingMarksFromAbsences()
+    {
+        var session = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = session, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var days = enrollment.Session!.Occurrences;
+        async Task<ParticipationSummaryDto> ReadAsync() =>
+            (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Participation!;
+        async Task MarkAsync(string mark) =>
+            (await _fixture.SendAsync(new RecordAttendanceMarkCommand
+            {
+                TrainingSessionId = session,
+                TrainingOccurrenceId = days[0].Id,
+                EnrollmentId = enroll.EnrollmentId,
+                Mark = mark
+            })).ShouldBeSuccess();
+
+        enrollment.Participation!.Pending.Should().Be(2);
+        _fixture.Now = days[0].EndsAt;
+        (await ReadAsync()).Should().BeEquivalentTo(new { Unknown = 1, Absent = 0, Pending = 1 });
+        (await _fixture.SendAsync(new OpenAttendanceSheetCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = days[0].Id
+        })).ShouldBeSuccess();
+        await MarkAsync("Absent");
+        (await ReadAsync()).Should().BeEquivalentTo(new { Unknown = 0, Absent = 1, Pending = 1 });
+        await MarkAsync("Late");
+        _fixture.Now = days[1].EndsAt;
+        (await ReadAsync()).Should().BeEquivalentTo(new { Present = 0, Late = 1, Absent = 0, Unknown = 1, Pending = 0 });
+    }
+
     /// <summary>A mark needs confirmed teaching and the next copy reflects the latest correction.</summary>
     [Fact]
     public async Task StatementReflectsOnlyCurrentAttendance()
