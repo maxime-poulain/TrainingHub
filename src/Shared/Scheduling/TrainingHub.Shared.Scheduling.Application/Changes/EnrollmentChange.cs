@@ -1,8 +1,11 @@
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -39,6 +42,7 @@ public static class EnrollmentChange
     /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
     /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
     /// <param name="participantVerification">Whether the caller proved their address.</param>
+    /// <param name="trainingTitles">Catalog supplies the title for this enrollment.</param>
     /// <param name="unitOfWork">Scheduling's unit of work.</param>
     /// <param name="enrollmentId">The identifier of the new enrollment.</param>
     /// <param name="trainingSessionId">The session asked for.</param>
@@ -53,6 +57,7 @@ public static class EnrollmentChange
         ITrainingSessionRepository trainingSessionRepository,
         IEnrollmentRepository enrollmentRepository,
         IParticipantVerification participantVerification,
+        ITrainingTitleQuery trainingTitles,
         ISchedulingUnitOfWork unitOfWork,
         EnrollmentId enrollmentId,
         Guid trainingSessionId,
@@ -76,17 +81,19 @@ public static class EnrollmentChange
             return Result<Enrollment>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
         }
 
+        var title = await trainingTitles.TitleOfAsync(trainingSession.TrainingId.Value, cancellationToken);
+        if (title is null)
+        {
+            return Result<Enrollment>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
+        }
+
+        var titleResult = EnrollmentTitle.Create(title);
         var enrollmentResult = await choiceResult.MatchAsync(
-            async choice => await EnrollmentDomainService.EnrollAsync(
-                trainingSession,
-                enrollmentId,
-                participant,
-                participantAsTrainer,
-                choice,
-                participantVerification,
-                enrollmentRepository,
-                now,
-                cancellationToken, offerId),
+            choice => titleResult.MatchAsync(
+                async agreedTitle => await EnrollmentDomainService.EnrollAsync(
+                    trainingSession, enrollmentId, agreedTitle, participant, participantAsTrainer, choice,
+                    participantVerification, enrollmentRepository, now, cancellationToken, offerId),
+                Result<Enrollment>.FailureAsync),
             Result<Enrollment>.FailureAsync);
 
         return await enrollmentResult.MatchAsync(

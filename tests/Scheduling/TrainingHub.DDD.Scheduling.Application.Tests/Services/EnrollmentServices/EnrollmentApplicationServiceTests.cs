@@ -297,8 +297,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A member's enrollments read the session they are for — its training's title as the Catalog
-    /// states it, when, how and where — and the single read answers the same (ADR 0128).
+    /// The page and the single read preserve the title offered when the participant enrolled.
     /// </summary>
     [Fact]
     public async Task MyEnrollments_ReadTheSessionAndItsTrainingsTitle()
@@ -306,6 +305,7 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         var session = await _fixture.APublishedSessionAsync();
         _fixture.NameTraining(session.TrainingId, "Domain-Driven Design in practice");
         var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        _fixture.NameTraining(session.TrainingId, "Renamed after enrollment");
 
         var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
         var read = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
@@ -399,12 +399,15 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         var first = await EnrolledAsync(session.Id, "Onsite");
         (await _fixture.RunAsMemberAsync(service => service.WithdrawAsync(first.Id))).ShouldBeSuccess();
 
+        _fixture.NameTraining(session.TrainingId, "Advanced DDD");
         var second = await EnrolledAsync(session.Id, "Remote");
 
         second.Id.Should().NotBe(first.Id);
         (await _fixture.ReadEnrollmentAsync(first.Id))!.Status.Should().Be(EnrollmentStatus.Withdrawn);
-        (await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest())))
-            .TotalCount.Should().Be(2);
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        page.TotalCount.Should().Be(2);
+        page.Items.Single(item => item.Id == first.Id).Session!.TrainingTitle.Should().Be("Practical DDD");
+        page.Items.Single(item => item.Id == second.Id).Session!.TrainingTitle.Should().Be("Advanced DDD");
     }
 
     /// <summary>Once the first occurrence has started, the seat is kept.</summary>

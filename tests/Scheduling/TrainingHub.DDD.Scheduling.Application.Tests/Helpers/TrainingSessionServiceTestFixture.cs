@@ -83,6 +83,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
         var trainingId = Guid.NewGuid();
         _trainingOwners.Add(trainingId, owner);
+        _trainingTitles.Add(trainingId, "Practical DDD");
 
         return trainingId;
     }
@@ -463,6 +464,11 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
     private sealed class TrainingTitles(Dictionary<Guid, string> titles) : ITrainingTitleQuery
     {
+        public Task<IReadOnlyDictionary<Guid, TrainingVisibility>> FindVisibilityAsync(
+            IReadOnlyCollection<Guid> trainingIds, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyDictionary<Guid, TrainingVisibility>>(
+                trainingIds.Where(titles.ContainsKey).ToDictionary(id => id, _ => new TrainingVisibility(true, false)));
+
         public Task<IReadOnlyDictionary<Guid, string>> FindTitlesAsync(
             IReadOnlyCollection<Guid> trainingIds,
             CancellationToken cancellationToken = default)

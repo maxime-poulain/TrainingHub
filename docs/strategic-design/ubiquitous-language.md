@@ -212,7 +212,7 @@ On Monday, the same trainer teaches *Domain-Driven Design* to Team A from 9 a.m.
 
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
-| **Enrollment** | A record of one member joining a whole session at an agreed price. A member can have only one confirmed enrollment per session. Enrolling again after withdrawal creates a new record.<br>*Avoid* *registration* and *booking* for joining a session. | `Enrollment`, `EnrollmentId` | [ENR-01–03][enr], [ENR-14–15][enr] |
+| **Enrollment** | A record of one member joining a whole session at an agreed price. A member can have only one confirmed enrollment per session. Enrolling again after withdrawal creates a new record. Each record keeps its own training title for the participant (ENR-23, proposed ADR 0185).<br>*Avoid* *registration* and *booking* for joining a session. | `Enrollment`, `EnrollmentId` | [ENR-01–03][enr], [ENR-14–15][enr] |
 | **Participant** | A member enrolled in a particular session, identified by their account. A trainer can participate only in another trainer's session. | `Enrollment.Participant` | [USR-03][usr], [USR-09][usr], [ENR-17][enr] |
 | **Enroll** | A member with a verified email address joins a published session while enrollment is open. They choose a seat kind available for every occurrence. | `EnrollmentDomainService.EnrollAsync` | [ENR-04–06][enr], [ENR-18][enr] |
 | **Status (of an enrollment)** | An enrollment starts as confirmed. Withdrawal, cancellation and refusal are final. Only administration can reverse an exclusion made in error. | `EnrollmentStatus` | [ENR-14–15][enr] |

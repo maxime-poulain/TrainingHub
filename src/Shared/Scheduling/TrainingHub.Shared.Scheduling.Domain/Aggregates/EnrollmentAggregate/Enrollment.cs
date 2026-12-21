@@ -34,6 +34,9 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     private readonly List<Reprimand> _reprimands = [];
     private readonly List<CorrectedExclusion> _correctedExclusions = [];
 
+    /// <summary>The original title, absent on legacy or unlinked enrollments.</summary>
+    public EnrollmentTitle? TitleAtEnrollment { get; private set; }
+
     /// <summary>The individual reprimands recorded on this enrollment, in decision order.</summary>
     public IReadOnlyCollection<Reprimand> Reprimands => _reprimands.AsReadOnly();
 
@@ -134,12 +137,14 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         TrainingSessionId trainingSessionId,
         UserId participant,
         DeliveryChoice seat,
+        EnrollmentTitle title,
         Price agreedPrice,
         DateTimeOffset now)
     {
         var enrollment = new Enrollment(id, trainingSessionId, participant, now)
         {
             Seat = seat,
+            TitleAtEnrollment = title,
             AgreedPrice = agreedPrice
         };
 
@@ -299,6 +304,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
             return Result.Success();
         }
 
+        TitleAtEnrollment = null;
         Participant = UserId.Create(Id.Value);
         RefusalMotive = null;
         ExclusionMotive = null;

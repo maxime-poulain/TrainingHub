@@ -20,6 +20,7 @@ public static class EnrollmentProjections
     {
         Id = enrollment.Id.Value,
         TrainingSessionId = enrollment.TrainingSessionId.Value,
+        TitleAtEnrollment = enrollment.TitleAtEnrollment == null ? null : enrollment.TitleAtEnrollment.Value,
         Seat = enrollment.Seat.Name,
         SeatChanges = SeatChangesOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,

@@ -77,6 +77,11 @@ public sealed class AttendanceLookupFixture : TimeProvider, IAsyncLifetime, ITra
     }
 
     /// <inheritdoc />
+    public Task<IReadOnlyDictionary<Guid, TrainingVisibility>> FindVisibilityAsync(
+        IReadOnlyCollection<Guid> trainingIds, CancellationToken cancellationToken = default)
+        => throw new InvalidOperationException("Attendance reads only current titles.");
+
+    /// <inheritdoc />
     public Task<IReadOnlyDictionary<Guid, string>> FindTitlesAsync(
         IReadOnlyCollection<Guid> trainingIds, CancellationToken cancellationToken = default)
     {

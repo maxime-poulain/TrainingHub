@@ -200,7 +200,7 @@ public sealed class WaitingListTests
 
     private static Task<Result<Enrollment>> EnrollAsync(
         TrainingSession session, UserId member, DateTimeOffset now, WaitingEntryId? id = null, bool remote = false)
-        => EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), member, null,
+        => EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), Sessions.Title, member, null,
             remote ? DeliveryChoice.Remote : DeliveryChoice.Onsite,
             new ParticipantVerifications(), new EnrollmentQuestions(), now, offerId: id);
 

@@ -69,8 +69,7 @@ public sealed class OfferedSessionHandlerTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A member's enrollments read the session they are for, and its training's title as the
-    /// Catalog states it.
+    /// The page and the single read preserve the title offered when the participant enrolled.
     /// </summary>
     [Fact]
     public async Task MyEnrollments_ReadTheSessionAndItsTrainingsTitle()
@@ -80,6 +79,7 @@ public sealed class OfferedSessionHandlerTests : IAsyncLifetime
         _fixture.NameTraining(trainingId, "Event storming, hands on");
         var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
         (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        _fixture.NameTraining(trainingId, "Renamed after enrollment");
 
         var listed = (await _fixture.GetMemberEnrollmentsAsync()).Items.Single();
         var read = await _fixture.GetEnrollmentAsync(enroll.EnrollmentId);

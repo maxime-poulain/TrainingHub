@@ -9,6 +9,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </summary>
 public static class EnrollmentErrorCodes
 {
+    /// <summary>The enrollment cannot record this training title.</summary>
+    public static readonly ErrorCode InvalidTitle = new("Enrollment.InvalidTitle");
+
     /// <summary>The document history is missing or out of sequence.</summary>
     public static readonly ErrorCode InvalidDocument = new("Enrollment.InvalidDocument");
 

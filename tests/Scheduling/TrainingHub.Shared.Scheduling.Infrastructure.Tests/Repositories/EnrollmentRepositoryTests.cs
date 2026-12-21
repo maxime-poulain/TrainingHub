@@ -23,6 +23,24 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
 {
     private SchedulingStore _store = null!;
 
+    /// <summary>The original title survives a round trip and a legacy row stays unnamed.</summary>
+    [Fact]
+    public async Task TitleAtEnrollment_RoundTripsAndAllowsAnUnknownLegacyTitle()
+    {
+        var session = await APublishedSessionAsync();
+        var enrollment = await EnrollAsync(session, UserId.Generate());
+        var read = await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id));
+        read!.TitleAtEnrollment.Should().Be(Sessions.Title);
+
+        await using (var context = _store.OpenSession())
+        {
+            await context.Database.ExecuteSqlRawAsync("UPDATE Enrollment SET TitleAtEnrollment = NULL");
+        }
+
+        var legacy = await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id));
+        legacy!.TitleAtEnrollment.Should().BeNull();
+    }
+
     /// <summary>A withdrawn episode expires from the count while the newer one remains visible.</summary>
     [Fact]
     public async Task ExpiryPrecedesPagingAndKeepsTheOriginalPrice()
@@ -257,7 +275,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
 
         await using var retry = _store.OpenSession();
         var open = (await new TrainingSessionRepository(retry).GetPublishedAsync(session))!;
-        var result = await EnrollmentDomainService.EnrollAsync(open, EnrollmentId.Generate(), participant,
+        var result = await EnrollmentDomainService.EnrollAsync(open, EnrollmentId.Generate(), Sessions.Title, participant,
             null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentRepository(retry), cutoff);
         result.ShouldContainError(EnrollmentErrorCodes.RefusedByTheTrainer);
         open.Occupancy.Should().Be(SeatOccupancy.Empty);
@@ -469,6 +487,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         var enrollment = (await EnrollmentDomainService.EnrollAsync(
             session,
             EnrollmentId.Generate(),
+            Sessions.Title,
             participant,
             null,
             seat ?? DeliveryChoice.Onsite,

@@ -5,9 +5,8 @@ namespace TrainingHub.Shared.Application.Queries;
 /// identifier (ADR 0128).
 /// </summary>
 /// <remarks>
-/// Asked by Scheduling when a member reads their enrollments, answered by the Training Catalog,
-/// which owns the title. Read when it is asked and never copied, so a training renamed since is read
-/// renamed. One question for a whole page, so a page costs one read whatever its length.
+/// Scheduling records the title when a member enrolls. Current visibility controls moderation
+/// and navigation independently of that historical wording.
 /// </remarks>
 public interface ITrainingTitleQuery
 {
@@ -22,4 +21,12 @@ public interface ITrainingTitleQuery
     Task<IReadOnlyDictionary<Guid, string>> FindTitlesAsync(
         IReadOnlyCollection<Guid> trainingIds,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the current visibility of each existing training in one batch.</summary>
+    Task<IReadOnlyDictionary<Guid, TrainingVisibility>> FindVisibilityAsync(
+        IReadOnlyCollection<Guid> trainingIds,
+        CancellationToken cancellationToken = default);
 }
+
+/// <summary>Whether a public link is available and whether moderation hides a historical title.</summary>
+public sealed record TrainingVisibility(bool OnOffer, bool Withheld);

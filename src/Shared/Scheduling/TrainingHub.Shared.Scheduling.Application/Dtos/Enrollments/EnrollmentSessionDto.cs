@@ -5,8 +5,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// where, and whether it still takes place (ADR 0128).
 /// </summary>
 /// <remarks>
-/// A record, because the title is the Catalog's and joins it after the session's own facts were
-/// read. Nothing only the trainer reads. How to get in is read too, and only by the holder of a
+/// The title comes from the enrollment and Catalog supplies its current visibility. Nothing only the trainer reads. How to get in is read too, and only by the holder of a
 /// confirmed enrollment, for the seats they hold over the occurrences (ADR 0138, ADR 0142): the join that
 /// sets <see cref="Access"/> is the one place that decides it.
 /// </remarks>
@@ -21,11 +20,11 @@ public sealed record EnrollmentSessionDto
     /// <summary>The training the session delivers.</summary>
     public required Guid TrainingId { get; init; }
 
-    /// <summary>
-    /// The training's title as the Catalog states it when read, or <see langword="null"/> when the
-    /// training no longer exists.
-    /// </summary>
+    /// <summary>The original title, absent for legacy enrollments and while withheld.</summary>
     public string? TrainingTitle { get; init; }
+
+    /// <summary>Whether the training currently has a public Catalog page.</summary>
+    public bool IsTrainingOnOffer { get; init; }
 
     /// <summary>Where the session stands: <c>Published</c> or <c>Canceled</c>.</summary>
     public required string Status { get; init; }

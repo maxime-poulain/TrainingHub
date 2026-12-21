@@ -352,6 +352,7 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
         => EnrollmentDomainService.EnrollAsync(
                 session,
                 EnrollmentId.Generate(),
+                Sessions.Title,
                 UserId.Create(Guid.NewGuid()),
                 null,
                 DeliveryChoice.Onsite,

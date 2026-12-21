@@ -403,6 +403,7 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var enrollment = (await EnrollmentDomainService.EnrollAsync(
             session,
             EnrollmentId.Generate(),
+            Sessions.Title,
             participant,
             null,
             seat ?? DeliveryChoice.Onsite,

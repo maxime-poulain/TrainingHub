@@ -96,7 +96,7 @@ public interface IEnrollmentApplicationService
 /// <param name="currentUserService">The caller.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
-/// <param name="trainingTitles">What the Catalog calls a training, for the participant's read (ADR 0128).</param>
+/// <param name="trainingTitles">The training title when enrolling and its current visibility when reading.</param>
 /// <param name="accounts">Check the participant account before an administrative read.</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
@@ -124,6 +124,7 @@ public sealed class EnrollmentApplicationService(
             trainingSessionRepository,
             enrollmentRepository,
             participantVerification,
+            trainingTitles,
             unitOfWork,
             EnrollmentId.Generate(),
             request.TrainingSessionId,
@@ -264,7 +265,7 @@ public sealed class EnrollmentApplicationService(
     public async Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default)
     {
         var enrollmentResult = await EnrollmentChange.EnrollAsync(
-            trainingSessionRepository, enrollmentRepository, participantVerification, unitOfWork,
+            trainingSessionRepository, enrollmentRepository, participantVerification, trainingTitles, unitOfWork,
             EnrollmentId.Generate(), trainingSessionId, "Onsite",
             UserId.Create(currentUserService.UserId),
             currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,

@@ -319,6 +319,7 @@ public sealed class EnrollmentRules
         (await EnrollmentDomainService.EnrollAsync(
             session,
             EnrollmentId.Generate(),
+            Sessions.Title,
             UserId.Create(Guid.NewGuid()),
             null,
             DeliveryChoice.Onsite,

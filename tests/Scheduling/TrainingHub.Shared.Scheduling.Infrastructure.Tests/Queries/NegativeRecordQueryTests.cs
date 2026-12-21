@@ -188,7 +188,7 @@ public sealed class NegativeRecordQueryTests
         var session = PublishedSessions.Planned(TrainerCalendar.OpenFor(TrainerId.Generate()), days: 60);
         var period = EnrollmentPeriod.Create(Moments.Now, Moments.Now.AddDays(50)).ShouldBeSuccess();
         session.ChangeEnrollmentPeriod(period, Moments.Now).ShouldBeSuccess();
-        var result = await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), participant, null,
+        var result = await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), Sessions.Title, participant, null,
             DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), enrolledAt);
         return (session, result.ShouldBeSuccess());
     }

@@ -14,8 +14,8 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 /// read before it — written once for both stacks (ADR 0128).
 /// </summary>
 /// <remarks>
-/// The sessions, training titles and refunds are each read in batches. Nothing is copied onto the
-/// enrollment, so a session moved or canceled since, or a training renamed, is read as it is now.
+/// Sessions, training visibility and refunds are read in batches. The title belongs to the individual
+/// enrollment because a member can withdraw and enroll again after a rename.
 /// </remarks>
 public static class EnrollmentSessionProjections
 {
@@ -67,7 +67,7 @@ public static class EnrollmentSessionProjections
     /// </summary>
     /// <param name="page">The enrollments, as read.</param>
     /// <param name="sessions">Their sessions' facts, by session.</param>
-    /// <param name="titles">Where a training's title is asked.</param>
+    /// <param name="titles">Where the current visibility of a training is checked.</param>
     /// <param name="refunds">Refunds after cancellation or completion.</param>
     /// <param name="exclusions">Prorated refunds established for exclusions.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
@@ -88,7 +88,8 @@ public static class EnrollmentSessionProjections
         ArgumentNullException.ThrowIfNull(refunds);
         ArgumentNullException.ThrowIfNull(exclusions);
 
-        var titled = await TitledAsync(sessions, titles, cancellationToken);
+        var visibility = await titles.FindVisibilityAsync(
+            [.. sessions.Values.Select(item => item.TrainingId).Distinct()], cancellationToken);
 
         var amounts = await refunds.GetByEnrollmentIdsAsync(
             [.. page.Items.Where(item => NeedsRefundDecision(item, sessions.GetValueOrDefault(item.TrainingSessionId))).Select(item => item.Id)], cancellationToken);
@@ -96,7 +97,7 @@ public static class EnrollmentSessionProjections
         var prorated = await exclusions.GetByEnrollmentIdsAsync(
             [.. page.Items.Where(item => item.ExcludedAt.HasValue).Select(item => item.Id)], cancellationToken);
 
-        return page.Map(enrollment => ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId),
+        return page.Map(enrollment => ReadBy(enrollment, sessions.GetValueOrDefault(enrollment.TrainingSessionId), visibility,
             amounts.GetValueOrDefault(enrollment.Id), prorated.GetValueOrDefault(enrollment.Id), now));
     }
 
@@ -105,7 +106,7 @@ public static class EnrollmentSessionProjections
     /// </summary>
     /// <param name="enrollment">The enrollment, as read.</param>
     /// <param name="session">Its session's facts, or <see langword="null"/> when none was found.</param>
-    /// <param name="titles">Where a training's title is asked.</param>
+    /// <param name="titles">Where the current visibility of a training is checked.</param>
     /// <param name="refunds">Refunds after cancellation or completion.</param>
     /// <param name="exclusions">Prorated refunds established for exclusions.</param>
     /// <param name="now">The instant shared by every enrollment in this read.</param>
@@ -125,14 +126,8 @@ public static class EnrollmentSessionProjections
         ArgumentNullException.ThrowIfNull(refunds);
         ArgumentNullException.ThrowIfNull(exclusions);
 
-        Dictionary<Guid, EnrollmentSessionDto> sessions = [];
-
-        if (session is not null)
-        {
-            sessions[enrollment.TrainingSessionId] = session;
-        }
-
-        var titled = await TitledAsync(sessions, titles, cancellationToken);
+        var visibility = await titles.FindVisibilityAsync(
+            session is null ? [] : [session.TrainingId], cancellationToken);
 
         var amount = NeedsRefundDecision(enrollment, session)
             ? (await refunds.GetByEnrollmentIdsAsync([enrollment.Id], cancellationToken)).GetValueOrDefault(enrollment.Id)
@@ -142,31 +137,12 @@ public static class EnrollmentSessionProjections
             ? (await exclusions.GetByEnrollmentIdsAsync([enrollment.Id], cancellationToken)).GetValueOrDefault(enrollment.Id)
             : null;
 
-        return ReadBy(enrollment, titled.GetValueOrDefault(enrollment.TrainingSessionId), amount, prorated, now);
+        return ReadBy(enrollment, session, visibility, amount, prorated, now);
     }
 
     private static bool NeedsRefundDecision(EnrollmentDto enrollment, EnrollmentSessionDto? session) =>
         enrollment.CanceledAt.HasValue ||
         (enrollment.Status == EnrollmentStatus.Confirmed.Name && session?.Status == TrainingSessionStatus.Completed.Name);
-
-    // One question to the Catalog for every training the sessions deliver.
-    private static async Task<IReadOnlyDictionary<Guid, EnrollmentSessionDto>> TitledAsync(
-        IReadOnlyDictionary<Guid, EnrollmentSessionDto> sessions,
-        ITrainingTitleQuery titles,
-        CancellationToken cancellationToken)
-    {
-        if (sessions.Count == 0)
-        {
-            return sessions;
-        }
-
-        var found = await titles.FindTitlesAsync(
-            [.. sessions.Values.Select(session => session.TrainingId).Distinct()], cancellationToken);
-
-        return sessions.ToDictionary(
-            entry => entry.Key,
-            entry => entry.Value with { TrainingTitle = found.GetValueOrDefault(entry.Value.TrainingId) });
-    }
 
     // The session as this enrollment's holder reads it: each occurrence with the seat they hold for it
     // (ADR 0142), the access of those seats while they take part, and never what the session gives
@@ -174,15 +150,17 @@ public static class EnrollmentSessionProjections
     private static EnrollmentDto ReadBy(
         EnrollmentDto enrollment,
         EnrollmentSessionDto? session,
+        IReadOnlyDictionary<Guid, TrainingVisibility> visibility,
         EnrollmentRefundDto? refund,
         decimal? exclusionRefund,
         DateTimeOffset now)
     {
         if (session is null)
         {
-            return enrollment with { IsActive = false, Session = null };
+            return enrollment with { TitleAtEnrollment = null, IsActive = false, Session = null };
         }
 
+        var training = visibility.GetValueOrDefault(session.TrainingId);
         List<EnrollmentOccurrenceDto> occurrences =
             [.. session.Occurrences.Select(occurrence => occurrence with { Seat = SeatOn(enrollment, occurrence.Id) })];
         var status = EnrollmentStatus.FromName(enrollment.Status);
@@ -193,6 +171,7 @@ public static class EnrollmentSessionProjections
 
         return enrollment with
         {
+            TitleAtEnrollment = null,
             IsActive = active,
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
             PartialRefundDue = refund?.PartialRefundDue,
@@ -201,6 +180,8 @@ public static class EnrollmentSessionProjections
             RefusedByTrainerId = enrollment.RefusedAt.HasValue ? session.TrainerId : null,
             Session = session with
             {
+                TrainingTitle = training?.Withheld == true ? null : enrollment.TitleAtEnrollment,
+                IsTrainingOnOffer = training?.OnOffer == true,
                 Occurrences = occurrences,
                 Access = active && now < lastEnd
                     ? SessionAccess.For(enrollment.Status, [.. scheduled.Select(day => day.Seat!).Distinct()], session.EveryAccess)

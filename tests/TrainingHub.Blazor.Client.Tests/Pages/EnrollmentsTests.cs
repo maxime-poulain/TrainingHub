@@ -94,6 +94,48 @@ public sealed class EnrollmentsTests : ComponentTest
         page.Find(".th-enrollment-join").GetAttribute("href").Should().Be("https://meet.example.com/class");
     }
 
+    /// <summary>The participant still recognizes an unavailable offer by its original title and dates.</summary>
+    [Fact]
+    public void ARemovedTraining_KeepsItsTitleAndDatesWithoutALink()
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Practical DDD", status: "Withdrawn");
+        enrollment.Session!.IsTrainingOnOffer = false;
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-training").TextContent.Trim().Should().Be("Practical DDD"));
+        page.FindAll(".th-enrollment-training a").Should().BeEmpty();
+        page.Find(".th-enrollment-day").TextContent.Should().Contain(SessionTimes.Day(enrollment.Session.Occurrences.Single().StartsAt));
+    }
+
+    /// <summary>Missing evidence and moderation leave a neutral label, even if a public offer exists.</summary>
+    [Theory]
+    [InlineData("en", "Training title unavailable")]
+    [InlineData("fr", "Titre de la formation indisponible")]
+    [InlineData("ru", "Название курса недоступно")]
+    public void AnUnavailableTitle_ShowsOnlyANeutralLabelAndDates(string culture, string label)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var enrollment = AnEnrollment(Guid.CreateVersion7(), "Practical DDD");
+            enrollment.Session!.TrainingTitle = null;
+            Listing(enrollment);
+
+            var page = Render<Enrollments>();
+
+            page.WaitForAssertion(() => page.Find(".th-enrollment-training").TextContent.Trim().Should().Be(label));
+            page.FindAll(".th-enrollment-training a").Should().BeEmpty();
+            page.Find(".th-enrollment-day").TextContent.Should().Contain(SessionTimes.Day(enrollment.Session.Occurrences.Single().StartsAt));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     /// <summary>A confirmed history entry never claims attendance or offers access after the last end.</summary>
     [Theory]
     [InlineData("Published", "en", "Session over")]
@@ -931,6 +973,7 @@ public sealed class EnrollmentsTests : ComponentTest
             {
                 Id = Guid.CreateVersion7(),
                 TrainingId = trainingId,
+                IsTrainingOnOffer = true,
                 TrainingTitle = title,
                 Status = sessionStatus,
                 CancellationCause = cause,

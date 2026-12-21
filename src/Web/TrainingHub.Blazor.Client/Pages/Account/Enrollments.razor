@@ -53,13 +53,13 @@
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="@L["TrainingHeader"]" Class="th-enrollment-training">
-                    @if (context.Session?.TrainingTitle is { } title)
+                    @if (context.Session is { TrainingTitle: { } title, IsTrainingOnOffer: true })
                     {
                         <MudLink Href="@($"/catalog/{context.Session.TrainingId}")">@title</MudLink>
                     }
                     else
                     {
-                        @L["TrainingNoLongerOffered"]
+                        @(context.Session?.TrainingTitle ?? L["TrainingTitleUnavailable"].Value)
                     }
                 </MudTd>
                 <MudTd DataLabel="@L["WhenHeader"]">

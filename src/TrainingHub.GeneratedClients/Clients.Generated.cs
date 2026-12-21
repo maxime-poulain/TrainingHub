@@ -19127,11 +19127,16 @@ namespace TrainingHub.GeneratedClients
         public System.Guid TrainingId { get; set; } = default!;
 
         /// <summary>
-        /// The training's title as the catalog states it now, or `null` when the
-        /// <br/>training no longer exists.
+        /// The original title, absent for legacy enrollments and while withheld.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("trainingTitle")]
         public string? TrainingTitle { get; set; } = default!;
+
+        /// <summary>
+        /// Whether the training currently has a public Catalog page.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("isTrainingOnOffer")]
+        public bool IsTrainingOnOffer { get; set; } = default!;
 
         /// <summary>
         /// Where the session stands: `Published` or `Canceled`.

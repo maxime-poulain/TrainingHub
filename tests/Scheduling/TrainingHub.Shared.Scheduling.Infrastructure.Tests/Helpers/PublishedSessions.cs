@@ -94,6 +94,7 @@ public static class PublishedSessions
         => EnrollmentDomainService.EnrollAsync(
                 session,
                 EnrollmentId.Generate(),
+                Sessions.Title,
                 participant,
                 null,
                 DeliveryChoice.Onsite,

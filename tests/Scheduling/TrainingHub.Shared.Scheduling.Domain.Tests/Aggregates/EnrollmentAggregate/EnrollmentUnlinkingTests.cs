@@ -56,6 +56,7 @@ public sealed class EnrollmentUnlinkingTests
 
         enrollment.UnlinkExpiredParticipant(end, now).ShouldBeSuccess();
 
+        enrollment.TitleAtEnrollment.Should().Be(Sessions.Title);
         enrollment.Participant.Should().Be(participant);
         enrollment.ExclusionMotive.Should().Be(motive);
         enrollment.Reprimands.Should().ContainSingle();
@@ -78,6 +79,7 @@ public sealed class EnrollmentUnlinkingTests
 
         enrollment.UnlinkExpiredParticipant(end, now).ShouldBeSuccess();
 
+        enrollment.TitleAtEnrollment.Should().BeNull();
         enrollment.Participant.Should().NotBe(participant);
         enrollment.Participant.Value.Should().Be(enrollment.Id.Value);
         enrollment.ExclusionMotive.Should().BeNull();
@@ -97,7 +99,7 @@ public sealed class EnrollmentUnlinkingTests
     private static async Task<(TrainingSession Session, Enrollment Enrollment, DateTimeOffset End)> AnExcludedEnrollmentAsync()
     {
         var (session, _) = Sessions.PublishedOverTwoDays();
-        var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(),
+        var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), Sessions.Title, UserId.Generate(),
             null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now))
             .ShouldBeSuccess();
         var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
