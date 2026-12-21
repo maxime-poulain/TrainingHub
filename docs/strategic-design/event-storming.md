@@ -725,6 +725,15 @@ alert. If the count is zero or an account has gone, stop. Otherwise email the tr
 participant's name, count and history link. The ordinary enrollment notice is independent.
 The trainer alone decides on a refusal (ENR-39, ADR 0147).
 
+### Preventing commitment conflicts
+
+Scheduling serializes confirmations for one account and checks all dated occurrences
+before saving (USR-17). Waiting list entries and unanswered invitations reserve no time.
+Withdrawal, cancellation and undated postponement release the affected appointments.
+If a trainer moves a class into another participant commitment, the participant keeps
+the seat and receives a warning in the existing reschedule notice. The trainer learns
+nothing about the other appointment.
+
 ### Waiting list policy
 
 The [waiting list](../functional/scheduling-rules.md#waiting-list) belongs to Scheduling.

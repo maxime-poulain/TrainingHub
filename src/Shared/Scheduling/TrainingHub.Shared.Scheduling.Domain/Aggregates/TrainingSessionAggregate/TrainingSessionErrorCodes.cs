@@ -11,6 +11,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </remarks>
 public static class TrainingSessionErrorCodes
 {
+    /// <summary>The member has already agreed to attend or teach at this time.</summary>
+    public static readonly ErrorCode CommitmentConflict = new("TrainingSession.CommitmentConflict");
+
     /// <summary>The room has space for a direct enrollment.</summary>
     public static readonly ErrorCode RoomAvailable = new("TrainingSession.RoomAvailable");
 

@@ -764,6 +764,7 @@ Every one of them exists twice, once per application style.
 |---|---|---|
 | Create a training session | Trainer | `TrainingSession`, starting from the price its training suggests, asked of the Catalog through `ITrainingIndicativePriceQuery` |
 | Plan an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, in one transaction |
+| Confirm an appointment | Member or trainer | Scheduling checks all dates across roles for this account. The refusal identifies the conflicting interval privately (USR-17). |
 | Move an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, until the first enrollment |
 | Remove an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`, until the first enrollment |
 | Reschedule an occurrence | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`; announced to the participants |

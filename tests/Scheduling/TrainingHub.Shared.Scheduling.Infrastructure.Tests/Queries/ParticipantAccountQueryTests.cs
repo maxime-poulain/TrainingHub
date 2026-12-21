@@ -54,6 +54,33 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         await _store.DisposeAsync();
     }
 
+    /// <summary>Only a current appointment can trigger a warning for participants with another class.</summary>
+    [Fact]
+    public async Task SimultaneousClasses_IdentifyTheAffectedMembersAndAssignedTeachers()
+    {
+        var moved = Sessions.Published();
+        var other = Sessions.Published();
+        var member = UserId.Generate();
+        var day = moved.Session.Occurrences.Single();
+        await StoreAsync(moved);
+        await StoreAsync(other);
+        await EnrollAsync(moved.Session.Id, member);
+        await EnrollAsync(moved.Session.Id, UserId.Generate());
+        await EnrollAsync(other.Session.Id, member);
+
+        await using var context = _store.OpenSession();
+        var query = new ParticipantAccountQuery(context, _identity);
+        var conflicts = await query.GetOverlappingCommitmentsAsync(moved.Session.Id.Value, day.Id.Value,
+            day.Schedule.StartsAt, day.Schedule.EndsAt, CancellationToken.None);
+
+        conflicts.Participants.Should().Equal(member.Value);
+        conflicts.Trainers.Should().Equal(other.Session.TrainerId.Value);
+        var stale = await query.GetOverlappingCommitmentsAsync(moved.Session.Id.Value, day.Id.Value,
+            day.Schedule.StartsAt.AddMinutes(1), day.Schedule.EndsAt, CancellationToken.None);
+        stale.Participants.Should().BeEmpty();
+        stale.Trainers.Should().BeEmpty();
+    }
+
     /// <summary>
     /// The accounts holding a seat, answer with their address, name and language.
     /// </summary>

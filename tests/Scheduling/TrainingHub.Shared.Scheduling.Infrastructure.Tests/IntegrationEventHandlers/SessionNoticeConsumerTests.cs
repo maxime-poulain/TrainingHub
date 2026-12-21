@@ -184,21 +184,30 @@ public sealed class SessionNoticeConsumerTests
     /// <summary>
     /// A moved day, is written to every participant with both schedules and its reason.
     /// </summary>
-    [Fact]
-    public async Task AMovedDay_IsWrittenToEveryParticipant_WithBothSchedules()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task AMovedDay_IsWrittenToEveryParticipant_WithBothSchedules(bool attends, bool teaches)
     {
+        var account = Guid.CreateVersion7();
         Holding(
-            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru"),
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "ru") { AccountId = account },
             new ParticipantAccountDto("canceled@example.org", null, null, "fr") { CanceledEnrollmentId = Guid.CreateVersion7() });
         Titled("Advanced C#");
         var previous = new NoticeSchedule(StartsAt, StartsAt.AddHours(3));
         var moved = new NoticeSchedule(StartsAt.AddDays(7), StartsAt.AddDays(7).AddHours(3));
+        _participants.Setup(query => query.GetOverlappingCommitmentsAsync(
+                SessionId, It.IsAny<Guid>(), moved.StartsAt, moved.EndsAt, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OverlappingCommitmentsDto(attends ? [account] : [], teaches ? [TrainerId] : []));
+        _trainer.Setup(query => query.FindAccountIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, Guid> { [TrainerId] = account });
         _composer
-            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen"))
+            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen", attends || teaches))
             .Returns(new Notification("subject ru", "body ru"));
 
         await new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
-                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+                _participants.Object, _titles.Object, _trainer.Object, _composer.Object, _emailSender.Object)
             .HandleAsync(
                 new TrainingOccurrenceRescheduledIntegrationEvent(
                     SessionId, TrainingId, Guid.CreateVersion7(),
@@ -217,7 +226,7 @@ public sealed class SessionNoticeConsumerTests
         Holding();
 
         await new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
-                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+                _participants.Object, _titles.Object, _trainer.Object, _composer.Object, _emailSender.Object)
             .HandleAsync(
                 new TrainingOccurrenceRescheduledIntegrationEvent(
                     SessionId, TrainingId, Guid.CreateVersion7(), StartsAt, StartsAt, StartsAt, StartsAt, "Planned"),
@@ -287,7 +296,7 @@ public sealed class SessionNoticeConsumerTests
         ParticipantsOfACancellation().ConsumerName.Should().Be("NotifyParticipantsOfCancellation");
         TrainerOfACancellation().ConsumerName.Should().Be("NotifyTrainerOfCancellation");
         new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
-                _participants.Object, _titles.Object, _composer.Object, _emailSender.Object)
+                _participants.Object, _titles.Object, _trainer.Object, _composer.Object, _emailSender.Object)
             .ConsumerName.Should().Be("NotifyParticipantsOfReschedule");
     }
 

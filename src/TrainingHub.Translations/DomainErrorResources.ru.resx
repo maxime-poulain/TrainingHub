@@ -111,6 +111,9 @@
   <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
     <value>Период недоступности должен заканчиваться после начала и в будущем.</value>
   </data>
+  <data name="TrainingSession.CommitmentConflict" xml:space="preserve">
+    <value>У вас уже есть занятие в это время (UTC) — {0}.</value>
+  </data>
   <data name="TrainerCalendar.Overlap" xml:space="preserve">
     <value>Тренер в это время уже занят на другом занятии.</value>
   </data>

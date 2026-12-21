@@ -667,6 +667,7 @@ public sealed class TrainingSessionApplicationService(
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
             trainingSessionId,
+            UserId.Create(currentUserService.UserId),
             trainingOffer,
             now,
             cancellationToken);
@@ -757,11 +758,11 @@ public sealed class TrainingSessionApplicationService(
         return await RequestedReschedule
             .Create(request.Day, request.StartsAt, request.EndsAt, request.Reason, request.Note)
             .MatchAsync(
-                async reschedule => await DecideAsync(
-                    trainingSessionId,
-                    (trainingSession, trainerCalendar) => reschedule.ApplyTo(
-                        trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), rescheduledBy, now),
-                    cancellationToken),
+                async reschedule => await OwnTrainingSessionChange.RescheduleAsync(
+                    trainingSessionRepository, trainerCalendarRepository, unitOfWork,
+                    TrainerId.Create(currentUserService.TrainerId),
+                    trainingSessionId, TrainingOccurrenceId.Create(trainingOccurrenceId), rescheduledBy,
+                    reschedule, now, cancellationToken),
                 Result.FailureAsync);
     }
 

@@ -1085,6 +1085,22 @@ public sealed class NotificationComposerTests
         }
     }
 
+    /// <summary>The conflict warning belongs only in the affected participant's message.</summary>
+    [Theory]
+    [InlineData("en", "overlaps another class")]
+    [InlineData("fr", "chevauche un autre cours")]
+    [InlineData("ru", "совпадает с другим занятием")]
+    public void OccurrenceRescheduled_WarnsOnlyAboutTheRecipientsOwnConflict(string language, string warning)
+    {
+        var previous = new NoticeSchedule(SessionStart, SessionStart.AddHours(3));
+        var moved = new NoticeSchedule(SessionStart.AddDays(7), SessionStart.AddDays(7).AddHours(3));
+
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned", true)
+            .Body.Should().Contain(warning);
+        _sut.OccurrenceRescheduled(language, Recipient, null, previous, moved, "Planned")
+            .Body.Should().NotContain(warning);
+    }
+
     /// <summary>The participant receives the trainer's contact page and the refund entitlement.</summary>
     [Theory]
     [InlineData("en", "Your enrollment was refused", "full refund")]

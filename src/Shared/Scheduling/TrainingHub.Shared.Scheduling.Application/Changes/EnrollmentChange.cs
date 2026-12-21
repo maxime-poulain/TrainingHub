@@ -74,6 +74,7 @@ public static class EnrollmentChange
         ArgumentNullException.ThrowIfNull(trainingTitles);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
+        await using var commitmentLock = await trainingSessionRepository.LockCommitmentsAsync(participant, cancellationToken);
         var choiceResult = DeliveryChoice.Create(seat);
         var trainingSession = await trainingSessionRepository.GetPublishedAsync(
             TrainingSessionId.Create(trainingSessionId), cancellationToken);
@@ -82,6 +83,9 @@ public static class EnrollmentChange
         {
             return Result<Enrollment>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
         }
+
+        var commitments = await trainingSessionRepository.GetCommitmentsAsync(
+            participant, participantAsTrainer, trainingSession.Id, cancellationToken);
 
         var enrollmentResult = await choiceResult.MatchAsync(
             async choice => await EnrollmentDomainService.EnrollAsync(
@@ -96,7 +100,8 @@ public static class EnrollmentChange
                 cancellationToken,
                 offerId,
                 await AgreedTitleFactory.FromTheTrainingAsync(
-                    trainingTitles, trainingSession.TrainingId.Value, cancellationToken)),
+                    trainingTitles, trainingSession.TrainingId.Value, cancellationToken),
+                commitments),
             Result<Enrollment>.FailureAsync);
 
         return await enrollmentResult.MatchAsync(
@@ -108,6 +113,7 @@ public static class EnrollmentChange
                 try
                 {
                     await unitOfWork.SaveChangesAsync(cancellationToken);
+                    await commitmentLock.CommitAsync(cancellationToken);
                 }
                 catch (UniqueConstraintViolationException)
                 {

@@ -57,7 +57,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// The account behind <see cref="Caller"/>: the one that acts, as when it cancels a session,
     /// and never the one that names the trainer.
     /// </summary>
-    public UserId CallerAccount { get; } = UserId.Create(Guid.NewGuid());
+    public UserId CallerAccount { get; private set; } = UserId.Create(Guid.NewGuid());
 
     /// <summary>The member the enrollment use cases run as, until a test says otherwise.</summary>
     public UserId Member { get; private set; } = UserId.Create(Guid.NewGuid());
@@ -145,6 +145,13 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <summary>Makes the following use cases run as another trainer.</summary>
     /// <returns>That trainer.</returns>
     public TrainerId SignInAsAnotherTrainer() => Caller = TrainerId.Generate();
+
+    /// <summary>The participant now signs in to teach under the same account.</summary>
+    public void SignInAsTheParticipatingTrainer()
+    {
+        CallerAccount = Member;
+        MemberAsTrainer = SignInAsAnotherTrainer();
+    }
 
     /// <summary>Runs a calendar operation in its own request.</summary>
     public async Task<T> RunCalendarAsync<T>(

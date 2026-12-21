@@ -140,6 +140,23 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         retained.AgreedPrice.AmountIncludingVat.Should().Be(544.50m);
     }
 
+    /// <summary>Only a confirmed enrollment prevents the member from taking a competing seat.</summary>
+    [Fact]
+    public async Task Enroll_RefusesOverlapUntilWithdrawal()
+    {
+        var first = await _fixture.APublishedSessionAsync();
+        _fixture.SignInAsAnotherTrainer();
+        var second = await _fixture.APublishedSessionAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = first, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var competing = new EnrollInTrainingSessionCommand { TrainingSessionId = second, Seat = "Onsite" };
+
+        (await _fixture.SendAsync(competing)).ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        (await _fixture.GetEnrollmentAsync(competing.EnrollmentId)).Should().BeNull();
+        (await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId))).ShouldBeSuccess();
+        (await _fixture.SendAsync(competing)).ShouldBeSuccess();
+    }
+
     /// <summary>Exclusion takes effect immediately on both queries. Only administrators can reverse it.</summary>
     [Fact]
     public async Task Exclusion_StopsAccessAndShowsTheAmountOnBothQueries()

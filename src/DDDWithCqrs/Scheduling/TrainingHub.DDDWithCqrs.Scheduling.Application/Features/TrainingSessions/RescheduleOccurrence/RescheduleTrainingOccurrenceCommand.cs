@@ -64,7 +64,7 @@ public sealed class RescheduleTrainingOccurrenceCommand : ICommand<Result>
 /// no load. Then <see cref="RequestedReschedule.ApplyTo"/> asks
 /// <see cref="TrainingSessionPlanningDomainService.RescheduleOccurrence"/>, which moves the
 /// occurrence in the session and the calendar together (ADR 0117), and
-/// <see cref="OwnTrainingSessionChange.DecideWithTheCalendarAsync"/> saves both.
+/// <see cref="OwnTrainingSessionChange.RescheduleAsync"/> saves both.
 /// </remarks>
 /// <param name="trainingSessionRepository">Where the session is loaded and staged.</param>
 /// <param name="trainerCalendarRepository">Where the trainer's calendar is loaded and staged.</param>
@@ -91,15 +91,11 @@ public sealed class RescheduleTrainingOccurrenceCommandHandler(
         return await RequestedReschedule
             .Create(request.Day, request.StartsAt, request.EndsAt, request.Reason, request.Note)
             .MatchAsync(
-                async reschedule => await OwnTrainingSessionChange.DecideWithTheCalendarAsync(
-                    trainingSessionRepository,
-                    trainerCalendarRepository,
-                    unitOfWork,
+                async reschedule => await OwnTrainingSessionChange.RescheduleAsync(
+                    trainingSessionRepository, trainerCalendarRepository, unitOfWork,
                     TrainerId.Create(currentUserService.TrainerId),
-                    request.TrainingSessionId,
-                    (trainingSession, trainerCalendar) =>
-                        reschedule.ApplyTo(trainingSession, trainerCalendar, occurrenceId, account, now),
-                    cancellationToken),
+                    request.TrainingSessionId, occurrenceId, account,
+                    reschedule, now, cancellationToken),
                 Result.FailureAsync);
     }
 }

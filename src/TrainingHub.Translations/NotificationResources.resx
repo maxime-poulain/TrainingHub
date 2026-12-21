@@ -81,6 +81,9 @@
   <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
     <value>An occurrence of a session you enrolled in has been rescheduled. It was planned for {0} from {1} to {2}. It now takes place on {3} from {4} to {5}, Brussels time.</value>
   </data>
+  <data name="OccurrenceRescheduledConflict" xml:space="preserve">
+    <value>This new time overlaps another class you attend or teach. Your enrollment is unchanged.</value>
+  </data>
   <data name="OccurrenceRescheduledEnrollment" xml:space="preserve">
     <value>Your enrollment is unchanged.</value>
   </data>

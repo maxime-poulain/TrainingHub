@@ -239,22 +239,72 @@ public static class OwnTrainingSessionChange
         ISchedulingUnitOfWork unitOfWork,
         TrainerId trainerId,
         Guid trainingSessionId,
+        UserId account,
         ITrainingOffer trainingOffer,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
-        var publicationResult = await ChangeWithTheCalendarAsync(
+        return await ConfirmTeachingAsync(
+            trainingSessionRepository, trainerCalendarRepository, unitOfWork, trainerId, trainingSessionId,
+            account, session => session.Occurrences.Where(item => item.PostponedAt is null && item.ReplacementTrainerId is null)
+                .Select(item => item.Schedule),
+            (session, calendar) => TrainingSessionPlanningDomainService.PublishAsync(
+                session, calendar, trainingOffer, now, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Check the new slot against the trainer's own attendance before moving the class.</summary>
+    public static Task<Result> RescheduleAsync(
+        ITrainingSessionRepository sessions,
+        ITrainerCalendarRepository calendars,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainer,
+        Guid sessionId,
+        TrainingOccurrenceId occurrenceId,
+        UserId account,
+        RequestedReschedule reschedule,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reschedule);
+        return ConfirmTeachingAsync(sessions, calendars, unitOfWork, trainer, sessionId,
+            account, _ => [reschedule.NewSchedule],
+            (session, calendar) => Task.FromResult(reschedule.ApplyTo(session, calendar, occurrenceId, account, now)),
+            cancellationToken);
+    }
+
+    private static async Task<Result> ConfirmTeachingAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        ITrainerCalendarRepository trainerCalendarRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        TrainerId trainerId,
+        Guid trainingSessionId,
+        UserId account,
+        Func<TrainingSession, IEnumerable<OccurrenceSchedule>> requested,
+        Func<TrainingSession, TrainerCalendar, Task<Result>> confirm,
+        CancellationToken cancellationToken)
+    {
+        await using var commitmentLock = await trainingSessionRepository.LockCommitmentsAsync(account, cancellationToken);
+        var changeResult = await ChangeWithTheCalendarAsync(
             trainingSessionRepository,
             trainerCalendarRepository,
             unitOfWork,
             trainerId,
             trainingSessionId,
             expectedVersion: null,
-            (session, calendar) => TrainingSessionPlanningDomainService.PublishAsync(
-                session, calendar, trainingOffer, now, cancellationToken),
+            async (session, calendar) =>
+            {
+                var commitments = await trainingSessionRepository.GetCommitmentsAsync(
+                    account, trainerId, session.Id, cancellationToken);
+                return await MemberCommitments.Check(requested(session), commitments).MatchAsync(
+                    async () => await confirm(session, calendar), Result.FailureAsync);
+            },
             cancellationToken);
 
-        return publicationResult.Match(_ => Result.Success(), Result.Failure);
+        return await changeResult.MatchAsync(async _ =>
+        {
+            await commitmentLock.CommitAsync(cancellationToken);
+            return Result.Success();
+        }, Result.FailureAsync);
     }
 
     private static async Task<Result<TrainingSession>> ChangeWithTheCalendarAsync(

@@ -81,6 +81,9 @@
   <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
     <value>Une séance d’une session à laquelle vous participez a été reprogrammée. Elle devait avoir lieu le {0} de {1} à {2}. Elle aura lieu le {3} de {4} à {5}, heure de Bruxelles.</value>
   </data>
+  <data name="OccurrenceRescheduledConflict" xml:space="preserve">
+    <value>Ce nouvel horaire chevauche un autre cours que vous suivez ou donnez. Votre inscription reste inchangée.</value>
+  </data>
   <data name="OccurrenceRescheduledEnrollment" xml:space="preserve">
     <value>Votre inscription reste inchangée.</value>
   </data>

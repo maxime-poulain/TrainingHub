@@ -81,6 +81,9 @@
   <data name="OccurrenceRescheduledBodyUntitled" xml:space="preserve">
     <value>Занятие сессии, на которую вы записались, перенесено. Оно должно было пройти {0} с {1} до {2}. Теперь оно пройдёт {3} с {4} до {5} по брюссельскому времени.</value>
   </data>
+  <data name="OccurrenceRescheduledConflict" xml:space="preserve">
+    <value>Новое время совпадает с другим занятием, которое вы посещаете или ведёте. Ваша запись остаётся в силе.</value>
+  </data>
   <data name="OccurrenceRescheduledEnrollment" xml:space="preserve">
     <value>Ваша запись остаётся в силе.</value>
   </data>

@@ -27,6 +27,41 @@ public sealed class ParticipantAccountQuery(
     : IParticipantAccountQuery
 {
     /// <inheritdoc />
+    public async Task<OverlappingCommitmentsDto> GetOverlappingCommitmentsAsync(
+        Guid sessionId, Guid occurrenceId, DateTimeOffset start, DateTimeOffset end,
+        CancellationToken cancellationToken)
+    {
+        var movedSession = TrainingSessionId.Create(sessionId);
+        var movedDay = TrainingOccurrenceId.Create(occurrenceId);
+        var published = schedulingDbContext.TrainingSessions.AsNoTracking()
+            .Where(session => session.Status == TrainingSessionStatus.Published);
+        if (!await published.AnyAsync(session => session.Id == movedSession && session.Occurrences.Any(day =>
+                day.Id == movedDay && day.PostponedAt == null
+                && day.Schedule.StartsAt == start && day.Schedule.EndsAt == end), cancellationToken))
+        {
+            return new OverlappingCommitmentsDto([], []);
+        }
+
+        var simultaneous = from session in published
+                           where session.Id != movedSession
+                           from day in session.Occurrences
+                           where day.PostponedAt == null && day.Schedule.StartsAt < end && day.Schedule.EndsAt > start
+                           select new { session.Id, session.TrainerId, day.ReplacementTrainerId };
+        var seats = schedulingDbContext.Enrollments.AsNoTracking()
+            .Where(seat => seat.Status == EnrollmentStatus.Confirmed);
+        var participants = await seats
+            .Where(seat => seat.TrainingSessionId == movedSession
+                && seats.Any(other => other.Participant == seat.Participant
+                    && simultaneous.Any(slot => slot.Id == other.TrainingSessionId)))
+            .Select(seat => seat.Participant)
+            .ToListAsync(cancellationToken);
+        var assignments = await simultaneous.Select(slot => new { slot.TrainerId, slot.ReplacementTrainerId })
+            .Distinct().ToListAsync(cancellationToken);
+        return new OverlappingCommitmentsDto(participants.ConvertAll(member => member.Value),
+            [.. assignments.Select(slot => (slot.ReplacementTrainerId ?? slot.TrainerId).Value).Distinct()]);
+    }
+
+    /// <inheritdoc />
     public async Task<MaintainedSessionDto?> GetMaintainedSessionAsync(
         Guid trainingSessionId,
         DateTimeOffset now,

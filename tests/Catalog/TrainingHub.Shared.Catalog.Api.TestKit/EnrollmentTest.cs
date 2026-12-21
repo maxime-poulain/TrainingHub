@@ -105,6 +105,49 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             await EnrollAsync(member, sessionId, "Onsite"), HttpStatusCode.Conflict, "Enrollment.AlreadyEnrolled");
     }
 
+    /// <summary>Two sessions contend for one member even when they have separate trainers and seats.</summary>
+    [Fact]
+    public async Task ConcurrentEnrollments_CommitOnlyOneOverlappingSeat()
+    {
+        var first = await APublishedSessionOfAsync(await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory));
+        var second = await APublishedSessionOfAsync(await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory));
+        var member = await AMemberCalledAsync("Ada", verified: true);
+
+        var attempts = await Task.WhenAll(EnrollAsync(member, first, "Remote"), EnrollAsync(member, second, "Onsite"));
+
+        attempts.Count(response => response.StatusCode == HttpStatusCode.Created).Should().Be(1);
+        await ShouldBeRefusedWithAsync(attempts.Single(response => response.StatusCode != HttpStatusCode.Created),
+            HttpStatusCode.BadRequest, "TrainingSession.CommitmentConflict");
+        (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("totalCount").GetInt32().Should().Be(1);
+    }
+
+    /// <summary>An offer remains private and available after a conflicting acceptance fails.</summary>
+    [Fact]
+    public async Task WaitingList_RechecksCommitmentsOnlyAtAcceptance()
+    {
+        var first = await APublishedSessionOfAsync(await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory));
+        var second = await APublishedSessionOfAsync(await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory), onsiteCapacity: 2);
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var seated = await AMemberCalledAsync("Alan", verified: true);
+        var other = await AMemberCalledAsync("Grace", verified: true);
+        var original = await (await EnrollAsync(member, first, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var held = await (await EnrollAsync(seated, second, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        (await EnrollAsync(other, second, "Onsite")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var path = $"/Enrollment/waiting/{second}";
+        (await member.PostAsync(path, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await seated.PostAsync($"/Enrollment/{held}/withdraw", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var offer = await member.GetFromJsonAsync<JsonElement>(path);
+        var accept = $"{path}/{offer.GetProperty("id").GetGuid()}/accept";
+
+        await ShouldBeRefusedWithAsync(await member.PostAsync(accept, null),
+            HttpStatusCode.BadRequest, "TrainingSession.CommitmentConflict");
+
+        (await member.GetFromJsonAsync<JsonElement>(path)).GetProperty("expiresAt").GetDateTimeOffset()
+            .Should().Be(offer.GetProperty("expiresAt").GetDateTimeOffset());
+        (await member.PostAsync($"/Enrollment/{original}/withdraw", null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
     /// <summary>
     /// Anybody reads a training's offered sessions without signing in — never the room's address nor
     /// how to get in — and a seat taken is a seat less; a member then reads the session and the

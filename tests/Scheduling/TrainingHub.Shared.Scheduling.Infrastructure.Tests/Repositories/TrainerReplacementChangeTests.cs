@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using AwesomeAssertions;
 using Moq;
 using TrainingHub.Shared.Application.Queries;
@@ -25,6 +26,53 @@ public class TrainerReplacementChangeTests
     private readonly Mock<IAccountVerificationQuery> _accounts = new();
     private readonly Mock<ITrainingTitleQuery> _titles = new();
     private readonly Mock<TimeProvider> _clock = new();
+
+    /// <summary>Taking a seat after an invitation stops acceptance of the entire selection.</summary>
+    [Fact]
+    public async Task AConflictingEnrollment_PreventsTemporaryTeaching()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var candidate = TrainerId.Generate();
+        var account = UserId.Generate();
+        var request = new ReplacementProposalRequest(session.Id.Value, candidate.Value,
+            [.. session.Occurrences.Select(day => day.Id.Value)], null, null, null, true);
+        _clock.Setup(clock => clock.GetUtcNow()).Returns(Moments.Now);
+        _trainers.Setup(query => query.FindAsync(candidate.Value, It.IsAny<CancellationToken>())).ReturnsAsync(account.Value);
+        _accounts.Setup(query => query.IsVerifiedAsync(account.Value, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _user.SetupGet(user => user.UserId).Returns(UserId.Generate().Value);
+        _user.SetupGet(user => user.TrainerId).Returns(initial.Id.Value);
+        await using (var seed = store.OpenSession())
+        {
+            seed.TrainingSessions.Add(session);
+            seed.TrainerCalendars.Add(initial);
+            await seed.SaveChangesAsync();
+            (await ProposeAsync(seed, request, false)).ShouldBeSuccess();
+        }
+
+        await using (var enroll = store.OpenSession())
+        {
+            var (other, calendar) = Sessions.Published();
+            enroll.TrainingSessions.Add(other);
+            enroll.TrainerCalendars.Add(calendar);
+            enroll.Enrollments.Add(PublishedSessions.Enroll(other, account));
+            await enroll.SaveChangesAsync();
+        }
+
+        _user.SetupGet(user => user.TrainerId).Returns(candidate.Value);
+        _user.SetupGet(user => user.UserId).Returns(account.Value);
+        await using (var accept = store.OpenSession())
+        {
+            (await AcceptAsync(accept, session.Id.Value, session.Replacements.Single().Id.Value))
+                .ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        }
+
+        await using var verify = store.OpenSession();
+        var stored = await new TrainingSessionRepository(verify).GetPublishedAsync(session.Id);
+        stored!.Occurrences.Should().OnlyContain(day => day.ReplacementTrainerId == null);
+        stored.Replacements.Single().Outcome.Should().Be(TrainerReplacement.Pending);
+        (await new TrainerCalendarRepository(verify).GetByTrainerIdAsync(candidate)).Should().BeNull();
+    }
 
     /// <summary>An unrelated trainer sees no duties. The colleague can answer the invitation but cannot manage the session.</summary>
     [Theory]
