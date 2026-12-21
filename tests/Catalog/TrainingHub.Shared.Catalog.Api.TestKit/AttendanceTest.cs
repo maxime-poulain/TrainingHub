@@ -590,6 +590,8 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
 
         (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}"))
             .GetProperty("status").GetString().Should().Be("Withdrawn");
+        (await trainer.GetFromJsonAsync<JsonElement>($"{session}/enrollments"))
+            .GetProperty("items").EnumerateArray().Should().BeEmpty();
         var emptied = await trainer.GetFromJsonAsync<JsonElement>(session);
         emptied.GetProperty("remoteSeatsTaken").GetInt32().Should().Be(0);
         emptied.GetProperty("occurrences").EnumerateArray()

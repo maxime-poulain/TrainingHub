@@ -271,26 +271,30 @@ public sealed class EnrollmentDomainServiceTests
 
     /// <summary>
     /// Beside an occurrence postponed without a new date, the session begins with the next occurrence
-    /// that still has a start: a withdrawal one second before it is accepted, and one at that very
-    /// instant is refused and changes nothing (ENR-10, ENR-11, #309).
+    /// that still has a start: a withdrawal one tick before it is accepted. At or after that
+    /// instant a withdrawal is refused and changes nothing (ENR-10, ENR-11, #309).
     /// </summary>
-    /// <param name="secondsBeforeTheStart">How long before the next occurrence starts the participant withdraws.</param>
+    /// <param name="ticksFromStart">Signed offset from the next start in ticks.</param>
     /// <param name="accepted">Whether the withdrawal is accepted.</param>
     [Theory]
-    [InlineData(1, true)]
+    [InlineData(-TimeSpan.TicksPerSecond, true)]
+    [InlineData(-1, true)]
     [InlineData(0, false)]
-    public async Task Withdraw_BesideAPostponedOccurrence_IsAcceptedOnlyBeforeTheNextStart(int secondsBeforeTheStart, bool accepted)
+    [InlineData(1, false)]
+    public async Task Withdraw_BesideAPostponedOccurrence_IsAcceptedOnlyBeforeTheNextStart(long ticksFromStart, bool accepted)
     {
         var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
         PostponeOnTheEveOfTheSession(session, calendar, FirstOf(session));
         var nextStart = LastOf(session).Schedule.StartsAt;
         enrollment.ClearDomainEvents();
 
-        var result = EnrollmentDomainService.Withdraw(session, enrollment, nextStart.AddSeconds(-secondsBeforeTheStart));
+        var now = nextStart.AddTicks(ticksFromStart);
+        var result = EnrollmentDomainService.Withdraw(session, enrollment, now);
 
         if (accepted)
         {
             result.ShouldBeSuccess();
+            enrollment.WithdrawnAt.Should().Be(now);
             enrollment.Status.Should().Be(EnrollmentStatus.Withdrawn);
             session.Occupancy.TakenFor(DeliveryChoice.Onsite).Should().Be(1);
         }
