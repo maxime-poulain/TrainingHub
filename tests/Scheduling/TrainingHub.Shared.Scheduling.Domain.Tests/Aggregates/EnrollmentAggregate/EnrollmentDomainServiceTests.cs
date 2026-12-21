@@ -241,6 +241,36 @@ public sealed class EnrollmentDomainServiceTests
         }
     }
 
+    /// <summary>The clock passes the original date without starting the session.</summary>
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Withdraw_AfterPostponement_ClosesAtTheNextStart(int ticksFromStart)
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var enrollment = (await EnrollAsync(session)).ShouldBeSuccess();
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, days[0].Id, Moments.Now)
+            .ShouldBeSuccess();
+        var now = days[1].Schedule.StartsAt.AddTicks(ticksFromStart);
+
+        var result = EnrollmentDomainService.Withdraw(session, enrollment, now);
+
+        if (ticksFromStart < 0)
+        {
+            result.ShouldBeSuccess();
+            enrollment.WithdrawnAt.Should().Be(now);
+            session.Occupancy.Total.Should().Be(0);
+        }
+        else
+        {
+            result.ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+            enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+            session.Occupancy.Total.Should().Be(1);
+        }
+    }
+
     /// <summary>
     /// A canceled session answers a withdrawal itself, whether its enrollments have been ended yet or
     /// not: the participant hears that it is canceled, not that their enrollment holds no seat

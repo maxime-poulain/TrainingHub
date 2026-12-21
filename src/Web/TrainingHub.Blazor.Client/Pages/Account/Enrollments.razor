@@ -315,12 +315,16 @@
 
     // Withdrawing is offered while the seat is held and the session has not begun; the API decides
     // either way, and this only spares the member a button that could not work.
-    private static bool CanWithdraw(EnrollmentHttpResponse enrollment) =>
-        enrollment.IsActive
-        && enrollment.Status == Confirmed
-        && enrollment.Session is { Status: not Canceled } session
-        && session.Occurrences.Count > 0
-        && session.Occurrences.Min(occurrence => occurrence.InterruptedStart ?? occurrence.StartsAt) > DateTimeOffset.UtcNow;
+    private static bool CanWithdraw(EnrollmentHttpResponse enrollment)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        return enrollment.IsActive
+            && enrollment.Status == Confirmed
+            && enrollment.Session is { Status: not Canceled } session
+            && session.Occurrences.Count > 0
+            && session.Occurrences.All(day => day.Postponed || (day.InterruptedStart ?? day.StartsAt) > now);
+    }
 
     private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
     {

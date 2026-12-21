@@ -351,7 +351,7 @@ public sealed class EnrollmentsTests : ComponentTest
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
         try
         {
-            Listing(AnEnrollment(Guid.CreateVersion7(), "Project Management"));
+            Listing(WithFirstDayPostponed());
             var dialogs = Render<MudDialogProvider>();
             var page = Render<Enrollments>();
             page.WaitForAssertion(() => page.Find(".th-enrollment-withdraw").TextContent.Trim().Should().Be(action));
@@ -374,7 +374,7 @@ public sealed class EnrollmentsTests : ComponentTest
     [Fact]
     public async Task Withdrawing_AsksFirst_ThenGivesTheSeatBack()
     {
-        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Domain-Driven Design in practice");
+        var enrollment = WithFirstDayPostponed();
         Listing(enrollment);
         var dialogs = Render<MudDialogProvider>();
         var page = Render<Enrollments>();
@@ -386,6 +386,49 @@ public sealed class EnrollmentsTests : ComponentTest
 
         page.WaitForAssertion(() => _enrollments.Verify(client => client.WithdrawEnrollmentAsync(enrollment.Id), Times.Once));
         page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == "You withdrew from the session."));
+        _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2));
+    }
+
+    /// <summary>Dismissing the dialog keeps the seat even after the original date passes.</summary>
+    [Fact]
+    public async Task Withdrawing_AfterAPostponement_CanBeDismissed()
+    {
+        Listing(WithFirstDayPostponed());
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+
+        await page.InvokeAsync(() => page.Find(".th-enrollment-withdraw").Click());
+        dialogs.WaitForAssertion(() => dialogs.FindAll("button").Should().Contain(button => button.TextContent.Trim() == "Cancel"));
+        dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Cancel").Click();
+
+        dialogs.WaitForAssertion(() => dialogs.FindAll(".mud-dialog-title").Should().BeEmpty());
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+        page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
+    }
+
+    /// <summary>The next scheduled start may pass while the participant is deciding.</summary>
+    [Fact]
+    public async Task Withdrawing_WhenTheNextDayHasStarted_RefreshesTheConfirmedEnrollment()
+    {
+        var enrollment = WithFirstDayPostponed();
+        Listing(enrollment);
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        await page.InvokeAsync(() => page.Find(".th-enrollment-withdraw").Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Withdraw from this session?"));
+
+        const string message = "The session has already begun.";
+        _enrollments.Setup(client => client.WithdrawEnrollmentAsync(enrollment.Id))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, message));
+        var refreshed = WithFirstDayPostponed();
+        refreshed.Id = enrollment.Id;
+        refreshed.Session!.Occurrences.Last().StartsAt = DateTimeOffset.UtcNow;
+        Listing(refreshed);
+        dialogs.FindAll("button").Last(button => button.TextContent.Trim() == "Withdraw").Click();
+
+        page.WaitForAssertion(() => Shown().Should().Contain(snackbar => snackbar.Message == message));
+        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Confirmed"));
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
         _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2));
     }
 
@@ -777,6 +820,13 @@ public sealed class EnrollmentsTests : ComponentTest
         dialogs.FindAll("button").Last(button => button.TextContent.Trim() == action).Click();
 
         return page;
+    }
+
+    private static EnrollmentHttpResponse WithFirstDayPostponed()
+    {
+        var first = ADay(DateTimeOffset.UtcNow.AddDays(-1), "Onsite");
+        first.Postponed = true;
+        return AHybridEnrollment(first, ADay(DateTimeOffset.UtcNow.AddDays(1), "Onsite"));
     }
 
     // A confirmed enrollment in a session that offers both seats, delivered on the days given.
