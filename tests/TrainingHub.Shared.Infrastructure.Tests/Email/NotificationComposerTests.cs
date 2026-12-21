@@ -648,6 +648,164 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// While every occurrence awaits a new date there is no day to name: the trainer is told of a
+    /// seat taken or given back in a session that awaits new dates, never on a former slot, in the
+    /// trainer's language (NOT-15, ENR-53, #310).
+    /// </summary>
+    /// <param name="language">The trainer's language.</param>
+    /// <param name="enrolledSubject">The subject of the notice of a seat taken.</param>
+    /// <param name="enrolled">What the notice of a seat taken says happened.</param>
+    /// <param name="withdrewSubject">The subject of the notice of a seat given back.</param>
+    /// <param name="withdrew">What the notice of a seat given back says happened.</param>
+    [Theory]
+    [InlineData(
+        "en",
+        "New participant in “Advanced C#”",
+        "Ada Lovelace has enrolled in your session of “Advanced C#”, which awaits new dates.",
+        "A participant withdrew from “Advanced C#”",
+        "Ada Lovelace has withdrawn from your session of “Advanced C#”, which awaits new dates.")]
+    [InlineData(
+        "fr",
+        "Nouveau participant à « Advanced C# »",
+        "Ada Lovelace s'est inscrit à votre session « Advanced C# », dont les nouvelles dates restent à convenir.",
+        "Un participant s'est désinscrit de « Advanced C# »",
+        "Ada Lovelace s'est désinscrit de votre session « Advanced C# », dont les nouvelles dates restent à convenir.")]
+    [InlineData(
+        "ru",
+        "Новый участник сессии «Advanced C#»",
+        "Ada Lovelace записывается на вашу сессию курса «Advanced C#», новые даты которой пока не назначены.",
+        "Участник отказался от сессии «Advanced C#»",
+        "Ada Lovelace отказывается от участия в вашей сессии курса «Advanced C#», новые даты которой пока не назначены.")]
+    public void SeatNoticesForTheTrainer_WhileEveryOccurrenceAwaitsANewDate_NameNoDay(
+        string language, string enrolledSubject, string enrolled, string withdrewSubject, string withdrew)
+    {
+        var seat = new SeatNotice("Advanced C#", null, "Onsite", 3, 12);
+
+        var taken = _sut.ParticipantEnrolledForTheTrainer(language, "Alan Turing", "Ada Lovelace", seat);
+        var givenBack = _sut.ParticipantWithdrewForTheTrainer(language, "Alan Turing", "Ada Lovelace", seat);
+
+        taken.Subject.Should().Be(enrolledSubject);
+        taken.Body.Should().Contain(enrolled);
+        givenBack.Subject.Should().Be(withdrewSubject);
+        givenBack.Body.Should().Contain(withdrew);
+    }
+
+    /// <summary>
+    /// While every occurrence awaits a new date the member's confirmation says that the dates are
+    /// pending and tells no way in, even when one is handed to it, and the confirmation of a
+    /// withdrawal names no former slot either, in the member's language (NOT-16, NOT-17, ENR-53).
+    /// </summary>
+    /// <param name="language">The member's language.</param>
+    /// <param name="confirmedSubject">The subject of the confirmation of enrollment.</param>
+    /// <param name="confirmed">What the confirmation of enrollment says.</param>
+    /// <param name="withdrawalSubject">The subject of the confirmation of withdrawal.</param>
+    /// <param name="withdrawal">What the confirmation of withdrawal says.</param>
+    [Theory]
+    [InlineData(
+        "en",
+        "Your enrollment in “Advanced C#” is confirmed",
+        "Your enrollment in the session of “Advanced C#” is confirmed. Its dates were postponed and new ones have yet to be set: we will write to you as soon as they are.",
+        "Your withdrawal from “Advanced C#”",
+        "Your withdrawal from the session of “Advanced C#”, which awaited new dates, is recorded, and your seat is given back.")]
+    [InlineData(
+        "fr",
+        "Votre inscription à « Advanced C# » est confirmée",
+        "Votre inscription à la session « Advanced C# » est confirmée. Ses dates ont été reportées et les nouvelles restent à convenir : nous vous écrirons dès qu'elles seront fixées.",
+        "Votre désinscription de « Advanced C# »",
+        "Votre désinscription de la session « Advanced C# », dont les nouvelles dates restaient à convenir, est enregistrée, et votre place est libérée.")]
+    [InlineData(
+        "ru",
+        "Ваша запись на сессию «Advanced C#» подтверждена",
+        "Ваша запись на сессию курса «Advanced C#» подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены.",
+        "Ваш отказ от сессии «Advanced C#»",
+        "Ваш отказ от сессии курса «Advanced C#», новые даты которой ещё не были назначены, принят, и ваше место освобождено.")]
+    public void SeatNoticesForTheMember_WhileEveryOccurrenceAwaitsANewDate_NameNoDay_AndTellNoWayIn(
+        string language, string confirmedSubject, string confirmed, string withdrawalSubject, string withdrawal)
+    {
+        var seat = new SeatNotice("Advanced C#", null, "Remote", 1, null);
+        var room = new AccessNotice(null, null, null, null, null, "https://meet.example.org/room", "Use the code shared by the trainer");
+
+        var enrollment = _sut.EnrollmentConfirmed(language, Recipient, seat, room);
+        var givenBack = _sut.WithdrawalConfirmed(language, Recipient, seat);
+
+        enrollment.Subject.Should().Be(confirmedSubject);
+        enrollment.Body.Should().Contain(confirmed)
+            .And.NotContain("https://meet.example.org/room", "nothing can be joined before a date is set")
+            .And.NotContain("Use the code shared by the trainer");
+        givenBack.Subject.Should().Be(withdrawalSubject);
+        givenBack.Body.Should().Contain(withdrawal);
+    }
+
+    /// <summary>
+    /// With its training gone as well, a session that awaits new dates is still named as one, to
+    /// its trainer and to its member, in each language.
+    /// </summary>
+    /// <param name="language">The recipient's language.</param>
+    /// <param name="enrolled">The notice of a seat taken, for the trainer: its subject, then what happened.</param>
+    /// <param name="withdrew">The notice of a seat given back, for the trainer: its subject, then what happened.</param>
+    /// <param name="confirmed">The member's confirmation of enrollment: its subject, then what it says.</param>
+    /// <param name="withdrawal">The member's confirmation of withdrawal: its subject, then what it says.</param>
+    [Theory]
+    [InlineData(
+        "en",
+        new[] { "New participant in your session", "Ada Lovelace has enrolled in your session that awaits new dates." },
+        new[] { "A participant withdrew from your session", "Ada Lovelace has withdrawn from your session that awaits new dates." },
+        new[] { "Your enrollment is confirmed", "Your enrollment in the session is confirmed. Its dates were postponed and new ones have yet to be set: we will write to you as soon as they are." },
+        new[] { "Your withdrawal from the session", "Your withdrawal from the session that awaited new dates is recorded, and your seat is given back." })]
+    [InlineData(
+        "fr",
+        new[] { "Nouveau participant à votre session", "Ada Lovelace s'est inscrit à votre session dont les nouvelles dates restent à convenir." },
+        new[] { "Un participant s'est désinscrit de votre session", "Ada Lovelace s'est désinscrit de votre session dont les nouvelles dates restent à convenir." },
+        new[] { "Votre inscription est confirmée", "Votre inscription à la session est confirmée. Ses dates ont été reportées et les nouvelles restent à convenir : nous vous écrirons dès qu'elles seront fixées." },
+        new[] { "Votre désinscription de la session", "Votre désinscription de la session dont les nouvelles dates restaient à convenir est enregistrée, et votre place est libérée." })]
+    [InlineData(
+        "ru",
+        new[] { "Новый участник вашей сессии", "Ada Lovelace записывается на вашу сессию, новые даты которой пока не назначены." },
+        new[] { "Участник отказался от вашей сессии", "Ada Lovelace отказывается от участия в вашей сессии, новые даты которой пока не назначены." },
+        new[] { "Ваша запись на сессию подтверждена", "Ваша запись на сессию подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены." },
+        new[] { "Ваш отказ от сессии", "Ваш отказ от сессии, новые даты которой ещё не были назначены, принят, и ваше место освобождено." })]
+    public void SeatNotices_WhileDatesArePending_WithoutATitle_SayTheSession(
+        string language, string[] enrolled, string[] withdrew, string[] confirmed, string[] withdrawal)
+    {
+        var seat = new SeatNotice(null, null, "Onsite", 2, 12);
+
+        Notification[] notices =
+        [
+            _sut.ParticipantEnrolledForTheTrainer(language, "Alan Turing", "Ada Lovelace", seat),
+            _sut.ParticipantWithdrewForTheTrainer(language, "Alan Turing", "Ada Lovelace", seat),
+            _sut.EnrollmentConfirmed(language, Recipient, seat, null),
+            _sut.WithdrawalConfirmed(language, Recipient, seat)
+        ];
+
+        notices.Select(notice => notice.Subject).Should().Equal(enrolled[0], withdrew[0], confirmed[0], withdrawal[0]);
+        notices.Zip([enrolled[1], withdrew[1], confirmed[1], withdrawal[1]])
+            .Should().AllSatisfy(pair => pair.First.Body.Should().Contain(pair.Second));
+    }
+
+    /// <summary>
+    /// A seat offered in a session whose every occurrence awaits a new date says so instead of
+    /// naming a former slot as the start, and keeps the price, the deadline and the private link
+    /// (WAI-10, ENR-55).
+    /// </summary>
+    /// <param name="language">The member's language.</param>
+    /// <param name="pending">What the offer says of the dates.</param>
+    [Theory]
+    [InlineData("en", "C# basics awaits new dates: the ones first announced were postponed.")]
+    [InlineData("fr", "Les nouvelles dates de la session C# basics restent à convenir : celles annoncées d'abord ont été reportées.")]
+    [InlineData("ru", "Новые даты сессии C# basics пока не назначены: объявленные ранее перенесены.")]
+    public void SeatOffered_WhileEveryOccurrenceAwaitsANewDate_NamesNoStart(string language, string pending)
+    {
+        var session = Guid.CreateVersion7();
+        var request = Guid.CreateVersion7();
+        var deadline = new DateTimeOffset(2027, 4, 1, 8, 15, 30, TimeSpan.Zero);
+
+        var notice = _sut.SeatOffered(language, Recipient, "C# basics", new SeatOfferDetails(session, request, null, 129.5m, deadline));
+
+        notice.Body.Should().Contain(pending).And.Contain("129").And.Contain("10:15:30")
+            .And.Contain($"/waiting-list/{session}/{request}");
+    }
+
+    /// <summary>
     /// A changed remote room, gives its participant the new address and instructions, in their
     /// language, even when the training is gone (ADR 0139).
     /// </summary>

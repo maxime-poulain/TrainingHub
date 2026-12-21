@@ -19,6 +19,12 @@ public sealed class TrainingOccurrenceDto
     public bool Postponed { get; init; }
 
     /// <summary>
+    /// Since when the occurrence awaits a new date, or <see langword="null"/> while it has one
+    /// (ADR 0186).
+    /// </summary>
+    public DateTimeOffset? PostponedAt { get; init; }
+
+    /// <summary>
     /// The instant the occurrence starts.
     /// </summary>
     public DateTimeOffset StartsAt { get; init; }

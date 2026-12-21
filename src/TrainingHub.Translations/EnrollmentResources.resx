@@ -93,6 +93,12 @@
   <data name="OccurrenceLine" xml:space="preserve">
     <value>{0}, {1} – {2}</value>
   </data>
+  <data name="OccurrenceFormerSlot" xml:space="preserve">
+    <value>Was planned for {0}, {1} – {2}</value>
+  </data>
+  <data name="OccurrenceFormerSlotPending" xml:space="preserve">
+    <value>Was planned for {0}, {1} – {2}. New date pending.</value>
+  </data>
   <data name="PriceHeader" xml:space="preserve">
     <value>Price</value>
   </data>
@@ -119,6 +125,9 @@
   </data>
   <data name="StatusSessionOver" xml:space="preserve">
     <value>Session over</value>
+  </data>
+  <data name="StatusAwaitsNewDates" xml:space="preserve">
+    <value>New dates pending</value>
   </data>
   <data name="StatusConfirmed" xml:space="preserve">
     <value>Confirmed</value>

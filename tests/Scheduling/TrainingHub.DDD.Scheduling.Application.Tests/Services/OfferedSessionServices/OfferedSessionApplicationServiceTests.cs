@@ -66,6 +66,28 @@ public sealed class OfferedSessionApplicationServiceTests : IAsyncLifetime
         page.Items.Single().OnsiteSeatsLeft.Should().Be(12);
     }
 
+    /// <summary>
+    /// ENR-55, ENR-56. A day postponed without a new date stays on offer under its former slot,
+    /// marked as awaiting a new date, beside the day that keeps its own, and its trainer reads
+    /// since when it waits (ADR 0186).
+    /// </summary>
+    [Fact]
+    public async Task ADayAwaitingANewDate_IsOfferedAsAFormerSlot_AndTellsItsTrainerSinceWhen()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var days = (await _fixture.ReadBackAsync(session.Id)).Occurrences;
+        _fixture.Now = Moments.Now.AddHours(1);
+        await _fixture.PostponeWithoutDateAsync(session.Id, days[0].Id);
+
+        var page = await _fixture.RunAsVisitorAsync(service => service.GetByTrainingAsync(session.TrainingId, new PageRequest()));
+        var own = await _fixture.ReadBackAsync(session.Id);
+
+        page.Items.Should().ContainSingle().Which.Occurrences.Select(day => (day.StartsAt, day.Postponed)).Should().Equal(
+            (days[0].StartsAt, true), (days[1].StartsAt, false));
+        own.Occurrences.Select(day => (day.Postponed, day.PostponedAt)).Should().Equal(
+            (true, _fixture.Now), (false, null));
+    }
+
     /// <summary>A draft is offered to nobody, however ready it is.</summary>
     [Fact]
     public async Task ADraft_IsNotOffered()

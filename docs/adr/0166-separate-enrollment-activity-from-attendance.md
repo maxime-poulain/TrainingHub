@@ -1,6 +1,6 @@
 # 0166 — Separate enrollment activity from attendance
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0186](0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md): activity counts the scheduled ends alone, and a confirmed seat with nothing left scheduled awaits new dates
 - **Amends:** [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md), [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md)
 - **Date:** 2026-12-20
 

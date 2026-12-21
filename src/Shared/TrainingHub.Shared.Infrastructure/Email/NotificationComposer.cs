@@ -362,11 +362,20 @@ public sealed class NotificationComposer(
 
     /// <inheritdoc />
     public Notification ParticipantEnrolledForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
-        => ForTheTrainer(language, recipient, seat, (day, time) => seat.Title is null
-            ? (localizer["EnrolledForTheTrainerSubjectUntitled", day],
-               localizer["EnrolledForTheTrainerBodyUntitled", participant, day, time])
-            : (localizer["EnrolledForTheTrainerSubject", seat.Title, day],
-               localizer["EnrolledForTheTrainerBody", participant, seat.Title, day, time]));
+        => ForTheTrainer(
+            language,
+            recipient,
+            seat,
+            (day, time) => seat.Title is null
+                ? (localizer["EnrolledForTheTrainerSubjectUntitled", day],
+                   localizer["EnrolledForTheTrainerBodyUntitled", participant, day, time])
+                : (localizer["EnrolledForTheTrainerSubject", seat.Title, day],
+                   localizer["EnrolledForTheTrainerBody", participant, seat.Title, day, time]),
+            () => seat.Title is null
+                ? (localizer["EnrolledForTheTrainerSubjectPendingUntitled"],
+                   localizer["EnrolledForTheTrainerBodyPendingUntitled", participant])
+                : (localizer["EnrolledForTheTrainerSubjectPending", seat.Title],
+                   localizer["EnrolledForTheTrainerBodyPending", participant, seat.Title]));
 
     /// <inheritdoc />
     public Notification NegativeRecordAlert(string? language, string recipient, string participant, int count, Guid participantId)
@@ -382,19 +391,39 @@ public sealed class NotificationComposer(
 
     /// <inheritdoc />
     public Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
-        => ForTheTrainer(language, recipient, seat, (day, time) => seat.Title is null
-            ? (localizer["WithdrewForTheTrainerSubjectUntitled", day],
-               localizer["WithdrewForTheTrainerBodyUntitled", participant, day, time])
-            : (localizer["WithdrewForTheTrainerSubject", seat.Title, day],
-               localizer["WithdrewForTheTrainerBody", participant, seat.Title, day, time]));
+        => ForTheTrainer(
+            language,
+            recipient,
+            seat,
+            (day, time) => seat.Title is null
+                ? (localizer["WithdrewForTheTrainerSubjectUntitled", day],
+                   localizer["WithdrewForTheTrainerBodyUntitled", participant, day, time])
+                : (localizer["WithdrewForTheTrainerSubject", seat.Title, day],
+                   localizer["WithdrewForTheTrainerBody", participant, seat.Title, day, time]),
+            () => seat.Title is null
+                ? (localizer["WithdrewForTheTrainerSubjectPendingUntitled"],
+                   localizer["WithdrewForTheTrainerBodyPendingUntitled", participant])
+                : (localizer["WithdrewForTheTrainerSubjectPending", seat.Title],
+                   localizer["WithdrewForTheTrainerBodyPending", participant, seat.Title]));
 
     /// <inheritdoc />
     public Notification EnrollmentConfirmed(string? language, string recipient, SeatNotice seat, AccessNotice? access)
-        => ForTheMember(language, recipient, seat, (day, time) => seat.Title is null
-            ? (localizer["EnrollmentConfirmedSubjectUntitled", day],
-               [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]])
-            : (localizer["EnrollmentConfirmedSubject", seat.Title, day],
-               [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]]));
+        => ForTheMember(
+            language,
+            recipient,
+            seat,
+            (day, time) => seat.Title is null
+                ? (localizer["EnrollmentConfirmedSubjectUntitled", day],
+                   [localizer["EnrollmentConfirmedBodyUntitled", day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]])
+                : (localizer["EnrollmentConfirmedSubject", seat.Title, day],
+                   [localizer["EnrollmentConfirmedBody", seat.Title, day, time], SeatOf(seat.Seat), .. AccessOf(access), localizer["EnrollmentConfirmedNext"]]),
+            // With no date set there is nothing to join yet, so the way in waits for the notice of
+            // the new date (ADR 0186).
+            () => seat.Title is null
+                ? (localizer["EnrollmentConfirmedSubjectPendingUntitled"],
+                   [localizer["EnrollmentConfirmedBodyPendingUntitled"], SeatOf(seat.Seat), localizer["EnrollmentConfirmedNext"]])
+                : (localizer["EnrollmentConfirmedSubjectPending", seat.Title],
+                   [localizer["EnrollmentConfirmedBodyPending", seat.Title], SeatOf(seat.Seat), localizer["EnrollmentConfirmedNext"]]));
 
     /// <inheritdoc />
     public Notification TrainerReplacement(string? language, string recipient, string? title, string outcome, DateTimeOffset firstStart)
@@ -433,11 +462,20 @@ public sealed class NotificationComposer(
 
     /// <inheritdoc />
     public Notification WithdrawalConfirmed(string? language, string recipient, SeatNotice seat)
-        => ForTheMember(language, recipient, seat, (day, time) => seat.Title is null
-            ? (localizer["WithdrawalConfirmedSubjectUntitled", day],
-               [localizer["WithdrawalConfirmedBodyUntitled", day, time], localizer["WithdrawalConfirmedNext"]])
-            : (localizer["WithdrawalConfirmedSubject", seat.Title, day],
-               [localizer["WithdrawalConfirmedBody", seat.Title, day, time], localizer["WithdrawalConfirmedNext"]]));
+        => ForTheMember(
+            language,
+            recipient,
+            seat,
+            (day, time) => seat.Title is null
+                ? (localizer["WithdrawalConfirmedSubjectUntitled", day],
+                   [localizer["WithdrawalConfirmedBodyUntitled", day, time], localizer["WithdrawalConfirmedNext"]])
+                : (localizer["WithdrawalConfirmedSubject", seat.Title, day],
+                   [localizer["WithdrawalConfirmedBody", seat.Title, day, time], localizer["WithdrawalConfirmedNext"]]),
+            () => seat.Title is null
+                ? (localizer["WithdrawalConfirmedSubjectPendingUntitled"],
+                   [localizer["WithdrawalConfirmedBodyPendingUntitled"], localizer["WithdrawalConfirmedNext"]])
+                : (localizer["WithdrawalConfirmedSubjectPending", seat.Title],
+                   [localizer["WithdrawalConfirmedBodyPending", seat.Title], localizer["WithdrawalConfirmedNext"]]));
 
     /// <inheritdoc />
     public Notification ParticipantChangedSeatForTheTrainer(string? language, string recipient, string participant, SeatChangeNotice change)
@@ -537,7 +575,8 @@ public sealed class NotificationComposer(
         string? language,
         string recipient,
         SeatNotice seat,
-        Func<string, string, (string Subject, string WhatHappened)> words)
+        Func<string, string, (string Subject, string WhatHappened)> words,
+        Func<(string Subject, string WhatHappened)> wordsWhileDatesArePending)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(seat);
@@ -546,7 +585,10 @@ public sealed class NotificationComposer(
 
         return Compose(language, () =>
         {
-            var (subject, whatHappened) = words(Day(seat.StartsAt, culture), Time(seat.StartsAt, culture));
+            // A session whose every occurrence awaits a new date has no day to name (ADR 0186).
+            var (subject, whatHappened) = seat.StartsAt is { } startsAt
+                ? words(Day(startsAt, culture), Time(startsAt, culture))
+                : wordsWhileDatesArePending();
 
             return new Notification(
                 subject,
@@ -568,7 +610,8 @@ public sealed class NotificationComposer(
         string? language,
         string recipient,
         SeatNotice seat,
-        Func<string, string, (string Subject, string[] WhatWasRecorded)> words)
+        Func<string, string, (string Subject, string[] WhatWasRecorded)> words,
+        Func<(string Subject, string[] WhatWasRecorded)> wordsWhileDatesArePending)
     {
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(seat);
@@ -577,7 +620,10 @@ public sealed class NotificationComposer(
 
         return Compose(language, () =>
         {
-            var (subject, whatWasRecorded) = words(Day(seat.StartsAt, culture), Time(seat.StartsAt, culture));
+            // A session whose every occurrence awaits a new date has no day to name (ADR 0186).
+            var (subject, whatWasRecorded) = seat.StartsAt is { } startsAt
+                ? words(Day(startsAt, culture), Time(startsAt, culture))
+                : wordsWhileDatesArePending();
 
             return new Notification(
                 subject,
@@ -796,8 +842,11 @@ public sealed class NotificationComposer(
                 localizer["SeatOfferedSubject"],
                 Paragraphs(
                     localizer["SessionCanceledGreeting", recipient],
-                    localizer["SeatOfferedBody", title ?? offer.SessionId.ToString(), Day(offer.StartsAt, culture),
-                        Time(offer.StartsAt, culture), offer.AmountIncludingVat.ToString("N2", culture), until],
+                    offer.StartsAt is { } startsAt
+                        ? localizer["SeatOfferedBody", title ?? offer.SessionId.ToString(), Day(startsAt, culture),
+                            Time(startsAt, culture), offer.AmountIncludingVat.ToString("N2", culture), until]
+                        : localizer["SeatOfferedBodyPending", title ?? offer.SessionId.ToString(),
+                            offer.AmountIncludingVat.ToString("N2", culture), until],
                     publicSite.Value.LinkTo($"/waiting-list/{offer.SessionId}/{offer.EntryId}").ToString(),
                     localizer["SessionCanceledSignature"]));
         });

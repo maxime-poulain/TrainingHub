@@ -35,6 +35,9 @@ public interface IParticipantSeatFact
     /// </summary>
     int? Seats { get; }
 
-    /// <summary>When the session's first day begins.</summary>
-    DateTimeOffset StartsAt { get; }
+    /// <summary>
+    /// When the session's first scheduled occurrence begins, or <see langword="null"/> while every
+    /// occurrence awaits a new date.
+    /// </summary>
+    DateTimeOffset? StartsAt { get; }
 }

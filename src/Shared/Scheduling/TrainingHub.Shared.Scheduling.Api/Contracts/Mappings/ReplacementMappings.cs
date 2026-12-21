@@ -23,6 +23,7 @@ public static class ReplacementMappings
                 EndsAt = slot.EndsAt,
                 NeedsReplacement = slot.NeedsReplacement,
                 Postponed = slot.Postponed,
+                PostponedAt = slot.PostponedAt,
                 CanPropose = slot.CanPropose,
                 CanPostpone = slot.CanPostpone,
                 CanTakeAttendance = slot.CanTakeAttendance,

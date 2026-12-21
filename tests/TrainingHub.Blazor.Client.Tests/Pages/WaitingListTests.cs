@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Account;
 using TrainingHub.GeneratedClients;
 using Xunit;
@@ -54,6 +55,30 @@ public sealed class WaitingListTests : ComponentTest
         page.Find(".th-waiting-status").TextContent.Should().Contain("waiting");
         page.FindAll(".th-leave-list").Should().ContainSingle();
         page.FindAll(".th-accept-offer").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// An offer names a day awaiting a new date as the former slot it is, so nobody accepts a seat
+    /// for a date that no longer stands (ENR-55).
+    /// </summary>
+    [Fact]
+    public void AnOffer_NamesADayAwaitingANewDateAsAFormerSlot()
+    {
+        var dated = _entry.Occurrences.Single();
+        var undated = new SessionOccurrenceHttpResponse
+        {
+            StartsAt = dated.StartsAt.AddDays(-1),
+            EndsAt = dated.EndsAt.AddDays(-1),
+            Postponed = true
+        };
+        _entry.Occurrences = [undated, dated];
+
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+
+        page.FindAll(".th-waiting-occurrence").Select(day => day.TextContent.Trim()).Should().Equal(
+            $"Was planned for {SessionTimes.Day(undated.StartsAt)}, {SessionTimes.Time(undated.StartsAt)} – {SessionTimes.Time(undated.EndsAt)}. New date pending.",
+            $"{SessionTimes.Day(dated.StartsAt)}, {SessionTimes.Time(dated.StartsAt)} – {SessionTimes.Time(dated.EndsAt)}");
+        page.FindAll(".th-accept-offer").Should().ContainSingle();
     }
 
     /// <summary>A click at expiry refreshes state and explains why no enrollment was made.</summary>

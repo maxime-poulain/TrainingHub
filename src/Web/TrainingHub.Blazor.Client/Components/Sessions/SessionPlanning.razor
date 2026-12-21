@@ -46,7 +46,10 @@
                 </DayTicket>
                 @if (occurrence.Postponed)
                 {
-                    <MudText Color="Color.Warning">@CalendarText["Postponed"]</MudText>
+                    @* Since when the day awaits its new date, so an old postponement reads as one (ADR 0186). *@
+                    <MudText Color="Color.Warning" Class="th-planning-postponed">
+                        @(occurrence.PostponedAt is { } since ? CalendarText["PostponedSince", SessionTimes.Day(since)] : CalendarText["Postponed"])
+                    </MudText>
                 }
                 @if (AttendanceAccess.HasBegun(Session, occurrence, DateTimeOffset.UtcNow))
                 {

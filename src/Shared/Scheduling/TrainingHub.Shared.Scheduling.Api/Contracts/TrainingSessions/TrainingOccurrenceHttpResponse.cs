@@ -18,6 +18,9 @@ public sealed class TrainingOccurrenceHttpResponse
     /// <summary>The date shown is the missed slot until the principal sets a new one.</summary>
     public required bool Postponed { get; init; }
 
+    /// <summary>Since when the occurrence awaits a new date, or <see langword="null"/> while it has one.</summary>
+    public DateTimeOffset? PostponedAt { get; init; }
+
     /// <summary>
     /// The instant the occurrence starts.
     /// </summary>

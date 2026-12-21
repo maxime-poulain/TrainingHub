@@ -134,7 +134,8 @@ public static class TrainingSessionProjections
         => new()
         {
             Id = occurrence.Id.Value,
-            Postponed = occurrence.PostponedAt is not null,
+            Postponed = occurrence.AwaitsNewDate,
+            PostponedAt = occurrence.PostponedAt,
             StartsAt = occurrence.Schedule.StartsAt,
             EndsAt = occurrence.Schedule.EndsAt,
             OnsiteSeatsTaken = occurrence.Occupancy.Onsite,

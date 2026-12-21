@@ -87,6 +87,34 @@ public sealed class OccurrenceRemindersTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A day postponed without a new date is reminded of nothing, however often the batch runs
+    /// around and past its former slot. Once a date is set it is reminded of the new start, a day
+    /// before it and once (ENR-52, NOT-20, NOT-22, #310).
+    /// </summary>
+    [Fact]
+    public async Task ADayPostponedWithoutANewDate_IsRemindedOfNothing_UntilItsNewStartIsADayAway()
+    {
+        var (session, calendar) = Planned(30);
+        var enrollment = Enroll(session, Moments.Now);
+        TrainingSessionPlanningDomainService
+            .PostponeWithoutDate(session, calendar, session.OnlyOccurrenceId(), Moments.Now.AddDays(1))
+            .ShouldBeSuccess();
+        await StoreAsync(calendar, session, enrollment);
+
+        (await StageAsync(FirstDay - ADay)).Should().BeEmpty("a former slot is no appointment");
+        (await StageAsync(FirstDay - TimeSpan.FromHours(1))).Should().BeEmpty("a later batch finds nothing owed either");
+        (await StageAsync(FirstDay.AddDays(3))).Should().BeEmpty("nor does one that runs after the former slot");
+
+        await ChangeAsync(session.Id, (stored, itsCalendar) =>
+            Move(stored, itsCalendar, toDay: 40, at: FirstDay.AddDays(3), RescheduleReason.Unforeseen));
+
+        (await StageAsync(Moments.Now.AddDays(39) - TimeSpan.FromMinutes(1))).Should().BeEmpty("the new start is more than a day away");
+        (await StageAsync(Moments.Now.AddDays(39))).Should().ContainSingle()
+            .Which.StartsAt.Should().Be(Moments.Now.AddDays(40));
+        (await StageAsync(Moments.Now.AddDays(39) + TimeSpan.FromMinutes(1))).Should().BeEmpty("the ledger holds the reminder already");
+    }
+
+    /// <summary>
     /// A confirmed enrollment is reminded; a withdrawn one is not.
     /// </summary>
     [Fact]

@@ -33,7 +33,8 @@ public sealed class WaitingEntryQuery(SchedulingDbContext schedulingDbContext) :
                         .Select(item => new SessionOccurrenceDto
                         {
                             StartsAt = item.Schedule.StartsAt,
-                            EndsAt = item.Schedule.EndsAt
+                            EndsAt = item.Schedule.EndsAt,
+                            Postponed = item.PostponedAt != null
                         }).ToList()
                 })
             .SingleOrDefaultAsync(cancellationToken)

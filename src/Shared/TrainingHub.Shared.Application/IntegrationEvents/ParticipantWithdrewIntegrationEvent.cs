@@ -24,7 +24,10 @@ namespace TrainingHub.Shared.Application.IntegrationEvents;
 /// How many seats the room offers, or <see langword="null"/> for a remote seat, which no capacity
 /// bounds.
 /// </param>
-/// <param name="StartsAt">When the session's first day begins.</param>
+/// <param name="StartsAt">
+/// When the session's first scheduled occurrence begins, or <see langword="null"/> while every
+/// occurrence awaits a new date (ADR 0186).
+/// </param>
 public sealed record ParticipantWithdrewIntegrationEvent(
     Guid EnrollmentId,
     Guid TrainingSessionId,
@@ -34,4 +37,4 @@ public sealed record ParticipantWithdrewIntegrationEvent(
     string Seat,
     int SeatsTaken,
     int? Seats,
-    DateTimeOffset StartsAt) : IntegrationEvent, IParticipantSeatFact;
+    DateTimeOffset? StartsAt) : IntegrationEvent, IParticipantSeatFact;

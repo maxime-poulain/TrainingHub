@@ -1,8 +1,10 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Administration;
 using TrainingHub.Blazor.Client.Pages.Sessions;
 using TrainingHub.GeneratedClients;
@@ -84,6 +86,63 @@ public sealed class TrainerReplacementsTests : ComponentTest
         _admin.Verify(client => client.ProposeTrainerReplacementForAdministrationAsync(It.IsAny<ReplacementProposalHttpRequest>()),
             Times.Never());
         _trainer.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// A class awaiting a new date says since when, to its trainer and to administration alike and
+    /// in every language, so an old postponement reads as one. A class only awaiting cover says so
+    /// instead (ENR-56, #310).
+    /// </summary>
+    /// <param name="administration">Whether administration reads the schedule.</param>
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="since">How a class awaiting its date is worded.</param>
+    /// <param name="uncovered">How a class awaiting cover is worded.</param>
+    [Theory]
+    [InlineData(false, "en", "Postponed on {0}, new date pending", "Replacement needed")]
+    [InlineData(false, "fr", "Reporté le {0}, nouvelle date à convenir", "Remplaçant recherché")]
+    [InlineData(false, "ru", "Перенос объявлен: {0}. Новая дата уточняется.", "Требуется замена")]
+    [InlineData(true, "en", "Postponed on {0}, new date pending", "Replacement needed")]
+    public void AClassAwaitingADate_SaysSinceWhen(bool administration, string culture, string since, string uncovered)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var postponedAt = new DateTimeOffset(2030, 3, 20, 9, 30, 0, TimeSpan.Zero);
+            var duties = Duties(administration);
+            var slots = duties.Items.Single().Slots;
+            slots.First().NeedsReplacement = true;
+            slots.First().Postponed = true;
+            slots.First().PostponedAt = postponedAt;
+            slots.Last().NeedsReplacement = true;
+            _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(duties);
+            _admin.Setup(client => client.GetReplacementSessionsForAdministrationAsync(1, 10)).ReturnsAsync(duties);
+
+            var holds = administration
+                ? Render<ReplacementAdministration>().FindAll(".th-replacement-hold")
+                : Render<TrainerReplacements>().FindAll(".th-replacement-hold");
+
+            holds.Select(hold => hold.TextContent.Trim()).Should().Equal(
+                string.Format(CultureInfo.InvariantCulture, since, SessionTimes.Day(postponedAt)), uncovered);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>A postponement read without its instant still says that a new date is pending.</summary>
+    [Fact]
+    public void APostponementReadWithoutItsInstant_StillSaysANewDateIsPending()
+    {
+        var duties = Duties(true);
+        duties.Items.Single().Slots.First().Postponed = true;
+        _admin.Setup(client => client.GetReplacementSessionsForAdministrationAsync(1, 10)).ReturnsAsync(duties);
+
+        var page = Render<ReplacementAdministration>();
+
+        page.FindAll(".th-replacement-hold").Should().ContainSingle()
+            .Which.TextContent.Trim().Should().Be("Postponed, new date pending");
     }
 
     /// <summary>A candidate change invalidates the earlier confirmation of competence.</summary>

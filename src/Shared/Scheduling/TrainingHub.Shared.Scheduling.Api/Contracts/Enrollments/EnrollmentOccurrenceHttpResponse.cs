@@ -15,7 +15,10 @@ public sealed class EnrollmentOccurrenceHttpResponse
     /// <summary>The first start if the day was moved while under way, otherwise null.</summary>
     public DateTimeOffset? InterruptedStart { get; init; }
 
-    /// <summary>The displayed slot was postponed and a replacement date has yet to be confirmed.</summary>
+    /// <summary>
+    /// The occurrence was postponed and a new date has yet to be confirmed: <c>startsAt</c> and
+    /// <c>endsAt</c> then read its former slot, an appointment no longer.
+    /// </summary>
     public bool Postponed { get; init; }
 
     /// <summary>When it ends.</summary>

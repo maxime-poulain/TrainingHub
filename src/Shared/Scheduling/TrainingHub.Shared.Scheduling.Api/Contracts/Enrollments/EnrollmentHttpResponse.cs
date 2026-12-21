@@ -57,8 +57,18 @@ public sealed class EnrollmentHttpResponse
     /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, <c>Refused</c>, <c>Excluded</c>, or <c>Canceled</c> with its session.</summary>
     public required string Status { get; init; }
 
-    /// <summary>Whether the enrollment is confirmed in a published session whose last occurrence has yet to end.</summary>
+    /// <summary>
+    /// Whether the enrollment is confirmed in a published session whose last scheduled occurrence
+    /// has yet to end. The former slot of a postponed occurrence is no scheduled end.
+    /// </summary>
     public required bool IsActive { get; init; }
+
+    /// <summary>
+    /// Whether the enrollment holds its seat with nothing left to attend until a date is set: it is
+    /// confirmed, its session is published, no scheduled end is ahead and an occurrence awaits a
+    /// new date. Never true of an active enrollment.
+    /// </summary>
+    public required bool AwaitsNewDates { get; init; }
 
     /// <summary>When the participant withdrew, or <see langword="null"/> while they have not.</summary>
     public DateTimeOffset? WithdrawnAt { get; init; }

@@ -696,7 +696,10 @@ public sealed class EnrollmentsTests : ComponentTest
             page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
             var days = page.FindAll(".th-enrollment-day");
             days[0].TextContent.Should().Contain(notice);
+            days[0].QuerySelectorAll(".th-enrollment-day-former").Should().ContainSingle();
             days[1].TextContent.Should().NotContain(notice);
+            days[1].QuerySelectorAll(".th-enrollment-day-former").Should().BeEmpty();
+            page.Find(".th-enrollment-status").ClassList.Should().Contain("mud-chip-color-success");
             page.FindAll(".th-enrollment-withdraw").Should().ContainSingle()
                 .Which.TextContent.Trim().Should().Be(action);
         }
@@ -728,21 +731,132 @@ public sealed class EnrollmentsTests : ComponentTest
     }
 
     /// <summary>
-    /// While every day awaits a new date none has a start to reach, even once every former start
-    /// is behind: an enrollment the API still reads as active, its last former slot not over yet,
-    /// keeps its way out.
+    /// While every day awaits a new date the seat is held with nothing to attend. The enrollment
+    /// says that new dates are pending, each day reads as the former slot it is and never as an
+    /// appointment, nothing tells how to get in, and the member still withdraws, even once the
+    /// last former end is behind and in every language (ENR-52, ENR-53, #310).
     /// </summary>
-    [Fact]
-    public void EveryDayPostponed_LeavesWithdrawalOpen_WhileTheEnrollmentIsActive()
+    /// <param name="culture">The language of the screen.</param>
+    /// <param name="status">What the enrollment says of itself.</param>
+    /// <param name="former">How a former slot is worded.</param>
+    /// <param name="notice">What a day awaiting its date says.</param>
+    /// <param name="action">The name of the withdrawal.</param>
+    [Theory]
+    [InlineData("en", "New dates pending", "Was planned for {0}, {1} – {2}", "Postponed, new date pending", "Withdraw")]
+    [InlineData("fr", "Nouvelles dates à convenir", "Était prévu le {0}, {1} – {2}", "Reporté, nouvelle date à convenir", "Me retirer")]
+    [InlineData("ru", "Новые даты уточняются", "Было запланировано: {0}, {1} – {2}", "Перенесено, дата уточняется", "Отказаться")]
+    public void EveryDayPostponed_SaysNewDatesArePending_AndLeavesWithdrawalOpen(
+        string culture, string status, string former, string notice, string action)
     {
-        Listing(AnEnrollmentOver(
-            APostponedDay(DateTimeOffset.UtcNow.AddDays(-1)),
-            APostponedDay(DateTimeOffset.UtcNow.AddHours(-1))));
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var first = APostponedDay(DateTimeOffset.UtcNow.AddDays(-2));
+            var second = APostponedDay(DateTimeOffset.UtcNow.AddDays(-1));
+            Listing(AnEnrollmentAwaitingNewDates(first, second));
+
+            var page = Render<Enrollments>();
+
+            page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be(status));
+            page.Find(".th-enrollment-status").ClassList.Should().Contain("mud-chip-color-warning");
+            page.FindAll(".th-enrollment-day-former").Select(day => day.TextContent.Trim()).Should().Equal(
+                FormerSlot(former, first), FormerSlot(former, second));
+            page.FindAll(".th-enrollment-day-pending").Select(day => day.TextContent.Trim()).Should().Equal(notice, notice);
+            page.FindAll(".th-enrollment-access").Should().BeEmpty();
+            page.FindAll(".th-enrollment-withdraw").Should().ContainSingle()
+                .Which.TextContent.Trim().Should().Be(action);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>
+    /// A seat that awaits new dates after a day was taught keeps its place and says so, and
+    /// withdrawal stays closed: teaching began, whatever was postponed since (ENR-11, ENR-53).
+    /// </summary>
+    /// <param name="interrupted">Whether the day that began was interrupted and moved before it ended.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AwaitingNewDatesAfterTeachingBegan_KeepsWithdrawalClosed(bool interrupted)
+    {
+        var begun = ADay(DateTimeOffset.UtcNow.AddDays(-2), "Onsite");
+        if (interrupted)
+        {
+            begun.InterruptedStart = begun.StartsAt;
+            begun.StartsAt = DateTimeOffset.UtcNow.AddDays(-1);
+            begun.EndsAt = begun.StartsAt.AddHours(3);
+        }
+
+        Listing(AnEnrollmentAwaitingNewDates(begun, APostponedDay(DateTimeOffset.UtcNow.AddDays(5))));
 
         var page = Render<Enrollments>();
 
-        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
+        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("New dates pending"));
+        page.FindAll(".th-enrollment-day-former").Should().ContainSingle();
+        page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Once a day has its new date it reads as an appointment again and the way in returns, while
+    /// the day still undated beside it stays a former slot (ENR-54).
+    /// </summary>
+    [Fact]
+    public void OnceADayHasItsNewDate_ItIsAnAppointmentAgain_WhileTheOtherStillAwaitsItsOwn()
+    {
+        var dated = ADay(DateTimeOffset.UtcNow.AddDays(9), "Onsite");
+        var undated = APostponedDay(DateTimeOffset.UtcNow.AddDays(-3));
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Event storming", access: new SessionAccessHttpResponse
+        {
+            Street = "Rue Royale 12",
+            PostalCode = "1000",
+            City = "Brussels"
+        });
+        enrollment.Session!.Occurrences = [dated, undated];
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Confirmed"));
+        var days = page.FindAll(".th-enrollment-day");
+        days[0].TextContent.Trim().Should().Be(
+            $"{SessionTimes.Day(dated.StartsAt)}, {SessionTimes.Time(dated.StartsAt)} – {SessionTimes.Time(dated.EndsAt)}");
+        days[0].QuerySelectorAll(".th-enrollment-day-former, .th-enrollment-day-pending").Should().BeEmpty();
+        days[1].QuerySelectorAll(".th-enrollment-day-former").Should().ContainSingle();
+        days[1].QuerySelectorAll(".th-enrollment-day-pending").Should().ContainSingle();
+        page.Find(".th-enrollment-place").TextContent.Trim().Should().Be("Rue Royale 12, 1000 Brussels");
         page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// A day awaiting a new date has no start to count a deadline back from: its seat is named,
+    /// and the screen neither offers the other seat nor announces a deadline taken from the former
+    /// slot, whether that slot's own deadline is ahead or behind. The day that kept its date keeps
+    /// its choice (ENR-34, ENR-52).
+    /// </summary>
+    /// <param name="daysToTheFormerStart">How far ahead the former slot was due to start.</param>
+    [Theory]
+    [InlineData(10)]
+    [InlineData(1)]
+    public void ADayAwaitingADate_OffersNoOtherSeat_AndAnnouncesNoDeadline(int daysToTheFormerStart)
+    {
+        var undated = APostponedDay(DateTimeOffset.UtcNow.AddDays(daysToTheFormerStart));
+        var dated = ADay(DateTimeOffset.UtcNow.AddDays(30), "Remote");
+        Listing(AHybridEnrollment(undated, dated));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-day-seat").Select(seat => seat.TextContent.Trim())
+            .Should().Equal("On site", "Remote"));
+        var days = page.FindAll(".th-enrollment-day");
+        days[0].QuerySelectorAll(".th-enrollment-day-change, .th-enrollment-day-deadline, .th-enrollment-day-closed")
+            .Should().BeEmpty();
+        days[1].QuerySelectorAll(".th-enrollment-day-change").Should().ContainSingle()
+            .Which.TextContent.Trim().Should().Be("Come to the room");
+        days[1].QuerySelectorAll(".th-enrollment-day-deadline").Should().ContainSingle();
     }
 
     /// <summary>
@@ -764,7 +878,7 @@ public sealed class EnrollmentsTests : ComponentTest
 
     /// <summary>
     /// A postponed day reopens nothing that is over: a canceled session and an enrollment already
-    /// withdrawn offer no withdrawal.
+    /// withdrawn offer no withdrawal. Its former slot stays one, with no new date left to wait for.
     /// </summary>
     /// <param name="sessionStatus">Where the session stands.</param>
     /// <param name="status">Where the enrollment stands.</param>
@@ -783,6 +897,9 @@ public sealed class EnrollmentsTests : ComponentTest
 
         page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
         page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
+        page.FindAll(".th-enrollment-day-former").Should().ContainSingle();
+        page.FindAll(".th-enrollment-day-pending").Should().BeEmpty();
+        page.Find(".th-enrollment-status").TextContent.Trim().Should().NotBe("New dates pending");
     }
 
     /// <summary>
@@ -1224,6 +1341,21 @@ public sealed class EnrollmentsTests : ComponentTest
 
         return enrollment;
     }
+
+    // A confirmed enrollment whose seat is held with nothing scheduled ahead, as the API reads it:
+    // not active, awaiting new dates, and given no way in (ENR-52).
+    private static EnrollmentHttpResponse AnEnrollmentAwaitingNewDates(params EnrollmentOccurrenceHttpResponse[] days)
+    {
+        var enrollment = AnEnrollmentOver(days);
+        enrollment.IsActive = false;
+        enrollment.AwaitsNewDates = true;
+
+        return enrollment;
+    }
+
+    // The sentence a former slot is written with, from the words of one language.
+    private static string FormerSlot(string words, EnrollmentOccurrenceHttpResponse day) => string.Format(
+        CultureInfo.InvariantCulture, words, SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt));
 
     // A day called off without a new date: the API keeps publishing its former slot, flagged.
     private static EnrollmentOccurrenceHttpResponse APostponedDay(DateTimeOffset formerStart)

@@ -1,6 +1,6 @@
 # 0136 — Tell the trainer and the member of every seat taken or given back
 
-- **Status:** Accepted — amended by [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md): the member's confirmation carries how to get in from their seat; amended by [0141](0141-give-only-the-room-a-capacity.md): a seat fact carries the capacity of the room alone, and a remote seat is counted against none; amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): a seat fact counts the seats of its kind taken on the day that has most of them
+- **Status:** Accepted — amended by [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md): the member's confirmation carries how to get in from their seat; amended by [0141](0141-give-only-the-room-a-capacity.md): a seat fact carries the capacity of the room alone, and a remote seat is counted against none; amended by [0142](0142-let-a-participant-change-seat-for-one-occurrence.md): a seat fact counts the seats of its kind taken on the day that has most of them; amended by [0186](0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md): a seat fact carries the first scheduled start, or none while every occurrence awaits a new date
 - **Amends:** [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md)
 - **Date:** 2026-12-17
 

@@ -42,8 +42,14 @@ public sealed class InviteMemberWhenSeatOfferedIntegrationEventHandler(
             return;
         }
 
+        // The first occurrence that still has a date: a former slot is offered to nobody as the day
+        // the session begins (ADR 0186).
         var offer = new SeatOfferDetails(
-            integrationEvent.TrainingSessionId, entry.Id, entry.Occurrences[0].StartsAt, entry.AmountIncludingVat, deadline);
+            integrationEvent.TrainingSessionId,
+            entry.Id,
+            entry.Occurrences.FirstOrDefault(occurrence => !occurrence.Postponed)?.StartsAt,
+            entry.AmountIncludingVat,
+            deadline);
         var notice = composer.SeatOffered(member.Language, member.Addressee, title, offer);
         await emailSender.SendAsync(new EmailMessage(member.EmailAddress, notice.Subject, notice.Body), cancellationToken);
     }

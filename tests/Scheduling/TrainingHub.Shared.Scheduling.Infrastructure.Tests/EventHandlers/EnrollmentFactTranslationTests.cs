@@ -128,6 +128,42 @@ public sealed class EnrollmentFactTranslationTests
     }
 
     /// <summary>
+    /// ENR-53. A seat taken or given back while occurrences await a new date is published with the
+    /// first start that still stands, and with none while every occurrence awaits its own: a former
+    /// slot is announced to nobody as the day the session begins (ADR 0186).
+    /// </summary>
+    /// <param name="everyDayPostponed">Whether the second day lost its date as well.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASeatTakenOrGivenBack_WhileOccurrencesAwaitANewDate_IsPublishedWithTheFirstStartThatStillStands(
+        bool everyDayPostponed)
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).ToArray();
+        foreach (var day in everyDayPostponed ? days : days[..1])
+        {
+            TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day.Id, Moments.Now).ShouldBeSuccess();
+        }
+
+        DateTimeOffset? firstStartThatStands = everyDayPostponed ? null : days[1].Schedule.StartsAt;
+        var enrollment = PublishedSessions.Enroll(session, UserId.Create(Guid.NewGuid()));
+        Serves(session);
+
+        await new PublishIntegrationEventWhenParticipantEnrolledDomainEventHandler(_sessions.Object, _publisher.Object)
+            .Handle(enrollment.DomainEvents.OfType<ParticipantEnrolledDomainEvent>().Single(), CancellationToken.None);
+        var enrolled = _published.Should().BeOfType<ParticipantEnrolledIntegrationEvent>().Subject;
+
+        EnrollmentDomainService.Withdraw(session, enrollment, Moments.Now).ShouldBeSuccess();
+        await new PublishIntegrationEventWhenParticipantWithdrewDomainEventHandler(_sessions.Object, _publisher.Object)
+            .Handle(enrollment.DomainEvents.OfType<ParticipantWithdrewDomainEvent>().Single(), CancellationToken.None);
+        var withdrew = _published.Should().BeOfType<ParticipantWithdrewIntegrationEvent>().Subject;
+
+        enrolled.StartsAt.Should().Be(firstStartThatStands);
+        withdrew.StartsAt.Should().Be(firstStartThatStands);
+    }
+
+    /// <summary>
     /// A seat that changed in a session that is not published is a defect, and it aborts the save.
     /// </summary>
     [Fact]

@@ -291,6 +291,18 @@
   <data name="EnrolledForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} записывается на вашу сессию, которая начинается {1} в {2} по брюссельскому времени.</value>
   </data>
+  <data name="EnrolledForTheTrainerSubjectPending" xml:space="preserve">
+    <value>Новый участник сессии «{0}»</value>
+  </data>
+  <data name="EnrolledForTheTrainerSubjectPendingUntitled" xml:space="preserve">
+    <value>Новый участник вашей сессии</value>
+  </data>
+  <data name="EnrolledForTheTrainerBodyPending" xml:space="preserve">
+    <value>{0} записывается на вашу сессию курса «{1}», новые даты которой пока не назначены.</value>
+  </data>
+  <data name="EnrolledForTheTrainerBodyPendingUntitled" xml:space="preserve">
+    <value>{0} записывается на вашу сессию, новые даты которой пока не назначены.</value>
+  </data>
   <data name="NegativeRecordAlertSubject" xml:space="preserve">
     <value>Проверьте историю нового участника</value>
   </data>
@@ -315,6 +327,18 @@
   <data name="WithdrewForTheTrainerBodyUntitled" xml:space="preserve">
     <value>{0} отказывается от участия в вашей сессии, которая начинается {1} в {2} по брюссельскому времени.</value>
   </data>
+  <data name="WithdrewForTheTrainerSubjectPending" xml:space="preserve">
+    <value>Участник отказался от сессии «{0}»</value>
+  </data>
+  <data name="WithdrewForTheTrainerSubjectPendingUntitled" xml:space="preserve">
+    <value>Участник отказался от вашей сессии</value>
+  </data>
+  <data name="WithdrewForTheTrainerBodyPending" xml:space="preserve">
+    <value>{0} отказывается от участия в вашей сессии курса «{1}», новые даты которой пока не назначены.</value>
+  </data>
+  <data name="WithdrewForTheTrainerBodyPendingUntitled" xml:space="preserve">
+    <value>{0} отказывается от участия в вашей сессии, новые даты которой пока не назначены.</value>
+  </data>
   <data name="EnrollmentConfirmedSubject" xml:space="preserve">
     <value>Ваша запись на сессию «{0}» {1} подтверждена</value>
   </data>
@@ -326,6 +350,18 @@
   </data>
   <data name="EnrollmentConfirmedBodyUntitled" xml:space="preserve">
     <value>Ваша запись на сессию, которая начинается {0} в {1} по брюссельскому времени, подтверждена.</value>
+  </data>
+  <data name="EnrollmentConfirmedSubjectPending" xml:space="preserve">
+    <value>Ваша запись на сессию «{0}» подтверждена</value>
+  </data>
+  <data name="EnrollmentConfirmedSubjectPendingUntitled" xml:space="preserve">
+    <value>Ваша запись на сессию подтверждена</value>
+  </data>
+  <data name="EnrollmentConfirmedBodyPending" xml:space="preserve">
+    <value>Ваша запись на сессию курса «{0}» подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены.</value>
+  </data>
+  <data name="EnrollmentConfirmedBodyPendingUntitled" xml:space="preserve">
+    <value>Ваша запись на сессию подтверждена. Её даты перенесены, новые пока не назначены: мы напишем вам, как только они будут определены.</value>
   </data>
   <data name="EnrollmentConfirmedSeatOnsite" xml:space="preserve">
     <value>Ваше место — в зале.</value>
@@ -347,6 +383,18 @@
   </data>
   <data name="WithdrawalConfirmedBodyUntitled" xml:space="preserve">
     <value>Ваш отказ от сессии, которая должна была начаться {0} в {1} по брюссельскому времени, принят, и ваше место освобождено.</value>
+  </data>
+  <data name="WithdrawalConfirmedSubjectPending" xml:space="preserve">
+    <value>Ваш отказ от сессии «{0}»</value>
+  </data>
+  <data name="WithdrawalConfirmedSubjectPendingUntitled" xml:space="preserve">
+    <value>Ваш отказ от сессии</value>
+  </data>
+  <data name="WithdrawalConfirmedBodyPending" xml:space="preserve">
+    <value>Ваш отказ от сессии курса «{0}», новые даты которой ещё не были назначены, принят, и ваше место освобождено.</value>
+  </data>
+  <data name="WithdrawalConfirmedBodyPendingUntitled" xml:space="preserve">
+    <value>Ваш отказ от сессии, новые даты которой ещё не были назначены, принят, и ваше место освобождено.</value>
   </data>
   <data name="WithdrawalConfirmedNext" xml:space="preserve">
     <value>Если вы передумаете, вы можете записаться снова, пока есть свободные места и открыта запись.</value>
@@ -491,6 +539,9 @@
   </data>
   <data name="SeatOfferedBody" xml:space="preserve">
     <value>Сессия {0} начнётся {1} в {2}. Стоимость всей сессии — {3} € с НДС. Чтобы записаться очно, примите предложение до {4} (брюссельское время).</value>
+  </data>
+  <data name="SeatOfferedBodyPending" xml:space="preserve">
+    <value>Новые даты сессии {0} пока не назначены: объявленные ранее перенесены. Стоимость всей сессии — {1} € с НДС. Чтобы записаться очно, примите предложение до {2} (брюссельское время).</value>
   </data>
   <data name="SessionCompletedSubject" xml:space="preserve">
     <value>Ваша сессия TrainingHub завершена</value>

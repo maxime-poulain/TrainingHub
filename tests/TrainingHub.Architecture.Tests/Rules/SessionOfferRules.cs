@@ -194,4 +194,45 @@ public sealed class SessionOfferRules
         EnrollmentStatus.Confirmed.IsActiveAt(session.Status, end, end.AddTicks(-1)).Should().BeTrue();
         EnrollmentStatus.Confirmed.IsActiveAt(session.Status, end, end).Should().BeFalse();
     }
+
+    /// <summary>
+    /// A former slot, keeps no enrollment active and ends none.
+    /// </summary>
+    /// <remarks>
+    /// Asked of the session, the one place that says what is still scheduled, and of the one
+    /// definition of activity both stacks read. Beside a day that kept its date, that day alone keeps
+    /// a confirmed seat active. Once every day awaits a new date nothing is scheduled: the seat is
+    /// neither active nor over before, inside and after a former slot, it awaits new dates, and the
+    /// session both stacks read marks each slot as a former one (ADR 0186).
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0186",
+        "the former slot of an occurrence that awaits a new date is no appointment: it keeps no enrollment active, ends none, gives no way in and is announced to nobody as a date")]
+    public void AFormerSlot_KeepsNoEnrollmentActive_AndEndsNone()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        var kept = days[0].Schedule;
+        var former = days[1].Schedule;
+
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, days[1].Id, Moments.Now).ShouldBeSuccess();
+
+        session.LastScheduledEnd.Should().Be(kept.EndsAt, "a former slot is no scheduled end (ADR 0186)");
+        EnrollmentStatus.Confirmed.IsActiveAt(session.Status, session.LastScheduledEnd, kept.EndsAt.AddTicks(-1)).Should().BeTrue(
+            "the day that kept its date keeps the enrollment active until it ends (ADR 0166)");
+        foreach (var now in new[] { kept.EndsAt, former.StartsAt, former.EndsAt.AddTicks(-1), former.EndsAt })
+        {
+            EnrollmentStatus.Confirmed.IsActiveAt(session.Status, session.LastScheduledEnd, now).Should().BeFalse(
+                "a former slot keeps no enrollment active (ADR 0186)");
+            EnrollmentStatus.Confirmed.AwaitsNewDatesAt(session.Status, session.LastScheduledEnd, days[1].AwaitsNewDate, now)
+                .Should().BeTrue("a former slot ends no enrollment, whose seat awaits new dates (ADR 0186)");
+        }
+
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, days[0].Id, Moments.Now).ShouldBeSuccess();
+
+        session.FirstScheduledStart.Should().BeNull("a former slot is announced to nobody as the day the session begins (ADR 0186)");
+        session.LastScheduledEnd.Should().BeNull("once every occurrence awaits a new date, nothing is scheduled (ADR 0186)");
+        session.ToEnrollmentSessionDto().Occurrences.Should().OnlyContain(
+            day => day.Postponed, "both stacks read which slots are former ones, so that none gives a way in (ADR 0186)");
+    }
 }

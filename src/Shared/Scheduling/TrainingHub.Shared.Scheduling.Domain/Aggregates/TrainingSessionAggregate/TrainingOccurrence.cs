@@ -31,6 +31,12 @@ public sealed class TrainingOccurrence : Entity<TrainingOccurrenceId>
     /// <summary>When the current appointment was called off without a new date.</summary>
     public DateTimeOffset? PostponedAt { get; private set; }
 
+    /// <summary>
+    /// Whether the occurrence was called off and awaits a new date. Its schedule is then a former
+    /// slot, kept as a reference: an appointment no longer (ADR 0186).
+    /// </summary>
+    public bool AwaitsNewDate => PostponedAt is not null;
+
     /// <summary>Prevent teaching until a colleague accepts.</summary>
     internal void RequestReplacement() => NeedsReplacement = true;
 

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
 using TrainingHub.Blazor.Client.Components;
+using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
@@ -70,6 +71,30 @@ public sealed class EnrollDialogTests : ComponentTest
 
         dialog.FindAll(".th-enroll-seats").Should().BeEmpty();
         dialog.Find(".th-enroll-seat").TextContent.Trim().Should().Be("Remote");
+    }
+
+    /// <summary>
+    /// Before agreeing, the member reads a day awaiting a new date as the former slot it is, beside
+    /// the day that kept its date (ENR-55).
+    /// </summary>
+    [Fact]
+    public async Task ADayAwaitingANewDate_IsNamedAsAFormerSlot_BeforeTheMemberAgrees()
+    {
+        var session = OfferedSessionSamples.Offered("Remote", onsiteLeft: null);
+        var dated = session.Occurrences.Single();
+        var undated = new SessionOccurrenceHttpResponse
+        {
+            StartsAt = dated.StartsAt.AddDays(-7),
+            EndsAt = dated.EndsAt.AddDays(-7),
+            Postponed = true
+        };
+        session.Occurrences = [undated, dated];
+
+        var (dialog, _) = await OpenAsync(session);
+
+        dialog.FindAll(".th-enroll-occurrence").Select(day => day.TextContent.Trim()).Should().Equal(
+            $"Was planned for {SessionTimes.Day(undated.StartsAt)}, {SessionTimes.Time(undated.StartsAt)} – {SessionTimes.Time(undated.EndsAt)}. New date pending.",
+            $"{SessionTimes.Day(dated.StartsAt)}, {SessionTimes.Time(dated.StartsAt)} – {SessionTimes.Time(dated.EndsAt)}");
     }
 
     /// <summary>A refusal is read in the dialog, which stays open.</summary>

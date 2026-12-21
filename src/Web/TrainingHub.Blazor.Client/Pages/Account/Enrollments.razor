@@ -13,7 +13,9 @@
    it carried when they enrolled (ADR 0185), when and how it takes place, the seat and the price
    agreed to, where each stands, and the way out of a session not yet begun (ADR 0127, ADR 0128).
    Where a session offers both seats, each day says which one is held and offers the other while
-   that day still allows it (ADR 0142). *@
+   that day still allows it (ADR 0142). A day called off without a new date reads as the former
+   slot it is, never as an appointment, and a seat held with nothing left to attend says that new
+   dates are pending (ADR 0186). *@
 <PageTitle>@L["MyEnrollments"] — TrainingHub</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
@@ -92,11 +94,18 @@
                         {
                             <div class="th-enrollment-day mb-2">
                                 <MudText Typo="Typo.body2">
+                                    @if (occurrence.Postponed && StillExpectsADate(context))
+                                    {
+                                        <MudAlert Severity="Severity.Warning" Class="th-enrollment-day-pending">@CalendarText["Postponed"]</MudAlert>
+                                    }
                                     @if (occurrence.Postponed)
                                     {
-                                        <MudAlert Severity="Severity.Warning">@CalendarText["Postponed"]</MudAlert>
+                                        <span class="th-enrollment-day-former">@L["OccurrenceFormerSlot", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]</span>
                                     }
-                                    @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                                    else
+                                    {
+                                        @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
+                                    }
                                 </MudText>
                                 @if (ChoosesSeatByOccurrence(context))
                                 {
@@ -125,7 +134,7 @@
                                             @L["SeatChangesUntil", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
                                         </MudText>
                                     }
-                                    else if (context.IsActive && occurrence.StartsAt > DateTimeOffset.UtcNow)
+                                    else if (context.IsActive && !occurrence.Postponed && occurrence.StartsAt > DateTimeOffset.UtcNow)
                                     {
                                         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-closed">
                                             @L["SeatChangesClosed", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
@@ -288,6 +297,7 @@
     private const string Excluded = "Excluded";
     private const string Refused = "Refused";
     private const string Canceled = "Canceled";
+    private const string Published = "Published";
     private const string Remote = "Remote";
     private const string Onsite = "Onsite";
     private const string Hybrid = "Hybrid";
@@ -340,10 +350,11 @@
         }
     }
 
-    // Withdrawing is offered while the seat is held and the session has not begun; the API decides
-    // either way, and this only spares the member a button that could not work.
+    // Withdrawing is offered while the seat is held and the session has not begun, also while every
+    // date left is still to be set (ADR 0186); the API decides either way, and this only spares the
+    // member a button that could not work.
     private static bool CanWithdraw(EnrollmentHttpResponse enrollment) =>
-        enrollment.IsActive
+        (enrollment.IsActive || enrollment.AwaitsNewDates)
         && enrollment.Status == Confirmed
         && enrollment.Session is { Status: not Canceled } session
         && session.Occurrences.Count > 0
@@ -398,9 +409,16 @@
         enrollment is { Status: Confirmed, Session: { Status: not Canceled, Mode: Hybrid } };
 
     // Offered until the instant the API publishes for that day; the API decides either way, and
-    // this only spares the member a button that could not work.
+    // this only spares the member a button that could not work. A day awaiting a new date has no
+    // start to count back from: the instant published for it belongs to its former slot, and is
+    // announced as no deadline (ADR 0186).
     private static bool CanChangeSeat(EnrollmentOccurrenceHttpResponse occurrence) =>
-        DateTimeOffset.UtcNow <= occurrence.SeatChangesUntil;
+        !occurrence.Postponed && DateTimeOffset.UtcNow <= occurrence.SeatChangesUntil;
+
+    // A new date is still to come only while the seat is held in a session that goes on. After a
+    // withdrawal, a refusal or a cancellation the day stays a former slot with nothing to wait for.
+    private static bool StillExpectsADate(EnrollmentHttpResponse enrollment) =>
+        enrollment is { Status: Confirmed, Session.Status: Published };
 
     private static EnrollmentSeatChangeHttpResponse? LastChangeOf(
         EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse occurrence) =>
@@ -493,7 +511,8 @@
         { Status: Refused } => L["StatusRefused"],
         { Session: { Status: Canceled } session } => L["SessionCanceled", CauseText(session.CancellationCause)],
         { Status: Canceled } => L["StatusCanceled"],
-        { Status: Confirmed, IsActive: false, Session.Status: "Published" or "Completed" } => L["StatusSessionOver"],
+        { Status: Confirmed, AwaitsNewDates: true } => L["StatusAwaitsNewDates"],
+        { Status: Confirmed, IsActive: false, Session.Status: Published or "Completed" } => L["StatusSessionOver"],
         { Status: Confirmed } => L["StatusConfirmed"],
         _ => L["StatusWithdrawn"]
     };
@@ -502,6 +521,7 @@
     {
         { Session.Status: Canceled } or { Status: Canceled or Refused or Excluded } => Color.Error,
         { Status: Confirmed, IsActive: true } => Color.Success,
+        { Status: Confirmed, AwaitsNewDates: true } => Color.Warning,
         _ => Color.Default
     };
 

@@ -226,6 +226,8 @@ marks and outcomes stay inside Scheduling. Even when all occurrences were marked
 not given, administrative completion triggers the thank-you (NOT-29, ADR 0180).
 Scheduling derives enrollment activity on each read. No activity event crosses a context
 boundary and completion says nothing about individual attendance (ADR 0166).
+A seat fact names the first scheduled start, and none while every occurrence awaits a new date:
+Notification then says that the dates are pending and announces no former slot (ADR 0186).
 A second port sits beside the sender for the notices to a trainer, `ITrainerAccountQuery`, among
 the ports no context owns since Scheduling asks it too, and answered by the Catalog, which opens
 two stores to do it. Those notices are addressed to the account rather than to the published

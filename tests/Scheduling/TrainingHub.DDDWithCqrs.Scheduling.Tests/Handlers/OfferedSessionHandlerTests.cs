@@ -58,6 +58,29 @@ public sealed class OfferedSessionHandlerTests : IAsyncLifetime
         (await _fixture.GetTrainingSessionsAsync(trainingId)).Items.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// ENR-55, ENR-56. A day postponed without a new date stays on offer under its former slot,
+    /// marked as awaiting a new date, beside the day that keeps its own, and its trainer reads
+    /// since when it waits (ADR 0186).
+    /// </summary>
+    [Fact]
+    public async Task ADayAwaitingANewDate_IsOfferedAsAFormerSlot_AndTellsItsTrainerSinceWhen()
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var stored = (await _fixture.ReadSessionAsync(trainingSessionId))!;
+        var days = stored.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        _fixture.Now = Moments.Now.AddHours(1);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, days[0].Id.Value);
+
+        var offered = (await _fixture.GetOfferedSessionsAsync(stored.TrainingId.Value)).Items.Should().ContainSingle().Which;
+        var own = (await _fixture.GetTrainingSessionsAsync(stored.TrainingId.Value)).Items.Should().ContainSingle().Which;
+
+        offered.Occurrences.Select(day => (day.StartsAt, day.Postponed)).Should().Equal(
+            (days[0].Schedule.StartsAt, true), (days[1].Schedule.StartsAt, false));
+        own.Occurrences.Select(day => (day.Postponed, day.PostponedAt)).Should().Equal(
+            (true, _fixture.Now), (false, null));
+    }
+
     /// <summary>A draft is offered to nobody, however ready it is.</summary>
     [Fact]
     public async Task ADraft_IsNotOffered()

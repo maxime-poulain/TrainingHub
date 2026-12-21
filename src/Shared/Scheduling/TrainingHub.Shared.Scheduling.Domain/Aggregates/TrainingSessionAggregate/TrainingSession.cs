@@ -1162,6 +1162,22 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         => _occurrences.TrueForAll(occurrence => !occurrence.NeedsReplacement && occurrence.Schedule.EndsAt <= now);
 
     /// <summary>
+    /// The earliest start still scheduled, or <see langword="null"/> while every occurrence awaits
+    /// a new date. A former slot is announced to nobody as the day the session begins (ADR 0186).
+    /// </summary>
+    public DateTimeOffset? FirstScheduledStart => _occurrences
+        .Where(occurrence => !occurrence.AwaitsNewDate)
+        .Min(occurrence => (DateTimeOffset?)occurrence.Schedule.StartsAt);
+
+    /// <summary>
+    /// The latest end still scheduled, or <see langword="null"/> while every occurrence awaits a
+    /// new date. A former slot neither keeps an enrollment active nor ends one (ADR 0186).
+    /// </summary>
+    public DateTimeOffset? LastScheduledEnd => _occurrences
+        .Where(occurrence => !occurrence.AwaitsNewDate)
+        .Max(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt);
+
+    /// <summary>
     /// Whether any occurrence has reached its first start. Moving it later cannot reopen withdrawal
     /// or allow cancellation for falling below the minimum (ADR 0123, ADR 0162).
     /// </summary>

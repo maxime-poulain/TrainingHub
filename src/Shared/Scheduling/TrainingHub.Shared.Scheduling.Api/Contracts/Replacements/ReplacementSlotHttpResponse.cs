@@ -21,6 +21,9 @@ public sealed class ReplacementSlotHttpResponse
     /// <summary>Postponed.</summary>
     public required bool Postponed { get; init; }
 
+    /// <summary>Since when the occurrence awaits a new date, or <see langword="null"/> while it has one.</summary>
+    public DateTimeOffset? PostponedAt { get; init; }
+
     /// <summary>CanPropose.</summary>
     public required bool CanPropose { get; init; }
 

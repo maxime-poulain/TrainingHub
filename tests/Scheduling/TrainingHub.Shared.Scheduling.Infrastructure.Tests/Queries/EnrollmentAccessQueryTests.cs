@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
@@ -98,7 +99,55 @@ public sealed class EnrollmentAccessQueryTests : IAsyncLifetime
         remoteAlone.RemoteUrl.Should().Be("https://meet.example.com/room-1");
     }
 
-    private static Enrollment Enroll(Domain.Aggregates.TrainingSessionAggregate.TrainingSession session, DeliveryChoice seat)
+    /// <summary>
+    /// The former slot of a day postponed without a new date gives no way in and keeps nobody active.
+    /// The seat held for it is left out, the confirmation stops at the last day that kept its date,
+    /// and with every day postponed nothing is read, even inside a former slot (ENR-52, #310).
+    /// </summary>
+    [Fact]
+    public async Task ADayPostponedWithoutANewDate_GivesNoWayIn_AndKeepsNobodyActive()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).ToArray();
+        var mixed = Enroll(session, DeliveryChoice.Onsite);
+        EnrollmentDomainService.ChangeSeat(session, mixed, days[1].Id, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, days[1].Id, Moments.Now).ShouldBeSuccess();
+        await using (var context = _store.OpenSession())
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+            new EnrollmentRepository(context).Add(mixed);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await using (var reading = _store.OpenSession())
+        {
+            var theDayThatKeptItsDate = await new EnrollmentAccessQuery(reading, new FixedClock(Moments.Now))
+                .GetByEnrollmentIdAsync(mixed.Id.Value);
+            theDayThatKeptItsDate!.Street.Should().Be("Rue de la Loi 16");
+            theDayThatKeptItsDate.RemoteUrl.Should().BeNull();
+            (await new EnrollmentAccessQuery(reading, new FixedClock(days[0].Schedule.EndsAt.AddTicks(-1)))
+                .GetByEnrollmentIdAsync(mixed.Id.Value)).Should().NotBeNull();
+            (await new EnrollmentAccessQuery(reading, new FixedClock(days[0].Schedule.EndsAt))
+                .GetByEnrollmentIdAsync(mixed.Id.Value)).Should().BeNull("the former slot of the second day is no end to wait for");
+        }
+
+        await using (var context = _store.OpenSession())
+        {
+            var stored = (await new TrainingSessionRepository(context).GetByIdAsync(session.Id))!;
+            var storedCalendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(stored.TrainerId))!;
+            TrainingSessionPlanningDomainService.PostponeWithoutDate(stored, storedCalendar, days[0].Id, Moments.Now).ShouldBeSuccess();
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await using var afterwards = _store.OpenSession();
+        (await new EnrollmentAccessQuery(afterwards, new FixedClock(Moments.Now)).GetByEnrollmentIdAsync(mixed.Id.Value))
+            .Should().BeNull();
+        (await new EnrollmentAccessQuery(afterwards, new FixedClock(days[0].Schedule.StartsAt.AddHours(1)))
+            .GetByEnrollmentIdAsync(mixed.Id.Value)).Should().BeNull();
+    }
+
+    private static Enrollment Enroll(TrainingSession session, DeliveryChoice seat)
         => EnrollmentDomainService.EnrollAsync(
                 session,
                 EnrollmentId.Generate(),

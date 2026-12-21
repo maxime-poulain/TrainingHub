@@ -93,6 +93,12 @@
   <data name="OccurrenceLine" xml:space="preserve">
     <value>{0}, {1} – {2}</value>
   </data>
+  <data name="OccurrenceFormerSlot" xml:space="preserve">
+    <value>Было запланировано: {0}, {1} – {2}</value>
+  </data>
+  <data name="OccurrenceFormerSlotPending" xml:space="preserve">
+    <value>Было запланировано: {0}, {1} – {2}. Новая дата уточняется.</value>
+  </data>
   <data name="PriceHeader" xml:space="preserve">
     <value>Цена</value>
   </data>
@@ -119,6 +125,9 @@
   </data>
   <data name="StatusSessionOver" xml:space="preserve">
     <value>Время сессии истекло</value>
+  </data>
+  <data name="StatusAwaitsNewDates" xml:space="preserve">
+    <value>Новые даты уточняются</value>
   </data>
   <data name="StatusConfirmed" xml:space="preserve">
     <value>Подтверждена</value>

@@ -338,14 +338,17 @@ public sealed record OccurrenceReminderNotice(
 /// A seat in a session, as a notice about taking it or giving it back writes it.
 /// </summary>
 /// <param name="Title">The title of the session's training, or <see langword="null"/> when the training is gone.</param>
-/// <param name="StartsAt">When the session's first day begins.</param>
+/// <param name="StartsAt">
+/// When the session's first scheduled occurrence begins, or <see langword="null"/> while every
+/// occurrence awaits a new date: the notice then says so instead of a date.
+/// </param>
 /// <param name="Seat">The kind of seat, <c>Onsite</c> or <c>Remote</c>.</param>
 /// <param name="SeatsTaken">How many seats of that kind are taken once the change was made.</param>
 /// <param name="Seats">
 /// How many seats the room offers, or <see langword="null"/> for a remote seat, which no capacity
 /// bounds.
 /// </param>
-public sealed record SeatNotice(string? Title, DateTimeOffset StartsAt, string Seat, int SeatsTaken, int? Seats);
+public sealed record SeatNotice(string? Title, DateTimeOffset? StartsAt, string Seat, int SeatsTaken, int? Seats);
 
 /// <summary>
 /// A seat changed for one day of a session, as a notice about the change writes it (ADR 0143).
