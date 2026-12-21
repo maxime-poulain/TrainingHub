@@ -2638,7 +2638,8 @@ one the analysis of `master` produces.
   if that path is free. Preserve any existing guide. Start a new session afterward.
   The guide directs the agent to read the project files explicitly. Changing the
   shell directory inside an existing session does not register new skills or roles.
-- **Claude Code.** [CLAUDE.md](CLAUDE.md) maps tasks to [project skills](.claude/skills/).
+- **Claude Code.** [CLAUDE.md](CLAUDE.md) maps tasks to [project skills](.claude/skills/), and a
+  `CLAUDE.md` in each main directory loads that directory's guide and skills when Claude works there.
   The [plugin guide](.claude/references/plugins.md) covers project settings, local tools and
   what leaves the machine. Building and testing TrainingHub requires none of these plugins.
 
