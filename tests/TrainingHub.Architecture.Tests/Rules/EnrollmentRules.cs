@@ -45,7 +45,8 @@ public sealed class EnrollmentRules
     public void NoCode_MovesASeatExceptTheEnrollmentsDomainService()
         => CallsFromOutsideTheDomainService(
                 (nameof(TrainingSession), nameof(TrainingSession.ReserveSeat)),
-                (nameof(TrainingSession), nameof(TrainingSession.ReleaseSeat)))
+                (nameof(TrainingSession), nameof(TrainingSession.ReleaseSeat)),
+                (nameof(TrainingSession), "ReleaseRemainingSeats"))
             .Select(call =>
                 $"{call.Caller} calls {call.Called}. A seat moved without an enrollment is a count nobody can " +
                 $"account for; go through {nameof(EnrollmentDomainService)}")

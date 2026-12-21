@@ -36,7 +36,7 @@ design:
 and no seat price: those belong to a session, in a context of its own. It may suggest a price, which
 a new session starts from and then owns. A session counts the seats it
 has given away, and an `Enrollment` of Scheduling says who took each one: a member enrolls in a
-published session, changes the seat they hold for one day, and withdraws before it begins
+published session, changes the seat they hold for one day, and can withdraw before teaching begins or leave permanently while it is in progress (ENR-58)
 ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md),
 [ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)).
 The first enrollment makes the session part of the participant's history. Even when the last
@@ -100,7 +100,7 @@ or dependencies.
 ## An honest note on scale
 
 The catalog is a small domain: two aggregates, fourteen domain events, thirty use cases.
-Scheduling adds four aggregates of its own and ten domain events. One offers a reserved place,
+Scheduling adds four aggregates of its own and eleven domain events. One offers a reserved place,
 five concern the session itself and four concern a member's seat (ADR 0132, ADR 0136, ADR 0139, ADR 0143, ADR 0145). A
 strategic-design document for a system this size risks being longer
 than the model it describes, and risks inventing boundaries to fill the page.

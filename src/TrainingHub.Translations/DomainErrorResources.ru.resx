@@ -303,6 +303,9 @@
   <data name="Enrollment.ReprimandsRequired" xml:space="preserve">
     <value>Для этого решения недостаточно зарегистрированных выговоров.</value>
   </data>
+  <data name="Enrollment.SessionOver" xml:space="preserve">
+    <value>Эта сессия завершена. Вы больше не можете её покинуть.</value>
+  </data>
   <data name="Enrollment.SessionNotStarted" xml:space="preserve">
     <value>Сессия ещё не началась.</value>
   </data>

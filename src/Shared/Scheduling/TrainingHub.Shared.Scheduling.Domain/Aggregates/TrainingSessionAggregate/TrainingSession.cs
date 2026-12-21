@@ -1042,6 +1042,26 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     }
 
     /// <summary>
+    /// Release only the remaining places. A departure cannot reopen enrollment, offer a
+    /// place to the waiting list or change the seat counts of classes that already began.
+    /// </summary>
+    internal Result ReleaseRemainingSeats(
+        DeliveryChoice choice, Func<TrainingOccurrenceId, DeliveryChoice> seatOn, DateTimeOffset now)
+    {
+        var remaining = _occurrences.FindAll(day => day.NeedsReplacement || day.FirstStart > now);
+        if (Occupancy.TakenFor(choice) == 0
+            || remaining.Exists(day => day.Occupancy.TakenFor(seatOn(day.Id)) == 0))
+        {
+            return Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease,
+                "No seat of that kind is taken in this session.");
+        }
+
+        Occupancy = Occupancy.WithOneFewer(choice);
+        remaining.ForEach(day => day.GiveSeatBack(seatOn(day.Id)));
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Moves one participant to the other kind of seat for one occurrence.
     /// </summary>
     /// <remarks>

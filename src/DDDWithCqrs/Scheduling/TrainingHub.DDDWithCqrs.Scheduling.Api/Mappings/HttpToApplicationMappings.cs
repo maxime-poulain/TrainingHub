@@ -27,6 +27,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Change
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
@@ -513,6 +514,10 @@ public static class HttpToApplicationMappings
             Seat = request.Seat
         };
     }
+
+    /// <summary>Builds a command to leave a session after it starts.</summary>
+    public static LeaveEnrollmentCommand ToLeaveEnrollmentCommand(Guid enrollmentId) =>
+        new(enrollmentId);
 
     /// <summary>
     /// Builds the command that withdraws the caller from a session.

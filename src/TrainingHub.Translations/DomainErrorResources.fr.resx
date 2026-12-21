@@ -303,6 +303,9 @@
   <data name="Enrollment.ReprimandsRequired" xml:space="preserve">
     <value>Les blâmes consignés ne suffisent pas pour prendre cette décision.</value>
   </data>
+  <data name="Enrollment.SessionOver" xml:space="preserve">
+    <value>Cette session est terminée. Vous ne pouvez plus la quitter.</value>
+  </data>
   <data name="Enrollment.SessionNotStarted" xml:space="preserve">
     <value>La session n’a pas encore commencé.</value>
   </data>

@@ -478,6 +478,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     private static bool HeldASeat(Enrollment enrollment, TrainingOccurrence occurrence)
         => enrollment.Status == EnrollmentStatus.Confirmed
            || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= occurrence.FirstStart)
+           || (enrollment.Status == EnrollmentStatus.Left && enrollment.LeftAt >= occurrence.FirstStart)
            || (enrollment.Status == EnrollmentStatus.Excluded && enrollment.ExcludedAt >= occurrence.FirstStart);
 
     private Result EnsureItCanBeSettled(DateTimeOffset now)

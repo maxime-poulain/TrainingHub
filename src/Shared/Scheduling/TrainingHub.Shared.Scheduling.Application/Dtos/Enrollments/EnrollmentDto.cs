@@ -56,7 +56,7 @@ public sealed record EnrollmentDto
     /// <summary>When the participant enrolled.</summary>
     public required DateTimeOffset EnrolledAt { get; init; }
 
-    /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, <c>Refused</c>, <c>Excluded</c>, or <c>Canceled</c> with its session.</summary>
+    /// <summary>Where the enrollment stands: <c>Confirmed</c>, <c>Withdrawn</c>, <c>Left</c>, <c>Refused</c>, <c>Excluded</c>, or <c>Canceled</c> with its session.</summary>
     public required string Status { get; init; }
 
     /// <summary>
@@ -74,6 +74,12 @@ public sealed record EnrollmentDto
 
     /// <summary>When the participant gave the seat back, or <see langword="null"/>.</summary>
     public DateTimeOffset? WithdrawnAt { get; init; }
+
+    /// <summary>When the participant left after teaching started.</summary>
+    public DateTimeOffset? LeftAt { get; init; }
+
+    /// <summary>Whether the participant can permanently leave the session now.</summary>
+    public bool CanLeave { get; init; }
 
     /// <summary>
     /// When the enrollment ended with its canceled session, the instant of that cancellation

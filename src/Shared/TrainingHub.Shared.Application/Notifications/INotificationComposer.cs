@@ -227,6 +227,10 @@ public interface INotificationComposer
     /// <param name="participantId">The participant's account ID for the history link.</param>
     Notification NegativeRecordAlert(string? language, string recipient, string participant, int count, Guid participantId);
 
+    /// <summary>Tells a trainer about a permanent departure from an ongoing session.</summary>
+    Notification ParticipantLeftForTheTrainer(
+        string? language, string recipient, string participant, string? title, DateTimeOffset leftAt);
+
     /// <summary>Tells a trainer that a participant gave their seat in one of their sessions back.</summary>
     /// <remarks>
     /// Only for a participant's own choice: a seat given back for an erased account is not announced

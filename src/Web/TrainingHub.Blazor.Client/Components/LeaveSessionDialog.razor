@@ -1,0 +1,49 @@
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<EnrollmentResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.body1" Class="th-leave-consequences">@L["LeaveExplanation"]</MudText>
+            @if (AffectedDays.Count > 0)
+            {
+                <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["LeaveAffectedDays"]</MudText>
+                @foreach (var day in AffectedDays)
+                {
+                    @if (day.Postponed)
+                    {
+                        <MudText Class="th-leave-pending">
+                            @L["OccurrenceFormerSlotPending", SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt)]
+                        </MudText>
+                    }
+                    else
+                    {
+                        <DayTicket StartsAt="day.StartsAt" EndsAt="day.EndsAt" Class="th-leave-day" />
+                    }
+                }
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-leave-cancel">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="Confirm" Class="th-leave-confirm">
+            @L["LeaveSession"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    /// <summary>Classes the participant will miss, including those still awaiting a date.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<EnrollmentOccurrenceHttpResponse> AffectedDays { get; set; } = [];
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Confirm() => MudDialog.Close(DialogResult.Ok(true));
+}

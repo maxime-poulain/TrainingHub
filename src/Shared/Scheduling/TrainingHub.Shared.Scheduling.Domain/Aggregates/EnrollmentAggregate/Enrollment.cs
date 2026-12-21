@@ -105,6 +105,9 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// </summary>
     public DateTimeOffset? WithdrawnAt { get; private set; }
 
+    /// <summary>When the participant permanently stopped attending after teaching began.</summary>
+    public DateTimeOffset? LeftAt { get; private set; }
+
     /// <summary>
     /// When the session was canceled, present if and only if the enrollment is
     /// <see cref="EnrollmentStatus.Canceled"/>: the session's own instant, so every enrollment it
@@ -157,6 +160,20 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         enrollment.AddDomainEvent(new ParticipantEnrolledDomainEvent(id, trainingSessionId, participant, seat));
 
         return enrollment;
+    }
+
+    /// <summary>Ends participation once the session has released the remaining seats.</summary>
+    internal Result Leave(DateTimeOffset now)
+    {
+        if (Status != EnrollmentStatus.Confirmed)
+        {
+            return NotActive();
+        }
+
+        Status = EnrollmentStatus.Left;
+        LeftAt = now.ToUniversalTime();
+        AddDomainEvent(new ParticipantLeftDomainEvent(Id, TrainingSessionId, Participant));
+        return Result.Success();
     }
 
     /// <summary>

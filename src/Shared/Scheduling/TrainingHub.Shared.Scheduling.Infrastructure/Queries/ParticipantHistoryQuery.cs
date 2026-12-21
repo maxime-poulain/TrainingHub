@@ -54,7 +54,7 @@ public static class ParticipantHistoryQuery
             from enrollment in context.VisibleEnrollments(now).AsNoTracking()
             where enrollment.Participant == participant && enrollment.TrainingSessionId != excludedSession
                 && (enrollment.Status == EnrollmentStatus.Confirmed || enrollment.Status == EnrollmentStatus.Canceled
-                    || enrollment.Status == EnrollmentStatus.Excluded)
+                    || enrollment.Status == EnrollmentStatus.Excluded || enrollment.Status == EnrollmentStatus.Left)
             join sheet in context.AttendanceSheets.AsNoTracking() on enrollment.TrainingSessionId equals sheet.TrainingSessionId
             where sheet.Schedule.EndsAt > cutoff
             join session in context.TrainingSessions.AsNoTracking() on enrollment.TrainingSessionId equals session.Id

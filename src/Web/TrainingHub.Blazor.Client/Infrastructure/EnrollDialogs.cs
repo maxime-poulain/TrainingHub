@@ -5,11 +5,11 @@ using TrainingHub.GeneratedClients;
 namespace TrainingHub.Blazor.Client.Infrastructure;
 
 /// <summary>
-/// Opens the enrollment dialog for a session and answers whether the member ended up enrolled.
+/// Opens the dialogs for joining and leaving a session.
 /// </summary>
 /// <remarks>
-/// The dialog sends the enrollment itself, so a refusal is read where the member chose the seat
-/// and they can choose another without starting over (ADR 0128).
+/// The enrollment dialog sends the enrollment itself, so a refusal is read where the member chose the seat
+/// and they can choose another without starting over (ADR 0128). The departure dialog only asks for confirmation.
 /// </remarks>
 public static class EnrollDialogs
 {
@@ -26,16 +26,29 @@ public static class EnrollDialogs
 
         var parameters = new DialogParameters<EnrollDialog> { { dialog => dialog.Session, session } };
 
-        var options = new DialogOptions
-        {
-            CloseButton = true,
-            // Stated rather than inherited, for the reason ReasonDialogs gives (ADR 0093).
-            CloseOnEscapeKey = true,
-            MaxWidth = MaxWidth.Small,
-            FullWidth = true
-        };
+        var dialog = await dialogService.ShowAsync<EnrollDialog>(title, parameters, Options);
+        return await ConfirmedAsync(dialog);
+    }
 
-        var dialog = await dialogService.ShowAsync<EnrollDialog>(title, parameters, options);
+    /// <summary>Shows the affected classes and asks whether to leave permanently.</summary>
+    internal static async Task<bool> ConfirmDepartureAsync(
+        IDialogService dialogService, string title, IReadOnlyList<EnrollmentOccurrenceHttpResponse> affectedDays)
+    {
+        var parameters = new DialogParameters<LeaveSessionDialog> { { dialog => dialog.AffectedDays, affectedDays } };
+        var dialog = await dialogService.ShowAsync<LeaveSessionDialog>(title, parameters, Options);
+        return await ConfirmedAsync(dialog);
+    }
+
+    private static DialogOptions Options { get; } = new()
+    {
+        CloseButton = true,
+        CloseOnEscapeKey = true,
+        MaxWidth = MaxWidth.Small,
+        FullWidth = true
+    };
+
+    private static async Task<bool> ConfirmedAsync(IDialogReference dialog)
+    {
         var result = await dialog.Result;
 
         return result is { Canceled: false, Data: true };

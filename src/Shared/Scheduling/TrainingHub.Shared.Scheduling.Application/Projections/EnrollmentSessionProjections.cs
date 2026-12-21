@@ -50,6 +50,7 @@ public static class EnrollmentSessionProjections
         StartsAt = occurrence.Schedule.StartsAt,
         EndsAt = occurrence.Schedule.EndsAt,
         Postponed = occurrence.AwaitsNewDate,
+        NeedsReplacement = occurrence.NeedsReplacement,
         InterruptedStart = occurrence.InterruptedStart
     };
 
@@ -208,17 +209,25 @@ public static class EnrollmentSessionProjections
             return enrollment with { IsActive = false, Session = null };
         }
 
-        List<EnrollmentOccurrenceDto> occurrences =
-            [.. session.Occurrences.Select(occurrence => occurrence with { Seat = SeatOn(enrollment, occurrence.Id) })];
-        List<EnrollmentOccurrenceDto> scheduled = [.. occurrences.Where(occurrence => !occurrence.Postponed)];
         var status = EnrollmentStatus.FromName(enrollment.Status);
         var sessionStatus = TrainingSessionStatus.FromName(session.Status);
+        var departureResult = status.CheckDeparture(sessionStatus,
+            session.Occurrences.Any(day => !day.NeedsReplacement && (day.InterruptedStart ?? day.StartsAt) <= now),
+            session.Occurrences.Any(day => day.NeedsReplacement || day.EndsAt > now));
+        var canLeave = departureResult.Match(() => true, _ => false);
+        List<EnrollmentOccurrenceDto> occurrences = [.. session.Occurrences.Select(day => day with
+        {
+            Seat = SeatOn(enrollment, day.Id),
+            AffectedByDeparture = canLeave && (day.NeedsReplacement || (day.InterruptedStart ?? day.StartsAt) > now)
+        })];
+        List<EnrollmentOccurrenceDto> scheduled = [.. occurrences.Where(occurrence => !occurrence.Postponed)];
         var lastScheduledEnd = scheduled.Max(occurrence => (DateTimeOffset?)occurrence.EndsAt);
         var active = status.IsActiveAt(sessionStatus, lastScheduledEnd, now);
 
         return enrollment with
         {
             IsActive = active,
+            CanLeave = canLeave,
             AwaitsNewDates = status.AwaitsNewDatesAt(sessionStatus, lastScheduledEnd, scheduled.Count < occurrences.Count, now),
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
             PartialRefundDue = refund?.PartialRefundDue,

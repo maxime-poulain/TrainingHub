@@ -162,6 +162,33 @@
   <data name="WhenHeader" xml:space="preserve">
     <value>Quand</value>
   </data>
+  <data name="LeaveSession" xml:space="preserve">
+    <value>Quitter la session</value>
+  </data>
+  <data name="LeaveTitle" xml:space="preserve">
+    <value>Quitter définitivement « {0} » ?</value>
+  </data>
+  <data name="LeaveExplanation" xml:space="preserve">
+    <value>Vous perdrez immédiatement l’accès à cette session et ne pourrez plus la rejoindre. Vos présences et vos évaluations seront conservées.</value>
+  </data>
+  <data name="LeaveAffectedDays" xml:space="preserve">
+    <value>Séances auxquelles vous renoncez</value>
+  </data>
+  <data name="LeftMessage" xml:space="preserve">
+    <value>Vous avez quitté la session.</value>
+  </data>
+  <data name="DepartureNotAccepted" xml:space="preserve">
+    <value>Vous n’avez pas pu quitter la session. Vérifiez le statut de votre inscription.</value>
+  </data>
+  <data name="DepartureFailed" xml:space="preserve">
+    <value>Votre départ n’a pas pu être confirmé. Vérifiez votre inscription avant de réessayer.</value>
+  </data>
+  <data name="StatusLeft" xml:space="preserve">
+    <value>Départ volontaire</value>
+  </data>
+  <data name="LeftOn" xml:space="preserve">
+    <value>Vous avez quitté la session le {0} à {1}.</value>
+  </data>
   <data name="Withdraw" xml:space="preserve">
     <value>Me retirer</value>
   </data>

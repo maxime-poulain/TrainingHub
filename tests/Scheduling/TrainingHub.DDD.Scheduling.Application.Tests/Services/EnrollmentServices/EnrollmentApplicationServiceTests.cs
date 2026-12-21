@@ -24,6 +24,52 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
 {
     private TrainingSessionServiceTestFixture _fixture = null!;
 
+    /// <summary>Departure ends access but keeps a participant's own evidence of earlier teaching.</summary>
+    [Fact]
+    public async Task Leave_KeepsAttendanceEvidenceAndEndsAccess()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        _fixture.NameTraining(session.TrainingId, "Practical DDD");
+        var enrollment = await EnrolledAsync(session.Id, "Onsite");
+        var first = enrollment.Session!.Occurrences[0];
+        _fixture.Now = first.EndsAt;
+        (await _fixture.RunAttendanceAsync(service => service.OpenSheetAsync(session.Id, first.Id))).ShouldBeSuccess();
+        (await _fixture.RunAttendanceAsync(service => service.RecordMarkAsync(
+            session.Id, first.Id, enrollment.Id, new AttendanceMarkRequest { Mark = "Present" }))).ShouldBeSuccess();
+        (await _fixture.RunAttendanceAsync(service => service.CloseSheetAsync(session.Id, first.Id))).ShouldBeSuccess();
+
+        (await _fixture.RunAsMemberAsync(service => service.LeaveAsync(enrollment.Id))).ShouldBeSuccess();
+
+        var detail = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess();
+        detail.Status.Should().Be("Left");
+        detail.LeftAt.Should().Be(_fixture.Now);
+        detail.IsActive.Should().BeFalse();
+        detail.CanLeave.Should().BeFalse();
+        detail.Session!.Access.Should().BeNull();
+        detail.Statement!.Occurrences.Should().ContainSingle();
+        detail.Participation.Should().BeEquivalentTo(new { Present = 1, Pending = 0, Absent = 0 });
+    }
+
+    /// <summary>Neither a competing change nor a different participant can release the seat.</summary>
+    [Fact]
+    public async Task Leave_ProtectsTheOwnersSeatUnderAConflict()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrolledAsync(session.Id, "Onsite");
+        _fixture.Now = enrollment.Session!.Occurrences[0].StartsAt;
+        var lostResult = await _fixture.RunAsMemberAsync(service => service.LeaveAsync(enrollment.Id),
+            saveFails: new ConcurrencyConflictException("Session changed.", new InvalidOperationException()));
+        lostResult.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+
+        _fixture.SignInAsAnotherMember();
+        (await _fixture.RunAsMemberAsync(service => service.LeaveAsync(enrollment.Id),
+            saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+
+        (await _fixture.ReadEnrollmentAsync(enrollment.Id))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+        (await _fixture.ReadSessionAsync(session.Id))!.Occupancy.Total.Should().Be(1);
+    }
+
     /// <summary>An undelivered day never counts against the member, even if a mark was taken first.</summary>
     [Fact]
     public async Task ParticipationDistinguishesMissingMarksFromAbsences()

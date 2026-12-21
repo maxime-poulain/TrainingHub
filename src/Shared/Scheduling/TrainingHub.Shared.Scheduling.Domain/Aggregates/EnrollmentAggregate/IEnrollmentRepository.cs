@@ -60,8 +60,8 @@ public interface IEnrollmentRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds every enrollment of a session that held a seat in it: those that still do, and those
-    /// that ended with the session when it was canceled (ADR 0135).
+    /// Finds every enrollment that could have held a seat when an occurrence began, including
+    /// those ended by cancellation, exclusion or a participant leaving after teaching began.
     /// </summary>
     /// <remarks>
     /// Asked to open an attendance sheet, which lists who held a seat for the occurrence (ADR 0145).

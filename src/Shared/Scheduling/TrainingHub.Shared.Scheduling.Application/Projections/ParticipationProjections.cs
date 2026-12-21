@@ -30,6 +30,7 @@ public static class ParticipationProjections
         var byOccurrence = sheets.Where(sheet => sheet.TrainingSessionId.Value == enrollment.TrainingSessionId)
             .ToDictionary(sheet => sheet.TrainingOccurrenceId.Value);
         var days = session.Occurrences
+            .Where(day => enrollment.LeftAt is null || (!day.Postponed && (day.InterruptedStart ?? day.StartsAt) <= enrollment.LeftAt))
             .Where(day => enrollment.ExcludedAt is null || (day.InterruptedStart ?? day.StartsAt) <= enrollment.ExcludedAt)
             .Select(day => (Day: day, Sheet: byOccurrence.GetValueOrDefault(day.Id)))
             .ToArray();
@@ -49,7 +50,7 @@ public static class ParticipationProjections
     }
 
     private static EnrollmentSessionDto? EligibleSession(EnrollmentDto enrollment) =>
-        enrollment.Status is "Confirmed" or "Canceled" or "Excluded" ? enrollment.Session : null;
+        enrollment.Status is "Confirmed" or "Canceled" or "Excluded" or "Left" ? enrollment.Session : null;
 
     private static Category Classify(EnrollmentDto enrollment, EnrollmentOccurrenceDto day, AttendanceSheet? sheet,
         DateTimeOffset now)

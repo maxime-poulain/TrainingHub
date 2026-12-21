@@ -25,6 +25,35 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Queries;
 /// <summary>Participant visibility and evaluation eligibility across sessions (ENR-38).</summary>
 public sealed class ParticipantHistoryQueryTests
 {
+    /// <summary>A participant keeps the grade earned before leaving, without a conduct decision.</summary>
+    [Fact]
+    public async Task VoluntaryDepartureKeepsTheEarlierGradeAlone()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var (session, _) = Sessions.PublishedOverTwoDays();
+        var participant = UserId.Generate();
+        var enrollment = PublishedSessions.Enroll(session, participant);
+        var day = session.Occurrences.MinBy(item => item.Schedule.StartsAt)!;
+        var start = day.Schedule.StartsAt;
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], start).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, Cancellations.Trainer, start).ShouldBeSuccess();
+        sheet.Evaluate(enrollment.Id, 8, null, [], session.Status, start).ShouldBeSuccess();
+        sheet.Close(day.Schedule.EndsAt).ShouldBeSuccess();
+        EnrollmentDomainService.Leave(session, enrollment, day.Schedule.EndsAt).ShouldBeSuccess();
+
+        await using (var write = store.OpenSession())
+        {
+            write.TrainingSessions.Add(session);
+            write.Enrollments.Add(enrollment);
+            write.AttendanceSheets.Add(sheet);
+            await new SchedulingUnitOfWork(write).SaveChangesAsync();
+        }
+
+        await using var read = store.OpenSession();
+        var history = await read.GetAssessmentsAsync(participant, day.Schedule.EndsAt, CancellationToken.None).ToListAsync();
+        history.Should().ContainSingle().Which.Evaluation!.Score.Value.Should().Be(8);
+    }
+
     /// <summary>A cancellation freezes an earlier grade. Days interrupted or declared not given contribute nothing.</summary>
     [Theory]
     [InlineData(true)]

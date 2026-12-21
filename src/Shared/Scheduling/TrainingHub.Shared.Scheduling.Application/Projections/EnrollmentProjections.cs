@@ -28,6 +28,7 @@ public static class EnrollmentProjections
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,
         WithdrawnAt = enrollment.WithdrawnAt,
+        LeftAt = enrollment.LeftAt,
         ExcludedAt = enrollment.ExcludedAt,
         CanPayExclusionRefund = SignedOnTime(enrollment),
         SignatureDeadline = DeadlineOf(enrollment),

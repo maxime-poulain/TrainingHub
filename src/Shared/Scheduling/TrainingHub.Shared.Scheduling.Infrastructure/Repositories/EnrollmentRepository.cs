@@ -70,6 +70,7 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
         => await schedulingDbContext.Enrollments
             .Where(enrollment => enrollment.TrainingSessionId == trainingSessionId
                                  && (enrollment.Status == EnrollmentStatus.Confirmed
+                                     || enrollment.Status == EnrollmentStatus.Left
                                      || enrollment.Status == EnrollmentStatus.Canceled
                                      || enrollment.Status == EnrollmentStatus.Excluded))
             .ToListAsync(cancellationToken)

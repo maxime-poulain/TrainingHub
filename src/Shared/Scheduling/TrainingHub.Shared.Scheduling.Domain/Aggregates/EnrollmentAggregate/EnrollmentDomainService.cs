@@ -247,6 +247,24 @@ public static class EnrollmentDomainService
             () => enrollment.Refuse(motive, trainingSession.TrainerId, trainingSession.TrainingId, now));
     }
 
+    /// <summary>Ends a confirmed enrollment during teaching, keeping earlier attendance intact.</summary>
+    public static Result Leave(TrainingSession session, Enrollment enrollment, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(enrollment);
+
+        if (enrollment.TrainingSessionId != session.Id)
+        {
+            throw new ArgumentException("The enrollment is for another session.", nameof(enrollment));
+        }
+
+        return session.EnsureNotFinal()
+            .Bind(() => enrollment.Status.CheckDeparture(session.Status, session.HasBegun(now),
+                session.Occurrences.Any(day => day.NeedsReplacement || day.Schedule.EndsAt > now)))
+            .Bind(() => session.ReleaseRemainingSeats(enrollment.Seat, enrollment.SeatOn, now))
+            .Bind(() => enrollment.Leave(now));
+    }
+
     /// <summary>
     /// Withdraws a participant from a session they no longer wish to follow, giving the seat back
     /// and announcing it, so the trainer is told and the participant gets a confirmation (ADR 0136).

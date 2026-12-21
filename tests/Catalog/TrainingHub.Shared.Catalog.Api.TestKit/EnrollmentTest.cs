@@ -26,6 +26,36 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
     where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
 {
+    /// <summary>The participant alone can leave a class under way. A stale second request is refused.</summary>
+    [Fact]
+    public async Task OnlyTheParticipantCanLeaveAnOngoingSession()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, "Practical DDD", new SessionPlan(
+            Day: PlanningDay, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay, ClosesAt: "08:05:00", MinimumParticipants: 1));
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var enrollment = await (await EnrollAsync(member, session, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var url = $"/Enrollment/{enrollment}";
+        var leave = $"{url}/leave";
+        await ShouldBeRefusedWithAsync(await member.PostAsync(leave, null), HttpStatusCode.BadRequest,
+            "Enrollment.SessionNotStarted");
+
+        Factory.Clock.Advance(TimeSpan.FromMinutes(12));
+        (await trainer.PostAsync(leave, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.GetFromJsonAsync<JsonElement>(url)).GetProperty("canLeave").GetBoolean().Should().BeTrue();
+        (await member.PostAsync(leave, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await member.PostAsync(leave, null), HttpStatusCode.Conflict, "Enrollment.NotActive");
+        var detail = await member.GetFromJsonAsync<JsonElement>(url);
+        detail.GetProperty("status").GetString().Should().Be("Left");
+        detail.GetProperty("leftAt").GetDateTimeOffset().Should().BeOnOrBefore(Factory.Clock.GetUtcNow());
+        detail.GetProperty("isActive").GetBoolean().Should().BeFalse();
+    }
+
     /// <summary>The participant alone can read their printable evidence after teaching is confirmed.</summary>
     [Fact]
     public async Task OnlyTheParticipantCanReadTheirStatement()

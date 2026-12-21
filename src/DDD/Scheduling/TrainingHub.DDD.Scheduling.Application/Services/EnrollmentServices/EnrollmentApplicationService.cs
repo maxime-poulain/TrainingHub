@@ -41,6 +41,9 @@ public interface IEnrollmentApplicationService
     /// <returns>The identifier of the enrollment, or why it was refused.</returns>
     Task<Result<Guid>> EnrollAsync(EnrollmentRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Permanently leaves an ongoing session.</summary>
+    Task<Result> LeaveAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Withdraws the caller from a session they enrolled in, before it begins.
     /// </summary>
@@ -148,6 +151,17 @@ public sealed class EnrollmentApplicationService(
     }
 
     /// <inheritdoc />
+    public Task<Result> LeaveAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+        => EnrollmentChange.LeaveAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
     public Task<Result> WithdrawAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
         => EnrollmentChange.WithdrawAsync(
             trainingSessionRepository,
@@ -243,7 +257,7 @@ public sealed class EnrollmentApplicationService(
 
         var session = sessions.SingleOrDefault();
         var now = timeProvider.GetUtcNow();
-        var end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.ExcludedAt ?? enrollment.CanceledAt
+        var end = enrollment.LeftAt ?? enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.ExcludedAt ?? enrollment.CanceledAt
             ?? session?.Occurrences.Max(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt);
         if (end is null || ParticipantRetention.EnrollmentExpired(end.Value, now))
         {

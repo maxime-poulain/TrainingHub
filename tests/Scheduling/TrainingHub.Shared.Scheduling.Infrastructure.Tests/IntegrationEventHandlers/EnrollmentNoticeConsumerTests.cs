@@ -88,6 +88,26 @@ public sealed class EnrollmentNoticeConsumerTests
         _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("trainer@account.example.org", "subject", "body"));
     }
 
+    /// <summary>The trainer receives a departure notice in their language without a conduct alert.</summary>
+    [Fact]
+    public async Task Leave_NotifiesTheAssignedTrainer()
+    {
+        TrainerHasAnAccount();
+        ParticipantHasAnAccount();
+        _composer.Setup(composer => composer.ParticipantLeftForTheTrainer(
+                "fr", "Alan Turing", "Ada Lovelace", "Advanced C#", StartsAt))
+            .Returns(new Notification("Departure", "Details"));
+        var handler = new NotifyTrainerWhenParticipantLeftIntegrationEventHandler(
+            _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+            NullLogger<NotifyTrainerWhenParticipantLeftIntegrationEventHandler>.Instance);
+
+        await handler.HandleAsync(new ParticipantLeftIntegrationEvent(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), TrainingId, TrainerId, ParticipantId, StartsAt), CancellationToken.None);
+
+        _sent.Should().ContainSingle().Which.Should().Be(
+            new EmailMessage("trainer@account.example.org", "Departure", "Details"));
+    }
+
     /// <summary>The separate alert names the participant and counts entries in the trainer's language.</summary>
     [Fact]
     public async Task ANegativeRecordWarnsOnlyTheTrainerInAdditionToTheUsualNotice()
