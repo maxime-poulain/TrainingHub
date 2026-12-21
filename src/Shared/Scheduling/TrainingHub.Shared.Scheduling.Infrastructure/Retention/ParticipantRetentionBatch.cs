@@ -7,7 +7,7 @@ using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 
-/// <summary>Review one stable page of attendance sheets or refused enrollments in a fresh scope.</summary>
+/// <summary>Review one chunk of attendance sheets or refused enrollments, named by their keys, in a fresh scope.</summary>
 public sealed class ParticipantRetentionBatch(
     SchedulingDbContext context,
     IAttendanceSheetRepository sheets,
@@ -18,18 +18,81 @@ public sealed class ParticipantRetentionBatch(
     public Task<int> CountRetainedEnrollmentsAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
         => context.CountExpiredEnrollmentsAsync(now, cancellationToken);
 
+    /// <summary>Read only keys whose known end is at least 24 calendar months ago.</summary>
+    public async Task<IReadOnlyList<EnrollmentId>> ExpiredIdsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => await context.ExpiredEnrollments(now).AsNoTracking()
+            .OrderBy(row => row.Enrollment.Id).Select(row => row.Enrollment.Id).ToListAsync(cancellationToken);
+
+    /// <summary>Recheck expiry in the writing scope. Holds and preview mode never change a row.</summary>
+    public async Task UnlinkExpiredAsync(
+        DateTimeOffset now, ParticipantRetentionOptions settings, IReadOnlyList<EnrollmentId> ids,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(ids);
+        if (settings.ReportOnly)
+        {
+            return;
+        }
+
+        var page = await context.ExpiredEnrollments(now).AsTracking()
+            .Where(row => ids.Contains(row.Enrollment.Id)).ToListAsync(cancellationToken);
+        var changed = false;
+        foreach (var row in page)
+        {
+            var enrollment = row.Enrollment;
+            if (settings.HeldSessionIds.Contains(enrollment.TrainingSessionId.Value)
+                || enrollment.Participant.Value == enrollment.Id.Value)
+            {
+                continue;
+            }
+
+            enrollment.UnlinkExpiredParticipant(row.End, now).Switch(
+                () => enrollments.Update(enrollment),
+                _ => throw new InvalidOperationException("The enrollment refused retention cleanup."));
+            changed = true;
+        }
+
+        if (changed)
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>Count enrollments whose end is unknown, which no deadline can expire, for separate review.</summary>
+    public Task<int> CountUndatedEnrollmentsAsync(CancellationToken cancellationToken = default)
+        => context.CountUndatedEnrollmentsAsync(cancellationToken);
+
+    /// <summary>
+    /// The keys of every sheet a pass reviews, read once and without their documents, so that a sheet
+    /// added during the pass neither shifts a later chunk nor is reviewed twice.
+    /// </summary>
+    public async Task<IReadOnlyList<AttendanceSheetId>> SheetIdsAsync(CancellationToken cancellationToken = default)
+        => await context.AttendanceSheets.AsNoTracking()
+            .OrderBy(sheet => sheet.Id)
+            .Select(sheet => sheet.Id)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>The keys of every refused enrollment a pass reviews, read once and without their motives.</summary>
+    public async Task<IReadOnlyList<EnrollmentId>> RefusalIdsAsync(CancellationToken cancellationToken = default)
+        => await context.Enrollments.AsNoTracking()
+            .Where(enrollment => enrollment.RefusedAt != null)
+            .OrderBy(enrollment => enrollment.Id)
+            .Select(enrollment => enrollment.Id)
+            .ToListAsync(cancellationToken);
+
     /// <summary>Count expired documents and optionally clear them in a single optimistic commit.</summary>
     public async Task<(int Scanned, int Due, int Reminders)> ProcessAsync(
-        DateTimeOffset now, ParticipantRetentionOptions settings, int offset,
+        DateTimeOffset now, ParticipantRetentionOptions settings, IReadOnlyCollection<AttendanceSheetId> ids,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(ids);
 
         // A rescheduled occurrence can have an interruption earlier than its current schedule.
         // Keep the candidate set independent of the columns changed by a pass.
         var page = await context.AttendanceSheets.AsTracking()
-            .OrderBy(sheet => sheet.Id)
-            .Skip(offset).Take(settings.BatchSize)
+            .Where(sheet => ids.Contains(sheet.Id))
             .ToListAsync(cancellationToken);
         var available = page.Where(sheet => !settings.HeldSessionIds.Contains(sheet.TrainingSessionId.Value)).ToList();
         var due = available.Where(sheet => ParticipantRetention.NeedsCleanup(sheet, now)).ToList();
@@ -61,16 +124,14 @@ public sealed class ParticipantRetentionBatch(
 
     /// <summary>Expire confidential reasons without deleting enrollment or refund evidence.</summary>
     public async Task<(int Scanned, int Due)> ProcessRefusalsAsync(
-        DateTimeOffset now, ParticipantRetentionOptions settings, int offset,
+        DateTimeOffset now, ParticipantRetentionOptions settings, IReadOnlyCollection<EnrollmentId> ids,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(ids);
 
-        // RefusedAt stays in place after cleanup, so this pass cannot skip a row on the next page.
         var page = await context.Enrollments.AsTracking()
-            .Where(enrollment => enrollment.RefusedAt != null)
-            .OrderBy(enrollment => enrollment.Id)
-            .Skip(offset).Take(settings.BatchSize)
+            .Where(enrollment => ids.Contains(enrollment.Id) && enrollment.RefusedAt != null)
             .ToListAsync(cancellationToken);
         var due = page.Where(enrollment => enrollment.RefusalMotive is not null
             && !settings.HeldSessionIds.Contains(enrollment.TrainingSessionId.Value)

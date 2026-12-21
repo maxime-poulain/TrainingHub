@@ -440,7 +440,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         withdrawn.WithdrawnAt.Should().Be(close.AddSeconds(5));
     }
 
-    /// <summary>SQL Server counts one enrollment when its last scheduled occurrence reaches the cutoff.</summary>
+    /// <summary>SQL Server counts one enrollment when its last scheduled occurrence reaches the cutoff, and never as undated.</summary>
     [Fact]
     public async Task RetentionReport_UsesTheLastOccurrenceAndCountsTheEnrollmentOnlyOnce()
     {
@@ -452,11 +452,36 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         var before = cutoff.AddTicks(-1);
         var beforeCount = await report.CountRetainedEnrollmentsAsync(before);
         var cutoffCount = await report.CountRetainedEnrollmentsAsync(cutoff);
+        var undatedCount = await report.CountUndatedEnrollmentsAsync();
 
         await AddAsync(session, enrollment);
 
         (await report.CountRetainedEnrollmentsAsync(before)).Should().Be(beforeCount);
         (await report.CountRetainedEnrollmentsAsync(cutoff)).Should().Be(cutoffCount + 1);
+        (await report.CountUndatedEnrollmentsAsync()).Should().Be(undatedCount, "the enrollment has a known end");
+    }
+
+    /// <summary>SQL Server counts an enrollment whose session is missing as undated, and never as retained.</summary>
+    [Fact]
+    public async Task RetentionReport_CountsAnEnrollmentWithNoKnownEndApart()
+    {
+        var (session, _) = Sessions.Published();
+        var orphan = Enroll(session, DeliveryChoice.Onsite);
+        var later = session.Occurrences.Single().Schedule.EndsAt.AddYears(10);
+        await using var review = database.OpenScope();
+        var report = review.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>();
+        var retainedCount = await report.CountRetainedEnrollmentsAsync(later);
+        var undatedCount = await report.CountUndatedEnrollmentsAsync();
+
+        // A legacy enrollment whose session was never stored: nothing says when it ended.
+        await using (var write = database.OpenScope())
+        {
+            write.ServiceProvider.GetRequiredService<IEnrollmentRepository>().Add(orphan);
+            await write.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>().SaveChangesAsync();
+        }
+
+        (await report.CountUndatedEnrollmentsAsync()).Should().Be(undatedCount + 1);
+        (await report.CountRetainedEnrollmentsAsync(later)).Should().Be(retainedCount);
     }
 
     private static Enrollment Enroll(TrainingSession session, DeliveryChoice seat)

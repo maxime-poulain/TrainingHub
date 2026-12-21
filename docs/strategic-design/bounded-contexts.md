@@ -669,8 +669,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   average (EVA-01 through EVA-05, ADR 0167).
 - `ParticipantRetention` limits access independently of physical cleanup. Evaluations and
   private notes expire after 12 months. Attendance and operational enrollment history expire
-  after 24 months. The nightly review counts retained enrollments past that limit without
-  identifying participants or removing evidence. Account erasure hides disciplinary cases
+  after 24 months. The nightly review counts retained enrollments past that limit, and those
+  with no known end apart, without identifying participants or removing evidence. A failed batch is
+  retried row by row, and only a row that fails again waits for the next pass. Account erasure hides disciplinary cases
   from the roster and administrative lookup (RET-01 through RET-06, ADR 0170). Both APIs recalculate
   [session averages](../functional/participant-retention.md#session-averages) from surviving
   eligible grades. No historical average is kept, even anonymously.

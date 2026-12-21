@@ -25,20 +25,61 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed class AttendanceRules
 {
-    /// <summary>Administrative corrections remain possible after evaluation expiry.</summary>
+    /// <summary>
+    /// Grades and private notes expire at 12 months, marks and their corrections at 24, each counted
+    /// in UTC from the occurrence end or from its interruption.
+    /// </summary>
+    /// <remarks>
+    /// The two clocks are kept apart on purpose: an administrator may still have to correct a mark
+    /// after the grade it carried has gone, and a correction must never lengthen either period. Each
+    /// boundary is checked a tick before and at the anniversary, because a deadline that slips by
+    /// one comparison reads exactly like one that holds. One end is written in Brussels time on the
+    /// first of a month, which is the last day of the previous month in UTC: adding months in the
+    /// end's own offset would expire it a day late in a leap year.
+    /// </remarks>
     [Fact]
-    [ArchitectureRule("0170", "attendance corrections cannot extend grade or mark retention")]
+    [ArchitectureRule("0170",
+        "Measure calendar months in UTC from the occurrence end or interruption. Exclude grades and private notes at 12 months.")]
+    [ArchitectureRule("0170", "Close attendance reads and corrections at 24 months.")]
     public void RetentionSeparatesGradesFromCorrections()
     {
         var (session, _) = Sessions.Published();
         var schedule = session.Occurrences.Single().Schedule;
         var end = schedule.EndsAt.ToUniversalTime();
-        var outcome = OccurrenceOutcome.PresumedGiven(end.AddDays(7));
+        var presumed = OccurrenceOutcome.PresumedGiven(end.AddDays(7));
+        var interruptedAt = schedule.StartsAt.AddHours(1).ToUniversalTime();
+        var interrupted = OccurrenceOutcome.Interrupted(interruptedAt);
+        var brussels = new DateTimeOffset(2027, 3, 1, 0, 30, 0, TimeSpan.FromHours(1));
+        var inUtc = brussels.ToUniversalTime().AddMonths(ParticipantRetention.EvaluationMonths);
 
-        ParticipantRetention.EvaluationExpired(end, outcome, end.AddMonths(12).AddTicks(-1)).Should().BeFalse();
-        ParticipantRetention.EvaluationExpired(end, outcome, end.AddMonths(12)).Should().BeTrue();
-        AttendanceMark.CanCorrectAsAdministrator(schedule, outcome, end.AddMonths(24).AddTicks(-1)).Should().BeTrue();
-        AttendanceMark.CanCorrectAsAdministrator(schedule, outcome, end.AddMonths(24)).Should().BeFalse();
+        new (string Boundary, bool Holds)[]
+            {
+                ("a grade stays readable until 12 months after the end",
+                    !ParticipantRetention.EvaluationExpired(end, presumed, end.AddMonths(12).AddTicks(-1))),
+                ("a grade expires 12 months after the end",
+                    ParticipantRetention.EvaluationExpired(end, presumed, end.AddMonths(12))),
+                ("an interrupted occurrence's grade expires 12 months after the interruption, not after the scheduled end",
+                    ParticipantRetention.EvaluationExpired(end, interrupted, interruptedAt.AddMonths(12))
+                    && !ParticipantRetention.EvaluationExpired(end, interrupted, interruptedAt.AddMonths(12).AddTicks(-1))),
+                ("the 12 months are counted in UTC, whatever offset the end was written in",
+                    ParticipantRetention.EvaluationExpired(brussels, null, inUtc)
+                    && !ParticipantRetention.EvaluationExpired(brussels, null, inUtc.AddTicks(-1))),
+                ("marks and corrections stay readable until 24 months after the end",
+                    !ParticipantRetention.AttendanceExpired(end, presumed, end.AddMonths(24).AddTicks(-1))),
+                ("marks and corrections expire 24 months after the end",
+                    ParticipantRetention.AttendanceExpired(end, presumed, end.AddMonths(24))),
+                ("an administrator may correct a mark until 24 months after the end, after its grade expired",
+                    AttendanceMark.CanCorrectAsAdministrator(schedule, presumed, end.AddMonths(24).AddTicks(-1))),
+                ("an administrator may no longer correct a mark 24 months after the end",
+                    !AttendanceMark.CanCorrectAsAdministrator(schedule, presumed, end.AddMonths(24))),
+            }
+            .Selected("retention boundary")
+            .Where(boundary => !boundary.Holds)
+            .Select(boundary =>
+                $"{nameof(ParticipantRetention)} or {nameof(AttendanceMark)} no longer says that {boundary.Boundary}. " +
+                "Grades and private notes expire at 12 months and marks at 24, from the end or the interruption in UTC, " +
+                "and a correction lengthens neither (ADR 0170)")
+            .ShouldHold();
     }
 
     /// <summary>

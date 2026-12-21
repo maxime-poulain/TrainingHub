@@ -84,17 +84,31 @@ entries, corrections, their reasons and linked occurrence reminders. It keeps th
 the enrollment freeze and financial records. A hold skips physical cleanup only. Releasing
 a hold applies the original dates on the next pass. Apply identical settings on every host.
 
-Each successful nightly pass also reports one count of retained enrollments whose operational
+Sheets, refusal motives and the count below run as separate steps. Each step reads the keys
+it reviews once, then works through them in batches, each in its own scope, so a row added
+during the pass neither shifts a batch nor is counted twice. When a batch fails, its rows are
+retried one at a time. Only a row that fails again is skipped, such as a stored document the
+domain refuses or a row-version conflict with the other host. It is logged with its step,
+position and exception type, never its content, and waits for the next pass while the other
+rows and steps still run.
+
+Each nightly pass also reports one count of retained enrollments whose operational
 window has closed (RET-05). Both hosts use the same UTC cutoff as their enrollment lists.
 This is a snapshot per host. Do not add host totals together. Two enrollments by one person
 count twice. A session with multiple occurrences or seat changes still contributes only one
 row per enrollment. Held sessions count too. An enrollment with no known end stays out of
-the count for separate review. The log contains no participant or enrollment identifiers,
-names, amounts, case details or per-session breakdown.
+that count. A second total reports those enrollments for separate review. The log contains
+no participant or enrollment identifiers, names, amounts, case details or per-session breakdown.
 
-This count runs in both modes. Neither mode removes or unlinks an enrollment, changes
-the agreed price or purges its financial evidence. The 24-month threshold ends operational
-access. OPEN-15 still requires a separate legal decision on retaining the linked records.
+Both modes count expired rows, including those already unlinked. At the first cleanup
+pass at or after 24 calendar months from the enrollment end (UTC), replace the account
+key with the enrollment's own key and clear refusal, reprimand, exclusion and correction
+details. The required key remains unique per episode without a lookup back to the account.
+Keep the agreed price, seat history, exclusion time and refund amounts. A hold delays the
+write without extending visibility. Unknown ends require review. Preview mode never writes.
+
+This is unlinking within Scheduling. Other stores, exported identifiers and small groups
+can still permit identification. Review these before claiming anonymous data.
 
 An earlier correction can change eligibility under EVA-03 only while the evaluation survives.
 
@@ -120,9 +134,9 @@ Keep a minimal restriction for the same participant and session while re-enrollm
 possible (ENR-36), even if the explanation expires first. Remove it when it can no longer
 affect admission. A retained refusal status alone cannot extend the alert window.
 
-ENR-15 makes the participant immutable and FIN-05 preserves the agreed price permanently.
-Resolve both guarantees before unlinking or deleting an enrollment. Separate necessary
-accounting, refund or dispute evidence from trainer history before cleanup. Record
+RET-04 is the sole exception to participant immutability under ENR-15. FIN-05 still
+protects the agreed price. Hold sessions with outstanding disputes or refunds requiring
+the participant identity before enabling cleanup. Record
 the purpose, authority, scope, owner and review date for each exception. Release the hold
 when its grounds end and apply the original deadline. Do not enable cleanup until the
 financial retention schedule and the treatment of existing records are approved.

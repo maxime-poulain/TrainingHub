@@ -1,0 +1,378 @@
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
+using TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
+using TrainingHub.Shared.Scheduling.Infrastructure.Retention;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Retention;
+
+/// <summary>
+/// The nightly review as a host runs it: on its own clock, in scopes it opens, and judged on what
+/// the store holds afterwards and on what it logged (RET-04, RET-05, ADR 0170).
+/// </summary>
+public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
+{
+    // More than 24 months after every occurrence and refusal below, one hour before the default hour.
+    private static readonly DateTimeOffset LongAfter = new(2029, 6, 1, 1, 0, 0, TimeSpan.Zero);
+
+    private readonly CapturedLog<ParticipantRetentionWorker> _log = new();
+    private SchedulingStore _store = null!;
+
+    /// <summary>Builds the database this test runs against.</summary>
+    public async Task InitializeAsync() => _store = await SchedulingStore.CreateAsync();
+
+    /// <summary>Closes the connection, and the database with it.</summary>
+    public async Task DisposeAsync() => await _store.DisposeAsync();
+
+    /// <summary>The first pass waits for the configured hour in UTC, today or tomorrow.</summary>
+    [Theory]
+    [InlineData(2, 1, 1)]
+    [InlineData(2, 2, 24)]
+    [InlineData(2, 3, 23)]
+    [InlineData(5, 1, 4)]
+    public async Task TheFirstPass_WaitsForTheConfiguredUtcHour(int hourUtc, int startHour, int hoursToWait)
+    {
+        var clock = new ManualClock(new DateTimeOffset(2029, 6, 1, startHour, 0, 0, TimeSpan.Zero));
+        await using var services = Services();
+        using var worker = Worker(services, new ParticipantRetentionOptions { HourUtc = hourUtc }, clock);
+
+        await worker.StartAsync(CancellationToken.None);
+
+        (await clock.NextDelayAsync()).Should().Be(TimeSpan.FromHours(hoursToWait));
+        await worker.StopAsync(CancellationToken.None);
+        _log.Lines.Should().BeEmpty();
+    }
+
+    /// <summary>Nothing runs a minute early. At the hour one pass runs, then the worker waits a day.</summary>
+    [Fact]
+    public async Task APass_RunsAtTheHourAndTheNextWaitsADay()
+    {
+        await StoreAnEvaluatedSheetAsync();
+        var clock = new ManualClock(LongAfter);
+        await using var services = Services();
+        using var worker = Worker(services, new ParticipantRetentionOptions(), clock);
+        await worker.StartAsync(CancellationToken.None);
+        (await clock.NextDelayAsync()).Should().Be(TimeSpan.FromHours(1));
+
+        clock.Advance(TimeSpan.FromMinutes(59));
+        _log.Lines.Should().BeEmpty();
+        clock.Advance(TimeSpan.FromMinutes(1));
+
+        (await clock.NextDelayAsync()).Should().Be(TimeSpan.FromDays(1));
+        await worker.StopAsync(CancellationToken.None);
+        _log.Single("DueSheets").Should().Be(1);
+        _log.Single("RetainedEnrollments").Should().Be(1);
+    }
+
+    /// <summary>Without configuration the worker only counts, and every detail stays in place.</summary>
+    [Fact]
+    public async Task ReportOnly_IsTheDefaultAndRemovesNothing()
+    {
+        var (_, _, day) = await StoreAnEvaluatedSheetAsync();
+        var refused = await StoreARefusalAsync();
+
+        await RunOnePassAsync(new ParticipantRetentionOptions());
+
+        var sheet = await ReadSheetAsync(day);
+        sheet.Evaluations.Should().ContainSingle();
+        sheet.Entries.Single().Observations.Should().ContainSingle();
+        (await ReadEnrollmentAsync(refused.Id)).RefusalMotive.Should().Be(refused.RefusalMotive);
+        _log.All("ReportOnly").Should().Equal(true, true);
+        _log.Single("DueSheets").Should().Be(1);
+        _log.Single("DueMotives").Should().Be(1);
+    }
+
+    /// <summary>A hold blocks unlinking until the first cleanup after release.</summary>
+    [Fact]
+    public async Task AHoldDelaysUnlinkingAndAnotherPassKeepsTheSameKey()
+    {
+        var (session, enrollment, _) = await StoreAnEvaluatedSheetAsync();
+        await RunOnePassAsync(new ParticipantRetentionOptions { ReportOnly = false, HeldSessionIds = [session.Id.Value] });
+        (await ReadEnrollmentAsync(enrollment.Id)).Participant.Should().Be(enrollment.Participant);
+        await RunOnePassAsync(new ParticipantRetentionOptions { ReportOnly = false });
+        var unlinked = await ReadEnrollmentAsync(enrollment.Id);
+        unlinked.Participant.Should().NotBe(enrollment.Participant);
+        await RunOnePassAsync(new ParticipantRetentionOptions { ReportOnly = false });
+        (await ReadEnrollmentAsync(enrollment.Id)).Participant.Should().Be(unlinked.Participant);
+    }
+
+    /// <summary>Small batches still reach every sheet and every refusal in one pass.</summary>
+    [Fact]
+    public async Task Cleanup_ReachesEveryPageWhenThereIsMoreThanOneBatch()
+    {
+        var days = new List<TrainingOccurrenceId>();
+        for (var index = 0; index < 3; index++)
+        {
+            days.Add((await StoreAnEvaluatedSheetAsync()).Day);
+        }
+
+        var refusals = new[] { await StoreARefusalAsync(), await StoreARefusalAsync() };
+
+        await RunOnePassAsync(new ParticipantRetentionOptions { BatchSize = 1, ReportOnly = false });
+
+        foreach (var day in days)
+        {
+            var sheet = await ReadSheetAsync(day);
+            sheet.Entries.Should().BeEmpty();
+            sheet.Evaluations.Should().BeEmpty();
+        }
+
+        foreach (var refusal in refusals)
+        {
+            (await ReadEnrollmentAsync(refusal.Id)).RefusalMotive.Should().BeNull();
+        }
+
+        _log.Single("Sheets").Should().Be(3);
+        _log.Single("DueSheets").Should().Be(3);
+        _log.Single("Refusals").Should().Be(2);
+        _log.Single("DueMotives").Should().Be(2);
+        _log.Lines.Should().NotContain(line => line.Level >= LogLevel.Warning);
+    }
+
+    /// <summary>
+    /// The nightly count names nobody: one total of retained enrollments and one of enrollments with no
+    /// known end, kept apart for review, and no identifier, name or amount anywhere in the log.
+    /// </summary>
+    [Fact]
+    public async Task TheNightlyCount_ReportsAnonymousTotalsOnly()
+    {
+        var (session, enrollment, day) = await StoreAnEvaluatedSheetAsync();
+        var refused = await StoreARefusalAsync();
+        var undated = PublishedSessions.Enroll(Sessions.Published().Session, UserId.Generate());
+        await using (var context = _store.OpenSession())
+        {
+            new EnrollmentRepository(context).Add(undated);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await RunOnePassAsync(new ParticipantRetentionOptions());
+
+        _log.Single("RetainedEnrollments").Should().Be(2);
+        _log.Single("UndatedEnrollments").Should().Be(1);
+        var identifiers = new[]
+        {
+            session.Id.Value, session.TrainingId.Value, session.TrainerId.Value, day.Value, enrollment.Id.Value,
+            enrollment.Participant.Value, refused.Id.Value, refused.Participant.Value, refused.TrainingSessionId.Value,
+            undated.Id.Value, undated.Participant.Value, undated.TrainingSessionId.Value,
+        };
+        Written().Should().NotContain(text => identifiers.Any(id => text.Contains(id.ToString(), StringComparison.OrdinalIgnoreCase)));
+        Written().Should().NotContain(text => text.Contains(enrollment.AgreedPrice.AmountExcludingVat.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+        _log.Lines.Should().OnlyContain(line => line.Exception == null);
+    }
+
+    /// <summary>
+    /// A sheet the store cannot read holds back that sheet alone. Its page-mates are retried one at a
+    /// time and cleaned, the later pages, the refusal motives and the nightly count still run, and the
+    /// failure is logged by step, position and type without the stored document.
+    /// </summary>
+    [Fact]
+    public async Task AnUnreadableSheet_HoldsBackOnlyItself()
+    {
+        var healthy = new List<TrainingOccurrenceId>();
+        for (var index = 0; index < 3; index++)
+        {
+            healthy.Add((await StoreAnEvaluatedSheetAsync()).Day);
+        }
+
+        await StoreAnEvaluatedSheetAsync(close: false);
+        var refused = await StoreARefusalAsync();
+        const string Payload = "Confidential outcome text";
+        var unreadable = $$"""{"Kind":"Unknown","RecordedAt":"2027-03-31T12:00:00+00:00","Cause":null,"Note":"{{Payload}}"}""";
+
+        // The lowest identifier, so the unreadable sheet shares the first page and every other sheet follows it.
+        const string First = "00000000-0000-0000-0000-000000000001";
+        await _store.ExecuteAsync($"UPDATE [AttendanceSheet] SET [Id] = {First}, [Outcome] = {unreadable} WHERE [Outcome] IS NULL");
+
+        await RunOnePassAsync(new ParticipantRetentionOptions { BatchSize = 2, ReportOnly = false });
+
+        foreach (var day in healthy)
+        {
+            (await ReadSheetAsync(day)).Entries.Should().BeEmpty();
+        }
+
+        (await ReadEnrollmentAsync(refused.Id)).RefusalMotive.Should().BeNull();
+        _log.Single("RetainedEnrollments").Should().Be(5);
+        _log.Single("Sheets").Should().Be(3);
+        _log.Single("SkippedSheets").Should().Be(1);
+        _log.Single("SkippedRefusals").Should().Be(0);
+        var failure = _log.Lines.Should().ContainSingle(line => line.Level == LogLevel.Error).Which;
+        failure.Exception.Should().BeNull();
+        _log.Single("Step").Should().Be("a sheet");
+        _log.Single("Position").Should().Be(0);
+        _log.Single("FailureType").Should().Be(nameof(InvalidOperationException));
+        Written().Should().NotContain(text => text.Contains(Payload, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A cleanup pass removes sheet details and leaves the enrollments, their agreed prices, their seat
+    /// changes and the amount an exclusion refunds exactly as they were (RET-04, FIN-05).
+    /// </summary>
+    [Fact]
+    public async Task ACleanupPass_KeepsEnrollmentsPricesSeatChangesAndExclusionRefunds()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(occurrence => occurrence.Schedule.StartsAt).ToArray();
+        var start = days[0].FirstStart;
+        var kept = PublishedSessions.Enroll(session, UserId.Generate());
+        var excluded = PublishedSessions.Enroll(session, UserId.Generate());
+        EnrollmentDomainService.ChangeSeat(session, kept, days[1].Id, DeliveryChoice.Remote, Moments.Now.AddDays(1)).ShouldBeSuccess();
+        var sheet = AttendanceSheet.Open(session, days[0].Id, [kept, excluded], start).ShouldBeSuccess();
+        sheet.RecordMark(kept.Id, AttendanceMark.Present, UserId.Generate(), start).ShouldBeSuccess();
+        sheet.RecordObservation(kept.Id, "Confidential", start).ShouldBeSuccess();
+        sheet.Evaluate(kept.Id, 7, null, [], session.Status, start).ShouldBeSuccess();
+        var trainer = UserId.Generate();
+        foreach (var at in new[] { start, start.AddHours(1) })
+        {
+            EnrollmentDomainService.RecordReprimand(session, excluded, trainer, session.TrainerId, false,
+                ReprimandSeverity.Serious, at, "Recorded incident").ShouldBeSuccess();
+        }
+
+        var motive = ExclusionMotive.Create("DisturbsOthers", "Explained at the meeting").ShouldBeSuccess();
+        EnrollmentDomainService.Exclude(session, excluded, trainer, session.TrainerId, false, motive, start.AddHours(1))
+            .ShouldBeSuccess();
+        sheet.Close(days[0].Schedule.EndsAt).ShouldBeSuccess();
+        await using (var context = _store.OpenSession())
+        {
+            new TrainerCalendarRepository(context).Add(calendar);
+            new TrainingSessionRepository(context).Add(session);
+            new EnrollmentRepository(context).Add(kept);
+            new EnrollmentRepository(context).Add(excluded);
+            new AttendanceSheetRepository(context).Add(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        var refundBefore = await ExclusionRefundAsync(excluded.Id);
+        refundBefore.Should().NotBeNull();
+
+        await RunOnePassAsync(new ParticipantRetentionOptions { ReportOnly = false });
+
+        var cleaned = await ReadSheetAsync(days[0].Id);
+        cleaned.Entries.Should().BeEmpty();
+        cleaned.Evaluations.Should().BeEmpty();
+        cleaned.Outcome.Should().Be(sheet.Outcome);
+        var keptAfter = await ReadEnrollmentAsync(kept.Id);
+        keptAfter.Status.Should().Be(EnrollmentStatus.Confirmed);
+        keptAfter.Participant.Should().NotBe(kept.Participant);
+        keptAfter.Participant.Value.Should().Be(kept.Id.Value);
+        keptAfter.AgreedPrice.Should().Be(kept.AgreedPrice);
+        keptAfter.SeatChanges.Should().BeEquivalentTo(kept.SeatChanges);
+        keptAfter.SeatChanges.Should().ContainSingle();
+        var excludedAfter = await ReadEnrollmentAsync(excluded.Id);
+        excludedAfter.Participant.Should().NotBe(excluded.Participant);
+        excludedAfter.Reprimands.Should().BeEmpty();
+        excludedAfter.ExclusionMotive.Should().BeNull();
+        excludedAfter.Status.Should().Be(EnrollmentStatus.Excluded);
+        excludedAfter.AgreedPrice.Should().Be(excluded.AgreedPrice);
+        excludedAfter.ExcludedAt.Should().Be(excluded.ExcludedAt);
+        (await ExclusionRefundAsync(excluded.Id)).Should().Be(refundBefore);
+        _log.Single("DueSheets").Should().Be(1);
+    }
+
+    private async Task RunOnePassAsync(ParticipantRetentionOptions settings)
+    {
+        var clock = new ManualClock(LongAfter);
+        await using var services = Services();
+        using var worker = Worker(services, settings, clock);
+        await worker.StartAsync(CancellationToken.None);
+
+        clock.Advance(await clock.NextDelayAsync());
+
+        // The worker asks for its next delay only once the whole pass is over.
+        (await clock.NextDelayAsync()).Should().Be(TimeSpan.FromDays(1));
+        await worker.StopAsync(CancellationToken.None);
+    }
+
+    private ParticipantRetentionWorker Worker(ServiceProvider services, ParticipantRetentionOptions settings, TimeProvider clock)
+        => new(services.GetRequiredService<IServiceScopeFactory>(), Options.Create(settings), clock, _log);
+
+    // The registrations the hosts make for the batch, over this test's database.
+    private ServiceProvider Services()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped(_ => _store.OpenSession());
+        services.AddScoped<IAttendanceSheetRepository, AttendanceSheetRepository>();
+        services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+        services.AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>();
+        services.AddScoped<ParticipantRetentionBatch>();
+        return services.BuildServiceProvider(validateScopes: true);
+    }
+
+    private IEnumerable<string> Written()
+        => _log.Lines.SelectMany(line => line.Values.Select(value => Convert.ToString(value.Value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty)
+            .Append(line.Message));
+
+    // A session whose only occurrence was taken, observed and graded, closed unless asked otherwise.
+    private async Task<(TrainingSession Session, Enrollment Enrollment, TrainingOccurrenceId Day)> StoreAnEvaluatedSheetAsync(
+        bool close = true)
+    {
+        var (session, calendar) = Sessions.Published();
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+        var day = session.Occurrences.Single();
+        var after = day.Schedule.EndsAt.AddHours(1);
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], after).ShouldBeSuccess();
+        sheet.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), after).ShouldBeSuccess();
+        sheet.RecordObservation(enrollment.Id, "Confidential", after).ShouldBeSuccess();
+        sheet.Evaluate(enrollment.Id, 7, null, [], session.Status, after).ShouldBeSuccess();
+        if (close)
+        {
+            sheet.Close(after).ShouldBeSuccess();
+        }
+
+        await using var context = _store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        new EnrollmentRepository(context).Add(enrollment);
+        new AttendanceSheetRepository(context).Add(sheet);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return (session, enrollment, day.Id);
+    }
+
+    private async Task<Enrollment> StoreARefusalAsync()
+    {
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = PublishedSessions.Planned(calendar, days: 30);
+        var enrollment = PublishedSessions.Enroll(session, UserId.Generate());
+        var motive = ConductMotive.Create("Other", "Private explanation").ShouldBeSuccess();
+        EnrollmentDomainService.Refuse(session, enrollment, motive, Moments.Now).ShouldBeSuccess();
+
+        await using var context = _store.OpenSession();
+        new TrainerCalendarRepository(context).Add(calendar);
+        new TrainingSessionRepository(context).Add(session);
+        new EnrollmentRepository(context).Add(enrollment);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return enrollment;
+    }
+
+    private async Task<AttendanceSheet> ReadSheetAsync(TrainingOccurrenceId day)
+    {
+        await using var context = _store.OpenSession();
+        return (await new AttendanceSheetRepository(context).GetByOccurrenceAsync(day))!;
+    }
+
+    private async Task<Enrollment> ReadEnrollmentAsync(EnrollmentId id)
+    {
+        await using var context = _store.OpenSession();
+        return (await new EnrollmentRepository(context).GetByIdAsync(id))!;
+    }
+
+    private async Task<decimal?> ExclusionRefundAsync(EnrollmentId id)
+    {
+        await using var context = _store.OpenSession();
+        return (await new ExclusionRefundQuery(context).GetByEnrollmentIdsAsync([id.Value]))[id.Value];
+    }
+}

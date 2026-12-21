@@ -2,10 +2,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Retention;
 
-/// <summary>Run at one UTC hour each day. A failed batch gets a fresh scope on the next pass.</summary>
+/// <summary>
+/// Run at one UTC hour each day. Sheets, refusal motives and the enrollment count are separate
+/// steps, and each chunk runs in its own scope. A chunk that fails is retried one row at a time, so
+/// a row the store cannot read, or one that lost a row-version race with another host, waits for the
+/// next pass alone while the rest of the review goes on.
+/// </summary>
 public sealed class ParticipantRetentionWorker(
     IServiceScopeFactory scopeFactory,
     IOptions<ParticipantRetentionOptions> options,
@@ -23,56 +30,147 @@ public sealed class ParticipantRetentionWorker(
             await Task.Delay((next > now ? next : next.AddDays(1)) - now, timeProvider, stoppingToken);
 
             var cutoff = timeProvider.GetUtcNow();
-            var offset = 0;
-            var refusalOffset = 0;
-            var motives = 0;
-            var due = 0;
-            var reminders = 0;
-            try
+            await ReviewSheetsAsync(settings, cutoff, stoppingToken);
+            await ReviewRefusalsAsync(settings, cutoff, stoppingToken);
+            await CountEnrollmentsAsync(cutoff, stoppingToken);
+            if (!settings.ReportOnly)
             {
-                while (true)
-                {
-                    stoppingToken.ThrowIfCancellationRequested();
-                    await using var scope = scopeFactory.CreateAsyncScope();
-                    var batch = scope.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>();
-                    var counts = await batch.ProcessAsync(cutoff, settings, offset, stoppingToken);
-                    due += counts.Due;
-                    reminders += counts.Reminders;
-                    offset += counts.Scanned;
-                    if (counts.Scanned < settings.BatchSize)
-                    {
-                        break;
-                    }
-                }
-
-                while (true)
-                {
-                    stoppingToken.ThrowIfCancellationRequested();
-                    await using var scope = scopeFactory.CreateAsyncScope();
-                    var batch = scope.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>();
-                    var (scanned, expired) = await batch.ProcessRefusalsAsync(cutoff, settings, refusalOffset, stoppingToken);
-                    motives += expired;
-                    refusalOffset += scanned;
-                    if (scanned < settings.BatchSize)
-                    {
-                        break;
-                    }
-                }
-
-                await using var reviewScope = scopeFactory.CreateAsyncScope();
-                var review = reviewScope.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>();
-                var retained = await review.CountRetainedEnrollmentsAsync(cutoff, stoppingToken);
-                logger.LogInformation(
-                    "Participant retention reviewed {Scanned} sheets. Due sheets {Due}, reminders {Reminders}, " +
-                    "refusal motives {Motives}, report only {ReportOnly}. Retained enrollments past operational expiry {RetainedEnrollments}.",
-                    offset, due, reminders, motives, settings.ReportOnly, retained);
+                await UnlinkExpiredAsync(settings, cutoff, stoppingToken);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+        }
+    }
+
+    private async Task ReviewSheetsAsync(ParticipantRetentionOptions settings, DateTimeOffset cutoff, CancellationToken stoppingToken)
+    {
+        IReadOnlyList<AttendanceSheetId> ids = [];
+        if (!await TryAsync("the sheet keys", 0, async batch => ids = await batch.SheetIdsAsync(stoppingToken)))
+        {
+            return;
+        }
+
+        int scanned = 0, due = 0, reminders = 0;
+        var skipped = await ReviewInChunksAsync("a sheet", ids, settings.BatchSize, async (batch, chunk) =>
+        {
+            var counts = await batch.ProcessAsync(cutoff, settings, chunk, stoppingToken);
+            scanned += counts.Scanned;
+            due += counts.Due;
+            reminders += counts.Reminders;
+        }, stoppingToken);
+
+        logger.LogInformation(
+            "Participant retention reviewed {Sheets} sheets. Due sheets {DueSheets}, reminders {Reminders}, " +
+            "report only {ReportOnly}, skipped sheets {SkippedSheets}.",
+            scanned, due, reminders, settings.ReportOnly, skipped);
+    }
+
+    private async Task ReviewRefusalsAsync(ParticipantRetentionOptions settings, DateTimeOffset cutoff, CancellationToken stoppingToken)
+    {
+        IReadOnlyList<EnrollmentId> ids = [];
+        if (!await TryAsync("the refusal keys", 0, async batch => ids = await batch.RefusalIdsAsync(stoppingToken)))
+        {
+            return;
+        }
+
+        int scanned = 0, due = 0;
+        var skipped = await ReviewInChunksAsync("a refusal", ids, settings.BatchSize, async (batch, chunk) =>
+        {
+            var (chunkSize, chunkDue) = await batch.ProcessRefusalsAsync(cutoff, settings, chunk, stoppingToken);
+            scanned += chunkSize;
+            due += chunkDue;
+        }, stoppingToken);
+
+        logger.LogInformation(
+            "Participant retention reviewed {Refusals} refusals. Due refusal motives {DueMotives}, " +
+            "report only {ReportOnly}, skipped refusals {SkippedRefusals}.",
+            scanned, due, settings.ReportOnly, skipped);
+    }
+
+    private async Task UnlinkExpiredAsync(ParticipantRetentionOptions settings, DateTimeOffset cutoff, CancellationToken stoppingToken)
+    {
+        IReadOnlyList<EnrollmentId> ids = [];
+        if (await TryAsync("the expired enrollment keys", 0, async batch => ids = await batch.ExpiredIdsAsync(cutoff, stoppingToken)))
+        {
+            await ReviewInChunksAsync("an expired enrollment", ids, settings.BatchSize,
+                (batch, chunk) => batch.UnlinkExpiredAsync(cutoff, settings, chunk, stoppingToken), stoppingToken);
+        }
+    }
+
+    // RET-05: two anonymous totals, never a breakdown. An enrollment with no known end has no deadline
+    // to compare, so it is counted apart for review rather than guessed into either total.
+    private async Task CountEnrollmentsAsync(DateTimeOffset cutoff, CancellationToken stoppingToken)
+    {
+        int retained = 0, undated = 0;
+        if (await TryAsync("the enrollment count", 0, async batch =>
             {
-                // Storage exceptions can include the document being read. Never log the payload.
-                logger.LogError("Participant retention stopped after {Scanned} sheets with {FailureType}.",
-                    offset, exception.GetType().Name);
+                retained = await batch.CountRetainedEnrollmentsAsync(cutoff, stoppingToken);
+                undated = await batch.CountUndatedEnrollmentsAsync(stoppingToken);
+            }))
+        {
+            logger.LogInformation(
+                "Participant retention counted {RetainedEnrollments} retained enrollments past operational expiry " +
+                "and {UndatedEnrollments} enrollments with no known end.",
+                retained, undated);
+        }
+    }
+
+    // The keys were read once, before the first chunk, so a row added meanwhile moves nothing. A chunk
+    // that fails is retried one row at a time: only a row that fails on its own is skipped, and it is
+    // reviewed again on the next pass. Answers how many rows were skipped.
+    private async Task<int> ReviewInChunksAsync<TId>(
+        string step, IReadOnlyList<TId> ids, int size, Func<ParticipantRetentionBatch, IReadOnlyList<TId>, Task> review,
+        CancellationToken stoppingToken)
+    {
+        var skipped = 0;
+        for (var start = 0; start < ids.Count; start += size)
+        {
+            stoppingToken.ThrowIfCancellationRequested();
+            var chunk = ids.Skip(start).Take(size).ToList();
+            if (chunk.Count > 1 && await AttemptAsync(batch => review(batch, chunk)) is null)
+            {
+                continue;
             }
+
+            for (var index = 0; index < chunk.Count; index++)
+            {
+                stoppingToken.ThrowIfCancellationRequested();
+                var row = chunk[index];
+                if (!await TryAsync(step, start + index, batch => review(batch, [row])))
+                {
+                    skipped++;
+                }
+            }
+        }
+
+        return skipped;
+    }
+
+    private async Task<bool> TryAsync(string step, int position, Func<ParticipantRetentionBatch, Task> work)
+    {
+        var failure = await AttemptAsync(work);
+        if (failure is not null)
+        {
+            // Name the step, the position in this pass and the exception type, never an identifier or a
+            // message: a storage exception can quote the document being read.
+            logger.LogError("Participant retention skipped {Step} at position {Position} after {FailureType}.",
+                step, position, failure);
+        }
+
+        return failure is null;
+    }
+
+    // The type name of what failed, or null on success. Each attempt gets a scope and a context of its own,
+    // so nothing a failed attempt tracked can reach the next one.
+    private async Task<string?> AttemptAsync(Func<ParticipantRetentionBatch, Task> work)
+    {
+        try
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            await work(scope.ServiceProvider.GetRequiredService<ParticipantRetentionBatch>());
+            return null;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return exception.GetType().Name;
         }
     }
 }
