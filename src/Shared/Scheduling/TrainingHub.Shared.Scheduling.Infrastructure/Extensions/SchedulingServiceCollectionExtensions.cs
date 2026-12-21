@@ -103,6 +103,7 @@ public static class SchedulingServiceCollectionExtensions
             .AddScoped<ISchedulingUnitOfWork, SchedulingUnitOfWork>()
             .AddScoped<ITrainingSessionRepository, TrainingSessionRepository>()
             .AddScoped<TrainerReplacementChange>()
+            .AddScoped<IPersonalCalendarQuery, PersonalCalendarQuery>()
             .AddScoped<IReplacementScheduleQuery, ReplacementScheduleQuery>()
             .AddScoped<ITrainerCalendarRepository, TrainerCalendarRepository>()
             .AddScoped<IEnrollmentRepository, EnrollmentRepository>()

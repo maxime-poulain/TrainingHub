@@ -1,0 +1,154 @@
+using System.Globalization;
+using System.Reflection;
+using AwesomeAssertions;
+using Bunit;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using MudBlazor;
+using TrainingHub.Blazor.Client.Authorization;
+using TrainingHub.Blazor.Client.Pages.Account;
+using TrainingHub.Blazor.Client.Tests.Infrastructure;
+using TrainingHub.GeneratedClients;
+using Xunit;
+
+namespace TrainingHub.Blazor.Client.Tests.Pages;
+
+/// <summary>One private calendar for attendance and teaching in Brussels time.</summary>
+public sealed class PersonalCalendarTests : ComponentTest
+{
+    private static readonly DateTimeOffset Saturday = new(2030, 3, 30, 8, 0, 0, TimeSpan.Zero);
+    private readonly Mock<IPersonalCalendarClient> _calendar = new();
+
+    /// <summary>Substitute only the member's calendar client.</summary>
+    public PersonalCalendarTests() => Services.AddSingleton(_calendar.Object);
+
+    /// <summary>A member needs no trainer claim to see their own commitments.</summary>
+    [Fact]
+    public void DirectAccessRequiresMembership() =>
+        typeof(PersonalCalendar).GetCustomAttributes<AuthorizeAttribute>().Select(attribute => attribute.Policy)
+            .Should().Equal(SessionPolicies.Member);
+
+    /// <summary>A failed page never leaves partial availability on screen. Refresh reads again from the start.</summary>
+    [Fact]
+    public void AFailedSecondPageOffersAFreshRead()
+    {
+        var response = new TaskCompletionSource<PagedHttpResponseOfPersonalCalendarEntryHttpResponse>();
+        _calendar.Setup(client => client.GetPersonalCalendarAsync(1, 100)).Returns(response.Task);
+        _calendar.Setup(client => client.GetPersonalCalendarAsync(2, 100)).ThrowsAsync(ApiExceptions.Bare(403));
+
+        var page = Render<PersonalCalendar>();
+        page.FindAll(".th-commitments-loading").Should().ContainSingle();
+        page.Find(".th-commitments-refresh").HasAttribute("disabled").Should().BeTrue();
+        response.SetResult(new() { Items = [Entry(Saturday)], TotalPages = 2 });
+
+        page.WaitForAssertion(() => page.FindAll(".th-commitments-error").Should().ContainSingle());
+        page.FindAll(".th-commitment").Should().BeEmpty();
+        Listing();
+        page.Find(".th-commitments-refresh").Click();
+        page.WaitForAssertion(() => page.FindAll(".th-commitments-empty").Should().ContainSingle());
+        page.FindAll(".th-commitments-error").Should().BeEmpty();
+    }
+
+    /// <summary>Same-day commitments remain separate across pages and link to the right workspace.</summary>
+    [Fact]
+    public void DistinctCommitmentsAndPendingDatesKeepTheirOwnDetails()
+    {
+        var attending = Entry(Saturday);
+        attending.IsReplacement = true;
+        attending.Overlaps = true;
+        var teaching = Entry(Saturday.AddMinutes(30), teaching: true);
+        teaching.IsReplacement = true;
+        teaching.Overlaps = true;
+        var pending = Entry(null, teaching: true);
+        _calendar.Setup(client => client.GetPersonalCalendarAsync(1, 100))
+            .ReturnsAsync(new PagedHttpResponseOfPersonalCalendarEntryHttpResponse { Items = [attending], TotalPages = 2 });
+        _calendar.Setup(client => client.GetPersonalCalendarAsync(2, 100))
+            .ReturnsAsync(new PagedHttpResponseOfPersonalCalendarEntryHttpResponse { Items = [teaching, pending], TotalPages = 2 });
+
+        var page = Render<PersonalCalendar>();
+        var rows = page.FindAll(".th-commitment");
+
+        rows.Should().HaveCount(3);
+        rows[0].TextContent.Should().Contain("09:00").And.Contain("Attending a class taught by a replacement").And.Contain("Remote").And.NotContain("Namur");
+        rows[1].TextContent.Should().Contain("09:30").And.Contain("Teaching as a replacement").And.Contain("Namur");
+        page.FindAll(".th-commitment-overlap").Should().HaveCount(2);
+        page.FindAll(".th-commitment-title").Select(link => link.GetAttribute("href")).Should().Equal(
+            $"/account/enrollments/{attending.EnrollmentId}", $"/replacements#occurrence-{teaching.TrainingOccurrenceId}",
+            $"/sessions/{pending.TrainingSessionId}#occurrence-{pending.TrainingOccurrenceId}");
+        rows[2].QuerySelectorAll(".th-day").Should().BeEmpty();
+
+        pending.StartsAt = Saturday.AddDays(1);
+        pending.EndsAt = pending.StartsAt.Value.AddHours(1);
+        Listing(pending);
+        page.Find(".th-commitments-refresh").Click();
+        page.FindAll(".th-commitment").Should().ContainSingle();
+        page.Find(".th-day").TextContent.Should().Contain("10:00");
+        page.Markup.Should().NotContain("Awaiting a new date");
+    }
+
+    /// <summary>The day filter includes both bounds in Brussels. A pending class still follows the role filter.</summary>
+    [Fact]
+    public async Task FilteringUsesLocalDaysAndKeepsUndatedCommitments()
+    {
+        Listing(Entry(Saturday), Entry(Saturday.AddHours(15), teaching: true), Entry(null));
+        var page = Render<PersonalCalendar>();
+        var dates = page.FindComponents<MudDatePicker>();
+        var role = page.FindComponent<MudRadioGroup<string>>();
+        var sunday = new DateTime(2030, 3, 31);
+
+        await page.InvokeAsync(() => dates[0].Instance.DateChanged.InvokeAsync(sunday));
+        await page.InvokeAsync(() => dates[1].Instance.DateChanged.InvokeAsync(sunday));
+        page.FindAll(".th-commitment").Should().HaveCount(2);
+        page.Find(".th-day").TextContent.Should().Contain("00:00");
+
+        await page.InvokeAsync(() => role.Instance.ValueChanged.InvokeAsync("Trainer"));
+        page.FindAll(".th-commitment").Should().ContainSingle();
+        await page.InvokeAsync(() => dates[1].Instance.DateChanged.InvokeAsync(sunday.AddDays(-1)));
+        page.FindAll(".th-commitments-range").Should().ContainSingle();
+        await page.InvokeAsync(() => dates[0].Instance.DateChanged.InvokeAsync(null));
+        page.FindAll(".th-commitments-none").Should().ContainSingle();
+        page.Find(".th-commitments-clear").Click();
+        page.FindAll(".th-commitment").Should().HaveCount(3);
+    }
+
+    /// <summary>The pending section never displays an obsolete time, in any supported language.</summary>
+    [Theory]
+    [InlineData("en", "Awaiting a new date")]
+    [InlineData("fr", "En attente d’une nouvelle date")]
+    [InlineData("ru", "Ожидается новая дата")]
+    public void PendingDatesHaveALocalizedHeading(string language, string heading)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+            Listing(Entry(null));
+            var page = Render<PersonalCalendar>();
+            page.Find(".th-cue-label").TextContent.Trim().Should().Be(heading);
+            page.FindAll(".th-day").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    private void Listing(params PersonalCalendarEntryHttpResponse[] entries) =>
+        _calendar.Setup(client => client.GetPersonalCalendarAsync(1, 100))
+            .ReturnsAsync(new PagedHttpResponseOfPersonalCalendarEntryHttpResponse { Items = [.. entries], TotalPages = 1 });
+
+    private static PersonalCalendarEntryHttpResponse Entry(DateTimeOffset? start, bool teaching = false) => new()
+    {
+        TrainingSessionId = Guid.CreateVersion7(),
+        TrainingOccurrenceId = Guid.CreateVersion7(),
+        TrainingTitle = "Practical DDD",
+        EnrollmentId = teaching ? null : Guid.CreateVersion7(),
+        Role = teaching ? "Trainer" : "Participant",
+        Mode = "Hybrid",
+        Seat = teaching ? null : "Remote",
+        City = "Namur",
+        StartsAt = start,
+        EndsAt = start?.AddHours(1)
+    };
+}

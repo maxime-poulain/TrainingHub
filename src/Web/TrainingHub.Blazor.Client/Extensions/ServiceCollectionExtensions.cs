@@ -68,6 +68,7 @@ public static class ServiceCollectionExtensions
         // Scheduling's two doors a member walks through (ADR 0128): the offer anybody reads, on the
         // proxy's second open family of paths, and the enrollments a member holds, behind a session.
         services.AddHttpClient<IOfferedSessionClient, OfferedSessionClient>(HttpClientNames.Api);
+        services.AddHttpClient<IPersonalCalendarClient, PersonalCalendarClient>(HttpClientNames.Api);
         services.AddHttpClient<IEnrollmentClient, EnrollmentClient>(HttpClientNames.Api);
         // The trainer's session screens: planning, describing and publishing a session (ADR 0117).
         services.AddHttpClient<IParticipantHistoryClient, ParticipantHistoryClient>(HttpClientNames.Api);

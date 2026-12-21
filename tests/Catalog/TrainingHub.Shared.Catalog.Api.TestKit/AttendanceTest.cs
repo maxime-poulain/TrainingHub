@@ -742,6 +742,44 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         }
     }
 
+    /// <summary>Only accepted teaching appears, and the participant sees no access details.</summary>
+    [Fact]
+    public async Task PersonalCalendar_TracksAcceptedTeachingAndConfirmedAttendance()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (owner, sessionId, occurrenceId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        const string calendar = "/PersonalCalendar";
+        using var response = await member.GetAsync(calendar);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        var participant = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items")[0];
+        participant.GetProperty("enrollmentId").GetGuid().Should().Be(enrollmentId);
+        participant.GetProperty("trainingOccurrenceId").GetGuid().Should().Be(occurrenceId);
+        participant.GetProperty("seat").GetString().Should().Be("Remote");
+        participant.TryGetProperty("remoteUrl", out _).Should().BeFalse();
+        participant.TryGetProperty("address", out _).Should().BeFalse();
+        (await member.GetAsync(calendar + "?pageSize=101")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var candidateId = (await colleague.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
+        var proposal = new { trainingSessionId = sessionId, candidateId, occurrenceIds = new[] { occurrenceId }, qualificationConfirmed = true };
+        (await owner.PostAsJsonAsync("/TrainerReplacement/propose", proposal)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await colleague.GetFromJsonAsync<JsonElement>(calendar)).GetProperty("items").GetArrayLength().Should().Be(0);
+        var original = (await owner.GetFromJsonAsync<JsonElement>(calendar)).GetProperty("items")[0];
+        original.GetProperty("trainingOccurrenceId").GetGuid().Should().Be(occurrenceId);
+        original.GetProperty("isReplacement").GetBoolean().Should().BeFalse();
+        var duties = await colleague.GetFromJsonAsync<JsonElement>("/TrainerReplacement");
+        var invitationId = duties.GetProperty("items")[0].GetProperty("slots")[0].GetProperty("invitationId").GetGuid();
+        var answer = new { trainingSessionId = sessionId, invitationId, accept = true };
+        (await colleague.PostAsJsonAsync("/TrainerReplacement/answer", answer)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await owner.GetFromJsonAsync<JsonElement>(calendar)).GetProperty("items").GetArrayLength().Should().Be(0);
+        var teaching = (await colleague.GetFromJsonAsync<JsonElement>(calendar)).GetProperty("items")[0];
+        teaching.GetProperty("role").GetString().Should().Be("Trainer");
+        teaching.GetProperty("isReplacement").GetBoolean().Should().BeTrue();
+        teaching.GetProperty("trainingOccurrenceId").GetGuid().Should().Be(occurrenceId);
+    }
+
     /// <summary>The invited colleague gains access at the accepted start and loses it at the end.</summary>
     [Fact]
     public async Task Replacement_CanReviewDisciplineOnlyDuringAcceptedTeaching()

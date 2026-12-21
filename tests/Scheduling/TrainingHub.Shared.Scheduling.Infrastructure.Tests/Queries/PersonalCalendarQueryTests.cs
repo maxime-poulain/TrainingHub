@@ -1,0 +1,146 @@
+using AwesomeAssertions;
+using Moq;
+using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Application.Dtos.PersonalCalendars;
+using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
+using Xunit;
+
+namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Queries;
+
+/// <summary>Exercise the same relational read through each stack.</summary>
+public class PersonalCalendarQueryTests
+{
+    /// <summary>Read through the shared projection or a host's use case.</summary>
+    protected virtual Task<PagedResult<PersonalCalendarEntryDto>> ReadAsync(PersonalCalendarQuery query, ICurrentUserService caller, PageRequest paging)
+        => query.GetAsync(caller, paging, CancellationToken.None);
+
+    /// <summary>Keep both roles in a collision, including when a page ends between them.</summary>
+    [Fact]
+    public async Task BothRoles_ShareOneOrderAndKeepTheirEffectiveSeatsAcrossPages()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var (attended, first) = Sessions.PublishedOverTwoDays();
+        var (taught, second) = Sessions.Published();
+        var enrollment = PublishedSessions.Enroll(attended, member);
+        var day = attended.Occurrences.First();
+        EnrollmentDomainService.ChangeSeat(attended, enrollment, day.Id, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+
+        await using (var seed = store.OpenSession())
+        {
+            seed.TrainerCalendars.AddRange(first, second);
+            seed.TrainingSessions.AddRange(attended, taught);
+            seed.Enrollments.Add(enrollment);
+            await seed.SaveChangesAsync();
+        }
+
+        await using var read = store.OpenSession();
+        var user = new Mock<ICurrentUserService>();
+        user.SetupGet(item => item.UserId).Returns(member.Value);
+        user.SetupGet(item => item.IsTrainer).Returns(true);
+        user.SetupGet(item => item.TrainerId).Returns(taught.TrainerId.Value);
+        var titles = new Mock<ITrainingTitleQuery>();
+        titles.Setup(item => item.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string> { [attended.TrainingId.Value] = "Illustration" });
+        var query = new PersonalCalendarQuery(read, titles.Object, new ManualClock(Moments.Now));
+
+        var page = await ReadAsync(query, user.Object, new());
+        page.TotalCount.Should().Be(3);
+        page.Items.Select(item => item.Overlaps).Should().Equal(true, true, false);
+        var attending = page.Items.Single(item => item.TrainingOccurrenceId == day.Id.Value);
+        attending.EnrollmentId.Should().Be(enrollment.Id.Value);
+        attending.TrainingTitle.Should().Be("Illustration");
+        attending.Role.Should().Be("Participant");
+        attending.Seat.Should().Be("Remote");
+        attending.City.Should().BeNull();
+        page.Items[^1].Seat.Should().Be("Onsite");
+        page.Items.Single(item => item.Role == "Trainer").EnrollmentId.Should().BeNull();
+
+        var next = await ReadAsync(query, user.Object, new() { Page = 2, PageSize = 1 });
+        next.Items.Single().Should().Be(page.Items[1]);
+        (await ReadAsync(query, user.Object, new() { Page = int.MaxValue })).Items.Should().BeEmpty();
+
+        await PublishedSessions.PostponeWithoutDateAsync(store, attended.Id.Value, day.Id.Value, Moments.Now);
+        var changed = await ReadAsync(query, user.Object, new());
+        changed.Items.Should().OnlyContain(item => !item.Overlaps);
+        var pending = changed.Items[^1];
+        pending.TrainingOccurrenceId.Should().Be(day.Id.Value);
+        pending.StartsAt.Should().BeNull();
+        pending.EndsAt.Should().BeNull();
+        read.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    /// <summary>An invitation changes neither calendar until the candidate accepts.</summary>
+    [Fact]
+    public async Task Replacement_TransfersOnlyTheAcceptedOccurrence()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var (session, initial) = Sessions.PublishedOverTwoDays();
+        var candidate = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var first = session.Occurrences.First();
+        var account = UserId.Generate();
+        TrainingSessionPlanningDomainService.ProposeReplacement(
+            session, candidate, UserId.Generate(), [first.Id], Moments.Now).ShouldBeSuccess();
+
+        await using var seed = store.OpenSession();
+        seed.TrainerCalendars.AddRange(initial, candidate);
+        seed.TrainingSessions.Add(session);
+        await seed.SaveChangesAsync();
+
+        await using var read = store.OpenSession();
+        var user = new Mock<ICurrentUserService>();
+        user.SetupGet(item => item.UserId).Returns(account.Value);
+        user.SetupGet(item => item.IsTrainer).Returns(true);
+        var titles = new Mock<ITrainingTitleQuery>();
+        titles.Setup(item => item.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string>());
+        var query = new PersonalCalendarQuery(read, titles.Object, new ManualClock(Moments.Now));
+        user.SetupGet(item => item.TrainerId).Returns(initial.Id.Value);
+        (await ReadAsync(query, user.Object, new())).TotalCount.Should().Be(2);
+        user.SetupGet(item => item.TrainerId).Returns(candidate.Id.Value);
+        (await ReadAsync(query, user.Object, new())).Items.Should().BeEmpty();
+
+        var calendars = new Dictionary<TrainerId, TrainerCalendar> { [initial.Id] = initial };
+        TrainingSessionPlanningDomainService.AnswerReplacement(
+            session, candidate, session.Replacements.Single().Id, true, true, calendars, Moments.Now, account).ShouldBeSuccess();
+        await seed.SaveChangesAsync();
+
+        var replacement = (await ReadAsync(query, user.Object, new())).Items.Single();
+        replacement.TrainingOccurrenceId.Should().Be(first.Id.Value);
+        replacement.IsReplacement.Should().BeTrue();
+        user.SetupGet(item => item.TrainerId).Returns(initial.Id.Value);
+        (await ReadAsync(query, user.Object, new())).Items.Single().TrainingOccurrenceId.Should().Be(session.Occurrences.Last().Id.Value);
+    }
+
+    /// <summary>An ordinary member sees past appointments, never canceled future ones or another member's data.</summary>
+    [Fact]
+    public async Task Cancellation_KeepsOnlyEarlierAppointmentsOfTheCaller()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var enrollmentId = await PublishedSessions.PartlyDeliveredEnrollmentAsync(store, member, canceled: true);
+        await PublishedSessions.CanceledEnrollmentAsync(store, member);
+        await PublishedSessions.PartlyDeliveredEnrollmentAsync(store, UserId.Generate(), canceled: false);
+        await using var read = store.OpenSession();
+        var user = new Mock<ICurrentUserService>(MockBehavior.Strict);
+        user.SetupGet(item => item.UserId).Returns(member.Value);
+        user.SetupGet(item => item.IsTrainer).Returns(false);
+        var titles = new Mock<ITrainingTitleQuery>();
+        titles.Setup(item => item.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, string>());
+        var clock = new ManualClock(Moments.Now.AddDays(40));
+        var query = new PersonalCalendarQuery(read, titles.Object, clock);
+        (await ReadAsync(query, user.Object, new())).Items.Single().EnrollmentId.Should().Be(enrollmentId);
+
+        clock.Advance(TimeSpan.FromDays(800));
+        (await ReadAsync(query, user.Object, new())).Items.Should().BeEmpty();
+    }
+}

@@ -715,6 +715,14 @@ Before paging, merge occurrence starts and refusal decisions in descending order
 refusals precede evaluations, with enrollment IDs ordering simultaneous refusals. This
 read emits no event and opens no session aggregate (ENR-38, ADR 0171).
 
+### Reading the personal calendar
+
+Scheduling reads the caller’s current assignments and visible enrollments (CAL-12).
+A confirmed replacement takes the teaching entry. A move replaces the old slot.
+Cancellation removes future appointments and preserves retained history.
+Overlaps refer to shared time only. Travel allowances remain a separate policy.
+Reading this view creates no reservations or events.
+
 ### Negative record alert
 
 After an enrollment commits, Scheduling considers earlier refusals and evaluations in

@@ -111,4 +111,43 @@
   <data name="PostponeTitle" xml:space="preserve"><value>Postpone this class?</value></data>
   <data name="PostponeExplanation" xml:space="preserve"><value>The class on {0} at {1} cannot take place. We will notify participants immediately that a new date is pending. No substitute will be sought.</value></data>
   <data name="PostponeNow" xml:space="preserve"><value>Postpone now</value></data>
+  <data name="AllRoles" xml:space="preserve">
+    <value>All roles</value>
+  </data>
+  <data name="Attending" xml:space="preserve">
+    <value>Attending</value>
+  </data>
+  <data name="AttendingWithReplacement" xml:space="preserve">
+    <value>Attending a class taught by a replacement</value>
+  </data>
+  <data name="Teaching" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="Covering" xml:space="preserve">
+    <value>Teaching as a replacement</value>
+  </data>
+  <data name="Scheduled" xml:space="preserve">
+    <value>Scheduled classes</value>
+  </data>
+  <data name="AwaitingDate" xml:space="preserve">
+    <value>Awaiting a new date</value>
+  </data>
+  <data name="NoCommitments" xml:space="preserve">
+    <value>You have no confirmed classes.</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>No classes match these filters.</value>
+  </data>
+  <data name="Overlap" xml:space="preserve">
+    <value>This class overlaps another commitment.</value>
+  </data>
+  <data name="InvalidRange" xml:space="preserve">
+    <value>Choose an end date on or after the start date.</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
 </root>
