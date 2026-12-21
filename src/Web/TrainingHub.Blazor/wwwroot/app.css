@@ -365,6 +365,14 @@
     }
 }
 
+/* The title an enrollment keeps, on the member's own list. A training its owner deleted since is
+   kept the way the ledger above keeps a day's former hours: struck through rather than erased,
+   so the member still reads what they enrolled in beside the word that says what became of it. */
+.th-enrollment-title-gone {
+    text-decoration: line-through;
+    color: var(--mud-palette-text-secondary);
+}
+
 /* The same brass margin as the day ticket's reschedules, here under each attendance entry. */
 .th-attendance-ledger {
     display: grid;

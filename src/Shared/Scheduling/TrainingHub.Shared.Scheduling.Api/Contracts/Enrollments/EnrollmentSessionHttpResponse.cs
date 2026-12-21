@@ -14,9 +14,17 @@ public sealed class EnrollmentSessionHttpResponse
 
     /// <summary>
     /// The training's title as the catalog states it now, or <see langword="null"/> when the
-    /// training no longer exists.
+    /// training no longer exists. The title the participant enrolled under is
+    /// <see cref="EnrollmentHttpResponse.AgreedTitle"/>.
     /// </summary>
     public string? TrainingTitle { get; init; }
+
+    /// <summary>
+    /// Whether the training is on offer now, so that its sheet opens in the catalog: published,
+    /// and offered by a trainer who is not suspended. A training withdrawn, withheld or deleted
+    /// since is not, and nothing links to it (ADR 0185).
+    /// </summary>
+    public required bool TrainingIsOnOffer { get; init; }
 
     /// <summary>Where the session stands: <c>Published</c> or <c>Canceled</c>.</summary>
     public required string Status { get; init; }

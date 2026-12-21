@@ -174,6 +174,7 @@ public static class SchedulingToHttpMappings
                 })
             ],
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
+            AgreedTitle = enrollment.AgreedTitle,
             FullRefundDue = enrollment.FullRefundDue,
             PartialRefundDue = enrollment.PartialRefundDue,
             RefundPending = enrollment.RefundPending,
@@ -193,6 +194,7 @@ public static class SchedulingToHttpMappings
                 Id = enrollment.Session.Id,
                 TrainingId = enrollment.Session.TrainingId,
                 TrainingTitle = enrollment.Session.TrainingTitle,
+                TrainingIsOnOffer = enrollment.Session.TrainingIsOnOffer,
                 Status = enrollment.Session.Status,
                 CancellationCause = enrollment.Session.CancellationCause,
                 Mode = enrollment.Session.Mode,

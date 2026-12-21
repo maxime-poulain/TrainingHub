@@ -30,4 +30,19 @@ public interface ITrainingOfferQuery
     /// <param name="cancellationToken">A token to cancel the read.</param>
     /// <returns><see langword="true"/> when the training is on offer.</returns>
     Task<bool> IsOnOfferAsync(Guid trainingId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Which of some trainings are on offer: the same fact as <see cref="IsOnOfferAsync"/>, asked
+    /// once for a page that names several trainings, so that the page costs one read whatever its
+    /// length (ADR 0185).
+    /// </summary>
+    /// <param name="trainingIds">The identifiers of the trainings.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>
+    /// The identifiers of the trainings on offer; one that is not, or that no longer exists, is
+    /// absent.
+    /// </returns>
+    Task<IReadOnlySet<Guid>> FindOnOfferAsync(
+        IReadOnlyCollection<Guid> trainingIds,
+        CancellationToken cancellationToken = default);
 }

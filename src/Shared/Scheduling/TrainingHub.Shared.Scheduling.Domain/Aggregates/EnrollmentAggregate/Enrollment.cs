@@ -21,9 +21,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// </para>
 /// <para>
 /// What it was made of never changes: the session, the participant, the seat first taken, the agreed
-/// price and the instant. The one exception is the participant, unlinked 31 days after the
-/// operational window closes (ADR 0184). The seat held on one occurrence may change, and each such change is kept
-/// (ADR 0142). Only withdrawal allows another enrollment in the same session. An exclusion
+/// price, the agreed title and the instant. The one exception is the participant, unlinked 31 days
+/// after the operational window closes (ADR 0184). The seat held on one occurrence may change, and
+/// each such change is kept (ADR 0142). Only withdrawal allows another enrollment in the same session. An exclusion
 /// ends participation during the session and preserves historical seats. An administrator
 /// can restore that same enrollment, keeping both decisions (ADR 0181).
 /// </para>
@@ -82,6 +82,14 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     public Price AgreedPrice { get; private set; } = null!;
 
     /// <summary>
+    /// What the training was called when the participant enrolled, kept here: their history names
+    /// what they enrolled in whatever the Catalog calls the training later, and once it is gone
+    /// (ADR 0185). Absent on an enrollment taken before titles were kept, and when the Catalog
+    /// stated none.
+    /// </summary>
+    public AgreedTitle? AgreedTitle { get; private set; }
+
+    /// <summary>
     /// When the participant enrolled.
     /// </summary>
     public DateTimeOffset EnrolledAt { get; private set; }
@@ -128,6 +136,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// Internal, like every change that concerns a session's seats: the only public path is
     /// <see cref="EnrollmentDomainService.EnrollAsync"/>, which takes the seat first. It announces
     /// the new participant, whom the trainer is told of and who is sent a confirmation (ADR 0136).
+    /// The agreed title is set here and by nothing else, as the agreed price is (ADR 0185).
     /// </remarks>
     internal static Enrollment Start(
         EnrollmentId id,
@@ -135,12 +144,14 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         UserId participant,
         DeliveryChoice seat,
         Price agreedPrice,
+        AgreedTitle? agreedTitle,
         DateTimeOffset now)
     {
         var enrollment = new Enrollment(id, trainingSessionId, participant, now)
         {
             Seat = seat,
-            AgreedPrice = agreedPrice
+            AgreedPrice = agreedPrice,
+            AgreedTitle = agreedTitle
         };
 
         enrollment.AddDomainEvent(new ParticipantEnrolledDomainEvent(id, trainingSessionId, participant, seat));

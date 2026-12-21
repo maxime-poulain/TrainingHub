@@ -37,5 +37,11 @@ public sealed class TrainingOfferTests
 
             return Task.FromResult(onOffer);
         }
+
+        // A session asks about its own training and nothing else: the question for a page of
+        // trainings is the member's read's (ADR 0185).
+        public Task<IReadOnlySet<Guid>> FindOnOfferAsync(
+            IReadOnlyCollection<Guid> trainingIds, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("A session asks about one training.");
     }
 }

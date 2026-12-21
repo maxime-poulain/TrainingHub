@@ -1,4 +1,5 @@
 using TrainingHub.Shared;
+using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Application.Changes;
@@ -35,6 +36,7 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
 /// <param name="trainingSessionRepository">Where sessions are found and staged.</param>
 /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
 /// <param name="participantVerification">Whether the caller proved their address.</param>
+/// <param name="trainingTitles">What the Catalog calls the training, for the enrollment to keep (ADR 0185).</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
@@ -42,6 +44,7 @@ public sealed class EnrollInTrainingSessionCommandHandler(
     ITrainingSessionRepository trainingSessionRepository,
     IEnrollmentRepository enrollmentRepository,
     IParticipantVerification participantVerification,
+    ITrainingTitleQuery trainingTitles,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
@@ -61,6 +64,7 @@ public sealed class EnrollInTrainingSessionCommandHandler(
             trainingSessionRepository,
             enrollmentRepository,
             participantVerification,
+            trainingTitles,
             unitOfWork,
             EnrollmentId.Create(request.EnrollmentId),
             request.TrainingSessionId,

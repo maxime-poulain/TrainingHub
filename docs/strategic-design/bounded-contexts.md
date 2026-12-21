@@ -535,7 +535,8 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **CalendarCommitment** | One stretch of a trainer's time that is spoken for | A session and occurrence ID, a schedule and the physical address when known. Only the calendar reserves a commitment. |
 | **Unavailability** | A private period when a trainer cannot teach | Identified by `UnavailabilityId`, with its start included and end excluded. Existing commitments remain until the trainer moves them. |
 | **RefundEntitlement** | What a participant is owed for undelivered teaching at cancellation or completion | Weight each occurrence once by duration. Round the undelivered share of the agreed price including VAT up to the cent. An absence changes nothing. Insufficient evidence leaves the amount pending (FIN-07–13, FIN-16, ADR 0182) |
-| **Enrollment** | One member's place in one session, including the history of how participation ended | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
+| **Enrollment** | One member's place in one session, including the history of how participation ended | Aggregate root; a seat of a kind the session offers, at the price agreed to then, which the session's later price does not move, and under the title its training carried then; one holding a seat per member and session; a member who withdraws and enrolls again starts a new one |
+| **AgreedTitle** | What a training was called when a seat was taken in it | 1 to 100 characters, trimmed, the same whatever its capitals; set once, when the enrollment starts, and absent when no title could be kept; read by its participant beside the present title ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)) |
 | **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on an occurrence is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
 | **Reprimand** | A formal warning for a single incident during the enrollment | Records the severity, decision maker and time. The decision to exclude remains separate. |
@@ -555,7 +556,8 @@ Three of those words are worth pausing on.
 says on which days, in which room, for how many, and changes until somebody has enrolled. The
 session names its training by an identifier of its own, `TrainingId`, and copies nothing of it but
 a starting price, taken once when the session is created and the session's own from then on
-(ADR 0125).
+(ADR 0125). An enrollment keeps one thing more: the title its training carried when the seat was
+taken, which a later rename does not move ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)).
 
 **An occurrence is one sitting.** A two-day session has two, `TrainingOccurrence`s the session
 holds and nobody reaches except through it. Its schedule is asked for the way people write one —
@@ -658,6 +660,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   before anything the enrollment says (ENR-40). An erased account gives back its seats in sessions not begun, and its
   enrollments stay as history
   ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
+- An enrollment keeps the title its training carried when the seat was taken. The title is asked of
+  the Catalog once, by the step both stacks enroll through, and nothing sets it again: not a rename,
+  a transfer, a withdrawal from the catalog or a deletion of the training, nor whatever ends the
+  enrollment. A title that cannot be kept refuses no seat. Its participant alone reads it, beside
+  the title the Catalog states now (ENR-49, ENR-50, [ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)).
 - A confirmed enrollment in a published session stays active between occurrences and becomes
   inactive at the last scheduled end. Scheduling stops returning joining details then, even
   when the attendance worker is still waiting for an occurrence outcome. Individual participation
@@ -674,7 +681,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   among them due for unlinking and those a hold keeps linked, and those with no known end
   apart, without identifying participants or removing evidence. Thirty-one days
   after that limit, cleanup unlinks each enrollment from its participant and keeps its seat,
-  agreed price and refunds (RET-04, ADR 0184). A failed batch is
+  agreed price, agreed title and refunds (RET-04, ENR-49, ADR 0184). A failed batch is
   retried row by row, and only a row that fails again waits for the next pass. Account erasure hides disciplinary cases
   from the roster and administrative lookup (RET-01 through RET-06, ADR 0170). Both APIs recalculate
   [session averages](../functional/participant-retention.md#session-averages) from surviving
@@ -708,12 +715,12 @@ needs from the catalog, and of an account, arrives through the layers no context
 | File | What it does |
 |---|---|
 | `Shared.Application/Queries/ITrainingOwnerQuery.cs` | Answers which trainer owns a training, as the catalog's trainer, or that there is none. Declared where both contexts reach it, answered by the catalog's infrastructure |
-| `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model |
+| `Shared.Application/Queries/ITrainingOfferQuery.cs` | Answers whether a training is on offer — published, and its trainer not suspended — from the catalog's write model, about one training or about those of a page of a member's enrollments ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)) |
 | `Shared.Scheduling.Domain/…/ITrainingOffer.cs` and `Shared.Scheduling.Infrastructure/Queries/TrainingOffer.cs` | The port a session asks at publication, about its own training, and the adapter that passes the question to the one above ([ADR 0119](../adr/0119-bring-a-fact-of-another-context-to-the-aggregate-through-a-port-of-its-own.md)) |
 | `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` | Answers the price a training suggests, in plain numbers, or none. Asked once, when a session is created, through `StartingPriceFactory`; the session keeps its own price afterwards ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy that refuses a suspended trainer. Scheduling's writes carry it; the catalog decides it |
 | `Shared.Scheduling.Domain/TrainingId.cs` and `TrainerId.cs` | Scheduling's own identifiers for a training and a trainer of the catalog, so the references cross the boundary as values and never as types. A trainer is never named by the account behind them ([ADR 0120](../adr/0120-name-a-sessions-trainer-by-the-catalogs-trainer-not-by-an-account.md)) |
-| `Shared.Application/Queries/ITrainingTitleQuery.cs` | Answers what some trainings are called, in one question for a page of a member's enrollments and for every notice Scheduling writes, from the catalog's write model. Read when asked and never copied onto an enrollment ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
+| `Shared.Application/Queries/ITrainingTitleQuery.cs` | Answers what some trainings are called, in one question for a page of a member's enrollments and for every notice Scheduling writes, from the catalog's write model. Read when asked ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)). One answer is copied: the title an enrollment keeps from the moment its seat is taken, through `AgreedTitleFactory` ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)) |
 | `Shared.Api/Controllers/AnonymousControllerBase.cs` | The one open base, declared where no context owns it: the catalog's base narrows it, and Scheduling's offered sessions derive from it, so the proxy forwards without a token exactly what a controller deriving from it serves ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 | `Shared.Application/Queries/ITrainerAccountQuery.cs` | Answers where a notice to a session's trainer goes: the account behind the catalog's trainer, its address and its language, answered by the catalog when the notice is written |
 | `Shared.Application/Accounts/IAccountNameStore.cs` and `Shared.Scheduling.Infrastructure/Queries/ParticipantVerification.cs` | What Scheduling reads of an account: the name a roster and an attendance sheet show, read when either is read, and whether a member proved their address before enrolling, asked through `IAccountVerificationQuery`. Neither is copied onto an enrollment |
@@ -726,7 +733,7 @@ needs from the catalog, and of an account, arrives through the layers no context
 |---|---|---|
 | **Administrator** | Find participants with recorded marks by both names and correct one mark with a confidential reason | Implemented on both stacks. Only the trainer may supply the first mark (ADM-07, ATT-13). |
 | **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of an occurrence of their own session, take each participant's mark, close it or declare the occurrence not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25). A session of somebody else's is not found rather than forbidden |
-| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session and its training's title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat per occurrence. An enrollment of somebody else's is not found |
+| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session, the title enrolled under and its training's present title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat per occurrence. An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Business capabilities
@@ -776,10 +783,10 @@ Every one of them exists twice, once per application style.
 | Add a private observation | Trainer | `AttendanceSheet`, any recorded mark in the same window, without a grade (ATT-27) |
 | Close the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has ended; the occurrence is `Given` |
 | Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |
-| Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
+| Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the training's title is asked of the Catalog once and kept by the enrollment (ENR-49) |
 | Change the seat held for one occurrence | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the session's version settles the last seat of the room |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
-| Read one own enrollment, or a page of them | Member | `Enrollment`, with its session, and its training's title asked of the Catalog through `ITrainingTitleQuery` |
+| Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title and place on the offer are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50) |
 | Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |
 
 And six reactions, written once for both stacks, each run by the outbox after the fact it

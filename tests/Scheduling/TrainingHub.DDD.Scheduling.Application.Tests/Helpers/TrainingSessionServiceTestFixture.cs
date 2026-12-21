@@ -39,6 +39,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     private readonly Dictionary<Guid, SuggestedTrainingPrice> _suggestedPrices = [];
     private readonly RosterAccounts _accounts = new();
     private readonly Dictionary<Guid, string> _trainingTitles = [];
+    private readonly HashSet<Guid> _trainingsOffTheOffer = [];
     private readonly HashSet<Guid> _unverifiedAccounts = [];
 
     private TrainingSessionServiceTestFixture(SchedulingStore store) => _store = store;
@@ -98,6 +99,17 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
     /// <param name="trainingId">The training.</param>
     /// <param name="title">Its title.</param>
     public void NameTraining(Guid trainingId, string title) => _trainingTitles[trainingId] = title;
+
+    /// <summary>
+    /// Takes a training off the catalog's offer, as its trainer withdrawing it or an administrator
+    /// withholding it does: the Catalog still holds it and still states its title.
+    /// </summary>
+    /// <param name="trainingId">The training.</param>
+    public void TakeTrainingOffTheOffer(Guid trainingId) => _trainingsOffTheOffer.Add(trainingId);
+
+    /// <summary>Makes the Catalog forget a training, as its deletion does.</summary>
+    /// <param name="trainingId">The training.</param>
+    public void DeleteTraining(Guid trainingId) => _trainingTitles.Remove(trainingId);
 
     /// <summary>Gives an account a name, as registration does.</summary>
     /// <param name="account">The account.</param>
@@ -206,6 +218,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new FixedClock(Now),
             unitOfWork,
             new TrainingTitles(_trainingTitles),
+            new TrainingOffers(_trainingTitles, _trainingsOffTheOffer),
             new ExclusionRefundQuery(context),
             new EnrollmentRefundQuery(context),
             new WaitingEntryQuery(context),
@@ -469,6 +482,20 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         public bool IsTrainer => true;
 
         public Guid TrainerId => trainerId.Value;
+    }
+
+    // The Catalog's answer to which trainings anybody can open: those it still holds, unless a test
+    // took one off the offer.
+    private sealed class TrainingOffers(Dictionary<Guid, string> titles, HashSet<Guid> offTheOffer) : ITrainingOfferQuery
+    {
+        public Task<bool> IsOnOfferAsync(Guid trainingId, CancellationToken cancellationToken = default)
+            => Task.FromResult(titles.ContainsKey(trainingId) && !offTheOffer.Contains(trainingId));
+
+        public Task<IReadOnlySet<Guid>> FindOnOfferAsync(
+            IReadOnlyCollection<Guid> trainingIds,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlySet<Guid>>(
+                trainingIds.Where(id => titles.ContainsKey(id) && !offTheOffer.Contains(id)).ToHashSet());
     }
 
     private sealed class TrainingTitles(Dictionary<Guid, string> titles) : ITrainingTitleQuery

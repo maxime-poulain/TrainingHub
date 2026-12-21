@@ -176,7 +176,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
 
     /// <summary>
     /// An enrollment comes back as it was written: its session, participant, seat, the price it
-    /// agreed to and when.
+    /// agreed to and when, and no title when it kept none.
     /// </summary>
     [Fact]
     public async Task AnEnrollment_ComesBackAsItWasWritten()
@@ -197,6 +197,49 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         stored.RefusedAt.Should().BeNull();
         stored.RefusalMotive.Should().BeNull();
         stored.SeatChanges.Should().BeEmpty();
+        stored.AgreedTitle.Should().BeNull();
+    }
+
+    /// <summary>
+    /// The title an enrollment keeps comes back as the Catalog stated it, capitals included, and a
+    /// withdrawal saved afterwards leaves it on the row (ADR 0185).
+    /// </summary>
+    [Fact]
+    public async Task TheTitleAnEnrollmentKeeps_ComesBackAsItWasStated_AndOutlivesAWithdrawal()
+    {
+        var session = await APublishedSessionAsync();
+        var title = AgreedTitle.Create("Practical DDD").ShouldBeSuccess();
+
+        var enrollment = await EnrollAsync(session, UserId.Generate(), agreedTitle: title);
+
+        var stored = (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!;
+        stored.AgreedTitle.Should().Be(title);
+        stored.AgreedTitle!.Value.Should().Be("Practical DDD");
+
+        await WithdrawAsync(session, enrollment.Id);
+
+        var withdrawn = (await ReadAsync(repository => repository.GetByIdAsync(enrollment.Id)))!;
+        withdrawn.Status.Should().Be(EnrollmentStatus.Withdrawn);
+        withdrawn.AgreedTitle!.Value.Should().Be("Practical DDD");
+    }
+
+    /// <summary>
+    /// A stored title the domain refuses fails the read and names its column, rather than coming
+    /// back as an enrollment that kept none.
+    /// </summary>
+    [Fact]
+    public async Task AStoredTitleTheDomainRefuses_FailsTheRead_NamingTheColumn()
+    {
+        var session = await APublishedSessionAsync();
+        var enrollment = await EnrollAsync(
+            session, UserId.Generate(), agreedTitle: AgreedTitle.Create("Practical DDD").ShouldBeSuccess());
+        var tooLong = new string('a', AgreedTitle.MaximumLength + 1);
+        await _store.ExecuteAsync($"""UPDATE "Enrollment" SET "AgreedTitle" = {tooLong}""");
+
+        var read = () => ReadAsync(repository => repository.GetByIdAsync(enrollment.Id));
+
+        (await read.Should().ThrowAsync<InvalidOperationException>())
+            .WithMessage("The stored AgreedTitle is one the domain refuses*");
     }
 
     /// <summary>Only the confidential reason expires after a year. Admission checks outlive the list.</summary>
@@ -459,7 +502,8 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         TrainingSessionId sessionId,
         UserId participant,
         bool askFirst = true,
-        DeliveryChoice? seat = null)
+        DeliveryChoice? seat = null,
+        AgreedTitle? agreedTitle = null)
     {
         await using var context = _store.OpenSession();
         var sessions = new TrainingSessionRepository(context);
@@ -474,7 +518,8 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
             seat ?? DeliveryChoice.Onsite,
             new ParticipantVerifications(),
             askFirst ? enrollments : new EnrollmentQuestions(),
-            Moments.Now)).ShouldBeSuccess();
+            Moments.Now,
+            agreedTitle: agreedTitle)).ShouldBeSuccess();
         sessions.Update(session);
         enrollments.Add(enrollment);
         await new SchedulingUnitOfWork(context).SaveChangesAsync();

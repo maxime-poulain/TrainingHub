@@ -326,6 +326,109 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// An enrollment keeps the title its training carried when the seat was taken: a rename leaves
+    /// it and shows beside it as the session's present title, and whoever enrolls after the rename
+    /// keeps the new one and reads nobody else's (ENR-49, ADR 0185).
+    /// </summary>
+    [Fact]
+    public async Task MyEnrollments_KeepTheTitleEnrolledUnder_WhenTheTrainingIsRenamed()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.NameTraining(session.TrainingId, "Practical DDD");
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+
+        _fixture.NameTraining(session.TrainingId, "Advanced DDD");
+
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        var read = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
+        enrolled.AgreedTitle.Should().Be("Practical DDD");
+        foreach (var enrollment in new[] { page.Items.Single(), read })
+        {
+            enrollment.AgreedTitle.Should().Be("Practical DDD");
+            enrollment.Session!.TrainingTitle.Should().Be("Advanced DDD");
+            enrollment.Session.TrainingIsOnOffer.Should().BeTrue();
+        }
+
+        _fixture.SignInAsAnotherMember();
+        (await EnrolledAsync(session.Id, "Remote")).AgreedTitle.Should().Be("Advanced DDD");
+        (await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest())))
+            .Items.Should().ContainSingle().Which.AgreedTitle.Should().Be("Advanced DDD");
+    }
+
+    /// <summary>
+    /// A training taken off the catalog, then deleted, leaves the enrollment its title. Off the
+    /// offer, the Catalog still states the present title; deleted, it states none, which is how a
+    /// member's history tells the two apart (ENR-50, ADR 0185).
+    /// </summary>
+    [Fact]
+    public async Task MyEnrollments_KeepTheTitleEnrolledUnder_WhenTheTrainingLeavesTheCatalog()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        _fixture.NameTraining(session.TrainingId, "Practical DDD");
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+
+        _fixture.TakeTrainingOffTheOffer(session.TrainingId);
+
+        var offTheOffer = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
+        offTheOffer.AgreedTitle.Should().Be("Practical DDD");
+        offTheOffer.Session!.TrainingTitle.Should().Be("Practical DDD");
+        offTheOffer.Session.TrainingIsOnOffer.Should().BeFalse();
+
+        _fixture.DeleteTraining(session.TrainingId);
+
+        var page = await _fixture.RunAsMemberAsync(service => service.GetByCurrentParticipantAsync(new PageRequest()));
+        var read = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrolled.Id))).ShouldBeSuccess();
+        foreach (var enrollment in new[] { page.Items.Single(), read })
+        {
+            enrollment.AgreedTitle.Should().Be("Practical DDD");
+            enrollment.Session!.TrainingTitle.Should().BeNull();
+            enrollment.Session.TrainingIsOnOffer.Should().BeFalse();
+        }
+    }
+
+    /// <summary>
+    /// A training the Catalog does not name is no reason to refuse the seat: the enrollment is taken
+    /// and keeps no title (ENR-49).
+    /// </summary>
+    [Fact]
+    public async Task Enroll_InATrainingTheCatalogDoesNotName_TakesTheSeat_AndKeepsNoTitle()
+    {
+        var session = await _fixture.APublishedSessionAsync();
+
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+
+        enrolled.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
+        enrolled.AgreedTitle.Should().BeNull();
+        enrolled.Session!.TrainingTitle.Should().BeNull();
+        (await _fixture.ReadEnrollmentAsync(enrolled.Id))!.AgreedTitle.Should().BeNull();
+        (await _fixture.ReadSessionAsync(session.Id))!.Occupancy.Onsite.Should().Be(1);
+    }
+
+    /// <summary>
+    /// The longest title the Catalog accepts is kept whole. A longer one, which only a Catalog whose
+    /// bound had moved could state, is not kept, and the seat is taken all the same (ENR-49).
+    /// </summary>
+    /// <param name="length">How long the Catalog's title is.</param>
+    /// <param name="kept">Whether the enrollment keeps it.</param>
+    [Theory]
+    [InlineData(AgreedTitle.MaximumLength, true)]
+    [InlineData(AgreedTitle.MaximumLength + 1, false)]
+    public async Task Enroll_KeepsATitleWithinItsBound_AndNoneBeyondIt(int length, bool kept)
+    {
+        var session = await _fixture.APublishedSessionAsync();
+        var title = new string('d', length);
+        _fixture.NameTraining(session.TrainingId, title);
+
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+
+        enrolled.Status.Should().Be(EnrollmentStatus.Confirmed.Name);
+        enrolled.AgreedTitle.Should().Be(kept ? title : null);
+        enrolled.Session!.TrainingTitle.Should().Be(title);
+        var stored = (await _fixture.ReadEnrollmentAsync(enrolled.Id))!.AgreedTitle;
+        (stored?.Value).Should().Be(kept ? title : null);
+    }
+
     /// <summary>A trainer does not enroll in a session of their own.</summary>
     [Fact]
     public async Task Enroll_InOnesOwnSession_IsRefused()

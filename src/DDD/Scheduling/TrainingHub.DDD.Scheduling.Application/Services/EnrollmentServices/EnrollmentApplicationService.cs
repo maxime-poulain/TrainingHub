@@ -96,7 +96,11 @@ public interface IEnrollmentApplicationService
 /// <param name="currentUserService">The caller.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
-/// <param name="trainingTitles">What the Catalog calls a training, for the participant's read (ADR 0128).</param>
+/// <param name="trainingTitles">
+/// What the Catalog calls a training: kept by a new enrollment (ADR 0185) and read with the
+/// participant's enrollments (ADR 0128).
+/// </param>
+/// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
 /// <param name="accounts">Check the participant account before an administrative read.</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
@@ -109,6 +113,7 @@ public sealed class EnrollmentApplicationService(
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
     ITrainingTitleQuery trainingTitles,
+    ITrainingOfferQuery trainingOffers,
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
     IWaitingEntryQuery waitingEntries,
@@ -124,6 +129,7 @@ public sealed class EnrollmentApplicationService(
             trainingSessionRepository,
             enrollmentRepository,
             participantVerification,
+            trainingTitles,
             unitOfWork,
             EnrollmentId.Generate(),
             request.TrainingSessionId,
@@ -197,6 +203,7 @@ public sealed class EnrollmentApplicationService(
         return await page.Map(enrollment => enrollment.ToDto()).WithSessionsAsync(
             sessions.ToDictionary(session => session.Id.Value, session => session.ToEnrollmentSessionDto()),
             trainingTitles,
+            trainingOffers,
             refunds,
             exclusions,
             now,
@@ -239,7 +246,7 @@ public sealed class EnrollmentApplicationService(
         }
 
         return await enrollment.ToDto().WithSessionAsync(
-            session?.ToEnrollmentSessionDto(), trainingTitles, refunds, exclusions, now, cancellationToken);
+            session?.ToEnrollmentSessionDto(), trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -264,7 +271,7 @@ public sealed class EnrollmentApplicationService(
     public async Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default)
     {
         var enrollmentResult = await EnrollmentChange.EnrollAsync(
-            trainingSessionRepository, enrollmentRepository, participantVerification, unitOfWork,
+            trainingSessionRepository, enrollmentRepository, participantVerification, trainingTitles, unitOfWork,
             EnrollmentId.Generate(), trainingSessionId, "Onsite",
             UserId.Create(currentUserService.UserId),
             currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,

@@ -29,15 +29,41 @@ public sealed class TrainingOfferQuery(TrainingContext trainingContext) : ITrain
 
         var id = TrainingId.Create(trainingId);
 
-        return await trainingContext.Trainings
-            .AsNoTracking()
-            .Where(training => training.Id == id && training.Status == TrainingStatus.Published)
-            .Join(
-                trainingContext.Trainers,
-                training => training.TrainerId,
-                trainer => trainer.Id,
-                (training, trainer) => trainer.Status)
-            .AnyAsync(status => status != TrainerStatus.Suspended, cancellationToken)
+        return await OnOffer()
+            .AnyAsync(offered => offered == id, cancellationToken)
             .ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlySet<Guid>> FindOnOfferAsync(
+        IReadOnlyCollection<Guid> trainingIds,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trainingIds);
+
+        var ids = trainingIds.Where(id => id != Guid.Empty).Distinct().Select(TrainingId.Create).ToList();
+
+        if (ids.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var onOffer = await OnOffer()
+            .Where(offered => ids.Contains(offered))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return onOffer.Select(offered => offered.Value).ToHashSet();
+    }
+
+    // The one definition both answers read: published, and offered by a trainer who is not suspended.
+    private IQueryable<TrainingId> OnOffer() =>
+        trainingContext.Trainings
+            .AsNoTracking()
+            .Where(training => training.Status == TrainingStatus.Published)
+            .Join(
+                trainingContext.Trainers.Where(trainer => trainer.Status != TrainerStatus.Suspended),
+                training => training.TrainerId,
+                trainer => trainer.Id,
+                (training, trainer) => training.Id);
 }

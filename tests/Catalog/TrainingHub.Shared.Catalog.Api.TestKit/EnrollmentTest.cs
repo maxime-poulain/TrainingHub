@@ -101,6 +101,63 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// An enrollment keeps the title its training carried when the seat was taken (ADR 0185): a
+    /// rename shows beside it, whoever enrolls next keeps the new title, a training withdrawn from
+    /// the catalog reads as off the offer, a deleted one leaves the kept title alone, and the
+    /// trainer's roster never carries it.
+    /// </summary>
+    [Fact]
+    public async Task AnEnrollment_KeepsTheTitleItWasTakenUnder_WhateverBecomesOfTheTraining()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await APublishedSessionOfAsync(trainer);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("trainingId").GetGuid();
+        var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        var enrollmentId = await (await EnrollAsync(member, sessionId, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+
+        var taken = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        taken.GetProperty("agreedTitle").GetString().Should().Be("A training to enroll in");
+        taken.GetProperty("session").GetProperty("trainingTitle").GetString().Should().Be("A training to enroll in");
+        taken.GetProperty("session").GetProperty("trainingIsOnOffer").GetBoolean().Should().BeTrue();
+
+        // The longest title the Catalog accepts. What an enrollment keeps is bounded in Scheduling,
+        // apart from the Catalog's own rule, and the two have to agree for a title to be kept whole.
+        var renamed = "A training renamed since ".PadRight(100, '.');
+        var version = await trainer.GetETagAsync($"/Training/{trainingId}");
+        (await trainer.PutWithIfMatchAsync($"/Training/{trainingId}", TrainingRequests.ValidEdition(renamed), version))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var afterTheRename = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        afterTheRename.GetProperty("agreedTitle").GetString().Should().Be("A training to enroll in");
+        afterTheRename.GetProperty("session").GetProperty("trainingTitle").GetString().Should().Be(renamed);
+        var newcomer = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await EnrollAsync(newcomer, sessionId, "Remote")).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await newcomer.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("agreedTitle").GetString().Should().Be(renamed);
+        (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}/enrollments"))
+            .GetRawText().Should().NotContain("agreedTitle", "the title a member enrolled under is theirs alone to read");
+
+        (await trainer.PostAsync($"/Training/{trainingId}/unpublish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var offTheOffer = (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}")).GetProperty("session");
+        offTheOffer.GetProperty("trainingTitle").GetString().Should().Be(renamed);
+        offTheOffer.GetProperty("trainingIsOnOffer").GetBoolean().Should().BeFalse();
+
+        (await trainer.DeleteAsync($"/Training/{trainingId}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var kept = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        kept.GetProperty("agreedTitle").GetString().Should().Be("A training to enroll in");
+        var session = kept.GetProperty("session");
+        (session.TryGetProperty("trainingTitle", out var presentTitle) && presentTitle.ValueKind != JsonValueKind.Null)
+            .Should().BeFalse("a deleted training has no title left to read");
+        session.GetProperty("trainingIsOnOffer").GetBoolean().Should().BeFalse();
+    }
+
+    /// <summary>
     /// The session's own trainer, a member whose address is not verified, a seat the domain does
     /// not know and a draft are each refused, and nobody signed in is not let in at all.
     /// </summary>
@@ -522,5 +579,9 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         (await waiting.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await waiting.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await waiting.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await waiting.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("agreedTitle").GetString()
+            .Should().Be("A training to enroll in", "a seat taken from an offer keeps its training's title too (ENR-49)");
     }
 }

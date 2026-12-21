@@ -138,6 +138,12 @@
   <data name="TrainingNoLongerOffered" xml:space="preserve">
     <value>A training no longer offered</value>
   </data>
+  <data name="TrainingNowCalled" xml:space="preserve">
+    <value>Now called “{0}”.</value>
+  </data>
+  <data name="TrainingDeleted" xml:space="preserve">
+    <value>Canceled</value>
+  </data>
   <data name="UpcomingSessions" xml:space="preserve">
     <value>Upcoming sessions</value>
   </data>

@@ -29,6 +29,13 @@ public sealed record EnrollmentDto
     public required TrainingSessionPriceDto AgreedPrice { get; init; }
 
     /// <summary>
+    /// What the training was called when the participant enrolled, kept there (ADR 0185), or
+    /// <see langword="null"/> on an enrollment taken before titles were kept. What the Catalog
+    /// calls the training now is read on <see cref="EnrollmentSessionDto.TrainingTitle"/>.
+    /// </summary>
+    public string? AgreedTitle { get; init; }
+
+    /// <summary>
     /// Full refund due in euros including VAT, or null when no full entitlement is established.
     /// This amount does not indicate a payment.
     /// </summary>

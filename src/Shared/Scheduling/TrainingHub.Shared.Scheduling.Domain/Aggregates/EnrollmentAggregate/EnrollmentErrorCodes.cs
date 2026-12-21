@@ -59,4 +59,7 @@ public static class EnrollmentErrorCodes
 
     /// <summary>A change of seat was built that takes the participant to the seat they already hold.</summary>
     public static readonly ErrorCode SeatUnchanged = new("Enrollment.SeatUnchanged");
+
+    /// <summary>The title an enrollment was asked to keep is blank or longer than a title may be.</summary>
+    public static readonly ErrorCode InvalidAgreedTitle = new("Enrollment.InvalidAgreedTitle");
 }

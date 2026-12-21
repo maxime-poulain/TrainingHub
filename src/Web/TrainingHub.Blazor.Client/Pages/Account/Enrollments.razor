@@ -9,10 +9,11 @@
 @inject IStringLocalizer<EnrollmentResources> L
 @inject IStringLocalizer<CommonResources> Common
 
-@* A member's own enrollments, newest first, whatever became of them: the training, when and how
-   it takes place, the seat and the price agreed to, where each stands, and the way out of a
-   session not yet begun (ADR 0127, ADR 0128). Where a session offers both seats, each day says
-   which one is held and offers the other while that day still allows it (ADR 0142). *@
+@* A member's own enrollments, newest first, whatever became of them: the training under the title
+   it carried when they enrolled (ADR 0185), when and how it takes place, the seat and the price
+   agreed to, where each stands, and the way out of a session not yet begun (ADR 0127, ADR 0128).
+   Where a session offers both seats, each day says which one is held and offers the other while
+   that day still allows it (ADR 0142). *@
 <PageTitle>@L["MyEnrollments"] — TrainingHub</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
@@ -53,14 +54,35 @@
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="@L["TrainingHeader"]" Class="th-enrollment-training">
-                    @if (context.Session?.TrainingTitle is { } title)
-                    {
-                        <MudLink Href="@($"/catalog/{context.Session.TrainingId}")">@title</MudLink>
-                    }
-                    else
-                    {
-                        @L["TrainingNoLongerOffered"]
-                    }
+                    @* One block, so that the stacked phone layout keeps the training's present
+                       name under the title enrolled under. *@
+                    <div class="th-enrollment-title-block">
+                        @if (TitleOf(context) is not { } title)
+                        {
+                            @L["TrainingNoLongerOffered"]
+                        }
+                        else if (context.Session is { TrainingIsOnOffer: true } offered)
+                        {
+                            <MudLink Href="@($"/catalog/{offered.TrainingId}")" Class="th-enrollment-title">@title</MudLink>
+                        }
+                        else if (WasDeleted(context))
+                        {
+                            @* Kept the way a ledger keeps a line: struck through rather than
+                               erased, with the word that says why beside it. *@
+                            <del class="th-enrollment-title th-enrollment-title-gone">@title</del>
+                            <MudText Typo="Typo.caption" Color="Color.Error" Class="ms-1 th-enrollment-training-deleted">@L["TrainingDeleted"]</MudText>
+                        }
+                        else
+                        {
+                            <span class="th-enrollment-title">@title</span>
+                        }
+                        @if (RenamedTo(context) is { } presentTitle)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-renamed">
+                                @L["TrainingNowCalled", presentTitle]
+                            </MudText>
+                        }
+                    </div>
                 </MudTd>
                 <MudTd DataLabel="@L["WhenHeader"]">
                     @* One block, so that the stacked phone layout, which lays a cell's children
@@ -328,6 +350,24 @@
     private static bool HasBegun(EnrollmentSessionHttpResponse session, DateTimeOffset now) =>
         session.Occurrences.Any(occurrence =>
             !occurrence.Postponed && (occurrence.InterruptedStart ?? occurrence.StartsAt) <= now);
+
+    // The name the member reads: the title they enrolled under (ADR 0185) or, on an enrollment
+    // taken before titles were kept, the one the catalog states now. None when neither is known,
+    // and no other training's title ever stands in for it.
+    private static string? TitleOf(EnrollmentHttpResponse enrollment) =>
+        enrollment.AgreedTitle ?? enrollment.Session?.TrainingTitle;
+
+    // The training's present name, when it is no longer the one enrolled under. A change of
+    // capitals alone is no new name to the catalog, so it is none here either.
+    private static string? RenamedTo(EnrollmentHttpResponse enrollment) =>
+        enrollment is { AgreedTitle: { } agreed, Session.TrainingTitle: { } present }
+        && !string.Equals(agreed, present, StringComparison.OrdinalIgnoreCase)
+            ? present
+            : null;
+
+    // The session was read and the catalog no longer holds its training: its owner deleted it.
+    private static bool WasDeleted(EnrollmentHttpResponse enrollment) =>
+        enrollment.Session is { TrainingTitle: null };
 
     private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
     {

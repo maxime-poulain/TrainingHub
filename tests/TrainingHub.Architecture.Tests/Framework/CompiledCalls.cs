@@ -40,12 +40,14 @@ internal static class CompiledCalls
         => type.DeclaringType is null ? type : Outermost(type.DeclaringType);
 
     // The method as written rather than as compiled: an async method's body is the MoveNext of a
-    // state machine named <Method>d__N, and a lambda's lives in a method named <Method>b__N.
+    // state machine named <Method>d__N, and a lambda's lives in a method named <Method>b__N. An
+    // async lambda nests the two, <<Method>b__N>d, so the name starts after every opening bracket.
     private static string SourceName(TypeDefinition type, MethodDefinition method)
     {
         var compiled = method.Name.StartsWith("<", StringComparison.Ordinal) ? method.Name : type.Name;
+        var start = compiled.Length - compiled.TrimStart('<').Length;
         var end = compiled.IndexOf('>', StringComparison.Ordinal);
 
-        return compiled.StartsWith("<", StringComparison.Ordinal) && end > 1 ? compiled[1..end] : method.Name;
+        return start > 0 && end > start ? compiled[start..end] : method.Name;
     }
 }
