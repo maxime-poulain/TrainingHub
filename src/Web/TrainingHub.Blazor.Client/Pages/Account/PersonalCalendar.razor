@@ -1,0 +1,199 @@
+@page "/account/calendar"
+@attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IPersonalCalendarClient CalendarClient
+@inject IStringLocalizer<CalendarResources> L
+@inject IStringLocalizer<CommonResources> Common
+@inject IStringLocalizer<SessionResources> Sessions
+@inject IStringLocalizer<EnrollmentResources> EnrollmentsText
+
+<PageTitle>@Common["MyCommitments"] — TrainingHub</PageTitle>
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudStack Spacing="3">
+        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+            <MudText Typo="Typo.h4" HtmlTag="h1">@Common["MyCommitments"]</MudText>
+            <MudButton Class="th-commitments-refresh" StartIcon="@Icons.Material.Filled.Refresh"
+                       Color="Color.Primary" Disabled="_loading" OnClick="LoadAsync">@L["Refresh"]</MudButton>
+        </MudStack>
+        @if (_loading)
+        {
+            <MudProgressLinear Class="th-commitments-loading" Indeterminate="true" aria-label="@L["Loading"]" />
+        }
+        else if (_entries is null)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-commitments-error">@L["LoadFailed"]</MudAlert>
+        }
+        else if (_entries.Count == 0)
+        {
+            <MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center th-commitments-empty">
+                <MudIcon Icon="@Icons.Material.Filled.EventAvailable" Size="Size.Large" aria-hidden="true" />
+                <MudText Class="my-3">@L["NoCommitments"]</MudText>
+                <MudButton Href="/catalog" Color="Color.Primary" Variant="Variant.Outlined">@EnrollmentsText["BrowseCatalog"]</MudButton>
+            </MudPaper>
+        }
+        else
+        {
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.body2">@Sessions["BrusselsTimeHelper"]</MudText>
+                <MudRadioGroup T="string" @bind-Value="_role" Class="th-commitments-role">
+                    <MudRadio T="string" Value="@All" Color="Color.Primary">@L["AllRoles"]</MudRadio>
+                    <MudRadio T="string" Value="@Participant" Color="Color.Primary">@L["Attending"]</MudRadio>
+                    <MudRadio T="string" Value="@Trainer" Color="Color.Primary">@L["Teaching"]</MudRadio>
+                </MudRadioGroup>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="4">
+                        <MudDatePicker @bind-Date="_from" Label="@L["StartDate"]" Variant="Variant.Outlined" Clearable="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudDatePicker @bind-Date="_through" Label="@L["EndDate"]" Variant="Variant.Outlined" Clearable="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4" Class="d-flex align-center">
+                        <MudButton Class="th-commitments-clear" OnClick="ClearFilters">@L["ClearFilters"]</MudButton>
+                    </MudItem>
+                </MudGrid>
+            </MudPaper>
+            @if (_from > _through)
+            {
+                <MudAlert Severity="Severity.Warning" Class="th-commitments-range">@L["InvalidRange"]</MudAlert>
+            }
+            else
+            {
+                var sections = _entries.Where(Matches).GroupBy(entry => entry.StartsAt is null).OrderBy(group => group.Key).ToList();
+                @if (sections.Count == 0)
+                {
+                    <MudText Class="th-commitments-none" role="status">@L["NoMatches"]</MudText>
+                }
+                @foreach (var section in sections)
+                {
+                    <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-cue-label">@(section.Key ? L["AwaitingDate"] : L["Scheduled"])</MudText>
+                    @foreach (var entry in section)
+                    {
+                        <MudPaper Outlined="true" Class="pa-4 th-commitment" @key="(entry.TrainingOccurrenceId, entry.Role)">
+                            <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="4">
+                                @if (entry.StartsAt is { } start && entry.EndsAt is { } end)
+                                {
+                                    <DayTicket StartsAt="start" EndsAt="end" />
+                                }
+                                <div>
+                                    <MudLink Class="th-commitment-title" Typo="Typo.h6" Href="@Details(entry)">
+                                        @(entry.TrainingTitle ?? EnrollmentsText["TrainingNoLongerOffered"].Value)
+                                    </MudLink>
+                                    <MudText Class="th-commitment-role">@RoleName(entry)</MudText>
+                                    <MudText Typo="Typo.body2" Class="th-commitment-place">
+                                        @Delivery(entry)
+                                        @if (entry.City is { } city && entry.Seat != "Remote")
+                                        {
+                                            <span> · @city</span>
+                                        }
+                                    </MudText>
+                                </div>
+                            </MudStack>
+                            @if (entry.Overlaps)
+                            {
+                                <MudAlert Severity="Severity.Warning" Class="mt-3 th-commitment-overlap">@L["Overlap"]</MudAlert>
+                            }
+                        </MudPaper>
+                    }
+                }
+            }
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    private const string All = "All";
+    private const string Participant = "Participant";
+    private const string Trainer = "Trainer";
+    private List<PersonalCalendarEntryHttpResponse>? _entries;
+    private bool _loading;
+    private string _role = All;
+    private DateTime? _from;
+    private DateTime? _through;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _loading = true;
+        _entries = null;
+        try
+        {
+            // Keep each refresh together. A failed later page must not suggest a free afternoon.
+            var entries = new List<PersonalCalendarEntryHttpResponse>();
+            for (var page = 1; ; page++)
+            {
+                var result = await CalendarClient.GetPersonalCalendarAsync(page, 100);
+                entries.AddRange(result.Items);
+                if (page >= result.TotalPages)
+                {
+                    break;
+                }
+            }
+
+            _entries = entries.DistinctBy(entry => (entry.TrainingOccurrenceId, entry.Role)).ToList();
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void ClearFilters()
+    {
+        _role = All;
+        _from = null;
+        _through = null;
+    }
+
+    private bool Matches(PersonalCalendarEntryHttpResponse entry)
+    {
+        if (_role != All && _role != entry.Role)
+        {
+            return false;
+        }
+
+        // An undated commitment has no former day to filter on.
+        if (entry.StartsAt is not { } start)
+        {
+            return true;
+        }
+
+        var day = SessionTimes.LocalDay(start);
+        return (!_from.HasValue || day >= _from) && (!_through.HasValue || day <= _through);
+    }
+
+    private string RoleName(PersonalCalendarEntryHttpResponse entry) => (entry.Role, entry.IsReplacement) switch
+    {
+        (Participant, true) => L["AttendingWithReplacement"],
+        (Participant, false) => L["Attending"],
+        (Trainer, true) => L["Covering"],
+        _ => L["Teaching"]
+    };
+
+    private string Delivery(PersonalCalendarEntryHttpResponse entry) => (entry.Seat ?? entry.Mode) switch
+    {
+        "Onsite" => Sessions["ModeOnsite"],
+        "Remote" => Sessions["ModeRemote"],
+        "Hybrid" => Sessions["ModeHybrid"],
+        _ => string.Empty
+    };
+
+    private static string Details(PersonalCalendarEntryHttpResponse entry) => entry switch
+    {
+        { EnrollmentId: { } id } => $"/account/enrollments/{id}",
+        { IsReplacement: true } => $"/replacements#occurrence-{entry.TrainingOccurrenceId}",
+        _ => $"/sessions/{entry.TrainingSessionId}#occurrence-{entry.TrainingOccurrenceId}"
+    };
+}

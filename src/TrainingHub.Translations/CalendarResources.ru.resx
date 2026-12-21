@@ -111,4 +111,43 @@
   <data name="PostponeTitle" xml:space="preserve"><value>Перенести занятие?</value></data>
   <data name="PostponeExplanation" xml:space="preserve"><value>Занятие {0} в {1} не состоится. Участники сразу получат уведомление о переносе. Новая дата пока неизвестна. Поиск замены не начнётся.</value></data>
   <data name="PostponeNow" xml:space="preserve"><value>Перенести сейчас</value></data>
+  <data name="AllRoles" xml:space="preserve">
+    <value>Все роли</value>
+  </data>
+  <data name="Attending" xml:space="preserve">
+    <value>Участие</value>
+  </data>
+  <data name="AttendingWithReplacement" xml:space="preserve">
+    <value>Участие в занятии с заменой преподавателя</value>
+  </data>
+  <data name="Teaching" xml:space="preserve">
+    <value>Преподавание</value>
+  </data>
+  <data name="Covering" xml:space="preserve">
+    <value>Преподавание на замене</value>
+  </data>
+  <data name="Scheduled" xml:space="preserve">
+    <value>Занятия по расписанию</value>
+  </data>
+  <data name="AwaitingDate" xml:space="preserve">
+    <value>Ожидается новая дата</value>
+  </data>
+  <data name="NoCommitments" xml:space="preserve">
+    <value>У вас нет подтверждённых занятий.</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>Нет занятий, соответствующих этим фильтрам.</value>
+  </data>
+  <data name="Overlap" xml:space="preserve">
+    <value>Это занятие совпадает по времени с другим.</value>
+  </data>
+  <data name="InvalidRange" xml:space="preserve">
+    <value>Дата окончания не может быть раньше даты начала.</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Сбросить фильтры</value>
+  </data>
 </root>

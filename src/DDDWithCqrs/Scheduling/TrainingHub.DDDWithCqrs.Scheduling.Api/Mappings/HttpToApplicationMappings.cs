@@ -1,3 +1,4 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.PersonalCalendars.GetByCurrentMember;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
@@ -785,4 +786,8 @@ public static class HttpToApplicationMappings
     /// <summary>Scope is fixed by the authorized endpoint.</summary>
     public static GetReplacementSessionsByScopeQuery ToReplacementQuery(this PaginationHttpRequest? paging, bool administration)
         => new(administration, paging.ToPageRequest());
+
+    /// <summary>Only paging is supplied by the caller.</summary>
+    public static GetPersonalCalendarByCurrentMemberQuery ToPersonalCalendarQuery(this PaginationHttpRequest pagination)
+        => new(pagination.ToPageRequest());
 }

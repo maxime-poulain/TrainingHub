@@ -1,4 +1,5 @@
 @page "/account/enrollments"
+@page "/account/enrollments/{EnrollmentId:guid}"
 @attribute [Authorize(Policy = SessionPolicies.Member)]
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
@@ -19,6 +20,11 @@
 <PageTitle>@L["MyEnrollments"] — TrainingHub</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
+    @if (EnrollmentId.HasValue)
+    {
+        <MudButton Href="/account/calendar" StartIcon="@Icons.Material.Filled.ArrowBack"
+                   Class="th-back th-enrollment-calendar mb-4" Color="Color.Primary">@Common["MyCommitments"]</MudButton>
+    }
     <MudText Typo="Typo.h4" GutterBottom="true">@L["MyEnrollments"]</MudText>
 
     @if (_loadFailed)
@@ -316,8 +322,16 @@
     private bool _loadFailed;
     private int _request;
 
+    /// <summary>A commitment links to its own enrollment, regardless of its position in the history.</summary>
+    [Parameter]
+    public Guid? EnrollmentId { get; set; }
+
     /// <inheritdoc />
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override Task OnParametersSetAsync()
+    {
+        _currentPage = 1;
+        return LoadAsync();
+    }
 
     private async Task OnPageSelectedAsync(int page)
     {
@@ -332,7 +346,13 @@
         _loadFailed = false;
         try
         {
-            var enrollments = await EnrollmentClient.GetMineAsync(_currentPage, null);
+            var enrollments = EnrollmentId is { } id
+                ? new PagedHttpResponseOfEnrollmentHttpResponse
+                {
+                    Items = [await EnrollmentClient.GetEnrollmentByIdAsync(id)],
+                    Page = 1, PageSize = 1, TotalCount = 1, TotalPages = 1
+                }
+                : await EnrollmentClient.GetMineAsync(_currentPage, null);
             if (request != _request)
             {
                 return;

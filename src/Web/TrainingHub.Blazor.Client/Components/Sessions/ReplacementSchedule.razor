@@ -43,7 +43,8 @@
                         }
                         @foreach (var slot in session.Slots)
                         {
-                            <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" @key="slot.OccurrenceId">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" @key="slot.OccurrenceId"
+                                      id="@($"occurrence-{slot.OccurrenceId}")">
                                 <DayTicket StartsAt="slot.StartsAt" EndsAt="slot.EndsAt" />
                                 <MudLink Href="@($"/catalog/trainers/{slot.AssignedTrainerId}")">@L["AssignedTrainer"]</MudLink>
                                 @if (slot.Postponed || slot.NeedsReplacement)

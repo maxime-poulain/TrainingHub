@@ -169,4 +169,7 @@
     <value>Participant exclusions</value>
   </data>
   <data name="Replacements" xml:space="preserve"><value>Trainer replacements</value></data>
+  <data name="MyCommitments" xml:space="preserve">
+    <value>My commitments</value>
+  </data>
 </root>

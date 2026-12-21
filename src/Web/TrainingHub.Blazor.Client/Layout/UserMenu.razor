@@ -45,6 +45,7 @@
                    account is provisioned by hand and has neither. *@
                 <AuthorizeView Policy="@SessionPolicies.Member" Context="member">
                     <MudMenuItem Href="/account">@L["MyAccount"]</MudMenuItem>
+                    <MudMenuItem Href="/account/calendar">@L["MyCommitments"]</MudMenuItem>
                     <MudMenuItem Href="/account/enrollments">@L["MyEnrollments"]</MudMenuItem>
                 </AuthorizeView>
                 <AuthorizeView Policy="@SessionPolicies.Trainer" Context="trainer">

@@ -20,6 +20,21 @@ public sealed class EnrollmentsTests : ComponentTest
 {
     private readonly Mock<IEnrollmentClient> _enrollments = new();
 
+    /// <summary>A calendar link reads the selected enrollment directly, even deep in the history.</summary>
+    [Fact]
+    public void TheCalendarOpensOnlyTheChosenEnrollment()
+    {
+        var enrollment = AnEnrollment(Guid.CreateVersion7(), "Practical DDD");
+        _enrollments.Setup(client => client.GetEnrollmentByIdAsync(enrollment.Id)).ReturnsAsync(enrollment);
+
+        var page = Render<Enrollments>(parameters => parameters.Add(component => component.EnrollmentId, enrollment.Id));
+
+        page.Find(".th-enrollment-title").TextContent.Trim().Should().Be("Practical DDD");
+        page.Find(".th-enrollment-calendar").GetAttribute("href").Should().Be("/account/calendar");
+        page.FindAll(".th-enrollments-pages").Should().BeEmpty();
+        _enrollments.Verify(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
+    }
+
     /// <summary>Only enrollments that could have attendance evidence link to a statement.</summary>
     [Theory]
     [InlineData("Confirmed", true)]

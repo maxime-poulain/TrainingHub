@@ -111,4 +111,43 @@
   <data name="PostponeTitle" xml:space="preserve"><value>Reporter cette séance ?</value></data>
   <data name="PostponeExplanation" xml:space="preserve"><value>La séance du {0} à {1} ne peut pas avoir lieu. Les participants seront avertis immédiatement du report et de la date à convenir. Aucun remplaçant ne sera recherché.</value></data>
   <data name="PostponeNow" xml:space="preserve"><value>Reporter maintenant</value></data>
+  <data name="AllRoles" xml:space="preserve">
+    <value>Tous les rôles</value>
+  </data>
+  <data name="Attending" xml:space="preserve">
+    <value>Participation</value>
+  </data>
+  <data name="AttendingWithReplacement" xml:space="preserve">
+    <value>Participation à un cours assuré par un remplaçant</value>
+  </data>
+  <data name="Teaching" xml:space="preserve">
+    <value>Enseignement</value>
+  </data>
+  <data name="Covering" xml:space="preserve">
+    <value>Enseignement en remplacement</value>
+  </data>
+  <data name="Scheduled" xml:space="preserve">
+    <value>Cours programmés</value>
+  </data>
+  <data name="AwaitingDate" xml:space="preserve">
+    <value>En attente d’une nouvelle date</value>
+  </data>
+  <data name="NoCommitments" xml:space="preserve">
+    <value>Vous n’avez aucun cours confirmé.</value>
+  </data>
+  <data name="NoMatches" xml:space="preserve">
+    <value>Aucun cours ne correspond à ces filtres.</value>
+  </data>
+  <data name="Overlap" xml:space="preserve">
+    <value>Ce cours chevauche un autre engagement.</value>
+  </data>
+  <data name="InvalidRange" xml:space="preserve">
+    <value>Choisissez une date de fin égale ou postérieure à la date de début.</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Actualiser</value>
+  </data>
+  <data name="ClearFilters" xml:space="preserve">
+    <value>Effacer les filtres</value>
+  </data>
 </root>
