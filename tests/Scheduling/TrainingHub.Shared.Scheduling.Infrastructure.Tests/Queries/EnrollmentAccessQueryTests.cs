@@ -1,4 +1,7 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Offer;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -96,6 +99,52 @@ public sealed class EnrollmentAccessQueryTests : IAsyncLifetime
         var remoteAlone = await query.GetByEnrollmentIdAsync(moved.Id.Value);
         remoteAlone!.Street.Should().BeNull();
         remoteAlone.RemoteUrl.Should().Be("https://meet.example.com/room-1");
+    }
+
+    /// <summary>A scheduled seat can grant access. A postponed seat cannot, even on a delayed retry.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Postponement_RemovesOnlyTheAffectedAccess(bool postponeBoth)
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays();
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        EnrollmentDomainService.ChangeSeat(session, enrollment, days[0].Id, DeliveryChoice.Remote, Moments.Now)
+            .ShouldBeSuccess();
+        foreach (var day in days.Take(postponeBoth ? 2 : 1))
+        {
+            TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day.Id, Moments.Now)
+                .ShouldBeSuccess();
+        }
+
+        await using (var context = _store.OpenSession())
+        {
+            context.TrainerCalendars.Add(calendar);
+            context.TrainingSessions.Add(session);
+            context.Enrollments.Add(enrollment);
+            await context.SaveChangesAsync();
+        }
+
+        await using var reading = _store.OpenSession();
+        (await reading.TrainingSessions.OfferedFor(session.TrainingId, Moments.Now).AnyAsync()).Should().BeFalse();
+        (await reading.VisibleEnrollments(Moments.Now.AddYears(3)).AnyAsync()).Should().BeTrue();
+        var access = await new EnrollmentAccessQuery(reading, new FixedClock(Moments.Now))
+            .GetByEnrollmentIdAsync(enrollment.Id.Value);
+        if (postponeBoth)
+        {
+            access.Should().BeNull();
+        }
+        else
+        {
+            access!.Street.Should().NotBeNull();
+            access.RemoteUrl.Should().BeNull();
+        }
+
+        var reminder = new OccurrenceReminderQuery(reading);
+        (await reminder.GetByEnrollmentIdAsync(enrollment.Id.Value, days[0].Id.Value)).Should().BeNull();
+        var later = new EnrollmentAccessQuery(reading, new FixedClock(days[1].Schedule.EndsAt));
+        (await later.GetByEnrollmentIdAsync(enrollment.Id.Value)).Should().BeNull();
     }
 
     private static Enrollment Enroll(Domain.Aggregates.TrainingSessionAggregate.TrainingSession session, DeliveryChoice seat)

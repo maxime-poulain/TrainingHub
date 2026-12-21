@@ -325,4 +325,7 @@
     <value>La durée d’enseignement a changé. Vérifiez-la avant de réessayer.</value>
   </data>
   <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Choisissez un collègue habilité et des occurrences futures. Une seule occurrence peut changer de date à la fois.</value></data>
+  <data name="TrainingSession.DatesPending" xml:space="preserve">
+    <value>Les inscriptions sont suspendues jusqu’à la confirmation de toutes les nouvelles dates.</value>
+  </data>
 </root>

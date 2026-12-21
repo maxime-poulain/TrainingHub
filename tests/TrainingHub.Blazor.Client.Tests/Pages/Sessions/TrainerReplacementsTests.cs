@@ -108,6 +108,23 @@ public sealed class TrainerReplacementsTests : ComponentTest
             Times.Once());
     }
 
+    /// <summary>Show a single review for the pending appointment alongside an unaffected date.</summary>
+    [Fact]
+    public void Administration_SeesOneReviewForAnOverduePostponement()
+    {
+        var duties = Duties(true);
+        var slot = duties.Items.Single().Slots.First();
+        slot.Postponed = true;
+        slot.DaysPending = 14;
+        slot.ReviewDue = true;
+        _admin.Setup(client => client.GetReplacementSessionsForAdministrationAsync(1, 10)).ReturnsAsync(duties);
+
+        var page = Render<ReplacementAdministration>();
+
+        page.Markup.Should().Contain("Days awaiting a new date: 14");
+        page.FindAll(".th-review-due").Should().ContainSingle();
+    }
+
     private PagedHttpResponseOfReplacementSessionHttpResponse Duties(bool administration)
     {
         var start = new DateTimeOffset(2030, 3, 25, 8, 0, 0, TimeSpan.Zero);

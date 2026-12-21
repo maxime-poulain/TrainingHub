@@ -11,6 +11,9 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </remarks>
 public static class TrainingSessionErrorCodes
 {
+    /// <summary>At least one occurrence still needs a date.</summary>
+    public static readonly ErrorCode DatesPending = new("TrainingSession.DatesPending");
+
     /// <summary>The room has space for a direct enrollment.</summary>
     public static readonly ErrorCode RoomAvailable = new("TrainingSession.RoomAvailable");
 

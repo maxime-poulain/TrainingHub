@@ -34,8 +34,15 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
             .SingleOrDefaultAsync(candidate => candidate.Id == enrollment.TrainingSessionId, cancellationToken)
             .ConfigureAwait(false);
 
-        if (session is null || !enrollment.Status.IsActiveAt(
-                session.Status, session.Occurrences.Max(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt), timeProvider.GetUtcNow()))
+        if (session is null)
+        {
+            return null;
+        }
+
+        // A pending date keeps the seat but cannot give directions to an obsolete appointment.
+        var scheduled = session.Occurrences.Where(day => day.PostponedAt is null).ToList();
+        if (!enrollment.Status.IsActiveAt(
+                session.Status, scheduled.Max(day => (DateTimeOffset?)day.Schedule.EndsAt), timeProvider.GetUtcNow()))
         {
             return null;
         }
@@ -44,7 +51,7 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
         // seat of some of them (ADR 0142).
         return SessionAccess.For(
             enrollment.Status.Name,
-            enrollment.SeatsHeldOver(session.Occurrences.Select(occurrence => occurrence.Id)),
+            enrollment.SeatsHeldOver(scheduled.Select(occurrence => occurrence.Id)),
             SessionAccess.Of(session.Delivery));
     }
 }

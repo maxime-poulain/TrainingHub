@@ -1,6 +1,6 @@
 # 0166 — Separate enrollment activity from attendance
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0186](0186-keep-confirmed-seats-active-while-dates-are-pending.md)
 - **Amends:** [0127](0127-enroll-a-member-through-an-aggregate-of-its-own.md), [0138](0138-give-each-participant-the-way-in-from-their-own-seat.md)
 - **Date:** 2026-12-20
 

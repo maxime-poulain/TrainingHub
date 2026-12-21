@@ -689,6 +689,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                         }
 
                         occurrence.Reschedule(reschedule);
+                        AdvanceWaitingList(now);
                         AddDomainEvent(new TrainingOccurrenceRescheduledDomainEvent(
                             Id,
                             TrainingId,
@@ -1168,8 +1169,16 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     internal bool HasBegun(DateTimeOffset now)
         => _occurrences.Exists(occurrence => !occurrence.NeedsReplacement && occurrence.FirstStart <= now);
 
+    private bool DatesPending => _occurrences.Exists(day => day.PostponedAt.HasValue);
+
     private Result EnsureItTakesNewParticipants()
     {
+        if (DatesPending)
+        {
+            return Result.Failure(TrainingSessionErrorCodes.DatesPending,
+                "Enrollment is paused until all new dates are confirmed.");
+        }
+
         if (KeptForItsParticipants)
         {
             return Result.Failure(TrainingSessionErrorCodes.SessionKeptForParticipants,

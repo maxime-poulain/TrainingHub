@@ -92,6 +92,9 @@
   <data name="SelectClass" xml:space="preserve"><value>Include this class</value></data>
   <data name="WaitingForTrainer" xml:space="preserve"><value>Replacement needed</value></data>
   <data name="WaitingForAnswer" xml:space="preserve"><value>Awaiting an answer</value></data>
+  <data name="DaysPending" xml:space="preserve"><value>Days awaiting a new date: {0}</value></data>
+  <data name="ReviewPostponement" xml:space="preserve"><value>Set a new date or contact administration.</value></data>
+  <data name="EscalatedPostponement" xml:space="preserve"><value>Review this unresolved postponement with the trainer.</value></data>
   <data name="Postponed" xml:space="preserve"><value>Postponed, new date pending</value></data>
   <data name="NewSlot" xml:space="preserve"><value>Agree on a new time for this class</value></data>
   <data name="NewTime" xml:space="preserve"><value>Proposed time</value></data>

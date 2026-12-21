@@ -21604,6 +21604,19 @@ namespace TrainingHub.GeneratedClients
         public bool Postponed { get; set; } = default!;
 
         /// <summary>
+        /// Full days since postponement, visible to the responsible trainer and administration.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("daysPending")]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^-?(?:0|[1-9]\d*)$")]
+        public int? DaysPending { get; set; } = default!;
+
+        /// <summary>
+        /// Whether this caller has a pending review for the occurrence.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("reviewDue")]
+        public bool ReviewDue { get; set; } = default!;
+
+        /// <summary>
         /// CanPropose.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("canPropose")]

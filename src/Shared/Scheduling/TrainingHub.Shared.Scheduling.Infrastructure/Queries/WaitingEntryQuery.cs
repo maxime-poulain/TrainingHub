@@ -29,7 +29,7 @@ public sealed class WaitingEntryQuery(SchedulingDbContext schedulingDbContext) :
                     TrainingId = session.TrainingId.Value,
                     ExpiresAt = entry.ExpiresAt,
                     AmountIncludingVat = Total(session.Price!),
-                    Occurrences = session.Occurrences.OrderBy(item => item.Schedule.StartsAt)
+                    Occurrences = session.Occurrences.Where(day => day.PostponedAt == null).OrderBy(item => item.Schedule.StartsAt)
                         .Select(item => new SessionOccurrenceDto
                         {
                             StartsAt = item.Schedule.StartsAt,

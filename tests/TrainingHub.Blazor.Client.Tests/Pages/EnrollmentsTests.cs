@@ -43,6 +43,57 @@ public sealed class EnrollmentsTests : ComponentTest
         page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
     }
 
+    /// <summary>A pending date keeps the seat without sending the participant to an old appointment.</summary>
+    [Theory]
+    [InlineData("en", "Confirmed · New dates pending")]
+    [InlineData("fr", "Confirmée · Nouvelles dates en attente")]
+    [InlineData("ru", "Подтверждена · Ожидаются новые даты")]
+    public void AllDaysPostponed_KeepWithdrawalWithoutJoiningDetails(string language, string label)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+        try
+        {
+            var first = ADay(DateTimeOffset.UtcNow.AddDays(-2), "Remote");
+            var second = ADay(DateTimeOffset.UtcNow.AddDays(-1), "Onsite");
+            first.Postponed = second.Postponed = true;
+            var enrollment = AHybridEnrollment(first, second);
+            enrollment.Session!.Access = new SessionAccessHttpResponse { RemoteUrl = "https://meet.example.com/old" };
+            Listing(enrollment);
+
+            var page = Render<Enrollments>();
+
+            page.Find(".th-enrollment-status").TextContent.Trim().Should().Be(label);
+            page.FindAll(".th-enrollment-postponed del").Should().HaveCount(2);
+            page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
+            page.FindAll(".th-enrollment-access, .th-enrollment-day-change, .th-enrollment-day-deadline").Should().BeEmpty();
+            page.Markup.Should().NotContain("Brussels");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>The participant can join the confirmed day while another date is pending.</summary>
+    [Fact]
+    public void ANewDate_RestoresOnlyTheScheduledAppointment()
+    {
+        var pending = ADay(DateTimeOffset.UtcNow.AddDays(8), "Onsite");
+        pending.Postponed = true;
+        var enrollment = AHybridEnrollment(pending, ADay(DateTimeOffset.UtcNow.AddDays(10), "Remote"));
+        enrollment.Session!.Access = new SessionAccessHttpResponse { RemoteUrl = "https://meet.example.com/class" };
+        Listing(enrollment);
+
+        var page = Render<Enrollments>();
+
+        page.FindAll(".th-enrollment-postponed del").Should().ContainSingle();
+        page.FindAll(".th-enrollment-day-change").Should().ContainSingle();
+        page.FindAll(".th-enrollment-day-deadline").Should().ContainSingle();
+        page.FindAll(".th-enrollment-day-closed").Should().BeEmpty();
+        page.Find(".th-enrollment-join").GetAttribute("href").Should().Be("https://meet.example.com/class");
+    }
+
     /// <summary>A confirmed history entry never claims attendance or offers access after the last end.</summary>
     [Theory]
     [InlineData("Published", "en", "Session over")]

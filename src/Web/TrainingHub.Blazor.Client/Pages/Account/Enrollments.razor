@@ -69,13 +69,17 @@
                         @foreach (var occurrence in context.Session?.Occurrences ?? [])
                         {
                             <div class="th-enrollment-day mb-2">
-                                <MudText Typo="Typo.body2">
-                                    @if (occurrence.Postponed)
-                                    {
-                                        <MudAlert Severity="Severity.Warning">@CalendarText["Postponed"]</MudAlert>
-                                    }
-                                    @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
-                                </MudText>
+                                @if (occurrence.Postponed)
+                                {
+                                    <MudAlert Severity="Severity.Warning" Class="th-enrollment-postponed">
+                                        @CalendarText["Postponed"]
+                                        <del>@OccurrenceLine(occurrence)</del>
+                                    </MudAlert>
+                                }
+                                else
+                                {
+                                    <MudText Typo="Typo.body2">@OccurrenceLine(occurrence)</MudText>
+                                }
                                 @if (ChoosesSeatByOccurrence(context))
                                 {
                                     @* The seat held that day and, while the day allows it, the other one:
@@ -103,7 +107,7 @@
                                             @L["SeatChangesUntil", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
                                         </MudText>
                                     }
-                                    else if (context.IsActive && occurrence.StartsAt > DateTimeOffset.UtcNow)
+                                    else if (context.IsActive && !occurrence.Postponed && occurrence.StartsAt > DateTimeOffset.UtcNow)
                                     {
                                         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-closed">
                                             @L["SeatChangesClosed", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
@@ -118,7 +122,7 @@
                                 }
                             </div>
                         }
-                        @if (context.Status == Confirmed && context.IsActive && context.Session?.Access is { } access)
+                        @if (context.Status == Confirmed && context.IsActive && !AllDatesPending(context) && context.Session?.Access is { } access)
                         {
                             @* How to get in from the seats held, which only a participant reads
                                (ADR 0138): the remote room, the place, or both when the days differ. *@
@@ -153,7 +157,7 @@
                                 }
                             </div>
                         }
-                        else if (context.Session?.City is { } city)
+                        else if (!AllDatesPending(context) && context.Session?.City is { } city)
                         {
                             <MudText Typo="Typo.caption">@city</MudText>
                         }
@@ -256,6 +260,13 @@
 </MudContainer>
 
 @code {
+    private string OccurrenceLine(EnrollmentOccurrenceHttpResponse day) =>
+        L["OccurrenceLine", SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt)];
+
+    private static bool AllDatesPending(EnrollmentHttpResponse enrollment) =>
+        enrollment.Session is { Status: "Published", Occurrences.Count: > 0 } session
+        && session.Occurrences.All(day => day.Postponed);
+
     // The words the API publishes (ADR 0127, ADR 0128), compared ordinally: protocol values.
     private const string Confirmed = "Confirmed";
     private const string Excluded = "Excluded";
@@ -352,7 +363,7 @@
     // Offered until the instant the API publishes for that day; the API decides either way, and
     // this only spares the member a button that could not work.
     private static bool CanChangeSeat(EnrollmentOccurrenceHttpResponse occurrence) =>
-        DateTimeOffset.UtcNow <= occurrence.SeatChangesUntil;
+        !occurrence.Postponed && DateTimeOffset.UtcNow <= occurrence.SeatChangesUntil;
 
     private static EnrollmentSeatChangeHttpResponse? LastChangeOf(
         EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse occurrence) =>
@@ -445,6 +456,7 @@
         { Status: Refused } => L["StatusRefused"],
         { Session: { Status: Canceled } session } => L["SessionCanceled", CauseText(session.CancellationCause)],
         { Status: Canceled } => L["StatusCanceled"],
+        { Status: Confirmed } when AllDatesPending(enrollment) => L["NewDatesPending"],
         { Status: Confirmed, IsActive: false, Session.Status: "Published" or "Completed" } => L["StatusSessionOver"],
         { Status: Confirmed } => L["StatusConfirmed"],
         _ => L["StatusWithdrawn"]

@@ -294,4 +294,7 @@
   <data name="PaymentBlocked" xml:space="preserve">
     <value>Сумма остаётся к возврату. Для выплаты нужна подпись в срок.</value>
   </data>
+  <data name="NewDatesPending" xml:space="preserve">
+    <value>Подтверждена · Ожидаются новые даты</value>
+  </data>
 </root>

@@ -120,7 +120,7 @@ public sealed class ParticipantAccountQuery(
         var occurrences = await schedulingDbContext.TrainingSessions
             .AsNoTracking()
             .Where(session => session.Id == sessionId)
-            .SelectMany(session => session.Occurrences.Select(occurrence => occurrence.Id))
+            .SelectMany(session => session.Occurrences.Where(day => day.PostponedAt == null).Select(day => day.Id))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

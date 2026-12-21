@@ -176,12 +176,20 @@ public sealed class ParticipantAccountQueryTests : IAsyncLifetime
         var planned = Sessions.PublishedOverTwoDays();
         var day = planned.Session.Occurrences.First();
         var start = day.Schedule.StartsAt;
-        TrainingSessionPlanningDomainService.PostponeWithoutDate(planned.Session, planned.Calendar, day.Id, Moments.Now)
-            .ShouldBeSuccess();
         var sessionId = await StoreAsync(planned);
         var member = await AnAccountAsync("ada@example.org", ("Ada", "Lovelace"), "fr");
         var enrollment = await EnrollAsync(sessionId, member);
         await using var context = _store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var calendars = new TrainerCalendarRepository(context);
+        var session = (await sessions.GetPublishedAsync(sessionId))!;
+        var calendar = (await calendars.GetByTrainerIdAsync(session.TrainerId))!;
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day.Id, Moments.Now)
+            .ShouldBeSuccess();
+        sessions.Update(session);
+        calendars.Update(calendar);
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
         var query = new ParticipantAccountQuery(context, _identity);
 
         var current = await query.GetForPostponementAsync(sessionId.Value, day.Id.Value, start);

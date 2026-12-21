@@ -145,6 +145,43 @@ public sealed class WaitingListTests
         next.ExpiresAt.Should().Be(Moments.Now.AddHours(24));
     }
 
+    /// <summary>Undated classes pause every intake route and preserve a waiting member's priority.</summary>
+    [Fact]
+    public async Task Postponement_PausesOffersUntilTheLastDateReturns()
+    {
+        var (session, participant, calendar) = await FullSessionAsync();
+        EnrollmentDomainService.Withdraw(session, participant, Moments.Now).ShouldBeSuccess();
+        var original = session.WaitingEntries.Single(entry => entry.Member == First);
+        var days = session.Occurrences.ToArray();
+        session.ClearDomainEvents();
+        foreach (var day in days)
+        {
+            TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day.Id, Moments.Now).ShouldBeSuccess();
+        }
+
+        (await EnrollAsync(session, First, Moments.Now, original.Id)).ShouldContainError(ErrorCodes.NotFound);
+        (await EnrollAsync(session, NewMember(), Moments.Now, remote: true)).ShouldContainError(TrainingSessionErrorCodes.DatesPending);
+        (await EnrollmentDomainService.JoinWaitingListAsync(session, NewMember(), null,
+            new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldContainError(TrainingSessionErrorCodes.DatesPending);
+
+        var now = Moments.Now.AddDays(2);
+        session.ExpireOffers(now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, days[0].Id, Moments.ScheduleIn(37),
+            RescheduleReason.Unforeseen, NewMember(), now).ShouldBeSuccess();
+        session.WaitingEntries.Should().OnlyContain(entry => entry.ExpiresAt == null);
+        session.DomainEvents.OfType<SeatOfferedDomainEvent>().Should().BeEmpty();
+
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, days[1].Id, Moments.ScheduleIn(38),
+            RescheduleReason.Unforeseen, NewMember(), now).ShouldBeSuccess();
+        var renewed = session.WaitingEntries.Single(entry => entry.Member == First);
+        renewed.Position.Should().Be(original.Position);
+        renewed.Id.Should().NotBe(original.Id);
+        renewed.ExpiresAt.Should().Be(now.AddHours(24));
+        session.DomainEvents.OfType<SeatOfferedDomainEvent>().Should().ContainSingle().Which.Member.Should().Be(First);
+        (await EnrollAsync(session, First, now, original.Id)).ShouldContainError(ErrorCodes.NotFound);
+        (await EnrollAsync(session, First, now, renewed.Id)).ShouldBeSuccess();
+    }
+
     private static UserId NewMember() => UserId.Create(Guid.NewGuid());
 
     private static async Task<(TrainingSession Session, Enrollment Participant, TrainerCalendar Calendar)> FullSessionAsync()

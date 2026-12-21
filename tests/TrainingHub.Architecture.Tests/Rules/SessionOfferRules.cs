@@ -184,6 +184,23 @@ public sealed class SessionOfferRules
         draft.Session.DomainEvents.Should().BeEmpty("a draft is offered to nobody (ADR 0139)");
     }
 
+    /// <summary>An undated occurrence protects the existing seat and pauses intake.</summary>
+    [Fact]
+    [ArchitectureRule("0186", "a pending date keeps a confirmed seat active and suspends the public offer")]
+    public void PendingDatesKeepSeatsButSuspendPublicOffers()
+    {
+        var (session, calendar) = Sessions.WithAnEnrollment();
+        var day = session.Occurrences.Single();
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, day.Id, Moments.Now)
+            .ShouldBeSuccess();
+
+        EnrollmentStatus.Confirmed.IsActiveAt(session.Status, null, day.Schedule.EndsAt, datesPending: true)
+            .Should().BeTrue();
+        EnrollmentStatus.Withdrawn.IsActiveAt(session.Status, null, day.Schedule.EndsAt, datesPending: true)
+            .Should().BeFalse();
+        new[] { session }.AsQueryable().OfferedFor(session.TrainingId, Moments.Now).Should().BeEmpty();
+    }
+
     /// <summary>The last end stops activity independently of attendance settlement.</summary>
     [Fact]
     [ArchitectureRule("0166", "a confirmed enrollment ceases to be active at the last scheduled end")]

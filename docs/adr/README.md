@@ -194,13 +194,13 @@ simpler from the outside.
 | [0163](0163-serialize-catalog-growth-per-trainer.md) | Serialize catalog growth per trainer | Accepted |
 | [0164](0164-distinguish-a-lost-write-from-a-failed-precondition.md) | Distinguish a lost write from a failed precondition | Accepted |
 | [0165](0165-preserve-a-session-after-its-first-enrollment.md) | Preserve a session after its first enrollment | Accepted |
-| [0166](0166-separate-enrollment-activity-from-attendance.md) | Separate enrollment activity from attendance | Accepted |
+| [0166](0166-separate-enrollment-activity-from-attendance.md) | Separate enrollment activity from attendance | Accepted — amended by [0186](0186-keep-confirmed-seats-active-while-dates-are-pending.md) |
 | [0167](0167-evaluate-each-attendee-per-occurrence.md) | Evaluate each attendee per occurrence | Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention — amended by [0183](0183-confirm-temporary-teaching-per-occurrence.md) for temporary teaching assignments |
 | [0168](0168-keep-attendance-corrections-for-each-occurrence.md) | Keep attendance corrections for each occurrence | Accepted — amended by [0169](0169-correct-recorded-attendance-from-administration.md) for administrative corrections |
 | [0169](0169-correct-recorded-attendance-from-administration.md) | Correct recorded attendance from administration | Accepted — amended by [0170](0170-expire-participant-data-by-purpose.md) for participant retention |
 | [0170](0170-expire-participant-data-by-purpose.md) | Expire participant data by purpose | Accepted — amended by [0184](0184-unlink-a-participant-31-days-after-the-operational-window.md): the financial retention decision is taken, and the participant is unlinked 31 days after the 24 months |
 | [0171](0171-read-participant-history-across-trainers.md) | Read participant history across trainers | Accepted |
-| [0172](0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md) | Offer a place in a full room to the next waiting member | Proposed |
+| [0172](0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md) | Offer a place in a full room to the next waiting member | Proposed — amended by [0186](0186-keep-confirmed-seats-active-while-dates-are-pending.md) |
 | [0173](0173-derive-full-refunds-in-scheduling.md) | Derive full refunds in Scheduling | Accepted — amended by [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) for partial refunds and completion |
 | [0174](0174-clarify-the-language-of-scheduling.md) | Clarify the language of Scheduling | Accepted |
 | [0175](0175-plan-repeated-occurrences-in-one-operation.md) | Plan repeated occurrences in one operation | Accepted — amended by [0177](0177-generate-the-planning-preview-in-scheduling.md) for server-side date generation |
@@ -212,3 +212,4 @@ simpler from the outside.
 | [0182](0182-prorate-refunds-by-undelivered-teaching-time.md) | Prorate refunds by undelivered teaching time | Accepted |
 | [0183](0183-confirm-temporary-teaching-per-occurrence.md) | Confirm temporary teaching per occurrence | Accepted |
 | [0184](0184-unlink-a-participant-31-days-after-the-operational-window.md) | Unlink a participant 31 days after the operational window | Accepted |
+| [0186](0186-keep-confirmed-seats-active-while-dates-are-pending.md) | Keep confirmed seats active while dates are pending | Proposed |

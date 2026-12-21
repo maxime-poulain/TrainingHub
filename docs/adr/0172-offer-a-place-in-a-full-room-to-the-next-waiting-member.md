@@ -1,6 +1,6 @@
 # 0172 — Offer a place in a full room to the next waiting member
 
-- **Status:** Proposed
+- **Status:** Proposed — amended by [0186](0186-keep-confirmed-seats-active-while-dates-are-pending.md)
 - **Date:** 2026-12-20
 
 ## Context

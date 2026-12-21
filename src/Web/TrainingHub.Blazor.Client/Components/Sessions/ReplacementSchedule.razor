@@ -50,6 +50,16 @@
                                 {
                                     <MudText Color="Color.Warning">@(slot.Postponed ? L["Postponed"] : L["WaitingForTrainer"])</MudText>
                                 }
+                                @if (slot.DaysPending is { } days)
+                                {
+                                    <MudText>@L["DaysPending", days]</MudText>
+                                    @if (slot.ReviewDue)
+                                    {
+                                        <MudAlert Severity="Severity.Warning" Class="th-review-due">
+                                            @L[Administration ? "EscalatedPostponement" : "ReviewPostponement"]
+                                        </MudAlert>
+                                    }
+                                }
                                 @if (slot.ProposedStart is { } start && slot.ProposedEnd is { } end)
                                 {
                                     <MudText>@L["NewTime"]</MudText>

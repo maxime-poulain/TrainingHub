@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
 
@@ -39,6 +41,10 @@ public static class EnrollmentVisibility
            select new EnrollmentEnd
            {
                Enrollment = enrollment,
+               DatesPending = enrollment.Status == EnrollmentStatus.Confirmed &&
+                   context.TrainingSessions.Any(session => session.Id == enrollment.TrainingSessionId &&
+                       session.Status == TrainingSessionStatus.Published &&
+                       session.Occurrences.Any(day => day.PostponedAt != null)),
                End = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ?? enrollment.ExcludedAt ??
                    context.Set<TrainingOccurrence>()
                        .Where(occurrence => EF.Property<TrainingSessionId>(occurrence, TrainingSessionConfiguration.OccurrenceForeignKey)
@@ -55,7 +61,8 @@ public static class EnrollmentVisibility
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var dated = Ends(context);
+        // An obsolete slot cannot start the retention window of a seat still held.
+        var dated = expired ? Ends(context).Where(row => !row.DatesPending) : Ends(context);
 
         // Compare columns to UTC constants so both SQL Server and SQLite can evaluate the query.
         var utc = now.ToUniversalTime();
@@ -77,11 +84,11 @@ public static class EnrollmentVisibility
             var leapCutoff = cutoff.AddDays(1);
             dated = expired
                 ? dated.Where(row => row.End <= cutoff || (row.End >= leapStart && row.End <= leapCutoff))
-                : dated.Where(row => row.End > cutoff && (row.End < leapStart || row.End > leapCutoff));
+                : dated.Where(row => row.DatesPending || (row.End > cutoff && (row.End < leapStart || row.End > leapCutoff)));
         }
         else
         {
-            dated = expired ? dated.Where(row => row.End <= cutoff) : dated.Where(row => row.End > cutoff);
+            dated = expired ? dated.Where(row => row.End <= cutoff) : dated.Where(row => row.DatesPending || row.End > cutoff);
         }
 
         return dated;
@@ -90,6 +97,8 @@ public static class EnrollmentVisibility
     internal sealed class EnrollmentEnd
     {
         public required Enrollment Enrollment { get; init; }
+
+        public bool DatesPending { get; init; }
 
         public DateTimeOffset? End { get; init; }
     }

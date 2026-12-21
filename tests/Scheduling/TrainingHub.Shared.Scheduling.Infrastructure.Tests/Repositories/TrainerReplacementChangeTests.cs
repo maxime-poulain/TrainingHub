@@ -155,6 +155,15 @@ public class TrainerReplacementChangeTests
         postponed.CanPostpone.Should().BeFalse();
         postponed.CandidateId.Should().BeNull();
         slots.Single(item => item.OccurrenceId != slot.Id.Value).CanPostpone.Should().BeTrue();
+        postponed.DaysPending.Should().Be(0);
+        var deadline = Moments.Now.AddDays(administration ? 14 : 7);
+        _clock.Setup(clock => clock.GetUtcNow()).Returns(deadline.AddTicks(-1));
+        (await ReadAsync(verify, administration)).Items.Single().Slots.Should().NotContain(item => item.ReviewDue);
+        _clock.Setup(clock => clock.GetUtcNow()).Returns(deadline);
+        var due = (await ReadAsync(verify, administration)).Items.Single().Slots.Single(item => item.ReviewDue);
+        due.OccurrenceId.Should().Be(slot.Id.Value);
+        due.DaysPending.Should().Be(administration ? 14 : 7);
+
         var stored = await new TrainingSessionRepository(verify).GetByIdAsync(session.Id);
         stored!.Replacements.Should().BeEmpty();
         stored.Occurrences.Single(item => item.Id == slot.Id).PostponedAt.Should().Be(Moments.Now);

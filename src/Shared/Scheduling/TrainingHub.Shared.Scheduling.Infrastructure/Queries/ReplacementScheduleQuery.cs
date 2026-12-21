@@ -51,8 +51,15 @@ public sealed class ReplacementScheduleQuery(
                     continue;
                 }
 
+                // Derive one live review per undated occurrence. Moving or canceling it
+                // removes the review on the next read, even after a retry.
+                int? daysPending = session.Status == TrainingSessionStatus.Published
+                    && (administration || trainer == session.TrainerId)
+                    && item.PostponedAt is { } since ? Math.Max(0, (now - since).Days) : null;
+
                 slots.Add(new ReplacementSlotDto(item.Id.Value, assigned.Value, item.Schedule.StartsAt, item.Schedule.EndsAt,
                     item.NeedsReplacement, item.PostponedAt is not null,
+                    daysPending, daysPending >= (administration ? 14 : 7),
                     session.Status == TrainingSessionStatus.Published && invitation is null && (administration || session.TrainerId == trainer) && (item.FirstStart > now || item.NeedsReplacement),
                     session.Status == TrainingSessionStatus.Published && (administration || session.TrainerId == trainer)
                         && item.PostponedAt is null && item.FirstStart > now,

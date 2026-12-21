@@ -8,6 +8,8 @@ public sealed record ReplacementSlotDto(
     DateTimeOffset EndsAt,
     bool NeedsReplacement,
     bool Postponed,
+    int? DaysPending,
+    bool ReviewDue,
     bool CanPropose,
     bool CanPostpone,
     bool CanTakeAttendance,

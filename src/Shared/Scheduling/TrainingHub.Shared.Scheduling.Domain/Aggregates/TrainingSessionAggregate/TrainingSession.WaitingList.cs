@@ -129,6 +129,21 @@ public sealed partial class TrainingSession
         }
 
         _waitingEntries.RemoveAll(entry => entry.ExpiresAt <= now);
+        if (DatesPending)
+        {
+            // Keep each place in line but retire the old link and any queued invitation.
+            for (var index = 0; index < _waitingEntries.Count; index++)
+            {
+                var entry = _waitingEntries[index];
+                if (entry.ExpiresAt.HasValue)
+                {
+                    _waitingEntries[index] = WaitingEntry.Join(entry.Member, entry.Position);
+                }
+            }
+
+            return;
+        }
+
         var available = FreePlaces - _waitingEntries.Count(entry => entry.ExpiresAt.HasValue);
         if (available <= 0)
         {

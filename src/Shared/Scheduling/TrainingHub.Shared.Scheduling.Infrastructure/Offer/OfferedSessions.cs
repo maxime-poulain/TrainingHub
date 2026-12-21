@@ -45,6 +45,7 @@ public static class OfferedSessions
             .Where(session => session.TrainingId == trainingId
                               && session.Status == TrainingSessionStatus.Published
                               && !session.KeptForItsParticipants
+                              && !session.Occurrences.Any(day => day.PostponedAt != null)
                               && session.EnrollmentPeriod != null
                               && session.EnrollmentPeriod.ClosesAt > now)
             .OrderBy(session => session.EnrollmentPeriod!.ClosesAt)

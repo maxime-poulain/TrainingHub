@@ -92,6 +92,9 @@
   <data name="SelectClass" xml:space="preserve"><value>Выбрать занятие</value></data>
   <data name="WaitingForTrainer" xml:space="preserve"><value>Требуется замена</value></data>
   <data name="WaitingForAnswer" xml:space="preserve"><value>Ожидаем ответа</value></data>
+  <data name="DaysPending" xml:space="preserve"><value>Дней в ожидании новой даты: {0}</value></data>
+  <data name="ReviewPostponement" xml:space="preserve"><value>Назначьте новую дату или обратитесь к администрации.</value></data>
+  <data name="EscalatedPostponement" xml:space="preserve"><value>Обсудите этот перенос с преподавателем.</value></data>
   <data name="Postponed" xml:space="preserve"><value>Перенесено, дата уточняется</value></data>
   <data name="NewSlot" xml:space="preserve"><value>Согласовать новое время занятия</value></data>
   <data name="NewTime" xml:space="preserve"><value>Предложенное время</value></data>

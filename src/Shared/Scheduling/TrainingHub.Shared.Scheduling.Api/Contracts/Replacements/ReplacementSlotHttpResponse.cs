@@ -21,6 +21,12 @@ public sealed class ReplacementSlotHttpResponse
     /// <summary>Postponed.</summary>
     public required bool Postponed { get; init; }
 
+    /// <summary>Full days since postponement, visible to the responsible trainer and administration.</summary>
+    public required int? DaysPending { get; init; }
+
+    /// <summary>Whether this caller has a pending review for the occurrence.</summary>
+    public required bool ReviewDue { get; init; }
+
     /// <summary>CanPropose.</summary>
     public required bool CanPropose { get; init; }
 

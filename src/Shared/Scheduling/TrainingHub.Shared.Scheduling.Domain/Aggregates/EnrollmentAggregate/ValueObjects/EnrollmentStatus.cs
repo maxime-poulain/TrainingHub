@@ -56,15 +56,16 @@ public sealed class EnrollmentStatus : ValueObject
     private static readonly EnrollmentStatus[] All = [Confirmed, Withdrawn, Canceled, Refused, Excluded];
 
     /// <summary>
-    /// A confirmed enrollment is active until the last occurrence ends, even between occurrences.
+    /// A confirmed enrollment stays active between occurrences and while a new date is pending.
     /// Completion may be recorded later. Neither confirmation nor activity proves attendance.
     /// </summary>
     /// <param name="sessionStatus">The session's current status.</param>
     /// <param name="lastEnd">The latest scheduled end, or null when there are no occurrences.</param>
     /// <param name="now">The instant of the read.</param>
+    /// <param name="datesPending">Whether a postponed occurrence still needs a date.</param>
     /// <returns>Whether the participant still has an active enrollment.</returns>
-    public bool IsActiveAt(TrainingSessionStatus sessionStatus, DateTimeOffset? lastEnd, DateTimeOffset now)
-        => this == Confirmed && sessionStatus == TrainingSessionStatus.Published && now < lastEnd;
+    public bool IsActiveAt(TrainingSessionStatus sessionStatus, DateTimeOffset? lastEnd, DateTimeOffset now, bool datesPending = false)
+        => this == Confirmed && sessionStatus == TrainingSessionStatus.Published && (datesPending || now < lastEnd);
 
     /// <summary>
     /// Determines the full refund owed when no occurrence was delivered (FIN-07, FIN-10, FIN-11).

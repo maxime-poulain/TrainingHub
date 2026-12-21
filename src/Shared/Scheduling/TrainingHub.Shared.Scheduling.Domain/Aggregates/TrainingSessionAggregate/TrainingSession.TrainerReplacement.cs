@@ -56,6 +56,7 @@ public sealed partial class TrainingSession
     private void Postpone(TrainingOccurrence occurrence, DateTimeOffset now, TrainerId? calendarToRelease = null)
     {
         occurrence.Postpone(now);
+        AdvanceWaitingList(now);
         AddDomainEvent(new TrainerReplacementChangedDomainEvent(
             Id, TrainingId, null, null, TrainerId, null, ReplacementOutcome.Postponed, occurrence.Schedule, occurrence.Id, calendarToRelease));
     }
@@ -166,6 +167,8 @@ public sealed partial class TrainingSession
 
                 item.AssignTo(candidateId == TrainerId ? null : candidateId);
             }
+
+            AdvanceWaitingList(now);
         });
     }
 

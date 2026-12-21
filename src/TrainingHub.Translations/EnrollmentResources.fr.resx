@@ -294,4 +294,7 @@
   <data name="PaymentBlocked" xml:space="preserve">
     <value>La somme reste due. Le versement exige une signature dans le délai prévu.</value>
   </data>
+  <data name="NewDatesPending" xml:space="preserve">
+    <value>Confirmée · Nouvelles dates en attente</value>
+  </data>
 </root>

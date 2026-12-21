@@ -325,4 +325,7 @@
     <value>Продолжительность занятия изменилась. Проверьте её и повторите попытку.</value>
   </data>
   <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Выберите подходящего коллегу и будущие занятия. Перенести можно только одно занятие за раз.</value></data>
+  <data name="TrainingSession.DatesPending" xml:space="preserve">
+    <value>Запись приостановлена до подтверждения всех новых дат.</value>
+  </data>
 </root>

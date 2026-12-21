@@ -658,7 +658,10 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   enrollments stay as history
   ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)).
 - A confirmed enrollment in a published session stays active between occurrences and becomes
-  inactive at the last scheduled end. Scheduling stops returning joining details then, even
+  inactive at the last scheduled end once all dates are known. A pending date keeps
+  the seat active without granting joining details. Scheduling pauses intake and
+  preserves the waiting order until all dates are known (WAI-12). Joining details
+  disappear when no dated occurrence has time left, even
   when the attendance worker is still waiting for an occurrence outcome. Individual participation
   depends on marks and occurrence outcomes (ENR-42–43, [ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).
 - A trainer can read another trainer's latest eligible evaluation and unexpired refusal motive by participant. The

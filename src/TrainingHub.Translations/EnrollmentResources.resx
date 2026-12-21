@@ -294,4 +294,7 @@
   <data name="PaymentBlocked" xml:space="preserve">
     <value>The amount is still owed. Payment requires a signature within the deadline.</value>
   </data>
+  <data name="NewDatesPending" xml:space="preserve">
+    <value>Confirmed · New dates pending</value>
+  </data>
 </root>

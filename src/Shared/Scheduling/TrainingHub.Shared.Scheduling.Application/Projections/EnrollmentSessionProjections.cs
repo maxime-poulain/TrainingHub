@@ -185,8 +185,11 @@ public static class EnrollmentSessionProjections
 
         List<EnrollmentOccurrenceDto> occurrences =
             [.. session.Occurrences.Select(occurrence => occurrence with { Seat = SeatOn(enrollment, occurrence.Id) })];
-        var active = EnrollmentStatus.FromName(enrollment.Status).IsActiveAt(
-            TrainingSessionStatus.FromName(session.Status), occurrences.Max(occurrence => (DateTimeOffset?)occurrence.EndsAt), now);
+        var status = EnrollmentStatus.FromName(enrollment.Status);
+        var sessionStatus = TrainingSessionStatus.FromName(session.Status);
+        var scheduled = occurrences.FindAll(day => !day.Postponed);
+        var lastEnd = scheduled.Max(day => (DateTimeOffset?)day.EndsAt);
+        var active = status.IsActiveAt(sessionStatus, lastEnd, now, datesPending: scheduled.Count < occurrences.Count);
 
         return enrollment with
         {
@@ -199,8 +202,8 @@ public static class EnrollmentSessionProjections
             Session = session with
             {
                 Occurrences = occurrences,
-                Access = active
-                    ? SessionAccess.For(enrollment.Status, [.. occurrences.Select(occurrence => occurrence.Seat!).Distinct()], session.EveryAccess)
+                Access = active && now < lastEnd
+                    ? SessionAccess.For(enrollment.Status, [.. scheduled.Select(day => day.Seat!).Distinct()], session.EveryAccess)
                     : null,
                 EveryAccess = null
             }

@@ -494,7 +494,11 @@ still leads to the session in My enrollments. A refused command raises no event
 ([LIF-05 and LIF-07](../functional/scheduling-rules.md#3-lifecycle-of-a-training-session),
 [ENR-07 and ENR-23](../functional/scheduling-rules.md#8-enrollment-and-withdrawal)).
 
-**The last scheduled end (ENR-42–43).** Time alone ends enrollment activity. No command
+**Pending dates (WAI-12, ENR-42).** Postponing a class without a new date pauses intake.
+A waiting member keeps their position. Confirming the final date resumes invitations
+only within the original enrollment period. Each pending date keeps the seat active.
+
+**The last scheduled end (ENR-42–43).** Once all dates are known, time alone ends enrollment activity. No command
 or event changes the confirmed enrollment. The member still sees the session in history
 without joining details. Later, the attendance worker can complete the session. That event
 records no individual attendance ([ADR 0166](../adr/0166-separate-enrollment-activity-from-attendance.md)).

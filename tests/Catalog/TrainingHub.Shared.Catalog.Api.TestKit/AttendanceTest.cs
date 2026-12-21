@@ -586,6 +586,58 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             .GetProperty("items").EnumerateArray().Should().BeEmpty();
     }
 
+    /// <summary>After the obsolete end, the participant keeps a seat and waits for a real appointment.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Postponement_KeepsTheSeatUntilCancellationOrRescheduling(bool cancel)
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, occurrenceId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        var session = $"/TrainingSession/{sessionId}";
+        var start = (await trainer.GetFromJsonAsync<JsonElement>(session))
+            .GetProperty("occurrences")[0].GetProperty("startsAt").GetDateTimeOffset();
+        (await trainer.PostAsJsonAsync("/TrainerReplacement/postpone",
+            new { trainingSessionId = sessionId, occurrenceId, expectedStart = start }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+
+        var detail = $"/Enrollment/{enrollmentId}";
+        var history = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items")[0];
+        foreach (var row in new[] { history, await member.GetFromJsonAsync<JsonElement>(detail) })
+        {
+            row.GetProperty("status").GetString().Should().Be("Confirmed");
+            row.GetProperty("isActive").GetBoolean().Should().BeTrue();
+            row.GetProperty("refundPending").GetBoolean().Should().BeFalse();
+            var view = row.GetProperty("session");
+            view.GetProperty("occurrences")[0].GetProperty("postponed").GetBoolean().Should().BeTrue();
+            (view.TryGetProperty("access", out var access) && access.ValueKind != JsonValueKind.Null).Should().BeFalse();
+        }
+
+        if (cancel)
+        {
+            (await trainer.PostAsJsonAsync($"{session}/cancel", new { cause = "TrainerUnavailable" }))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        var move = await trainer.PostAsJsonAsync($"{session}/occurrences/{occurrenceId}/reschedule",
+            new { day = Iso(PlanningDay), startsAt = "10:10:00", endsAt = "10:20:00", reason = "Unforeseen" });
+        var updated = await member.GetFromJsonAsync<JsonElement>(detail);
+        if (cancel)
+        {
+            move.IsSuccessStatusCode.Should().BeFalse();
+            updated.GetProperty("status").GetString().Should().Be("Canceled");
+            updated.GetProperty("fullRefundDue").GetDecimal().Should().Be(544.50m);
+        }
+        else
+        {
+            move.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var view = updated.GetProperty("session");
+            view.GetProperty("occurrences")[0].GetProperty("startsAt").GetDateTimeOffset().Should().Be(start.AddHours(2));
+            view.GetProperty("access").GetProperty("remoteUrl").GetString().Should().NotBeNullOrEmpty();
+        }
+    }
+
     /// <summary>The invited colleague gains access at the accepted start and loses it at the end.</summary>
     [Fact]
     public async Task Replacement_CanReviewDisciplineOnlyDuringAcceptedTeaching()
