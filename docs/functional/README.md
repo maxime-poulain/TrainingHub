@@ -14,7 +14,7 @@ Read them in this order: each stops where the next begins.
 |---|---|
 | [identity-and-access-rules.md](identity-and-access-rules.md) | Accounts: registering as a member, signing in and the token, proving an address, recovering a password, erasing one's account, the roles and policies, what a suspension takes away, the administrator, the browser session, anti-abuse, languages and the account notices |
 | [catalog-rules.md](catalog-rules.md) | The Catalog: becoming a trainer and the trainer's profile and portrait, trainings and their life, the quota of ten, the transfer of a training, the public catalog, contacting a trainer, the administration's sanctions, and the notices and facts the Catalog causes |
-| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their occurrences, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (payments and refunds) |
+| [scheduling-rules.md](scheduling-rules.md) | Scheduling: sessions and their occurrences, the trainer's calendar, delivery and the room, enrollment and seats, the price, rescheduling and canceling, the minimum and its settlement, attendance, occurrence evaluations and session completion, the notices to participants and trainers, and what was decided and not built yet (moving money) |
 
 The [participant retention policy](participant-retention.md) explains financial retention (OPEN-15) and
 the 12-month alert window (OPEN-25).

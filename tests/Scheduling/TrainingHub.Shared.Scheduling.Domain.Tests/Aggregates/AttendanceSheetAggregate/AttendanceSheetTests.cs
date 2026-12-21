@@ -338,6 +338,22 @@ public sealed class AttendanceSheetTests
     }
 
     /// <summary>
+    /// Declaring a day not given raises nothing a notice could follow: the outcome stays on the
+    /// private sheet and no participant is told (NOT-34).
+    /// </summary>
+    [Fact]
+    public async Task DeclareNotGiven_RaisesNoDomainEvent()
+    {
+        var (sheet, _) = await OpenAsync();
+        sheet.ClearDomainEvents();
+
+        sheet.DeclareNotGiven(NotGivenCause.VenueUnavailable, null, FirstDayEnd).ShouldBeSuccess();
+
+        sheet.Outcome!.Kind.Should().Be(OccurrenceOutcome.NotGivenName);
+        sheet.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
     /// A day nobody attested is presumed given seven days after it ends, never sooner.
     /// </summary>
     [Fact]

@@ -876,11 +876,10 @@ The remaining gaps are listed here. The
   ([OPEN-15](../functional/participant-retention.md))?
 - **Payments.** Scheduling calculates entitlements. Transferring funds remains open.
   A canceled enrollment keeps its agreed price and its seat history.
-- **Replacement assignment.** The session retains its principal. A confirmed replacement may act during the assignment. A colleague accepts specific future occurrences and takes their attendance and evaluations. An absence can be flagged before a colleague is known. The responsible trainer or administration can also confirm a postponement immediately, independently of any invitation (ADR 0183).
-- **Participant logistics (#258).** The replacement workflow (#256) must trigger the alert
-  immediately when postponement is certain or at the scheduled start if nobody has accepted
-  by then (NOT-27). An attendance outcome comes too late. SES-17 still prevents a venue change after enrollment (NOT-30).
-  A change of trainer alone requires no participant alert (NOT-31).
+- **Venue alerts (#258).** NOT-30 decides who hears about a change of venue, but SES-17 refuses
+  any change of venue or delivery mode once someone has enrolled or a replacement is under way, so
+  no alert can be sent yet. Temporary cover (ADR 0183), postponement alerts (NOT-27) and the
+  silence of an interruption or of a day declared not given (NOT-28, NOT-34) are built.
 
 ---
 

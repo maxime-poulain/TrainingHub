@@ -445,7 +445,7 @@ published session's every occurrence has an outcome (ADR 0145). The handler stag
 for a thank-you email even when every outcome is `NotGiven`. The email makes no
 claim about attendance (ADR 0180, NOT-29).
 Recording an interruption sends no additional notice beyond the usual cancellation
-message (NOT-28). A change of trainer alone stays private (NOT-31).
+message (NOT-28), and declaring an occurrence not given notifies nobody (NOT-34). A change of trainer alone stays private (NOT-31).
 For a reschedule with both starts still ahead, a second consumer simulates a text
 message independently of the email (NOT-32).
 

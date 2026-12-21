@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -184,6 +185,27 @@ public sealed class TrainingSessionSeatTests
         TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, elsewhere, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
 
+        session.Delivery.Should().Be(Deliveries.Onsite());
+    }
+
+    /// <summary>
+    /// A replacement request freezes the delivery mode and the place before anybody enrolls, so a
+    /// colleague is never asked to teach somewhere else than what they accepted (SES-17).
+    /// </summary>
+    [Fact]
+    public void AReplacementRequest_FreezesTheDeliveryModeAndThePlace()
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid());
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now)
+            .ShouldBeSuccess();
+        var colleague = TrainerCalendar.OpenFor(TrainerId.Generate());
+
+        TrainingSessionPlanningDomainService.ProposeReplacement(
+                session, colleague, UserId.Generate(), [session.Occurrences.MaxBy(day => day.Schedule.StartsAt)!.Id], Moments.Now)
+            .ShouldBeSuccess();
+
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
         session.Delivery.Should().Be(Deliveries.Onsite());
     }
 

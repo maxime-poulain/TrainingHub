@@ -1,6 +1,9 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Infrastructure.Outbox;
 using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Interceptors;
+using TrainingHub.Shared.Infrastructure.ThirdParty.EfCore.Outbox;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
@@ -20,7 +23,8 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.EventHandlers;
 
 /// <summary>
 /// A canceled session opens, in the save that canceled it, the sheet of each day it had already
-/// held, so that the day keeps an outcome (ADR 0145).
+/// held, so that the day keeps an outcome (ADR 0145), and announces an interrupted day through the
+/// cancellation notice alone (NOT-28).
 /// </summary>
 public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
 {
@@ -131,6 +135,46 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
             .Should().BeEmpty();
     }
 
+    /// <summary>
+    /// A cancellation that cuts an occurrence short stages the one cancellation fact behind the usual
+    /// participant notice, and declaring the minutes taught afterwards stages nothing more: an
+    /// interruption has no notice of its own (NOT-28).
+    /// </summary>
+    [Fact]
+    public async Task ACancellationDuringAnOccurrence_StagesOnlyTheCancellationNotice()
+    {
+        var (calendar, session, _) = await StoreATwoDaySessionAsync();
+        var day = session.Occurrences.MinBy(candidate => candidate.Schedule.StartsAt)!;
+        var canceledAt = day.Schedule.StartsAt.AddMinutes(90);
+
+        var raised = await CancelAsync(session.Id, calendar.Id, canceledAt);
+
+        raised.Should().ContainSingle(domainEvent => domainEvent is TrainingSessionCanceledDomainEvent);
+        raised.Should().NotContain(domainEvent => domainEvent is TrainingOccurrenceRescheduledDomainEvent
+            || domainEvent is TrainerReplacementChangedDomainEvent, "the interruption is announced by the cancellation alone");
+        (await ReadSheetAsync(day.Id))!.Outcome!.Kind.Should().Be(OccurrenceOutcome.InterruptedName);
+        var staged = await ReadOutboxAsync();
+        staged.Should().ContainSingle("the cancellation is the only fact the interruption stages")
+            .Which.Name.Should().Be("TrainingSessionCanceled");
+        staged.Single().Payload.Should().Contain(session.Id.Value.ToString());
+
+        var dispatched = new RecordingDispatcher();
+        await using (var context = _store.OpenSession(new DomainEventInterceptor(dispatched)))
+        {
+            var sheets = new AttendanceSheetRepository(context);
+            var canceled = (await new TrainingSessionRepository(context).GetByIdAsync(session.Id))!;
+            var sheet = (await sheets.GetByOccurrenceAsync(day.Id))!;
+            sheet.DeclareTaughtMinutes(canceled, 75, UserId.Generate(), canceledAt.AddHours(1)).ShouldBeSuccess();
+            sheets.Update(sheet);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        (await ReadSheetAsync(day.Id))!.Outcome!.TaughtMinutes.Should().Be(75, "the declaration was saved");
+        dispatched.Events.Should().BeEmpty("declaring the minutes taught raises nothing a notice could follow");
+        (await ReadOutboxAsync()).Select(message => message.Id)
+            .Should().BeEquivalentTo(staged.Select(message => message.Id), "the declaration stages no fact");
+    }
+
     private async Task<(TrainerCalendar Calendar, TrainingSession Session, Enrollment Enrollment)> StoreATwoDaySessionAsync()
     {
         var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
@@ -159,7 +203,7 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
         return (calendar, session, enrollment);
     }
 
-    private async Task CancelAsync(TrainingSessionId sessionId, TrainerId trainerId, DateTimeOffset at)
+    private async Task<IReadOnlyList<IDomainEvent>> CancelAsync(TrainingSessionId sessionId, TrainerId trainerId, DateTimeOffset at)
     {
         var dispatcher = new CancellationDispatcher();
         await using var context = _store.OpenSession(new DomainEventInterceptor(dispatcher));
@@ -174,6 +218,15 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
         calendarRepository.Update(calendar);
 
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
+
+        return dispatcher.Dispatched;
+    }
+
+    private async Task<IReadOnlyList<OutboxMessage>> ReadOutboxAsync()
+    {
+        await using var context = _store.OpenSession();
+
+        return await context.Set<OutboxMessage>().AsNoTracking().ToListAsync();
     }
 
     private async Task<AttendanceSheet?> ReadSheetAsync(TrainingOccurrenceId day)
@@ -184,22 +237,41 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The one reaction under test, dispatched the way the hosts dispatch it: before the save, over
+    /// The reactions under test, dispatched the way the hosts dispatch them: before the save, over
     /// the context being saved.
     /// </summary>
     private sealed class CancellationDispatcher : IDomainEventDispatcher
     {
         public SchedulingDbContext Context { get; set; } = null!;
 
+        public List<IDomainEvent> Dispatched { get; } = [];
+
         public async Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
         {
+            Dispatched.AddRange(domainEvents);
             var handler = new OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler(
                 new TrainingSessionRepository(Context), new EnrollmentRepository(Context), new AttendanceSheetRepository(Context));
+            var publisher = new PublishIntegrationEventWhenTrainingSessionCanceledDomainEventHandler(
+                new OutboxIntegrationEventPublisher<ISchedulingUnitOfWork>(new OutboxSession(Context), TimeProvider.System));
 
             foreach (var canceled in domainEvents.OfType<TrainingSessionCanceledDomainEvent>())
             {
                 await handler.Handle(canceled, cancellationToken);
+                await publisher.Handle(canceled, cancellationToken);
             }
+        }
+    }
+
+    /// <summary>Keeps every domain event a save dispatches, and reacts to none.</summary>
+    private sealed class RecordingDispatcher : IDomainEventDispatcher
+    {
+        public List<IDomainEvent> Events { get; } = [];
+
+        public Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
+        {
+            Events.AddRange(domainEvents);
+
+            return Task.CompletedTask;
         }
     }
 }
