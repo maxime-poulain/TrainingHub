@@ -20,9 +20,40 @@ public static class EnrollmentVisibility
         this SchedulingDbContext context, DateTimeOffset now, CancellationToken cancellationToken)
         => ByExpiry(context, now, expired: true).CountAsync(cancellationToken);
 
-    private static IQueryable<Enrollment> ByExpiry(SchedulingDbContext context, DateTimeOffset now, bool expired)
+    internal static IQueryable<EnrollmentEnd> ExpiredEnrollments(this SchedulingDbContext context, DateTimeOffset now)
+        => DatedByExpiry(context, now, expired: true);
+
+    // Neither visible nor expired: nothing says when these ended, so they wait for a person to review them.
+    internal static Task<int> CountUndatedEnrollmentsAsync(this SchedulingDbContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
+
+        return Ends(context).CountAsync(row => row.End == null, cancellationToken);
+    }
+
+    // The instant each enrollment ended, or null when nothing says: no ending of its own and no occurrence.
+    private static IQueryable<EnrollmentEnd> Ends(SchedulingDbContext context)
+        => from enrollment in context.Enrollments
+           select new EnrollmentEnd
+           {
+               Enrollment = enrollment,
+               End = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ?? enrollment.ExcludedAt ??
+                   context.Set<TrainingOccurrence>()
+                       .Where(occurrence => EF.Property<TrainingSessionId>(occurrence, TrainingSessionConfiguration.OccurrenceForeignKey)
+                           == enrollment.TrainingSessionId)
+                       .OrderByDescending(occurrence => occurrence.Schedule.EndsAt)
+                       .Select(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt)
+                       .FirstOrDefault(),
+           };
+
+    private static IQueryable<Enrollment> ByExpiry(SchedulingDbContext context, DateTimeOffset now, bool expired)
+        => DatedByExpiry(context, now, expired).Select(row => row.Enrollment);
+
+    private static IQueryable<EnrollmentEnd> DatedByExpiry(SchedulingDbContext context, DateTimeOffset now, bool expired)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var dated = Ends(context);
 
         // Compare columns to UTC constants so both SQL Server and SQLite can evaluate the query.
         var utc = now.ToUniversalTime();
@@ -33,17 +64,6 @@ public static class EnrollmentVisibility
             // Subtracting months alone would bring later times on February 28 back into view.
             cutoff = new DateTimeOffset(cutoff.Date.AddDays(1), TimeSpan.Zero).AddTicks(-1);
         }
-
-        var dated =
-            from enrollment in context.Enrollments
-            let end = enrollment.WithdrawnAt ?? enrollment.RefusedAt ?? enrollment.CanceledAt ?? enrollment.ExcludedAt ??
-                context.Set<TrainingOccurrence>()
-                    .Where(occurrence => EF.Property<TrainingSessionId>(occurrence, TrainingSessionConfiguration.OccurrenceForeignKey)
-                        == enrollment.TrainingSessionId)
-                    .OrderByDescending(occurrence => occurrence.Schedule.EndsAt)
-                    .Select(occurrence => (DateTimeOffset?)occurrence.Schedule.EndsAt)
-                    .FirstOrDefault()
-            select new { Enrollment = enrollment, End = end };
 
         // Compare both sides explicitly. A missing end cannot establish either status.
         // February 28 and 29 can both expire on February 28, each at its own time of day.
@@ -62,6 +82,13 @@ public static class EnrollmentVisibility
             dated = expired ? dated.Where(row => row.End <= cutoff) : dated.Where(row => row.End > cutoff);
         }
 
-        return dated.Select(row => row.Enrollment);
+        return dated;
+    }
+
+    internal sealed class EnrollmentEnd
+    {
+        public required Enrollment Enrollment { get; init; }
+
+        public DateTimeOffset? End { get; init; }
     }
 }

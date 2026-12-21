@@ -285,6 +285,29 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         return Result.Success();
     }
 
+    /// <summary>
+    /// Sever the account link after the retention query has established expiry (RET-04).
+    /// The required participant key becomes unique to this episode, even across repeated
+    /// enrollments. No account is created and no mapping to the former account is kept.
+    /// </summary>
+    public Result UnlinkExpiredParticipant(DateTimeOffset? endedAt, DateTimeOffset now)
+    {
+        if (endedAt is null || !ParticipantRetention.EnrollmentExpired(endedAt.Value, now))
+        {
+            return Result.Success();
+        }
+
+        Participant = UserId.Create(Id.Value);
+        RefusalMotive = null;
+        ExclusionMotive = null;
+        ExclusionDocument = null;
+        ExcludedBy = null;
+        _reprimands.Clear();
+        _correctedExclusions.Clear();
+
+        return Result.Success();
+    }
+
     /// <summary>Forget the expired reason while keeping the refusal and the agreed price.</summary>
     public Result RemoveExpiredRefusalMotive(DateTimeOffset now)
     {

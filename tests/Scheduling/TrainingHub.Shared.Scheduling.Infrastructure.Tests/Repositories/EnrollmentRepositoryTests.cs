@@ -44,7 +44,7 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         (await ReadAsync(repository => repository.GetByIdAsync(withdrawn.Id)))!.AgreedPrice.Should().Be(withdrawn.AgreedPrice);
     }
 
-    /// <summary>Only a known end starts the clock. The report counts enrollments, without reading their details.</summary>
+    /// <summary>Only a known end starts the clock. An unknown end is counted apart. The report counts enrollments, without reading their details.</summary>
     [Fact]
     public async Task RetentionReport_CountsEachEnrollmentOnceAndKeepsItsEvidence()
     {
@@ -70,6 +70,12 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         (await CountRetainedAsync(cutoff.AddTicks(-1))).Should().Be(1);
         (await CountRetainedAsync(cutoff.ToOffset(TimeSpan.FromHours(2)))).Should().Be(2);
         (await CountRetainedAsync(cutoff)).Should().Be(2);
+        await using (var review = _store.OpenSession())
+        {
+            var batch = new ParticipantRetentionBatch(review, new AttendanceSheetRepository(review),
+                new EnrollmentRepository(review), new SchedulingUnitOfWork(review));
+            (await batch.CountUndatedEnrollmentsAsync()).Should().Be(1, "only the legacy enrollment has no known end");
+        }
 
         var stored = (await ReadAsync(repository => repository.GetByIdAsync(held.Id)))!;
         stored.Participant.Should().Be(participant);
