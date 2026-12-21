@@ -836,6 +836,7 @@ public sealed class EnrollmentsTests : ComponentTest
             snackbar.Message == "The session has begun. An enrollment can no longer be withdrawn or refused."));
         page.WaitForAssertion(() => _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2)));
         page.WaitForAssertion(() => page.FindAll(".th-enrollment-day").Should().HaveCount(2));
+        page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Confirmed");
         page.FindAll(".th-enrollment-withdraw").Should().BeEmpty();
         _enrollments.Verify(client => client.WithdrawEnrollmentAsync(open.Id), Times.Once);
     }
