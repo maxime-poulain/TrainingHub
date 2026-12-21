@@ -1,72 +1,129 @@
 ---
 name: traininghub-domain
-description: Model or review TrainingHub aggregates, domain events, typed IDs, value objects, domain services, ports and Result behaviors. Detect primitive obsession in business rules shared by classic DDD and CQRS.
+description: Models and reviews the shared TrainingHub domain, meaning aggregates, entities, value objects, typed IDs, domain events, error codes, ports, specifications and recorded domain services, where every business method answers a Result. Use when adding or changing a business rule or a behavior of Trainer, Training, TrainingSession, TrainerCalendar, Enrollment or AttendanceSheet, a factory, a value object or an error code; when a primitive such as a string, Guid, int or decimal carries business meaning; when a rule depends on the present instant; or when reviewing any change under src/Shared/*/*.Domain. Both the classic DDD and the CQRS stacks call this one domain.
 ---
 
 # TrainingHub domain
 
-One domain serves both stacks: the layered host and the CQRS host call the same aggregates in
-`src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain` and
-`src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Domain`, over the building blocks of the
-kernel, `src/Shared/TrainingHub.Shared`. A rule written there is written once. Nearly every modeling
-question has been decided in a record under `docs/adr/` or in the README's domain model section and
-is held by an architecture rule, so the work is to find the decision and follow its neighbors.
+Both hosts call the same aggregates in `src/Shared/Catalog/TrainingHub.Shared.Catalog.Domain` and
+`src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Domain`, built on the kernel in
+`src/Shared/TrainingHub.Shared`. A rule written there is written once. Nearly every modeling question
+is already decided by an ADR and held by an architecture rule, so find the decision and copy the
+nearest neighbor instead of choosing again.
 
-## How this skill relates to general DDD advice
+## Rules that hold for every change
 
-General DDD knowledge is welcome for finding the aggregate a rule belongs to and for naming things
-in the language of the business. Several decisions here differ from what a general guide teaches.
-Do not "fix" them:
+1. **Every public or internal mutation of an aggregate root answers `Result` or `Task<Result>`**, even
+   when nothing can refuse it today. It then ends on `return Result.Success();`, as
+   `Trainer.MarkForDeletion` does. A value-producing operation answers `Result<T>` with the value or
+   the errors. Only `private` and `protected` helpers, such as `AddDomainEvent`, may return `void`
+   (ADR 0130, `NoBehaviorOfAnAggregate_AnswersNothing`).
+2. **A business refusal is a failed `Result`, never an exception.** An exception signals a programming
+   error, such as a null argument caught by `ArgumentNullException.ThrowIfNull`.
+3. **Nothing changes before the last check passes**, and a domain event is raised only for what
+   actually changed. A refused behavior leaves state and pending events exactly as they were.
+4. **The domain never reads a clock.** A rule that depends on time takes `DateTimeOffset now`
+   (ADR 0113, `NoDomainType_ReadsAClock`).
+5. **No primitive where a business value exists.** Identity is a typed ID. A value with rules,
+   equality or behavior is a sealed `ValueObject` with one private constructor and a factory
+   answering `Result<T>`.
+6. **Every refusal uses a code from its aggregate's `*ErrorCodes` holder**, valued
+   `{Aggregate}.{WhatWasRefused}`, with a message that is a full sentence.
+7. **Every caller uses the answer.** `Bind` continues on success, `Match` or `MatchAsync` produces an
+   answer, `Switch` runs effects, and a save happens only on success. A local that holds a result is
+   named `result` or ends in `Result` (ADR 0131).
 
-- **A business refusal is a `Result`, never an exception.** An exception is for a programming
-  error, such as a null argument.
-- **Every public business method returns `Result` or `Result<T>`.** A public action that
-  only raises an event still returns `Result.Success()`, as in `Trainer.MarkForDeletion`.
-  A value-producing operation returns `Result<T>` with the value or the errors. Trace both
-  branches in each caller. Private and protected helpers such as `AddDomainEvent` may return
-  `void`. Preserve the additional ADR 0130 guard on internal aggregate root mutations.
+## Deliberate departures from general DDD advice
+
+These look like mistakes to a general checklist and are not. Do not "fix" them. Changing one takes a
+new ADR that amends the old one (see the `traininghub-adr` skill).
+
 - **No domain service by default.** A fact the aggregate lacks comes to it through a port declared
-  beside it, and the aggregate decides (ADR 0030). A domain service exists only by record.
-- **One use case may change a session and its trainer's calendar together**, through one recorded
-  domain service (ADR 0117). "One aggregate per transaction" is not the rule here.
-- **The domain is handed the present instant and never reads a clock** (ADR 0113).
-- **A specification names a business rule or does not exist.** There is no query language built on
-  specifications (ADR 0028).
-- **Classes are sealed unless inheritance is a decision** (ADR 0014).
+  beside it, and the aggregate decides (ADR 0030). A domain service exists only by record (ADR 0036).
+- **One use case may change a session and its trainer's calendar together**, through
+  `TrainingSessionPlanningDomainService` (ADR 0117). "One aggregate per transaction" is not the rule.
+- **A specification names a business rule.** It is not a query language (ADR 0028).
+- **Classes are sealed** unless inheritance is a recorded decision (ADR 0014).
+- **A value object is a class**, never a `record` or a `struct`, and a closed set is a `ValueObject`
+  with static instances, never an `enum`.
 
-When a general finding contradicts one of these, the change is a new record that amends the old
-one, never a quiet edit.
+## Workflow
 
-## The method
+Copy this checklist and tick it as you go:
 
-1. **Find the aggregate that owns the rule, in its own context.** A rule about a session is not
-   written in the Catalog. What another context owns is named by value and asked through a port.
-2. **Check for primitive obsession.** Use typed IDs for identity and value objects for
-   business values with rules, equality or behavior. Convert boundary data before invoking
-   the aggregate. Keep request objects out of the domain. Read
-   `references/values-and-identifiers.md`.
-3. **Write the behavior on the aggregate, and make it answer a `Result`.** Guard, check every rule,
-   then change, raise the fact, and answer. Read `references/aggregates.md` before writing or
-   changing any behavior; it holds the rule on return types and how to write one nothing refuses.
-4. **Bring what the aggregate lacks to it.** A fact through a port beside the aggregate; a decision
-   with no home through a recorded domain service. Read `references/beyond-one-aggregate.md`.
-5. **Prove it in the domain's own test project.** Use the builders and `Result` assertions.
-   Test success, emitted events and actual refusals. Never invent a refusal for coverage.
+```
+Domain change:
+- [ ] 1. Owner found: the aggregate and its context are named
+- [ ] 2. Inputs typed: value objects and typed IDs, no business primitive
+- [ ] 3. Behavior written: guard, check every rule, change, raise, answer
+- [ ] 4. Missing facts brought in through a port or a recorded domain service
+- [ ] 5. Every caller in both stacks handles the answer
+- [ ] 6. Facts written in the domain test project
+- [ ] 7. Verification loop green
+```
 
-## Before calling it done
+1. **Find the owner.** Read the rule in `docs/functional/` and the terms in
+   `docs/strategic-design/ubiquitous-language.md`. Place the rule on the aggregate of its own context,
+   using the context map in `CLAUDE.md`. Name what another context owns by value, with this context's
+   own identifier, and ask for it through a port. Open the closest existing behavior and copy its shape.
+2. **Type the inputs.** Swap two parameters of the same primitive type in your head. If the swap
+   changes the rule, each one needs its own value object. Convert boundary data in the application
+   layer, never in the aggregate. Read `references/values-and-identifiers.md`.
+3. **Write the behavior** in this order: guard the arguments, check every rule, change the state, raise
+   `{Aggregate}{WhatHappened}DomainEvent`, then answer. Keep the failure contract of the neighbor:
+   collect independent refusals in an `ErrorCollection` where the operation reports them all, and
+   stop at the first refusal for sequential transitions. Respect recorded access boundaries, such as
+   `internal` behaviors that only a domain service reaches. Read `references/aggregates.md`.
+4. **Bring what the aggregate lacks.** A fact arrives through a port beside the aggregate and the
+   behavior becomes `async`. A decision with no single owner goes through a recorded domain service.
+   Read `references/beyond-one-aggregate.md`.
+5. **Trace every caller** in `src/DDD`, `src/DDDWithCqrs`, domain event handlers and the development
+   seed. Each one must use the answer and save only on success. For the application side, apply the
+   `traininghub-use-case` skill.
+6. **Prove it** in `tests/Catalog/TrainingHub.Shared.Catalog.Domain.Tests` or
+   `tests/Scheduling/TrainingHub.Shared.Scheduling.Domain.Tests`, with the builders under `Helpers/`.
+   Cover the success with its new state and event, and each real refusal with its code, unchanged state
+   and no new event. Test time limits just before, at and just after the boundary by handing instants.
+   Never invent a refusal to reach coverage. Name each fact `Behavior_Situation_Outcome`.
 
-- Every public or internal aggregate root mutation answers `Result` or `Task<Result>`.
-  Check the signature of the business operation separately from its helpers.
-- No public constructor, no public setter, no mutable collection handed out, no reference to
-  another aggregate; every new class is sealed.
-- Every value object has one private constructor and a factory answering `Result<T>`.
-- Every refusal carries a code declared on its aggregate's `*ErrorCodes` holder, prefixed with the
-  aggregate's name, and a message that is a sentence.
-- Nothing is changed before the last check has passed. A fact is raised only for what changed.
-- No clock is read in a domain project: the behavior takes `DateTimeOffset now`.
-- No new `*Service` in the domain without its record and its pin.
-- Every caller uses the answer, with `Match`, `MatchAsync`, `Bind` or `Switch`. None drops it.
-- Facts in the domain test project cover each refusal and the success, with AwesomeAssertions.
-- XML documentation on every public member, a clean Release build with zero warnings and the
-  architecture suite green. If a decision changed, a new record, its row in `docs/adr/README.md`
-  and the rule that holds it.
+## Verification loop
+
+```bash
+dotnet build TrainingHub.slnx -c Release --no-incremental
+dotnet test tests/Catalog/TrainingHub.Shared.Catalog.Domain.Tests -c Release --no-build
+dotnet test tests/Scheduling/TrainingHub.Shared.Scheduling.Domain.Tests -c Release --no-build
+dotnet test tests/TrainingHub.Architecture.Tests -c Release --no-build
+```
+
+Run the domain test project of the context you changed. When something fails, fix it and rerun only
+what failed until everything passes. The architecture suite catches public setters, public
+constructors, unsealed classes, clock reads, codes built at the call site and behaviors that answer
+`void`.
+
+## Done when
+
+- [ ] Every public or internal root mutation answers `Result` or `Task<Result>`, checked separately
+      from its private helpers.
+- [ ] No public constructor, public setter, mutable collection handed out or reference to another
+      aggregate, and every new class is sealed.
+- [ ] Every value object has one private constructor and a factory answering `Result<T>`.
+- [ ] Every refusal carries a code of its aggregate's holder and a full-sentence message.
+- [ ] No clock is read in a domain project.
+- [ ] No new `*DomainService` exists without its ADR and its entry in `RecordedDomainServices`.
+- [ ] Every caller handles the answer, in both stacks.
+- [ ] Domain tests cover the success and each refusal, with AwesomeAssertions and
+      `ResultAssertionExtensions`.
+- [ ] XML documentation on every public member, a clean Release build with zero warnings and a green
+      architecture suite.
+- [ ] If a decision changed: a new ADR, its index row and its rule, through `traininghub-adr`.
+
+## References
+
+| Read | When |
+|---|---|
+| `references/aggregates.md` | Before writing or changing a behavior, a factory, a domain event, an entity inside an aggregate or the handling of a `Result` |
+| `references/values-and-identifiers.md` | Before adding a value object, a value of a closed set, a typed ID or an error code |
+| `references/beyond-one-aggregate.md` | When the rule needs a fact the aggregate lacks, a second aggregate, a specification or another context |
+
+For a review, apply the same rules and the "Done when" list to the diff without editing. Report each
+finding with its file and line, the rule it breaks and the smallest example that shows it.
