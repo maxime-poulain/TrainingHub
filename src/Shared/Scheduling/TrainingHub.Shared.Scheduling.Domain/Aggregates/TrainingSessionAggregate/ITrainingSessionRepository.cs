@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
@@ -16,6 +17,13 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </remarks>
 public interface ITrainingSessionRepository
 {
+    /// <summary>Hold the member's calendar stable against competing commitments until the write commits.</summary>
+    Task<ICommitmentLock> LockCommitmentsAsync(UserId member, CancellationToken cancellationToken = default);
+
+    /// <summary>The member's confirmed attendance and assigned teaching in other published sessions.</summary>
+    Task<IReadOnlyList<OccurrenceSchedule>> GetCommitmentsAsync(
+        UserId member, TrainerId? trainer, TrainingSessionId exceptSession, CancellationToken cancellationToken = default);
+
     /// <summary>Published sessions with an outstanding invitation or a future assignment for this colleague.</summary>
     Task<IReadOnlyList<TrainingSession>> GetReplacementDutiesAsync(
         TrainerId trainer, DateTimeOffset now, CancellationToken cancellationToken = default);

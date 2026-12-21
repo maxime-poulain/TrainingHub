@@ -111,9 +111,8 @@ public static class ProblemResultExtensions
     /// culture the localization middleware resolved: a hit answers that language's sentence, a
     /// miss keeps the sentence the layer authored — which covers the codes whose messages
     /// interpolate runtime values, the codes several sentences share, and everything the catalog
-    /// has not learned yet. An English request reads the neutral entries, which restate the
-    /// domain's sentences verbatim, so the English wire is byte-identical to what the domain
-    /// wrote. The codes themselves never move: a client branching on them keeps its logic in
+    /// has not learned yet. A resource with a placeholder wraps the invariant detail supplied by
+    /// the application, such as a conflicting time interval. The codes themselves never move: a client branching on them keeps its logic in
     /// every language.
     /// </remarks>
     private static List<ErrorHttpResponse> Translate(
@@ -133,7 +132,7 @@ public static class ProblemResultExtensions
 
         return [.. errors.Select(error =>
         {
-            var sentence = localizer[error.ErrorCode];
+            var sentence = localizer[error.ErrorCode, error.ErrorMessage];
 
             return sentence.ResourceNotFound
                 ? error

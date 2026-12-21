@@ -1,3 +1,4 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Publish;
 using TrainingHub.DDDWithCqrs.Scheduling.Tests.Helpers;
@@ -22,6 +23,22 @@ public sealed class PublishTrainingSessionCommandHandlerTests : IAsyncLifetime
 
     /// <summary>Closes the connection, and the database with it.</summary>
     public async Task DisposeAsync() => await _fixture.DisposeAsync();
+
+    /// <summary>A trainer who has already taken a seat elsewhere cannot confirm simultaneous teaching.</summary>
+    [Fact]
+    public async Task PublishingDuringAnEnrollment_LeavesTheSessionInDraft()
+    {
+        var attended = await _fixture.APublishedSessionAsync();
+        var enrollment = new EnrollInTrainingSessionCommand { TrainingSessionId = attended, Seat = "Onsite" };
+        (await _fixture.SendAsync(enrollment)).ShouldBeSuccess();
+        _fixture.SignInAsTheParticipatingTrainer();
+        var sessionId = await _fixture.AReadyDraftAsync();
+
+        var result = await _fixture.SendAsync(Publish(sessionId));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        (await _fixture.ReadSessionAsync(sessionId))!.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
 
     /// <summary>A ready draft of a training on offer is published.</summary>
     [Fact]

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.Offer;
@@ -14,6 +16,61 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Repositories;
 /// </summary>
 public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbContext) : ITrainingSessionRepository
 {
+    /// <inheritdoc />
+    public async Task<ICommitmentLock> LockCommitmentsAsync(UserId member, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+
+        var transaction = await schedulingDbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            // SQLite already holds a write transaction. On SQL Server an account can have no
+            // enrollment row yet, so both roles lock the same logical resource before reading.
+            if (schedulingDbContext.Database.IsSqlServer())
+            {
+                var resource = $"Scheduling.Commitments.{member.Value:D}";
+                await schedulingDbContext.Database.ExecuteSqlAsync(
+                    $"""
+                    DECLARE @outcome int;
+                    EXEC @outcome = sys.sp_getapplock @Resource = {resource},
+                        @LockMode = 'Exclusive', @LockOwner = 'Transaction';
+                    IF @outcome < 0 THROW 51000, 'Could not lock the member calendar.', 1;
+                    """, cancellationToken);
+            }
+
+            return new CommitmentLock(transaction);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+    }
+
+    private sealed class CommitmentLock(IDbContextTransaction transaction) : ICommitmentLock
+    {
+        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<OccurrenceSchedule>> GetCommitmentsAsync(
+        UserId member, TrainerId? trainer, TrainingSessionId exceptSession, CancellationToken cancellationToken = default)
+        => await schedulingDbContext.TrainingSessions.AsNoTracking()
+            .Where(session => session.Status == TrainingSessionStatus.Published && session.Id != exceptSession)
+            .SelectMany(session => session.Occurrences, (session, day) => new { Session = session, Day = day })
+            .Where(item => item.Day.PostponedAt == null
+                && (schedulingDbContext.Enrollments.Any(enrollment =>
+                        enrollment.TrainingSessionId == item.Session.Id && enrollment.Participant == member
+                        && enrollment.Status == EnrollmentStatus.Confirmed)
+                    || (trainer != null
+                        && (item.Day.ReplacementTrainerId == trainer
+                            || (item.Day.ReplacementTrainerId == null && item.Session.TrainerId == trainer)))))
+            .Select(item => item.Day.Schedule)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     /// <summary>
     /// Finds a session by identifier, or <see langword="null"/> when there is none.
     /// </summary>

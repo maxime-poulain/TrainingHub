@@ -138,7 +138,33 @@ public sealed class TrainerReplacementChange(
             return Missing();
         }
 
+        var account = UserId.Create(caller.UserId);
+        await using var commitmentLock = await sessions.LockCommitmentsAsync(account, cancellationToken);
         var eligible = accept && await EligibleAsync(session, proposal.CandidateId, cancellationToken);
+        var now = clock.GetUtcNow();
+        var availabilityResult = Result.Success();
+        if (eligible && proposal.Outcome == TrainerReplacement.Pending && now < proposal.ExpiresAt)
+        {
+            var commitments = await sessions.GetCommitmentsAsync(account, proposal.CandidateId, session.Id, cancellationToken);
+            var requested = session.Occurrences.Where(item => proposal.Selection.Contains(item.Id))
+                .Select(item => proposal.ProposedSchedule ?? item.Schedule);
+            availabilityResult = MemberCommitments.Check(requested, commitments);
+        }
+
+        return await availabilityResult.MatchAsync(async () =>
+        {
+            var savedResult = await ApplyAnswerAsync(session, proposal, account, accept, eligible, now, cancellationToken);
+            return await savedResult.MatchAsync(async () =>
+            {
+                await commitmentLock.CommitAsync(cancellationToken);
+                return proposal.Outcome is "Expired" or "Unavailable" ? Changed() : Result.Success();
+            }, Result.FailureAsync);
+        }, Result.FailureAsync);
+    }
+
+    private async Task<Result> ApplyAnswerAsync(TrainingSession session, TrainerReplacement proposal, UserId account,
+        bool accept, bool eligible, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         var stored = await calendars.GetByTrainerIdAsync(proposal.CandidateId, cancellationToken);
         var candidate = stored ?? TrainerCalendar.OpenFor(proposal.CandidateId);
         var previous = new Dictionary<TrainerId, TrainerCalendar>();
@@ -151,9 +177,8 @@ public sealed class TrainerReplacementChange(
             }
         }
 
-        var now = clock.GetUtcNow();
         var result = TrainingSessionPlanningDomainService.AnswerReplacement(
-            session, candidate, proposal.Id, accept, eligible, previous, now, UserId.Create(caller.UserId));
+            session, candidate, proposal.Id, accept, eligible, previous, now, account);
         return await result.Bind(() => session.ExpireReplacements(now)).MatchAsync(async () =>
         {
             if (proposal.Outcome == TrainerReplacement.Accepted)
@@ -173,8 +198,7 @@ public sealed class TrainerReplacementChange(
                 }
             }
 
-            var savedResult = await SaveAsync(session, cancellationToken);
-            return savedResult.Bind(() => proposal.Outcome is "Expired" or "Unavailable" ? Changed() : Result.Success());
+            return await SaveAsync(session, cancellationToken);
         }, Result.FailureAsync);
     }
 

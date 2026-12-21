@@ -111,6 +111,9 @@
   <data name="TrainerCalendar.InvalidUnavailability" xml:space="preserve">
     <value>Unavailability must end after it starts and in the future.</value>
   </data>
+  <data name="TrainingSession.CommitmentConflict" xml:space="preserve">
+    <value>You already have a commitment during this time (UTC) — {0}.</value>
+  </data>
   <data name="TrainerCalendar.Overlap" xml:space="preserve">
     <value>The trainer is already committed to another occurrence during that time.</value>
   </data>

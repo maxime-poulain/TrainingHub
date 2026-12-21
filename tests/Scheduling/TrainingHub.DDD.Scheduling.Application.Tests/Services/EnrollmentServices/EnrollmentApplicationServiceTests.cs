@@ -133,6 +133,47 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         (await ReadAsync()).Should().BeNull();
     }
 
+    /// <summary>Teaching and attending both occupy the member's time, including remote seats.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Enroll_RefusesConflictingCommitments(bool teaching)
+    {
+        var firstTrainer = _fixture.Caller;
+        var first = await _fixture.APublishedSessionAsync();
+        _fixture.SignInAsAnotherTrainer();
+        var second = await _fixture.APublishedSessionOverTwoDaysAsync();
+        if (teaching)
+        {
+            _fixture.MemberAsTrainer = firstTrainer;
+        }
+        else
+        {
+            (await EnrollAsync(first.Id, "Onsite")).ShouldBeSuccess();
+        }
+
+        var result = await EnrollAsync(second.Id, "Remote");
+
+        result.ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        _fixture.SignInAsAnotherMember();
+        (await EnrollAsync(second.Id, "Remote")).ShouldBeSuccess();
+    }
+
+    /// <summary>The seat remains held but a postponed class no longer reserves the member's time.</summary>
+    [Fact]
+    public async Task Enroll_IgnoresFormerSlotOfPostponedClass()
+    {
+        var first = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrolledAsync(first.Id, "Onsite");
+        var day = enrollment.Session!.Occurrences.MinBy(item => item.StartsAt)!;
+        await _fixture.PostponeWithoutDateAsync(first.Id, day.Id);
+        _fixture.SignInAsAnotherTrainer();
+        var second = await _fixture.APublishedSessionAsync();
+
+        (await EnrollAsync(second.Id, "Onsite")).ShouldBeSuccess();
+        (await _fixture.ReadEnrollmentAsync(enrollment.Id))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+    }
+
     /// <summary>Neither the administrator's saved link nor the trainer's roster can reveal a former member's case.</summary>
     [Theory]
     [InlineData(true)]

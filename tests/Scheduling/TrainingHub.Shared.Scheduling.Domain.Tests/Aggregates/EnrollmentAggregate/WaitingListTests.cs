@@ -94,6 +94,30 @@ public sealed class WaitingListTests
         session.Occurrences.Should().OnlyContain(item => item.Occupancy.Onsite == 2);
     }
 
+    /// <summary>An overlap on the second day changes neither the reservation nor the seat count.</summary>
+    [Fact]
+    public async Task EnrollAsync_ConflictAtAcceptance_PreservesTheOriginalDeadline()
+    {
+        var (session, participant, _) = await FullSessionAsync();
+        EnrollmentDomainService.Withdraw(session, participant, Moments.Now).ShouldBeSuccess();
+        var offer = session.WaitingEntries.Single(entry => entry.Member == First);
+        var deadline = offer.ExpiresAt;
+        var last = session.Occurrences.MaxBy(day => day.Schedule.StartsAt)!.Schedule;
+        session.ClearDomainEvents();
+
+        Task<Result<Enrollment>> AcceptAsync(UserId member) => EnrollmentDomainService.EnrollAsync(
+            session, EnrollmentId.Generate(), member, null, DeliveryChoice.Onsite,
+            new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now,
+            offerId: offer.Id, commitments: [last]);
+
+        (await AcceptAsync(Second)).ShouldContainError(ErrorCodes.NotFound);
+        (await AcceptAsync(First)).ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        session.WaitingEntries.Single(entry => entry.Id == offer.Id).ExpiresAt.Should().Be(deadline);
+        session.Occurrences.Should().OnlyContain(day => day.Occupancy.Onsite == 1);
+        session.DomainEvents.Should().BeEmpty();
+        (await EnrollAsync(session, First, Moments.Now, offer.Id)).ShouldBeSuccess();
+    }
+
     /// <summary>AC-WAI-05. A remote enrollment releases the offer and invalidates its link.</summary>
     [Fact]
     public async Task EnrollAsync_RemoteInstead_OffersTheNextMember()

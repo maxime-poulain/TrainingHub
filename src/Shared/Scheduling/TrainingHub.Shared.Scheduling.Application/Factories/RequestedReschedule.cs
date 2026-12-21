@@ -18,13 +18,13 @@ namespace TrainingHub.Shared.Scheduling.Application.Factories;
 /// </remarks>
 public sealed class RequestedReschedule
 {
-    private readonly OccurrenceSchedule _newSchedule;
+    internal OccurrenceSchedule NewSchedule { get; }
     private readonly RescheduleReason _reason;
     private readonly RescheduleNote? _note;
 
     private RequestedReschedule(OccurrenceSchedule newSchedule, RescheduleReason reason, RescheduleNote? note)
     {
-        _newSchedule = newSchedule;
+        NewSchedule = newSchedule;
         _reason = reason;
         _note = note;
     }
@@ -77,5 +77,5 @@ public sealed class RequestedReschedule
         UserId rescheduledBy,
         DateTimeOffset now)
         => TrainingSessionPlanningDomainService.RescheduleOccurrence(
-            trainingSession, trainerCalendar, occurrenceId, _newSchedule, _reason, rescheduledBy, now, _note);
+            trainingSession, trainerCalendar, occurrenceId, NewSchedule, _reason, rescheduledBy, now, _note);
 }

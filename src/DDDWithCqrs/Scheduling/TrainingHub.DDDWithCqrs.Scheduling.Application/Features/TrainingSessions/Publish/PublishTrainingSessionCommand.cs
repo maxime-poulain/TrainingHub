@@ -59,6 +59,7 @@ public sealed class PublishTrainingSessionCommandHandler(
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
             request.TrainingSessionId,
+            UserId.Create(currentUserService.UserId),
             trainingOffer,
             now,
             cancellationToken);

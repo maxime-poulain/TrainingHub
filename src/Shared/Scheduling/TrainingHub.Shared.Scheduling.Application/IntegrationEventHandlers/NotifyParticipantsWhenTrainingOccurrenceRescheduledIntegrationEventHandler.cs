@@ -18,6 +18,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 public sealed class NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
     IParticipantAccountQuery participantQuery,
     ITrainingTitleQuery titleQuery,
+    ITrainerAccountQuery trainers,
     INotificationComposer composer,
     IEmailSender emailSender)
     : IIntegrationEventHandler<TrainingOccurrenceRescheduledIntegrationEvent>
@@ -47,6 +48,16 @@ public sealed class NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrati
         var previous = new NoticeSchedule(integrationEvent.PreviousStartsAt, integrationEvent.PreviousEndsAt);
         var moved = new NoticeSchedule(integrationEvent.NewStartsAt, integrationEvent.NewEndsAt);
 
+        var overlaps = await participantQuery.GetOverlappingCommitmentsAsync(
+            integrationEvent.TrainingSessionId, integrationEvent.TrainingOccurrenceId,
+            moved.StartsAt, moved.EndsAt, cancellationToken);
+        var affected = overlaps.Participants.ToHashSet();
+        if (overlaps.Trainers.Count != 0)
+        {
+            var accounts = await trainers.FindAccountIdsAsync(overlaps.Trainers, cancellationToken);
+            affected.UnionWith(accounts.Values);
+        }
+
         foreach (var participant in participants.Where(account => account.CanceledEnrollmentId is null))
         {
             var notification = composer.OccurrenceRescheduled(
@@ -55,7 +66,8 @@ public sealed class NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrati
                 title,
                 previous,
                 moved,
-                integrationEvent.Reason);
+                integrationEvent.Reason,
+                affected.Contains(participant.AccountId));
 
             await emailSender.SendAsync(
                 new EmailMessage(participant.EmailAddress, notification.Subject, notification.Body),

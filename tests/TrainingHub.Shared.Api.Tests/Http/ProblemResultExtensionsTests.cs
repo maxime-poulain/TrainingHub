@@ -114,6 +114,20 @@ public sealed class ProblemResultExtensionsTests
         Entries(problem).Single().ErrorMessage.Should().Be("This trainer is already suspended.");
     }
 
+    /// <summary>Keep the conflicting interval in the private refusal in each language.</summary>
+    [Theory]
+    [InlineData("en", "You already have a commitment")]
+    [InlineData("fr", "Vous avez déjà un engagement")]
+    [InlineData("ru", "У вас уже есть занятие")]
+    public void CommitmentConflictKeepsTheInterval(string language, string beginning)
+    {
+        const string interval = "2026-03-10T09:00Z/2026-03-10T11:00Z";
+        var problem = ProblemFor(language, Refusal("TrainingSession.CommitmentConflict", interval));
+
+        problem.Detail.Should().StartWith(beginning).And.Contain(interval);
+        Entries(problem).Single().ErrorMessage.Should().Be(problem.Detail);
+    }
+
     /// <summary>One refusal, as the application layer would have reported it.</summary>
     private static ErrorHttpResponse Refusal(string code, string message) =>
         new() { ErrorCode = code, ErrorMessage = message };

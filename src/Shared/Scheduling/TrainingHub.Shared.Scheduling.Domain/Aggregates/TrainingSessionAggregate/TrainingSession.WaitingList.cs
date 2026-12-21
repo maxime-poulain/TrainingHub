@@ -56,7 +56,7 @@ public sealed partial class TrainingSession
         return Result.Success();
     }
 
-    internal Result TakeOfferedSeat(UserId member, WaitingEntryId entryId, DateTimeOffset now)
+    internal Result TakeOfferedSeat(UserId member, WaitingEntryId entryId, DateTimeOffset now, Func<Result> checkAvailability)
     {
         var entry = _waitingEntries.Find(item => item.Member == member && item.Id == entryId);
         if (entry?.ExpiresAt is null)
@@ -76,6 +76,7 @@ public sealed partial class TrainingSession
             .Bind(() => SeatsTakenAtTheFullestOccurrence() >= Delivery!.OnsiteCapacity!.Seats
                 ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "There is no seat left.")
                 : Result.Success())
+            .Bind(checkAvailability)
             .Tap(() =>
             {
                 _waitingEntries.Remove(entry);

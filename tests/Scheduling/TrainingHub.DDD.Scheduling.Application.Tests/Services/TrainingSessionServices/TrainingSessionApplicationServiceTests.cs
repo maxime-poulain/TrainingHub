@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using AwesomeAssertions;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainingSessionServices;
 using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
@@ -31,6 +32,22 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
 
     /// <summary>Closes the connection, and the database with it.</summary>
     public async Task DisposeAsync() => await _fixture.DisposeAsync();
+
+    /// <summary>A trainer who has already taken a seat elsewhere cannot confirm simultaneous teaching.</summary>
+    [Fact]
+    public async Task PublishingDuringAnEnrollment_LeavesTheSessionInDraft()
+    {
+        var attended = await _fixture.APublishedSessionAsync();
+        (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(
+            new EnrollmentRequest { TrainingSessionId = attended.Id, Seat = "Remote" }))).ShouldBeSuccess();
+        _fixture.SignInAsTheParticipatingTrainer();
+        var sessionId = (await AReadyDraftAsync()).Id;
+
+        var result = await _fixture.RunAsync(service => service.PublishAsync(sessionId));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+        (await _fixture.ReadSessionAsync(sessionId))!.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
 
     /// <summary>A session starts as a draft whose trainer is the account that owns the training.</summary>
     [Fact]

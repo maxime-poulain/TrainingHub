@@ -99,7 +99,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// The account behind <see cref="Caller"/>: the one that acts, as when it cancels a session,
     /// and never the one that names the trainer.
     /// </summary>
-    public UserId CallerAccount { get; } = UserId.Create(Guid.NewGuid());
+    public UserId CallerAccount { get; private set; } = UserId.Create(Guid.NewGuid());
 
     /// <summary>The account authorized to correct an exclusion.</summary>
     public UserId Administrator { get; } = UserId.Generate();
@@ -149,6 +149,13 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <summary>Makes the following use cases run as another trainer.</summary>
     /// <returns>That trainer.</returns>
     public TrainerId SignInAsAnotherTrainer() => Caller = TrainerId.Generate();
+
+    /// <summary>The participant now signs in to teach under the same account.</summary>
+    public void SignInAsTheParticipatingTrainer()
+    {
+        CallerAccount = Member;
+        MemberAsTrainer = SignInAsAnotherTrainer();
+    }
 
     /// <summary>Makes the following enrollment messages run as another member, a verified one.</summary>
     /// <returns>That member.</returns>

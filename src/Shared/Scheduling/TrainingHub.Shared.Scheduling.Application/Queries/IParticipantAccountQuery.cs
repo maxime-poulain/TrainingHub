@@ -33,6 +33,9 @@ public sealed record ParticipantAccountDto(
 /// <summary>The current schedule and confirmed recipients of a session kept after unpublication.</summary>
 public sealed record MaintainedSessionDto(Guid TrainingId, DateTimeOffset StartsAt, IReadOnlyList<ParticipantAccountDto> Participants);
 
+/// <summary>Accounts and assigned trainers with a simultaneous class in another session.</summary>
+public sealed record OverlappingCommitmentsDto(IReadOnlyList<Guid> Participants, IReadOnlyList<Guid> Trainers);
+
 /// <summary>
 /// Reads the accounts of the members who hold a seat in a session, or held one when it was
 /// canceled, for the notices a cancellation or a moved occurrence produces.
@@ -51,6 +54,11 @@ public sealed record MaintainedSessionDto(Guid TrainingId, DateTimeOffset Starts
 /// </remarks>
 public interface IParticipantAccountQuery
 {
+    /// <summary>Check a moved appointment only while it is still current.</summary>
+    Task<OverlappingCommitmentsDto> GetOverlappingCommitmentsAsync(
+        Guid sessionId, Guid occurrenceId, DateTimeOffset start, DateTimeOffset end,
+        CancellationToken cancellationToken);
+
     /// <summary>Reads the current start and recipients only while the maintained session is still running or upcoming.</summary>
     Task<MaintainedSessionDto?> GetMaintainedSessionAsync(
         Guid trainingSessionId,

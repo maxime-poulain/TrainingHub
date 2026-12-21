@@ -41,6 +41,7 @@ public static class EnrollmentDomainService
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the reads.</param>
     /// <param name="offerId">The private invitation when accepting an onsite seat.</param>
+    /// <param name="commitments">The member's other confirmed attendance and assigned teaching.</param>
     /// <param name="agreedTitle">
     /// What the Catalog calls the session's training now, for the enrollment to keep (ADR 0185), or
     /// <see langword="null"/> when it states none: a fact handed in, which refuses nothing.
@@ -61,7 +62,8 @@ public static class EnrollmentDomainService
         DateTimeOffset now,
         CancellationToken cancellationToken = default,
         WaitingEntryId? offerId = null,
-        AgreedTitle? agreedTitle = null)
+        AgreedTitle? agreedTitle = null,
+        IReadOnlyList<OccurrenceSchedule>? commitments = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -84,9 +86,13 @@ public static class EnrollmentDomainService
             return Result<Enrollment>.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Accept the reserved seat instead.");
         }
 
+        Result CheckAvailability() => MemberCommitments.Check(
+            trainingSession.Occurrences.Where(day => day.PostponedAt is null).Select(day => day.Schedule),
+            commitments ?? []);
+
         var seatResult = eligibilityResult.Bind(() => offerId is null
-            ? trainingSession.ReserveSeat(seat, now)
-            : trainingSession.TakeOfferedSeat(participant, offerId, now));
+            ? CheckAvailability().Bind(() => trainingSession.ReserveSeat(seat, now))
+            : trainingSession.TakeOfferedSeat(participant, offerId, now, CheckAvailability));
 
         return seatResult
             .Bind(() => offerId is null && trainingSession.WaitingEntries.Count > 0
