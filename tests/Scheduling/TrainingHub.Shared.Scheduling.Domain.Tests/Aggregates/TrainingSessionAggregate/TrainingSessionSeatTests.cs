@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -184,6 +185,37 @@ public sealed class TrainingSessionSeatTests
         TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, elsewhere, Moments.Now)
             .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
 
+        session.Delivery.Should().Be(Deliveries.Onsite());
+    }
+
+    /// <summary>
+    /// Cover for an occurrence freezes the delivery mode and the place before anybody enrolls,
+    /// whether an absence awaits a colleague or a colleague has been invited, so nobody is asked to
+    /// teach elsewhere than what they accepted (SES-17).
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CoverForAnOccurrence_FreezesTheDeliveryModeAndThePlace(bool colleagueInvited)
+    {
+        var (session, calendar) = Sessions.PublishedOverTwoDays(Deliveries.Hybrid());
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Onsite(), Moments.Now)
+            .ShouldBeSuccess();
+        var elsewhere = DeliveryConfiguration
+            .Create(DeliveryMode.Onsite, Deliveries.Location("Avenue Louise 54"), Deliveries.Seats(10))
+            .ShouldBeSuccess();
+        var last = session.Occurrences.MaxBy(occurrence => occurrence.Schedule.StartsAt)!;
+
+        var cover = colleagueInvited
+            ? TrainingSessionPlanningDomainService.ProposeReplacement(
+                session, TrainerCalendar.OpenFor(TrainerId.Generate()), UserId.Generate(), [last.Id], Moments.Now)
+            : session.RequestReplacement([last.Id], Moments.Now);
+        cover.ShouldBeSuccess();
+
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, Deliveries.Hybrid(), Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
+        TrainingSessionPlanningDomainService.ChangeDelivery(session, calendar, elsewhere, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.DeliveryFrozen);
         session.Delivery.Should().Be(Deliveries.Onsite());
     }
 

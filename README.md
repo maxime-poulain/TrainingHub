@@ -542,8 +542,8 @@ entity that changes through its root), how it is delivered, when it can be enrol
 participants it needs, its price and the count of its seats, for the session and on each
 occurrence. It is born a `Draft`, is `Published` for enrollment, and ends `Canceled`, or `Completed` once every occurrence has an outcome — or
 `Discarded`, while still a draft. The first seat taken freezes its schedule, its delivery mode and
-its place, its enrollment period, its minimum and its price; the room's capacity may still rise and
-the remote room's address may still change, and an occurrence then moves only by a reschedule, which
+its place, its enrollment period, its minimum and its price; cover for an absence freezes its delivery
+mode and its place too; the room's capacity may still rise and the remote room's address may still change, and an occurrence then moves only by a reschedule, which
 keeps a trace. A `TrainerCalendar`, one per trainer, is the one place that refuses a trainer two
 occurrences at once, since a session cannot see the others of its trainer. Planning, moving,
 removing or rescheduling an occurrence, canceling or discarding a session, answering the withdrawal
