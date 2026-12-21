@@ -329,7 +329,7 @@ A class starts on Monday at 9 a.m. At 10 a.m. the trainer reschedules it for Fri
 
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
-| **Begun** | An occurrence has begun at its first start. The session begins as soon as any occurrence does. In the example, participants can no longer withdraw as of Monday at 9 a.m. | `TrainingOccurrence.FirstStart`, `TrainingSession.HasBegun` | [ENR-11][enr], [ATT-23][att] |
+| **Begun** | An occurrence has begun at its first start. The session begins as soon as any occurrence does. An occurrence postponed without a date has not begun, whatever its former slot says. In the example, participants can no longer withdraw as of Monday at 9 a.m. | `TrainingOccurrence.FirstStart`, `TrainingSession.HasBegun` | [ENR-10–11][enr], [ATT-23][att] |
 | **Started** | For attendance, the occurrence has reached its current scheduled start. In the example, the trainer can resume taking attendance on Friday at 9 a.m. Use *first start* or *scheduled start* when the distinction matters. | `OccurrenceSchedule.StartsAt` | [ATT-08][att], [ATT-20][att] |
 | **Interrupted start** | The start time preserved when the trainer reschedules an occurrence that has already begun. In the example, Monday at 9 a.m. remains the first start even if the trainer moves Friday's class again. | `TrainingOccurrence.InterruptedStart` | [ENR-11][enr], [ENR-32][enr], [ATT-23][att] |
 | **Scheduled end** | The end time on the current schedule. After a reschedule, the new end determines when the trainer can close the attendance sheet and when TrainingHub can presume the occurrence was given. | `OccurrenceSchedule.EndsAt` | [ATT-09–10][att], [ATT-20][att] |

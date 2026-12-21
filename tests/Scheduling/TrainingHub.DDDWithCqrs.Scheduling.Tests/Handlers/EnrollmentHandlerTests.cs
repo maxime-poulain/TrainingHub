@@ -299,6 +299,88 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         page.Items.Should().ContainSingle().Which.Status.Should().Be(EnrollmentStatus.Withdrawn.Name);
     }
 
+    /// <summary>
+    /// A day postponed without a new date has no start left to reach. Past its former start both
+    /// reads still say the enrollment is active and the day postponed, and the session begins with
+    /// the next day: a withdrawal one second before it gives the seat back on every day, and one at
+    /// that very instant is refused and keeps it (ENR-10, ENR-11, #309).
+    /// </summary>
+    /// <param name="secondsBeforeTheNextStart">How long before the next day starts the member withdraws.</param>
+    /// <param name="accepted">Whether the withdrawal is accepted.</param>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public async Task Withdraw_BesideAPostponedDay_IsAcceptedOnlyBeforeTheNextStart(int secondsBeforeTheNextStart, bool accepted)
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var enrolled = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var days = enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, days[0].Id);
+        _fixture.Now = days[1].StartsAt.AddSeconds(-secondsBeforeTheNextStart);
+
+        var detail = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        var page = await _fixture.GetMemberEnrollmentsAsync();
+        var result = await _fixture.SendAsync(new WithdrawEnrollmentCommand(enroll.EnrollmentId));
+
+        foreach (var read in new[] { detail, page.Items.Single() })
+        {
+            read.IsActive.Should().BeTrue();
+            read.Session!.Occurrences.OrderBy(day => day.StartsAt).Select(day => day.Postponed).Should().Equal(true, false);
+        }
+
+        var stored = (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!;
+        var seatsTaken = await OnsiteSeatsByDayAsync(trainingSessionId);
+        if (accepted)
+        {
+            result.ShouldBeSuccess();
+            stored.Status.Should().Be(EnrollmentStatus.Withdrawn);
+            stored.WithdrawnAt.Should().Be(_fixture.Now);
+            seatsTaken.Should().Equal(0, 0);
+        }
+        else
+        {
+            result.ShouldContainError(EnrollmentErrorCodes.SessionStarted);
+            stored.Status.Should().Be(EnrollmentStatus.Confirmed);
+            seatsTaken.Should().Equal(1, 1);
+        }
+    }
+
+    /// <summary>
+    /// An hour into the former slot of a day postponed without a new date, a withdrawal that loses
+    /// the race to another request answers a conflict to read again and stores nothing. Sent again
+    /// it gives the seat back on every day, and one more command finds no seat left to give back
+    /// (ENR-10, #309).
+    /// </summary>
+    [Fact]
+    public async Task Withdraw_PastAPostponedDay_AfterALostRace_GivesTheSeatBackOnce()
+    {
+        var trainingSessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = trainingSessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var postponed = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!.Session!.Occurrences.MinBy(day => day.StartsAt)!;
+        _fixture.Now = postponed.StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(trainingSessionId, postponed.Id);
+        _fixture.Now = postponed.StartsAt.AddHours(1);
+        var withdraw = new WithdrawEnrollmentCommand(enroll.EnrollmentId);
+
+        var lostResult = await _fixture.SendAsync(
+            withdraw, saveFails: new ConcurrencyConflictException("The session changed.", new InvalidOperationException()));
+
+        lostResult.ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+        (await OnsiteSeatsByDayAsync(trainingSessionId)).Should().Equal(1, 1);
+
+        (await _fixture.SendAsync(withdraw)).ShouldBeSuccess();
+        var repeatedResult = await _fixture.SendAsync(withdraw);
+
+        repeatedResult.ShouldContainError(EnrollmentErrorCodes.NotActive);
+        (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!.WithdrawnAt.Should().Be(_fixture.Now);
+        (await OnsiteSeatsByDayAsync(trainingSessionId)).Should().Equal(0, 0);
+    }
+
     /// <summary>Somebody else's enrollment is neither read, listed nor withdrawn.</summary>
     [Fact]
     public async Task SomebodyElsesEnrollment_IsNotFound()
@@ -335,4 +417,8 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         _fixture.SignInAsAnotherTrainer();
         (await _fixture.GetParticipantsAsync(trainingSessionId)).Should().BeNull();
     }
+
+    // The seats taken in the room, day by day, as the session stores them.
+    private async Task<IEnumerable<int>> OnsiteSeatsByDayAsync(Guid trainingSessionId)
+        => (await _fixture.ReadSessionAsync(trainingSessionId))!.Occurrences.Select(day => day.Occupancy.Onsite);
 }

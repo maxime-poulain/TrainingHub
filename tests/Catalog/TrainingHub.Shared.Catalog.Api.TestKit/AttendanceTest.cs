@@ -556,6 +556,48 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         (await organizer.PostAsJsonAsync(route, appointment)).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
+    /// <summary>
+    /// A day postponed without a new date has no start left to reach: past its former start both of
+    /// the member's reads still say the enrollment is active and the day postponed, and the member
+    /// withdraws from the whole session, once (ENR-10, #309).
+    /// </summary>
+    [Fact]
+    public async Task APostponedDay_PastItsFormerStart_LeavesWithdrawalOpen()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var session = $"/TrainingSession/{sessionId}";
+        var planned = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences");
+        var start = planned[0].GetProperty("startsAt").GetDateTimeOffset();
+        planned.EnumerateArray().Select(day => day.GetProperty("remoteSeatsTaken").GetInt32()).Should().Equal(1, 1);
+        (await trainer.PostAsJsonAsync("/TrainerReplacement/postpone",
+                new { trainingSessionId = sessionId, occurrenceId = dayId, expectedStart = start }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(12));
+
+        var withdrawal = $"/Enrollment/{enrollmentId}/withdraw";
+        var detail = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
+        var listed = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
+            .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+        foreach (var item in new[] { detail, listed })
+        {
+            item.GetProperty("isActive").GetBoolean().Should().BeTrue();
+            item.GetProperty("session").GetProperty("occurrences").EnumerateArray()
+                .Select(day => day.GetProperty("postponed").GetBoolean()).Should().Equal(true, false);
+        }
+
+        (await member.PostAsync(withdrawal, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}"))
+            .GetProperty("status").GetString().Should().Be("Withdrawn");
+        var emptied = await trainer.GetFromJsonAsync<JsonElement>(session);
+        emptied.GetProperty("remoteSeatsTaken").GetInt32().Should().Be(0);
+        emptied.GetProperty("occurrences").EnumerateArray()
+            .Select(day => day.GetProperty("remoteSeatsTaken").GetInt32()).Should().Equal(0, 0);
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsync(withdrawal, content: null), HttpStatusCode.Conflict, "Enrollment.NotActive");
+    }
+
     /// <summary>The invited colleague gains access at the accepted start and loses it at the end.</summary>
     [Fact]
     public async Task Replacement_CanReviewDisciplineOnlyDuringAcceptedTeaching()

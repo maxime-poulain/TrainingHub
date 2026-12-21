@@ -651,8 +651,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)). A member holds one seat
   per session, which a filtered unique index settles when two requests race; they do not enroll in
   a session of their own, nor before proving their address, and withdraw only before the first
-  occurrence starts. A move after a sitting began never reopens withdrawal or changes of seat
-  for that occurrence. Earlier moves simply replace the schedule (ADR 0162).
+  occurrence starts. An occurrence postponed without a new date never began, so its former slot
+  closes no withdrawal (ENR-10, ADR 0183). A move after a sitting began never reopens withdrawal
+  or changes of seat for that occurrence. Earlier moves simply replace the schedule (ADR 0162).
   A canceled or a completed session refuses a withdrawal or a change of seat
   before anything the enrollment says (ENR-40). An erased account gives back its seats in sessions not begun, and its
   enrollments stay as history

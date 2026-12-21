@@ -86,6 +86,28 @@ public static class PublishedSessions
         return enrollment.Id.Value;
     }
 
+    /// <summary>
+    /// Postpones one occurrence of a stored session without a new date, as its trainer does, and
+    /// frees the trainer's calendar of the slot (ADR 0183).
+    /// </summary>
+    /// <param name="store">The store that holds the session and its trainer's calendar.</param>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="occurrenceId">The occurrence that loses its date.</param>
+    /// <param name="now">The instant the postponement is recorded.</param>
+    /// <returns>A task that completes once the postponement is stored.</returns>
+    public static async Task PostponeWithoutDateAsync(
+        SchedulingStore store, Guid trainingSessionId, Guid occurrenceId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        await using var context = store.OpenSession();
+        var session = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(trainingSessionId)))!;
+        var calendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(session.TrainerId))!;
+        TrainingSessionPlanningDomainService
+            .PostponeWithoutDate(session, calendar, TrainingOccurrenceId.Create(occurrenceId), now)
+            .ShouldBeSuccess();
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
     /// <summary>An on-site seat taken in a session by a verified member.</summary>
     /// <param name="session">The session.</param>
     /// <param name="participant">The member.</param>

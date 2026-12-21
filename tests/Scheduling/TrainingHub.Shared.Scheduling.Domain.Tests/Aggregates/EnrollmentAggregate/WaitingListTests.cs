@@ -145,6 +145,38 @@ public sealed class WaitingListTests
         next.ExpiresAt.Should().Be(Moments.Now.AddHours(24));
     }
 
+    /// <summary>
+    /// A withdrawal beside a day postponed without a new date gives the seat back on every day, the
+    /// postponed one included. The first waiting member is invited while enrollment is open; past the
+    /// former start the close has passed, and nobody is (ENR-10, ENR-12, #309).
+    /// </summary>
+    /// <param name="pastTheFormerStart">Whether the participant withdraws once the postponed day's former slot has begun.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Withdraw_BesideAPostponedDay_OffersTheSeatOnlyWhileEnrollmentIsOpen(bool pastTheFormerStart)
+    {
+        var (session, participant, calendar) = await FullSessionAsync();
+        var postponed = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
+        TrainingSessionPlanningDomainService.PostponeWithoutDate(session, calendar, postponed.Id, Moments.Now).ShouldBeSuccess();
+        var departure = pastTheFormerStart ? postponed.Schedule.StartsAt.AddHours(1) : Moments.Now.AddHours(1);
+        session.ClearDomainEvents();
+
+        EnrollmentDomainService.Withdraw(session, participant, departure).ShouldBeSuccess();
+
+        session.Occurrences.Should().OnlyContain(day => day.Occupancy.Onsite == 1);
+        if (pastTheFormerStart)
+        {
+            session.DomainEvents.OfType<SeatOfferedDomainEvent>().Should().BeEmpty();
+            session.WaitingEntries.Should().BeEmpty();
+        }
+        else
+        {
+            session.DomainEvents.OfType<SeatOfferedDomainEvent>().Should().ContainSingle().Which.Member.Should().Be(First);
+            session.WaitingEntries.Single(entry => entry.Member == Second).ExpiresAt.Should().BeNull();
+        }
+    }
+
     private static UserId NewMember() => UserId.Create(Guid.NewGuid());
 
     private static async Task<(TrainingSession Session, Enrollment Participant, TrainerCalendar Calendar)> FullSessionAsync()

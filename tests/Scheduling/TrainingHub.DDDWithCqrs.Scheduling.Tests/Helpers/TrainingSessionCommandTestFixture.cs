@@ -113,7 +113,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     public TrainerId? MemberAsTrainer { get; set; }
 
     /// <summary>
-    /// The present instant of a change of seat, <see cref="Moments.Now"/> until a test moves it.
+    /// The present instant of the handlers wired to it, <see cref="Moments.Now"/> until a test moves it.
     /// </summary>
     public DateTimeOffset Now { get; set; } = Moments.Now;
 
@@ -299,7 +299,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(notGiven, CancellationToken.None),
             WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(
-                sessions, new EnrollmentRepository(context), member, new FixedClock(Moments.Now), unitOfWork)
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(withdraw, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(command), command.GetType().Name, "No handler is wired for that command.")
         };
@@ -451,6 +451,16 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         session.Complete([.. session.Occurrences.Select(occurrence => occurrence.Id)]).ShouldBeSuccess();
         await context.SaveChangesAsync();
     }
+
+    /// <summary>
+    /// Postpones one occurrence of a session without a new date at <see cref="Now"/>, as its trainer
+    /// does (ADR 0183).
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="occurrenceId">The occurrence that loses its date.</param>
+    /// <returns>A task that completes once the postponement is stored.</returns>
+    public Task PostponeWithoutDateAsync(Guid trainingSessionId, Guid occurrenceId)
+        => PublishedSessions.PostponeWithoutDateAsync(_store, trainingSessionId, occurrenceId, Now);
 
     /// <summary>Reads a calendar back through a session of its own.</summary>
     /// <param name="trainerId">The trainer whose calendar to read.</param>

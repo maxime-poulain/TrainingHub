@@ -320,7 +320,14 @@
         && enrollment.Status == Confirmed
         && enrollment.Session is { Status: not Canceled } session
         && session.Occurrences.Count > 0
-        && session.Occurrences.Min(occurrence => occurrence.InterruptedStart ?? occurrence.StartsAt) > DateTimeOffset.UtcNow;
+        && !HasBegun(session, DateTimeOffset.UtcNow);
+
+    // The session has begun once a day has reached its first start, wherever that day was moved
+    // since (ADR 0162). A day postponed without a new date has no start left to reach, so its
+    // former slot counts for nothing (ADR 0183).
+    private static bool HasBegun(EnrollmentSessionHttpResponse session, DateTimeOffset now) =>
+        session.Occurrences.Any(occurrence =>
+            !occurrence.Postponed && (occurrence.InterruptedStart ?? occurrence.StartsAt) <= now);
 
     private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
     {

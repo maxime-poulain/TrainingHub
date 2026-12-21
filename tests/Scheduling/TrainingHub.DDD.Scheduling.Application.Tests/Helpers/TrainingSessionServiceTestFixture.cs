@@ -418,6 +418,16 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
         await context.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Postpones one occurrence of a session without a new date at <see cref="Now"/>, as its trainer
+    /// does (ADR 0183).
+    /// </summary>
+    /// <param name="trainingSessionId">The session.</param>
+    /// <param name="occurrenceId">The occurrence that loses its date.</param>
+    /// <returns>A task that completes once the postponement is stored.</returns>
+    public Task PostponeWithoutDateAsync(Guid trainingSessionId, Guid occurrenceId)
+        => PublishedSessions.PostponeWithoutDateAsync(_store, trainingSessionId, occurrenceId, Now);
+
     /// <summary>Reads a calendar back through a session of its own.</summary>
     /// <param name="trainerId">The trainer whose calendar to read.</param>
     /// <returns>The calendar as stored, or <see langword="null"/>.</returns>
