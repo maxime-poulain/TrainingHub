@@ -172,4 +172,24 @@ public sealed class OccurrenceReminderConsumerTests
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
+
+    /// <summary>Only a still-current invitation reaches the account, in its recorded language.</summary>
+    [Fact]
+    public async Task Reconfirmation_RechecksTheInvitationBeforeWritingInTheParticipantsLanguage()
+    {
+        var query = new Mock<IReconfirmationQuery>();
+        var fact = new EnrollmentReconfirmationDueIntegrationEvent(Due.EnrollmentId, Guid.NewGuid());
+        query.SetupSequence(port => port.FindAsync(fact.EnrollmentId, fact.FirstScheduleId, Now, CancellationToken.None))
+            .ReturnsAsync(new ReconfirmationDto(Due.ParticipantId, "Advanced C#", StartsAt))
+            .ReturnsAsync((ReconfirmationDto?)null);
+        _composer.Setup(composer => composer.ReconfirmationInvitation("fr", "Ada Lovelace", "Advanced C#", StartsAt))
+            .Returns(new Notification("subject", "body"));
+        var handler = new InviteParticipantWhenEnrollmentReconfirmationDueIntegrationEventHandler(
+            query.Object, _participants.Object, _composer.Object, _emailSender.Object, new FixedClock(Now));
+
+        await handler.HandleAsync(fact, CancellationToken.None);
+        await handler.HandleAsync(fact, CancellationToken.None);
+
+        _sent.Should().ContainSingle().Which.Should().Be(new EmailMessage("ada@example.org", "subject", "body"));
+    }
 }

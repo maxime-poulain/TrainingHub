@@ -1203,4 +1203,33 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     // The seats taken in the room, day by day, as the session stores them.
     private async Task<IEnumerable<int>> OnsiteSeatsByDayAsync(Guid trainingSessionId)
         => (await _fixture.ReadSessionAsync(trainingSessionId))!.Occurrences.Select(day => day.Occupancy.Onsite);
+
+    /// <summary>Only the current participant can reply. Their seat stays occupied.</summary>
+    [Fact]
+    public async Task Reconfirm_CountsOnlyCurrentRepliesAndKeepsTheSeat()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrolledAsync(session.Id, "Onsite");
+        _fixture.Now = enrollment.Session!.Occurrences[0].StartsAt.AddDays(-7);
+        var open = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess();
+        var revision = open.ReconfirmationScheduleId!.Value;
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, Guid.NewGuid()),
+            saveFails: new InvalidOperationException())).ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision),
+            saveFails: new ConcurrencyConflictException("Session changed.", new InvalidOperationException())))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadBackAsync(session.Id)).PendingCount.Should().Be(1);
+
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision))).ShouldBeSuccess();
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision),
+            saveFails: new InvalidOperationException())).ShouldBeSuccess();
+        _fixture.SignInAsAnotherMember();
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision),
+            saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+
+        var detail = await _fixture.ReadBackAsync(session.Id);
+        detail.ReconfirmedCount.Should().Be(1);
+        detail.PendingCount.Should().Be(0);
+        detail.OnsiteSeatsTaken.Should().Be(1);
+    }
 }

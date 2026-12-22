@@ -468,4 +468,22 @@ public static class EnrollmentDomainService
 
         return enrollment.CancelWithItsSession(cancellation.CanceledAt);
     }
+
+    /// <summary>How far ahead of the first class a participant may reply.</summary>
+    public static readonly TimeSpan ReconfirmationLeadTime = TimeSpan.FromDays(7);
+
+    /// <summary>Records a reply to the schedule the participant saw, without changing their seat.</summary>
+    public static Result Reconfirm(TrainingSession session, Enrollment enrollment, FirstScheduleId scheduleId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(enrollment);
+        ArgumentNullException.ThrowIfNull(scheduleId);
+
+        return enrollment.TrainingSessionId == session.Id && session.FirstScheduleId == scheduleId
+            && enrollment.Status == EnrollmentStatus.Confirmed && session.Status == TrainingSessionStatus.Published
+            && !session.HasBegun(now) && session.FirstScheduledStart is { } start
+            && start > now && start <= now + ReconfirmationLeadTime
+            ? enrollment.Reconfirm(scheduleId)
+            : Enrollment.ReconfirmationUnavailable();
+    }
 }

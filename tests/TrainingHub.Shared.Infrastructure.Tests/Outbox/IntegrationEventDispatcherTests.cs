@@ -70,6 +70,7 @@ public sealed class IntegrationEventDispatcherTests
         new ParticipantWithdrewIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Remote", 0, 20, DateTimeOffset.UnixEpoch),
         new TrainingSessionRemoteAccessChangedIntegrationEvent(Guid.NewGuid(), Guid.NewGuid()),
+        new EnrollmentReconfirmationDueIntegrationEvent(Guid.NewGuid(), Guid.NewGuid()),
         new TrainingOccurrenceReminderDueIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch),
         new ParticipantChangedSeatIntegrationEvent(
@@ -90,7 +91,7 @@ public sealed class IntegrationEventDispatcherTests
 
     private static IntegrationEventDispatcher CreateSut(
         params IIntegrationEventHandler<TrainerCreatedIntegrationEvent>[] consumers) =>
-        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
     private static Mock<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>> CreateConsumer(string name)
     {

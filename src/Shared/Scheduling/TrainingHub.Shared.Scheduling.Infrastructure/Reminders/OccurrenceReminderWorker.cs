@@ -51,6 +51,7 @@ public sealed class OccurrenceReminderWorker(
                     // A full batch: more may be owed, so ask again before sleeping.
                 }
 
+                await InviteAsync(settings.BatchSize, stoppingToken);
                 await timer.WaitForNextTickAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -82,5 +83,29 @@ public sealed class OccurrenceReminderWorker(
         }
 
         return 0;
+    }
+
+    private async Task InviteAsync(int count, CancellationToken stoppingToken)
+    {
+        try
+        {
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                using var scope = scopeFactory.CreateScope();
+                var invitations = scope.ServiceProvider.GetRequiredService<ReconfirmationInvitations>();
+                if (await invitations.StageDueAsync(count, stoppingToken) < count)
+                {
+                    return;
+                }
+            }
+        }
+        catch (ConcurrencyConflictException exception)
+        {
+            logger.LogInformation(exception, "An enrollment changed during invitation staging. The next poll rechecks it.");
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "Staging reconfirmation invitations failed. The next poll retries.");
+        }
     }
 }

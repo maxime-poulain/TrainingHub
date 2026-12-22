@@ -481,4 +481,19 @@
     <value>Accepter et m’inscrire à distance</value>
   </data>
   <data name="TimedStatementScope" xml:space="preserve"><value>Seuls les cours aux horaires attestés contribuent à la durée. Cette attestation ne certifie aucun résultat d’évaluation.</value></data>
+  <data name="Reconfirmed" xml:space="preserve">
+    <value>Présence reconfirmée.</value>
+  </data>
+  <data name="Reconfirm" xml:space="preserve">
+    <value>Reconfirmer ma présence</value>
+  </data>
+  <data name="ReconfirmationOptional" xml:space="preserve">
+    <value>Vous gardez votre place même sans réponse.</value>
+  </data>
+  <data name="ReconfirmationRefused" xml:space="preserve">
+    <value>Vérifiez le nouvel horaire avant de répondre.</value>
+  </data>
+  <data name="ReconfirmationFailed" xml:space="preserve">
+    <value>Envoi impossible. Réessayez.</value>
+  </data>
 </root>

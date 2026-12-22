@@ -422,9 +422,18 @@ public sealed class TrainingSessionApplicationService(
         var trainingSession = await OwnTrainingSessionChange.FindOwnAsync(
             trainingSessionRepository, TrainerId.Create(currentUserService.TrainerId), trainingSessionId, cancellationToken);
 
-        return trainingSession is null
-            ? Result<TrainingSessionDto>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId))
-            : Result<TrainingSessionDto>.Success(trainingSession.ToDto());
+        if (trainingSession is null)
+        {
+            return Result<TrainingSessionDto>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
+        }
+
+        var (reconfirmed, pending) = await enrollmentRepository.CountRepliesAsync(
+            trainingSession.Id, trainingSession.FirstScheduleId, cancellationToken);
+        return Result<TrainingSessionDto>.Success(trainingSession.ToDto() with
+        {
+            ReconfirmedCount = reconfirmed,
+            PendingCount = pending
+        });
     }
 
     /// <inheritdoc />

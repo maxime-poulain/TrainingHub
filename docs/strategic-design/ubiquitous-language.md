@@ -241,6 +241,7 @@ On Monday, the same trainer teaches *Domain-Driven Design* to Team A from 9 a.m.
 | **Late admission** | A member accepts the session owner’s private invitation after enrollment closes but before teaching starts. An onsite place goes to waiting members first. | `TrainingSession.InviteAfterClose`, `LateApproval` | [ENR-61][enr] |
 | **Seat offer** | A temporary reservation of room capacity for one waiting member across every occurrence. It ends after 24 hours or at the close of enrollment, whichever comes first. Accepting in time creates an enrollment. | `WaitingEntry.ExpiresAt` | [WAI-01–08][wai] |
 | **Invitation** | The private email telling a member that a seat offer is available and when it expires. The member still needs to accept. | `SeatOfferedIntegrationEvent` | [WAI-10–11][wai] |
+| **Reconfirmation** | An optional reply from a confirmed participant during the week before the first class. It concerns the current first class schedule. Silence leaves the seat occupied and the minimum unchanged. | `FirstScheduleId`, `EnrollmentReconfirmationDueIntegrationEvent` | [ENR-59][enr], [NOT-34][not] |
 | **Reminder** | An email due 24 hours before each occurrence. It gives the start time and joining details for the participant's seat on that occurrence. For a seat taken less than 24 hours before the start, the confirmation email serves as the reminder. A later reschedule triggers a reminder for the new start. | `TrainingOccurrenceReminderDueIntegrationEvent` | [NOT-20–23][not] |
 
 ### Cancellation and withdrawal

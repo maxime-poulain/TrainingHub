@@ -887,4 +887,37 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
 
         settled.Should().BeTrue("the settlement worker must finish its write before the next request");
     }
+
+    /// <summary>Only the holder may reply and only the trainer reads the totals.</summary>
+    [Fact]
+    public async Task Reconfirmation_ProtectsTheReplyAndTheCounts()
+    {
+        var morning = PlanningDay.ToDateTime(new TimeOnly(8, 0));
+        using var trip = Factory.Clock.TravelTo(new DateTimeOffset(
+            morning, TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels").GetUtcOffset(morning)));
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var session = await APublishedSessionOfAsync(trainer, "Practical DDD", new SessionPlan(
+            Day: PlanningDay, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: PlanningDay.AddDays(-1), OpensAt: "09:00:00",
+            ClosesOn: PlanningDay, ClosesAt: "08:05:00", MinimumParticipants: 1));
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var enrollment = await (await EnrollAsync(member, session, "Remote")).Content.ReadFromJsonAsync<Guid>();
+        var url = $"/Enrollment/{enrollment}";
+        var detail = await member.GetFromJsonAsync<JsonElement>(url);
+        detail.TryGetProperty("reconfirmedCount", out _).Should().BeFalse();
+        var revision = detail.GetProperty("reconfirmationScheduleId").GetGuid();
+        var reply = $"{url}/reconfirm?firstScheduleId={revision}";
+        (await member.PostAsync($"{url}/reconfirm", null)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await trainer.PostAsync(reply, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ShouldBeRefusedWithAsync(await member.PostAsync($"{url}/reconfirm?firstScheduleId={Guid.NewGuid()}", null),
+            HttpStatusCode.Conflict, "Enrollment.ReconfirmationUnavailable");
+        var roster = $"/TrainingSession/{session}";
+        (await trainer.GetFromJsonAsync<JsonElement>(roster)).GetProperty("pendingCount").GetInt32().Should().Be(1);
+        (await member.PostAsync(reply, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.PostAsync(reply, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var counts = await trainer.GetFromJsonAsync<JsonElement>(roster);
+        counts.GetProperty("reconfirmedCount").GetInt32().Should().Be(1);
+        counts.GetProperty("pendingCount").GetInt32().Should().Be(0);
+        (await member.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString().Should().Be("Confirmed");
+    }
 }

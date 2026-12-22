@@ -872,4 +872,18 @@ public sealed class NotificationComposer(
                     localizer["SessionCanceledSignature"]));
         });
     }
+
+    /// <inheritdoc />
+    public Notification ReconfirmationInvitation(string? language, string recipient, string? title, DateTimeOffset startsAt)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        var culture = Resolve(language);
+        return Compose(language, () => new Notification(
+            localizer["ReconfirmationSubject"],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                localizer["ReconfirmationClass", title ?? localizer["ReconfirmationUntitled"].Value, Day(startsAt, culture), Time(startsAt, culture)],
+                localizer["ReconfirmationAction"],
+                localizer["EnrollmentNoticeSignature"])));
+    }
 }

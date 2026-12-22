@@ -317,7 +317,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its thirty consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its thirty-one consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
@@ -325,7 +325,7 @@ verification, the account's language, account erasure.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
   changes, the account's erasure, a session completed or canceled, an occurrence moved or
   postponed without a date, a colleague invited, a seat offered, taken, given back or
-  changed for one occurrence, a remote room changed or an occurrence a day away, a training handed
+  changed for one occurrence, a reconfirmation invitation due, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
   `TrainerReinstatedIntegrationEvent`, `TrainingWithheldIntegrationEvent`,
@@ -337,7 +337,7 @@ verification, the account's language, account erasure.
   `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
   `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`,
-  `TrainingSessionRemoteAccessChangedIntegrationEvent` and
+  `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
   ledger line that settles it (ADR 0002, ADR 0024,
   ADR 0056, ADR 0082, ADR 0084, ADR 0085, ADR 0090, ADR 0132, ADR 0136, ADR 0139, ADR 0140, ADR 0143, ADR 0155), and the delivery worker hands each fact to the consumer
@@ -651,6 +651,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   ([ADR 0161](../adr/0161-preserve-the-enrollment-verdict-at-the-close.md)).
   A session that has already begun when judged stays published even below its minimum
   ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
+- A participant may reconfirm the first dated class in the last week (ENR-59). The enrollment
+  records the revision it accepted. Silence leaves the seat and minimum count intact. The trainer
+  alone sees reply totals. Only an unanswered revision warrants an invitation (NOT-34).
 - A session's occupancy is the count of the enrollments that hold a seat in it, and of those its
   cancellation ended: a seat is taken or given back
   by `EnrollmentDomainService` alone, with the enrollment it belongs to. Each occurrence counts the
@@ -807,6 +810,7 @@ Every one of them exists twice, once per application style.
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the training's title is asked of the Catalog once and kept by the enrollment (ENR-49) |
 | Change the seat held for one occurrence | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the session's version settles the last seat of the room |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
+| Reconfirm attendance | Participant | `EnrollmentDomainService` checks the current first class revision and the response window. The enrollment keeps the reply (ENR-59). |
 | Leave a session in progress | Participant | `EnrollmentDomainService` ends the enrollment and releases only remaining places. Started classes keep their attendance and evaluations (ENR-58). |
 | Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title, place on the offer and withholding are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50) |
 | Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |

@@ -690,4 +690,7 @@
   <data name="InvitationRecorded" xml:space="preserve">
     <value>Invitation recorded. Only eligible members receive an email.</value>
   </data>
+  <data name="ReconfirmationCounts" xml:space="preserve">
+    <value>Attendance reconfirmed by {0}. Awaiting a reply from {1}.</value>
+  </data>
 </root>

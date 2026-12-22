@@ -54,6 +54,7 @@ public sealed class IntegrationEventDispatcher(
     IEnumerable<IIntegrationEventHandler<ParticipantLeftIntegrationEvent>> participantLeftConsumers,
     IEnumerable<IIntegrationEventHandler<ParticipantWithdrewIntegrationEvent>> participantWithdrewConsumers,
     IEnumerable<IIntegrationEventHandler<TrainingSessionRemoteAccessChangedIntegrationEvent>> remoteAccessChangedConsumers,
+    IEnumerable<IIntegrationEventHandler<EnrollmentReconfirmationDueIntegrationEvent>> reconfirmationDueConsumers,
     IEnumerable<IIntegrationEventHandler<TrainingOccurrenceReminderDueIntegrationEvent>> occurrenceReminderDueConsumers,
     IEnumerable<IIntegrationEventHandler<ParticipantChangedSeatIntegrationEvent>> participantChangedSeatConsumers,
     IEnumerable<IIntegrationEventHandler<TrainerReplacementChangedIntegrationEvent>> replacementConsumers)
@@ -103,6 +104,7 @@ public sealed class IntegrationEventDispatcher(
             ParticipantLeftIntegrationEvent fact => HandleAllAsync(participantLeftConsumers, fact, alreadyDelivered, cancellationToken),
             ParticipantWithdrewIntegrationEvent fact => HandleAllAsync(participantWithdrewConsumers, fact, alreadyDelivered, cancellationToken),
             TrainingSessionRemoteAccessChangedIntegrationEvent fact => HandleAllAsync(remoteAccessChangedConsumers, fact, alreadyDelivered, cancellationToken),
+            EnrollmentReconfirmationDueIntegrationEvent fact => HandleAllAsync(reconfirmationDueConsumers, fact, alreadyDelivered, cancellationToken),
             TrainingOccurrenceReminderDueIntegrationEvent fact => HandleAllAsync(occurrenceReminderDueConsumers, fact, alreadyDelivered, cancellationToken),
             ParticipantChangedSeatIntegrationEvent fact => HandleAllAsync(participantChangedSeatConsumers, fact, alreadyDelivered, cancellationToken),
         };

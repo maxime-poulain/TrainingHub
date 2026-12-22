@@ -56,6 +56,9 @@ public interface IEnrollmentApplicationService
     /// <summary>Permanently leaves an ongoing session.</summary>
     Task<Result> LeaveAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
 
+    /// <summary>Reconfirms the first class schedule for the caller's enrollment.</summary>
+    Task<Result> ReconfirmAsync(Guid enrollmentId, Guid firstScheduleId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Withdraws the caller from a session they enrolled in, before it begins.
     /// </summary>
@@ -171,6 +174,18 @@ public sealed class EnrollmentApplicationService(
             enrollmentRepository,
             unitOfWork,
             enrollmentId,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> ReconfirmAsync(Guid enrollmentId, Guid firstScheduleId, CancellationToken cancellationToken = default)
+        => EnrollmentChange.ReconfirmAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            firstScheduleId,
             UserId.Create(currentUserService.UserId),
             timeProvider.GetUtcNow(),
             cancellationToken);

@@ -6,6 +6,7 @@ using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Infrastructure.Queries;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 
 namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.TrainingSessions.GetById;
@@ -45,10 +46,19 @@ public sealed class GetTrainingSessionByIdQueryHandler(
         var trainingSessionId = TrainingSessionId.Create(request.Id);
         var trainerId = TrainerId.Create(currentUserService.TrainerId);
 
-        return await schedulingDbContext.TrainingSessions
+        var dto = await schedulingDbContext.TrainingSessions
             .AsNoTracking()
             .Where(session => session.Id == trainingSessionId && session.TrainerId == trainerId)
             .Select(TrainingSessionProjections.ToDtoExpression)
             .FirstOrDefaultAsync(cancellationToken);
+
+        if (dto is null)
+        {
+            return null;
+        }
+
+        var (reconfirmed, pending) = await schedulingDbContext.CountRepliesAsync(
+            trainingSessionId, FirstScheduleId.Create(dto.FirstScheduleId), cancellationToken);
+        return dto with { ReconfirmedCount = reconfirmed, PendingCount = pending };
     }
 }

@@ -116,4 +116,8 @@ public interface IEnrollmentRepository
     /// </summary>
     /// <param name="enrollment">The enrollment.</param>
     void Update(Enrollment enrollment);
+
+    /// <summary>Counts all confirmed enrollments by their reply to this revision.</summary>
+    Task<(int Reconfirmed, int Pending)> CountRepliesAsync(
+        TrainingSessionId sessionId, FirstScheduleId scheduleId, CancellationToken cancellationToken);
 }

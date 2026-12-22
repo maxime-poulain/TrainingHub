@@ -600,4 +600,16 @@
   <data name="RemoteSeatOfferedBody" xml:space="preserve">
     <value>La session {0} commence le {1} à {2}. Le tarif pour toute la session est de {3} € TVAC. Acceptez avant le {4} (heure de Bruxelles) pour vous inscrire à distance.</value>
   </data>
+  <data name="ReconfirmationSubject" xml:space="preserve">
+    <value>Serez-vous présent à votre prochaine session ?</value>
+  </data>
+  <data name="ReconfirmationClass" xml:space="preserve">
+    <value>{0} commence le {1} à {2} (heure de Bruxelles).</value>
+  </data>
+  <data name="ReconfirmationUntitled" xml:space="preserve">
+    <value>Votre session</value>
+  </data>
+  <data name="ReconfirmationAction" xml:space="preserve">
+    <value>Dans Mes inscriptions, choisissez « Reconfirmer ma présence » pour aider votre formateur à se préparer. Vous gardez votre place même sans réponse. Pour la libérer, désinscrivez-vous.</value>
+  </data>
 </root>
