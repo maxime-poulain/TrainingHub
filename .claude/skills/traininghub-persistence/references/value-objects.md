@@ -2,7 +2,7 @@
 
 How each shape of value is stored, with the configuration that already does it. Read the neighbor
 before writing: the file named in each row holds the real mapping, and it wins if this page ever
-disagrees with it. Decided by ADR 0032, amended by ADR 0060, ADR 0099, ADR 0107 and ADR 0115.
+disagrees with it. Decided by ADR 0032, amended by ADR 0060, ADR 0099, ADR 0107, ADR 0115 and ADR 0193.
 
 ## Contents
 
@@ -17,18 +17,35 @@ disagrees with it. Decided by ADR 0032, amended by ADR 0060, ADR 0099, ADR 0107 
 
 ## 1. The table
 
-Go down the table and stop at the first row that fits. Paths are under `src/Shared/`.
+Start with the property on the aggregate. Is it a collection? If so, inspect the element type.
+For a single value, count the members that must be stored. A flat value has only scalar members
+after any typed IDs have been converted.
+
+[TrainingConfiguration](../../../../src/Shared/Catalog/TrainingHub.Shared.Catalog.Infrastructure/ThirdParty/EfCore/Configurations/TrainingConfiguration.cs)
+shows all three choices on one aggregate.
+
+- `Description` wraps one string. `HasConversion` writes that string and calls the factory on read.
+- `IndicativePrice` combines an amount and a VAT rate. `ComplexProperty` keeps them in separate
+  columns. The calculated price including VAT needs no column.
+- `Topics` contains multiple values. Each `Topic` has just one name, yet the list needs
+  `ComplexCollection` and `ToJson("Topics")`. EF Core stores the elements together without giving
+  them individual keys.
+
+Use the first matching row below. Check Scheduling and search requirements before choosing a
+scalar conversion. Keep existing documents when direct construction would skip validation or
+change the stored JSON (ADR 0193).
+Paths are under `src/Shared/`.
 
 | Shape | Stored as | Neighbor to copy |
 |---|---|---|
-| A typed identifier | One converted column | `AggregateRootTypeConfiguration` for the key; `TrainingSessionConfiguration` for `TrainingId` and `TrainerId` |
+| A typed identifier | One column with `HasConversion` | `AggregateRootTypeConfiguration` for the key; `TrainingSessionConfiguration` for `TrainingId` and `TrainerId` |
 | A value of a closed set (a status, a mode) | One column holding the word, never an ordinal | `Status` in `TrainingConfiguration` |
-| Scheduling flat business value (ADR 0193) | Complex property with validated scalar | `MinimumParticipants`, `AgreedTitle` |
-| Scheduling history with scalar members and complete constructor guards (ADR 0193) | JSON complex collection preserving existing keys | `SeatChanges`, `Unavailabilities` |
-| One scalar | One converted column, rebuilt through the factory | `Description` in `TrainingConfiguration` |
-| One scalar a query must look inside | A complex property of one member | `Title` in `TrainingConfiguration` |
-| Several scalars | A complex property, one column per member | `Name`, `Bio`, `Photo` in `TrainerConfiguration`; `EnrollmentPeriod`, `Price` in `TrainingSessionConfiguration`; `Schedule` in `AttendanceSheetConfiguration` |
-| A collection of flat values | A JSON complex collection on the owner's row | `Topics` in `TrainingConfiguration` |
+| Scheduling flat business value (ADR 0193) | `ComplexProperty` with validated members | `MinimumParticipants`, `AgreedTitle` |
+| Scheduling history with scalar members and complete constructor guards (ADR 0193) | `ComplexCollection` with `ToJson` preserving existing keys | `SeatChanges`, `Unavailabilities` |
+| One scalar a query must look inside | `ComplexProperty` with one member | `Title` in `TrainingConfiguration` |
+| One scalar | `HasConversion` on one column, rebuilt through the factory | `Description` in `TrainingConfiguration` |
+| Several scalars | `ComplexProperty`, one column per stored member | `Name` and `Photo` in `TrainerConfiguration`; `EnrollmentPeriod`, `Price` in `TrainingSessionConfiguration`; `Schedule` in `AttendanceSheetConfiguration` |
+| A collection of flat values | `ComplexCollection` with `ToJson` on the owner's row | `Topics` in `TrainingConfiguration` |
 | A value object made of value objects | One JSON document in one converted column | `Delivery` with `DeliveryDocument`, `Cancellation` with `CancellationDocument`, the nullable `Outcome` with `OccurrenceOutcomeDocument` |
 | A collection of values made of value objects | One JSON document on the aggregate's field | `Commitments` with `CommitmentsDocument`, `Entries` with `AttendanceEntriesDocument` (the field `_entries`, compared with `ValueList.Comparer`); `Reschedules` with `ReschedulesDocument` sits on the entity `TrainingOccurrence`'s field |
 | An entity inside an aggregate | A table of its own, reached only through its root | `TrainingOccurrenceConfiguration` |
@@ -44,7 +61,10 @@ row version. A configuration overrides `ConfigureAggregate` and never repeats th
 
 ## 2. One scalar
 
-A conversion onto an ordinary column, which is what an index and a comparison want. Reading goes
+In Scheduling, `MinimumParticipants.Count` and `AgreedTitle.Value` use `ComplexProperty` with
+validation on the member. This keeps the existing column names and nullability (ADR 0193).
+
+In Catalog, map a scalar such as `Description` to an ordinary column with `HasConversion`. Reading goes
 back through the factory, and a stored value the domain refuses fails the read naming its column
 (ADR 0107, `NoConverter_AnswersNullForAValueTheDomainRefuses`):
 
@@ -59,24 +79,23 @@ builder.Property(training => training.Description)
 
 - `StoredValue.Read` is a method on purpose: a converter is an expression tree, and an expression
   tree cannot hold a `throw`.
-- EF Core never hands a converter a null. A null property is a null column without asking, which is
-  why an optional converted value writes `minimum!.Count` and declares nothing else.
+- EF Core maps a null property to a null column without calling the converter.
 - A closed set is stored as its `Name` and read with `FromName`, with a `HasMaxLength`: a column a
   reader can interpret without a lookup table, and one that keeps its meaning when a value is
   added in the middle of the set. Inside a document, a set whose stored name the domain should
   refuse is read through a refusing factory within `StoredValue.Read`, so that a bad name fails the
   read and names its column: the marks of `AttendanceEntriesDocument` are read through
   `AttendanceEntry.Create`, which calls `AttendanceMark.Parse`.
-- **For Scheduling, apply ADR 0193 first.** In Catalog the exception is a column a search has to look inside. A converted column can only be
-  compared for equality: `Title.Value.Contains(term)` does not translate on a conversion and does
-  on a complex property of one member (ADR 0060). EF Core 11 can index a scalar nested in a complex
+- **Catalog search exception (ADR 0060).** EF Core cannot translate `Title.Value.Contains(term)`
+  through a converter. Mapping `Title` as a complex property exposes
+  `Value` to the query translator. EF Core 11 can index a scalar nested in a complex
   type, so the unique `(TrainerId, Title)` index is declared by the model through it (ADR 0099,
-  `TheUniqueTitle_IsDeclaredByTheModel_ThroughTheComplexTitle`). In Catalog use this shape only for that reason
-  and say so in a comment.
+  `TheUniqueTitle_IsDeclaredByTheModel_ThroughTheComplexTitle`). Explain the search requirement
+  in a comment.
 
 ## 3. Several scalars
 
-A complex property: a column per member in the owner's table, no key, no tracked identity
+`ComplexProperty` gives each stored member a column in the owner's table without assigning a key
 (`NoConfiguration_FlattensAValueObjectAsAnOwnedType`).
 
 ```csharp
@@ -108,7 +127,11 @@ builder.ComplexProperty(session => session.EnrollmentPeriod, periodBuilder =>
 
 ## 4. A collection of flat values
 
-A complex collection in a JSON column on the owner's row (ADR 0107,
+For Scheduling histories such as `SeatChanges`, verify that the constructor rejects invalid values
+and that the mapping preserves JSON keys and order. Keep the document reader when the factory checks
+a complete decision across nullable fields, as for absence reports (ADR 0193).
+
+In Catalog, map `Topics` as a complex collection in a JSON column on the owner's row (ADR 0107,
 `NoConfiguration_OwnsACollectionOfValueObjects`). An owned collection gave each value an identity,
 and two trainings sharing one `Topic` instance silently lost topics when saved together.
 

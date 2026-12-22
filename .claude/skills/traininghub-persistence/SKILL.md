@@ -15,13 +15,20 @@ rule, so find the decision and follow the neighbor instead of choosing again.
 1. **Say whose data it is first.** Catalog persists through `TrainingContext` and `IUnitOfWork`,
    Scheduling through `SchedulingDbContext`, its own `scheduling` schema and `ISchedulingUnitOfWork`.
    No foreign key, join or query crosses a schema (ADR 0114).
-2. **Map by shape, never by bending the domain.** No `OwnsOne`, no `OwnsMany`, no constructor added
-   for EF Core, no `= null!` on a value object and no converter answering `null!` (ADR 0032, ADR 0107,
-   ADR 0115).
-3. **Check Scheduling against ADR 0193 first.** Use complex types for flat values and JSON
-   complex collections for flat histories with constructor guards. Store closed choices by name.
-   **Every converted value comes back through its domain factory** with `StoredValue.Read`, naming its
-   column, so a row the domain refuses fails the read loudly.
+2. **Map value objects by shape** (ADR 0032 and 0107). Start with these defaults.
+   - One scalar or typed ID → `HasConversion` on one column.
+   - One composite value with scalar members → `ComplexProperty` with one column per stored member.
+   - A collection of flat values → `ComplexCollection` with `ToJson` on the owner's row, even when
+     each element has only one scalar.
+
+   Check the [mapping guide](references/value-objects.md) for searchable scalar members (ADR 0060)
+   and nested values EF Core cannot construct (ADR 0115). Never use `OwnsOne`, `OwnsMany`, a
+   constructor added for EF Core or `= null!` on a value object.
+3. **Apply ADR 0193 first in Scheduling.** Map flat business values with `ComplexProperty` even
+   for a single validated member. Use JSON complex collections for flat histories when constructor
+   guards preserve the rules and the stored keys stay compatible. Store closed choices by name.
+   Rebuild every converted value through its domain factory. For factories returning `Result<T>`,
+   use `StoredValue.Read` with the column name so invalid data fails the read. Never return `null!`.
 4. **The write side goes through repositories and a unit of work.** Only CQRS query handlers take a
    `DbContext`, and they project straight to DTOs (`NoCommandHandler_TakesADbContext`,
    `NoQueryHandler_TakesARepository`).
@@ -62,9 +69,9 @@ Persistence change:
 1. **Name the owner.** The owner gives the context, the schema, the unit of work and the folder. Read
    `references/contexts-and-migrations.md`. What another context owns is named by value and asked
    through a port.
-2. **Choose the shape.** Go down the table in `references/value-objects.md` and stop at the first row
-   that fits, then copy the configuration it names. If EF Core refuses the model, the shape is one
-   further down the table, never a change to the domain.
+2. **Choose the shape.** Match the property to the table in `references/value-objects.md` and
+   inspect the configuration it names. Check the context, query translation,
+   constructor validation and compatibility with stored data. Keep the domain constructor intact.
 3. **Use the right door.** A use case that changes something asks a repository a named question and
    commits through its unit of work. A CQRS read projects to its DTO with the application layer's
    projection expression, `AsNoTracking`, and the caller's scope inside the `Where`. A list pages over
