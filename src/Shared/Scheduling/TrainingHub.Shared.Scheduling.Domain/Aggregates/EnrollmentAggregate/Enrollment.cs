@@ -94,6 +94,20 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     /// </summary>
     public AgreedTitle? AgreedTitle { get; private set; }
 
+    /// <summary>The transfer that started this enrollment, shared with the previous enrollment.</summary>
+    public EnrollmentTransferId? IncomingTransferId { get; private set; }
+
+    /// <summary>The transfer that ended this enrollment, shared with the next enrollment.</summary>
+    public EnrollmentTransferId? OutgoingTransferId { get; private set; }
+
+    /// <summary>Record which withdrawal and fresh enrollment belong together.</summary>
+    internal Result LinkTransferTo(Enrollment replacement)
+    {
+        OutgoingTransferId = EnrollmentTransferId.Generate();
+        replacement.IncomingTransferId = OutgoingTransferId;
+        return Result.Success();
+    }
+
     /// <summary>
     /// When the participant enrolled.
     /// </summary>
@@ -333,6 +347,8 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         }
 
         Participant = UserId.Create(Id.Value);
+        IncomingTransferId = null;
+        OutgoingTransferId = null;
         RefusalMotive = null;
         ExclusionMotive = null;
         ExclusionDocument = null;

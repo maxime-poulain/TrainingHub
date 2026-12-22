@@ -4,6 +4,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MudBlazor;
+using TrainingHub.Blazor.Client.Authorization;
 using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Account;
 using TrainingHub.Blazor.Client.Tests.Infrastructure;
@@ -19,6 +20,77 @@ namespace TrainingHub.Blazor.Client.Tests.Pages;
 public sealed class EnrollmentsTests : ComponentTest
 {
     private readonly Mock<IEnrollmentClient> _enrollments = new();
+
+    /// <summary>AC-ENR-57. The member sees both schedules before confirming the chosen offer.</summary>
+    [Theory]
+    [InlineData("en", "Confirm transfer", null)]
+    [InlineData("en", "Confirm transfer", "The offer has changed.")]
+    [InlineData("fr", "Confirmer le transfert", null)]
+    [InlineData("ru", "Подтвердить перевод", null)]
+    public void Transfer_ReviewsBothSchedulesAndSendsOnlyTheSelectedOffer(string culture, string confirmation, string? refusal)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var authorization = AddAuthorization();
+            authorization.SetAuthorized("Ada");
+            authorization.SetPolicies(SessionPolicies.Member);
+            var training = Guid.CreateVersion7();
+            var original = AnEnrollment(training, "Event storming");
+            original.CanTransfer = true;
+            original.AgreedPrice.AmountExcludingVat = 19.99;
+            Listing(original);
+            var sessions = new Mock<IOfferedSessionClient>();
+            var same = OfferedSessionSamples.Offered("Onsite", 2);
+            same.Id = original.TrainingSessionId;
+            var expensive = OfferedSessionSamples.Offered("Onsite", 2);
+            expensive.Price.AmountExcludingVat = 20.00;
+            var destination = OfferedSessionSamples.Offered("Remote", null);
+            destination.OfferRevision = "reviewed";
+            destination.Price.AmountExcludingVat = 19.99;
+            sessions.Setup(client => client.GetOfferedSessionsByTrainingAsync(training, 1, 20))
+                .ReturnsAsync(new PagedHttpResponseOfOfferedSessionHttpResponse { Items = [same, expensive], TotalPages = 2 });
+            sessions.Setup(client => client.GetOfferedSessionsByTrainingAsync(training, 2, 20))
+                .ReturnsAsync(new PagedHttpResponseOfOfferedSessionHttpResponse { Items = [destination], TotalPages = 2 });
+            Services.AddSingleton(sessions.Object);
+            var dialogs = Render<MudDialogProvider>();
+            var page = Render<Enrollments>();
+            page.Find(".th-enrollment-transfer").Click();
+            page.WaitForAssertion(() => page.FindAll(".th-offered-session").Should().ContainSingle());
+            page.Find(".th-offered-enroll").Click();
+            dialogs.WaitForAssertion(() => dialogs.Find(".th-enroll-confirm").TextContent.Trim().Should().Be(confirmation));
+            dialogs.FindAll(".th-transfer-before").Should().ContainSingle();
+            dialogs.FindAll(".th-enroll-occurrence").Should().ContainSingle();
+            _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(It.IsAny<EnrollInTrainingSessionHttpRequest>()), Times.Never);
+
+            if (refusal is not null)
+            {
+                _enrollments.Setup(client => client.EnrollInTrainingSessionAsync(It.IsAny<EnrollInTrainingSessionHttpRequest>()))
+                    .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, refusal));
+            }
+
+            dialogs.Find(".th-enroll-confirm").Click();
+            page.WaitForAssertion(() => _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(
+                It.Is<EnrollInTrainingSessionHttpRequest>(request => request.TransferFromEnrollmentId == original.Id
+                    && request.TrainingSessionId == destination.Id && request.Seat == "Remote" && request.ReviewedOffer == "reviewed")), Times.Once));
+            if (refusal is not null)
+            {
+                dialogs.WaitForAssertion(() => dialogs.Find(".th-enroll-error").TextContent.Should().Contain(refusal));
+                page.FindAll(".th-enrollment-transfer").Should().ContainSingle();
+                _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Once);
+            }
+            else
+            {
+                page.WaitForAssertion(() => page.FindAll(".th-offered-session").Should().BeEmpty());
+                _enrollments.Verify(client => client.GetMineAsync(1, null), Times.Exactly(2));
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
 
     /// <summary>A calendar link reads the selected enrollment directly, even deep in the history.</summary>
     [Fact]

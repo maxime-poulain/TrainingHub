@@ -41,6 +41,7 @@ public static class EnrollmentDomainService
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the reads.</param>
     /// <param name="offerId">The private invitation when accepting an onsite seat.</param>
+    /// <param name="transferFrom">The session and enrollment the participant agrees to replace.</param>
     /// <param name="commitments">The member's other confirmed attendance and assigned teaching.</param>
     /// <param name="appointments">The effective seat or teaching venue on each other date.</param>
     /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
@@ -66,6 +67,7 @@ public static class EnrollmentDomainService
         WaitingEntryId? offerId = null,
         AgreedTitle? agreedTitle = null,
         IReadOnlyList<OccurrenceSchedule>? commitments = null,
+        (TrainingSession Session, Enrollment Enrollment)? transferFrom = null,
         IReadOnlyList<MemberAppointment>? appointments = null,
         string? travelAcknowledgment = null)
     {
@@ -99,7 +101,11 @@ public static class EnrollmentDomainService
                     appointments ?? [], travelAcknowledgment, sessionVersion: trainingSession.RowVersion));
         }
 
-        var seatResult = eligibilityResult.Bind(() => offerId is null
+        var admissionResult = transferFrom is { } source
+            ? CheckTransfer(source.Session, source.Enrollment, trainingSession, participant, now).Bind(() => eligibilityResult)
+            : eligibilityResult;
+
+        var seatResult = admissionResult.Bind(() => offerId is null
             ? CheckAvailability().Bind(() => trainingSession.ReserveSeat(seat, now))
             : trainingSession.TakeOfferedSeat(participant, offerId, now, CheckAvailability));
 
@@ -113,7 +119,34 @@ public static class EnrollmentDomainService
                     trainingSession.Price ?? throw new InvalidOperationException("A published session has no price."),
                     agreedTitle,
                     now)),
-                Result<Enrollment>.Failure);
+                Result<Enrollment>.Failure)
+            .Bind(replacement => transferFrom is { } original
+                ? Withdraw(original.Session, original.Enrollment, now)
+                    .Bind(() => original.Enrollment.LinkTransferTo(replacement))
+                    .Match(() => Result<Enrollment>.Success(replacement), Result<Enrollment>.Failure)
+                : Result<Enrollment>.Success(replacement));
+    }
+
+    // Preflight every condition of the withdrawal before reserving anything in the other session.
+    private static Result CheckTransfer(
+        TrainingSession source, Enrollment original, TrainingSession destination, UserId participant, DateTimeOffset now)
+    {
+        if (original.Status != EnrollmentStatus.Confirmed)
+        {
+            return Enrollment.NotActive();
+        }
+
+        if (source.Id != original.TrainingSessionId || original.Participant != participant
+            || source.Id == destination.Id || source.TrainingId != destination.TrainingId
+            || source.Price != original.AgreedPrice || destination.Price != original.AgreedPrice
+            || source.HasBegun(now) || destination.HasBegun(now))
+        {
+            return Result.Failure(EnrollmentErrorCodes.InvalidTransfer,
+                "Choose another session of the same training at the agreed price before either session begins.");
+        }
+
+        return source.CheckOpenEnrollment(now)
+            .Bind(() => source.CheckSeatHeld(original.Seat, original.SeatOn));
     }
 
     /// <summary>Checks a member before admitting them to the session's waiting list.</summary>

@@ -19,12 +19,18 @@ public static class EnrollDialogs
     /// <param name="dialogService">The dialog service the page injects.</param>
     /// <param name="session">The session the member chose.</param>
     /// <param name="title">The dialog's own title bar.</param>
+    /// <param name="transferFrom">The current commitment when the member changes sessions.</param>
     /// <returns>Whether the member is now enrolled.</returns>
-    public static async Task<bool> EnrollAsync(IDialogService dialogService, OfferedSessionHttpResponse session, string title)
+    public static async Task<bool> EnrollAsync(
+        IDialogService dialogService, OfferedSessionHttpResponse session, string title, EnrollmentHttpResponse? transferFrom = null)
     {
         ArgumentNullException.ThrowIfNull(dialogService);
 
         var parameters = new DialogParameters<EnrollDialog> { { dialog => dialog.Session, session } };
+        if (transferFrom is not null)
+        {
+            parameters.Add(dialog => dialog.TransferFrom, transferFrom);
+        }
 
         var dialog = await dialogService.ShowAsync<EnrollDialog>(title, parameters, Options);
         return await ConfirmedAsync(dialog);

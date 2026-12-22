@@ -31,6 +31,8 @@ public static class EnrollmentSessionProjections
         {
             Id = session.Id.Value,
             TrainingId = session.TrainingId.Value,
+            OpensAt = session.KeptForItsParticipants || session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.OpensAt,
+            ClosesAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.ClosesAt,
             TrainerId = session.TrainerId.Value,
             Status = session.Status.Name,
             CancellationCause = CauseOf(session.Cancellation),
@@ -212,8 +214,8 @@ public static class EnrollmentSessionProjections
 
         var status = EnrollmentStatus.FromName(enrollment.Status);
         var sessionStatus = TrainingSessionStatus.FromName(session.Status);
-        var departureResult = status.CheckDeparture(sessionStatus,
-            session.Occurrences.Any(day => !day.NeedsReplacement && (day.InterruptedStart ?? day.StartsAt) <= now),
+        var begun = session.Occurrences.Any(day => !day.NeedsReplacement && (day.InterruptedStart ?? day.StartsAt) <= now);
+        var departureResult = status.CheckDeparture(sessionStatus, begun,
             session.Occurrences.Any(day => day.NeedsReplacement || day.EndsAt > now));
         var canLeave = departureResult.Match(() => true, _ => false);
         List<EnrollmentOccurrenceDto> occurrences = [.. session.Occurrences.Select(day => day with
@@ -242,6 +244,8 @@ public static class EnrollmentSessionProjections
         {
             IsActive = active,
             CanLeave = canLeave,
+            CanTransfer = status == EnrollmentStatus.Confirmed && sessionStatus == TrainingSessionStatus.Published
+                && !begun && session.OpensAt <= now && now < session.ClosesAt,
             AwaitsNewDates = status.AwaitsNewDatesAt(sessionStatus, lastScheduledEnd, scheduled.Count < occurrences.Count, now),
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
             PartialRefundDue = refund?.PartialRefundDue,

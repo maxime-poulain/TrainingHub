@@ -978,9 +978,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     {
         ArgumentNullException.ThrowIfNull(choice);
 
-        return EnsurePublished()
-            .Bind(EnsureItTakesNewParticipants)
-            .Bind(() => EnsureEnrollmentIsOpen(now))
+        return CheckOpenEnrollment(now)
             .Bind(() => EnsureTheSeatIsOffered(choice))
             .Bind(() => EnsureRoomForEveryOccurrence(choice, now))
             .Tap(() =>
@@ -1014,14 +1012,8 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         ArgumentNullException.ThrowIfNull(choice);
         ArgumentNullException.ThrowIfNull(occurrencesInTheOtherSeat);
 
-        if (Occupancy.TakenFor(choice) == 0
-            || _occurrences.Exists(occurrence => occurrence.Occupancy.TakenFor(SeatOn(occurrence)) == 0))
-        {
-            return Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease,
-                "No seat of that kind is taken in this session.");
-        }
-
-        return EnsurePublished()
+        return CheckSeatHeld(choice, id => occurrencesInTheOtherSeat.Contains(id) ? choice.Other : choice)
+            .Bind(EnsurePublished)
             .Tap(() =>
             {
                 // After the close the count can only fall. Preserve a reached minimum before
@@ -1040,6 +1032,12 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         DeliveryChoice SeatOn(TrainingOccurrence occurrence)
             => occurrencesInTheOtherSeat.Contains(occurrence.Id) ? choice.Other : choice;
     }
+
+    internal Result CheckSeatHeld(DeliveryChoice choice, Func<TrainingOccurrenceId, DeliveryChoice> seatOn)
+        => Occupancy.TakenFor(choice) == 0
+            || _occurrences.Exists(day => day.Occupancy.TakenFor(seatOn(day.Id)) == 0)
+                ? Result.Failure(TrainingSessionErrorCodes.NoSeatToRelease, "No seat of that kind is taken in this session.")
+                : Result.Success();
 
     /// <summary>
     /// Release only the remaining places. A departure cannot reopen enrollment, offer a
@@ -1332,6 +1330,11 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 
         return Result.Success();
     }
+
+    internal Result CheckOpenEnrollment(DateTimeOffset now)
+        => EnsurePublished()
+            .Bind(EnsureItTakesNewParticipants)
+            .Bind(() => EnsureEnrollmentIsOpen(now));
 
     private Result EnsureEnrollmentIsOpen(DateTimeOffset now)
     {

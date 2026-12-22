@@ -26,6 +26,69 @@ namespace TrainingHub.Shared.Catalog.Api.TestKit;
 public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTest<TFactory>(factory)
     where TFactory : IResettableDatabase, IServiceScopeSource, IHttpClientSource, IClockSource
 {
+    /// <summary>AC-ENR-57. The last seat has one winner and the original seat moves only with it.</summary>
+    [Fact]
+    public async Task Transfer_RacingForTheLastSeat_NeverLosesBoth()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var source = await APublishedSessionOfAsync(trainer);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{source}"))
+            .GetProperty("trainingId").GetGuid();
+        var draft = await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId });
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var destination = await PublishSessionAsync(trainer, await draft.Content.ReadFromJsonAsync<Guid>(),
+            new SessionPlan(PlanningDay.AddDays(1), "09:00:00", "12:00:00",
+                today.AddDays(-1), "09:00:00", today.AddDays(20), "18:00:00", 1), onsiteCapacity: 1);
+
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        var other = await AMemberCalledAsync("Grace", verified: true);
+        var original = await (await EnrollAsync(member, source, "Onsite")).Content.ReadFromJsonAsync<Guid>();
+        async Task<string?> ReadRevisionAsync()
+        {
+            var offers = await member.GetFromJsonAsync<JsonElement>($"/OfferedSession/trainings/{trainingId}");
+            return offers.GetProperty("items").EnumerateArray().Single(item => item.GetProperty("id").GetGuid() == destination)
+                .GetProperty("offerRevision").GetString();
+        }
+
+        Task<HttpResponseMessage> TransferAsync(HttpClient client, string? reviewedOffer) =>
+            client.PostAsJsonAsync("/Enrollment", new
+            {
+                trainingSessionId = destination,
+                seat = "Onsite",
+                transferFromEnrollmentId = original,
+                reviewedOffer
+            });
+
+        var previous = await ReadRevisionAsync();
+        await ShouldBeRefusedWithAsync(await TransferAsync(other, previous), HttpStatusCode.BadRequest, "NotFound");
+        var url = $"/TrainingSession/{destination}";
+        var occurrence = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("occurrences")[0].GetProperty("id").GetGuid();
+        (await trainer.PostAsJsonAsync($"{url}/occurrences/{occurrence}/reschedule",
+            new { day = Iso(PlanningDay.AddDays(2)), startsAt = "09:00:00", endsAt = "12:00:00", reason = "Planned" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await TransferAsync(member, previous), HttpStatusCode.Conflict, "Enrollment.OfferChanged");
+
+        var revision = await ReadRevisionAsync();
+        var attempts = await Task.WhenAll(TransferAsync(member, revision), EnrollAsync(other, destination, "Onsite"));
+        attempts.Count(response => response.StatusCode == HttpStatusCode.Created).Should().Be(1);
+        var before = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{original}");
+        if (attempts[0].StatusCode == HttpStatusCode.Created)
+        {
+            var replacement = await attempts[0].Content.ReadFromJsonAsync<Guid>();
+            var after = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{replacement}");
+            before.GetProperty("status").GetString().Should().Be("Withdrawn");
+            before.GetProperty("outgoingTransferId").GetGuid().Should().Be(after.GetProperty("incomingTransferId").GetGuid());
+            after.GetProperty("status").GetString().Should().Be("Confirmed");
+            (await TransferAsync(member, revision)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        }
+        else
+        {
+            attempts[0].StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.Conflict);
+            before.GetProperty("status").GetString().Should().Be("Confirmed");
+            before.GetProperty("isActive").GetBoolean().Should().BeTrue();
+        }
+    }
+
     /// <summary>The participant alone can leave a class under way. A stale second request is refused.</summary>
     [Fact]
     public async Task OnlyTheParticipantCanLeaveAnOngoingSession()

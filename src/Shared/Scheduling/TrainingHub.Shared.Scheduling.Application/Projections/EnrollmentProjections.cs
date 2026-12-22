@@ -25,6 +25,8 @@ public static class EnrollmentProjections
         AbsenceStatuses = AbsencesOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
         AgreedTitle = AgreedTitleOf(enrollment),
+        IncomingTransferId = enrollment.IncomingTransferId == null ? null : enrollment.IncomingTransferId.Value,
+        OutgoingTransferId = enrollment.OutgoingTransferId == null ? null : enrollment.OutgoingTransferId.Value,
         FullRefundDue = RefundOnRefusal(enrollment),
         EnrolledAt = enrollment.EnrolledAt,
         Status = enrollment.Status.Name,

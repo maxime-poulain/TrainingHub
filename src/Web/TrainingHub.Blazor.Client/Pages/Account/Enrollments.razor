@@ -2,6 +2,7 @@
 @page "/account/enrollments/{EnrollmentId:guid}"
 @attribute [Authorize(Policy = SessionPolicies.Member)]
 @using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Components
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IEnrollmentClient EnrollmentClient
@@ -226,6 +227,14 @@
                         <MudChip T="string" Size="Size.Small" Color="@StatusColor(context)" Class="th-enrollment-status">
                             @StatusText(context)
                         </MudChip>
+                        @if (context.IncomingTransferId.HasValue)
+                        {
+                            <MudText Typo="Typo.caption">@L["TransferredIn"]</MudText>
+                        }
+                        @if (context.OutgoingTransferId.HasValue)
+                        {
+                            <MudText Typo="Typo.caption">@L["TransferredOut"]</MudText>
+                        }
                         @if (context.Status == Excluded && context.ExcludedAt is { } excludedAt)
                         {
                             <MudText Typo="Typo.body2" Class="th-enrollment-exclusion">
@@ -313,6 +322,14 @@
                     }
                     else if (CanWithdraw(context))
                     {
+                        @if (context.CanTransfer)
+                        {
+                            <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined"
+                                       Disabled="_isBusy" Class="th-enrollment-transfer"
+                                       OnClick="@(() => _transferId = _transferId == context.Id ? null : context.Id)">
+                                @(_transferId == context.Id ? Common["Cancel"] : L["ChangeSession"])
+                            </MudButton>
+                        }
                         <MudButton Size="Size.Small"
                                    Color="Color.Error"
                                    Variant="Variant.Text"
@@ -324,6 +341,17 @@
                     }
                 </MudTd>
             </RowTemplate>
+            <ChildRowContent>
+                @if (context.CanTransfer && _transferId == context.Id && context.Session is { } source)
+                {
+                    <MudTr>
+                        <td colspan="6" class="pa-4">
+                            <OfferedSessions @key="context.Id" TrainingId="source.TrainingId" TransferFrom="context"
+                                             Transferred="TransferredAsync" />
+                        </td>
+                    </MudTr>
+                }
+            </ChildRowContent>
         </MudTable>
 
         @if (_page.TotalPages > 1)
@@ -352,6 +380,14 @@
     private bool _isBusy;
     private bool _loadFailed;
     private int _request;
+    private Guid? _transferId;
+
+    private async Task TransferredAsync()
+    {
+        Snackbar.Add(L["TransferComplete"], Severity.Success);
+        _currentPage = 1;
+        await LoadAsync();
+    }
 
     /// <summary>A commitment links to its own enrollment, regardless of its position in the history.</summary>
     [Parameter]
@@ -373,6 +409,7 @@
     private async Task LoadAsync()
     {
         var request = ++_request;
+        _transferId = null;
         _page = null;
         _loadFailed = false;
         try

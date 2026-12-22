@@ -12,6 +12,21 @@
 <MudDialog>
     <DialogContent>
         <MudStack Spacing="3">
+            @if (TransferFrom?.Session is { } previous)
+            {
+                <MudAlert Severity="Severity.Info" Class="th-transfer-notice">@L["TransferNotice"]</MudAlert>
+                <MudText Typo="Typo.subtitle2">@L["PreviousDates"]</MudText>
+                @foreach (var day in previous.Occurrences)
+                {
+                    <MudText Typo="Typo.body2" Class="th-transfer-before">
+                        @(day.Postponed
+                            ? L["OccurrenceFormerSlotPending", SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt)]
+                            : L["OccurrenceLine", SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt)])
+                        · @SeatName(day.Seat ?? TransferFrom.Seat)
+                    </MudText>
+                }
+                <MudText Typo="Typo.subtitle2">@L["NewDates"] @Session.City</MudText>
+            }
             @foreach (var occurrence in Session.Occurrences)
             {
                 <MudText Typo="Typo.body1" Class="th-enroll-occurrence">
@@ -37,7 +52,9 @@
             }
 
             <MudText Typo="Typo.body2" Class="th-enroll-price">
-                @L["AgreedPriceNotice", SessionTimes.Euros(Session.Price.AmountIncludingVat)]
+                @(TransferFrom is null
+                    ? L["AgreedPriceNotice", SessionTimes.Euros(Session.Price.AmountIncludingVat)]
+                    : L["PriceLine", SessionTimes.Euros(Session.Price.AmountIncludingVat), SessionTimes.Euros(Session.Price.AmountExcludingVat)])
             </MudText>
 
             @foreach (var error in _errors)
@@ -57,7 +74,7 @@
             {
                 <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
             }
-            @L["ConfirmEnrollment"]
+            @(TransferFrom is null ? L["ConfirmEnrollment"] : L["ConfirmTransfer"])
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -75,6 +92,10 @@
     /// <summary>The session the member chose, as the offer read it.</summary>
     [Parameter]
     public OfferedSessionHttpResponse Session { get; set; } = null!;
+
+    /// <summary>The enrollment that will end only if the new seat is secured.</summary>
+    [Parameter]
+    public EnrollmentHttpResponse? TransferFrom { get; set; }
 
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;
@@ -105,7 +126,7 @@
 
     private async Task ConfirmAsync()
     {
-        if (_seat is null)
+        if (_seat is null || _isSending)
         {
             return;
         }
@@ -120,6 +141,8 @@
                 EnrollmentClient.EnrollInTrainingSessionAsync(new EnrollInTrainingSessionHttpRequest
                 {
                     TrainingSessionId = sessionId,
+                    TransferFromEnrollmentId = TransferFrom?.Id,
+                    ReviewedOffer = TransferFrom is null ? null : Session.OfferRevision,
                     Seat = seat,
                     TravelAcknowledgment = acknowledgment
                 })))

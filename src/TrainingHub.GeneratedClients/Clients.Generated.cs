@@ -20124,6 +20124,18 @@ namespace TrainingHub.GeneratedClients
         public System.Guid TrainingSessionId { get; set; } = default!;
 
         /// <summary>
+        /// The caller's enrollment to replace atomically, only for a confirmed transfer.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("transferFromEnrollmentId")]
+        public System.Guid? TransferFromEnrollmentId { get; set; } = default!;
+
+        /// <summary>
+        /// The destination terms reviewed by the participant, required for transfers only.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("reviewedOffer")]
+        public string? ReviewedOffer { get; set; } = default!;
+
+        /// <summary>
         /// The kind of seat asked for: `Onsite` or `Remote`, among those the session offers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("seat")]
@@ -20207,6 +20219,18 @@ namespace TrainingHub.GeneratedClients
         public string? AgreedTitle { get; set; } = default!;
 
         /// <summary>
+        /// The transfer that started this enrollment, shared with the previous enrollment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("incomingTransferId")]
+        public System.Guid? IncomingTransferId { get; set; } = default!;
+
+        /// <summary>
+        /// The transfer that ended this enrollment, shared with the next enrollment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("outgoingTransferId")]
+        public System.Guid? OutgoingTransferId { get; set; } = default!;
+
+        /// <summary>
         /// Full refund due in euros including VAT, or null when no full entitlement is established.
         /// <br/>This amount does not indicate a payment.
         /// </summary>
@@ -20273,6 +20297,12 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("canLeave")]
         public bool CanLeave { get; set; } = default!;
+
+        /// <summary>
+        /// Whether this enrollment can still be transferred to another eligible session.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("canTransfer")]
+        public bool CanTransfer { get; set; } = default!;
 
         /// <summary>
         /// When the enrollment was canceled with its session, the instant the session was canceled,
@@ -21048,6 +21078,13 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public System.Guid Id { get; set; } = default!;
+
+        /// <summary>
+        /// Identifies the delivery, dates and price shown before a transfer.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("offerRevision")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string OfferRevision { get; set; } = default!;
 
         /// <summary>
         /// The session's occurrences, the earliest first.

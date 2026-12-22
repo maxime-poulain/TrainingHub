@@ -41,6 +41,12 @@ public sealed record EnrollmentDto
     /// </summary>
     public string? AgreedTitle { get; init; }
 
+    /// <summary>The transfer that started this enrollment, shared with the previous enrollment.</summary>
+    public Guid? IncomingTransferId { get; init; }
+
+    /// <summary>The transfer that ended this enrollment, shared with the next enrollment.</summary>
+    public Guid? OutgoingTransferId { get; init; }
+
     /// <summary>
     /// Full refund due in euros including VAT, or null when no full entitlement is established.
     /// This amount does not indicate a payment.
@@ -80,6 +86,9 @@ public sealed record EnrollmentDto
 
     /// <summary>Whether the participant can permanently leave the session now.</summary>
     public bool CanLeave { get; init; }
+
+    /// <summary>Whether this enrollment can still be transferred to another eligible session.</summary>
+    public bool CanTransfer { get; init; }
 
     /// <summary>
     /// When the enrollment ended with its canceled session, the instant of that cancellation

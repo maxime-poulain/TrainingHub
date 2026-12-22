@@ -340,6 +340,12 @@
     <value>Продолжительность занятия изменилась. Проверьте её и повторите попытку.</value>
   </data>
   <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Выберите подходящего коллегу и будущие занятия. Перенести можно только одно занятие за раз.</value></data>
+  <data name="Enrollment.InvalidTransfer" xml:space="preserve">
+    <value>Выберите другую группу по тому же курсу и по согласованной цене до начала занятий в обеих группах.</value>
+  </data>
+  <data name="Enrollment.OfferChanged" xml:space="preserve">
+    <value>Условия изменились. Закройте это окно и перед переводом проверьте даты и формат занятий.</value>
+  </data>
   <data name="TrainingSession.TravelWarning" xml:space="preserve">
     <value>Времени на дорогу может не хватить. Доступное / рекомендуемое время в минутах, время Брюсселя — {0}.</value>
   </data>

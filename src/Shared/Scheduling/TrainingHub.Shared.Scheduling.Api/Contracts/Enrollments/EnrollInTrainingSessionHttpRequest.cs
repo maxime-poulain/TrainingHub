@@ -16,6 +16,13 @@ public sealed class EnrollInTrainingSessionHttpRequest
     [NotEmptyIdentifier]
     public Guid TrainingSessionId { get; init; }
 
+    /// <summary>The caller's enrollment to replace atomically, only for a confirmed transfer.</summary>
+    [NotEmptyIdentifier]
+    public Guid? TransferFromEnrollmentId { get; init; }
+
+    /// <summary>The destination terms reviewed by the participant, required for transfers only.</summary>
+    public string? ReviewedOffer { get; init; }
+
     /// <summary>
     /// The kind of seat asked for: <c>Onsite</c> or <c>Remote</c>, among those the session offers.
     /// </summary>

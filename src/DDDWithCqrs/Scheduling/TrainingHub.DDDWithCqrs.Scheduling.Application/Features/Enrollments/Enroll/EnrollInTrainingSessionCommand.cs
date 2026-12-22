@@ -23,6 +23,12 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
     /// <summary>The session to follow.</summary>
     public Guid TrainingSessionId { get; init; }
 
+    /// <summary>The caller's enrollment to replace atomically, only for a confirmed transfer.</summary>
+    public Guid? TransferFromEnrollmentId { get; init; }
+
+    /// <summary>The destination terms reviewed by the participant, required for transfers only.</summary>
+    public string? ReviewedOffer { get; init; }
+
     /// <summary>The reservation, only for explicit acceptance.</summary>
     public Guid? WaitingEntryId { get; init; }
 
@@ -77,7 +83,8 @@ public sealed class EnrollInTrainingSessionCommandHandler(
             timeProvider.GetUtcNow(),
             cancellationToken,
             request.WaitingEntryId is { } entryId ? WaitingEntryId.Create(entryId) : null,
-            request.TravelAcknowledgment);
+            request.TransferFromEnrollmentId,
+            request.ReviewedOffer, request.TravelAcknowledgment);
 
         return enrollmentResult.Match(_ => Result.Success(), Result.Failure);
     }

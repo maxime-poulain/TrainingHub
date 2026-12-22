@@ -47,6 +47,12 @@ internal static class SessionJourneys
         string street = "Rue de la Loi 16")
     {
         var sessionId = await ASessionOfAsync(trainer, title);
+        return await PublishSessionAsync(trainer, sessionId, plan, onsiteCapacity, repeatNextWeek, street);
+    }
+
+    internal static async Task<Guid> PublishSessionAsync(
+        HttpClient trainer, Guid sessionId, SessionPlan plan, int onsiteCapacity, bool repeatNextWeek = false, string street = "Rue de la Loi 16")
+    {
         var url = $"/TrainingSession/{sessionId}";
         (await trainer.PostAsJsonAsync($"{url}/occurrences", new
         {

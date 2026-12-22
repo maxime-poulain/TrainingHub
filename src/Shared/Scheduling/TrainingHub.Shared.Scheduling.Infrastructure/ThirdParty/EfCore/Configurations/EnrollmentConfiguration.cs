@@ -41,6 +41,12 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
     {
         builder.ToTable("Enrollment");
 
+        builder.Property(enrollment => enrollment.IncomingTransferId)
+            .HasConversion(id => id!.Value, value => EnrollmentTransferId.Create(value));
+
+        builder.Property(enrollment => enrollment.OutgoingTransferId)
+            .HasConversion(id => id!.Value, value => EnrollmentTransferId.Create(value));
+
         // The session is this context's own, but no foreign key is drawn to it: an enrollment
         // outlives nothing of the session's, and the two aggregates are kept in step by the domain
         // service rather than by a cascade (ADR 0127). The account lives in Identity, a store this

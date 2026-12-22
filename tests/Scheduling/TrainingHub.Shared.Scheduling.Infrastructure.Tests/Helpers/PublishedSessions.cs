@@ -16,6 +16,25 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 /// </summary>
 public static class PublishedSessions
 {
+    /// <summary>Two groups with overlapping dates, led by different trainers.</summary>
+    public static async Task<(Guid Source, Guid Destination)> TransferSessionsAsync(SchedulingStore store)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        var source = Sessions.Published();
+        var destination = Sessions.ReadyDraft(Deliveries.Remote(), source.Session.TrainingId);
+        destination.Session.PublishOnOffer(destination.Calendar, Moments.Now).ShouldBeSuccess();
+
+        await using var context = store.OpenSession();
+        foreach (var group in new[] { source, destination })
+        {
+            new TrainerCalendarRepository(context).Add(group.Calendar);
+            new TrainingSessionRepository(context).Add(group.Session);
+        }
+
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        return (source.Session.Id.Value, destination.Session.Id.Value);
+    }
+
     /// <summary>A published session whose only occurrence starts in the given number of days.</summary>
     /// <param name="calendar">The calendar of the trainer who delivers it.</param>
     /// <param name="days">How many days from now its occurrence starts.</param>

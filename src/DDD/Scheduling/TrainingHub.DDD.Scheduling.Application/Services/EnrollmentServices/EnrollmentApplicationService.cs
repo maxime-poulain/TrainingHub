@@ -153,7 +153,9 @@ public sealed class EnrollmentApplicationService(
             UserId.Create(currentUserService.UserId),
             currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
             timeProvider.GetUtcNow(),
-            cancellationToken, travelAcknowledgment: request.TravelAcknowledgment);
+            cancellationToken,
+            transferFromEnrollmentId: request.TransferFromEnrollmentId,
+            reviewedOffer: request.ReviewedOffer, travelAcknowledgment: request.TravelAcknowledgment);
 
         return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
     }
@@ -314,7 +316,7 @@ public sealed class EnrollmentApplicationService(
             EnrollmentId.Generate(), trainingSessionId, "Onsite",
             UserId.Create(currentUserService.UserId),
             currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
-            timeProvider.GetUtcNow(), cancellationToken, WaitingEntryId.Create(waitingEntryId), travelAcknowledgment);
+            timeProvider.GetUtcNow(), cancellationToken, WaitingEntryId.Create(waitingEntryId), travelAcknowledgment: travelAcknowledgment);
 
         return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
     }

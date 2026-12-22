@@ -470,6 +470,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
     public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
 
+    /// <summary>Two open sessions of the same training.</summary>
+    public Task<(Guid Source, Guid Destination)> TransferSessionsAsync() => PublishedSessions.TransferSessionsAsync(_store);
     /// <summary>Two appointments fifteen minutes apart in different cities.</summary>
     public Task<(Guid Morning, Guid Afternoon)> ShortTripAsync() => PublishedSessions.ShortTripAsync(_store);
 
