@@ -435,7 +435,8 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
     /// </summary>
     /// <param name="minimumParticipants">The threshold.</param>
     /// <returns>
-    /// Success, or a refusal: somebody has already enrolled, or the session cannot seat that many.
+    /// Success, or a refusal: somebody has already enrolled, or a room the session is held in
+    /// cannot seat that many.
     /// </returns>
     public Result ChangeMinimumParticipants(MinimumParticipants minimumParticipants)
     {
@@ -452,16 +453,22 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 "Somebody has enrolled: the minimum number of participants can no longer change.");
         }
 
-        if (Delivery is not null && !Delivery.CanSeat(minimumParticipants.Count))
+        if (!EveryRoomSeats(minimumParticipants))
         {
             return Result.Failure(TrainingSessionErrorCodes.MinimumAboveCapacity,
-                "The minimum number of participants cannot exceed the seats of the room.");
+                "The minimum number of participants cannot exceed the seats of any room the session is held in.");
         }
 
         MinimumParticipants = minimumParticipants;
 
         return Result.Success();
     }
+
+    // An occurrence held elsewhere may have a smaller room than the usual one (ADR 0195).
+    private bool EveryRoomSeats(MinimumParticipants minimum)
+        => Delivery is null
+           || (Delivery.CanSeat(minimum.Count)
+               && _occurrences.TrueForAll(day => Delivery.At(day.ReplacementVenue).CanSeat(minimum.Count)));
 
     /// <summary>
     /// Sets what a seat in the session costs, or changes it.
