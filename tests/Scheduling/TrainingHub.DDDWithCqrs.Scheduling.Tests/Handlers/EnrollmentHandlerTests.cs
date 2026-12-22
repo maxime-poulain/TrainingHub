@@ -1,4 +1,5 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RecordReprimand;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
@@ -408,6 +409,74 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
         var original = (await _fixture.ReadEnrollmentAsync(enroll.EnrollmentId))!;
         original.CorrectedExclusions.Single().CorrectedBy.Should().Be(_fixture.Administrator);
     }
+
+    /// <summary>
+    /// Past the former end of a last class that awaits a new date, the roster and the administration's
+    /// list both offer the decision, and the trainer's exclusion is stored (ENR-44, ENR-52, #380).
+    /// </summary>
+    [Fact]
+    public async Task Exclusion_PastTheFormerEndOfAPostponedLastClass_IsOfferedOnBothReads_AndAccepted()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var (sessionId, enrollmentId, days) = await AnEnrollmentOverTwoDaysAsync();
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[1].Id);
+        _fixture.Now = days[1].EndsAt;
+
+        (await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().Discipline.Should().BeEquivalentTo(new { InProgress = true });
+        (await _fixture.GetDisciplineCasesAsync()).Items.Single().InProgress.Should().BeTrue();
+        (await _fixture.SendAsync(new RecordReprimandCommand
+        {
+            TrainingSessionId = sessionId,
+            EnrollmentId = enrollmentId,
+            Severity = "Minor",
+            Justification = "Recorded incident"
+        })).ShouldBeSuccess();
+        (await _fixture.SendAsync(Theft(sessionId, enrollmentId))).ShouldBeSuccess();
+
+        var stored = (await _fixture.ReadEnrollmentAsync(enrollmentId))!;
+        stored.Status.Should().Be(EnrollmentStatus.Excluded);
+        stored.ExcludedAt.Should().Be(_fixture.Now);
+        stored.Reprimands.Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// The former slot of a first class that awaits a new date begins nothing: neither read offers a
+    /// decision the domain refuses before the next class starts, and nothing is saved (ENR-44, #380).
+    /// </summary>
+    [Fact]
+    public async Task Exclusion_WhileOnlyAPostponedClassWentBy_IsOfferedOnNeitherRead_AndRefused()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var (sessionId, enrollmentId, days) = await AnEnrollmentOverTwoDaysAsync();
+        await _fixture.PostponeWithoutDateAsync(sessionId, days[0].Id);
+        _fixture.Now = days[0].EndsAt;
+
+        (await _fixture.GetParticipantsAsync(sessionId))!.Items.Single().Discipline.Should().BeNull();
+        (await _fixture.GetDisciplineCasesAsync()).Items.Single().InProgress.Should().BeFalse();
+        (await _fixture.SendAsync(Theft(sessionId, enrollmentId), new InvalidOperationException()))
+            .ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
+    }
+
+    // A confirmed enrollment in a session of two days, read the day before the first one.
+    private async Task<(Guid SessionId, Guid EnrollmentId, EnrollmentOccurrenceDto[] Days)> AnEnrollmentOverTwoDaysAsync()
+    {
+        var sessionId = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enroll = new EnrollInTrainingSessionCommand { TrainingSessionId = sessionId, Seat = "Onsite" };
+        (await _fixture.SendAsync(enroll)).ShouldBeSuccess();
+        var enrolled = (await _fixture.GetEnrollmentAsync(enroll.EnrollmentId))!;
+        EnrollmentOccurrenceDto[] days = [.. enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt)];
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+
+        return (sessionId, enroll.EnrollmentId, days);
+    }
+
+    private static ExcludeEnrollmentCommand Theft(Guid sessionId, Guid enrollmentId) => new()
+    {
+        TrainingSessionId = sessionId,
+        EnrollmentId = enrollmentId,
+        Motive = "Theft",
+        Explanation = "Incident witnessed in class"
+    };
 
     /// <summary>The clock hides the expired row from member and trainer queries without deleting it.</summary>
     [Fact]

@@ -491,6 +491,64 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         restored.CorrectedExclusions.Single().RequiresReconciliation.Should().BeTrue();
     }
 
+    /// <summary>
+    /// Past the former end of a last class that awaits a new date, the roster and the administration's
+    /// list both offer the decision, and the trainer's exclusion is stored (ENR-44, ENR-52, #380).
+    /// </summary>
+    [Fact]
+    public async Task Exclusion_PastTheFormerEndOfAPostponedLastClass_IsOfferedOnBothReads_AndAccepted()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        var days = enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(session.Id, days[1].Id);
+        _fixture.Now = days[1].EndsAt;
+
+        (await RosterEntryAsync(session.Id)).Discipline.Should().BeEquivalentTo(new { InProgress = true });
+        (await DisciplineCaseAsync()).InProgress.Should().BeTrue();
+        (await _fixture.RunAsync(service => service.RecordReprimandAsync(
+            session.Id, enrolled.Id, "Minor", "Recorded incident"))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.ExcludeEnrollmentAsync(
+            session.Id, enrolled.Id, "Theft", "Incident witnessed in class"))).ShouldBeSuccess();
+
+        var stored = (await _fixture.ReadEnrollmentAsync(enrolled.Id))!;
+        stored.Status.Should().Be(EnrollmentStatus.Excluded);
+        stored.ExcludedAt.Should().Be(_fixture.Now);
+        stored.Reprimands.Should().ContainSingle();
+    }
+
+    /// <summary>
+    /// The former slot of a first class that awaits a new date begins nothing: neither read offers a
+    /// decision the domain refuses before the next class starts, and nothing is saved (ENR-44, #380).
+    /// </summary>
+    [Fact]
+    public async Task Exclusion_WhileOnlyAPostponedClassWentBy_IsOfferedOnNeitherRead_AndRefused()
+    {
+        _fixture.NameAccount(_fixture.Member, "Ada", "Lovelace");
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrolled = await EnrolledAsync(session.Id, "Onsite");
+        var days = enrolled.Session!.Occurrences.OrderBy(day => day.StartsAt).ToArray();
+        _fixture.Now = days[0].StartsAt.AddDays(-1);
+        await _fixture.PostponeWithoutDateAsync(session.Id, days[0].Id);
+        _fixture.Now = days[0].EndsAt;
+
+        (await RosterEntryAsync(session.Id)).Discipline.Should().BeNull();
+        (await DisciplineCaseAsync()).InProgress.Should().BeFalse();
+        (await _fixture.RunAsync(service => service.ExcludeEnrollmentAsync(
+                session.Id, enrolled.Id, "Theft", "Incident witnessed in class"), new InvalidOperationException()))
+            .ShouldContainError(EnrollmentErrorCodes.SessionNotStarted);
+    }
+
+    private async Task<SessionParticipantDto> RosterEntryAsync(Guid trainingSessionId)
+        => (await _fixture.RunAsync(service => service.GetParticipantsAsync(trainingSessionId, new PageRequest())))
+            .ShouldBeSuccess().Items.Single();
+
+    private async Task<DisciplineCaseDto> DisciplineCaseAsync()
+        => (await _fixture.RunAsMemberAsync(service => service.GetDisciplineCasesAsync(_fixture.Member.Value, new PageRequest())))
+            .Items.Single();
+
     /// <summary>A refusal starts retention even if the last occurrence is much later.</summary>
     [Fact]
     public async Task RefusalExpiresOnBothMemberReadsExactlyTwoYearsAfterTheDecision()

@@ -1237,7 +1237,11 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private bool MeetsMinimum => MinimumParticipants is not null && Occupancy.Total >= MinimumParticipants.Count;
 
-    private bool IsOver(DateTimeOffset now)
+    /// <summary>
+    /// Whether every occurrence is over. One that needs a trainer or awaits a new date keeps the
+    /// session open, whatever its former slot (ADR 0186).
+    /// </summary>
+    internal bool IsOver(DateTimeOffset now)
         => _occurrences.TrueForAll(occurrence => !occurrence.NeedsReplacement && occurrence.Schedule.EndsAt <= now);
 
     /// <summary>

@@ -54,8 +54,7 @@ public static class SessionParticipantProjections
             .GetValueOrDefault(session.TrainingId.Value);
         var canRefuse = session.Status == TrainingSessionStatus.Published
             && session.Occurrences.All(occurrence => occurrence.FirstStart > now);
-        var inProgress = !canRefuse && session.Status == TrainingSessionStatus.Published
-            && session.Occurrences.Any(day => day.Schedule.EndsAt > now);
+        var inProgress = EnrollmentDomainService.CheckDisciplineWindow(session, now).Match(() => true, _ => false);
         var names = await accountNames.FindManyAsync(
             [.. enrollments.Items.Select(enrollment => enrollment.Participant.Value).Distinct()],
             cancellationToken);

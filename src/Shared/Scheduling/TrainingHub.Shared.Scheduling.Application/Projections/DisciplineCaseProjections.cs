@@ -5,7 +5,6 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
 
@@ -44,7 +43,7 @@ public static class DisciplineCaseProjections
     {
         var startsAt = session.Occurrences.Min(day => day.FirstStart);
         var endsAt = session.Occurrences.Max(day => day.Schedule.EndsAt);
-        var inProgress = session.Status == TrainingSessionStatus.Published && startsAt <= now && now < endsAt;
+        var inProgress = EnrollmentDomainService.CheckDisciplineWindow(session, now).Match(() => true, _ => false);
         var reprimands = enrollment.Reprimands;
         var document = enrollment.ExclusionDocument;
         return new DisciplineCaseDto

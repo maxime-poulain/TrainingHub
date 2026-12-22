@@ -23,6 +23,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheet
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.RecordReprimand;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ReinstateEnrollment;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.AddOccurrences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.GetOccurrencePreview;
@@ -350,6 +351,9 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             ExcludeEnrollmentCommand exclude => await new ExcludeEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(exclude, CancellationToken.None),
+            RecordReprimandCommand reprimand => await new RecordReprimandCommandHandler(
+                sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(reprimand, CancellationToken.None),
             ReinstateEnrollmentCommand reinstate => await new ReinstateEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), new AttendanceSheetRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(reinstate, CancellationToken.None),
