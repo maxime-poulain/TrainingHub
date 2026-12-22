@@ -225,6 +225,32 @@ public abstract class ContactTrainerTest<TFactory>(TFactory factory) : Integrati
             "one trainer being buried must not close anybody else's letterbox");
     }
 
+    /// <summary>
+    /// The window on one trainer counts every message to them by their identifier.
+    /// </summary>
+    /// <remarks>
+    /// The identifier names the trainer, not the text that carries it: every message to one trainer
+    /// spends the same window (CON-05, ADR 0082). As above, it names nobody, so nothing is sent.
+    /// </remarks>
+    [Fact]
+    public async Task TheWindowOnOneTrainer_CountsEveryMessage_ByTheTrainersIdentifier()
+    {
+        var visitor = Factory.CreateClient();
+        var trainerId = Guid.CreateVersion7();
+
+        for (var sent = 0; sent < ContactRateLimiting.PermitsPerWindow; sent++)
+        {
+            (await visitor.PostAsJsonAsync($"/Catalog/trainers/{trainerId}/contact", Message(trainingId: null)))
+                .StatusCode.Should().Be(HttpStatusCode.NotFound, "the window is still open");
+        }
+
+        var refused = await visitor.PostAsJsonAsync(
+            $"/Catalog/trainers/{trainerId:N}/contact", Message(trainingId: null));
+
+        refused.StatusCode.Should().Be(
+            HttpStatusCode.TooManyRequests, "the messages are all for the same trainer");
+    }
+
     /// <summary>The message every fact sends, from the same visitor.</summary>
     private static ContactTrainerHttpRequest Message(Guid? trainingId, string? website = null) => new()
     {
