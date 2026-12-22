@@ -32,7 +32,11 @@
 
 Use `TrainingContext` and `IUnitOfWork` for Catalog, `SchedulingDbContext` and
 `ISchedulingUnitOfWork` for Scheduling. Generate migrations for the changed context alone.
-Convert scalars, flatten flat values with `ComplexProperty` and map flat value collections with
-`ComplexCollection` in JSON. Rebuild nested documents from private storage shapes through
-domain factories. Avoid `OwnsOne`, `OwnsMany` and constructors added for EF Core.
+By default, map a scalar value object or typed ID with `HasConversion`, a composite of scalar members with
+`ComplexProperty`, and a collection of flat value objects with `ComplexCollection` and `ToJson`.
+In Scheduling, apply ADR 0193 first. Flat business values use `ComplexProperty` even with one
+validated member. Preserve constructor guards and JSON keys for flat histories.
+See the [mapping guide](../../.claude/skills/traininghub-persistence/references/value-objects.md)
+for searchable scalars and nested values that require a private JSON document.
+Avoid `OwnsOne`, `OwnsMany` and constructors added for EF Core.
 Prove a round trip through separate contexts, including absent optional values.
