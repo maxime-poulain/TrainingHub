@@ -74,38 +74,36 @@ public sealed class AttendanceEntry : ValueObject
     /// </summary>
     /// <param name="enrollmentId">The enrollment.</param>
     /// <param name="seat">The seat.</param>
-    /// <param name="markName">The name of the mark the line was left with.</param>
+    /// <param name="mark">The mark the line was left with.</param>
     /// <param name="corrections">The recorded changes, absent on older sheets.</param>
     /// <param name="observations">The trainer's observations, absent on older sheets.</param>
     /// <param name="times">Observed attendance revisions.</param>
     /// <returns>The line or the reason its recorded history is invalid.</returns>
-    public static Result<AttendanceEntry> Create(EnrollmentId enrollmentId, DeliveryChoice seat, string markName,
+    public static Result<AttendanceEntry> Create(EnrollmentId enrollmentId, DeliveryChoice seat, AttendanceMark mark,
         IReadOnlyList<AttendanceCorrection>? corrections = null, IReadOnlyList<AttendanceObservation>? observations = null,
         IReadOnlyList<AttendanceTime>? times = null)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(seat);
+        ArgumentNullException.ThrowIfNull(mark);
 
-        return AttendanceMark.Parse(markName).Bind(mark =>
+        var expected = mark;
+        foreach (var correction in (corrections ?? []).Reverse())
         {
-            var expected = mark;
-            foreach (var correction in (corrections ?? []).Reverse())
+            if (correction.NewMark != expected)
             {
-                if (correction.NewMark != expected)
-                {
-                    return Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.InvalidCorrection,
-                        "The correction history does not match the recorded mark.");
-                }
-
-                expected = correction.PreviousMark;
+                return Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.InvalidCorrection,
+                    "The correction history does not match the recorded mark.");
             }
 
-            return mark == AttendanceMark.NotRecorded && (observations is { Count: > 0 } || times is { Count: > 0 })
-                ? MissingMark()
-                : Result<AttendanceEntry>.Success(new AttendanceEntry(enrollmentId, seat, mark,
-                    Array.AsReadOnly(corrections?.ToArray() ?? []), Array.AsReadOnly(observations?.ToArray() ?? []),
-                    Array.AsReadOnly(times?.ToArray() ?? [])));
-        });
+            expected = correction.PreviousMark;
+        }
+
+        return mark == AttendanceMark.NotRecorded && (observations is { Count: > 0 } || times is { Count: > 0 })
+            ? MissingMark()
+            : Result<AttendanceEntry>.Success(new AttendanceEntry(enrollmentId, seat, mark,
+                Array.AsReadOnly(corrections?.ToArray() ?? []), Array.AsReadOnly(observations?.ToArray() ?? []),
+                Array.AsReadOnly(times?.ToArray() ?? [])));
     }
 
     internal Result<AttendanceEntry> WithMark(AttendanceMark mark, UserId author, DateTimeOffset now)
@@ -172,14 +170,13 @@ public sealed class AttendanceEntry : ValueObject
     internal AttendanceEntry WithoutObservations()
         => Observations.Count == 0 ? this : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections, [], Times);
 
-    internal Result<AttendanceEntry> WithObservation(string text, DateTimeOffset now)
+    internal Result<AttendanceEntry> WithObservation(AttendanceObservation observation)
         => Mark == AttendanceMark.NotRecorded
             ? MissingMark()
-            : AttendanceObservation.Create(text, now).Bind(observation =>
-                Result<AttendanceEntry>.Success(Observations.Count > 0 && Observations[^1].Text == observation.Text
-                    ? this
-                    : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections,
-                        Array.AsReadOnly<AttendanceObservation>([.. Observations, observation]), Times)));
+            : Result<AttendanceEntry>.Success(Observations.Count > 0 && Observations[^1].Text == observation.Text
+                ? this
+                : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections,
+                    Array.AsReadOnly<AttendanceObservation>([.. Observations, observation]), Times));
 
     private static Result<AttendanceEntry> MissingMark()
         => Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.MarkRequired,

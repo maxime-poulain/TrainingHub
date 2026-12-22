@@ -44,22 +44,25 @@ public sealed class SessionCancellation : ValueObject
     /// <summary>
     /// A cancellation a trainer decides, for one of the causes theirs to choose.
     /// </summary>
-    /// <param name="cause">The name of the cause the trainer chose.</param>
+    /// <param name="cause">The cause the trainer chose.</param>
     /// <param name="canceledBy">The account canceling the session.</param>
     /// <param name="canceledAt">The present instant.</param>
     /// <param name="note">What the trainer wrote, if anything.</param>
     /// <returns>The cancellation, or a refusal when the cause is not one a trainer chooses.</returns>
     public static Result<SessionCancellation> Create(
-        string cause,
+        CancellationCause cause,
         UserId canceledBy,
         DateTimeOffset canceledAt,
         CancellationNote? note = null)
     {
+        ArgumentNullException.ThrowIfNull(cause);
         ArgumentNullException.ThrowIfNull(canceledBy);
 
-        return CancellationCause.ChosenByTheTrainer(cause)
-            .Bind(chosen => Result<SessionCancellation>.Success(
-                new SessionCancellation(chosen, canceledAt.ToUniversalTime(), canceledBy, note)));
+        return cause.IsTheTrainers
+            ? Result<SessionCancellation>.Success(
+                new SessionCancellation(cause, canceledAt.ToUniversalTime(), canceledBy, note))
+            : Result<SessionCancellation>.Failure(TrainingSessionErrorCodes.UnknownCancellationCause,
+                $"'{cause}' is a cause the system records, not one a trainer cancels for.");
     }
 
     /// <summary>

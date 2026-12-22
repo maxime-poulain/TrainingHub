@@ -232,13 +232,13 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         EnrollmentDomainService.ChangeSeat(session, kept, days[1].Id, DeliveryChoice.Remote, Moments.Now.AddDays(1)).ShouldBeSuccess();
         var sheet = AttendanceSheet.Open(session, days[0].Id, [kept, excluded], start).ShouldBeSuccess();
         sheet.RecordMark(kept.Id, AttendanceMark.Present, UserId.Generate(), start).ShouldBeSuccess();
-        sheet.RecordObservation(kept.Id, "Confidential", start).ShouldBeSuccess();
-        sheet.Evaluate(kept.Id, 7, null, [], session.Status, start).ShouldBeSuccess();
+        sheet.RecordObservation(kept.Id, Evaluations.Observation("Confidential", start)).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(kept.Id, 7, null, [], start), session.Status).ShouldBeSuccess();
         var trainer = UserId.Generate();
         foreach (var at in new[] { start, start.AddHours(1) })
         {
             EnrollmentDomainService.RecordReprimand(session, excluded, trainer, session.TrainerId, false,
-                ReprimandSeverity.Serious, at, "Recorded incident").ShouldBeSuccess();
+                ReprimandSeverity.Serious, at, Justifications.Of("Recorded incident")).ShouldBeSuccess();
         }
 
         var motive = ExclusionMotive.Create("DisturbsOthers", "Explained at the meeting").ShouldBeSuccess();
@@ -400,8 +400,8 @@ public sealed class ParticipantRetentionWorkerTests : IAsyncLifetime
         var after = day.Schedule.EndsAt.AddHours(1);
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], after).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), after).ShouldBeSuccess();
-        sheet.RecordObservation(enrollment.Id, "Confidential", after).ShouldBeSuccess();
-        sheet.Evaluate(enrollment.Id, 7, null, [], session.Status, after).ShouldBeSuccess();
+        sheet.RecordObservation(enrollment.Id, Evaluations.Observation("Confidential", after)).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(enrollment.Id, 7, null, [], after), session.Status).ShouldBeSuccess();
         if (close)
         {
             sheet.Close(after).ShouldBeSuccess();

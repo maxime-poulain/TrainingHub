@@ -30,14 +30,13 @@ public sealed class TeachingRecord : ValueObject
     }
 
     /// <summary>Preserve the actual minutes declared, independently of elapsed time.</summary>
-    public static Result<TeachingRecord> Create(int minutes, UserId authorId, DateTimeOffset recordedAt,
+    public static Result<TeachingRecord> Create(TaughtMinutes minutes, UserId authorId, DateTimeOffset recordedAt,
         AttendanceCorrectionReason? reason = null)
     {
+        ArgumentNullException.ThrowIfNull(minutes);
         ArgumentNullException.ThrowIfNull(authorId);
-        return minutes < 0
-            ? Result<TeachingRecord>.Failure(AttendanceSheetErrorCodes.InvalidTaughtMinutes,
-                "Teaching minutes cannot be negative.")
-            : Result<TeachingRecord>.Success(new TeachingRecord(minutes, authorId, recordedAt.ToUniversalTime(), reason));
+        return Result<TeachingRecord>.Success(
+            new TeachingRecord(minutes.Value, authorId, recordedAt.ToUniversalTime(), reason));
     }
 
     /// <inheritdoc />

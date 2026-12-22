@@ -365,6 +365,26 @@ public sealed class EnrollmentRepositoryTests : IAsyncLifetime
         SeatsOf(storedSession.Occurrences.Single(day => day.Id == secondDay).Occupancy).Should().Be((0, 1));
     }
 
+    /// <summary>Persist both names and reject a history in which a seat never changed.</summary>
+    [Fact]
+    public async Task SeatChanges_KeepNamesAndRejectAnUnchangedSeat()
+    {
+        var (session, day, _) = await APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrollAsync(session, UserId.Generate(), seat: DeliveryChoice.Remote);
+        await ChangeSeatAsync(session, enrollment.Id, day, DeliveryChoice.Onsite, Moments.Now.AddDays(1));
+
+        await using var read = _store.OpenSession();
+        var json = await read.Database.SqlQueryRaw<string>("SELECT SeatChanges AS Value FROM Enrollment").SingleAsync();
+        using var document = System.Text.Json.JsonDocument.Parse(json);
+        var change = document.RootElement[0];
+        change.GetProperty("PreviousSeat").GetString().Should().Be("Remote");
+        change.GetProperty("NewSeat").GetString().Should().Be("Onsite");
+
+        await _store.ExecuteAsync($"UPDATE Enrollment SET SeatChanges = {json.Replace("Onsite", "Remote", StringComparison.Ordinal)}");
+        var load = () => ReadAsync(repository => repository.GetByIdAsync(enrollment.Id));
+        await load.Should().ThrowAsync<InvalidOperationException>().WithMessage("*SeatChanges*");
+    }
+
     /// <summary>
     /// A later change is written after the earlier ones: the list an enrollment keeps for its whole
     /// life grew, and the tracker saw it.

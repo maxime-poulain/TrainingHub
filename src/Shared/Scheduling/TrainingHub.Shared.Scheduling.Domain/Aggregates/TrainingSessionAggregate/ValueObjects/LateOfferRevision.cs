@@ -40,7 +40,8 @@ public sealed class LateOfferRevision : ValueObject
         {
             offerId.Value,
             remote,
-            total,
+            // Equal euro totals can have different decimal scales after a round trip through storage.
+            TotalCents = decimal.ToInt64(total * 100m),
             Dates = dates.Select(day => new { Start = day.Start.UtcTicks, End = day.End.UtcTicks, day.Postponed })
                 .OrderBy(day => day.Start).ThenBy(day => day.End).ThenBy(day => day.Postponed)
         });

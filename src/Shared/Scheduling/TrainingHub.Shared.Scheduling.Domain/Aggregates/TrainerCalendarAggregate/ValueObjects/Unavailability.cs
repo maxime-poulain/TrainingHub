@@ -19,23 +19,31 @@ public sealed class Unavailability : ValueObject
 
     private Unavailability(UnavailabilityId id, DateTimeOffset startsAt, DateTimeOffset endsAt)
     {
+        ArgumentNullException.ThrowIfNull(id);
+        if (!IsOrdered(startsAt, endsAt))
+        {
+            throw new InvalidOperationException("Unavailabilities must end after they start.");
+        }
+
         Id = id;
-        StartsAt = startsAt;
-        EndsAt = endsAt;
+        StartsAt = startsAt.ToUniversalTime();
+        EndsAt = endsAt.ToUniversalTime();
     }
+
+    private static bool IsOrdered(DateTimeOffset start, DateTimeOffset end) => end > start;
 
     /// <summary>Records only the interval and the identity needed to change it.</summary>
     public static Result<Unavailability> Create(UnavailabilityId id, DateTimeOffset startsAt, DateTimeOffset endsAt)
     {
         ArgumentNullException.ThrowIfNull(id);
 
-        if (endsAt <= startsAt)
+        if (!IsOrdered(startsAt, endsAt))
         {
             return Result<Unavailability>.Failure(TrainerCalendarErrorCodes.InvalidUnavailability,
                 "Unavailability must end after it starts.");
         }
 
-        return Result<Unavailability>.Success(new Unavailability(id, startsAt.ToUniversalTime(), endsAt.ToUniversalTime()));
+        return Result<Unavailability>.Success(new Unavailability(id, startsAt, endsAt));
     }
 
     /// <summary>Resolves both ends independently so that a period may span a clock change.</summary>

@@ -7,6 +7,9 @@ using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate;
 using TrainingHub.Shared.Catalog.Domain.Aggregates.TrainingAggregate.ValueObjects;
 using TrainingHub.Shared.Catalog.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Infrastructure.Reminders;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using Xunit;
@@ -30,6 +33,29 @@ public sealed partial class PersistenceRules
 {
     private const string SchedulingMappings =
         "src/Shared/Scheduling/TrainingHub.Shared.Scheduling.Infrastructure/ThirdParty/EfCore/";
+
+    /// <summary>Check the SQL Server model, including the names of the JSON columns.</summary>
+    [Fact]
+    [ArchitectureRule("0193",
+        "Scheduling maps flat business values as complex properties and flat histories as JSON complex collections while preserving validation and stored names")]
+    public void SchedulingValues_KeepTheirComplexMappings()
+    {
+        using var context = SchedulingModelOnlyContext();
+        var expected = new (Type Owner, string Member, string? JsonColumn)[]
+        {
+            (typeof(TrainingSession), nameof(TrainingSession.MinimumParticipants), null),
+            (typeof(Enrollment), nameof(Enrollment.AgreedTitle), null),
+            (typeof(Enrollment), "_seatChanges", "SeatChanges"),
+            (typeof(TrainerCalendar), "_unavailabilities", "Unavailabilities")
+        };
+
+        expected.Selected("Scheduling value")
+            .Where(item => context.Model.FindEntityType(item.Owner)?.FindComplexProperty(item.Member) is not { } property
+                || property.IsCollection != (item.JsonColumn is not null)
+                || property.ComplexType.GetContainerColumnName() != item.JsonColumn)
+            .Select(item => $"{item.Owner.Name}.{item.Member} needs a complex mapping with the existing column name")
+            .ShouldHold();
+    }
 
     /// <summary>A property being configured, and the member it names.</summary>
     [GeneratedRegex(@"\.Property\(\s*(?<parameter>\w+)\s*=>\s*\k<parameter>\.(?<member>\w+)\s*\)")]
@@ -56,7 +82,8 @@ public sealed partial class PersistenceRules
             .Selected("EF Core configuration file")
             .SelectMany(path => Moments(SourceTree.ReadText(path))
                 .Select(moment => (Path: SourceTree.Relative(path), Moment: moment)))
-            .Where(entry => !entry.Moment.Declaration.Contains("HasPrecision(7)", StringComparison.Ordinal))
+            .Where(entry => !entry.Moment.Declaration.Contains("HasPrecision(7)", StringComparison.Ordinal)
+                && !entry.Moment.Declaration.Contains(".Metadata.SetPrecision(7)", StringComparison.Ordinal))
             .Select(entry =>
                 $"'{entry.Path}' configures {entry.Moment.Member} without HasPrecision(7). A default " +
                 "precision is what let datetime2(2) round two saves onto one value, and nothing said so")

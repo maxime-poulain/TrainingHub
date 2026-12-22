@@ -33,7 +33,8 @@ public sealed class WaitingListTests
         Task<Result<Enrollment>> AcceptAsync(string? acknowledgment) => EnrollmentDomainService.EnrollAsync(
             session, EnrollmentId.Generate(), First, null, DeliveryChoice.Onsite,
             new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now,
-            offerId: offer.Id, appointments: [earlier], travelAcknowledgment: acknowledgment);
+            offerId: offer.Id, appointments: [earlier],
+            travelAcknowledgment: TravelAcknowledgment.TryFrom(acknowledgment, out var accepted) ? accepted : null);
 
         var warning = (await AcceptAsync(null)).ShouldBeFailure().Single();
         warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);
@@ -405,6 +406,32 @@ public sealed class WaitingListTests
             .ShouldContainError(EnrollmentErrorCodes.RefusedByTheTrainer);
         session.WaitingEntries.Should().HaveCount(2);
         session.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>Different representations of the same schedule preserve consent. Changed terms invalidate it.</summary>
+    [Fact]
+    public void LateOfferRevision_ComparesTheDisplayedTermsOfOneInvitation()
+    {
+        var id = WaitingEntryId.Generate();
+        var start = Moments.Now;
+        var end = start.AddHours(1);
+        var later = start.AddDays(1);
+        var offset = TimeSpan.FromHours(2);
+        var revision = LateOfferRevision.For(id, false, 50m, [(start, end, false), (later, later.AddHours(1), false)]);
+        var reordered = LateOfferRevision.For(id, false, 50.00m,
+            [(later, later.AddHours(1), false), (start.ToOffset(offset), end.ToOffset(offset), false)]);
+        reordered.Should().Be(revision);
+        LateOfferRevision.TryFrom(revision.Reference, out var parsed).Should().BeTrue();
+        parsed.Should().Be(revision);
+        LateOfferRevision.TryFrom(new string('Z', 64), out var invalid).Should().BeFalse();
+        invalid.Should().BeNull();
+
+        var dates = new[] { (start, end, false), (later, later.AddHours(1), false) };
+        LateOfferRevision.For(WaitingEntryId.Generate(), false, 50m, dates).Should().NotBe(revision);
+        LateOfferRevision.For(id, true, 50m, dates).Should().NotBe(revision);
+        LateOfferRevision.For(id, false, 51m, dates).Should().NotBe(revision);
+        LateOfferRevision.For(id, false, 50m, [(start, end, true), (later, later.AddHours(1), false)])
+            .Should().NotBe(revision);
     }
 
     /// <summary>A move on the second date needs fresh consent even when there is no calendar conflict.</summary>

@@ -53,7 +53,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         read.Schedule.Should().Be(day.Schedule);
         read.Outcome.Should().BeNull();
         read.Entries.Should().ContainSingle()
-            .Which.Should().Be(AttendanceEntry.Create(enrollment.Id, DeliveryChoice.Onsite, AttendanceMark.Late.Name).ShouldBeSuccess());
+            .Which.Should().Be(AttendanceEntry.Create(enrollment.Id, DeliveryChoice.Onsite, AttendanceMark.Late).ShouldBeSuccess());
     }
 
     /// <summary>Old roster documents remain readable and gain a history on the first change.</summary>
@@ -78,8 +78,8 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
             var observed = AttendanceTime.Create(sheet.Schedule, [arrival], null, null, author, at).ShouldBeSuccess();
             sheet.RecordTime(enrollment.Id, observed, 0, at).ShouldBeSuccess();
             sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, author, at).ShouldBeSuccess();
-            sheet.RecordObservation(enrollment.Id, "No prior notice", at).ShouldBeSuccess();
-            sheet.RecordObservation(enrollment.Id, "Called later", at.AddMinutes(2)).ShouldBeSuccess();
+            sheet.RecordObservation(enrollment.Id, Evaluations.Observation("No prior notice", at)).ShouldBeSuccess();
+            sheet.RecordObservation(enrollment.Id, Evaluations.Observation("Called later", at.AddMinutes(2))).ShouldBeSuccess();
             repository.Update(sheet);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
@@ -141,7 +141,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         var day = session.Occurrences.Single();
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), AfterTheDay).ShouldBeSuccess();
-        sheet.Evaluate(enrollment.Id, 6, null, [], session.Status, AfterTheDay).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(enrollment.Id, 6, null, [], AfterTheDay), session.Status).ShouldBeSuccess();
         await AddAsync(sheet);
         var amended = AfterTheDay.AddMinutes(2);
 
@@ -149,15 +149,16 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         {
             var repository = new AttendanceSheetRepository(context);
             var loaded = (await repository.GetByOccurrenceAsync(day.Id))!;
-            loaded.Evaluate(enrollment.Id, 2, "More practice", ["NotActive"], session.Status, amended).ShouldBeSuccess();
+            loaded.Evaluate(Evaluations.Of(enrollment.Id, 2, "More practice", ["NotActive"], amended), session.Status)
+                .ShouldBeSuccess();
             repository.Update(loaded);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
 
         var revisions = (await ReadAsync(day.Id))!.Evaluations;
         revisions.Should().Equal(
-            OccurrenceEvaluation.Create(enrollment.Id, 6, null, [], AfterTheDay).ShouldBeSuccess(),
-            OccurrenceEvaluation.Create(enrollment.Id, 2, "More practice", ["NotActive"], amended).ShouldBeSuccess());
+            Evaluations.Of(enrollment.Id, 6, null, [], AfterTheDay),
+            Evaluations.Of(enrollment.Id, 2, "More practice", ["NotActive"], amended));
     }
 
     /// <summary>
@@ -273,8 +274,8 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         var day = session.Occurrences.Single();
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, UserId.Generate(), AfterTheDay).ShouldBeSuccess();
-        sheet.RecordObservation(enrollment.Id, "Confidential", AfterTheDay).ShouldBeSuccess();
-        sheet.Evaluate(enrollment.Id, 7, null, [], session.Status, AfterTheDay).ShouldBeSuccess();
+        sheet.RecordObservation(enrollment.Id, Evaluations.Observation("Confidential", AfterTheDay)).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(enrollment.Id, 7, null, [], AfterTheDay), session.Status).ShouldBeSuccess();
         sheet.Close(AfterTheDay).ShouldBeSuccess();
         await AddAsync(sheet);
         await using (var context = _store.OpenSession())
@@ -345,7 +346,7 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
             var repository = new AttendanceSheetRepository(context);
             var sheet = (await repository.GetByOccurrenceAsync(day.Id))!;
             sheet.Outcome!.TeachingRecords.Should().BeEmpty();
-            sheet.DeclareTaughtMinutes(session, 60, trainer, at).ShouldBeSuccess();
+            sheet.DeclareTaughtMinutes(session, Evaluations.Minutes(60), trainer, at).ShouldBeSuccess();
             repository.Update(sheet);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
@@ -355,7 +356,8 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         {
             var repository = new AttendanceSheetRepository(context);
             var sheet = (await repository.GetByOccurrenceAsync(day.Id))!;
-            sheet.CorrectTaughtMinutesByAdministrator(60, 30, reason, administrator, at.AddDays(1)).ShouldBeSuccess();
+            sheet.CorrectTaughtMinutesByAdministrator(Evaluations.Minutes(60), Evaluations.Minutes(30), reason, administrator, at.AddDays(1))
+                .ShouldBeSuccess();
             repository.Update(sheet);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
@@ -364,8 +366,8 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         var read = (await ReadAsync(day.Id))!.Outcome!;
         read.Kind.Should().Be(OccurrenceOutcome.InterruptedName);
         read.TeachingRecords.Should().Equal(
-            TeachingRecord.Create(60, trainer, at).ShouldBeSuccess(),
-            TeachingRecord.Create(30, administrator, at.AddDays(1), reason).ShouldBeSuccess());
+            TeachingRecord.Create(Evaluations.Minutes(60), trainer, at).ShouldBeSuccess(),
+            TeachingRecord.Create(Evaluations.Minutes(30), administrator, at.AddDays(1), reason).ShouldBeSuccess());
 
         async Task CheckRefundAsync(decimal? expected, bool pending)
         {

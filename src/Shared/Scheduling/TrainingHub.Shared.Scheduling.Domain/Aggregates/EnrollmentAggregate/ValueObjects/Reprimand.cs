@@ -16,7 +16,7 @@ public sealed class Reprimand : ValueObject
     public DateTimeOffset RecordedAt { get; }
 
     /// <summary>The reason for issuing the reprimand.</summary>
-    public string Justification { get; }
+    public DisciplinaryJustification Justification { get; }
 
     /// <summary>The administrator who set the reprimand aside.</summary>
     public UserId? CorrectedBy { get; }
@@ -25,10 +25,11 @@ public sealed class Reprimand : ValueObject
     public DateTimeOffset? CorrectedAt { get; }
 
     /// <summary>The reason the original entry no longer counts.</summary>
-    public string? CorrectionReason { get; }
+    public DisciplinaryJustification? CorrectionReason { get; }
 
-    private Reprimand(ReprimandSeverity severity, UserId recordedBy, DateTimeOffset recordedAt, string justification,
-        UserId? correctedBy, DateTimeOffset? correctedAt, string? correctionReason)
+    private Reprimand(ReprimandSeverity severity, UserId recordedBy, DateTimeOffset recordedAt,
+        DisciplinaryJustification justification, UserId? correctedBy, DateTimeOffset? correctedAt,
+        DisciplinaryJustification? correctionReason)
     {
         Severity = severity;
         RecordedBy = recordedBy;
@@ -41,20 +42,21 @@ public sealed class Reprimand : ValueObject
 
     /// <summary>Keep the original incident even if it is later corrected.</summary>
     public static Result<Reprimand> Create(ReprimandSeverity severity, UserId recordedBy, DateTimeOffset recordedAt,
-        string? justification, UserId? correctedBy = null, DateTimeOffset? correctedAt = null, string? correctionReason = null)
+        DisciplinaryJustification justification, UserId? correctedBy = null, DateTimeOffset? correctedAt = null,
+        DisciplinaryJustification? correctionReason = null)
     {
         ArgumentNullException.ThrowIfNull(severity);
         ArgumentNullException.ThrowIfNull(recordedBy);
-        if (string.IsNullOrWhiteSpace(justification) || correctedAt < recordedAt
-            || (correctedBy is null) != (correctedAt is null)
-            || (correctedBy is null ? correctionReason is not null : string.IsNullOrWhiteSpace(correctionReason)))
+        ArgumentNullException.ThrowIfNull(justification);
+        if (correctedAt < recordedAt || (correctedBy is null) != (correctedAt is null)
+            || (correctedBy is null) != (correctionReason is null))
         {
             return Result<Reprimand>.Failure(EnrollmentErrorCodes.InvalidExplanation,
-                "A reprimand and any subsequent correction each require a reason.");
+                "A correction follows its reprimand and records its author, its instant and its reason.");
         }
 
-        return Result<Reprimand>.Success(new Reprimand(severity, recordedBy, recordedAt, justification.Trim(),
-            correctedBy, correctedAt, correctionReason?.Trim()));
+        return Result<Reprimand>.Success(new Reprimand(severity, recordedBy, recordedAt, justification,
+            correctedBy, correctedAt, correctionReason));
     }
 
     /// <summary>Two serious, three minor or one of each permit a human decision on this enrollment.</summary>

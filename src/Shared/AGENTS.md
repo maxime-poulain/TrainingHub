@@ -6,6 +6,8 @@
 - Use typed IDs for identity. Give a business concept with its own constraints, equality or
   behavior an immutable value object, a private constructor and a factory returning `Result<T>`.
   For example, a session's price owns its VAT calculation. Avoid wrappers with no business meaning.
+  Build the value objects in the application layer and hand them to the domain. An aggregate, an
+  entity or a domain service never takes the primitive, factories included (ADR 0188).
 - Every public business method returns `Result` for an action or `Result<T>` for a value or
   errors. Wrap asynchronous answers in `Task`. Even a public method that only raises an
   event returns `Result.Success()`, as in `Trainer.MarkForDeletion`.

@@ -59,9 +59,9 @@ public static class DisciplineCaseProjections
             Motive = enrollment.ExclusionMotive?.Code,
             Explanation = enrollment.ExclusionMotive?.Explanation,
             DeliveredAt = document?.DeliveredAt,
-            MeetingMode = document?.MeetingMode,
+            MeetingMode = document?.MeetingMode.Name,
             SignatureDeadline = document?.SignatureDeadline,
-            SignatureMethod = document?.SignatureMethod,
+            SignatureMethod = document?.SignatureMethod?.Name,
             SignedAt = document?.SignedAt,
             RefusedAt = document?.RefusedAt,
             RefundDue = amounts.GetValueOrDefault(enrollment.Id.Value),
@@ -70,10 +70,10 @@ public static class DisciplineCaseProjections
             {
                 Index = index,
                 Severity = item.Severity.Name,
-                Justification = item.Justification,
+                Justification = item.Justification.Text,
                 RecordedAt = item.RecordedAt,
                 CorrectedAt = item.CorrectedAt,
-                CorrectionReason = item.CorrectionReason
+                CorrectionReason = item.CorrectionReason?.Text
             })],
             ThresholdMet = Reprimand.IsThresholdMet(reprimands, now),
             MinorReprimands = [.. reprimands.Where(item => item.CorrectedAt is null && item.Severity == ReprimandSeverity.Minor).Select(item => item.RecordedAt)],

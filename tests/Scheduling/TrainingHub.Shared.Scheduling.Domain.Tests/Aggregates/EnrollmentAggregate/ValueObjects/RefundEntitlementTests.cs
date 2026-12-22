@@ -101,7 +101,7 @@ public sealed class RefundEntitlementTests
         var at = days[0].FirstStart.AddMinutes(83);
         TrainingSessionPlanningDomainService.Cancel(session, calendar, Cancellations.ByTheTrainer(at)).ShouldBeSuccess();
         var sheet = AttendanceSheet.Open(session, days[0].Id, [], at).ShouldBeSuccess();
-        sheet.DeclareTaughtMinutes(session, minutes, Cancellations.Trainer, at.AddDays(1)).ShouldBeSuccess();
+        sheet.DeclareTaughtMinutes(session, Evaluations.Minutes(minutes), Cancellations.Trainer, at.AddDays(1)).ShouldBeSuccess();
 
         var refund = Canceled(Hundred, at, [(days[0], sheet.Outcome), (days[1], null)]);
 
@@ -122,7 +122,7 @@ public sealed class RefundEntitlementTests
         Completed(Hundred, [(day, sheet.Outcome)]).AmountDue.Should().BeNull();
 
         var reason = AttendanceCorrectionReason.Create("The trainer confirmed a shorter lesson.").ShouldBeSuccess();
-        sheet.CorrectTaughtMinutesByAdministrator(null, 120, reason, UserId.Generate(), at.AddHours(1)).ShouldBeSuccess();
+        sheet.CorrectTaughtMinutesByAdministrator(null, Evaluations.Minutes(120), reason, UserId.Generate(), at.AddHours(1)).ShouldBeSuccess();
 
         Completed(Hundred, [(day, sheet.Outcome)]).AmountDue.Should().Be(33.34m);
         sheet.Outcome!.Kind.Should().Be(OccurrenceOutcome.PresumedGivenName);

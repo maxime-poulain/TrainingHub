@@ -32,10 +32,18 @@ public sealed class OccurrenceSeatChange : ValueObject
         DeliveryChoice newSeat,
         DateTimeOffset changedAt)
     {
+        ArgumentNullException.ThrowIfNull(trainingOccurrenceId);
+        ArgumentNullException.ThrowIfNull(previousSeat);
+        ArgumentNullException.ThrowIfNull(newSeat);
+        if (previousSeat == newSeat)
+        {
+            throw new InvalidOperationException("SeatChanges must identify two different seats.");
+        }
+
         TrainingOccurrenceId = trainingOccurrenceId;
         PreviousSeat = previousSeat;
         NewSeat = newSeat;
-        ChangedAt = changedAt;
+        ChangedAt = changedAt.ToUniversalTime();
     }
 
     /// <summary>
@@ -63,7 +71,7 @@ public sealed class OccurrenceSeatChange : ValueObject
         }
 
         return Result<OccurrenceSeatChange>.Success(
-            new OccurrenceSeatChange(trainingOccurrenceId, previousSeat, newSeat, changedAt.ToUniversalTime()));
+            new OccurrenceSeatChange(trainingOccurrenceId, previousSeat, newSeat, changedAt));
     }
 
     /// <summary>

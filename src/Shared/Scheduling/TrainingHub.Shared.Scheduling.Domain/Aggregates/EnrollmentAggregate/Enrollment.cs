@@ -221,7 +221,8 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         return Result.Success();
     }
 
-    internal Result RecordReprimand(ReprimandSeverity severity, UserId author, DateTimeOffset now, string? justification)
+    internal Result RecordReprimand(ReprimandSeverity severity, UserId author, DateTimeOffset now,
+        DisciplinaryJustification justification)
     {
         if (Status != EnrollmentStatus.Confirmed)
         {
@@ -237,7 +238,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
             Result.Failure);
     }
 
-    internal Result CorrectReprimand(int index, UserId administrator, DateTimeOffset now, string? justification)
+    internal Result CorrectReprimand(int index, UserId administrator, DateTimeOffset now, DisciplinaryJustification justification)
     {
         if (index < 0 || index >= _reprimands.Count || _reprimands[index].CorrectedAt is not null)
         {
@@ -255,7 +256,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
             Result.Failure);
     }
 
-    internal Result RecordExclusionDocument(string action, UserId author, DateTimeOffset now)
+    internal Result RecordExclusionDocument(HandoverStep step, UserId author, DateTimeOffset now)
     {
         if (Status != EnrollmentStatus.Excluded || ExcludedAt is null || now < ExcludedAt)
         {
@@ -263,8 +264,8 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         }
 
         var documentResult = ExclusionDocument is null
-            ? ExclusionDocument.Create(action, author, now)
-            : ExclusionDocument.RecordResponse(action, author, now);
+            ? ExclusionDocument.Create(step, author, now)
+            : ExclusionDocument.RecordResponse(step, author, now);
         return documentResult.Match(
             document =>
             {
@@ -294,7 +295,8 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         return Result.Success();
     }
 
-    internal Result Reinstate(UserId administrator, DateTimeOffset now, string? justification, DateTimeOffset? canceledAt)
+    internal Result Reinstate(UserId administrator, DateTimeOffset now, DisciplinaryJustification justification,
+        DateTimeOffset? canceledAt)
     {
         if (Status != EnrollmentStatus.Excluded || ExcludedAt is null || ExcludedBy is null || ExclusionMotive is null)
         {

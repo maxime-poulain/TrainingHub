@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -53,28 +54,35 @@ public sealed class OccurrenceEvaluation : ValueObject
     }
 
     /// <summary>Check the entire revision before replacing the current assessment.</summary>
-    public static Result<OccurrenceEvaluation> Create(EnrollmentId enrollmentId, int score,
+    public static Result<OccurrenceEvaluation> Create(EnrollmentId enrollmentId, EvaluationScore score,
         string? comment, IReadOnlyCollection<string> motives, DateTimeOffset recordedAt)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
+        ArgumentNullException.ThrowIfNull(score);
+        return CheckFeedback(score, comment, motives).Match(
+            () => Result<OccurrenceEvaluation>.Success(new OccurrenceEvaluation(enrollmentId, score,
+                string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
+                [.. motives.Distinct().Order(StringComparer.Ordinal)], recordedAt)),
+            Result<OccurrenceEvaluation>.Failure);
+    }
+
+    /// <summary>Conduct and its explanation can be checked even when the score was refused.</summary>
+    public static Result CheckFeedback(EvaluationScore? score, string? comment, IReadOnlyCollection<string> motives)
+    {
         ArgumentNullException.ThrowIfNull(motives);
+        var errors = new ErrorCollection();
         if (motives.Any(motive => !ConductMotive.IsKnown(motive)))
         {
-            return Result<OccurrenceEvaluation>.Failure(AttendanceSheetErrorCodes.InvalidMotive, "Unknown conduct motive.");
+            errors.Add(AttendanceSheetErrorCodes.InvalidMotive, "Unknown conduct motive.");
         }
 
-        return EvaluationScore.Create(score).Bind(grade =>
+        if ((score?.RequiresComment == true || motives.Contains(ConductMotive.OtherName)) && string.IsNullOrWhiteSpace(comment))
         {
-            if ((grade.RequiresComment || motives.Contains(ConductMotive.OtherName)) && string.IsNullOrWhiteSpace(comment))
-            {
-                return Result<OccurrenceEvaluation>.Failure(AttendanceSheetErrorCodes.MissingComment,
-                    "Explain a grade below 6 or a conduct motive of Other.");
-            }
+            errors.Add(AttendanceSheetErrorCodes.MissingComment,
+                "Explain a grade below 6 or a conduct motive of Other.");
+        }
 
-            return Result<OccurrenceEvaluation>.Success(new OccurrenceEvaluation(enrollmentId, grade,
-                string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
-                [.. motives.Distinct().Order(StringComparer.Ordinal)], recordedAt));
-        });
+        return errors.ToResult();
     }
 
     /// <inheritdoc />

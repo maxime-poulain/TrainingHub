@@ -37,7 +37,7 @@ public sealed class ParticipantHistoryQueryTests
         var start = day.Schedule.StartsAt;
         var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], start).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, Cancellations.Trainer, start).ShouldBeSuccess();
-        sheet.Evaluate(enrollment.Id, 8, null, [], session.Status, start).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(enrollment.Id, 8, null, [], start), session.Status).ShouldBeSuccess();
         sheet.Close(day.Schedule.EndsAt).ShouldBeSuccess();
         EnrollmentDomainService.Leave(session, enrollment, day.Schedule.EndsAt).ShouldBeSuccess();
 
@@ -75,10 +75,11 @@ public sealed class ParticipantHistoryQueryTests
         {
             var start = sheet.Schedule.StartsAt;
             sheet.RecordMark(enrollment.Id, AttendanceMark.Late, Cancellations.Trainer, start).ShouldBeSuccess();
-            sheet.Evaluate(enrollment.Id, 9, null, [], session.Status, start).ShouldBeSuccess();
+            sheet.Evaluate(Evaluations.Of(enrollment.Id, 9, null, [], start), session.Status).ShouldBeSuccess();
         }
 
-        first.Evaluate(enrollment.Id, 0, "Review", [], session.Status, first.Schedule.EndsAt).ShouldBeSuccess();
+        first.Evaluate(Evaluations.Of(enrollment.Id, 0, "Review", [], first.Schedule.EndsAt), session.Status)
+            .ShouldBeSuccess();
         first.Close(first.Schedule.EndsAt).ShouldBeSuccess();
         if (interrupted)
         {
@@ -209,7 +210,7 @@ public sealed class ParticipantHistoryQueryTests
         var now = session.Occurrences.Single().Schedule.StartsAt;
         var sheet = AttendanceSheet.Open(session, session.OnlyOccurrenceId(), [enrollment], now).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, Cancellations.Trainer, now).ShouldBeSuccess();
-        sheet.Evaluate(enrollment.Id, 8, null, [], session.Status, now).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(enrollment.Id, 8, null, [], now), session.Status).ShouldBeSuccess();
         var (otherSession, _) = Sessions.Published();
         var refused = PublishedSessions.Enroll(otherSession, participant);
         var motive = ConductMotive.Create("Other", "Keep private after erasure").ShouldBeSuccess();

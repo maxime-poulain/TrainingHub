@@ -31,11 +31,13 @@ public sealed class NegativeRecordQueryTests
         {
             var start = sheet.Schedule.StartsAt;
             sheet.RecordMark(prior.Id, AttendanceMark.Late, Cancellations.Trainer, start).ShouldBeSuccess();
-            sheet.Evaluate(prior.Id, 0, "Review", ["ArrivesLate", "NotActive"], session.Status, start).ShouldBeSuccess();
+            sheet.Evaluate(Evaluations.Of(prior.Id, 0, "Review", ["ArrivesLate", "NotActive"], start), session.Status)
+                .ShouldBeSuccess();
         }
 
         var enrolledAt = sheets[1].Schedule.StartsAt;
-        sheets[1].Evaluate(prior.Id, 9, null, ["NotActive"], session.Status, enrolledAt.AddMinutes(1)).ShouldBeSuccess();
+        sheets[1].Evaluate(Evaluations.Of(prior.Id, 9, null, ["NotActive"], enrolledAt.AddMinutes(1)), session.Status)
+            .ShouldBeSuccess();
         var (refusing, _) = Sessions.Published();
         var refused = PublishedSessions.Enroll(refusing, participant);
         var motive = ConductMotive.Create("ArrivesLate", null).ShouldBeSuccess();
@@ -85,8 +87,9 @@ public sealed class NegativeRecordQueryTests
         var start = session.Occurrences.Single().Schedule.StartsAt;
         var sheet = AttendanceSheet.Open(session, session.OnlyOccurrenceId(), [prior], start).ShouldBeSuccess();
         sheet.RecordMark(prior.Id, AttendanceMark.Present, Cancellations.Trainer, start).ShouldBeSuccess();
-        sheet.Evaluate(prior.Id, 0, "First", [], session.Status, start).ShouldBeSuccess();
-        sheet.Evaluate(prior.Id, earlier, "Revised", [], session.Status, start.AddMinutes(1)).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(prior.Id, 0, "First", [], start), session.Status).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(prior.Id, earlier, "Revised", [], start.AddMinutes(1)), session.Status)
+            .ShouldBeSuccess();
         if (absentAtEnrollment)
         {
             Mark(AttendanceMark.Absent, 2);
@@ -95,7 +98,8 @@ public sealed class NegativeRecordQueryTests
 
         var enrolledAt = start.AddMinutes(3);
         var (current, enrolled) = await EnrollAsync(participant, enrolledAt);
-        sheet.Evaluate(prior.Id, latest, "Latest", [], session.Status, start.AddMinutes(5)).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(prior.Id, latest, "Latest", [], start.AddMinutes(5)), session.Status)
+            .ShouldBeSuccess();
         if (absentAtDelivery)
         {
             Mark(AttendanceMark.Absent, 6);
@@ -139,7 +143,7 @@ public sealed class NegativeRecordQueryTests
         if (assessed)
         {
             sheet.RecordMark(prior.Id, AttendanceMark.Present, Cancellations.Trainer, start).ShouldBeSuccess();
-            sheet.Evaluate(prior.Id, 1, "Review", [], session.Status, start).ShouldBeSuccess();
+            sheet.Evaluate(Evaluations.Of(prior.Id, 1, "Review", [], start), session.Status).ShouldBeSuccess();
         }
 
         var decision = start.AddMinutes(10);
@@ -173,7 +177,8 @@ public sealed class NegativeRecordQueryTests
         (await read.GetAssessmentsAsync(participant, expiry, CancellationToken.None).AnyAsync(item => item.IsExclusion))
             .Should().BeFalse();
 
-        EnrollmentDomainService.Reinstate(session, prior, UserId.Generate(), true, now.AddMinutes(1), "Incorrect enrollment").ShouldBeSuccess();
+        EnrollmentDomainService.Reinstate(session, prior, UserId.Generate(), true, now.AddMinutes(1), Justifications.Of("Incorrect enrollment"))
+            .ShouldBeSuccess();
         read.Enrollments.Update(prior);
         await new SchedulingUnitOfWork(read).SaveChangesAsync();
         (await CountAsync(enrolled, now.AddMinutes(2))).Should().Be(assessed ? 1 : 0);

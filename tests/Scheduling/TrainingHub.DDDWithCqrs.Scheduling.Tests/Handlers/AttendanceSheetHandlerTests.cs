@@ -248,18 +248,28 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         (await OpenAsync(session, day)).ShouldBeSuccess();
         var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
         (await MarkAsync(session, day, enrollment, "Present")).ShouldBeSuccess();
-        EvaluateParticipantCommand Grade(int score) => new()
+        EvaluateParticipantCommand Grade(int score, params string[] motives) => new()
         {
             TrainingSessionId = session,
             TrainingOccurrenceId = day,
             EnrollmentId = enrollment,
-            Score = score
+            Score = score,
+            Motives = motives
         };
 
         (await _fixture.SendAsync(Grade(6))).ShouldBeSuccess();
         (await _fixture.SendAsync(Grade(8))).ShouldBeSuccess();
         (await _fixture.SendAsync(Grade(5), saveFails: new InvalidOperationException()))
             .ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        (await _fixture.SendAsync(Grade(11), saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
+        var invalidGradeResult = await _fixture.SendAsync(Grade(11, "Unknown", "Other"), saveFails: new InvalidOperationException());
+        invalidGradeResult.ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
+        invalidGradeResult.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
+        invalidGradeResult.ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        var lowGradeResult = await _fixture.SendAsync(Grade(5, "Unknown"), saveFails: new InvalidOperationException());
+        lowGradeResult.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
+        lowGradeResult.ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
         var row = (await _fixture.GetEvaluationsAsync(session))!.Entries.Should().ContainSingle().Which;
         row.Score.Should().Be(8);
         row.Average.Should().Be(8m);
@@ -268,6 +278,7 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         _fixture.SignInAsAnotherTrainer();
         (await _fixture.GetEvaluationsAsync(session)).Should().BeNull();
         (await _fixture.SendAsync(Grade(9))).ShouldContainError(ErrorCodes.NotFound);
+        (await _fixture.SendAsync(Grade(11))).ShouldContainError(ErrorCodes.NotFound);
     }
 
     /// <summary>The shared projection reports the window and both histories to the sheet's trainer.</summary>

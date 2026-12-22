@@ -1,6 +1,6 @@
 # 0115 — Store a value object made of value objects as a document its factories rebuild
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by [0193](0193-map-scheduling-values-as-complex-types-when-their-rules-survive.md) for Scheduling values with scalar members
 - **Amends:** [0032](0032-flatten-a-value-object-as-a-complex-property-not-an-owned-entity.md), [0107](0107-store-a-collection-of-values-as-a-json-complex-collection.md)
 - **Date:** 2026-12-13
 

@@ -11,7 +11,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.Va
 public sealed class ExclusionDocument : ValueObject
 {
     /// <summary>How the participant was told and given the justified decision.</summary>
-    public string MeetingMode { get; }
+    public HandoverStep MeetingMode { get; }
 
     /// <summary>The person who handed over the decision.</summary>
     public UserId DeliveredBy { get; }
@@ -35,13 +35,13 @@ public sealed class ExclusionDocument : ValueObject
     public UserId? SignatureRecordedBy { get; }
 
     /// <summary>Handwritten or electronic signature, once witnessed.</summary>
-    public string? SignatureMethod { get; }
+    public HandoverStep? SignatureMethod { get; }
 
     /// <summary>Whether this document authorizes payment while the exclusion is effective.</summary>
     public bool CanPay => SignedAt is { } signed && BrusselsTime.DayOf(signed) <= SignatureDeadline;
 
-    private ExclusionDocument(string mode, UserId author, DateTimeOffset deliveredAt,
-        UserId? refusedBy, DateTimeOffset? refusedAt, string? method, UserId? signatureRecordedBy, DateTimeOffset? signedAt)
+    private ExclusionDocument(HandoverStep mode, UserId author, DateTimeOffset deliveredAt,
+        UserId? refusedBy, DateTimeOffset? refusedAt, HandoverStep? method, UserId? signatureRecordedBy, DateTimeOffset? signedAt)
     {
         MeetingMode = mode;
         DeliveredBy = author;
@@ -54,14 +54,15 @@ public sealed class ExclusionDocument : ValueObject
     }
 
     /// <summary>Build a handover and any subsequent evidence in chronological order.</summary>
-    public static Result<ExclusionDocument> Create(string mode, UserId author, DateTimeOffset deliveredAt,
-        UserId? refusedBy = null, DateTimeOffset? refusedAt = null, string? method = null,
+    public static Result<ExclusionDocument> Create(HandoverStep mode, UserId author, DateTimeOffset deliveredAt,
+        UserId? refusedBy = null, DateTimeOffset? refusedAt = null, HandoverStep? method = null,
         UserId? signatureRecordedBy = null, DateTimeOffset? signedAt = null)
     {
+        ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(author);
-        if (mode is not ("InPerson" or "Video") || (refusedBy is null) != (refusedAt is null)
+        if (!mode.IsMeeting || (refusedBy is null) != (refusedAt is null)
             || (signatureRecordedBy is null) != (signedAt is null) || (method is null) != (signedAt is null)
-            || method is not (null or "Handwritten" or "Electronic")
+            || method is { IsSignature: false }
             || refusedAt < deliveredAt || signedAt < (refusedAt ?? deliveredAt))
         {
             return Invalid();
@@ -72,20 +73,21 @@ public sealed class ExclusionDocument : ValueObject
     }
 
     /// <summary>Record one refusal or a final signature without restarting the period.</summary>
-    internal Result<ExclusionDocument> RecordResponse(string action, UserId author, DateTimeOffset now)
+    internal Result<ExclusionDocument> RecordResponse(HandoverStep step, UserId author, DateTimeOffset now)
     {
         if (SignedAt is not null)
         {
             return Invalid();
         }
 
-        return action switch
+        if (step.IsSignature)
         {
-            "Refused" when RefusedAt is null => Create(MeetingMode, DeliveredBy, DeliveredAt, author, now),
-            "Handwritten" or "Electronic" => Create(MeetingMode, DeliveredBy, DeliveredAt, RefusedBy, RefusedAt,
-                action, author, now),
-            _ => Invalid()
-        };
+            return Create(MeetingMode, DeliveredBy, DeliveredAt, RefusedBy, RefusedAt, step, author, now);
+        }
+
+        return step == HandoverStep.Refused && RefusedAt is null
+            ? Create(MeetingMode, DeliveredBy, DeliveredAt, author, now)
+            : Invalid();
     }
 
     private static Result<ExclusionDocument> Invalid() => Result<ExclusionDocument>.Failure(

@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
 using Xunit;
@@ -24,8 +23,8 @@ public sealed class ConductMotiveTests
         motive.Name.Should().Be(name);
         motive.Explanation.Should().BeNull();
         ConductMotive.Create(name, "A private note").ShouldContainError(EnrollmentErrorCodes.InvalidExplanation);
-        var evaluation = OccurrenceEvaluation.Create(EnrollmentId.Generate(), 8, "Observation",
-            [name, "Other"], Moments.Now).ShouldBeSuccess();
+        var evaluation = Evaluations.Of(EnrollmentId.Generate(), 8, "Observation",
+            [name, "Other"], Moments.Now);
         evaluation.Motives.Should().HaveCount(2).And.Contain(name).And.Contain("Other");
     }
 

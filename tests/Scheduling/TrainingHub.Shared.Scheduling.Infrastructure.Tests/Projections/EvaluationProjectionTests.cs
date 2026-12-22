@@ -34,9 +34,11 @@ public sealed class EvaluationProjectionTests
 
         var first = sheets[0];
         var second = sheets[1];
-        first.Evaluate(ada.Id, 0, "Review", [], session.Status, first.Schedule.StartsAt).ShouldBeSuccess();
-        second.Evaluate(ada.Id, 8, null, [], session.Status, second.Schedule.StartsAt).ShouldBeSuccess();
-        second.Evaluate(ada.Id, 7, null, [], session.Status, second.Schedule.EndsAt).ShouldBeSuccess();
+        first.Evaluate(Evaluations.Of(ada.Id, 0, "Review", [], first.Schedule.StartsAt), session.Status)
+            .ShouldBeSuccess();
+        second.Evaluate(Evaluations.Of(ada.Id, 8, null, [], second.Schedule.StartsAt), session.Status)
+            .ShouldBeSuccess();
+        second.Evaluate(Evaluations.Of(ada.Id, 7, null, [], second.Schedule.EndsAt), session.Status).ShouldBeSuccess();
         var register = await sheets.ToEvaluationsAsync([ada, grace], session.Status, accounts.Object,
             first.EvaluationDeadline, CancellationToken.None);
 
@@ -60,8 +62,9 @@ public sealed class EvaluationProjectionTests
         });
 
         second.RecordMark(ada.Id, AttendanceMark.Absent, UserId.Generate(), first.EvaluationDeadline).ShouldBeSuccess();
-        second.Evaluate(grace.Id, 9, null, [], session.Status, first.EvaluationDeadline).ShouldBeSuccess();
-        first.Evaluate(grace.Id, 7, null, [], session.Status, first.EvaluationDeadline)
+        second.Evaluate(Evaluations.Of(grace.Id, 9, null, [], first.EvaluationDeadline), session.Status)
+            .ShouldBeSuccess();
+        first.Evaluate(Evaluations.Of(grace.Id, 7, null, [], first.EvaluationDeadline), session.Status)
             .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
         var final = await sheets.ToEvaluationsAsync([ada, grace], session.Status, accounts.Object,
             second.EvaluationDeadline, CancellationToken.None);
@@ -95,9 +98,11 @@ public sealed class EvaluationProjectionTests
 
         var first = sheets[0];
         var second = sheets[1];
-        first.RecordObservation(member.Id, "Confidential", first.Schedule.EndsAt).ShouldBeSuccess();
-        first.Evaluate(member.Id, 8, "Private", ["Other"], session.Status, first.Schedule.EndsAt).ShouldBeSuccess();
-        second.Evaluate(member.Id, 0, "Review", [], session.Status, second.Schedule.EndsAt).ShouldBeSuccess();
+        first.RecordObservation(member.Id, Evaluations.Observation("Confidential", first.Schedule.EndsAt)).ShouldBeSuccess();
+        first.Evaluate(Evaluations.Of(member.Id, 8, "Private", ["Other"], first.Schedule.EndsAt), session.Status)
+            .ShouldBeSuccess();
+        second.Evaluate(Evaluations.Of(member.Id, 0, "Review", [], second.Schedule.EndsAt), session.Status)
+            .ShouldBeSuccess();
         var deadline = first.Schedule.EndsAt.AddMonths(12);
 
         var partial = await sheets.ToEvaluationsAsync([member], session.Status, accounts.Object, deadline, CancellationToken.None);

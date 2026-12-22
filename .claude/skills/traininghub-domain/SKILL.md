@@ -26,7 +26,9 @@ nearest neighbor instead of choosing again.
    (ADR 0113, `NoDomainType_ReadsAClock`).
 5. **No primitive where a business value exists.** Identity is a typed ID. A value with rules,
    equality or behavior is a sealed `ValueObject` with one private constructor and a factory
-   answering `Result<T>`.
+   answering `Result<T>`. The application layer calls that factory and handles its refusal: an
+   aggregate, an entity or a domain service receives the value, never the primitive (ADR 0188,
+   `NoDomainOperation_TakesAPrimitive`).
 6. **Every refusal uses a code from its aggregate's `*ErrorCodes` holder**, valued
    `{Aggregate}.{WhatWasRefused}`, with a message that is a full sentence.
 7. **Every caller uses the answer.** `Bind` continues on success, `Match` or `MatchAsync` produces an

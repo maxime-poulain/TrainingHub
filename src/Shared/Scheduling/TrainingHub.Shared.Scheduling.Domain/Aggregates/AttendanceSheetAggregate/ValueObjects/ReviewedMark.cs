@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Common;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 
 namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
@@ -20,9 +21,17 @@ public sealed class ReviewedMark : ValueObject
 
     /// <summary>Read the expected evidence, including a missing mark.</summary>
     public static Result<ReviewedMark> Create(string name, int revision)
-        => AttendanceMark.Parse(name).Bind(mark => revision < 0
-            ? Result<ReviewedMark>.Failure(AttendanceSheetErrorCodes.InvalidReview, "Check the mark revision.")
-            : Result<ReviewedMark>.Success(new ReviewedMark(mark, revision)));
+    {
+        var errors = new ErrorCollection();
+        AttendanceMark? mark = null;
+        AttendanceMark.Parse(name).Switch(value => mark = value, errors.AddErrors);
+        if (revision < 0)
+        {
+            errors.Add(AttendanceSheetErrorCodes.InvalidReview, "Check the mark revision.");
+        }
+
+        return errors.Match(() => Result<ReviewedMark>.Success(new ReviewedMark(mark!, revision)), Result<ReviewedMark>.Failure);
+    }
 
     /// <inheritdoc />
     protected override IEnumerable<object?> GetEqualityComponents()

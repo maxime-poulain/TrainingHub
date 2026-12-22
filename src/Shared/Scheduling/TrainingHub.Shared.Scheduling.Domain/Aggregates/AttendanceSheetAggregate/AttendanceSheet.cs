@@ -202,9 +202,10 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     /// Declare instruction actually given before an interruption, excluding breaks. A missed replacement
     /// leaves the original sitting unaccounted for when a move interrupted it.
     /// </summary>
-    public Result DeclareTaughtMinutes(TrainingSession session, int minutes, UserId author, DateTimeOffset now)
+    public Result DeclareTaughtMinutes(TrainingSession session, TaughtMinutes minutes, UserId author, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(minutes);
         var occurrence = session.Occurrences.FirstOrDefault(day => day.Id == TrainingOccurrenceId);
         if (session.Id != TrainingSessionId || occurrence is null)
         {
@@ -226,9 +227,10 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     }
 
     /// <summary>Resolve a disputed presumption or correct declared minutes without overwriting prior evidence.</summary>
-    public Result CorrectTaughtMinutesByAdministrator(int? expectedMinutes, int minutes,
+    public Result CorrectTaughtMinutesByAdministrator(TaughtMinutes? expectedMinutes, TaughtMinutes minutes,
         AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now)
     {
+        ArgumentNullException.ThrowIfNull(minutes);
         ArgumentNullException.ThrowIfNull(reason);
         if (Outcome is not { CanCorrectTaughtMinutes: true })
         {
@@ -236,7 +238,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
                 "Only a presumption or declared teaching minutes can be corrected.");
         }
 
-        if (Outcome.TaughtMinutes != expectedMinutes)
+        if (Outcome.TaughtMinutes != expectedMinutes?.Value)
         {
             return Result.Failure(AttendanceSheetErrorCodes.TeachingRecordChanged,
                 "The teaching minutes changed. Read the occurrence again before correcting it.");
@@ -394,10 +396,10 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     }
 
     /// <summary>Append a private observation even for an absence, without assigning a score.</summary>
-    public Result RecordObservation(EnrollmentId enrollmentId, string text, DateTimeOffset now)
+    public Result RecordObservation(EnrollmentId enrollmentId, AttendanceObservation observation)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        return ChangeEntry(enrollmentId, now, entry => entry.WithObservation(text, now));
+        ArgumentNullException.ThrowIfNull(observation);
+        return ChangeEntry(enrollmentId, observation.RecordedAt, entry => entry.WithObservation(observation));
     }
 
     private Result ChangeEntry(EnrollmentId enrollmentId, DateTimeOffset now,
@@ -436,33 +438,31 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     }
 
     /// <summary>Record or revise the assessment of one attendee without changing the occurrence's outcome.</summary>
-    public Result Evaluate(EnrollmentId enrollmentId, int score, string? comment, IReadOnlyCollection<string> motives,
-        TrainingSessionStatus status, DateTimeOffset now)
+    /// <param name="evaluation">The revision, already valid. The instant it was recorded decides whether the window is open.</param>
+    /// <param name="status">The present status of the session.</param>
+    /// <returns>Success, or a refusal when the window is closed or the participant did not attend.</returns>
+    public Result Evaluate(OccurrenceEvaluation evaluation, TrainingSessionStatus status)
     {
-        if (!OccurrenceEvaluation.IsOpenAt(status, Schedule, now))
+        ArgumentNullException.ThrowIfNull(evaluation);
+        if (!OccurrenceEvaluation.IsOpenAt(status, Schedule, evaluation.RecordedAt))
         {
             return Result.Failure(AttendanceSheetErrorCodes.EvaluationClosed, "Evaluation is closed for this occurrence.");
         }
 
-        var entry = _entries.Find(candidate => candidate.EnrollmentId == enrollmentId);
+        var entry = _entries.Find(candidate => candidate.EnrollmentId == evaluation.EnrollmentId);
         if (entry is null || !OccurrenceEvaluation.Accepts(entry.Mark, Outcome))
         {
             return Result.Failure(AttendanceSheetErrorCodes.AttendanceRequired, "Record attendance before grading.");
         }
 
-        return OccurrenceEvaluation.Create(enrollmentId, score, comment, motives, now).Match(
-            revision =>
-            {
-                var previous = _evaluations.FindLast(item => item.EnrollmentId == enrollmentId);
-                if (previous is null || previous.Score != revision.Score || previous.Comment != revision.Comment
-                    || !previous.Motives.SequenceEqual(revision.Motives))
-                {
-                    _evaluations.Add(revision);
-                }
+        var previous = _evaluations.FindLast(item => item.EnrollmentId == evaluation.EnrollmentId);
+        if (previous is null || previous.Score != evaluation.Score || previous.Comment != evaluation.Comment
+            || !previous.Motives.SequenceEqual(evaluation.Motives))
+        {
+            _evaluations.Add(evaluation);
+        }
 
-                return Result.Success();
-            },
-            Result.Failure);
+        return Result.Success();
     }
 
     /// <summary>
