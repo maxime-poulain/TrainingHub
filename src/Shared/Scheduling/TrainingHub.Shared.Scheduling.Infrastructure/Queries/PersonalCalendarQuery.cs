@@ -72,7 +72,7 @@ public sealed class PersonalCalendarQuery(
             .ThenBy(item => item.EnrollmentId)
             .ToList();
 
-        var offset = (paging.Page - 1L) * paging.PageSize;
+        var offset = paging.Offset;
         if (offset >= entries.Count)
         {
             return new([], paging.Page, paging.PageSize, entries.Count);
@@ -80,7 +80,7 @@ public sealed class PersonalCalendarQuery(
 
         MarkOverlaps(entries);
         MarkShortTrips(entries, slots.ToDictionary(slot => slot.Occurrence.Id.Value));
-        var page = entries.Skip((int)offset).Take(paging.PageSize).ToList();
+        var page = entries.Skip(offset).Take(paging.PageSize).ToList();
         var trainings = slots.DistinctBy(slot => slot.Session).ToDictionary(slot => slot.Session.Value, slot => slot.Training.Value);
         var names = await titles.FindTitlesAsync([.. page.Select(item => trainings[item.TrainingSessionId]).Distinct()], cancellationToken);
         return new(page.ConvertAll(item => item with

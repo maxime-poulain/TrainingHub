@@ -286,6 +286,37 @@ public abstract class AdministrationListTest<TFactory>(TFactory factory) : Integ
     }
 
     /// <summary>
+    /// A page past the last, however large its number, is empty and still counts, on both listings.
+    /// </summary>
+    /// <remarks>
+    /// Six trainers with a training each, because the first number wraps to the fifth row in 32-bit
+    /// arithmetic.
+    /// </remarks>
+    [Theory]
+    [InlineData(214_748_366)]
+    [InlineData(int.MaxValue)]
+    public async Task APagePastTheLast_HoweverLargeItsNumber_IsEmptyAndStillCounts(int number)
+    {
+        for (var index = 1; index <= 6; index++)
+        {
+            var owner = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+            await CreateTrainingAsync(owner, $"A training on the shelf {index}");
+        }
+
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        var trainers = await ReadTrainersAsync(administrator, $"?page={number}");
+        trainers.Items.Should().BeEmpty();
+        trainers.TotalCount.Should().Be(6);
+        trainers.Page.Should().Be(number);
+
+        var trainings = await ReadTrainingsAsync(administrator, $"?page={number}");
+        trainings.Items.Should().BeEmpty();
+        trainings.TotalCount.Should().Be(6);
+        trainings.Page.Should().Be(number);
+    }
+
+    /// <summary>
     /// A trainer, is refused both listings.
     /// </summary>
     /// <remarks>

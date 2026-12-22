@@ -6,7 +6,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 internal sealed class StreamingPage<T>(PageRequest paging)
 {
     private readonly List<T> _items = [];
-    private readonly long _skip = (paging.Page - 1L) * paging.PageSize;
+    private readonly int _skip = paging.Offset;
     private int _total;
 
     public void Include(T item)

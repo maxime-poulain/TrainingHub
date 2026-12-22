@@ -182,6 +182,33 @@ public sealed class TrainingSearchQueryTests : SearchIndexTest
     }
 
     /// <summary>
+    /// Search async, a page past the last, however large its number, is empty and still counts.
+    /// </summary>
+    /// <remarks>
+    /// Six rows, because the first number wraps to the fifth one in 32-bit arithmetic: a visitor
+    /// would read rows nobody asked for instead of an empty page.
+    /// </remarks>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(214_748_366)]
+    [InlineData(int.MaxValue)]
+    public async Task SearchAsync_APagePastTheLast_HoweverLargeItsNumber_IsEmptyAndStillCounts(int number)
+    {
+        var trainer = await GivenTrainerAsync();
+
+        for (var index = 1; index <= 6; index++)
+        {
+            await IndexedAsync(trainer, $"Course {index}");
+        }
+
+        var page = await Query().SearchAsync("course", [], CatalogOrder.Title, new PageRequest { Page = number });
+
+        page.Items.Should().BeEmpty();
+        page.TotalCount.Should().Be(6);
+        page.Page.Should().Be(number);
+    }
+
+    /// <summary>
     /// Search async, a term of punctuation alone, answers the whole catalog rather than nothing.
     /// </summary>
     /// <remarks>

@@ -50,7 +50,7 @@ public static class PagedQueryableExtensions
         var totalCount = await source.CountAsync(cancellationToken);
 
         var items = await source
-            .Skip((paging.Page - 1) * paging.PageSize)
+            .Skip(paging.Offset)
             .Take(paging.PageSize)
             .Select(projection)
             .ToListAsync(cancellationToken);
@@ -83,7 +83,7 @@ public static class PagedQueryableExtensions
         var totalCount = await source.CountAsync(cancellationToken);
 
         var items = await source
-            .Skip((paging.Page - 1) * paging.PageSize)
+            .Skip(paging.Offset)
             .Take(paging.PageSize)
             .ToListAsync(cancellationToken);
 

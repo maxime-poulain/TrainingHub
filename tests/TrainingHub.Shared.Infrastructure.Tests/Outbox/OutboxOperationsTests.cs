@@ -290,6 +290,32 @@ public sealed class OutboxOperationsTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Get poisoned async, over two outboxes, answers an empty page past the last, however large
+    /// its number.
+    /// </summary>
+    /// <remarks>
+    /// Six messages, because the first number wraps to the fifth one in 32-bit arithmetic.
+    /// </remarks>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(214_748_366)]
+    [InlineData(int.MaxValue)]
+    public async Task GetPoisonedAsync_OverTwoOutboxes_APagePastTheLast_IsEmptyAndStillCounts(int number)
+    {
+        for (var minute = 0; minute < 3; minute++)
+        {
+            await GivenMessageAsync("TrainerCreated", Recorded.AddMinutes(minute), attempts: MaxAttempts);
+            await GivenMessageAsync("TrainingSessionCanceled", Recorded.AddMinutes(minute), attempts: MaxAttempts, _otherContext);
+        }
+
+        var page = await _bothOutboxes.GetPoisonedAsync(new PageRequest { Page = number });
+
+        page.Items.Should().BeEmpty();
+        page.TotalCount.Should().Be(6);
+        page.Page.Should().Be(number);
+    }
+
+    /// <summary>
     /// Requeue async, finds the message in whichever outbox holds it.
     /// </summary>
     [Fact]

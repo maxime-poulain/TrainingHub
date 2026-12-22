@@ -70,4 +70,14 @@ public sealed class PageRequest
             _ => value
         };
     } = DefaultPageSize;
+
+    /// <summary>
+    /// How many items come before the page, never more than <see cref="int.MaxValue"/>.
+    /// </summary>
+    /// <remarks>
+    /// Multiplied as <see cref="long"/>, so a large page number stays past the end of the list
+    /// instead of wrapping to a negative number or to the rows of another page. The cap costs
+    /// nothing, because a list counts its rows in an <see cref="int"/> too.
+    /// </remarks>
+    public int Offset => (int)Math.Min((Page - 1L) * PageSize, int.MaxValue);
 }
