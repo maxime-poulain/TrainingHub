@@ -43,6 +43,20 @@ public sealed class PageRequestTests
         => new PageRequest { Page = requested }.Page.Should().Be(expected);
 
     /// <summary>
+    /// Offset, counts the items before the page, and stops at the largest count.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 20, 0)]
+    [InlineData(3, 20, 40)]
+    [InlineData(int.MaxValue, 1, int.MaxValue - 1)]
+    [InlineData(107_374_183, 20, 2_147_483_640)]
+    [InlineData(107_374_184, 20, int.MaxValue)]
+    [InlineData(214_748_366, 20, int.MaxValue)]
+    [InlineData(int.MaxValue, PageRequest.MaxPageSize, int.MaxValue)]
+    public void Offset_CountsTheItemsBeforeThePage_AndStopsAtTheLargestCount(int page, int pageSize, int expected)
+        => new PageRequest { Page = page, PageSize = pageSize }.Offset.Should().Be(expected);
+
+    /// <summary>
     /// A request built with nothing, asks for the default page.
     /// </summary>
     [Fact]

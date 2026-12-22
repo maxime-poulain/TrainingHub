@@ -433,6 +433,37 @@ public abstract class CatalogSearchTest<TFactory>(TFactory factory) : Integratio
     }
 
     /// <summary>
+    /// A page past the last, however large its number, is empty and still counts.
+    /// </summary>
+    /// <remarks>
+    /// Every training is waited in first, so the total is the catalog's and not that of an index
+    /// still catching up. Six of them, because the first number wraps to the fifth one in 32-bit
+    /// arithmetic.
+    /// </remarks>
+    [Theory]
+    [InlineData(214_748_366)]
+    [InlineData(int.MaxValue)]
+    public async Task APagePastTheLast_HoweverLargeItsNumber_IsEmptyAndStillCounts(int number)
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+
+        for (var index = 1; index <= 6; index++)
+        {
+            var trainingId = await CreatedAsync(trainer, $"Boundless Shelf {index}");
+            (await WaitForCatalogAsync("boundless", holds: trainingId)).Should().Contain(trainingId);
+        }
+
+        var response = await Factory.CreateClient().GetAsync($"/Catalog/trainings?term=boundless&page={number}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        body.GetProperty("items").EnumerateArray().Should().BeEmpty();
+        body.GetProperty("totalCount").GetInt32().Should().Be(6);
+        body.GetProperty("page").GetInt32().Should().Be(number);
+    }
+
+    /// <summary>
     /// A page size beyond the cap, is refused rather than silently narrowed.
     /// </summary>
     /// <remarks>

@@ -91,6 +91,28 @@ public abstract class PaginationTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// A page past the last, however large its number, is empty and still counts.
+    /// </summary>
+    /// <remarks>
+    /// The published contract accepts every positive number, so the largest one is a page like any
+    /// other. Six trainings, because the first number wraps to the fifth one in 32-bit arithmetic.
+    /// </remarks>
+    [Theory]
+    [InlineData(214_748_366)]
+    [InlineData(int.MaxValue)]
+    public async Task APagePastTheLast_HoweverLargeItsNumber_IsEmptyAndStillCounts(int number)
+    {
+        var client = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        await CreateTrainingsAsync(client, count: 6);
+
+        var past = await GetPageAsync(client, number, PageRequest.DefaultPageSize);
+
+        past.Items.Should().BeEmpty();
+        past.TotalCount.Should().Be(6);
+        past.Page.Should().Be(number);
+    }
+
+    /// <summary>
     /// No paging asked, still returns a page.
     /// </summary>
     [Fact]

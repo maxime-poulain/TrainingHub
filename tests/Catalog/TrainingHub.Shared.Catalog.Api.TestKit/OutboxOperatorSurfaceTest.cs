@@ -51,6 +51,31 @@ public abstract class OutboxOperatorSurfaceTest<TFactory>(TFactory factory) : In
     }
 
     /// <summary>
+    /// A page past the last, however large its number, is empty and still counts.
+    /// </summary>
+    /// <remarks>
+    /// Six messages, because the first number wraps to the fifth one in 32-bit arithmetic.
+    /// </remarks>
+    [Theory]
+    [InlineData(214_748_366)]
+    [InlineData(int.MaxValue)]
+    public async Task APagePastTheLast_HoweverLargeItsNumber_IsEmptyAndStillCounts(int number)
+    {
+        for (var index = 0; index < 6; index++)
+        {
+            await PlantPoisonAsync("NobodyKnowsThisName");
+        }
+
+        var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
+
+        var past = await ReadPoisonAsync(administrator, $"?page={number}");
+
+        past.Items.Should().BeEmpty();
+        past.TotalCount.Should().Be(6);
+        past.Page.Should().Be(number);
+    }
+
+    /// <summary>
     /// Requeueing a poison message, hands it back to the worker, which delivers it.
     /// </summary>
     /// <remarks>
@@ -140,9 +165,10 @@ public abstract class OutboxOperatorSurfaceTest<TFactory>(TFactory factory) : In
           {"TrainerId":"{{Guid.CreateVersion7()}}","ContactEmail":"requeued@example.com","Reason":"Requeued by an operator."}
           """;
 
-    private static async Task<PagedHttpResponse<PoisonedMessageHttpResponse>> ReadPoisonAsync(HttpClient client)
+    private static async Task<PagedHttpResponse<PoisonedMessageHttpResponse>> ReadPoisonAsync(
+        HttpClient client, string query = "")
     {
-        var response = await client.GetAsync("/Administration/Outbox/poison");
+        var response = await client.GetAsync($"/Administration/Outbox/poison{query}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var page = await response.Content.ReadFromJsonAsync<PagedHttpResponse<PoisonedMessageHttpResponse>>();

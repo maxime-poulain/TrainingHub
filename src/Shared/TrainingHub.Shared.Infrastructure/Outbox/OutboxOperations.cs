@@ -52,7 +52,7 @@ public sealed class OutboxOperations(
         ArgumentNullException.ThrowIfNull(paging);
 
         var budget = options.Value.MaxAttempts;
-        var prefix = paging.Page * paging.PageSize;
+        var prefix = (int)Math.Min((long)paging.Offset + paging.PageSize, int.MaxValue);
         var totalCount = 0;
         var candidates = new List<(OutboxSession Outbox, PoisonedMessageRow Row)>();
 
@@ -84,7 +84,7 @@ public sealed class OutboxOperations(
         var page = candidates
             .OrderBy(candidate => candidate.Row.OccurredOnUtc)
             .ThenBy(candidate => candidate.Row.Id)
-            .Skip((paging.Page - 1) * paging.PageSize)
+            .Skip(paging.Offset)
             .Take(paging.PageSize)
             .ToList();
 
