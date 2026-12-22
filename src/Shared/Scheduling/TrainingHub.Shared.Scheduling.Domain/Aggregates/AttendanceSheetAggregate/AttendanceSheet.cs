@@ -321,7 +321,8 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
                 ? Result.Success()
                 : reason is null
                     ? Result.Failure(AttendanceSheetErrorCodes.InvalidCorrectionReason, "Enter a correction reason.")
-                    : CorrectRecordedMark(enrollmentId, expected.Mark, pending.Requested, reason, administrator, now);
+                    : ReplaceMark(enrollmentId, expected.Mark, pending.Requested, reason, administrator, now,
+                        maySupply: AttendanceMark.CanSupplyOnReview(Schedule, Outcome, now));
             return result.Bind(() =>
             {
                 _reviews[index] = decision;
@@ -336,10 +337,10 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     /// <summary>Correct an existing mark after checking the version the administrator reviewed.</summary>
     public Result CorrectMarkByAdministrator(EnrollmentId enrollmentId, AttendanceMark expectedMark,
         AttendanceMark mark, AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now)
-        => CorrectRecordedMark(enrollmentId, expectedMark, mark, reason, administratorId, now);
+        => ReplaceMark(enrollmentId, expectedMark, mark, reason, administratorId, now, maySupply: false);
 
-    private Result CorrectRecordedMark(EnrollmentId enrollmentId, AttendanceMark expectedMark,
-        AttendanceMark mark, AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now)
+    private Result ReplaceMark(EnrollmentId enrollmentId, AttendanceMark expectedMark,
+        AttendanceMark mark, AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now, bool maySupply)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(expectedMark);
@@ -364,6 +365,11 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         if (entry.Mark != AttendanceMark.NotRecorded && entry.Mark != expectedMark)
         {
             return Result.Failure(ErrorCodes.ConcurrencyConflict, "The attendance mark changed. Read it again before correcting it.");
+        }
+
+        if (entry.Mark == AttendanceMark.NotRecorded && !maySupply)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.InvalidCorrection, AttendanceCorrection.MustReplaceARecordedMark);
         }
 
         return ReplaceEntry(index, entry.WithCorrection(mark, administratorId, now, reason));

@@ -1,10 +1,12 @@
 using AwesomeAssertions;
 using TrainingHub.Architecture.Tests.Framework;
+using TrainingHub.Shared;
 using TrainingHub.Shared.Scheduling.Application.EventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Settlements;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -209,6 +211,38 @@ public sealed class AttendanceRules
         var schedule = session.Occurrences.Single().Schedule;
         var deadline = schedule.EndsAt.AddDays(7);
         AttendanceMark.CanCorrectAsAdministrator(schedule, OccurrenceOutcome.PresumedGiven(deadline), deadline).Should().BeTrue();
+    }
+
+    /// <summary>
+    /// A missing mark has one party able to record it at any instant: the trainer until the window
+    /// closes, then the administration, and only to answer the participant who asked.
+    /// </summary>
+    [Fact]
+    [ArchitectureRule("0198", "Once the trainer's recording window has closed, accepting a participant's pending request supplies the mark nobody recorded")]
+    public async Task AFirstMarkFromAdministration_AnswersAReviewOnceTheTrainersWindowClosed()
+    {
+        CallsOutside(typeof(TrainingHub.Shared.Scheduling.Application.Changes.AdministrativeAttendanceChange).FullName,
+                (nameof(AttendanceSheet), nameof(AttendanceSheet.DecideAttendanceReview)))
+            .Select(call => $"{call.Caller} decides a review outside the administrative workflow")
+            .ShouldHold();
+
+        var (session, _) = Sessions.Published();
+        var day = session.Occurrences.Single();
+        var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(), null,
+            DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now)).ShouldBeSuccess();
+        var deadline = day.Schedule.EndsAt.AddDays(7);
+        var given = OccurrenceOutcome.Given(day.Schedule.EndsAt);
+        foreach (var now in new[] { day.Schedule.EndsAt, deadline.AddTicks(-1), deadline, deadline.AddTicks(1) })
+        {
+            AttendanceMark.CanSupplyOnReview(day.Schedule, given, now).Should().Be(now >= deadline);
+            AttendanceMark.CanSupplyOnReview(day.Schedule, given, now).Should().NotBe(AttendanceMark.CanRecord(day.Schedule, given, now));
+        }
+
+        AttendanceMark.CanSupplyOnReview(day.Schedule, OccurrenceOutcome.Interrupted(day.Schedule.StartsAt), deadline).Should().BeFalse();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], day.Schedule.StartsAt).ShouldBeSuccess();
+        sheet.CorrectMarkByAdministrator(enrollment.Id, AttendanceMark.Absent, AttendanceMark.Present,
+                AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess(), UserId.Generate(), deadline)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
     }
 
     /// <summary>The occurrence controls both edits to a mark and private observations.</summary>

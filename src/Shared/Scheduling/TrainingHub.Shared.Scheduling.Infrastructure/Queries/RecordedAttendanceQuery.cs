@@ -165,9 +165,11 @@ public static class RecordedAttendanceQuery
             {
                 var entry = row.Entries.Single(item => item.EnrollmentId == review.EnrollmentId);
                 var current = entry.Mark;
+                var canCorrect = current == AttendanceMark.NotRecorded
+                    ? AttendanceMark.CanSupplyOnReview(row.Schedule, row.Outcome, now)
+                    : AttendanceMark.CanCorrectAsAdministrator(row.Schedule, row.Outcome, now);
                 yield return new PendingReview(row.TrainingOccurrenceId, row.Schedule.StartsAt, review, current,
-                    current == review.Requested || (current != AttendanceMark.NotRecorded
-                        && AttendanceMark.CanCorrectAsAdministrator(row.Schedule, row.Outcome, now)), entry.Corrections.Count);
+                    current == review.Requested || canCorrect, entry.Corrections.Count);
             }
         }
     }

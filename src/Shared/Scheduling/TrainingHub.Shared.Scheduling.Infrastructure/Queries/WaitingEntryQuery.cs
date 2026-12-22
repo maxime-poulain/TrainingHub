@@ -22,16 +22,25 @@ public sealed class WaitingEntryQuery(SchedulingDbContext schedulingDbContext) :
                               && !session.KeptForItsParticipants && session.EnrollmentPeriod != null
                               && session.EnrollmentPeriod.OpensAt <= now)
             .SelectMany(session => session.WaitingEntries, (session, entry) => new { session, entry })
-            .Where(pair => pair.entry.Member == member && (pair.entry.ExpiresAt == null || pair.entry.ExpiresAt > now)
+            // An ordinary offer cut short at the close keeps its priority, not its deadline (WAI-07).
+            .Select(pair => new
+            {
+                pair.session,
+                pair.entry,
+                ExpiresAt = pair.session.EnrollmentPeriod!.ClosesAt <= now && pair.entry.ExpiresAt == pair.session.EnrollmentPeriod.ClosesAt
+                    ? null
+                    : pair.entry.ExpiresAt
+            })
+            .Where(pair => pair.entry.Member == member && (pair.ExpiresAt == null || pair.ExpiresAt > now)
                         && (pair.session.EnrollmentPeriod!.ClosesAt > now ||
-                            (pair.entry.ExpiresAt > now && pair.session.LateApprovals.Any(item => item.OfferId == pair.entry.Id)
+                            ((pair.ExpiresAt == null || pair.session.LateApprovals.Any(item => item.OfferId == pair.entry.Id))
                                 && pair.session.Occurrences.Any(day => day.PostponedAt == null)
                                 && pair.session.Occurrences.All(day => day.PostponedAt != null || day.Schedule.StartsAt > now))))
             .Select(pair => new WaitingEntryDto
             {
                 Id = pair.entry.Id.Value,
                 TrainingId = pair.session.TrainingId.Value,
-                ExpiresAt = pair.entry.ExpiresAt,
+                ExpiresAt = pair.ExpiresAt,
                 LateInvitation = pair.session.LateApprovals.Any(item => item.OfferId == pair.entry.Id),
                 Remote = pair.session.LateApprovals.Any(item => item.OfferId == pair.entry.Id && item.Seat == DeliveryChoice.Remote),
                 AmountIncludingVat = Total(pair.session.Price!),
@@ -45,6 +54,20 @@ public sealed class WaitingEntryQuery(SchedulingDbContext schedulingDbContext) :
             })
             .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<WaitingListDto> GetWaitingListAsync(
+        Guid trainingSessionId, Guid memberId, DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        var id = TrainingSessionId.Create(trainingSessionId);
+        var entry = await GetAsync(trainingSessionId, memberId, now, cancellationToken).ConfigureAwait(false);
+        var closed = await schedulingDbContext.TrainingSessions.AsNoTracking()
+            .AnyAsync(session => session.Id == id && session.Status == TrainingSessionStatus.Published
+                                 && session.EnrollmentPeriod != null && session.EnrollmentPeriod.ClosesAt <= now,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return new WaitingListDto(entry, closed);
     }
 
     private static decimal Total(Price price) => price.AmountIncludingVat;

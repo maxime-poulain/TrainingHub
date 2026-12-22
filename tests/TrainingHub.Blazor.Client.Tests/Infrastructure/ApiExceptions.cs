@@ -62,6 +62,17 @@ internal static class ApiExceptions
             innerException: null);
     }
 
+    /// <summary>The 404 of a member without a request once no request can be made.</summary>
+    public static ApiException<ProblemDetails> EnrollmentClosed()
+    {
+        var exception = Refused(404, "Enrollment has closed.");
+        exception.Result.AdditionalProperties["domainErrors"] = JsonSerializer.SerializeToElement(new[]
+        {
+            new { errorCode = "TrainingSession.EnrollmentClosed", errorMessage = exception.Result.Detail }
+        });
+        return exception;
+    }
+
     /// <summary>A validation refusal keyed by field, the way model binding writes one.</summary>
     /// <param name="fields">The field map: each name, and the messages refusing it.</param>
     public static ApiException<ProblemDetails> RefusedWithFieldErrors(

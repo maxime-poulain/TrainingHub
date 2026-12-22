@@ -87,6 +87,26 @@ public sealed class PersonalCalendarTests : ComponentTest
         page.Markup.Should().NotContain("Awaiting a new date");
     }
 
+    /// <summary>An overlap and a short trip are two different problems, each with its own warning.</summary>
+    [Fact]
+    public void ShortTripsAreShownApartFromOverlaps()
+    {
+        var overlapping = Entry(Saturday);
+        overlapping.Overlaps = true;
+        var traveling = Entry(Saturday.AddHours(3), teaching: true);
+        traveling.ShortTrip = true;
+        Listing(overlapping, traveling, Entry(Saturday.AddDays(2)));
+
+        var rows = Render<PersonalCalendar>().FindAll(".th-commitment");
+
+        rows[0].QuerySelectorAll(".th-commitment-overlap").Should().ContainSingle();
+        rows[0].QuerySelectorAll(".th-commitment-travel").Should().BeEmpty();
+        rows[1].QuerySelectorAll(".th-commitment-overlap").Should().BeEmpty();
+        rows[1].QuerySelectorAll(".th-commitment-travel").Should().ContainSingle()
+            .Which.TextContent.Should().Contain("Less than 60 minutes");
+        rows[2].QuerySelectorAll(".th-commitment-overlap, .th-commitment-travel").Should().BeEmpty();
+    }
+
     /// <summary>The day filter includes both bounds in Brussels. A pending class still follows the role filter.</summary>
     [Fact]
     public async Task FilteringUsesLocalDaysAndKeepsUndatedCommitments()

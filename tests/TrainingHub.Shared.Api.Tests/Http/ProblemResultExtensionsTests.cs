@@ -128,6 +128,20 @@ public sealed class ProblemResultExtensionsTests
         Entries(problem).Single().ErrorMessage.Should().Be(problem.Detail);
     }
 
+    /// <summary>
+    /// A second invitation and a reconfirmation that lost a race each have a code of their own, so
+    /// each is translated without rewriting the sentences other refusals share.
+    /// </summary>
+    [Theory]
+    [InlineData("TrainingSession.AlreadyInvited", "en", "This member already holds an invitation.")]
+    [InlineData("TrainingSession.AlreadyInvited", "fr", "Ce membre a déjà reçu une invitation.")]
+    [InlineData("TrainingSession.AlreadyInvited", "ru", "Этот участник уже получил приглашение.")]
+    [InlineData("Enrollment.ReconfirmationOutdated", "en", "The schedule or enrollment changed. Review your enrollment.")]
+    [InlineData("Enrollment.ReconfirmationOutdated", "fr", "L’horaire ou l’inscription a changé. Consultez votre inscription.")]
+    [InlineData("Enrollment.ReconfirmationOutdated", "ru", "Расписание или запись изменились. Проверьте свою запись.")]
+    public void ARefusalWithItsOwnCode_IsReadInEachLanguage(string code, string language, string sentence)
+        => ProblemFor(language, Refusal(code, "As authored.")).Detail.Should().Be(sentence);
+
     /// <summary>One refusal, as the application layer would have reported it.</summary>
     private static ErrorHttpResponse Refusal(string code, string message) =>
         new() { ErrorCode = code, ErrorMessage = message };

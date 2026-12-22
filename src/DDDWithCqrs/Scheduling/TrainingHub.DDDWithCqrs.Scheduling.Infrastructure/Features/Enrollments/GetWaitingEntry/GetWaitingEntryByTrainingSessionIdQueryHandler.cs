@@ -9,12 +9,12 @@ namespace TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments
 /// <summary>Gets the caller’s active request and deadline.</summary>
 public sealed class GetWaitingEntryByTrainingSessionIdQueryHandler(
     IWaitingEntryQuery waitingEntries, ICurrentUserService currentUserService, TimeProvider timeProvider)
-    : IQueryHandler<GetWaitingEntryByTrainingSessionIdQuery, WaitingEntryDto?>
+    : IQueryHandler<GetWaitingEntryByTrainingSessionIdQuery, WaitingListDto>
 {
     /// <inheritdoc />
-    public async ValueTask<WaitingEntryDto?> Handle(GetWaitingEntryByTrainingSessionIdQuery request, CancellationToken cancellationToken)
+    public async ValueTask<WaitingListDto> Handle(GetWaitingEntryByTrainingSessionIdQuery request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return await waitingEntries.GetAsync(request.TrainingSessionId, currentUserService.UserId, timeProvider.GetUtcNow(), cancellationToken);
+        return await waitingEntries.GetWaitingListAsync(request.TrainingSessionId, currentUserService.UserId, timeProvider.GetUtcNow(), cancellationToken);
     }
 }

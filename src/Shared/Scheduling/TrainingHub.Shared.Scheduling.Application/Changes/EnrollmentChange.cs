@@ -358,7 +358,8 @@ public static class EnrollmentChange
         UserId participant,
         Func<TrainingSession, Enrollment, Task<Result>> decide,
         string lostRace,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ErrorCode? lostRaceCode = null)
     {
         var enrollment = await FindOwnAsync(enrollmentRepository, participant, enrollmentId, cancellationToken);
         if (enrollment is null)
@@ -399,7 +400,7 @@ public static class EnrollmentChange
                 }
                 catch (ConcurrencyConflictException)
                 {
-                    return Result.Failure(ErrorCodes.ConcurrencyConflict, lostRace);
+                    return Result.Failure(lostRaceCode ?? ErrorCodes.ConcurrencyConflict, lostRace);
                 }
 
                 return Result.Success();
@@ -494,5 +495,7 @@ public static class EnrollmentChange
         ChangeOwnAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId, participant,
             (session, enrollment) => Task.FromResult(EnrollmentDomainService.Reconfirm(
                 session, enrollment, FirstScheduleId.Create(firstScheduleId), now)),
-            "The schedule or enrollment changed. Review your enrollment.", cancellationToken);
+            "The schedule or enrollment changed. Review your enrollment.", cancellationToken,
+            // The answer has a code of its own because one code names one translated sentence (ADR 0089).
+            EnrollmentErrorCodes.ReconfirmationOutdated);
 }

@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -1002,6 +1003,53 @@ public sealed class AttendanceSheetTests
         sheet.RemoveExpiredData(expires).ShouldBeSuccess();
         sheet.Reviews.Should().BeEmpty();
         sheet.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Once the trainer can no longer record, the answer to a pending request supplies the missing mark.
+    /// It keeps its author, instant and reason, and only administration can change it afterwards.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AttendanceReview_MissingMarkAfterTheRecordingWindow_IsSuppliedByAdministration(bool presumed)
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        var administrator = UserId.Generate();
+        var missing = ReviewedMark.Create("NotRecorded", 0).ShouldBeSuccess();
+        var closed = sheet.RecordingClosesAt;
+        sheet.RequestAttendanceReview(enrollment, enrollment.Participant, AttendanceMark.Late, false, FirstDayEnd).ShouldBeSuccess();
+        Result Decide(DateTimeOffset requestedAt, DateTimeOffset now, AttendanceCorrectionReason? reason)
+            => sheet.DecideAttendanceReview(id, missing, requestedAt, false, true, reason, administrator, now);
+
+        Decide(FirstDayEnd, closed.AddTicks(-1), Reason).ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
+        if (presumed)
+        {
+            sheet.PresumeGiven(closed).ShouldBeSuccess();
+        }
+
+        var outcome = sheet.Outcome;
+        Decide(FirstDayEnd.AddTicks(1), closed, Reason).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        Decide(FirstDayEnd, closed, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
+        sheet.CorrectMarkByAdministrator(id, AttendanceMark.Present, AttendanceMark.Late, Reason, administrator, closed)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
+        sheet.Reviews.Single().Accepted.Should().BeNull();
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.NotRecorded);
+
+        Decide(FirstDayEnd, closed, Reason).ShouldBeSuccess();
+
+        sheet.Reviews.Single().Should().Match<AttendanceReview>(review =>
+            review.Accepted == true && review.ReviewedBy == administrator && review.ReviewedAt == closed);
+        var entry = sheet.Entries.Single();
+        entry.Mark.Should().Be(AttendanceMark.Late);
+        entry.IsMarkLocked.Should().BeTrue();
+        entry.Corrections.Single().Should().Match<AttendanceCorrection>(change =>
+            change.PreviousMark == AttendanceMark.NotRecorded && change.Author == administrator
+            && change.CorrectedAt == closed && change.Reason == Reason);
+        sheet.Outcome.Should().BeSameAs(outcome);
+        sheet.DomainEvents.Should().BeEmpty();
+        Decide(FirstDayEnd, closed, Reason).ShouldContainError(ErrorCodes.ConcurrencyConflict);
     }
 
     private static AttendanceInterval Visit(int? from, int? until)
