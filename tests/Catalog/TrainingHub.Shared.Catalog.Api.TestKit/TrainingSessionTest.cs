@@ -594,8 +594,7 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{occupied}"))
             .GetProperty("trainingId").GetGuid();
         var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
-        var request = new { trainingSessionId = occupied, seat = "Remote" };
-        (await member.PostAsJsonAsync("/Enrollment", request)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await SessionJourneys.EnrollAsync(member, occupied, "Remote")).StatusCode.Should().Be(HttpStatusCode.Created);
 
         var created = await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId });
         created.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -623,7 +622,7 @@ public abstract class TrainingSessionTest<TFactory>(TFactory factory) : Integrat
         kept.GetProperty("enrollmentHasBegun").GetBoolean().Should().BeTrue();
         kept.GetProperty("remoteSeatsTaken").GetInt32().Should().Be(1);
         var newcomer = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
-        await ShouldBeRefusedWithAsync(await newcomer.PostAsJsonAsync("/Enrollment", request),
+        await ShouldBeRefusedWithAsync(await SessionJourneys.EnrollAsync(newcomer, occupied, "Remote"),
             HttpStatusCode.BadRequest, "TrainingSession.TrainingWithdrawn");
     }
 

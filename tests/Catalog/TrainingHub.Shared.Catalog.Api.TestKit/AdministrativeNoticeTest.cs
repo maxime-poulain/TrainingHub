@@ -160,7 +160,7 @@ public abstract class AdministrativeNoticeTest<TFactory>(TFactory factory) : Int
         var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
             .GetProperty("trainingId").GetGuid();
         var (member, memberAddress) = await RegisterMemberAsync();
-        var enrolled = await member.PostAsJsonAsync("/Enrollment", new { trainingSessionId = sessionId, seat = "Onsite" });
+        var enrolled = await SessionJourneys.EnrollAsync(member, sessionId, "Onsite");
         enrolled.StatusCode.Should().Be(HttpStatusCode.Created);
         var enrollmentId = await enrolled.Content.ReadFromJsonAsync<Guid>();
         var administrator = await AuthHelper.SignInAsAdministratorAsync(Factory);
@@ -190,6 +190,8 @@ public abstract class AdministrativeNoticeTest<TFactory>(TFactory factory) : Int
             .And.NotContain("withheld");
         (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
             .GetProperty("keptForItsParticipants").GetBoolean().Should().BeTrue();
+        (await member.GetAsync($"/Enrollment/prerequisites/{sessionId}")).StatusCode
+            .Should().Be(HttpStatusCode.NotFound, "nobody can take a seat there, and the training left the offer (ENR-90)");
 
         (await administrator.PostAsync($"/Administration/trainings/{trainingId}/release", content: null))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);

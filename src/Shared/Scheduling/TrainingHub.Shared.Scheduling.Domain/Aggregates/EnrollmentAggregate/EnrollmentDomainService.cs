@@ -50,10 +50,17 @@ public static partial class EnrollmentDomainService
     /// What the Catalog calls the session's training now, for the enrollment to keep (ADR 0185), or
     /// <see langword="null"/> when it states none: a fact handed in, which refuses nothing.
     /// </param>
+    /// <param name="prerequisites">
+    /// What the Catalog states now that a participant should know before the training (ADR 0203), or
+    /// <see langword="null"/> when it states nothing, and nothing is asked.
+    /// </param>
+    /// <param name="confirmedPrerequisites">The text the member saw and confirmed, if any.</param>
     /// <returns>
     /// The enrollment, or a refusal: the member is the session's trainer, has not proved their
-    /// address, already holds a seat, was refused by the trainer, or the session refuses the seat — not published, kept for
-    /// the participants it has, enrollment not open, no such seat, or none left.
+    /// address, already holds a seat, was refused by the trainer, the session refuses the seat — not
+    /// published, kept for the participants it has, enrollment not open, no such seat, or none left —
+    /// the member has another class at that time, did not confirm the prerequisites the training
+    /// states now, or has too short a trip they did not accept.
     /// </returns>
     public static async Task<Result<Enrollment>> EnrollAsync(
         TrainingSession trainingSession,
@@ -71,7 +78,9 @@ public static partial class EnrollmentDomainService
         IReadOnlyList<OccurrenceSchedule>? commitments = null,
         (TrainingSession Session, Enrollment Enrollment)? transferFrom = null,
         IReadOnlyList<MemberAppointment>? appointments = null,
-        TravelAcknowledgment? travelAcknowledgment = null)
+        TravelAcknowledgment? travelAcknowledgment = null,
+        StatedPrerequisites? prerequisites = null,
+        PrerequisitesReference? confirmedPrerequisites = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -95,11 +104,28 @@ public static partial class EnrollmentDomainService
             return Result<Enrollment>.Failure(TrainingSessionErrorCodes.SeatsExhausted, "Accept the reserved seat instead.");
         }
 
+        PrerequisitesDeclaration? declaration = null;
+
+        // Every seat is taken through here, by the member themselves, so each path asks (ADR 0203).
+        // The session runs this check once its own rules have passed and before it changes: nobody
+        // is asked to confirm a text for a seat they cannot have (ENR-41).
+        Result CheckPrerequisites() => prerequisites is null
+            ? Result.Success()
+            : prerequisites.Confirm(confirmedPrerequisites, now).Match(
+                declared =>
+                {
+                    declaration = declared;
+                    return Result.Success();
+                },
+                Result.Failure);
+
         Result CheckAvailability()
         {
             var days = trainingSession.Occurrences.Where(day => day.PostponedAt is null)
                 .Select(day => (day.Schedule, PlaceOf(trainingSession, day, seat))).ToArray();
-            return MemberCommitments.Check(days.Select(day => day.Schedule), commitments ?? [])
+            return MemberCommitments.Check(days.Select(day => day.Schedule),
+                    [.. commitments ?? [], .. (appointments ?? []).Select(appointment => appointment.Schedule)])
+                .Bind(CheckPrerequisites)
                 .Bind(() => MemberCommitments.CheckAttendance(days,
                     appointments ?? [], travelAcknowledgment, sessionVersion: trainingSession.RowVersion));
         }
@@ -109,7 +135,7 @@ public static partial class EnrollmentDomainService
             : eligibilityResult;
 
         var seatResult = admissionResult.Bind(() => offerId is null
-            ? CheckAvailability().Bind(() => trainingSession.ReserveSeat(seat, now))
+            ? trainingSession.ReserveSeat(seat, now, CheckAvailability)
             : trainingSession.TakeOfferedSeat(participant, offerId, enrollmentId, now, CheckAvailability, reviewedOffer));
 
         return seatResult
@@ -121,6 +147,7 @@ public static partial class EnrollmentDomainService
                     enrollmentId, trainingSession.Id, participant, seat,
                     trainingSession.Price ?? throw new InvalidOperationException("A published session has no price."),
                     agreedTitle,
+                    declaration,
                     now)),
                 Result<Enrollment>.Failure)
             .Bind(replacement => transferFrom is { } original

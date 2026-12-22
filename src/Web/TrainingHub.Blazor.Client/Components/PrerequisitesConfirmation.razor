@@ -1,0 +1,124 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IEnrollmentClient EnrollmentClient
+@inject IStringLocalizer<EnrollmentResources> L
+
+@* What a training asks its participants to know, and the declaration that takes a seat in it: the
+   same step in front of an enrollment, a transfer and an offer (ADR 0203). Read at that moment
+   rather than carried from the catalog page, and drawn as nothing when the training states nothing. *@
+@if (_loading || _failed || _stated is { Text: not null })
+{
+    <div @ref="_step" tabindex="-1" class="th-prerequisites-step">
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (_failed)
+        {
+            <MudAlert Severity="Severity.Warning" Class="th-prerequisites-failed">
+                @L["PrerequisitesLoadFailed"]
+                <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="RetryAsync" Class="th-prerequisites-retry">
+                    @L["PrerequisitesRetry"]
+                </MudButton>
+            </MudAlert>
+        }
+        else
+        {
+            <section class="th-prerequisites">
+                <MudText Typo="Typo.subtitle2">@L["PrerequisitesTitle"]</MudText>
+                <MudText Typo="Typo.body2" Class="th-prerequisites-text">@_stated?.Text</MudText>
+                <MudCheckBox T="bool" Value="_declared" ValueChanged="DeclareAsync" Color="Color.Primary"
+                             Class="th-prerequisites-declare" Label="@L["PrerequisitesDeclare"]" />
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">@L["PrerequisitesNotice"]</MudText>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    private SessionPrerequisitesHttpResponse? _stated;
+    private bool _loading;
+    private bool _failed;
+    private bool _declared;
+    private Guid _shown;
+    private int _request;
+    private ElementReference _step;
+
+    /// <summary>The session a seat is about to be taken in.</summary>
+    [Parameter]
+    public Guid TrainingSessionId { get; set; }
+
+    /// <summary>Raised whenever <see cref="IsSettled"/> may have changed.</summary>
+    [Parameter]
+    public EventCallback Changed { get; set; }
+
+    /// <summary>
+    /// Whether nothing stands before the seat: the text was read, and confirmed when there is one.
+    /// </summary>
+    public bool IsSettled => !_loading && !_failed && _stated is { } stated && (stated.Text is null || _declared);
+
+    /// <summary>What confirms the text shown, once the member declared it.</summary>
+    public string? Reference => _declared ? _stated?.Reference : null;
+
+    /// <summary>Whether a refusal says that the text shown is no longer the training's.</summary>
+    internal static bool IsOutdated(ApiException<ProblemDetails> exception) =>
+        ProblemDetailsMessages.Names(exception.Result, "Enrollment.PrerequisitesChanged");
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shown != TrainingSessionId)
+        {
+            _shown = TrainingSessionId;
+            await ReloadAsync();
+        }
+    }
+
+    /// <summary>Reads the current text again; whatever was declared about the previous one is dropped.</summary>
+    public async Task ReloadAsync()
+    {
+        var request = ++_request;
+        _loading = true;
+        _failed = false;
+        _declared = false;
+        _stated = null;
+        // The parent asks for this too, and a parent's render does not draw a child whose
+        // parameters are unchanged.
+        await InvokeAsync(StateHasChanged);
+
+        SessionPrerequisitesHttpResponse? read = null;
+        try
+        {
+            read = await EnrollmentClient.GetSessionPrerequisitesAsync(TrainingSessionId);
+        }
+        catch (Exception exception)
+        {
+            await Console.Error.WriteLineAsync(exception.GetType().Name);
+        }
+
+        if (request != _request)
+        {
+            return;
+        }
+
+        _stated = read;
+        _failed = read is null;
+        _loading = false;
+        await InvokeAsync(StateHasChanged);
+        await Changed.InvokeAsync();
+    }
+
+    // The button pressed goes away with the failure it stood beside. The step around it stays, and
+    // keeps the focus in the dialog, where Escape is heard.
+    private async Task RetryAsync()
+    {
+        await _step.FocusAsync();
+        await ReloadAsync();
+    }
+
+    private Task DeclareAsync(bool declared)
+    {
+        _declared = declared;
+        return Changed.InvokeAsync();
+    }
+}

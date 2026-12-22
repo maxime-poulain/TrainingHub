@@ -380,6 +380,45 @@
     color: color-mix(in srgb, var(--mud-palette-warning-darken) 70%, var(--mud-palette-text-primary));
 }
 
+/* What a training asks its participants to know, quoted in the trainer's own words and line breaks,
+   where a seat is taken and on the enrollment that keeps the declaration (ADR 0203). */
+.th-prerequisites-text {
+    margin-block: 4px;
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid var(--mud-palette-secondary);
+    max-width: 76ch;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Where the focus goes when the control that had it is gone. */
+.th-prerequisites-step:focus-visible,
+.th-enroll-errors:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 2px;
+}
+
+/* Several refusals keep the distance the dialog gives its parts. */
+.th-enroll-errors {
+    display: grid;
+    gap: 12px;
+}
+
+.th-enrollment-prerequisites {
+    margin-top: 4px;
+    font-size: 0.75rem;
+}
+
+.th-enrollment-prerequisites summary {
+    color: var(--mud-palette-text-secondary);
+    cursor: pointer;
+}
+
+.th-enrollment-prerequisites summary:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 2px;
+}
+
 /* The same brass margin as the day ticket's reschedules, here under each attendance entry. */
 .th-attendance-ledger {
     display: grid;

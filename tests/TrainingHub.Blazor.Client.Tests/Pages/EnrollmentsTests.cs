@@ -54,6 +54,8 @@ public sealed class EnrollmentsTests : ComponentTest
             sessions.Setup(client => client.GetOfferedSessionsByTrainingAsync(training, 2, 20))
                 .ReturnsAsync(new PagedHttpResponseOfOfferedSessionHttpResponse { Items = [destination], TotalPages = 2 });
             Services.AddSingleton(sessions.Object);
+            _enrollments.Setup(client => client.GetSessionPrerequisitesAsync(destination.Id))
+                .ReturnsAsync(new SessionPrerequisitesHttpResponse { Text = "Basic SQL.", Reference = "read" });
             var dialogs = Render<MudDialogProvider>();
             var page = Render<Enrollments>();
             page.Find(".th-enrollment-transfer").Click();
@@ -70,10 +72,12 @@ public sealed class EnrollmentsTests : ComponentTest
                     .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, refusal));
             }
 
+            dialogs.Find(".th-prerequisites input[type=checkbox]").Change(true);
             dialogs.Find(".th-enroll-confirm").Click();
             page.WaitForAssertion(() => _enrollments.Verify(client => client.EnrollInTrainingSessionAsync(
                 It.Is<EnrollInTrainingSessionHttpRequest>(request => request.TransferFromEnrollmentId == original.Id
-                    && request.TrainingSessionId == destination.Id && request.Seat == "Remote" && request.ReviewedOffer == "reviewed")), Times.Once));
+                    && request.TrainingSessionId == destination.Id && request.Seat == "Remote" && request.ReviewedOffer == "reviewed"
+                    && request.PrerequisitesReference == "read")), Times.Once));
             if (refusal is not null)
             {
                 dialogs.WaitForAssertion(() => dialogs.Find(".th-enroll-error").TextContent.Should().Contain(refusal));
@@ -411,6 +415,26 @@ public sealed class EnrollmentsTests : ComponentTest
         page.WaitForAssertion(() => page.Find(".th-enrollment-training").TextContent.Trim().Should().Be(shown));
         page.FindAll(".th-enrollment-training a, .th-enrollment-title-gone, .th-enrollment-training-deleted, .th-enrollment-renamed")
             .Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// The member reads back what they declared and when; an enrollment without a declaration says
+    /// nothing about one (ENR-93).
+    /// </summary>
+    [Fact]
+    public void AnEnrollment_ShowsTheDeclarationItsMemberMade_AndNoneWhereNoneWas()
+    {
+        var declared = AnEnrollmentTakenAs("Practical DDD", nowCalled: "Practical DDD");
+        declared.ConfirmedPrerequisites = "Basic SQL.";
+        declared.PrerequisitesConfirmedAt = new DateTimeOffset(2027, 1, 14, 9, 0, 0, TimeSpan.Zero);
+        Listing(declared, AnEnrollmentTakenAs("Event storming", nowCalled: "Event storming"));
+
+        var page = Render<Enrollments>();
+
+        page.WaitForAssertion(() => page.FindAll(".th-enrollment-prerequisites").Should().ContainSingle());
+        page.Find(".th-enrollment-prerequisites summary").TextContent
+            .Should().Be($"Prerequisites you confirmed on {SessionTimes.Day(declared.PrerequisitesConfirmedAt.Value)}");
+        page.Find(".th-enrollment-prerequisites .th-prerequisites-text").TextContent.Should().Be("Basic SQL.");
     }
 
     /// <summary>

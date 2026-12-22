@@ -15,6 +15,15 @@ public static class EnrollmentErrorCodes
     /// <summary>The participant needs to review the current offer.</summary>
     public static readonly ErrorCode OfferChanged = new("Enrollment.OfferChanged");
 
+    /// <summary>The training states prerequisites and the member confirmed none.</summary>
+    public static readonly ErrorCode PrerequisitesNotConfirmed = new("Enrollment.PrerequisitesNotConfirmed");
+
+    /// <summary>The member confirmed a text that is no longer the one the training states.</summary>
+    public static readonly ErrorCode PrerequisitesChanged = new("Enrollment.PrerequisitesChanged");
+
+    /// <summary>The prerequisites are blank, or longer than a declaration keeps.</summary>
+    public static readonly ErrorCode InvalidPrerequisites = new("Enrollment.InvalidPrerequisites");
+
     /// <summary>The two sessions cannot be exchanged on the agreed terms.</summary>
     public static readonly ErrorCode InvalidTransfer = new("Enrollment.InvalidTransfer");
 

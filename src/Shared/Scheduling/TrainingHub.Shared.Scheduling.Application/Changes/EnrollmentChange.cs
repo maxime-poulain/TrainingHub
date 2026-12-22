@@ -46,6 +46,7 @@ public static class EnrollmentChange
     /// <param name="trainingTitles">
     /// What the Catalog calls the session's training, asked once for the enrollment to keep (ADR 0185).
     /// </param>
+    /// <param name="trainingPrerequisites">What the Catalog asks a participant to confirm (ADR 0203).</param>
     /// <param name="unitOfWork">Scheduling's unit of work.</param>
     /// <param name="enrollmentId">The identifier of the new enrollment.</param>
     /// <param name="trainingSessionId">The session asked for.</param>
@@ -57,6 +58,7 @@ public static class EnrollmentChange
     /// <param name="offerId">The caller’s private reservation, for acceptance only.</param>
     /// <param name="transferFromEnrollmentId">The caller's enrollment to replace, for transfers only.</param>
     /// <param name="reviewedOffer">The terms reviewed for a transfer or late invitation.</param>
+    /// <param name="prerequisitesReference">The reference of the prerequisites the caller confirmed, if any.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>The enrollment, or why it was refused.</returns>
     public static async Task<Result<Enrollment>> EnrollAsync(
@@ -64,6 +66,7 @@ public static class EnrollmentChange
         IEnrollmentRepository enrollmentRepository,
         IParticipantVerification participantVerification,
         ITrainingTitleQuery trainingTitles,
+        ITrainingPrerequisitesQuery trainingPrerequisites,
         ISchedulingUnitOfWork unitOfWork,
         EnrollmentId enrollmentId,
         Guid trainingSessionId,
@@ -75,11 +78,13 @@ public static class EnrollmentChange
         WaitingEntryId? offerId = null,
         Guid? transferFromEnrollmentId = null,
         string? reviewedOffer = null,
-        string? travelAcknowledgment = null)
+        string? travelAcknowledgment = null,
+        string? prerequisitesReference = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
         ArgumentNullException.ThrowIfNull(trainingTitles);
+        ArgumentNullException.ThrowIfNull(trainingPrerequisites);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
         await using var commitmentLock = await trainingSessionRepository.LockCommitmentsAsync(participant, cancellationToken);
@@ -142,7 +147,10 @@ public static class EnrollmentChange
                     trainingTitles, trainingSession.TrainingId.Value, cancellationToken),
                 transferFrom: transferFrom,
                 appointments: appointments,
-                travelAcknowledgment: TravelAcknowledgment.TryFrom(travelAcknowledgment, out var accepted) ? accepted : null),
+                travelAcknowledgment: TravelAcknowledgment.TryFrom(travelAcknowledgment, out var accepted) ? accepted : null,
+                prerequisites: await StatedPrerequisitesFactory.FromTheTrainingAsync(
+                    trainingPrerequisites, trainingSession.TrainingId.Value, cancellationToken),
+                confirmedPrerequisites: PrerequisitesReference.TryFrom(prerequisitesReference, out var confirmed) ? confirmed : null),
             Result<Enrollment>.FailureAsync);
 
         return await enrollmentResult.MatchAsync(
@@ -441,7 +449,8 @@ public static class EnrollmentChange
     /// <returns>The sentence.</returns>
     public static string EnrollmentNotFound(Guid enrollmentId) => $"Enrollment with id `{enrollmentId}` not found.";
 
-    private static string SessionNotFound(Guid trainingSessionId) =>
+    /// <summary>What a session nobody can enroll in answers.</summary>
+    public static string SessionNotFound(Guid trainingSessionId) =>
         $"No published training session with id `{trainingSessionId}`.";
 
     /// <summary>Joins the list or releases a particular request, under the session's version.</summary>

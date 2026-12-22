@@ -45,6 +45,24 @@
   <data name="AgreedPriceNotice" xml:space="preserve">
     <value>You will pay {0} € incl. VAT: the price of the session today, whatever it becomes later.</value>
   </data>
+  <data name="PrerequisitesTitle" xml:space="preserve">
+    <value>Prerequisites</value>
+  </data>
+  <data name="PrerequisitesDeclare" xml:space="preserve">
+    <value>I have read these prerequisites and I declare that I meet them.</value>
+  </data>
+  <data name="PrerequisitesNotice" xml:space="preserve">
+    <value>This is your own statement. Nobody checks your level.</value>
+  </data>
+  <data name="PrerequisitesLoadFailed" xml:space="preserve">
+    <value>The prerequisites could not be loaded, so you cannot confirm them yet.</value>
+  </data>
+  <data name="PrerequisitesRetry" xml:space="preserve">
+    <value>Load the prerequisites again</value>
+  </data>
+  <data name="PrerequisitesConfirmedOn" xml:space="preserve">
+    <value>Prerequisites you confirmed on {0}</value>
+  </data>
   <data name="BrowseCatalog" xml:space="preserve">
     <value>Browse the catalog</value>
   </data>

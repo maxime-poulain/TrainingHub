@@ -37,6 +37,12 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
 
     /// <summary>Echo the private reference only after accepting the displayed travel warning.</summary>
     public string? TravelAcknowledgment { get; init; }
+
+    /// <summary>
+    /// The reference of the prerequisites the participant read and confirmed, required when the
+    /// training states any (ADR 0203).
+    /// </summary>
+    public string? PrerequisitesReference { get; init; }
 }
 
 /// <summary>
@@ -46,6 +52,7 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
 /// <param name="enrollmentRepository">Where enrollments are found and staged.</param>
 /// <param name="participantVerification">Whether the caller proved their address.</param>
 /// <param name="trainingTitles">What the Catalog calls the training, for the enrollment to keep (ADR 0185).</param>
+/// <param name="trainingPrerequisites">What the Catalog asks a participant to confirm (ADR 0203).</param>
 /// <param name="currentUserService">The caller.</param>
 /// <param name="timeProvider">The clock, read once.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
@@ -54,6 +61,7 @@ public sealed class EnrollInTrainingSessionCommandHandler(
     IEnrollmentRepository enrollmentRepository,
     IParticipantVerification participantVerification,
     ITrainingTitleQuery trainingTitles,
+    ITrainingPrerequisitesQuery trainingPrerequisites,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork)
@@ -74,6 +82,7 @@ public sealed class EnrollInTrainingSessionCommandHandler(
             enrollmentRepository,
             participantVerification,
             trainingTitles,
+            trainingPrerequisites,
             unitOfWork,
             EnrollmentId.Create(request.EnrollmentId),
             request.TrainingSessionId,
@@ -84,7 +93,7 @@ public sealed class EnrollInTrainingSessionCommandHandler(
             cancellationToken,
             request.WaitingEntryId is { } entryId ? WaitingEntryId.Create(entryId) : null,
             request.TransferFromEnrollmentId,
-            request.ReviewedOffer, request.TravelAcknowledgment);
+            request.ReviewedOffer, request.TravelAcknowledgment, request.PrerequisitesReference);
 
         return enrollmentResult.Match(_ => Result.Success(), Result.Failure);
     }

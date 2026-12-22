@@ -107,6 +107,13 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
     /// </summary>
     public AgreedTitle? AgreedTitle { get; private set; }
 
+    /// <summary>
+    /// What the participant declared about the training's prerequisites when they took this seat
+    /// (ADR 0203). Absent on an enrollment taken before declarations were asked for, when the
+    /// training stated no prerequisites, and once the participant is unlinked.
+    /// </summary>
+    public PrerequisitesDeclaration? PrerequisitesDeclaration { get; private set; }
+
     /// <summary>The transfer that started this enrollment, shared with the previous enrollment.</summary>
     public EnrollmentTransferId? IncomingTransferId { get; private set; }
 
@@ -171,7 +178,8 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
     /// Internal, like every change that concerns a session's seats: the only public path is
     /// <see cref="EnrollmentDomainService.EnrollAsync"/>, which takes the seat first. It announces
     /// the new participant, whom the trainer is told of and who is sent a confirmation (ADR 0136).
-    /// The agreed title is set here and by nothing else, as the agreed price is (ADR 0185).
+    /// The agreed title is set here and by nothing else, as the agreed price is (ADR 0185). So is
+    /// the declaration about the prerequisites, which only its participant made (ADR 0203).
     /// </remarks>
     internal static Enrollment Start(
         EnrollmentId id,
@@ -180,13 +188,15 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         DeliveryChoice seat,
         Price agreedPrice,
         AgreedTitle? agreedTitle,
+        PrerequisitesDeclaration? prerequisitesDeclaration,
         DateTimeOffset now)
     {
         var enrollment = new Enrollment(id, trainingSessionId, participant, now)
         {
             Seat = seat,
             AgreedPrice = agreedPrice,
-            AgreedTitle = agreedTitle
+            AgreedTitle = agreedTitle,
+            PrerequisitesDeclaration = prerequisitesDeclaration
         };
 
         enrollment.AddDomainEvent(new ParticipantEnrolledDomainEvent(id, trainingSessionId, participant, seat));
@@ -368,6 +378,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         ExclusionMotive = null;
         ExclusionDocument = null;
         ExcludedBy = null;
+        PrerequisitesDeclaration = null;
         _absenceReports.Clear();
         _participationBreaks.Clear();
         _reprimands.Clear();

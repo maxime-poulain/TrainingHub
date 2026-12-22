@@ -45,8 +45,10 @@ public sealed class EnrollmentController(
     /// <returns>
     /// 201 Created with the identifier of the enrollment and its address.
     /// 400 Bad Request when the session is not published, takes no enrollment now, offers no such
-    /// seat or none is left, is the caller's own, or the caller's address is not verified.
-    /// 409 Conflict when the caller is already enrolled, or another request took the seat first.
+    /// seat or none is left, is the caller's own, the caller's address is not verified, or the
+    /// caller did not confirm the prerequisites the training states.
+    /// 409 Conflict when the caller is already enrolled, another request took the seat first, or the
+    /// prerequisites are no longer the ones the caller confirmed.
     /// </returns>
     /// <remarks>
     /// A session that does not exist answers 400 rather than 404, as an unknown training does when
@@ -70,6 +72,7 @@ public sealed class EnrollmentController(
             errors => errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
                                           || error.ErrorCode == EnrollmentErrorCodes.NotActive
                                           || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
+                                          || error.ErrorCode == EnrollmentErrorCodes.PrerequisitesChanged
                                           || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                 ? this.Problem(StatusCodes.Status409Conflict, errors)
                 : this.Problem(StatusCodes.Status400BadRequest, errors));
@@ -388,7 +391,32 @@ public sealed class EnrollmentController(
             EnrollmentFailure);
     }
 
-    /// <summary>Accepts a specific invitation for the seat it offers.</summary>
+    /// <summary>Reads what the caller confirms before taking a seat in a published session that takes newcomers.</summary>
+    /// <param name="trainingSessionId">The session the route names.</param>
+    /// <param name="cancellationToken">Cancellation token for the asynchronous operation.</param>
+    /// <returns>
+    /// 200 OK with the prerequisites the training states now and the reference that confirms them,
+    /// both absent when it states none.
+    /// 404 Not Found when no such session is published, or when it is kept for its participants.
+    /// </returns>
+    [HttpGet("prerequisites/{trainingSessionId:guid}")]
+    [ProducesResponseType(typeof(SessionPrerequisitesHttpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetSessionPrerequisitesAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        CancellationToken cancellationToken = default)
+    {
+        var prerequisites = await queryDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToGetPrerequisitesByTrainingSessionIdQuery(trainingSessionId), cancellationToken);
+
+        return prerequisites is null ? NotFound() : Ok(prerequisites.ToHttp());
+    }
+
+    /// <summary>
+    /// Accepts a specific invitation for the seat it offers, once the caller confirmed the
+    /// prerequisites the training states.
+    /// </summary>
     [HttpPost("waiting/{trainingSessionId:guid}/{waitingEntryId:guid}/accept")]
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -399,9 +427,10 @@ public sealed class EnrollmentController(
         [NotEmptyIdentifier] Guid waitingEntryId,
         [FromHeader(Name = "X-Travel-Acknowledgment")] string? travelAcknowledgment = null,
         [FromQuery] string? offerRevision = null,
+        [FromQuery] string? prerequisitesReference = null,
         CancellationToken cancellationToken = default)
     {
-        var command = HttpToApplicationMappings.ToAcceptSeatOfferCommand(trainingSessionId, waitingEntryId, travelAcknowledgment, offerRevision);
+        var command = HttpToApplicationMappings.ToAcceptSeatOfferCommand(trainingSessionId, waitingEntryId, travelAcknowledgment, offerRevision, prerequisitesReference);
         var enrollmentId = command.EnrollmentId;
         var result = await commandDispatcher.DispatchAsync(command, cancellationToken);
 
@@ -447,6 +476,7 @@ public sealed class EnrollmentController(
         return errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
                                    || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
                                    || error.ErrorCode == EnrollmentErrorCodes.OnBreak
+                                   || error.ErrorCode == EnrollmentErrorCodes.PrerequisitesChanged
                                    || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
             ? this.Problem(StatusCodes.Status409Conflict, errors)
             : this.Problem(StatusCodes.Status400BadRequest, errors);

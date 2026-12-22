@@ -22,7 +22,7 @@ flowchart TB
     end
 
     IA -- "upstream · ACL: UserId + ICurrentUserService" --> TC
-    TC -- "upstream · ports: owner, offer, indicative price, title, trainer's account · policy: ActiveTrainer" --> SC
+    TC -- "upstream · ports: owner, offer, indicative price, title, prerequisites, trainer's account · policy: ActiveTrainer" --> SC
     IA -- "upstream · UserId, member and trainer claims · verification, name, address, language" --> SC
     IA -- "Catalog outbox · delivery worker · erased account" --> SC
     TC -- "outbox facts · delivery worker · withdrawn trainings and trainers" --> SC
@@ -123,12 +123,13 @@ context that knows
 | `Shared.Application/Queries/ITrainingIndicativePriceQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingIndicativePriceQuery.cs` | The third question: what does this training suggest a session costs? Plain numbers, which `Shared.Scheduling.Application/Factories/StartingPriceFactory.cs` judges with the session's own rules when a session is created, and never again ([ADR 0125](../adr/0125-start-a-session-from-the-price-its-training-suggests.md)) |
 | `Shared.Application/Queries/ITrainingTitleQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingTitleQuery.cs` | The fourth question: what are these trainings called? Asked for a member's enrollments, participant history and every notice Scheduling writes ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)). One answer is copied: `Shared.Scheduling.Application/Factories/AgreedTitleFactory.cs` judges it with Scheduling's own rule when a seat is taken, and the enrollment keeps that title from then on ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)) |
 | `Shared.Application/Queries/ITrainerAccountQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainerAccountQuery.cs` | The fifth question: which account stands behind this trainer, at which address and in which language? Notices use the address and language. Participant history asks only for account IDs so Identity can resolve current author names in one batch (ADR 0171). |
+| `Shared.Application/Queries/ITrainingPrerequisitesQuery.cs` and `Shared.Catalog.Infrastructure/Queries/TrainingPrerequisitesQuery.cs` | The sixth question: what does this training ask its participants to know? `Shared.Scheduling.Application/Factories/StatedPrerequisitesFactory.cs` judges the answer with Scheduling's own rule, for the member who reads it and for the seat they ask for. The enrollment keeps the text its participant confirmed ([ADR 0203](../adr/0203-ask-a-member-to-confirm-the-prerequisites-before-they-take-a-seat.md)) |
 | `Shared.Api/Authorization/ActiveTrainerPolicy.cs` | The name of the policy a suspended trainer fails. Scheduling's writes carry it; the catalog's handler decides it |
 | `Shared.Scheduling.Application/IntegrationEventHandlers/` | The six consumers through which Scheduling answers the catalog: `TrainingDeleted`, `TrainingTransferred`, `TrainingUnpublished` and `TrainingWithheld`, `TrainerDeleted` and `TrainerSuspended`. The folder also holds the consumer of an erased account and the consumers that write Scheduling's notices |
 
 **What the ports answer, and what they do not.** Facts: the owning trainer, or nothing; whether
 the training is on offer, and whether the administration withholds it, never why; the price it
-suggests, or none; what it is called; where its trainer's
+suggests, or none; what it is called; what it asks its participants to know; where its trainer's
 account is written to. Whether a suggestion is a price a session
 may carry is the session's to judge, and a session keeps its own price once created. That the caller must be that owner is Scheduling's rule, and an unknown
 training and somebody else's are refused alike, so the refusal says nothing about what exists. That

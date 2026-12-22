@@ -101,6 +101,15 @@
                                 @L["TrainingNowCalled", presentTitle]
                             </MudText>
                         }
+                        @if (context is { ConfirmedPrerequisites: { } confirmed, PrerequisitesConfirmedAt: { } confirmedAt })
+                        {
+                            @* The member's own declaration, as they made it: the training's text may
+                               have changed since (ADR 0203). *@
+                            <details class="th-enrollment-prerequisites">
+                                <summary>@L["PrerequisitesConfirmedOn", SessionTimes.Day(confirmedAt)]</summary>
+                                <div class="th-prerequisites-text">@confirmed</div>
+                            </details>
+                        }
                     </div>
                 </MudTd>
                 <MudTd DataLabel="@L["WhenHeader"]">

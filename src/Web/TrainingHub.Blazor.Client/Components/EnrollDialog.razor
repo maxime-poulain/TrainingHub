@@ -7,7 +7,8 @@
 
 @* The one question enrolling asks — which seat — beside what the member is agreeing to: the days,
    and the price, frozen the moment they confirm (ADR 0124, ADR 0127). A day awaiting a new date
-   is named as the former slot it is (ADR 0186). The refusal is read here, where another seat can
+   is named as the former slot it is (ADR 0186). The prerequisites are read and declared here, in a
+   transfer as in a first enrollment (ADR 0203). The refusal is read here, where another seat can
    still be chosen (ADR 0128). *@
 <MudDialog>
     <DialogContent>
@@ -63,9 +64,16 @@
                     : L["PriceLine", SessionTimes.Euros(Session.Price.AmountIncludingVat), SessionTimes.Euros(Session.Price.AmountExcludingVat)])
             </MudText>
 
-            @foreach (var error in _errors)
+            <PrerequisitesConfirmation @ref="_prerequisites" TrainingSessionId="Session.Id" Changed="StateHasChanged" />
+
+            @if (_errors.Count > 0)
             {
-                <MudAlert Severity="Severity.Error" Dense="true" Class="th-enroll-error">@error</MudAlert>
+                <div @ref="_refusal" tabindex="-1" class="th-enroll-errors">
+                    @foreach (var error in _errors)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true" Class="th-enroll-error">@error</MudAlert>
+                    }
+                </div>
             }
         </MudStack>
     </DialogContent>
@@ -73,7 +81,7 @@
         <MudButton OnClick="Cancel" Variant="Variant.Text">@Common["Cancel"]</MudButton>
         <MudButton Color="Color.Primary"
                    Variant="Variant.Filled"
-                   Disabled="@(_seat is null || _isSending)"
+                   Disabled="@(_seat is null || _isSending || _prerequisites is not { IsSettled: true })"
                    OnClick="ConfirmAsync"
                    Class="th-enroll-confirm">
             @if (_isSending)
@@ -92,7 +100,10 @@
 
     private List<string> _seats = [];
     private string? _seat;
+    private PrerequisitesConfirmation? _prerequisites;
     private bool _isSending;
+    private bool _showsRefusal;
+    private ElementReference _refusal;
     private IReadOnlyList<string> _errors = [];
 
     /// <summary>The session the member chose, as the offer read it.</summary>
@@ -126,13 +137,24 @@
         _seat ??= _seats.FirstOrDefault();
     }
 
+    // The prerequisites can fill a phone, so a refusal written under them is brought into view.
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_showsRefusal)
+        {
+            _showsRefusal = false;
+            await _refusal.FocusAsync();
+        }
+    }
+
     private string SeatName(string seat) => seat == Remote ? L["ModeRemote"] : L["ModeOnsite"];
 
     private void Cancel() => MudDialog.Cancel();
 
     private async Task ConfirmAsync()
     {
-        if (_seat is null || _isSending)
+        if (_seat is null || _isSending || _prerequisites is not { IsSettled: true } prerequisites)
         {
             return;
         }
@@ -150,7 +172,8 @@
                     TransferFromEnrollmentId = TransferFrom?.Id,
                     ReviewedOffer = TransferFrom is null ? null : Session.OfferRevision,
                     Seat = seat,
-                    TravelAcknowledgment = acknowledgment
+                    TravelAcknowledgment = acknowledgment,
+                    PrerequisitesReference = prerequisites.Reference
                 })))
             {
                 MudDialog.Close(DialogResult.Ok(true));
@@ -161,6 +184,10 @@
             // A refusal of the model's — the seat taken meanwhile, an address not proven, a seat
             // already held — in the API's own words, translated per code (ADR 0089).
             _errors = [.. ProblemDetailsMessages.Read(exception.Result, L["EnrollmentNotAccepted"])];
+            if (PrerequisitesConfirmation.IsOutdated(exception))
+            {
+                await prerequisites.ReloadAsync();
+            }
         }
         catch (Exception exception)
         {
@@ -170,6 +197,7 @@
         finally
         {
             _isSending = false;
+            _showsRefusal = _errors.Count > 0;
         }
     }
 }

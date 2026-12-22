@@ -73,6 +73,17 @@ internal static class ApiExceptions
         return exception;
     }
 
+    /// <summary>The 409 of a member who confirmed a text the training no longer states.</summary>
+    public static ApiException<ProblemDetails> PrerequisitesChanged()
+    {
+        var exception = Refused(409, "The prerequisites changed since you read them.");
+        exception.Result.AdditionalProperties["domainErrors"] = JsonSerializer.SerializeToElement(new[]
+        {
+            new { errorCode = "Enrollment.PrerequisitesChanged", errorMessage = exception.Result.Detail }
+        });
+        return exception;
+    }
+
     /// <summary>A validation refusal keyed by field, the way model binding writes one.</summary>
     /// <param name="fields">The field map: each name, and the messages refusing it.</param>
     public static ApiException<ProblemDetails> RefusedWithFieldErrors(

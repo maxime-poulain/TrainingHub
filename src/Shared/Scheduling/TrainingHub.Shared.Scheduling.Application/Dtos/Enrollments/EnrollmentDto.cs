@@ -45,6 +45,16 @@ public sealed record EnrollmentDto
     /// </summary>
     public string? AgreedTitle { get; init; }
 
+    /// <summary>
+    /// The prerequisites the participant declared to meet when they took the seat, as they read them,
+    /// which a later change of the training does not move (ADR 0203), or <see langword="null"/> when
+    /// none were asked for.
+    /// </summary>
+    public string? ConfirmedPrerequisites { get; init; }
+
+    /// <summary>When the participant confirmed them, present with the text.</summary>
+    public DateTimeOffset? PrerequisitesConfirmedAt { get; init; }
+
     /// <summary>The transfer that started this enrollment, shared with the previous enrollment.</summary>
     public Guid? IncomingTransferId { get; init; }
 

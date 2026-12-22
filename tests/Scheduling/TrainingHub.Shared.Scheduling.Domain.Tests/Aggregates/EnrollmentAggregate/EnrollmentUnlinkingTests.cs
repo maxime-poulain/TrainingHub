@@ -68,7 +68,7 @@ public sealed class EnrollmentUnlinkingTests
 
     /// <summary>
     /// 31 days after the 24 months the participant becomes the enrollment's own key and every discipline
-    /// detail goes, while the seat, its changes, the agreed price, the agreed title (ENR-49) and the
+    /// detail goes, with the declaration about the prerequisites (ENR-93), while the seat, its changes, the agreed price, the agreed title (ENR-49) and the
     /// exclusion instant stay.
     /// </summary>
     [Fact]
@@ -80,9 +80,11 @@ public sealed class EnrollmentUnlinkingTests
         var excludedAt = enrollment.ExcludedAt;
         var now = end.AddMonths(ParticipantRetention.EnrollmentMonths).AddDays(ParticipantRetention.UnlinkingGraceDays);
 
+        enrollment.PrerequisitesDeclaration.Should().NotBeNull();
         enrollment.UnlinkExpiredParticipant(end, now).ShouldBeSuccess();
 
         enrollment.Participant.Should().NotBe(participant);
+        enrollment.PrerequisitesDeclaration.Should().BeNull("nobody is left whose statement it was");
         enrollment.Participant.Value.Should().Be(enrollment.Id.Value);
         enrollment.ExclusionMotive.Should().BeNull();
         enrollment.ExcludedBy.Should().BeNull();
@@ -104,7 +106,9 @@ public sealed class EnrollmentUnlinkingTests
         var (session, _) = Sessions.PublishedOverTwoDays();
         var enrollment = (await EnrollmentDomainService.EnrollAsync(session, EnrollmentId.Generate(), UserId.Generate(),
             null, DeliveryChoice.Onsite, new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now,
-            agreedTitle: AgreedTitle.Create(Title).ShouldBeSuccess()))
+            agreedTitle: AgreedTitle.Create(Title).ShouldBeSuccess(),
+            prerequisites: Prerequisites.Of("Basic SQL"),
+            confirmedPrerequisites: Prerequisites.Of("Basic SQL").Reference))
             .ShouldBeSuccess();
         var first = session.Occurrences.MinBy(day => day.Schedule.StartsAt)!;
         EnrollmentDomainService.ChangeSeat(session, enrollment, first.Id, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();

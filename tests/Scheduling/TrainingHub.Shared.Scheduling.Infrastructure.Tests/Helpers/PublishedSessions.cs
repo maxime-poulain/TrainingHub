@@ -16,11 +16,11 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 /// </summary>
 public static class PublishedSessions
 {
-    /// <summary>Two groups with overlapping dates, led by different trainers.</summary>
-    public static async Task<(Guid Source, Guid Destination)> TransferSessionsAsync(SchedulingStore store)
+    /// <summary>Two groups with overlapping dates, led by different trainers. The first may meet every week.</summary>
+    public static async Task<(Guid Source, Guid Destination)> TransferSessionsAsync(SchedulingStore store, bool weekly = false)
     {
         ArgumentNullException.ThrowIfNull(store);
-        var source = Sessions.Published();
+        var source = weekly ? Sessions.PublishedWeekly() : Sessions.Published();
         var destination = Sessions.ReadyDraft(Deliveries.Remote(), source.Session.TrainingId);
         destination.Session.PublishOnOffer(destination.Calendar, Moments.Now).ShouldBeSuccess();
 
@@ -155,6 +155,26 @@ public static class PublishedSessions
         var calendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(session.TrainerId))!;
         TrainingSessionPlanningDomainService
             .PostponeWithoutDate(session, calendar, TrainingOccurrenceId.Create(occurrenceId), now)
+            .ShouldBeSuccess();
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Takes the training of a stored session off the offer, so that the session is kept for the
+    /// participants it has and takes nobody else (ADR 0118).
+    /// </summary>
+    /// <param name="store">The store that holds the session and its trainer's calendar.</param>
+    /// <param name="trainingSessionId">A session with at least one participant.</param>
+    /// <param name="now">The instant the training leaves the offer.</param>
+    /// <returns>A task that completes once the session is stored kept.</returns>
+    public static async Task KeepForItsParticipantsAsync(SchedulingStore store, Guid trainingSessionId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        await using var context = store.OpenSession();
+        var session = (await new TrainingSessionRepository(context).GetByIdAsync(TrainingSessionId.Create(trainingSessionId)))!;
+        var calendar = (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(session.TrainerId))!;
+        TrainingSessionPlanningDomainService
+            .WithdrawTraining(session, calendar, TrainingWithdrawal.Reversible, now)
             .ShouldBeSuccess();
         await new SchedulingUnitOfWork(context).SaveChangesAsync();
     }

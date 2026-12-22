@@ -45,6 +45,24 @@
   <data name="AgreedPriceNotice" xml:space="preserve">
     <value>Вы заплатите {0} € с НДС — сегодняшнюю цену сессии, как бы она ни изменилась потом.</value>
   </data>
+  <data name="PrerequisitesTitle" xml:space="preserve">
+    <value>Предварительные требования</value>
+  </data>
+  <data name="PrerequisitesDeclare" xml:space="preserve">
+    <value>Мне знакомы эти требования, и я заявляю, что соответствую им.</value>
+  </data>
+  <data name="PrerequisitesNotice" xml:space="preserve">
+    <value>Это ваше собственное заявление. Ваш уровень никто не проверяет.</value>
+  </data>
+  <data name="PrerequisitesLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить предварительные требования, поэтому подтвердить их пока нельзя.</value>
+  </data>
+  <data name="PrerequisitesRetry" xml:space="preserve">
+    <value>Загрузить требования ещё раз</value>
+  </data>
+  <data name="PrerequisitesConfirmedOn" xml:space="preserve">
+    <value>Требования, которые вы подтвердили {0}</value>
+  </data>
   <data name="BrowseCatalog" xml:space="preserve">
     <value>Открыть каталог</value>
   </data>
