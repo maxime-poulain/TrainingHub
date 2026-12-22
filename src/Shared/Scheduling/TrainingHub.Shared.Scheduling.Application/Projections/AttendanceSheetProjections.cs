@@ -45,10 +45,15 @@ public static class AttendanceSheetProjections
         var notesExpired = ParticipantRetention.EvaluationExpired(sheet.Schedule.EndsAt, sheet.Outcome, now);
         IReadOnlyCollection<AttendanceEntry> entries = ParticipantRetention.AttendanceExpired(
             sheet.Schedule.EndsAt, sheet.Outcome, now) ? [] : sheet.Entries;
+        Enrollment[] onBreak = ParticipantRetention.AttendanceExpired(sheet.Schedule.EndsAt, sheet.Outcome, now)
+            ? []
+            : [.. enrollments.Where(enrollment => enrollment.IsOnBreakFor(sheet.TrainingOccurrenceId)
+                && !enrollment.HasDeclined(sheet.TrainingOccurrenceId))];
         var participants = enrollments.ToDictionary(enrollment => enrollment.Id, enrollment => enrollment.Participant.Value);
         var names = await accountNames.FindManyAsync(
             [.. entries.Where(entry => participants.ContainsKey(entry.EnrollmentId))
-                .Select(entry => participants[entry.EnrollmentId]).Distinct()],
+                .Select(entry => participants[entry.EnrollmentId])
+                .Concat(onBreak.Select(enrollment => enrollment.Participant.Value)).Distinct()],
             cancellationToken);
 
         return new AttendanceSheetDto
@@ -59,6 +64,11 @@ public static class AttendanceSheetProjections
             EndsAt = sheet.Schedule.EndsAt,
             CanRecord = AttendanceMark.CanRecord(sheet.Schedule, sheet.Outcome, now),
             RecordingClosesAt = sheet.RecordingClosesAt,
+            OnBreak = [.. onBreak.Select(enrollment =>
+            {
+                var name = names.GetValueOrDefault(enrollment.Participant.Value);
+                return new ParticipantOnBreakDto(enrollment.Id.Value, name?.Firstname, name?.Lastname);
+            })],
             Entries =
             [
                 .. entries.Select(entry =>

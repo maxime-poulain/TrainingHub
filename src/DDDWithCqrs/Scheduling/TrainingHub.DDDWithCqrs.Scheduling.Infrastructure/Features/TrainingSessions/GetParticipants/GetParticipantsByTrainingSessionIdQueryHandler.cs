@@ -73,6 +73,6 @@ public sealed class GetParticipantsByTrainingSessionIdQueryHandler(
             .NewestFirst<Enrollment, EnrollmentId>()
             .ToPagedResultAsync(request.Paging, cancellationToken);
 
-        return await enrollments.ToParticipantsAsync(accountNames, ownedSession, titles, exclusions, now, cancellationToken);
+        return await enrollments.ToParticipantsAsync(accountNames, ownedSession, trainerId, titles, exclusions, now, cancellationToken);
     }
 }

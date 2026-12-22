@@ -768,4 +768,52 @@
   <data name="DeclinedOn" xml:space="preserve">
     <value>Declined the class of {0} at {1}</value>
   </data>
+  <data name="BreakRequestedBy" xml:space="preserve">
+    <value>Break requested by {0}</value>
+  </data>
+  <data name="BreakRequestedOn" xml:space="preserve">
+    <value>Requested on {0}. Nothing changes until the request is answered.</value>
+  </data>
+  <data name="BreakLapsed" xml:space="preserve">
+    <value>Requested on {0} and not answered before the first class. It can only be refused now.</value>
+  </data>
+  <data name="BreakDatesChanged" xml:space="preserve">
+    <value>A class changed since this request. Refuse it, and ask the participant for a new one.</value>
+  </data>
+  <data name="ApproveBreak" xml:space="preserve">
+    <value>Approve the break</value>
+  </data>
+  <data name="ApproveBreakFor" xml:space="preserve">
+    <value>Approve the break of {0}?</value>
+  </data>
+  <data name="ApproveBreakExplanation" xml:space="preserve">
+    <value>The participant keeps their seat, which is offered to nobody. They are marked neither present nor absent at these classes, and may return early. Your answer is final.</value>
+  </data>
+  <data name="RefuseBreak" xml:space="preserve">
+    <value>Refuse the break</value>
+  </data>
+  <data name="RefuseBreakFor" xml:space="preserve">
+    <value>Refuse the break of {0}?</value>
+  </data>
+  <data name="RefuseBreakExplanation" xml:space="preserve">
+    <value>The participant stays expected at every class. Your answer is final, but they can send another request.</value>
+  </data>
+  <data name="BreakApproved" xml:space="preserve">
+    <value>You approved the break of {0}.</value>
+  </data>
+  <data name="BreakRefused" xml:space="preserve">
+    <value>You refused the break of {0}.</value>
+  </data>
+  <data name="BreakAlreadyStarted" xml:space="preserve">
+    <value>A class of this break has started. The request can only be refused now.</value>
+  </data>
+  <data name="BreakDecisionFailed" xml:space="preserve">
+    <value>We could not confirm your answer. Check the request before trying again.</value>
+  </data>
+  <data name="OnBreakOn" xml:space="preserve">
+    <value>On break for the class of {0} at {1}</value>
+  </data>
+  <data name="BackFromBreakOn" xml:space="preserve">
+    <value>Back on {0} at {1}</value>
+  </data>
 </root>

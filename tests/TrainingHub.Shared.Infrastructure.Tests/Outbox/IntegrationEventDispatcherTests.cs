@@ -72,6 +72,14 @@ public sealed class IntegrationEventDispatcherTests
         new ParticipantDeclinedOccurrenceIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddHours(3)),
+        new ParticipationBreakRequestedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 2,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14)),
+        new ParticipationBreakDecidedIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), true, 2,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(14)),
+        new ParticipantReturnedFromBreakIntegrationEvent(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, DateTimeOffset.UnixEpoch),
         new NewDateReminderDueIntegrationEvent(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(1)),
         new NewDateEscalationDueIntegrationEvent(
@@ -102,7 +110,7 @@ public sealed class IntegrationEventDispatcherTests
 
     private static IntegrationEventDispatcher CreateSut(
         params IIntegrationEventHandler<TrainerCreatedIntegrationEvent>[] consumers) =>
-        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
+        new(consumers, [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []);
 
     private static Mock<IIntegrationEventHandler<TrainerCreatedIntegrationEvent>> CreateConsumer(string name)
     {

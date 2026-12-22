@@ -6,6 +6,7 @@ using TrainingHub.Shared.Scheduling.Application.Factories;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
@@ -350,7 +351,7 @@ public static class EnrollmentChange
     // The caller's own enrollment and its session, changed by one decision of the domain and saved
     // in one commit. The session is found whatever became of it since, so that a canceled or a
     // completed one answers for itself (ADR 0145); only a session gone since answers not found.
-    private static async Task<Result> ChangeOwnAsync(
+    internal static async Task<Result> ChangeOwnAsync(
         ITrainingSessionRepository trainingSessionRepository,
         IEnrollmentRepository enrollmentRepository,
         ISchedulingUnitOfWork unitOfWork,
@@ -361,6 +362,9 @@ public static class EnrollmentChange
         CancellationToken cancellationToken,
         ErrorCode? lostRaceCode = null)
     {
+        ArgumentNullException.ThrowIfNull(trainingSessionRepository);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+
         var enrollment = await FindOwnAsync(enrollmentRepository, participant, enrollmentId, cancellationToken);
         if (enrollment is null)
         {
@@ -379,6 +383,7 @@ public static class EnrollmentChange
         var previousReply = enrollment.ReconfirmedScheduleId;
         var previousChangeCount = enrollment.SeatChanges.Count;
         var previousDeclineCount = enrollment.DeclinedOccurrences.Count;
+        ParticipationBreak[] previousBreaks = [.. enrollment.ParticipationBreaks];
 
         var decisionResult = await decide(trainingSession, enrollment);
         return await decisionResult.MatchAsync(
@@ -386,6 +391,7 @@ public static class EnrollmentChange
             {
                 if (enrollment.Status == previousStatus && enrollment.SeatChanges.Count == previousChangeCount
                     && enrollment.DeclinedOccurrences.Count == previousDeclineCount
+                    && enrollment.ParticipationBreaks.SequenceEqual(previousBreaks)
                     && enrollment.ReconfirmedScheduleId == previousReply)
                 {
                     return Result.Success();

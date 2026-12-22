@@ -699,6 +699,60 @@
   <data name="OccurrenceDeclineConfirmedRefund" xml:space="preserve">
     <value>Its share of the price you agreed to is due to you. The amount is established when the session ends.</value>
   </data>
+  <data name="BreakRequestedSubject" xml:space="preserve">
+    <value>A participant asks for a break</value>
+  </data>
+  <data name="BreakRequestedBody" xml:space="preserve">
+    <value>{0} asks to miss some classes of “{1}” and keep their seat.</value>
+  </data>
+  <data name="BreakRequestedBodyUntitled" xml:space="preserve">
+    <value>{0} asks to miss some classes of your session and keep their seat.</value>
+  </data>
+  <data name="BreakClasses" xml:space="preserve">
+    <value>Classes to miss: {0}. The first is on {1} at {2}. Return on {3} at {4}. All times are Brussels time.</value>
+  </data>
+  <data name="BreakRequestedAction" xml:space="preserve">
+    <value>Nothing changes until you answer. Approve or refuse the request before the first of these classes: {0}</value>
+  </data>
+  <data name="BreakApprovedSubject" xml:space="preserve">
+    <value>Your break is approved</value>
+  </data>
+  <data name="BreakApprovedBody" xml:space="preserve">
+    <value>Your trainer approved your break from “{0}”.</value>
+  </data>
+  <data name="BreakApprovedBodyUntitled" xml:space="preserve">
+    <value>Your trainer approved your break.</value>
+  </data>
+  <data name="BreakApprovedNext" xml:space="preserve">
+    <value>Your seat stays yours. You will be neither present nor absent, no attendance will be certified and no make-up class is planned. The price stays the same. You can return early from your enrollment.</value>
+  </data>
+  <data name="BreakRefusedSubject" xml:space="preserve">
+    <value>Your break is refused</value>
+  </data>
+  <data name="BreakRefusedBody" xml:space="preserve">
+    <value>Your trainer refused your break from “{0}”.</value>
+  </data>
+  <data name="BreakRefusedBodyUntitled" xml:space="preserve">
+    <value>Your trainer refused your break.</value>
+  </data>
+  <data name="BreakRefusedNext" xml:space="preserve">
+    <value>Nothing changes: you are expected at these classes. You can still report an absence.</value>
+  </data>
+  <data name="ReturnedFromBreakSubject" xml:space="preserve">
+    <value>A participant returns early from their break</value>
+  </data>
+  <data name="ReturnedFromBreakBody" xml:space="preserve">
+    <value>{0} ended their break from “{1}” early.</value>
+  </data>
+  <data name="ReturnedFromBreakBodyUntitled" xml:space="preserve">
+    <value>{0} ended their break from your session early.</value>
+  </data>
+  <data name="ReturnedFromBreakClasses" xml:space="preserve">
+    <value>Classes they will attend after all: {0}. The first is on {1} at {2}, Brussels time.</value>
+  </data>
+  <data name="ReturnedFromBreakClassesUndated" xml:space="preserve">
+    <value>Classes they will attend after all: {0}. They have no new date yet.</value>
+  </data>
   <data name="NewDatePending" xml:space="preserve">
     <value>The “{0}” class planned on {1} at {2}, Brussels time, was postponed on {3}. It still has no new date.</value>
   </data>

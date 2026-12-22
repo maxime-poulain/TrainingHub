@@ -145,6 +145,54 @@ public sealed class EnrollmentNoticeConsumerTests
             new(_participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
     }
 
+    /// <summary>
+    /// NOT-39. The trainer reads the request and an early return, the participant the answer, each in
+    /// their language, and an account gone since reads nothing.
+    /// </summary>
+    [Fact]
+    public async Task ABreak_IsToldToWhoeverMustKnowOfIt()
+    {
+        TrainerHasAnAccount();
+        ParticipantHasAnAccount();
+        var member = (await _participants.Object.GetByParticipantIdAsync(ParticipantId, CancellationToken.None))!;
+        var (enrollment, session, back) = (Guid.CreateVersion7(), Guid.CreateVersion7(), StartsAt.AddDays(14));
+        var requested = new ParticipationBreakRequestedIntegrationEvent(
+            enrollment, session, TrainingId, TrainerId, ParticipantId, 2, StartsAt, back);
+        var decided = new ParticipationBreakDecidedIntegrationEvent(
+            enrollment, session, TrainingId, ParticipantId, true, 2, StartsAt, back);
+        var returned = new ParticipantReturnedFromBreakIntegrationEvent(
+            enrollment, session, TrainingId, TrainerId, ParticipantId, 1, StartsAt);
+        var notice = new BreakNotice("Advanced C#", 2, StartsAt, back);
+        _composer.Setup(composer => composer.BreakRequestedForTheTrainer("fr", "Alan Turing", "Ada Lovelace", notice, session))
+            .Returns(new Notification("Requested", "Dates"));
+        _composer.Setup(composer => composer.BreakDecided(member.Language, "Ada Lovelace", notice, true))
+            .Returns(new Notification("Approved", "Seat kept"));
+        _composer.Setup(composer => composer.ReturnedFromBreakForTheTrainer(
+                "fr", "Alan Turing", "Ada Lovelace", "Advanced C#", 1, StartsAt))
+            .Returns(new Notification("Returned", "Next class"));
+        var request = new NotifyTrainerWhenParticipationBreakRequestedIntegrationEventHandler(
+            _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+            NullLogger<NotifyTrainerWhenParticipationBreakRequestedIntegrationEventHandler>.Instance);
+        var decision = new NotifyParticipantWhenParticipationBreakDecidedIntegrationEventHandler(
+            _participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
+        var comeback = new NotifyTrainerWhenParticipantReturnedFromBreakIntegrationEventHandler(
+            _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+            NullLogger<NotifyTrainerWhenParticipantReturnedFromBreakIntegrationEventHandler>.Instance);
+
+        await request.HandleAsync(requested, CancellationToken.None);
+        await decision.HandleAsync(decided, CancellationToken.None);
+        await comeback.HandleAsync(returned, CancellationToken.None);
+        var gone = Guid.CreateVersion7();
+        await request.HandleAsync(requested with { ParticipantId = gone }, CancellationToken.None);
+        await decision.HandleAsync(decided with { ParticipantId = gone }, CancellationToken.None);
+        await comeback.HandleAsync(returned with { ParticipantId = gone }, CancellationToken.None);
+
+        _sent.Should().Equal(
+            new EmailMessage("trainer@account.example.org", "Requested", "Dates"),
+            new EmailMessage(member.EmailAddress, "Approved", "Seat kept"),
+            new EmailMessage("trainer@account.example.org", "Returned", "Next class"));
+    }
+
     /// <summary>The separate alert names the participant and counts entries in the trainer's language.</summary>
     [Fact]
     public async Task ANegativeRecordWarnsOnlyTheTrainerInAdditionToTheUsualNotice()

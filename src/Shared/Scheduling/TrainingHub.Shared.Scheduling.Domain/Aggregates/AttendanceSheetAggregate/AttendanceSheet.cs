@@ -67,7 +67,8 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     public OccurrenceSchedule Schedule { get; private set; } = null!;
 
     /// <summary>
-    /// The enrollments that held a seat for that occurrence, with the mark of each.
+    /// The enrollments expected at that occurrence, with the mark of each. A participant on break keeps
+    /// their seat and has no entry (ADR 0199).
     /// </summary>
     public IReadOnlyCollection<AttendanceEntry> Entries => _entries.AsReadOnly();
 
@@ -159,6 +160,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         }
 
         if (_entries.Exists(entry => entry.EnrollmentId == enrollment.Id) || enrollment.HasDeclined(TrainingOccurrenceId)
+            || enrollment.IsOnBreakFor(TrainingOccurrenceId)
             || ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
         {
             return Result.Success();
@@ -571,7 +573,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
             Schedule = schedule,
         };
 
-        foreach (var enrollment in enrollments.Where(candidate => candidate.TrainingSessionId == session.Id && HeldASeat(candidate, occurrence)))
+        foreach (var enrollment in enrollments.Where(candidate => candidate.TrainingSessionId == session.Id && WasExpected(candidate, occurrence)))
         {
             sheet._entries.Add(AttendanceEntry.Begin(enrollment.Id, enrollment.SeatOn(trainingOccurrenceId)));
         }
@@ -591,8 +593,9 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
            || session.Status == TrainingSessionStatus.Completed
            || (session.Status == TrainingSessionStatus.Canceled && occurrence.FirstStart <= session.Cancellation!.CanceledAt);
 
-    private static bool HeldASeat(Enrollment enrollment, TrainingOccurrence occurrence)
-        => !enrollment.HasDeclined(occurrence.Id)
+    // Whoever is on break keeps the seat and is not expected: no mark is taken, present or absent (ADR 0199).
+    private static bool WasExpected(Enrollment enrollment, TrainingOccurrence occurrence)
+        => !enrollment.HasDeclined(occurrence.Id) && !enrollment.IsOnBreakFor(occurrence.Id)
            && (enrollment.Status == EnrollmentStatus.Confirmed
                || (enrollment.Status == EnrollmentStatus.Canceled && enrollment.CanceledAt >= occurrence.FirstStart)
                || (enrollment.Status == EnrollmentStatus.Left && enrollment.LeftAt >= occurrence.FirstStart)

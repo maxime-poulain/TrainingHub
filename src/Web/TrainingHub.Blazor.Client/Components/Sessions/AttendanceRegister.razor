@@ -66,7 +66,7 @@
         }
         @if (sheet.Entries.Count == 0)
         {
-            <MudText Class="th-attendance-empty">@L["Empty"]</MudText>
+            <MudText Class="th-attendance-empty">@L[sheet.OnBreak.Count == 0 ? "Empty" : "EveryoneOnBreak"]</MudText>
         }
         else
         {
@@ -133,6 +133,20 @@
                 }
             </MudPaper>
         }
+        @if (sheet.OnBreak.Count > 0)
+        {
+            @* Named apart from the roll call: a seat kept, and nothing to mark (ADR 0199). *@
+            <MudPaper Outlined="true" Class="pa-4 th-attendance-on-break">
+                <MudText Typo="Typo.h6" HtmlTag="h3" Class="th-cue-label">@L["OnBreak", sheet.OnBreak.Count]</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">@L["OnBreakExplanation"]</MudText>
+                <ul class="pl-4 mt-2">
+                    @foreach (var participant in sheet.OnBreak)
+                    {
+                        <li @key="participant.EnrollmentId">@NameOf(participant.Firstname, participant.Lastname)</li>
+                    }
+                </ul>
+            </MudPaper>
+        }
         @if (!_readOnly && sheet.Outcome is null)
         {
             @if (sheet.EndsAt <= DateTimeOffset.UtcNow)
@@ -187,10 +201,12 @@
 
     private int Missing => _sheet?.Entries.Count(entry => entry.Mark == "NotRecorded") ?? 0;
 
-    private string NameOf(AttendanceEntryHttpResponse entry) =>
-        string.IsNullOrWhiteSpace(entry.Firstname) && string.IsNullOrWhiteSpace(entry.Lastname)
+    private string NameOf(AttendanceEntryHttpResponse entry) => NameOf(entry.Firstname, entry.Lastname);
+
+    private string NameOf(string? firstname, string? lastname) =>
+        string.IsNullOrWhiteSpace(firstname) && string.IsNullOrWhiteSpace(lastname)
             ? Words["UnnamedParticipant"]
-            : $"{entry.Firstname} {entry.Lastname}".Trim();
+            : $"{firstname} {lastname}".Trim();
 
     private bool MayRecord(AttendanceSheetHttpResponse sheet) =>
         !_readOnly && sheet.CanRecord && DateTimeOffset.UtcNow < sheet.RecordingClosesAt;

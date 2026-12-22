@@ -63,6 +63,25 @@ public interface IEnrollmentApplicationService
     Task<Result> DeclineOccurrenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, DateTimeOffset expectedStart,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Asks for a break from the caller's own enrollment, which changes nothing until it is approved (ADR 0199).</summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="request">The occurrences to miss and the one to come back for, as the caller read them.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, or why it was refused; somebody else's enrollment is not found.</returns>
+    Task<Result> RequestBreakAsync(Guid enrollmentId, ParticipationBreakRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Takes back the caller's request while nobody has answered it (ADR 0199).</summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, also when it was already taken back, or why it was refused.</returns>
+    Task<Result> RetractBreakAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>Brings the caller back for the occurrences of their break that have not begun (ADR 0199).</summary>
+    /// <param name="enrollmentId">The caller's enrollment.</param>
+    /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <returns>Success, also when nothing was left to give back, or why it was refused.</returns>
+    Task<Result> ReturnFromBreakAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
+
     /// <summary>Permanently leaves an ongoing session.</summary>
     Task<Result> LeaveAsync(Guid enrollmentId, CancellationToken cancellationToken = default);
 
@@ -187,6 +206,41 @@ public sealed class EnrollmentApplicationService(
             enrollmentId,
             trainingOccurrenceId,
             expectedStart,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RequestBreakAsync(
+        Guid enrollmentId, ParticipationBreakRequest request, CancellationToken cancellationToken = default)
+        => ParticipationBreakChange.RequestAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            request,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RetractBreakAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+        => ParticipationBreakChange.RetractAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
+            UserId.Create(currentUserService.UserId),
+            timeProvider.GetUtcNow(),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> ReturnFromBreakAsync(Guid enrollmentId, CancellationToken cancellationToken = default)
+        => ParticipationBreakChange.ReturnAsync(
+            trainingSessionRepository,
+            enrollmentRepository,
+            unitOfWork,
+            enrollmentId,
             UserId.Create(currentUserService.UserId),
             timeProvider.GetUtcNow(),
             cancellationToken);

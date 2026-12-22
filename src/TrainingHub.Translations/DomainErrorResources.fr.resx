@@ -66,6 +66,18 @@
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>Vous avez déjà une place dans cette session.</value>
   </data>
+  <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
+    <value>Vous avez déjà une pause. Retirez la demande ou revenez avant d’en demander une autre.</value>
+  </data>
+  <data name="Enrollment.BreakChanged" xml:space="preserve">
+    <value>La pause ou ses séances ont changé. Consultez les dernières dates et réessayez.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak" xml:space="preserve">
+    <value>Choisissez des séances consécutives après votre première séance, ainsi que la séance de votre retour.</value>
+  </data>
+  <data name="Enrollment.OnBreak" xml:space="preserve">
+    <value>Vous êtes en pause pour cette séance. Revenez avant de changer de place.</value>
+  </data>
   <data name="Enrollment.InvalidAbsence" xml:space="preserve">
     <value>La déclaration d’absence ou sa justification ne peut pas être modifiée.</value>
   </data>

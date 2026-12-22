@@ -57,11 +57,11 @@ public sealed class AttendanceStatementTests : ComponentTest
 
     /// <summary>A missing statement does not hide recorded marks or the limits of the evidence.</summary>
     [Theory]
-    [InlineData("en", "Participation summary", "Absent: 3", "Attendance unknown: 4", "minutes")]
-    [InlineData("fr", "Bilan de participation", "Absences : 3", "Présence inconnue : 4", "minutes")]
-    [InlineData("ru", "Сводка посещаемости", "Пропуски: 3", "Нет данных о посещении: 4", "минутах")]
+    [InlineData("en", "Participation summary", "Absent: 3", "Attendance unknown: 4", "minutes", "On break: 7")]
+    [InlineData("fr", "Bilan de participation", "Absences : 3", "Présence inconnue : 4", "minutes", "En pause : 7")]
+    [InlineData("ru", "Сводка посещаемости", "Пропуски: 3", "Нет данных о посещении: 4", "минутах", "Перерыв в обучении: 7")]
     public void SummaryIsAvailableWithoutAStatement(string culture, string title, string absent,
-        string unknown, string minutes)
+        string unknown, string minutes, string onBreak)
     {
         var previous = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
@@ -78,7 +78,8 @@ public sealed class AttendanceStatementTests : ComponentTest
                     Unknown = 4,
                     Undelivered = 5,
                     Pending = 6,
-                    Interrupted = 2
+                    Interrupted = 2,
+                    OnBreak = 7
                 }
             });
 
@@ -87,6 +88,7 @@ public sealed class AttendanceStatementTests : ComponentTest
             page.Find(".th-participation").TextContent.Should().Contain(title).And.Contain("Workshop");
             page.Find(".th-participation-marks").TextContent.Should().Contain("1").And.Contain("2").And.Contain(absent);
             page.Find(".th-participation-unmarked").TextContent.Should().Contain(unknown).And.Contain("5").And.Contain("6");
+            page.Find(".th-participation-on-break").TextContent.Trim().Should().Be(onBreak);
             page.Find(".th-participation-interrupted").TextContent.Should().Contain("2");
             page.Find(".th-participation-minutes").TextContent.Should().Contain(minutes).And.NotContain("0");
             page.FindAll(".th-statement-empty").Should().ContainSingle();

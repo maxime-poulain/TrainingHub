@@ -40,7 +40,7 @@ public sealed class OccurrenceReminderLedger(SchedulingDbContext schedulingDbCon
                       reminder.EnrollmentId == enrollment.Id
                       && reminder.TrainingOccurrenceId == occurrence.Id
                       && reminder.StartsAt == occurrence.Schedule.StartsAt)
-            orderby occurrence.Schedule.StartsAt, enrollment.Id
+            orderby occurrence.Schedule.StartsAt, enrollment.Id, occurrence.Id
             select new
             {
                 EnrollmentId = enrollment.Id,
@@ -52,26 +52,43 @@ public sealed class OccurrenceReminderLedger(SchedulingDbContext schedulingDbCon
                 occurrence.Schedule.StartsAt,
                 enrollment.EnrolledAt,
                 Declined = EF.Property<List<DeclinedOccurrence>>(enrollment, EnrollmentConfiguration.DeclinedOccurrencesField),
+                Breaks = EF.Property<List<ParticipationBreak>>(enrollment, EnrollmentConfiguration.ParticipationBreaksField),
                 Reschedules = EF.Property<List<OccurrenceReschedule>>(occurrence, TrainingOccurrenceConfiguration.ReschedulesField)
             };
 
-        var rows = await due
-            .AsNoTracking()
-            .Take(count)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+        // Nothing is owed while the participant is on break, and nothing is settled either: a line would
+        // keep an early return from being reminded (ADR 0199). The breaks are one document, read here, so
+        // the reading goes on past those rows instead of answering a batch they filled.
+        List<DueOccurrenceReminder> owed = [];
+        for (var read = 0; ; read += count)
+        {
+            var rows = await due
+                .AsNoTracking()
+                .Skip(read)
+                .Take(count)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
 
-        return rows.ConvertAll(row => new DueOccurrenceReminder(
-            row.EnrollmentId.Value,
-            row.SessionId.Value,
-            row.OccurrenceId.Value,
-            row.TrainingId.Value,
-            row.TrainerId.Value,
-            row.Participant.Value,
-            row.StartsAt,
-            row.EnrolledAt,
-            row.Reschedules.Count == 0 ? null : row.Reschedules.Max(reschedule => reschedule.RescheduledAt),
-            row.Declined.Exists(declined => declined.TrainingOccurrenceId == row.OccurrenceId)));
+            owed.AddRange(rows
+                .Where(row => !row.Breaks.Exists(taken => taken.Covers(row.OccurrenceId)))
+                .Take(count - owed.Count)
+                .Select(row => new DueOccurrenceReminder(
+                    row.EnrollmentId.Value,
+                    row.SessionId.Value,
+                    row.OccurrenceId.Value,
+                    row.TrainingId.Value,
+                    row.TrainerId.Value,
+                    row.Participant.Value,
+                    row.StartsAt,
+                    row.EnrolledAt,
+                    row.Reschedules.Count == 0 ? null : row.Reschedules.Max(reschedule => reschedule.RescheduledAt),
+                    row.Declined.Exists(declined => declined.TrainingOccurrenceId == row.OccurrenceId))));
+
+            if (rows.Count < count || owed.Count == count)
+            {
+                return owed;
+            }
+        }
     }
 
     /// <inheritdoc />

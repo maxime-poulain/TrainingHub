@@ -699,6 +699,60 @@
   <data name="OccurrenceDeclineConfirmedRefund" xml:space="preserve">
     <value>Вам полагается возврат части согласованной стоимости за это занятие. Сумма будет определена по окончании сессии.</value>
   </data>
+  <data name="BreakRequestedSubject" xml:space="preserve">
+    <value>Участник просит о перерыве в обучении</value>
+  </data>
+  <data name="BreakRequestedBody" xml:space="preserve">
+    <value>{0} просит пропустить часть занятий курса «{1}» и сохранить место.</value>
+  </data>
+  <data name="BreakRequestedBodyUntitled" xml:space="preserve">
+    <value>{0} просит пропустить часть занятий вашей сессии и сохранить место.</value>
+  </data>
+  <data name="BreakClasses" xml:space="preserve">
+    <value>Пропускаемых занятий: {0}. Первое: {1} в {2}. Возвращение: {3} в {4}. Время брюссельское.</value>
+  </data>
+  <data name="BreakRequestedAction" xml:space="preserve">
+    <value>До вашего ответа ничего не меняется. Одобрите или отклоните запрос до первого из этих занятий: {0}</value>
+  </data>
+  <data name="BreakApprovedSubject" xml:space="preserve">
+    <value>Ваш перерыв одобрен</value>
+  </data>
+  <data name="BreakApprovedBody" xml:space="preserve">
+    <value>Тренер одобрил ваш перерыв в курсе «{0}».</value>
+  </data>
+  <data name="BreakApprovedBodyUntitled" xml:space="preserve">
+    <value>Тренер одобрил ваш перерыв.</value>
+  </data>
+  <data name="BreakApprovedNext" xml:space="preserve">
+    <value>Место остаётся за вами. Вы не будете отмечены ни присутствующим, ни отсутствующим, посещение не подтверждается, отработка не предусмотрена. Стоимость не меняется. Вернуться раньше можно со страницы вашей записи.</value>
+  </data>
+  <data name="BreakRefusedSubject" xml:space="preserve">
+    <value>Ваш перерыв отклонён</value>
+  </data>
+  <data name="BreakRefusedBody" xml:space="preserve">
+    <value>Тренер отклонил ваш перерыв в курсе «{0}».</value>
+  </data>
+  <data name="BreakRefusedBodyUntitled" xml:space="preserve">
+    <value>Тренер отклонил ваш перерыв.</value>
+  </data>
+  <data name="BreakRefusedNext" xml:space="preserve">
+    <value>Ничего не меняется: вас ждут на этих занятиях. Вы по-прежнему можете сообщить об отсутствии.</value>
+  </data>
+  <data name="ReturnedFromBreakSubject" xml:space="preserve">
+    <value>Участник возвращается из перерыва раньше</value>
+  </data>
+  <data name="ReturnedFromBreakBody" xml:space="preserve">
+    <value>{0} досрочно завершает перерыв в курсе «{1}».</value>
+  </data>
+  <data name="ReturnedFromBreakBodyUntitled" xml:space="preserve">
+    <value>{0} досрочно завершает перерыв в вашей сессии.</value>
+  </data>
+  <data name="ReturnedFromBreakClasses" xml:space="preserve">
+    <value>Занятий, которые участник всё же посетит: {0}. Первое: {1} в {2} по брюссельскому времени.</value>
+  </data>
+  <data name="ReturnedFromBreakClassesUndated" xml:space="preserve">
+    <value>Занятий, которые участник всё же посетит: {0}. Новая дата пока не назначена.</value>
+  </data>
   <data name="NewDatePending" xml:space="preserve">
     <value>Занятие «{0}», назначенное на {1} в {2} по брюссельскому времени, было отложено {3}. Новая дата до сих пор не назначена.</value>
   </data>

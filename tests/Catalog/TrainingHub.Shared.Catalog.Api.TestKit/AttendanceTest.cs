@@ -208,7 +208,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task PartialRefund_FollowsTheRecordedOutcomeOnBothMemberReads()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
         await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
         (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -388,7 +388,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task CorrectingOneDayDoesNotCreateRepeatedAbsences()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
         await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
         var sheet = Sheet(sessionId, dayId);
         (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -601,7 +601,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task ACanceledDay_LeavesTheOthers_AndTellsTheMemberWhy(bool administration)
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
         var organizer = administration ? await AuthHelper.SignInAsAdministratorAsync(Factory) : trainer;
         var route = administration ? "/Administration/replacements/cancel" : "/TrainerReplacement/cancel";
         var session = $"/TrainingSession/{sessionId}";
@@ -657,7 +657,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task ADayHeldElsewhere_GivesItsOwnAddress_AndLeavesTheOthersInPlace(bool administration)
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
         var organizer = administration ? await AuthHelper.SignInAsAdministratorAsync(Factory) : trainer;
         var route = administration ? "/Administration/replacements/venue" : "/TrainerReplacement/venue";
         var session = $"/TrainingSession/{sessionId}";
@@ -709,7 +709,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task AMovedDay_IsDeclinedOnce_AndTheOthersAreKept()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
         Factory.Clock.Advance(TimeSpan.FromMinutes(1));
         var session = $"/TrainingSession/{sessionId}";
         var next = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences")[1];
@@ -754,6 +754,81 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// AC-ENR-59, AC-ENR-60. The member asks to miss two classes with the dates they were shown, the trainer
+    /// reads the request and answers it against the dates in force, and the seats stay taken through the break
+    /// and the early return.
+    /// </summary>
+    [Fact]
+    public async Task ABreak_IsAskedAnsweredAndEndedEarly_WithTheSeatsKept()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, _, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 4);
+        var session = $"/TrainingSession/{sessionId}";
+        var route = $"/Enrollment/{enrollmentId}/participation-break";
+        var decision = $"{session}/enrollments/{enrollmentId}/participation-break/decision";
+        async Task<JsonElement[]> DaysAsync() => [.. (await BothReadsOfAsync(member, enrollmentId))[0]
+            .GetProperty("session").GetProperty("occurrences").EnumerateArray()];
+        static object Shown(JsonElement day)
+            => new { trainingOccurrenceId = day.GetProperty("id").GetGuid(), expectedStart = day.GetProperty("startsAt").GetDateTimeOffset() };
+        static object Asking(JsonElement[] days) => new { occurrences = new[] { Shown(days[1]), Shown(days[2]) }, returnOccurrence = Shown(days[3]) };
+        async Task<DateTimeOffset> PendingAsync()
+        {
+            var row = (await trainer.GetFromJsonAsync<JsonElement>($"{session}/enrollments")).GetProperty("items")[0];
+            row.GetProperty("canDecideBreak").GetBoolean().Should().BeTrue();
+            return row.GetProperty("participationBreak").GetProperty("requestedAt").GetDateTimeOffset();
+        }
+
+        var days = await DaysAsync();
+        days.Select(day => day.GetProperty("canTakeBreak").GetBoolean()).Should().Equal(false, true, true, true, false);
+        (await member.PostAsJsonAsync(route, new { occurrences = new[] { Shown(days[1]) } }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest, "a break names the class it ends with");
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsJsonAsync(route, new { occurrences = new[] { Shown(days[0]) }, returnOccurrence = Shown(days[1]) }),
+            HttpStatusCode.BadRequest, "Enrollment.InvalidBreak");
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await stranger.PostAsJsonAsync(route, Asking(days))).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.PostAsJsonAsync(route, Asking(days))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Factory.Clock.Advance(TimeSpan.FromMinutes(1));
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsJsonAsync(route, Asking(days)), HttpStatusCode.Conflict, "Enrollment.BreakAlreadyOpen");
+
+        var requestedAt = await PendingAsync();
+        (await member.PostAsJsonAsync(decision, new { approved = true, requestedAt })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await (await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory)).PostAsJsonAsync(decision, new { approved = true, requestedAt }))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var newDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(days[1].GetProperty("startsAt").GetDateTimeOffset(), Brussels).DateTime).AddDays(1);
+        (await trainer.PostAsJsonAsync($"{session}/occurrences/{days[1].GetProperty("id").GetGuid()}/reschedule",
+            new { day = Iso(newDay), startsAt = "09:10:00", endsAt = "09:20:00", reason = "Unforeseen" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(
+            await trainer.PostAsJsonAsync(decision, new { approved = true, requestedAt }), HttpStatusCode.Conflict, "Enrollment.BreakChanged");
+        (await PendingAsync()).Should().Be(requestedAt, "a refused approval changes nothing");
+
+        (await member.DeleteAsync(route)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.PostAsJsonAsync(route, Asking(await DaysAsync()))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsJsonAsync(decision, new { approved = true, requestedAt = await PendingAsync() }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        foreach (var item in await BothReadsOfAsync(member, enrollmentId))
+        {
+            item.GetProperty("status").GetString().Should().Be("Confirmed");
+            item.GetProperty("canReturnFromBreak").GetBoolean().Should().BeTrue();
+            item.GetProperty("participationBreak").GetProperty("breakStatus").GetString().Should().Be("Approved");
+            item.GetProperty("session").GetProperty("occurrences").EnumerateArray()
+                .Select(day => day.GetProperty("onBreak").GetBoolean()).Should().Equal(false, true, true, false, false);
+        }
+
+        await ShouldBeRefusedWithAsync(
+            await member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{days[2].GetProperty("id").GetGuid()}/seat", new { seat = "Onsite" }),
+            HttpStatusCode.Conflict, "Enrollment.OnBreak");
+        (await member.PostAsync($"{route}/return", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.PostAsync($"{route}/return", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await DaysAsync()).Select(day => day.GetProperty("onBreak").GetBoolean()).Should().AllBeEquivalentTo(false);
+        (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences").EnumerateArray()
+            .Select(day => day.GetProperty("remoteSeatsTaken").GetInt32()).Should().AllBeEquivalentTo(1);
+    }
+
+    /// <summary>
     /// A day postponed without a new date has no start left to reach: past its former start both of
     /// the member's reads still say the enrollment is active and the day postponed, and the member
     /// withdraws from the whole session, once (ENR-10, #309).
@@ -762,7 +837,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task APostponedDay_PastItsFormerStart_LeavesWithdrawalOpen()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
         var session = $"/TrainingSession/{sessionId}";
         var planned = (await trainer.GetFromJsonAsync<JsonElement>(session)).GetProperty("occurrences");
         var start = planned[0].GetProperty("startsAt").GetDateTimeOffset();
@@ -951,7 +1026,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     public async Task Replacement_CanReviewDisciplineOnlyDuringAcceptedTeaching()
     {
         using var trip = TravelToAMorningInBrussels();
-        var (owner, sessionId, occurrenceId, enrollmentId, _) = await ADayWithAParticipantAsync(repeatNextWeek: true);
+        var (owner, sessionId, occurrenceId, enrollmentId, _) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
         var colleague = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         var candidateId = (await colleague.GetFromJsonAsync<JsonElement>("/Trainer/me")).GetProperty("id").GetGuid();
         var proposal = new { trainingSessionId = sessionId, candidateId, occurrenceIds = new[] { occurrenceId }, qualificationConfirmed = true };
@@ -1135,7 +1210,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     // verified member following it remotely. Enrollment closes at 08:05, and one participant is the
     // minimum, so the settlement of enrollments confirms the session rather than canceling it.
     private async Task<(HttpClient Trainer, Guid SessionId, Guid DayId, Guid EnrollmentId, HttpClient Member)> ADayWithAParticipantAsync(
-        bool repeatNextWeek = false)
+        int weeklyRepeats = 0)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime);
         var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
@@ -1143,7 +1218,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             Day: today, StartsAt: "08:10:00", EndsAt: "08:20:00",
             OpensOn: today.AddDays(-1), OpensAt: "09:00:00",
             ClosesOn: today, ClosesAt: "08:05:00",
-            MinimumParticipants: 1), repeatNextWeek: repeatNextWeek);
+            MinimumParticipants: 1), weeklyRepeats: weeklyRepeats);
         var member = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
         var enrolled = await member.PostAsJsonAsync("/Enrollment", new { trainingSessionId = sessionId, seat = "Remote" });
         enrolled.StatusCode.Should().Be(HttpStatusCode.Created);

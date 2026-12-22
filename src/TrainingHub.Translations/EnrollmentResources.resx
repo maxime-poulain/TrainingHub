@@ -559,4 +559,136 @@
   <data name="DeclineFailed" xml:space="preserve">
     <value>Your answer may not have reached us. Check the class below before trying again.</value>
   </data>
+  <data name="BreakLabel" xml:space="preserve">
+    <value>Break from the session</value>
+  </data>
+  <data name="OnBreak" xml:space="preserve">
+    <value>On break</value>
+  </data>
+  <data name="RequestBreak" xml:space="preserve">
+    <value>Ask for a break</value>
+  </data>
+  <data name="BreakRequestTitle" xml:space="preserve">
+    <value>Take a break from “{0}”</value>
+  </data>
+  <data name="BreakFirstMissed" xml:space="preserve">
+    <value>First class you will miss</value>
+  </data>
+  <data name="BreakReturnClass" xml:space="preserve">
+    <value>Class you come back for</value>
+  </data>
+  <data name="BreakChooseBoth" xml:space="preserve">
+    <value>Choose both classes to see every date concerned. All times are Brussels time.</value>
+  </data>
+  <data name="BreakMissedClasses" xml:space="preserve">
+    <value>Classes you will miss: {0}</value>
+  </data>
+  <data name="BreakReturnDay" xml:space="preserve">
+    <value>You come back on</value>
+  </data>
+  <data name="BreakNeedsApproval" xml:space="preserve">
+    <value>Nothing changes until your trainer approves. Until then, you are expected at every class.</value>
+  </data>
+  <data name="BreakSeatKept" xml:space="preserve">
+    <value>You keep your seat in every class you miss.</value>
+  </data>
+  <data name="BreakNoAbsence" xml:space="preserve">
+    <value>A break is not an absence: you are marked neither present nor absent, and no make-up class is planned.</value>
+  </data>
+  <data name="BreakNoRefund" xml:space="preserve">
+    <value>The price stays the same. A break gives no refund.</value>
+  </data>
+  <data name="BreakFollowsClasses" xml:space="preserve">
+    <value>Once approved, the break covers these classes even if one of them moves.</value>
+  </data>
+  <data name="BreakRemovesAbsence" xml:space="preserve">
+    <value>If your trainer approves, the absence you reported for one of these classes is removed.</value>
+  </data>
+  <data name="BreakSend" xml:space="preserve">
+    <value>Send the request</value>
+  </data>
+  <data name="BreakSent" xml:space="preserve">
+    <value>Request sent. Nothing changes until your trainer answers.</value>
+  </data>
+  <data name="BreakNotAccepted" xml:space="preserve">
+    <value>This break could not be requested. Check the latest dates below.</value>
+  </data>
+  <data name="BreakAlreadyStarted" xml:space="preserve">
+    <value>A class of this break has started. Ask again with later classes.</value>
+  </data>
+  <data name="BreakSendFailed" xml:space="preserve">
+    <value>Your request may not have reached us. Check your enrollment below before trying again.</value>
+  </data>
+  <data name="BreakPending" xml:space="preserve">
+    <value>Requested on {0}. Your trainer has not answered yet, so nothing has changed.</value>
+  </data>
+  <data name="BreakLapsed" xml:space="preserve">
+    <value>Requested on {0}, but not answered before the first class. Your classes stay as planned.</value>
+  </data>
+  <data name="BreakRefused" xml:space="preserve">
+    <value>Refused by your trainer on {0}. Your classes stay as planned.</value>
+  </data>
+  <data name="BreakApproved" xml:space="preserve">
+    <value>Approved by your trainer on {0}. You keep your seat.</value>
+  </data>
+  <data name="BreakResumes" xml:space="preserve">
+    <value>You come back on {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="BreakResumesUndated" xml:space="preserve">
+    <value>You come back at the next class to get a date.</value>
+  </data>
+  <data name="BreakOver" xml:space="preserve">
+    <value>Your break is over.</value>
+  </data>
+  <data name="BreakEndedEarly" xml:space="preserve">
+    <value>Your break ended early, on {0}.</value>
+  </data>
+  <data name="BreakClassAt" xml:space="preserve">
+    <value>{0} at {1}</value>
+  </data>
+  <data name="BreakReturnAt" xml:space="preserve">
+    <value>Return on {0} at {1}</value>
+  </data>
+  <data name="BreakDatesChanged" xml:space="preserve">
+    <value>A class changed since you asked, so your trainer cannot approve this request. Take it back and ask again with the new dates.</value>
+  </data>
+  <data name="RetractBreak" xml:space="preserve">
+    <value>Take back the request</value>
+  </data>
+  <data name="RetractBreakTitle" xml:space="preserve">
+    <value>Take back your request for a break?</value>
+  </data>
+  <data name="RetractBreakExplanation" xml:space="preserve">
+    <value>Your classes stay as planned. You can send another request later.</value>
+  </data>
+  <data name="BreakRetracted" xml:space="preserve">
+    <value>Request taken back. Your classes stay as planned.</value>
+  </data>
+  <data name="ReturnEarly" xml:space="preserve">
+    <value>Return early</value>
+  </data>
+  <data name="ReturnEarlyTitle" xml:space="preserve">
+    <value>Return early to “{0}”?</value>
+  </data>
+  <data name="ReturnEarlyExplanation" xml:space="preserve">
+    <value>You will be expected at these classes again, in the seat you kept. Classes that have already started stay on break. Missing these again takes a new request.</value>
+  </data>
+  <data name="ReturnEarlyClasses" xml:space="preserve">
+    <value>Classes you get back: {0}</value>
+  </data>
+  <data name="StayOnBreak" xml:space="preserve">
+    <value>Stay on break</value>
+  </data>
+  <data name="ReturnedEarly" xml:space="preserve">
+    <value>Your break is over. You are expected at these classes again.</value>
+  </data>
+  <data name="BreakChangeRefused" xml:space="preserve">
+    <value>Your break could not be changed. Check where it stands below.</value>
+  </data>
+  <data name="BreakChangeFailed" xml:space="preserve">
+    <value>The change may not have reached us. Check your break below before trying again.</value>
+  </data>
+  <data name="ParticipationOnBreak" xml:space="preserve">
+    <value>On break: {0}</value>
+  </data>
 </root>

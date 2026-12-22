@@ -317,7 +317,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its thirty-nine consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-two consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
@@ -325,7 +325,7 @@ verification, the account's language, account erasure.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
   changes, the account's erasure, a session completed or canceled, an occurrence moved or
   postponed without a date, canceled alone, held elsewhere or declined, a date still missing, a colleague invited, a seat offered, taken, given back or
-  changed for one occurrence, a reconfirmation invitation due, a remote room changed or an occurrence a day away, a training handed
+  changed for one occurrence, a break asked for, answered or ended early, a reconfirmation invitation due, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
   `TrainerReinstatedIntegrationEvent`, `TrainingWithheldIntegrationEvent`,
@@ -338,6 +338,7 @@ verification, the account's language, account erasure.
   `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
   `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`, `ParticipantDeclinedOccurrenceIntegrationEvent`,
+  `ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
   `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
   `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
@@ -365,6 +366,9 @@ verification, the account's language, account erasure.
 - **Decisions on one occurrence.** A cancellation reaches whoever had the class promised, a change
   of place whoever is due in its room, and both reach the trainers. The notice of a move says until
   when it can be declined, and the answer is told to the trainer (NOT-30, NOT-36, NOT-37).
+- **Break.** A request reaches the responsible trainer, their answer the participant, and an early
+  return the trainer. While on break the participant still reads that a date changed, and receives
+  neither the reminder nor the way in of a class they miss (NOT-39, NOT-40).
 - **Missing date.** Scheduling stages a reminder to the trainer, then an alert to the administrators,
   whose accounts Identity answers through `IAdministrationAccountQuery` (NOT-38).
 - **Simulated SMS.** Independent consumers use `ISmsSender` before either start for a dated
@@ -560,6 +564,10 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AgreedTitle** | What a training was called when a seat was taken in it | 1 to 100 characters, trimmed, the same whatever its capitals; set once, when the enrollment starts, and absent when no title could be kept; read by its participant beside the present title ([ADR 0185](../adr/0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md)) |
 | **OccurrenceSeatChange** | One change of the seat a participant holds for one occurrence, as it is kept | The occurrence, the seat left, the seat taken and the instant; always to the other kind of seat; the seat held on an occurrence is the seat of the last change made for it, or the seat enrolled in ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)) |
 | **DeclinedOccurrence** | One moved occurrence a participant gave up, keeping the others | The occurrence, the start declined and the instant, before that start; final ([ADR 0196](../adr/0196-let-a-participant-decline-one-moved-occurrence.md)) |
+| **ParticipationBreak** | The occurrences one participant misses by agreement, keeping every seat | Named occurrences and a later one to come back for, never a range of dates; asked for, then answered, then perhaps ended early; one open at a time; only an approved one takes the participant off a sheet ([ADR 0199](../adr/0199-keep-the-seat-of-a-participant-on-break.md)) |
+| **BreakOccurrence** | One occurrence named in a break | The occurrence and the start the participant was shown; one that moved since makes the request stale |
+| **BreakDecision** | The trainer's answer to a request for a break | Who answered, when and whether they approved; never before the request |
+| **ParticipationBreakStatus** | Where a break stands at an instant | `Requested`, `Lapsed`, `Retracted`, `Refused`, `Approved` or `Ended`; derived from the break and the occurrences yet to begin, never stored |
 | **LostTeaching** | The occurrences one participant was promised and no longer has | Those canceled since they enrolled and those they declined, each counted once; owed at the end by duration |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
 | **Reprimand** | A formal warning for a single incident during the enrollment | Records the severity, decision maker and time. The decision to exclude remains separate. |
@@ -641,6 +649,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A canceled session ends the enrollments that still held a seat in it, in the save that canceled
   it: each becomes `Canceled`, a withdrawn one stays withdrawn, and the seats stay counted
   ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)).
+- A participant on break keeps every seat, and is expected at none of the classes the break names,
+  from the approval of the session's trainer until the return or an earlier end. An enrollment has
+  one open break at most, which ends with it
+  ([ENR-67 to ENR-73](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
+  [ADR 0199](../adr/0199-keep-the-seat-of-a-participant-on-break.md)).
 - A reservation changes the session and calendar together. A trainer can declare an
   unavailable period independently. It prevents new bookings and flags commitments that
   need to move. The calendar requires 60 free minutes between physical locations and
@@ -766,8 +779,8 @@ needs from the catalog, and of an account, arrives through the layers no context
 | Actor | What they may do | Status |
 |---|---|---|
 | **Administrator** | Find participants with recorded marks by both names and correct one mark with a confidential reason | Implemented on both stacks. Only the trainer may supply the first mark, except in answer to a request after the trainer’s window (ADM-07, ATT-13, ATT-31). |
-| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; open the attendance sheet of an occurrence of their own session, take each participant's mark, close it or declare the occurrence not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25). A session of somebody else's is not found rather than forbidden |
-| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; read their own enrollments, each with its session, the title enrolled under and its training's present title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat per occurrence. An enrollment of somebody else's is not found |
+| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; approve or refuse a participant's request for a break; open the attendance sheet of an occurrence of their own session, take each participant's mark, close it or declare the occurrence not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25), and a request for a break is answered from the Participants tab (ENR-68). A session of somebody else's is not found rather than forbidden |
+| **Member** | Enroll in a published session of somebody else's, in a seat it offers; change the seat held for one occurrence; withdraw before it begins; ask for a break with a date of return, take the request back or return early; read their own enrollments, each with its session, the title enrolled under and its training's present title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat per occurrence and the break (ENR-67, ENR-72). An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Business capabilities

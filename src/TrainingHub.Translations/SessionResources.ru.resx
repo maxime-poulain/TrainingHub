@@ -768,4 +768,52 @@
   <data name="DeclinedOn" xml:space="preserve">
     <value>Отказ от занятия {0} в {1}</value>
   </data>
+  <data name="BreakRequestedBy" xml:space="preserve">
+    <value>Запрос о перерыве в обучении: {0}</value>
+  </data>
+  <data name="BreakRequestedOn" xml:space="preserve">
+    <value>Запрос отправлен ({0}). Ничего не изменится, пока на запрос не ответят.</value>
+  </data>
+  <data name="BreakLapsed" xml:space="preserve">
+    <value>Запрошен {0}, ответа до первого занятия не было. Теперь на запрос можно ответить только отказом.</value>
+  </data>
+  <data name="BreakDatesChanged" xml:space="preserve">
+    <value>После этого запроса одно из занятий изменилось. Откажите и попросите участника отправить новый.</value>
+  </data>
+  <data name="ApproveBreak" xml:space="preserve">
+    <value>Одобрить перерыв</value>
+  </data>
+  <data name="ApproveBreakFor" xml:space="preserve">
+    <value>Одобрить перерыв участника {0}?</value>
+  </data>
+  <data name="ApproveBreakExplanation" xml:space="preserve">
+    <value>Место остаётся за участником и никому не предлагается. На этих занятиях его не отмечают ни присутствующим, ни отсутствующим, и он может вернуться раньше. Ваш ответ окончательный.</value>
+  </data>
+  <data name="RefuseBreak" xml:space="preserve">
+    <value>Отказать в перерыве</value>
+  </data>
+  <data name="RefuseBreakFor" xml:space="preserve">
+    <value>Отказать участнику {0} в перерыве?</value>
+  </data>
+  <data name="RefuseBreakExplanation" xml:space="preserve">
+    <value>Участника по-прежнему ждут на всех занятиях. Ваш ответ окончательный, но участник может отправить новый запрос.</value>
+  </data>
+  <data name="BreakApproved" xml:space="preserve">
+    <value>Вы одобрили перерыв участника {0}.</value>
+  </data>
+  <data name="BreakRefused" xml:space="preserve">
+    <value>Вы отказали участнику {0} в перерыве.</value>
+  </data>
+  <data name="BreakAlreadyStarted" xml:space="preserve">
+    <value>Одно из занятий перерыва уже началось. Теперь на запрос можно ответить только отказом.</value>
+  </data>
+  <data name="BreakDecisionFailed" xml:space="preserve">
+    <value>Не удалось подтвердить ваш ответ. Проверьте запрос перед повторной попыткой.</value>
+  </data>
+  <data name="OnBreakOn" xml:space="preserve">
+    <value>Перерыв в обучении: занятие {0} в {1}</value>
+  </data>
+  <data name="BackFromBreakOn" xml:space="preserve">
+    <value>Возвращение: {0} в {1}</value>
+  </data>
 </root>

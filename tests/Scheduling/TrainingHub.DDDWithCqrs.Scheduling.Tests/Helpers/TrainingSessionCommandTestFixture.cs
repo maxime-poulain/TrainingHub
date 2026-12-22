@@ -42,7 +42,11 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Change
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.DeclineOccurrence;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.RequestParticipationBreak;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.RetractParticipationBreak;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ReturnFromParticipationBreak;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.DecideParticipationBreak;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ChangeDelivery;
@@ -382,6 +386,18 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             DeclineOccurrenceCommand decline => await new DeclineOccurrenceCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(decline, CancellationToken.None),
+            RequestParticipationBreakCommand request => await new RequestParticipationBreakCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(request, CancellationToken.None),
+            RetractParticipationBreakCommand takeBack => await new RetractParticipationBreakCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(takeBack, CancellationToken.None),
+            ReturnFromParticipationBreakCommand comeback => await new ReturnFromParticipationBreakCommandHandler(
+                sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
+                .Handle(comeback, CancellationToken.None),
+            DecideParticipationBreakCommand answer => await new DecideParticipationBreakCommandHandler(
+                sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
+                .Handle(answer, CancellationToken.None),
             WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(withdraw, CancellationToken.None),
@@ -499,6 +515,15 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
     public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
+
+    /// <summary>Stores a weekly session of <see cref="Caller"/> from now on, with the member enrolled in it.</summary>
+    /// <returns>The session and the enrollment.</returns>
+    public async Task<(Guid Session, Guid Enrollment)> EnrolledWeeklyAsync()
+    {
+        var (session, enrollment, trainer) = await PublishedSessions.WeeklyAsync(_store, Member);
+        Caller = trainer;
+        return (session, enrollment);
+    }
 
     /// <summary>Two open sessions of the same training.</summary>
     public Task<(Guid Source, Guid Destination)> TransferSessionsAsync() => PublishedSessions.TransferSessionsAsync(_store);

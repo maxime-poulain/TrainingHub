@@ -66,6 +66,18 @@
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>You already hold a seat in this session.</value>
   </data>
+  <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
+    <value>You already have a break. Retract the request or return before asking for another.</value>
+  </data>
+  <data name="Enrollment.BreakChanged" xml:space="preserve">
+    <value>The break or its classes changed. Review the latest dates and try again.</value>
+  </data>
+  <data name="Enrollment.InvalidBreak" xml:space="preserve">
+    <value>Choose consecutive classes after your first one, and the class you will come back for.</value>
+  </data>
+  <data name="Enrollment.OnBreak" xml:space="preserve">
+    <value>You are on break for this class. Return before changing your seat.</value>
+  </data>
   <data name="Enrollment.InvalidAbsence" xml:space="preserve">
     <value>The absence report or its review cannot be changed.</value>
   </data>

@@ -17,8 +17,11 @@ public sealed class AttendanceSheetDto
     /// <summary>When the occurrence ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
 
-    /// <summary>Whoever held a seat for that occurrence, with the mark of each.</summary>
+    /// <summary>Whoever was expected at that occurrence, with the mark of each.</summary>
     public required IReadOnlyList<AttendanceEntryDto> Entries { get; init; }
+
+    /// <summary>Whoever keeps a seat for that occurrence and misses it by agreement, without a mark (ADR 0199).</summary>
+    public IReadOnlyList<ParticipantOnBreakDto> OnBreak { get; init; } = [];
 
     /// <summary>What became of the occurrence, or <see langword="null"/> while nobody has said.</summary>
     public OccurrenceOutcomeDto? Outcome { get; init; }

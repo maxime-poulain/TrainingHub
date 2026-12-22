@@ -17,8 +17,14 @@ public sealed class AttendanceSheetHttpResponse
     /// <summary>When the occurrence ends.</summary>
     public required DateTimeOffset EndsAt { get; init; }
 
-    /// <summary>Whoever held a seat that day, with the mark of each.</summary>
+    /// <summary>Whoever was expected that day, with the mark of each.</summary>
     public required IReadOnlyList<AttendanceEntryHttpResponse> Entries { get; init; }
+
+    /// <summary>
+    /// Whoever keeps a seat that day and misses it during an approved break. They have no entry and
+    /// no mark, neither present nor absent.
+    /// </summary>
+    public required IReadOnlyList<ParticipantOnBreakHttpResponse> OnBreak { get; init; }
 
     /// <summary>What became of the day, or <see langword="null"/> while nobody has said.</summary>
     public DayOutcomeHttpResponse? Outcome { get; init; }

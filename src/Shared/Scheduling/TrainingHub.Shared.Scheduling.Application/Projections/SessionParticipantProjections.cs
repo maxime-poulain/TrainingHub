@@ -3,6 +3,7 @@ using TrainingHub.Shared.Application.Queries;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -26,6 +27,7 @@ public static class SessionParticipantProjections
     /// <param name="enrollments">The page of the session's confirmed enrollments.</param>
     /// <param name="accountNames">Where the names live.</param>
     /// <param name="session">The session of the caller.</param>
+    /// <param name="trainer">The caller, who may only replace the responsible trainer.</param>
     /// <param name="titles">Training names for the selected roster.</param>
     /// <param name="exclusions">Amounts for the excluded participants on this page.</param>
     /// <param name="now">The time of the read.</param>
@@ -35,6 +37,7 @@ public static class SessionParticipantProjections
         this PagedResult<Enrollment> enrollments,
         IAccountNameStore accountNames,
         TrainingSession session,
+        TrainerId trainer,
         ITrainingTitleQuery titles,
         IExclusionRefundQuery exclusions,
         DateTimeOffset now,
@@ -57,11 +60,16 @@ public static class SessionParticipantProjections
             [.. enrollments.Items.Select(enrollment => enrollment.Participant.Value).Distinct()],
             cancellationToken);
 
+        var yetToBegin = ParticipationBreak.YetToBeginIn(session, now);
         return enrollments.Map(enrollment =>
         {
             names.TryGetValue(enrollment.Participant.Value, out var name);
             var hasCase = enrollment.Status == EnrollmentStatus.Excluded
                 || (enrollment.Status == EnrollmentStatus.Confirmed && inProgress);
+
+            // A request taken back is no longer the trainer's business.
+            var status = enrollment.ParticipationBreaks.LastOrDefault()?.StatusWith(yetToBegin);
+            var lastBreak = status == ParticipationBreakStatus.Retracted ? null : enrollment.ParticipationBreaks.LastOrDefault();
 
             return new SessionParticipantDto
             {
@@ -75,6 +83,13 @@ public static class SessionParticipantProjections
                 Seat = enrollment.Seat.Name,
                 ChangedSeats = ChangedSeatsOf(enrollment),
                 DeclinedOccurrences = [.. enrollment.DeclinedOccurrences.Select(declined => declined.TrainingOccurrenceId.Value)],
+                OnBreakOccurrences = [.. session.Occurrences.Select(day => day.Id)
+                    .Where(day => enrollment.IsOnBreakFor(day) && !enrollment.HasDeclined(day)).Select(day => day.Value)],
+                ParticipationBreak = lastBreak?.ToDto(yetToBegin, session.Occurrences
+                    .Where(day => !day.AwaitsNewDate && enrollment.SeatExpectedOn(day.Id) is not null)
+                    .Select(day => (day.Id, day.Schedule.StartsAt))),
+                CanDecideBreak = trainer == session.TrainerId && session.Status == TrainingSessionStatus.Published
+                    && enrollment.Status == EnrollmentStatus.Confirmed && lastBreak is { IsPending: true },
                 EnrolledAt = enrollment.EnrolledAt
             };
         });

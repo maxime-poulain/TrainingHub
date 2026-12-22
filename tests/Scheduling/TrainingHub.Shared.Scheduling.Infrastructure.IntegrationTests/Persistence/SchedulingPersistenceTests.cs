@@ -7,6 +7,7 @@ using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -410,6 +411,45 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
         ended.WithdrawnAt.Should().Be(refusalFirst ? null : now);
         var enrollments = fresh.ServiceProvider.GetRequiredService<IEnrollmentRepository>();
         (await enrollments.WasRefusedAsync(session.Id, enrollment.Participant)).Should().Be(refusalFirst);
+    }
+
+    /// <summary>
+    /// ENR-68. The trainer approves a break on the dates they read while the class moves. Whichever commits
+    /// second is refused, so no approval ever covers a date the participant was not shown.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ApprovingABreakAndMovingItsClass_OnlyOneCanCommit(bool approvalFirst)
+    {
+        var (session, calendar) = Sessions.PublishedWeekly();
+        var enrollment = Enroll(session, DeliveryChoice.Onsite);
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        BreakOccurrence Shown(int day) => BreakOccurrence.Create(days[day].Id, days[day].Schedule.StartsAt).ShouldBeSuccess();
+        EnrollmentDomainService.RequestBreak(session, enrollment, [Shown(1), Shown(2)], Shown(3), Moments.Now).ShouldBeSuccess();
+        await AddAsync(session, enrollment);
+        await using var approving = database.OpenScope();
+        await using var moving = database.OpenScope();
+        var (readToApprove, toApprove) = await ReadForAChangeAsync(approving, session.Id, enrollment.Id);
+        var (readToMove, untouched) = await ReadForAChangeAsync(moving, session.Id, enrollment.Id);
+        EnrollmentDomainService.DecideBreak(readToApprove, toApprove, session.TrainerId, Moments.Now, true, Moments.Now).ShouldBeSuccess();
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(readToMove, calendar, days[1].Id, Moments.ScheduleIn(38),
+            RescheduleReason.Unforeseen, UserId.Generate(), Moments.Now).ShouldBeSuccess();
+
+        var approval = () => CommitAChangeAsync(approving, readToApprove, toApprove);
+        var move = () => CommitAChangeAsync(moving, readToMove, untouched);
+        await (approvalFirst ? approval : move)();
+        await (approvalFirst ? move : approval).Should().ThrowAsync<ConcurrencyConflictException>();
+
+        await using var fresh = database.OpenScope();
+        var (saved, stored) = await ReadForAChangeAsync(fresh, session.Id, enrollment.Id);
+        stored.ParticipationBreaks.Should().ContainSingle().Which.IsPending.Should().Be(!approvalFirst);
+        saved.Occurrences.Should().OnlyContain(day => day.Occupancy.Onsite == 1);
+        if (!approvalFirst)
+        {
+            EnrollmentDomainService.DecideBreak(saved, stored, session.TrainerId, Moments.Now, true, Moments.Now)
+                .ShouldContainError(EnrollmentErrorCodes.BreakChanged);
+        }
     }
 
     /// <summary>

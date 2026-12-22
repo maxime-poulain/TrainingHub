@@ -699,6 +699,60 @@
   <data name="OccurrenceDeclineConfirmedRefund" xml:space="preserve">
     <value>La part du prix convenu qui correspond à cette séance vous est due. Le montant sera établi à la fin de la session.</value>
   </data>
+  <data name="BreakRequestedSubject" xml:space="preserve">
+    <value>Un participant demande une pause</value>
+  </data>
+  <data name="BreakRequestedBody" xml:space="preserve">
+    <value>{0} demande à manquer des séances de « {1} » tout en gardant sa place.</value>
+  </data>
+  <data name="BreakRequestedBodyUntitled" xml:space="preserve">
+    <value>{0} demande à manquer des séances de votre session tout en gardant sa place.</value>
+  </data>
+  <data name="BreakClasses" xml:space="preserve">
+    <value>Séances concernées : {0}. La première a lieu le {1} à {2}. Retour le {3} à {4}. Toutes les heures sont celles de Bruxelles.</value>
+  </data>
+  <data name="BreakRequestedAction" xml:space="preserve">
+    <value>Rien ne change tant que vous n’avez pas répondu. Acceptez ou refusez la demande avant la première de ces séances : {0}</value>
+  </data>
+  <data name="BreakApprovedSubject" xml:space="preserve">
+    <value>Votre pause est acceptée</value>
+  </data>
+  <data name="BreakApprovedBody" xml:space="preserve">
+    <value>Votre formateur a accepté votre pause pour « {0} ».</value>
+  </data>
+  <data name="BreakApprovedBodyUntitled" xml:space="preserve">
+    <value>Votre formateur a accepté votre pause.</value>
+  </data>
+  <data name="BreakApprovedNext" xml:space="preserve">
+    <value>Votre place reste la vôtre. Vous ne serez ni présent ni absent, aucune présence ne sera attestée et aucun rattrapage n’est prévu. Le prix ne change pas. Vous pouvez revenir plus tôt depuis votre inscription.</value>
+  </data>
+  <data name="BreakRefusedSubject" xml:space="preserve">
+    <value>Votre pause est refusée</value>
+  </data>
+  <data name="BreakRefusedBody" xml:space="preserve">
+    <value>Votre formateur a refusé votre pause pour « {0} ».</value>
+  </data>
+  <data name="BreakRefusedBodyUntitled" xml:space="preserve">
+    <value>Votre formateur a refusé votre pause.</value>
+  </data>
+  <data name="BreakRefusedNext" xml:space="preserve">
+    <value>Rien ne change : vous êtes attendu à ces séances. Vous pouvez toujours déclarer une absence.</value>
+  </data>
+  <data name="ReturnedFromBreakSubject" xml:space="preserve">
+    <value>Un participant revient plus tôt de sa pause</value>
+  </data>
+  <data name="ReturnedFromBreakBody" xml:space="preserve">
+    <value>{0} met fin plus tôt à sa pause pour « {1} ».</value>
+  </data>
+  <data name="ReturnedFromBreakBodyUntitled" xml:space="preserve">
+    <value>{0} met fin plus tôt à sa pause pour votre session.</value>
+  </data>
+  <data name="ReturnedFromBreakClasses" xml:space="preserve">
+    <value>Séances finalement suivies : {0}. La première a lieu le {1} à {2}, heure de Bruxelles.</value>
+  </data>
+  <data name="ReturnedFromBreakClassesUndated" xml:space="preserve">
+    <value>Séances finalement suivies : {0}. Elles n’ont pas encore de nouvelle date.</value>
+  </data>
   <data name="NewDatePending" xml:space="preserve">
     <value>La séance « {0} » prévue le {1} à {2}, heure de Bruxelles, a été reportée le {3}. Elle n’a toujours pas de nouvelle date.</value>
   </data>

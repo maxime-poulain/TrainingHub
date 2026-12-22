@@ -584,6 +584,67 @@ public sealed class NotificationComposer(
     }
 
     /// <inheritdoc />
+    public Notification BreakRequestedForTheTrainer(
+        string? language, string recipient, string participant, BreakNotice requested, Guid trainingSessionId)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(requested);
+
+        return Compose(language, () => new Notification(
+            localizer["BreakRequestedSubject"],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                requested.Title is null
+                    ? localizer["BreakRequestedBodyUntitled", participant]
+                    : localizer["BreakRequestedBody", participant, requested.Title],
+                ClassesOf(requested, Resolve(language)),
+                localizer["BreakRequestedAction", publicSite.Value.LinkTo($"/sessions/{trainingSessionId}")],
+                localizer["EnrollmentNoticeSignature"])));
+    }
+
+    /// <inheritdoc />
+    public Notification BreakDecided(string? language, string recipient, BreakNotice decided, bool approved)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(decided);
+
+        var answer = approved ? "BreakApproved" : "BreakRefused";
+        return Compose(language, () => new Notification(
+            localizer[$"{answer}Subject"],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                decided.Title is null ? localizer[$"{answer}BodyUntitled"] : localizer[$"{answer}Body", decided.Title],
+                ClassesOf(decided, Resolve(language)),
+                localizer[$"{answer}Next"],
+                localizer["EnrollmentNoticeSignature"])));
+    }
+
+    /// <inheritdoc />
+    public Notification ReturnedFromBreakForTheTrainer(
+        string? language, string recipient, string participant, string? title, int restoredClasses, DateTimeOffset? nextStart)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+
+        var culture = Resolve(language);
+        return Compose(language, () => new Notification(
+            localizer["ReturnedFromBreakSubject"],
+            Paragraphs(
+                localizer["EnrollmentNoticeGreeting", recipient],
+                title is null
+                    ? localizer["ReturnedFromBreakBodyUntitled", participant]
+                    : localizer["ReturnedFromBreakBody", participant, title],
+                nextStart is { } start
+                    ? localizer["ReturnedFromBreakClasses", restoredClasses, Day(start, culture), Time(start, culture)]
+                    : localizer["ReturnedFromBreakClassesUndated", restoredClasses],
+                localizer["EnrollmentNoticeSignature"])));
+    }
+
+    private string ClassesOf(BreakNotice notice, CultureInfo culture)
+        => localizer["BreakClasses", notice.MissedClasses,
+            Day(notice.FirstMissedStart, culture), Time(notice.FirstMissedStart, culture),
+            Day(notice.ReturnStart, culture), Time(notice.ReturnStart, culture)];
+
+    /// <inheritdoc />
     public Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
         => ForTheTrainer(
             language,

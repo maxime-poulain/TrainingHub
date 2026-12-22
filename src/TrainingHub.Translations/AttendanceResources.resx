@@ -293,4 +293,13 @@
   <data name="NoneRecorded" xml:space="preserve"><value>None</value></data>
   <data name="TimeSaved" xml:space="preserve"><value>Attendance times saved.</value></data>
   <data name="TimeConflict" xml:space="preserve"><value>Attendance times changed. Review them again.</value></data>
+  <data name="OnBreak" xml:space="preserve">
+    <value>On break from the session: {0}</value>
+  </data>
+  <data name="OnBreakExplanation" xml:space="preserve">
+    <value>They keep their seat and are not expected at this class, so there is no mark to take.</value>
+  </data>
+  <data name="EveryoneOnBreak" xml:space="preserve">
+    <value>Nobody is expected at this class.</value>
+  </data>
 </root>

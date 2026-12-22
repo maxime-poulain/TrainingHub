@@ -8,6 +8,7 @@ using TrainingHub.Shared.Api.Contracts.Pagination;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Api.Http;
 using TrainingHub.Shared.Common.Errors;
+using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.CQS;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Mappings;
@@ -135,8 +136,8 @@ public sealed class EnrollmentController(
     /// day, the occurrence has begun or starts in less than forty-eight hours, or the session is
     /// canceled or completed.
     /// 404 Not Found when the caller has no such enrollment, or its session no such occurrence.
-    /// 409 Conflict when the enrollment no longer holds a seat, or another request changed the
-    /// session first.
+    /// 409 Conflict when the enrollment no longer holds a seat, the caller is on break for that
+    /// occurrence, or another request changed the session first.
     /// </returns>
     /// <remarks>
     /// Not a new enrollment: the other occurrences keep their seat and the session its number of
@@ -163,6 +164,7 @@ public sealed class EnrollmentController(
                                           || error.ErrorCode == TrainingSessionErrorCodes.UnknownOccurrence)
                 ? NotFound()
                 : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                      || error.ErrorCode == EnrollmentErrorCodes.OnBreak
                                       || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
@@ -200,6 +202,71 @@ public sealed class EnrollmentController(
                     ? this.Problem(StatusCodes.Status409Conflict, errors)
                     : this.Problem(StatusCodes.Status400BadRequest, errors));
     }
+
+    /// <summary>Asks for a break: the consecutive classes to miss, and the class the caller comes back for.</summary>
+    /// <remarks>The seat is kept, and nothing changes until the trainer approves it.</remarks>
+    /// <returns>
+    /// 204 once the trainer is asked, 400 when a class has started, the break covers the first class or
+    /// skips one before the return, 404 for another member's enrollment or an unknown class, 409 when a
+    /// date changed since it was read, a class was declined or a break is already open.
+    /// </returns>
+    [HttpPost("{enrollmentId:guid}/participation-break")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RequestParticipationBreakAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] RequestParticipationBreakHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => BreakChanged(await commandDispatcher.DispatchAsync(
+            request.ToRequestParticipationBreakCommand(enrollmentId), cancellationToken));
+
+    /// <summary>Takes back a request for a break the trainer has not answered.</summary>
+    /// <returns>
+    /// 204, also when it was already taken back, 400 when the session is over, 404 for another member's
+    /// enrollment, 409 once it was answered.
+    /// </returns>
+    [HttpDelete("{enrollmentId:guid}/participation-break")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RetractParticipationBreakAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        CancellationToken cancellationToken = default)
+        => BreakChanged(await commandDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToRetractParticipationBreakCommand(enrollmentId), cancellationToken));
+
+    /// <summary>Returns before the end of a break, for every class of it that has not begun.</summary>
+    /// <returns>
+    /// 204, also when no class was left to give back, 400 when the session is over, 404 for another
+    /// member's enrollment, 409 when no break was approved.
+    /// </returns>
+    [HttpPost("{enrollmentId:guid}/participation-break/return")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ReturnFromParticipationBreakAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        CancellationToken cancellationToken = default)
+        => BreakChanged(await commandDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToReturnFromParticipationBreakCommand(enrollmentId), cancellationToken));
+
+    private ActionResult BreakChanged(Result result)
+        => result.Match<ActionResult>(
+            NoContent,
+            errors => errors.Any(error => error.ErrorCode == ErrorCodes.NotFound
+                                          || error.ErrorCode == TrainingSessionErrorCodes.UnknownOccurrence)
+                ? NotFound()
+                : errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                      || error.ErrorCode == EnrollmentErrorCodes.OccurrenceDeclined
+                                      || error.ErrorCode == EnrollmentErrorCodes.BreakAlreadyOpen
+                                      || error.ErrorCode == EnrollmentErrorCodes.BreakChanged
+                                      || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
+                    ? this.Problem(StatusCodes.Status409Conflict, errors)
+                    : this.Problem(StatusCodes.Status400BadRequest, errors));
 
     /// <summary>Permanently leaves an ongoing session as the enrolled participant.</summary>
     /// <returns>204 on departure, 400 outside teaching, 404 for another member, 409 on a stale enrollment.</returns>
@@ -379,6 +446,7 @@ public sealed class EnrollmentController(
 
         return errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
                                    || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
+                                   || error.ErrorCode == EnrollmentErrorCodes.OnBreak
                                    || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
             ? this.Problem(StatusCodes.Status409Conflict, errors)
             : this.Problem(StatusCodes.Status400BadRequest, errors);

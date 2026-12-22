@@ -56,13 +56,13 @@ public sealed class ParticipantHistoryRules
         typeof(EnrollmentHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("Id", "TrainingSessionId", "Seat", "SeatChanges", "AgreedPrice", "AgreedTitle", "FullRefundDue", "PartialRefundDue", "RefundPending", "EnrolledAt",
                 "ReconfirmationScheduleId", "Reconfirmed", "CanTransfer", "IncomingTransferId", "OutgoingTransferId",
-                "Status", "IsActive", "AwaitsNewDates", "CanLeave", "LeftAt", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId",
+                "Status", "IsActive", "AwaitsNewDates", "ParticipationBreak", "CanRequestBreak", "CanReturnFromBreak", "CanLeave", "LeftAt", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId",
                 "ExcludedAt", "ExclusionRefundDue", "CanPayExclusionRefund", "SignatureDeadline", "Session", "Statement", "Participation", "AttendanceReviews");
         typeof(AttendanceReceiptHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("TrainingOccurrenceId", "StartsAt", "CurrentMark", "RequestedMark",
                 "RequestedAt", "ReviewedAt", "Accepted", "Appeal", "CanRequest");
         typeof(EnrollmentParticipationSummaryHttpResponse).GetProperties().Select(property => property.Name)
-            .Should().BeEquivalentTo("Present", "Late", "Absent", "Unknown", "Undelivered", "Pending", "Interrupted", "AttendedMinutes");
+            .Should().BeEquivalentTo("Present", "Late", "Absent", "Unknown", "Undelivered", "OnBreak", "Pending", "Interrupted", "AttendedMinutes");
         typeof(AttendanceStatementHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("ParticipantName", "TrainingTitle", "IssuedAt", "Revision", "Occurrences");
         typeof(AttestedOccurrenceHttpResponse).GetProperties().Select(property => property.Name)

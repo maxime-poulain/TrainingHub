@@ -28,7 +28,7 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 /// can restore that same enrollment, keeping both decisions (ADR 0181).
 /// </para>
 /// </remarks>
-public sealed class Enrollment : AggregateRoot<EnrollmentId>
+public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
 {
     private readonly List<AbsenceReport> _absenceReports = [];
 
@@ -369,6 +369,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         ExclusionDocument = null;
         ExcludedBy = null;
         _absenceReports.Clear();
+        _participationBreaks.Clear();
         _reprimands.Clear();
         _correctedExclusions.Clear();
 
@@ -399,7 +400,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
     {
         var held = SeatOn(trainingOccurrenceId);
 
-        return EnsureTheOccurrenceIsHeld(trainingOccurrenceId).Bind(() => held == seat
+        return EnsureTheOccurrenceIsHeld(trainingOccurrenceId).Bind(() => EnsureItIsAttended(trainingOccurrenceId)).Bind(() => held == seat
             ? Result.Success()
             : OccurrenceSeatChange.Create(trainingOccurrenceId, held, seat, now).Match(
                 change =>
@@ -488,7 +489,7 @@ public sealed class Enrollment : AggregateRoot<EnrollmentId>
         var day = session.Occurrences.SingleOrDefault(item => item.Id == occurrenceId);
         if (Participant != participant || TrainingSessionId != session.Id || Status != EnrollmentStatus.Confirmed
             || session.Status != TrainingSessionStatus.Published || day is null || day.AwaitsNewDate
-            || HasDeclined(occurrenceId) || now >= day.FirstStart)
+            || HasDeclined(occurrenceId) || IsOnBreakFor(occurrenceId) || now >= day.FirstStart)
         {
             return InvalidAbsence();
         }

@@ -41,17 +41,17 @@ internal static class SessionJourneys
             MinimumParticipants: 2), onsiteCapacity);
     }
 
-    // Optionally repeat the same slot a week later for a session that can end between occurrences.
+    // Optionally repeat the same slot in the following weeks for a session that can end between occurrences.
     internal static async Task<Guid> APublishedSessionOfAsync(
-        HttpClient trainer, string title, SessionPlan plan, int onsiteCapacity = 12, bool repeatNextWeek = false,
+        HttpClient trainer, string title, SessionPlan plan, int onsiteCapacity = 12, int weeklyRepeats = 0,
         string street = "Rue de la Loi 16")
     {
         var sessionId = await ASessionOfAsync(trainer, title);
-        return await PublishSessionAsync(trainer, sessionId, plan, onsiteCapacity, repeatNextWeek, street);
+        return await PublishSessionAsync(trainer, sessionId, plan, onsiteCapacity, weeklyRepeats, street);
     }
 
     internal static async Task<Guid> PublishSessionAsync(
-        HttpClient trainer, Guid sessionId, SessionPlan plan, int onsiteCapacity, bool repeatNextWeek = false, string street = "Rue de la Loi 16")
+        HttpClient trainer, Guid sessionId, SessionPlan plan, int onsiteCapacity, int weeklyRepeats = 0, string street = "Rue de la Loi 16")
     {
         var url = $"/TrainingSession/{sessionId}";
         (await trainer.PostAsJsonAsync($"{url}/occurrences", new
@@ -61,11 +61,11 @@ internal static class SessionJourneys
             endsAt = plan.EndsAt
         })).StatusCode.Should().Be(HttpStatusCode.Created);
 
-        if (repeatNextWeek)
+        for (var week = 1; week <= weeklyRepeats; week++)
         {
             (await trainer.PostAsJsonAsync($"{url}/occurrences", new
             {
-                day = Iso(plan.Day.AddDays(7)),
+                day = Iso(plan.Day.AddDays(7 * week)),
                 startsAt = plan.StartsAt,
                 endsAt = plan.EndsAt
             })).StatusCode.Should().Be(HttpStatusCode.Created);

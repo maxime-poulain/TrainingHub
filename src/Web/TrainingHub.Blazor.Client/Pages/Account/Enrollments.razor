@@ -18,7 +18,8 @@
    Where a session offers both seats, each day says which one is held and offers the other while
    that day still allows it (ADR 0142). A day called off without a new date reads as the former
    slot it is, never as an appointment, and a seat held with nothing left to attend says that new
-   dates are pending (ADR 0186). *@
+   dates are pending (ADR 0186). A break is asked for, followed and ended here, and each class it
+   covers is marked so, with nothing to join and nothing to change (ADR 0199). *@
 <PageTitle>@L["MyEnrollments"] — TrainingHub</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
@@ -123,6 +124,13 @@
                                         @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                                     }
                                 </MudText>
+                                @if (occurrence.OnBreak)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                             Icon="@Icons.Material.Filled.PauseCircleOutline" Class="th-enrollment-day-break">
+                                        @L["OnBreak"]
+                                    </MudChip>
+                                }
                                 @if (occurrence is { Postponed: false, AgreedStart: { } agreedStart, AgreedEnd: { } agreedEnd })
                                 {
                                     @* Moved since the member enrolled: the slot they agreed to stays
@@ -143,7 +151,7 @@
                                         @L["DeclineOccurrence"]
                                     </MudButton>
                                 }
-                                @if (occurrence.VenueChanged && context.IsActive && occurrence.Access is { Street: { } movedTo } elsewhere)
+                                @if (occurrence is { VenueChanged: true, OnBreak: false } && context.IsActive && occurrence.Access is { Street: { } movedTo } elsewhere)
                                 {
                                     @* This class alone is held elsewhere, so its own line says where: the
                                        usual place below would send its reader to the wrong door (ADR 0195). *@
@@ -195,7 +203,7 @@
                                             @L["SeatChangesUntil", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
                                         </MudText>
                                     }
-                                    else if (context.IsActive && !occurrence.Postponed && occurrence.StartsAt > DateTimeOffset.UtcNow)
+                                    else if (context.IsActive && occurrence is { Postponed: false, OnBreak: false } && occurrence.StartsAt > DateTimeOffset.UtcNow)
                                     {
                                         <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block th-enrollment-day-closed">
                                             @L["SeatChangesClosed", SessionTimes.Day(occurrence.SeatChangesUntil), SessionTimes.Time(occurrence.SeatChangesUntil)]
@@ -237,6 +245,49 @@
                                 @if (StillExpectsADate(context))
                                 {
                                     <MudText Typo="Typo.caption" Class="d-block th-enrollment-day-share">@L["OccurrenceShareOwed"]</MudText>
+                                }
+                            </div>
+                        }
+                        @if (context.ParticipationBreak is { } taken && StillExpectsADate(context)
+                            && BreakText(taken) is { } standing)
+                        {
+                            @* Where the break stands, under the days it concerns. An approved one is
+                               read on the days themselves, so only its return is written here. *@
+                            <div class="@($"th-break th-break-{taken.BreakStatus} mb-2")">
+                                <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["BreakLabel"]</MudText>
+                                <MudText Typo="Typo.body2" Class="th-break-standing">@standing</MudText>
+                                @if (taken.BreakStatus is ParticipationBreaks.Requested or ParticipationBreaks.Lapsed or ParticipationBreaks.Refused)
+                                {
+                                    <ParticipationBreakDates Break="taken" />
+                                }
+                                @if (taken.BreakStatus == ParticipationBreaks.Approved)
+                                {
+                                    <MudText Typo="Typo.body2" Class="th-break-resumes">
+                                        @(taken.ResumesAt is { } resumes
+                                            ? L["BreakResumes", SessionTimes.Day(resumes), SessionTimes.Time(resumes)]
+                                            : L["BreakResumesUndated"])
+                                    </MudText>
+                                    @if (context.CanReturnFromBreak && ParticipationBreaks.GivenBackTo(context, DateTimeOffset.UtcNow) is { Count: > 0 } givenBack)
+                                    {
+                                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                                   Class="th-break-return-early" Disabled="_isBusy"
+                                                   OnClick="@(() => ReturnEarlyAsync(context, givenBack))">
+                                            @L["ReturnEarly"]
+                                        </MudButton>
+                                    }
+                                }
+                                @if (taken.BreakStatus == ParticipationBreaks.Requested)
+                                {
+                                    @if (ParticipationBreaks.DatesChanged(taken,
+                                        ParticipationBreaks.DatedClassesOf(context).ToDictionary(day => day.Id, day => day.StartsAt)))
+                                    {
+                                        <MudText Typo="Typo.body2" Color="Color.Warning" Class="th-break-stale">@L["BreakDatesChanged"]</MudText>
+                                    }
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                               Class="th-break-retract" Disabled="_isBusy"
+                                               OnClick="@(() => RetractBreakAsync(context.Id))">
+                                        @L["RetractBreak"]
+                                    </MudButton>
                                 }
                             </div>
                         }
@@ -357,60 +408,72 @@
                     </div>
                 </MudTd>
                 <MudTd DataLabel="@L["ActionsHeader"]">
-                    @if (context.Status is Confirmed or Canceled or Excluded or Left)
-                    {
-                        <MudButton Href="@($"/account/enrollments/{context.Id}/statement")" Size="Size.Small"
-                                   Class="th-enrollment-statement" Color="Color.Primary">@L["ParticipationLink"]</MudButton>
-                    }
-                    @if (context.Reconfirmed)
-                    {
-                        <MudText Typo="Typo.body2" Class="th-reconfirmed" role="status">@L["Reconfirmed"]</MudText>
-                    }
-                    else if (context.ReconfirmationScheduleId is { } revision)
-                    {
-                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
-                                   Class="th-reconfirm" Disabled="_isBusy"
-                                   OnClick="@(() => ReconfirmAsync(context.Id, revision))">
-                            @L["Reconfirm"]
-                        </MudButton>
-                        <MudText Typo="Typo.caption" Class="th-reconfirmation-note">@L["ReconfirmationOptional"]</MudText>
-                    }
-                    @if (context.Status == Refused && context.RefusedByTrainerId is { } trainerId)
-                    {
-                        <MudLink Href="@($"/catalog/trainers/{trainerId}")" Class="th-enrollment-contact">
-                            @L["ContactTrainer"]
-                        </MudLink>
-                    }
-                    else if (context is { Status: Confirmed, CanLeave: true, Session.Status: Published })
-                    {
-                        <MudButton Size="Size.Small"
-                                   Color="Color.Error"
-                                   Variant="Variant.Text"
-                                   Disabled="_isBusy"
-                                   OnClick="@(() => LeaveAsync(context))"
-                                   Class="th-enrollment-leave">
-                            @L["LeaveSession"]
-                        </MudButton>
-                    }
-                    else if (CanWithdraw(context))
-                    {
-                        @if (context.CanTransfer)
+                    @* One block, so that the actions wrap on a phone, where the cell lays its children in a row. *@
+                    <div class="th-enrollment-actions">
+                        @if (context.Status is Confirmed or Canceled or Excluded or Left)
                         {
-                            <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined"
-                                       Disabled="_isBusy" Class="th-enrollment-transfer"
-                                       OnClick="@(() => _transferId = _transferId == context.Id ? null : context.Id)">
-                                @(_transferId == context.Id ? Common["Cancel"] : L["ChangeSession"])
+                            <MudButton Href="@($"/account/enrollments/{context.Id}/statement")" Size="Size.Small"
+                                       Class="th-enrollment-statement" Color="Color.Primary">@L["ParticipationLink"]</MudButton>
+                        }
+                        @if (context.Reconfirmed)
+                        {
+                            <MudText Typo="Typo.body2" Class="th-reconfirmed" role="status">@L["Reconfirmed"]</MudText>
+                        }
+                        else if (context.ReconfirmationScheduleId is { } revision)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                       Class="th-reconfirm" Disabled="_isBusy"
+                                       OnClick="@(() => ReconfirmAsync(context.Id, revision))">
+                                @L["Reconfirm"]
+                            </MudButton>
+                            <MudText Typo="Typo.caption" Class="th-reconfirmation-note">@L["ReconfirmationOptional"]</MudText>
+                        }
+                        @if (context.CanRequestBreak
+                            && ParticipationBreaks.FirstMissedAmong(ParticipationBreaks.DatedClassesOf(context), DateTimeOffset.UtcNow).Count > 0)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                       Class="th-enrollment-break" Disabled="_isBusy"
+                                       OnClick="@(() => RequestBreakAsync(context))">
+                                @L["RequestBreak"]
                             </MudButton>
                         }
-                        <MudButton Size="Size.Small"
-                                   Color="Color.Error"
-                                   Variant="Variant.Text"
-                                   Disabled="_isBusy"
-                                   OnClick="@(() => WithdrawAsync(context))"
-                                   Class="th-enrollment-withdraw">
-                            @L["Withdraw"]
-                        </MudButton>
-                    }
+                        @if (context.Status == Refused && context.RefusedByTrainerId is { } trainerId)
+                        {
+                            <MudLink Href="@($"/catalog/trainers/{trainerId}")" Class="th-enrollment-contact">
+                                @L["ContactTrainer"]
+                            </MudLink>
+                        }
+                        else if (context is { Status: Confirmed, CanLeave: true, Session.Status: Published })
+                        {
+                            <MudButton Size="Size.Small"
+                                       Color="Color.Error"
+                                       Variant="Variant.Text"
+                                       Disabled="_isBusy"
+                                       OnClick="@(() => LeaveAsync(context))"
+                                       Class="th-enrollment-leave">
+                                @L["LeaveSession"]
+                            </MudButton>
+                        }
+                        else if (CanWithdraw(context))
+                        {
+                            @if (context.CanTransfer)
+                            {
+                                <MudButton Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined"
+                                           Disabled="_isBusy" Class="th-enrollment-transfer"
+                                           OnClick="@(() => _transferId = _transferId == context.Id ? null : context.Id)">
+                                    @(_transferId == context.Id ? Common["Cancel"] : L["ChangeSession"])
+                                </MudButton>
+                            }
+                            <MudButton Size="Size.Small"
+                                       Color="Color.Error"
+                                       Variant="Variant.Text"
+                                       Disabled="_isBusy"
+                                       OnClick="@(() => WithdrawAsync(context))"
+                                       Class="th-enrollment-withdraw">
+                                @L["Withdraw"]
+                            </MudButton>
+                        }
+                    </div>
                 </MudTd>
             </RowTemplate>
             <ChildRowContent>
@@ -575,6 +638,69 @@
         }
     }
 
+    // Where the last break stands. One taken back is no longer the participant's to follow, and a
+    // word this page does not know is left unsaid.
+    private string? BreakText(ParticipationBreakHttpResponse taken) => taken.BreakStatus switch
+    {
+        ParticipationBreaks.Requested => L["BreakPending", SessionTimes.Day(taken.RequestedAt)].Value,
+        ParticipationBreaks.Lapsed => L["BreakLapsed", SessionTimes.Day(taken.RequestedAt)].Value,
+        ParticipationBreaks.Refused => L["BreakRefused", SessionTimes.Day(taken.DecidedAt ?? taken.RequestedAt)].Value,
+        ParticipationBreaks.Approved => L["BreakApproved", SessionTimes.Day(taken.DecidedAt ?? taken.RequestedAt)].Value,
+        ParticipationBreaks.Ended when taken.EndedAt is { } endedAt => L["BreakEndedEarly", SessionTimes.Day(endedAt)].Value,
+        ParticipationBreaks.Ended => L["BreakOver"].Value,
+        _ => null
+    };
+
+    private async Task RequestBreakAsync(EnrollmentHttpResponse enrollment)
+    {
+        var title = TitleOf(enrollment) ?? L["TrainingNoLongerOffered"].Value;
+        var request = await EnrollDialogs.AskForBreakAsync(
+            DialogService, L["BreakRequestTitle", title], ParticipationBreaks.DatedClassesOf(enrollment));
+
+        if (request is not null)
+        {
+            await SendAsync(
+                _ => EnrollmentClient.RequestParticipationBreakAsync(enrollment.Id, request),
+                L["BreakSent"],
+                L["BreakNotAccepted"],
+                L["BreakSendFailed"],
+                L["BreakAlreadyStarted"]);
+        }
+    }
+
+    private async Task RetractBreakAsync(Guid enrollmentId)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            L["RetractBreakTitle"],
+            L["RetractBreakExplanation"],
+            yesText: L["RetractBreak"],
+            cancelText: Common["Cancel"]);
+
+        if (confirmed == true)
+        {
+            await SendAsync(
+                _ => EnrollmentClient.RetractParticipationBreakAsync(enrollmentId),
+                L["BreakRetracted"],
+                L["BreakChangeRefused"],
+                L["BreakChangeFailed"]);
+        }
+    }
+
+    private async Task ReturnEarlyAsync(
+        EnrollmentHttpResponse enrollment, IReadOnlyList<EnrollmentOccurrenceHttpResponse> givenBack)
+    {
+        var title = TitleOf(enrollment) ?? L["TrainingNoLongerOffered"].Value;
+
+        if (await EnrollDialogs.ConfirmReturnAsync(DialogService, L["ReturnEarlyTitle", title], givenBack))
+        {
+            await SendAsync(
+                _ => EnrollmentClient.ReturnFromParticipationBreakAsync(enrollment.Id),
+                L["ReturnedEarly"],
+                L["BreakChangeRefused"],
+                L["BreakChangeFailed"]);
+        }
+    }
+
     private async Task WithdrawAsync(EnrollmentHttpResponse enrollment)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync(
@@ -612,7 +738,7 @@
             L["DeclineTitle", title],
             day,
             [.. HeldDaysOf(enrollment)
-                .Where(other => other.Id != day.Id && !other.Postponed && other.StartsAt > DateTimeOffset.UtcNow)
+                .Where(other => other.Id != day.Id && other is { Postponed: false, OnBreak: false } && other.StartsAt > DateTimeOffset.UtcNow)
                 .OrderBy(other => other.StartsAt)],
             IsFree(enrollment));
 
@@ -631,7 +757,7 @@
 
     private static bool CanReportAbsence(EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse day) =>
         enrollment is { IsActive: true, Status: Confirmed, Session.Status: "Published" }
-        && !day.Postponed && (day.InterruptedStart ?? day.StartsAt) > DateTimeOffset.UtcNow;
+        && day is { Postponed: false, OnBreak: false } && (day.InterruptedStart ?? day.StartsAt) > DateTimeOffset.UtcNow;
 
     private async Task ChangeAbsenceAsync(Guid enrollmentId, EnrollmentOccurrenceHttpResponse day)
     {
@@ -668,9 +794,9 @@
     // Offered until the instant the API publishes for that day; the API decides either way, and
     // this only spares the member a button that could not work. A day awaiting a new date has no
     // start to count back from: the instant published for it belongs to its former slot, and is
-    // announced as no deadline (ADR 0186).
+    // announced as no deadline (ADR 0186). A class missed on break keeps the seat it has (ENR-70).
     private static bool CanChangeSeat(EnrollmentOccurrenceHttpResponse occurrence) =>
-        !occurrence.Postponed && DateTimeOffset.UtcNow <= occurrence.SeatChangesUntil;
+        occurrence is { Postponed: false, OnBreak: false } && DateTimeOffset.UtcNow <= occurrence.SeatChangesUntil;
 
     // A new date is still to come only while the seat is held in a session that goes on. After a
     // withdrawal, a refusal or a cancellation the day stays a former slot with nothing to wait for.
@@ -725,10 +851,14 @@
     }
 
     // Sends one change and says what became of it: done, refused in the domain's own translated
-    // sentences, or not sent at all.
-    private async Task SendAsync(Func<string?, Task> change, string done, string notAccepted, string failed)
+    // sentences, or not sent at all. The domain's sentence for a class already begun speaks of its
+    // seat, so a break says its own.
+    private async Task SendAsync(
+        Func<string?, Task> change, string done, string notAccepted, string failed, string? classStarted = null)
     {
+        // The click that opened the dialog was drawn long ago, so the busy state asks to be drawn.
         _isBusy = true;
+        StateHasChanged();
         try
         {
             if (!await TravelConfirmation.RunAsync(DialogService, L, change))
@@ -737,6 +867,11 @@
             }
 
             Snackbar.Add(done, Severity.Success);
+        }
+        catch (ApiException<ProblemDetails> exception) when (
+            classStarted is not null && ProblemDetailsMessages.Names(exception.Result, ParticipationBreaks.ClassStarted))
+        {
+            Snackbar.Add(classStarted, Severity.Error);
         }
         catch (ApiException<ProblemDetails> exception)
         {

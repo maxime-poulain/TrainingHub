@@ -27,12 +27,12 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
         }
 
         // Every kind of seat held over the occurrences that still have a date: both, for a participant
-        // who changed the seat of some of them (ADR 0142). A former slot gives no way in (ADR 0186), and
-        // an occurrence held elsewhere gives its own (ADR 0195).
+        // who changed the seat of some of them (ADR 0142). A former slot gives no way in (ADR 0186),
+        // an occurrence missed on break gives none (ADR 0199), and one held elsewhere gives its own (ADR 0195).
         return SessionAccess.For(
             enrollment.Status.Name,
             [.. session.Occurrences.Where(occurrence => !occurrence.AwaitsNewDate)
-                .Select(occurrence => (Seat: enrollment.SeatHeldOn(occurrence.Id), occurrence.ReplacementVenue))
+                .Select(occurrence => (Seat: enrollment.SeatExpectedOn(occurrence.Id), occurrence.ReplacementVenue))
                 .Where(day => day.Seat is not null && (day.Seat == DeliveryChoice.Remote || day.ReplacementVenue is null))
                 .Select(day => day.Seat!.Name).Distinct()],
             SessionAccess.Of(session.Delivery));
@@ -45,7 +45,7 @@ public sealed class EnrollmentAccessQuery(SchedulingDbContext schedulingDbContex
             ? []
             : [.. session.Occurrences
                 .Where(occurrence => !occurrence.AwaitsNewDate && occurrence.ReplacementVenue is not null
-                    && enrollment.SeatHeldOn(occurrence.Id) == DeliveryChoice.Onsite)
+                    && enrollment.SeatExpectedOn(occurrence.Id) == DeliveryChoice.Onsite)
                 .OrderBy(occurrence => occurrence.Schedule.StartsAt)
                 .Select(occurrence => new MovedClassDto(occurrence.Id.Value, new MovedClassNotice(
                     new NoticeSchedule(occurrence.Schedule.StartsAt, occurrence.Schedule.EndsAt),

@@ -1178,6 +1178,48 @@ public sealed class NotificationComposerTests
     }
 
     /// <summary>
+    /// NOT-39. The three notices of a break give the classes and their dates in Brussels time, and the
+    /// answer says what the break does and does not promise.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "Nothing changes until you answer", "Your seat stays yours", "you are expected at these classes", "no new date yet")]
+    [InlineData("fr", "Rien ne change tant que", "Votre place reste la vôtre", "vous êtes attendu à ces séances", "pas encore de nouvelle date")]
+    [InlineData("ru", "До вашего ответа ничего не меняется", "Место остаётся за вами", "вас ждут на этих занятиях", "Новая дата пока не назначена")]
+    public void ABreak_IsAskedAnsweredAndEnded_InTheReadersLanguage(
+        string language, string waiting, string kept, string expected, string undated)
+    {
+        var session = Guid.CreateVersion7();
+        var missed = InBrussels(new DateTime(2027, 3, 31), "D", language);
+        var back = InBrussels(new DateTime(2027, 4, 14), "D", language);
+        foreach (var title in new[] { "Advanced C#", null })
+        {
+            var notice = new BreakNotice(title, 2, SessionStart, SessionStart.AddDays(14));
+            var request = _sut.BreakRequestedForTheTrainer(language, Recipient, "Ada Lovelace", notice, session);
+            var approval = _sut.BreakDecided(language, Recipient, notice, approved: true);
+            var refusal = _sut.BreakDecided(language, Recipient, notice, approved: false);
+            var comeback = _sut.ReturnedFromBreakForTheTrainer(language, Recipient, "Ada Lovelace", title, 1, SessionStart);
+            var later = _sut.ReturnedFromBreakForTheTrainer(language, Recipient, "Ada Lovelace", title, 1, null);
+
+            request.Body.Should().Contain("Ada Lovelace").And.Contain(waiting).And.Contain($"/sessions/{session}");
+            approval.Body.Should().Contain(kept).And.NotContain(expected);
+            refusal.Body.Should().Contain(expected).And.NotContain(kept);
+            comeback.Body.Should().Contain("Ada Lovelace").And.Contain(missed);
+            later.Body.Should().Contain(undated).And.NotContain(missed);
+            new[] { request, approval, refusal, comeback }.Select(sent => sent.Subject).Should().OnlyHaveUniqueItems();
+            foreach (var sent in new[] { request, approval, refusal })
+            {
+                sent.Body.Should().Contain(missed).And.Contain(back);
+            }
+
+            foreach (var sent in new[] { request, approval, refusal, comeback, later })
+            {
+                sent.Body.Should().Contain(Recipient);
+                sent.Body.Contains("Advanced C#", StringComparison.Ordinal).Should().Be(title is not null);
+            }
+        }
+    }
+
+    /// <summary>
     /// NOT-38. Both messages name the class and both days, link to where the date is set, and say that
     /// nothing is canceled automatically.
     /// </summary>

@@ -43,8 +43,9 @@ public sealed class OccurrenceReminderQuery(SchedulingDbContext schedulingDbCont
         }
 
         // The occurrences in the order they take place, so the reminder can say which one
-        // this is among those the participant still attends (ADR 0196).
-        var occurrences = session.Occurrences.Where(candidate => !enrollment.HasDeclined(candidate.Id))
+        // this is among those the participant still attends (ADR 0196). A break approved since the
+        // reminder was staged leaves nothing to remind of (ADR 0199).
+        var occurrences = session.Occurrences.Where(candidate => enrollment.SeatExpectedOn(candidate.Id) is not null)
             .OrderBy(candidate => candidate.Schedule.StartsAt).ToList();
         var index = occurrences.FindIndex(candidate => candidate.Id.Value == trainingOccurrenceId);
 

@@ -55,6 +55,31 @@ public sealed class EnrollmentErasureConsumerTests : IAsyncLifetime
         (await ReadSessionAsync(toCome.Id))!.Occupancy.Total.Should().Be(1);
     }
 
+    /// <summary>
+    /// ENR-73. A request the trainer has not answered is closed with the account: with the seat before the
+    /// session, on its own while it is under way.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnErasedAccount_LeavesNoRequestToAnswer(bool underWay)
+    {
+        var (session, calendar) = Sessions.PublishedWeekly();
+        var erased = UserId.Generate();
+        var enrollment = PublishedSessions.Enroll(session, erased);
+        var days = session.Occurrences.OrderBy(day => day.Schedule.StartsAt).ToArray();
+        EnrollmentDomainService.RequestBreak(session, enrollment, [BreakOccurrence.Create(days[1].Id, days[1].Schedule.StartsAt).ShouldBeSuccess()],
+            BreakOccurrence.Create(days[2].Id, days[2].Schedule.StartsAt).ShouldBeSuccess(), Moments.Now).ShouldBeSuccess();
+        await StoreAsync(calendar, [session], [enrollment]);
+
+        await DeliverAsync(new AccountErasedIntegrationEvent(erased.Value, "erased@example.com", "erased@example.com", null),
+            underWay ? days[0].Schedule.EndsAt : Moments.Now);
+
+        var stored = (await ReadAsync(enrollment.Id))!;
+        stored.Status.Should().Be(underWay ? EnrollmentStatus.Confirmed : EnrollmentStatus.Withdrawn);
+        stored.ParticipationBreaks.Should().ContainSingle().Which.IsPending.Should().BeFalse();
+    }
+
     /// <summary>The fact delivered twice leaves what the first delivery left.</summary>
     [Fact]
     public async Task AnErasedAccount_DeliveredTwice_LeavesWhatTheFirstDeliveryLeft()

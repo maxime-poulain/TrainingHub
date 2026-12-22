@@ -30,6 +30,11 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
     /// </summary>
     internal const string DeclinedOccurrencesField = "_declinedOccurrences";
 
+    /// <summary>
+    /// The aggregate's private field its participant's breaks are stored through.
+    /// </summary>
+    internal const string ParticipationBreaksField = "_participationBreaks";
+
     /// <summary>Declarations stored on each enrollment.</summary>
     internal const string AbsenceReportsField = "_absenceReports";
 
@@ -79,6 +84,15 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
             .HasColumnName("AbsenceReports")
             .HasConversion(reports => AbsenceReportsDocument.Write(reports),
                 json => AbsenceReportsDocument.Read(json), ValueList.Comparer<AbsenceReport>())
+            .IsRequired();
+
+        // Each break lists the occurrences it covers, a list inside a list: one document, rebuilt
+        // through its factory (ADR 0115, ADR 0199).
+        builder.Ignore(enrollment => enrollment.ParticipationBreaks);
+        builder.Property<List<ParticipationBreak>>(ParticipationBreaksField)
+            .HasColumnName("ParticipationBreaks")
+            .HasConversion(breaks => ParticipationBreaksDocument.Write(breaks),
+                json => ParticipationBreaksDocument.Read(json), ValueList.Comparer<ParticipationBreak>())
             .IsRequired();
 
         // Preserve the order and seat names used to determine the effective seat (ADR 0142).

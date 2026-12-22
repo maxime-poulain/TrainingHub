@@ -1,0 +1,111 @@
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<EnrollmentResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* Two choices, the first class missed and the class of the return, then every date they cover
+   before anything is sent (ADR 0199). It only asks: the page sends the request and shows a refusal
+   beside the latest dates. *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudSelect T="Guid?" Value="_firstMissed" ValueChanged="ChooseFirstMissed" ToStringFunc="Describe"
+                       Label="@L["BreakFirstMissed"]" Variant="Variant.Outlined" Class="th-break-first">
+                @foreach (var day in ParticipationBreaks.FirstMissedAmong(Classes, DateTimeOffset.UtcNow))
+                {
+                    <MudSelectItem T="Guid?" Value="@((Guid?)day.Id)">@Describe(day.Id)</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="Guid?" @bind-Value="_returnClass" ToStringFunc="Describe" Disabled="@(_firstMissed is null)"
+                       Label="@L["BreakReturnClass"]" Variant="Variant.Outlined" Class="th-break-back">
+                @foreach (var day in Returns)
+                {
+                    <MudSelectItem T="Guid?" Value="@((Guid?)day.Id)">@Describe(day.Id)</MudSelectItem>
+                }
+            </MudSelect>
+            @if (Return is { } back)
+            {
+                <MudText Typo="Typo.subtitle2" role="status" Class="th-cue-label th-break-count">@L["BreakMissedClasses", Missed.Count]</MudText>
+                <div class="th-days">
+                    @foreach (var day in Missed)
+                    {
+                        <DayTicket StartsAt="day.StartsAt" EndsAt="day.EndsAt" Class="th-break-day" />
+                    }
+                </div>
+                <MudText Typo="Typo.subtitle2" Class="th-cue-label">@L["BreakReturnDay"]</MudText>
+                <DayTicket StartsAt="back.StartsAt" EndsAt="back.EndsAt" Class="th-break-return-day" />
+            }
+            else
+            {
+                <MudText Color="Color.Secondary" Class="th-break-hint">@L["BreakChooseBoth"]</MudText>
+            }
+            <ul class="pl-4 th-break-consequences">
+                <li>@L["BreakNeedsApproval"]</li>
+                <li>@L["BreakSeatKept"]</li>
+                <li>@L["BreakNoAbsence"]</li>
+                <li>@L["BreakNoRefund"]</li>
+                <li>@L["BreakFollowsClasses"]</li>
+                @if (Missed.Any(day => day.AbsenceStatus is not null))
+                {
+                    <li class="th-break-removes-absence">@L["BreakRemovesAbsence"]</li>
+                }
+            </ul>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-break-cancel">@Common["Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(Return is null)" OnClick="Confirm" Class="th-break-send">
+            @L["BreakSend"]
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private Guid? _firstMissed;
+    private Guid? _returnClass;
+
+    /// <summary>The dated classes the participant holds, earliest first.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<EnrollmentOccurrenceHttpResponse> Classes { get; set; } = [];
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    private IReadOnlyList<EnrollmentOccurrenceHttpResponse> Returns =>
+        _firstMissed is { } first ? ParticipationBreaks.ReturnsAfter(Classes, first) : [];
+
+    private EnrollmentOccurrenceHttpResponse? Return => Returns.FirstOrDefault(day => day.Id == _returnClass);
+
+    private IReadOnlyList<EnrollmentOccurrenceHttpResponse> Missed =>
+        _firstMissed is { } first && Return is { } back ? ParticipationBreaks.MissedBetween(Classes, first, back.Id) : [];
+
+    // A return that no longer follows the first class missed is asked again rather than kept unseen.
+    private void ChooseFirstMissed(Guid? day)
+    {
+        _firstMissed = day;
+        _returnClass = Return?.Id;
+    }
+
+    private string? Describe(Guid? id) => Classes.FirstOrDefault(day => day.Id == id) is { } day
+        ? L["OccurrenceLine", SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt)].Value
+        : null;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    // Each start shown goes with the request, so that a class moved since is refused.
+    private void Confirm()
+    {
+        if (Return is { } back)
+        {
+            MudDialog.Close(DialogResult.Ok(new RequestParticipationBreakHttpRequest
+            {
+                Occurrences = [.. Missed.Select(AsShown)],
+                ReturnOccurrence = AsShown(back)
+            }));
+        }
+    }
+
+    private static BreakOccurrenceHttpRequest AsShown(EnrollmentOccurrenceHttpResponse day) =>
+        new() { TrainingOccurrenceId = day.Id, ExpectedStart = day.StartsAt };
+}

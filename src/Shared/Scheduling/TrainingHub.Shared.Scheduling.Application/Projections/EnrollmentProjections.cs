@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Projections;
 
@@ -25,6 +26,7 @@ public static class EnrollmentProjections
         SeatChanges = SeatChangesOf(enrollment),
         AbsenceStatuses = AbsencesOf(enrollment),
         DeclinedOccurrences = DeclinedBy(enrollment),
+        BreaksTaken = BreaksOf(enrollment),
         AgreedPrice = enrollment.AgreedPrice.ToPriceDto()!,
         AgreedTitle = AgreedTitleOf(enrollment),
         IncomingTransferId = enrollment.IncomingTransferId == null ? null : enrollment.IncomingTransferId.Value,
@@ -75,6 +77,8 @@ public static class EnrollmentProjections
 
     private static Dictionary<Guid, DateTimeOffset> DeclinedBy(Enrollment enrollment)
         => enrollment.DeclinedOccurrences.ToDictionary(declined => declined.TrainingOccurrenceId.Value, declined => declined.DeclinedAt);
+
+    private static List<ParticipationBreak> BreaksOf(Enrollment enrollment) => [.. enrollment.ParticipationBreaks];
 
     private static Dictionary<Guid, string> AbsencesOf(Enrollment enrollment)
         => enrollment.AbsenceReports.ToDictionary(report => report.TrainingOccurrenceId.Value, report => report.Status);

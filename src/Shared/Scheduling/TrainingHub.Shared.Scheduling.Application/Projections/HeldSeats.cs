@@ -43,20 +43,4 @@ public static class HeldSeats
             ? null
             : OccurrenceSeatChange.SeatOn(enrollment.SeatChanges, trainingOccurrenceId, enrollment.Seat);
     }
-
-    /// <summary>
-    /// The kinds of seat an enrollment holds over its session's occurrences: one, or both for a
-    /// participant who follows some occurrences in the room and others remotely.
-    /// </summary>
-    /// <param name="enrollment">The enrollment.</param>
-    /// <param name="trainingOccurrenceIds">The occurrences of its session.</param>
-    /// <returns>The names of the seats held, each once.</returns>
-    public static IReadOnlyCollection<string> SeatsHeldOver(
-        this Enrollment enrollment,
-        IEnumerable<TrainingOccurrenceId> trainingOccurrenceIds)
-    {
-        ArgumentNullException.ThrowIfNull(trainingOccurrenceIds);
-
-        return [.. trainingOccurrenceIds.Select(occurrence => enrollment.SeatHeldOn(occurrence)?.Name).OfType<string>().Distinct()];
-    }
 }
