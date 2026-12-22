@@ -482,4 +482,43 @@
   <data name="RoomClosure.RoomClosed" xml:space="preserve">
     <value>The room is closed for at least one of these times. Choose another room or another time.</value>
   </data>
+  <data name="Enrollment.ProposalChanged" xml:space="preserve">
+    <value>The date of this class changed since you read it. Review the latest one before answering.</value>
+  </data>
+  <data name="Enrollment.NothingToDecline" xml:space="preserve">
+    <value>Only a class moved since you enrolled, before it began, can be declined.</value>
+  </data>
+  <data name="Enrollment.DeclineTooLate" xml:space="preserve">
+    <value>This class has started. It can no longer be declined.</value>
+  </data>
+  <data name="Enrollment.OccurrenceDeclined" xml:space="preserve">
+    <value>You already declined this class. Your seat for it was given back.</value>
+  </data>
+  <data name="Trainer.PhotoUnreadable" xml:space="preserve">
+    <value>This photo cannot be read: the file is damaged. Choose another one.</value>
+  </data>
+  <data name="Enrollment.SeatUnchanged" xml:space="preserve">
+    <value>A change of seat takes the participant to the other kind of seat.</value>
+  </data>
+  <data name="Enrollment.SessionNotCanceled" xml:space="preserve">
+    <value>The session is not canceled: its enrollments do not end with it.</value>
+  </data>
+  <data name="FeedbackSurvey.InvalidTally" xml:space="preserve">
+    <value>The totals must come from ratings between 1 and 5.</value>
+  </data>
+  <data name="FeedbackSurvey.SessionNotCompleted" xml:space="preserve">
+    <value>Participants are asked about a session once it is completed.</value>
+  </data>
+  <data name="FeedbackSurvey.StillOpen" xml:space="preserve">
+    <value>The averages can be read once the survey has closed.</value>
+  </data>
+  <data name="FeedbackSurvey.TooFewAnswers" xml:space="preserve">
+    <value>Too few answers were received to show averages.</value>
+  </data>
+  <data name="TrainerCalendar.AlreadyReserved" xml:space="preserve">
+    <value>The calendar already holds a commitment for this occurrence.</value>
+  </data>
+  <data name="TrainingSession.DuplicateOccurrence" xml:space="preserve">
+    <value>This session already has an occurrence with that identifier.</value>
+  </data>
 </root>

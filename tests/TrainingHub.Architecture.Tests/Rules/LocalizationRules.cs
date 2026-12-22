@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NetArchTest.Rules;
 using TrainingHub.Architecture.Tests.Framework;
 using TrainingHub.Shared.Common.Errors;
@@ -262,16 +264,105 @@ public sealed partial class LocalizationRules
             .ShouldHold();
     }
 
+    /// <summary>
+    /// Every refusal with one fixed sentence, is translated.
+    /// </summary>
+    /// <remarks>
+    /// The other direction of <see cref="EveryDomainErrorKey_IsACodeTheDomainRaises"/>. A code the
+    /// catalog misses falls back on the authored English, so a forgotten entry breaks nothing and
+    /// only a French or Russian reader ever sees it. A refusal is a code followed by its sentence
+    /// in one argument list. The rule asks nothing of the two groups ADR 0089 sets apart: a code
+    /// whose sentence carries a value, and a code several sentences share.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0089",
+        "the catalog holds exactly the codes the domain raises with one non-interpolated sentence")]
+    public void EveryRefusalWithOneFixedSentence_IsTranslated()
+    {
+        var translated = Keys(Path.Combine(
+            SourceTree.RepositoryRoot, "src", "TrainingHub.Translations", "DomainErrorResources.resx"));
+
+        RaisedRefusals()
+            .Selected("refusal raised with a declared code")
+            .GroupBy(refusal => refusal.Code, StringComparer.Ordinal)
+            .Where(raised => raised.Select(refusal => refusal.Sentence).Distinct().ToArray() is [not null])
+            .Where(raised => !translated.Contains(raised.Key))
+            .OrderBy(raised => raised.Key, StringComparer.Ordinal)
+            .Select(raised =>
+                $"{raised.First().Where} refuses with '{raised.Key}' and always says " +
+                $"\"{raised.First().Sentence}\", but DomainErrorResources.resx has no entry for it: " +
+                "a French or Russian reader gets the English sentence (ADR 0089)")
+            .ShouldHold();
+    }
+
     /// <summary>Every code value the solution's holders declare, read off the holders themselves.</summary>
     private static IReadOnlySet<string> DeclaredCodes() =>
+        CodesByField().Values.ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>The code value behind each <c>Holder.Field</c>, as a source file writes it.</summary>
+    private static IReadOnlyDictionary<string, string> CodesByField() =>
         Solution.All
             .SelectMany(assembly => assembly.DeclaredTypes())
             .Where(type => type.Name.EndsWith("ErrorCodes", StringComparison.Ordinal))
             .SelectMany(holder => holder
                 .GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
                 .Where(field => field.FieldType == typeof(ErrorCode))
-                .Select(field => ((ErrorCode)field.GetValue(null)!).Value))
-            .ToHashSet(StringComparer.Ordinal);
+                .Select(field => (Name: $"{holder.Name}.{field.Name}", Code: ((ErrorCode)field.GetValue(null)!).Value)))
+            .ToDictionary(field => field.Name, field => field.Code, StringComparer.Ordinal);
+
+    /// <summary>
+    /// Every place a source file hands over a declared code and its sentence, with a null sentence
+    /// when it is not fixed.
+    /// </summary>
+    private static IEnumerable<(string Code, string? Sentence, string Where)> RaisedRefusals()
+    {
+        var codes = CodesByField();
+
+        return SourceTree.SourceFiles
+            .Where(path => SourceTree.Relative(path).StartsWith("src/", StringComparison.Ordinal)
+                           && !SourceTree.IsGenerated(path))
+            .SelectMany(path => CSharpSyntaxTree.ParseText(SourceTree.ReadText(path)).GetRoot()
+                .DescendantNodes()
+                .OfType<ArgumentListSyntax>()
+                .SelectMany(list => list.Arguments.Zip(list.Arguments.Skip(1)))
+                .Where(pair => !CodesIn(pair.Second.Expression, codes).Any())
+                .SelectMany(pair => CodesIn(pair.First.Expression, codes)
+                    .Select(code => (
+                        code,
+                        FixedSentence(pair.Second.Expression),
+                        $"{SourceTree.Relative(path)}:{pair.First.GetLocation().GetLineSpan().StartLinePosition.Line + 1}"))));
+    }
+
+    /// <summary>The declared codes an argument may stand for, both branches of a condition included.</summary>
+    private static IEnumerable<string> CodesIn(ExpressionSyntax expression, IReadOnlyDictionary<string, string> codes) =>
+        expression switch
+        {
+            ConditionalExpressionSyntax either =>
+                CodesIn(either.WhenTrue, codes).Concat(CodesIn(either.WhenFalse, codes)),
+            MemberAccessExpressionSyntax member
+                when codes.TryGetValue(string.Join('.', member.ToString().Split('.').TakeLast(2)), out var code) => [code],
+            _ => []
+        };
+
+    /// <summary>
+    /// The sentence written as a literal, as literals joined together or as a constant of the same
+    /// file, and null when it is anything else.
+    /// </summary>
+    private static string? FixedSentence(ExpressionSyntax expression) => expression switch
+    {
+        LiteralExpressionSyntax literal when literal.Kind() is SyntaxKind.StringLiteralExpression => literal.Token.ValueText,
+        BinaryExpressionSyntax sum when sum.Kind() is SyntaxKind.AddExpression =>
+            FixedSentence(sum.Left) is { } left && FixedSentence(sum.Right) is { } right ? left + right : null,
+        IdentifierNameSyntax name => expression.SyntaxTree.GetRoot().DescendantNodes()
+            .OfType<VariableDeclaratorSyntax>()
+            .Where(constant => constant.Identifier.Text == name.Identifier.Text
+                               && constant.Initializer is not null
+                               && constant.Parent?.Parent is FieldDeclarationSyntax field
+                               && field.Modifiers.Any(modifier => modifier.Kind() is SyntaxKind.ConstKeyword))
+            .Select(constant => FixedSentence(constant.Initializer!.Value))
+            .FirstOrDefault(),
+        _ => null
+    };
 
     /// <summary>
     /// Both api hosts, resolve the same culture.

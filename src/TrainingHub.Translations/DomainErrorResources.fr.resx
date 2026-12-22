@@ -482,4 +482,43 @@
   <data name="RoomClosure.RoomClosed" xml:space="preserve">
     <value>La salle est fermée pour au moins un de ces créneaux. Choisissez une autre salle ou un autre moment.</value>
   </data>
+  <data name="Enrollment.ProposalChanged" xml:space="preserve">
+    <value>La date de cette séance a changé depuis que vous l’avez lue. Consultez la plus récente avant de répondre.</value>
+  </data>
+  <data name="Enrollment.NothingToDecline" xml:space="preserve">
+    <value>Seule une séance déplacée depuis votre inscription, avant d’avoir commencé, peut être refusée.</value>
+  </data>
+  <data name="Enrollment.DeclineTooLate" xml:space="preserve">
+    <value>Cette séance a commencé. Elle ne peut plus être refusée.</value>
+  </data>
+  <data name="Enrollment.OccurrenceDeclined" xml:space="preserve">
+    <value>Vous avez déjà refusé cette séance. Votre place y a été rendue.</value>
+  </data>
+  <data name="Trainer.PhotoUnreadable" xml:space="preserve">
+    <value>Cette photo est illisible : le fichier est endommagé. Choisissez-en une autre.</value>
+  </data>
+  <data name="Enrollment.SeatUnchanged" xml:space="preserve">
+    <value>Un changement de place fait passer le participant à l’autre type de place.</value>
+  </data>
+  <data name="Enrollment.SessionNotCanceled" xml:space="preserve">
+    <value>La session n’est pas annulée : ses inscriptions ne prennent pas fin avec elle.</value>
+  </data>
+  <data name="FeedbackSurvey.InvalidTally" xml:space="preserve">
+    <value>Les totaux doivent provenir de notes de 1 à 5.</value>
+  </data>
+  <data name="FeedbackSurvey.SessionNotCompleted" xml:space="preserve">
+    <value>Les participants donnent leur avis sur une session une fois qu’elle est terminée.</value>
+  </data>
+  <data name="FeedbackSurvey.StillOpen" xml:space="preserve">
+    <value>Les moyennes peuvent être consultées une fois l’enquête fermée.</value>
+  </data>
+  <data name="FeedbackSurvey.TooFewAnswers" xml:space="preserve">
+    <value>Trop peu de réponses ont été reçues pour afficher des moyennes.</value>
+  </data>
+  <data name="TrainerCalendar.AlreadyReserved" xml:space="preserve">
+    <value>Le calendrier contient déjà un engagement pour cette séance.</value>
+  </data>
+  <data name="TrainingSession.DuplicateOccurrence" xml:space="preserve">
+    <value>Cette session a déjà une séance avec cet identifiant.</value>
+  </data>
 </root>
