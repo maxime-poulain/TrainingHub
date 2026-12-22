@@ -1079,32 +1079,38 @@ public sealed class NotificationComposerTests
 
     /// <summary>
     /// Session canceled, links to the training's public page, where its other sessions are offered
-    /// (ADR 0137).
+    /// (ADR 0137), whatever the cause: a training withdrawn may be on offer again by then.
     /// </summary>
-    [Fact]
-    public void SessionCanceled_LinksToTheTrainingsPage()
+    /// <param name="cause">Why the session was called off.</param>
+    [Theory]
+    [InlineData("TrainerUnavailable")]
+    [InlineData("TrainingWithdrawn")]
+    public void SessionCanceled_LinksToTheTrainingsPage(string cause)
     {
-        var notification = _sut.SessionCanceled("fr", "Grace", "C# avancé", TrainingId, SessionStart, "TrainerUnavailable");
+        var notification = _sut.SessionCanceled("fr", "Grace", "C# avancé", TrainingId, SessionStart, cause);
 
         notification.Body.Should().Contain(
             $"D'autres sessions de cette formation sont peut-être disponibles : https://web.test/catalog/{TrainingId}");
     }
 
     /// <summary>
-    /// Session canceled, of a withdrawn training or of one the Catalog no longer holds, links to the
-    /// catalog instead, since the training's page offers nothing (ADR 0137).
+    /// Session canceled, of a training that is not on offer, links to the catalog instead, whatever the
+    /// cause and even while the title is known, since the training's page answers nobody (NOT-18).
     /// </summary>
     /// <param name="title">The title, or none when the training is gone.</param>
     /// <param name="cause">Why the session was called off.</param>
     [Theory]
     [InlineData("Advanced C#", "TrainingWithdrawn")]
     [InlineData(null, "TrainerUnavailable")]
-    public void SessionCanceled_OfATrainingNoLongerOffered_LinksToTheCatalog(string? title, string cause)
+    [InlineData("Advanced C#", "TrainerUnavailable")]
+    [InlineData("Advanced C#", "BelowMinimum")]
+    [InlineData("Advanced C#", "TrainerWithdrawn")]
+    public void SessionCanceled_OfATrainingNotOnOffer_LinksToTheCatalog(string? title, string cause)
     {
-        var notification = _sut.SessionCanceled("en", "Grace", title, TrainingId, SessionStart, cause);
+        var notification = _sut.SessionCanceled("en", "Grace", title, null, SessionStart, cause);
 
         notification.Body.Should().Contain("Other trainings may be waiting for you in the catalog: https://web.test/catalog")
-            .And.NotContain(TrainingId.ToString());
+            .And.NotContain("https://web.test/catalog/");
     }
 
     /// <summary>

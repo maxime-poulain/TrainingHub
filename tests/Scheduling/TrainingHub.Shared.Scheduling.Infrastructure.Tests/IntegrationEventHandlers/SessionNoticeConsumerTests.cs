@@ -30,18 +30,22 @@ public sealed class SessionNoticeConsumerTests
     private readonly Mock<IParticipantAccountQuery> _participants = new();
     private readonly Mock<ITrainerAccountQuery> _trainer = new();
     private readonly Mock<ITrainingTitleQuery> _titles = new();
+    private readonly Mock<ITrainingOfferQuery> _offer = new();
     private readonly Mock<ISessionCancellationDeliveryQuery> _delivery = new();
     private readonly Mock<IEnrollmentRefundQuery> _refunds = new();
     private readonly Mock<INotificationComposer> _composer = new(MockBehavior.Strict);
     private readonly List<EmailMessage> _sent = [];
     private readonly Mock<IEmailSender> _emailSender = new();
 
-    /// <summary>Records every message sent.</summary>
-    public SessionNoticeConsumerTests() =>
+    /// <summary>Records every message sent, about a training on offer unless a test says otherwise.</summary>
+    public SessionNoticeConsumerTests()
+    {
         _emailSender
             .Setup(sender => sender.SendAsync(It.IsAny<EmailMessage>(), It.IsAny<CancellationToken>()))
             .Callback<EmailMessage, CancellationToken>((message, _) => _sent.Add(message))
             .Returns(Task.CompletedTask);
+        OnOffer(true);
+    }
 
     /// <summary>
     /// A cancellation, is written to every participant, in their own language and at their own address.
@@ -160,6 +164,7 @@ public sealed class SessionNoticeConsumerTests
 
         _sent.Should().BeEmpty();
         _titles.VerifyNoOtherCalls();
+        _offer.VerifyNoOtherCalls();
         _delivery.VerifyNoOtherCalls();
         _refunds.VerifyNoOtherCalls();
     }
@@ -172,13 +177,40 @@ public sealed class SessionNoticeConsumerTests
     {
         Holding(new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"));
         Titled(null);
+        OnOffer(false);
         _composer
-            .Setup(composer => composer.SessionCanceled("en", "Ada", null, TrainingId, StartsAt, "TrainingWithdrawn", null, null, null))
+            .Setup(composer => composer.SessionCanceled("en", "Ada", null, null, StartsAt, "TrainingWithdrawn", null, null, null))
             .Returns(new Notification("subject", "body"));
 
         await ParticipantsOfACancellation().HandleAsync(Canceled("TrainingWithdrawn", byTheSystem: true), CancellationToken.None);
 
         _sent.Should().ContainSingle().Which.Recipient.Should().Be("ada@example.org");
+    }
+
+    /// <summary>
+    /// A cancellation of a training that still has its title but is not on offer, hands the composer
+    /// no page to link to, whatever the cause, and asks the Catalog once for every participant (NOT-18).
+    /// </summary>
+    /// <param name="cause">Why the session was called off.</param>
+    [Theory]
+    [InlineData("TrainerUnavailable")]
+    [InlineData("BelowMinimum")]
+    [InlineData("TrainerWithdrawn")]
+    public async Task ACancellation_OfATrainingNotOnOffer_LeavesItsPageOut(string cause)
+    {
+        Holding(
+            new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "en"),
+            new ParticipantAccountDto("grace@example.org", "Grace", "Hopper", "en"));
+        Titled("Advanced C#");
+        OnOffer(false);
+        _composer
+            .Setup(composer => composer.SessionCanceled("en", It.IsAny<string?>(), "Advanced C#", null, StartsAt, cause, null, null, null))
+            .Returns(new Notification("subject", "body"));
+
+        await ParticipantsOfACancellation().HandleAsync(Canceled(cause, byTheSystem: cause != "TrainerUnavailable"), CancellationToken.None);
+
+        _sent.Should().HaveCount(2);
+        _offer.Verify(query => query.IsOnOfferAsync(TrainingId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     /// <summary>
@@ -302,7 +334,7 @@ public sealed class SessionNoticeConsumerTests
     }
 
     private NotifyParticipantsWhenTrainingSessionCanceledIntegrationEventHandler ParticipantsOfACancellation() =>
-        new(_participants.Object, _titles.Object, _delivery.Object, _refunds.Object, _composer.Object, _emailSender.Object);
+        new(_participants.Object, _titles.Object, _offer.Object, _delivery.Object, _refunds.Object, _composer.Object, _emailSender.Object);
 
     private NotifyTrainerWhenTrainingSessionCanceledIntegrationEventHandler TrainerOfACancellation() =>
         new(_trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
@@ -320,6 +352,11 @@ public sealed class SessionNoticeConsumerTests
         _participants
             .Setup(query => query.GetForRescheduleAsync(SessionId, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(participants);
+
+    private void OnOffer(bool isOnOffer) =>
+        _offer
+            .Setup(query => query.IsOnOfferAsync(TrainingId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(isOnOffer);
 
     private void Titled(string? title) =>
         _titles
