@@ -14,9 +14,11 @@
   Keep entity changes behind their root.
 - Propagate or handle each result. Use `Bind` for the next change, `Match` or `MatchAsync`
   for a returned answer and `Switch` for effects. Check state and pending events after a refusal.
-  Existing factories such as `OccurrenceOutcome.Given`, `SessionCancellation.ByTheSystem` and
-  `AttendanceEntry.Begin` return values directly. See ADR 0130 for the current guard. Review any
-  change to them together with their callers.
+- An aggregate or entity factory receives value objects that the application layer has already
+  built, and returns the object directly when it has no rule of its own, as `Trainer.Create` does.
+  It returns `Result<T>` only for a rule valid arguments can still break, as `Training.CreateAsync`
+  does for a full catalog (ADR 0130). `OccurrenceOutcome.Given`, `SessionCancellation.ByTheSystem`
+  and `AttendanceEntry.Begin` also return values directly.
 - Pass the current instant into the domain. Ask a port for a fact and let the aggregate decide.
   For decisions spanning roots, inspect the existing domain services. For example, scheduling
   a day must also reserve the trainer's time. Test concurrent writers against the actual boundary.

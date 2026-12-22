@@ -34,11 +34,20 @@ neighbor named on each line holds the real code, and it wins if this page ever d
 
 ## 2. Factories
 
-For a new business factory use `Result<T>` or `Task<Result<T>>` to return a value or errors.
-`Training.CreateAsync` answers `Task<Result<Training>>` and `AttendanceSheet.Open` answers
-`Result<AttendanceSheet>`. ADR 0130 records existing direct returns for `Trainer.Create`,
-`TrainingSession.CreateDraft` and `TrainerCalendar.OpenFor`. Changing those contracts
-requires tracing their callers. They do not set the convention for new methods.
+The application layer turns primitives into value objects, gathers their errors, and calls the
+factory only when every value is valid, as `TrainerProfileFactory` does for a trainer. The factory
+never checks again what a value object already guarantees.
+
+What the factory answers follows from the rules it owns (ADR 0130):
+
+- **No rule of its own: the object itself.** `Trainer.Create`, `TrainingSession.CreateDraft` and
+  `TrainerCalendar.OpenFor` have nothing to refuse once their arguments are valid.
+- **A rule that valid arguments can still break: `Result<T>` or `Task<Result<T>>`.**
+  `Training.CreateAsync` refuses a suspended trainer or a full catalog, and `AttendanceSheet.Open`
+  refuses an occurrence that has not started.
+
+A value object's own factory receives the primitives, so it answers `Result<T>` when it can refuse
+them.
 
 The factory takes value objects, one parameter each, not a parameter object of primitives: the
 shape of what the application layer receives is none of the domain's business. It may also be handed
