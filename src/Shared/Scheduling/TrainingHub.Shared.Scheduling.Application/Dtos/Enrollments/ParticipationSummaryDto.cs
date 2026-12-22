@@ -1,7 +1,7 @@
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 
 /// <summary>Observations for one enrollment, independent of the printable statement.</summary>
-public sealed class ParticipationSummaryDto
+public sealed record ParticipationSummaryDto
 {
     /// <summary>Marked present.</summary>
     public required int Present { get; init; }
@@ -11,6 +11,11 @@ public sealed class ParticipationSummaryDto
 
     /// <summary>Marked absent on an occurrence that was not called off.</summary>
     public required int Absent { get; init; }
+
+    /// <summary>
+    /// Absences caught up on in another session, each counted once and still counted as absent (ADR 0200).
+    /// </summary>
+    public int MadeUp { get; init; }
 
     /// <summary>Past or interrupted occurrences without a retained mark.</summary>
     public required int Unknown { get; init; }

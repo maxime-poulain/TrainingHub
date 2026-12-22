@@ -9,6 +9,7 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -20,7 +21,7 @@ namespace TrainingHub.Architecture.Tests.Rules;
 
 /// <summary>
 /// What keeps a session's seats and its enrollments telling the same story, and who hears of them
-/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143).
+/// (ADR 0127, ADR 0135, ADR 0136, ADR 0141, ADR 0142, ADR 0143, ADR 0200).
 /// </summary>
 /// <remarks>
 /// Two aggregates hold one fact between them: the session counts the seats taken, each enrollment
@@ -29,6 +30,9 @@ namespace TrainingHub.Architecture.Tests.Rules;
 /// </remarks>
 public sealed class EnrollmentRules
 {
+    private const string MakeUpDecision =
+        "a participant marked absent catches up in one class of another session of the same training, as a guest who holds a place on that date alone, and the absence stays recorded";
+
     /// <summary>
     /// No code takes or gives back a seat except the enrollment's domain service.
     /// </summary>
@@ -103,6 +107,46 @@ public sealed class EnrollmentRules
                 $"{call.Caller} calls {call.Called}. The seat given back and the refusal are one step; go through " +
                 $"{nameof(EnrollmentDomainService)}.{nameof(EnrollmentDomainService.DeclineOccurrence)}")
             .ShouldHold();
+
+    /// <summary>
+    /// No code gives a participant of another session a place except the enrollments' domain service.
+    /// </summary>
+    /// <remarks>
+    /// The booking and the place are two sides of one step, on two aggregates. A place taken without a
+    /// booking is held for nobody, and a booking without its place promises a seat the room may not have.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0200", MakeUpDecision)]
+    public void NoCode_SeatsAGuestExceptTheEnrollmentsDomainService()
+        => CallsFromOutsideTheDomainService(
+                (nameof(TrainingSession), "SeatAGuest"),
+                (nameof(MakeUp), "Propose"),
+                (nameof(MakeUp), "Book"),
+                (nameof(MakeUp), "Move"))
+            .Select(call =>
+                $"{call.Caller} calls {call.Called}. The booking and the place it holds are one step; go through " +
+                $"{nameof(EnrollmentDomainService)}")
+            .ShouldHold();
+
+    /// <summary>
+    /// A make-up names the enrollment marked absent, and never the account behind it.
+    /// </summary>
+    /// <remarks>
+    /// The enrollment forgets its participant 31 days after its operational window (ADR 0184). An
+    /// account copied here would outlive that, in a row no retention rule reads.
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0200", MakeUpDecision)]
+    public void AMakeUp_NamesTheEnrollment_AndNeverTheAccount()
+    {
+        var properties = typeof(MakeUp).GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+        properties.Should().Contain(property => property.PropertyType == typeof(EnrollmentId),
+            "whose absence it is goes through the enrollment (ADR 0200)");
+        properties.Where(property => property.PropertyType == typeof(UserId))
+            .Select(property => $"{nameof(MakeUp)}.{property.Name} names an account; ask the enrollment who its participant is (ADR 0200)")
+            .ShouldHold();
+    }
 
     // Who calls one of the named behaviors without being the enrollments' domain service, read off
     // the compiled bodies because the question is a call rather than a dependency. Every behavior
@@ -256,7 +300,7 @@ public sealed class EnrollmentRules
 
         erased.DomainEvents.Should().BeEmpty(
             "the participant of an erased account chose nothing, and the erasure is a fact of its own (ADR 0136)");
-        withdrawn.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ParticipantWithdrewDomainEvent>(
+        withdrawn.DomainEvents.OfType<ParticipantWithdrewDomainEvent>().Should().ContainSingle(
             "a participant's own withdrawal is announced, which is what makes the silence above a decision");
     }
 

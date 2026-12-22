@@ -171,6 +171,7 @@
   <data name="ManageExclusions" xml:space="preserve">
     <value>Исключение участников</value>
   </data>
+  <data name="MakeUpRequests" xml:space="preserve"><value>Запросы на отработку</value></data>
   <data name="Replacements" xml:space="preserve"><value>Замены преподавателей</value></data>
   <data name="MyCommitments" xml:space="preserve">
     <value>Моё расписание</value>

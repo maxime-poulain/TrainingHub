@@ -24,6 +24,12 @@ public sealed class AttendanceEntryHttpResponse
     /// <summary>The seat held that day, <c>Onsite</c> or <c>Remote</c>.</summary>
     public required string Seat { get; init; }
 
+    /// <summary>
+    /// Whether the participant belongs to another session and makes up a missed class here. They are marked
+    /// like anybody else and never evaluated.
+    /// </summary>
+    public bool IsGuest { get; init; }
+
     /// <summary>The mark taken: <c>NotRecorded</c>, <c>Present</c>, <c>Late</c> or <c>Absent</c>.</summary>
     public required string Mark { get; init; }
 

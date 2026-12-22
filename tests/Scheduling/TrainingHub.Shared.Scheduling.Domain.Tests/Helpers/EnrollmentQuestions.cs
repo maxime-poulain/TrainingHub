@@ -81,6 +81,11 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused
         => Task.FromResult(wasRefused);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<Enrollment>> GetGuestsAsync(
+        IReadOnlyCollection<EnrollmentId> ids, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Enrollment>>([]);
+
+    /// <inheritdoc />
     public void Add(Enrollment enrollment)
     {
     }

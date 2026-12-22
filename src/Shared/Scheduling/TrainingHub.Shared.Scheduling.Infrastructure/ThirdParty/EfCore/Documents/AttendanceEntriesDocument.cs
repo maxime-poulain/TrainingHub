@@ -31,7 +31,8 @@ internal static class AttendanceEntriesDocument
             [.. entry.Observations.Select(note => new StoredObservation(note.Text, note.RecordedAt))],
             [.. entry.Times.Select(time => new StoredTime(StoredSchedule.From(time.Schedule),
                 [.. time.Visits.Select(Store)], time.Breaks?.Select(Store).ToList(), time.ActualEnd,
-                time.Author.Value, time.RecordedAt, time.Reason?.Text))])));
+                time.Author.Value, time.RecordedAt, time.Reason?.Text))],
+            entry.IsGuest)));
 
     /// <summary>
     /// Rebuilds the lines of a sheet from its document.
@@ -45,7 +46,8 @@ internal static class AttendanceEntriesDocument
                 stored.Corrections?.ConvertAll(ReadCorrection),
                 stored.Observations?.ConvertAll(note => StoredValue.Read(
                     AttendanceObservation.Create(note.Text, note.RecordedAt), Column)),
-                stored.Times?.ConvertAll(ReadTime)),
+                stored.Times?.ConvertAll(ReadTime),
+                stored.IsGuest),
             Column));
 
     private static AttendanceCorrection ReadCorrection(StoredCorrection change)
@@ -56,10 +58,10 @@ internal static class AttendanceEntriesDocument
             change.CorrectedAt, change.IsAdministrative,
             change.Reason is null ? null : StoredValue.Read(AttendanceCorrectionReason.Create(change.Reason), Column)), Column);
 
-    // Sheets written before ADR 0168 only carry the first three fields.
+    // Sheets written before ADR 0168 only carry the first three fields. Before ADR 0200 nobody was a guest.
     private sealed record StoredEntry(Guid EnrollmentId, string Seat, string Mark,
         List<StoredCorrection>? Corrections = null, List<StoredObservation>? Observations = null,
-        List<StoredTime>? Times = null);
+        List<StoredTime>? Times = null, bool IsGuest = false);
 
     // Every correction written before administrative access was made by the trainer.
     private sealed record StoredCorrection(string PreviousMark, string NewMark, Guid Author, DateTimeOffset CorrectedAt,

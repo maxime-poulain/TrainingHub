@@ -340,7 +340,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if ((HasEverHadAnEnrollment || HasReplacementActivity || _occurrences.Exists(occurrence => occurrence.ReplacementVenue is not null))
+        if ((HasEverHadAnEnrollment || HostsAGuest || HasReplacementActivity || _occurrences.Exists(occurrence => occurrence.ReplacementVenue is not null))
             && (delivery.Mode != Delivery?.Mode || delivery.Location != Delivery?.Location))
         {
             return Result.Failure(TrainingSessionErrorCodes.DeliveryFrozen,
@@ -370,7 +370,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
                 // Somebody may hold a seat in the remote room: a changed address or instructions is
                 // what they must hear of (ADR 0139). Before the first seat, nobody is there to tell.
                 var remoteRoomChanged = Status == TrainingSessionStatus.Published
-                                        && HasEverHadAnEnrollment
+                                        && (HasEverHadAnEnrollment || HostsAGuest)
                                         && delivery.RemoteAccess != Delivery?.RemoteAccess;
 
                 Delivery = delivery;
@@ -1276,7 +1276,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
 
     private Result EnsureNobodyIsEnrolled()
     {
-        if (!Occupancy.Equals(SeatOccupancy.Empty))
+        if (!Occupancy.Equals(SeatOccupancy.Empty) || HostsAGuest)
         {
             return Result.Failure(TrainingSessionErrorCodes.HasParticipants,
                 "Somebody is enrolled in this session: it can no longer be taken back to a draft.");
@@ -1299,7 +1299,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
             return FinalSession();
         }
 
-        if (HasEverHadAnEnrollment)
+        if (HasEverHadAnEnrollment || HostsAGuest)
         {
             return Result.Failure(TrainingSessionErrorCodes.ScheduleFrozen,
                 "Somebody has enrolled: an occurrence now changes through a reschedule, and the session ends through a cancellation.");

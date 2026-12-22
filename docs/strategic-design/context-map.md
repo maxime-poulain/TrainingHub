@@ -10,7 +10,7 @@ keeping.
 flowchart TB
     subgraph built ["Built"]
         TC["<b>Training Catalog</b><br/>core domain<br/>Trainer · Training"]
-        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey"]
+        SC["<b>Scheduling</b><br/>core domain<br/>TrainingSession · TrainerCalendar · Enrollment · AttendanceSheet · FeedbackSurvey · MakeUp"]
         IA["<b>Identity &amp; Access</b><br/>supporting · off the shelf"]
         MS["<b>Media Storage</b><br/>generic · S3 protocol"]
         NT["<b>Notification</b><br/>generic · SMTP"]
@@ -203,10 +203,11 @@ trainers because it is never shown one.
 `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
 `ParticipantChangedSeatIntegrationEvent`, `ParticipantDeclinedOccurrenceIntegrationEvent`,
 `ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
+`MakeUpChangedIntegrationEvent`,
 `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
 `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
 `TrainingOccurrenceReminderDueIntegrationEvent`, committed to the
-outbox by thirty-four producers.
+outbox by thirty-five producers.
 For a reconfirmation invitation, the fact identifies an enrollment and the revision of the first
 class. Scheduling checks both at delivery. The account supplies the address and language (NOT-34).
 The replacement workflow (#256) separates the private invitation from the public postponement notice.

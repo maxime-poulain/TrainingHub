@@ -1,0 +1,178 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IMakeUpRequestClient MakeUpRequestClient
+@inject ITrainingSessionClient SessionClient
+@inject IStringLocalizer<MakeUpResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+@* The trainer's own classes to come of that training, soonest first, with the room as it stands.
+   Which one is equivalent is theirs to judge and the API's to accept: the list only spares them a
+   class that could not serve (ENR-76, ADR 0200). *@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            @if (_failed)
+            {
+                <MudAlert Severity="Severity.Error" Class="th-propose-failed">@L["ProposeLoadFailed"]</MudAlert>
+                <MudButton Color="Color.Primary" Class="th-propose-retry align-self-start" OnClick="LoadAsync">@Common["Retry"]</MudButton>
+            }
+            else if (_classes is null)
+            {
+                <MudProgressLinear Indeterminate="true" Class="th-propose-loading" aria-label="@L["Propose"]" />
+            }
+            else if (_classes.Count == 0)
+            {
+                <MudText Class="th-propose-none">@L["ProposeNone"]</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.body1">@L["ProposeChoose", SessionTimes.Day(Request.ClosesAt)]</MudText>
+                <MudRadioGroup T="Guid?" @bind-Value="_chosen" Class="th-propose-classes" aria-label="@L["Propose"]">
+                    @foreach (var (session, day) in _classes)
+                    {
+                        <MudRadio @key="day.Id" T="Guid?" Value="@((Guid?)day.Id)" Color="Color.Primary" Class="th-propose-class">
+                            <span class="d-block">@L["ClassLine", SessionTimes.Day(day.StartsAt), SessionTimes.Time(day.StartsAt), SessionTimes.Time(day.EndsAt)]</span>
+                            @if (session.Delivery is { } delivery)
+                            {
+                                <span class="d-block th-make-up-place">@L[$"Mode{delivery.Mode}"]</span>
+                                @if (delivery.OnsiteCapacity is { } capacity)
+                                {
+                                    <span class="d-block th-make-up-place">@L["SeatsTaken", day.OnsiteSeatsTaken, capacity]</span>
+                                }
+                            }
+                            @if (day.Id == Request.Class?.TrainingOccurrenceId && !Request.Reopened)
+                            {
+                                <span class="d-block th-make-up-place th-propose-considered">@L["ConsideredMark"]</span>
+                            }
+                        </MudRadio>
+                    }
+                </MudRadioGroup>
+                <MudText Typo="Typo.body2" Class="th-propose-holds-nothing">@L["ProposeHoldsNoPlace"]</MudText>
+            }
+            @foreach (var error in _errors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="th-make-up-error">@error</MudAlert>
+            }
+            @if (_stale)
+            {
+                <MudText Typo="Typo.body2" Class="th-make-up-stale">@L["StaleRequestHint"]</MudText>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Class="th-make-up-dismiss">@(_stale ? L["Close"] : Common["Cancel"])</MudButton>
+        @if (!_stale)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_chosen is null || _sending)" OnClick="SendAsync" Class="th-propose-send">
+                @if (_sending)
+                {
+                    <MudProgressCircular Class="ms-n1 me-2" Size="Size.Small" Indeterminate="true" />
+                }
+                @L["SendProposal"]
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const int PageSize = 100;
+
+    private List<(TrainingSessionHttpResponse Session, TrainingOccurrenceHttpResponse Day)>? _classes;
+    private Guid? _chosen;
+    private bool _failed;
+    private bool _sending;
+    private bool _stale;
+    private IReadOnlyList<string> _errors = [];
+
+    /// <summary>The request to answer.</summary>
+    [Parameter, EditorRequired]
+    public MakeUpRequestHttpResponse Request { get; set; } = null!;
+
+    /// <summary>Has the page behind read the requests again.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task> Changed { get; set; } = null!;
+
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    // Every session of the training is read before anything is shown: the API pages them newest
+    // first, so the soonest class may stand on the last page.
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        _classes = null;
+        _chosen = null;
+        try
+        {
+            List<TrainingSessionHttpResponse> sessions = [];
+            PagedHttpResponseOfTrainingSessionHttpResponse page;
+            var number = 1;
+            do
+            {
+                page = await SessionClient.GetTrainingSessionsByTrainingAsync(Request.TrainingId, number, PageSize);
+                sessions.AddRange(page.Items);
+            }
+            while (number++ < page.TotalPages);
+
+            var now = DateTimeOffset.UtcNow;
+            _classes =
+            [
+                .. sessions.Where(session => session.Status == "Published")
+                    .SelectMany(session => session.Occurrences, (session, day) => (session, day))
+                    .Where(item => !item.day.Postponed && item.day.StartsAt > now && item.day.StartsAt <= Request.ClosesAt)
+                    .OrderBy(item => item.day.StartsAt)
+            ];
+
+            // A class that was lost is not chosen again for the trainer.
+            var named = Request.Reopened ? null : Request.Class?.TrainingOccurrenceId;
+            _chosen = _classes.Exists(item => item.Day.Id == named) ? named : null;
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _failed = true;
+        }
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SendAsync()
+    {
+        if (_sending || _classes?.Find(item => item.Day.Id == _chosen) is not { Day: { } day } choice)
+        {
+            return;
+        }
+
+        _sending = true;
+        _errors = [];
+        try
+        {
+            await MakeUpRequestClient.ProposeMakeUpAsync(Request.Id,
+                new MakeUpClassHttpRequest { TrainingSessionId = choice.Session.Id, TrainingOccurrenceId = day.Id });
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            _errors = [.. ProblemDetailsMessages.Read(refusal.Result, L["AnswerRefused"])];
+            _stale = MakeUps.IsStale(refusal);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            _errors = [L["AnswerFailed"]];
+            _stale = true;
+        }
+        finally
+        {
+            _sending = false;
+        }
+
+        if (_stale || _errors.Count == 0)
+        {
+            await Changed();
+        }
+    }
+}

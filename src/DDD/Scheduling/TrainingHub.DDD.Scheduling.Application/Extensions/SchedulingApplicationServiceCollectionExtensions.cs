@@ -1,3 +1,4 @@
+using TrainingHub.DDD.Scheduling.Application.Services.MakeUpServices;
 using TrainingHub.DDD.Scheduling.Application.Services.PersonalCalendarServices;
 using Microsoft.Extensions.DependencyInjection;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerReplacementServices;
@@ -29,6 +30,7 @@ public static class SchedulingApplicationServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddTransient<IMakeUpApplicationService, MakeUpApplicationService>();
         services.AddTransient<ITrainerReplacementApplicationService, TrainerReplacementApplicationService>();
         services.AddTransient<IPersonalCalendarApplicationService, PersonalCalendarApplicationService>();
         services.AddTransient<ITrainerCalendarApplicationService, TrainerCalendarApplicationService>();

@@ -45,8 +45,8 @@ public sealed class FeedbackSurveyStorageTests : IAsyncLifetime
         await using (var context = _store.OpenSession())
         {
             await new AttendanceSettlement(new TrainingSessionRepository(context), new EnrollmentRepository(context),
-                new AttendanceSheetRepository(context), new FeedbackSurveyRepository(context), new SchedulingUnitOfWork(context),
-                new ManualClock(presumable)).SettleDueAsync(10);
+                new AttendanceSheetRepository(context), new FeedbackSurveyRepository(context), new MakeUpRepository(context),
+                new SchedulingUnitOfWork(context), new ManualClock(presumable)).SettleDueAsync(10);
         }
 
         var survey = (await ReadAsync(session.Id.Value))!;

@@ -86,7 +86,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         {
             dispatcher.Enrollments = new EnrollmentRepository(context);
             await new AttendanceSettlement(new TrainingSessionRepository(context), dispatcher.Enrollments,
-                    new AttendanceSheetRepository(context), new FeedbackSurveyRepository(context),
+                    new AttendanceSheetRepository(context), new FeedbackSurveyRepository(context), new MakeUpRepository(context),
                     new SchedulingUnitOfWork(context), new FixedClock(due ? Presumable : Presumable.AddMinutes(-1)))
                 .SettleDueAsync(50);
         }
@@ -363,6 +363,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
                 new EnrollmentRepository(context),
                 new AttendanceSheetRepository(context),
                 new FeedbackSurveyRepository(context),
+                new MakeUpRepository(context),
                 new SchedulingUnitOfWork(context),
                 new FixedClock(now))
             .SettleDueAsync(batchSize);

@@ -762,6 +762,78 @@
   <data name="ReturnedFromBreakClassesUndated" xml:space="preserve">
     <value>Séances finalement suivies : {0}. Elles n’ont pas encore de nouvelle date.</value>
   </data>
+  <data name="MakeUpProposedSubject" xml:space="preserve">
+    <value>Une séance de rattrapage vous est proposée</value>
+  </data>
+  <data name="MakeUpProposedBody" xml:space="preserve">
+    <value>Le formateur vous propose une séance d’une autre session pour rattraper celle que vous avez manquée. Aucune place n’est réservée tant que vous n’avez pas confirmé.</value>
+  </data>
+  <data name="MakeUpMovedSubject" xml:space="preserve">
+    <value>Votre séance de rattrapage a une nouvelle date</value>
+  </data>
+  <data name="MakeUpMovedBody" xml:space="preserve">
+    <value>La séance proposée a été déplacée. La place que vous aviez a été rendue : confirmez à nouveau si la nouvelle date vous convient.</value>
+  </data>
+  <data name="MakeUpBookedSubject" xml:space="preserve">
+    <value>Votre séance de rattrapage est réservée</value>
+  </data>
+  <data name="MakeUpBookedBody" xml:space="preserve">
+    <value>Votre place est réservée pour cette seule séance, sans frais. Votre inscription indique comment y accéder. La séance manquée reste notée comme une absence.</value>
+  </data>
+  <data name="MakeUpRefusedSubject" xml:space="preserve">
+    <value>Aucune séance de rattrapage n’a été trouvée</value>
+  </data>
+  <data name="MakeUpRefusedBody" xml:space="preserve">
+    <value>Le formateur n’a pas de séance équivalente à vous proposer. Vous pouvez refaire une demande tant que le rattrapage reste possible.</value>
+  </data>
+  <data name="MakeUpReopenedSubject" xml:space="preserve">
+    <value>Votre séance de rattrapage n’aura pas lieu</value>
+  </data>
+  <data name="MakeUpReopenedBody" xml:space="preserve">
+    <value>La séance prévue ne peut plus servir de rattrapage. Votre demande est retournée au formateur et vous n’avez rien à faire.</value>
+  </data>
+  <data name="MakeUpTraining" xml:space="preserve">
+    <value>Formation : « {0} »</value>
+  </data>
+  <data name="MakeUpMissedClass" xml:space="preserve">
+    <value>Séance manquée : {0} à {1}, heure de Bruxelles</value>
+  </data>
+  <data name="MakeUpHostClass" xml:space="preserve">
+    <value>Autre séance : {0} à {1}, heure de Bruxelles</value>
+  </data>
+  <data name="MakeUpConfirmBy" xml:space="preserve">
+    <value>Confirmez avant {0} à {1}, heure de Bruxelles. Ensuite, le formateur devra vous la proposer à nouveau.</value>
+  </data>
+  <data name="MakeUpEnrollmentLink" xml:space="preserve">
+    <value>Votre inscription : {0}</value>
+  </data>
+  <data name="MakeUpTrainerRequestedSubject" xml:space="preserve">
+    <value>Un participant demande à rattraper une séance</value>
+  </data>
+  <data name="MakeUpTrainerRequestedBody" xml:space="preserve">
+    <value>{0} demande à rattraper une séance où son absence a été notée. Proposez une séance équivalente de l’une de vos sessions, ou refusez.</value>
+  </data>
+  <data name="MakeUpTrainerReopenedSubject" xml:space="preserve">
+    <value>Une demande de rattrapage attend une autre séance</value>
+  </data>
+  <data name="MakeUpTrainerReopenedBody" xml:space="preserve">
+    <value>La séance proposée à {0} ne peut plus servir de rattrapage. Proposez-en une autre, ou refusez.</value>
+  </data>
+  <data name="MakeUpTrainerBookedSubject" xml:space="preserve">
+    <value>Un participant rattrapera une séance chez vous</value>
+  </data>
+  <data name="MakeUpTrainerBookedBody" xml:space="preserve">
+    <value>{0} a confirmé la séance ci-dessous et figurera sur sa feuille de présence en tant qu’invité.</value>
+  </data>
+  <data name="MakeUpTrainerCanceledSubject" xml:space="preserve">
+    <value>Un participant renonce à une séance de rattrapage</value>
+  </data>
+  <data name="MakeUpTrainerCanceledBody" xml:space="preserve">
+    <value>{0} ne rattrapera pas la séance manquée à cette date. La place éventuellement réservée a été rendue.</value>
+  </data>
+  <data name="MakeUpTrainerAction" xml:space="preserve">
+    <value>Une séance de rattrapage commence au plus tard le {0}. Répondez depuis vos demandes de rattrapage : {1}</value>
+  </data>
   <data name="NewDatePending" xml:space="preserve">
     <value>La séance « {0} » prévue le {1} à {2}, heure de Bruxelles, a été reportée le {3}. Elle n’a toujours pas de nouvelle date.</value>
   </data>

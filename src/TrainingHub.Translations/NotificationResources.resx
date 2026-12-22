@@ -762,6 +762,78 @@
   <data name="ReturnedFromBreakClassesUndated" xml:space="preserve">
     <value>Classes they will attend after all: {0}. They have no new date yet.</value>
   </data>
+  <data name="MakeUpProposedSubject" xml:space="preserve">
+    <value>A make-up class is proposed to you</value>
+  </data>
+  <data name="MakeUpProposedBody" xml:space="preserve">
+    <value>The trainer proposes a class of another session to make up for the one you missed. No place is held until you confirm.</value>
+  </data>
+  <data name="MakeUpMovedSubject" xml:space="preserve">
+    <value>Your make-up class has a new date</value>
+  </data>
+  <data name="MakeUpMovedBody" xml:space="preserve">
+    <value>The class proposed to you has moved. Any place you held was given back, so confirm again if the new date suits you.</value>
+  </data>
+  <data name="MakeUpBookedSubject" xml:space="preserve">
+    <value>Your make-up class is booked</value>
+  </data>
+  <data name="MakeUpBookedBody" xml:space="preserve">
+    <value>Your place is held for that class only, free of charge. Your enrollment shows how to get in. The missed class stays marked as an absence.</value>
+  </data>
+  <data name="MakeUpRefusedSubject" xml:space="preserve">
+    <value>No make-up class was found</value>
+  </data>
+  <data name="MakeUpRefusedBody" xml:space="preserve">
+    <value>The trainer has no equivalent class to offer you. You can ask again while the class can still be made up.</value>
+  </data>
+  <data name="MakeUpReopenedSubject" xml:space="preserve">
+    <value>Your make-up class will not take place</value>
+  </data>
+  <data name="MakeUpReopenedBody" xml:space="preserve">
+    <value>The class you were to attend cannot make up for the one you missed. Your request went back to the trainer, and you have nothing to do.</value>
+  </data>
+  <data name="MakeUpTraining" xml:space="preserve">
+    <value>Training: “{0}”</value>
+  </data>
+  <data name="MakeUpMissedClass" xml:space="preserve">
+    <value>Missed class: {0} at {1}, Brussels time</value>
+  </data>
+  <data name="MakeUpHostClass" xml:space="preserve">
+    <value>Other class: {0} at {1}, Brussels time</value>
+  </data>
+  <data name="MakeUpConfirmBy" xml:space="preserve">
+    <value>Confirm before {0} at {1}, Brussels time. After that, the trainer will have to propose it again.</value>
+  </data>
+  <data name="MakeUpEnrollmentLink" xml:space="preserve">
+    <value>Your enrollment: {0}</value>
+  </data>
+  <data name="MakeUpTrainerRequestedSubject" xml:space="preserve">
+    <value>A participant asks to make up a class</value>
+  </data>
+  <data name="MakeUpTrainerRequestedBody" xml:space="preserve">
+    <value>{0} asks to make up a class they were marked absent from. Propose an equivalent class of one of your sessions, or refuse.</value>
+  </data>
+  <data name="MakeUpTrainerReopenedSubject" xml:space="preserve">
+    <value>A make-up request needs another class</value>
+  </data>
+  <data name="MakeUpTrainerReopenedBody" xml:space="preserve">
+    <value>The class proposed to {0} can no longer make up for the missed one. Propose another one, or refuse.</value>
+  </data>
+  <data name="MakeUpTrainerBookedSubject" xml:space="preserve">
+    <value>A participant will make up a class with you</value>
+  </data>
+  <data name="MakeUpTrainerBookedBody" xml:space="preserve">
+    <value>{0} confirmed the class below and will be on its attendance sheet as a guest.</value>
+  </data>
+  <data name="MakeUpTrainerCanceledSubject" xml:space="preserve">
+    <value>A participant gave up a make-up class</value>
+  </data>
+  <data name="MakeUpTrainerCanceledBody" xml:space="preserve">
+    <value>{0} will not make up the missed class there. Any place held was given back.</value>
+  </data>
+  <data name="MakeUpTrainerAction" xml:space="preserve">
+    <value>A make-up class starts by {0} at the latest. Answer from your make-up requests: {1}</value>
+  </data>
   <data name="NewDatePending" xml:space="preserve">
     <value>The “{0}” class planned on {1} at {2}, Brussels time, was postponed on {3}. It still has no new date.</value>
   </data>

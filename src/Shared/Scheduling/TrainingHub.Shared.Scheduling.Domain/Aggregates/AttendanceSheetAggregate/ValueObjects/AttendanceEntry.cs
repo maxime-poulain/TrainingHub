@@ -37,6 +37,21 @@ public sealed class AttendanceEntry : ValueObject
     /// <summary>Evidence revisions in write order, including superseded values.</summary>
     public IReadOnlyList<AttendanceTime> Times { get; private init; }
 
+    /// <summary>
+    /// Whether the enrollment belongs to another session and attends this one class to make up for one
+    /// it missed (ADR 0200).
+    /// </summary>
+    public bool IsGuest { get; private init; }
+
+    /// <summary>
+    /// Whether this line shows that its guest caught up on the class they missed: present or late, on
+    /// a class recorded as given.
+    /// </summary>
+    /// <param name="outcome">What became of the class.</param>
+    /// <returns>Whether the absence is made up, as the current mark says it.</returns>
+    public bool MakesUp(OccurrenceOutcome? outcome)
+        => IsGuest && outcome is { SaysTheOccurrenceWasGiven: true } && (Mark == AttendanceMark.Present || Mark == AttendanceMark.Late);
+
     /// <summary>Only evidence for the current schedule and an attendee can support a duration.</summary>
     public int? AttendedMinutes(OccurrenceSchedule schedule, OccurrenceOutcome? outcome)
         => (Mark == AttendanceMark.Present || Mark == AttendanceMark.Late)
@@ -45,7 +60,7 @@ public sealed class AttendanceEntry : ValueObject
 
     private AttendanceEntry(EnrollmentId enrollmentId, DeliveryChoice seat, AttendanceMark mark,
         IReadOnlyList<AttendanceCorrection> corrections, IReadOnlyList<AttendanceObservation> observations,
-        IReadOnlyList<AttendanceTime> times)
+        IReadOnlyList<AttendanceTime> times, bool isGuest)
     {
         EnrollmentId = enrollmentId;
         Seat = seat;
@@ -53,6 +68,7 @@ public sealed class AttendanceEntry : ValueObject
         Corrections = corrections;
         Observations = observations;
         Times = times;
+        IsGuest = isGuest;
     }
 
     /// <summary>
@@ -60,13 +76,14 @@ public sealed class AttendanceEntry : ValueObject
     /// </summary>
     /// <param name="enrollmentId">The enrollment.</param>
     /// <param name="seat">The seat it holds for the occurrence.</param>
+    /// <param name="isGuest">Whether it is held to make up for a class of another session.</param>
     /// <returns>The line.</returns>
-    public static AttendanceEntry Begin(EnrollmentId enrollmentId, DeliveryChoice seat)
+    public static AttendanceEntry Begin(EnrollmentId enrollmentId, DeliveryChoice seat, bool isGuest = false)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(seat);
 
-        return new AttendanceEntry(enrollmentId, seat, AttendanceMark.NotRecorded, [], [], []);
+        return new AttendanceEntry(enrollmentId, seat, AttendanceMark.NotRecorded, [], [], [], isGuest);
     }
 
     /// <summary>
@@ -78,10 +95,11 @@ public sealed class AttendanceEntry : ValueObject
     /// <param name="corrections">The recorded changes, absent on older sheets.</param>
     /// <param name="observations">The trainer's observations, absent on older sheets.</param>
     /// <param name="times">Observed attendance revisions.</param>
+    /// <param name="isGuest">Whether the seat was held to make up for a class of another session.</param>
     /// <returns>The line or the reason its recorded history is invalid.</returns>
     public static Result<AttendanceEntry> Create(EnrollmentId enrollmentId, DeliveryChoice seat, AttendanceMark mark,
         IReadOnlyList<AttendanceCorrection>? corrections = null, IReadOnlyList<AttendanceObservation>? observations = null,
-        IReadOnlyList<AttendanceTime>? times = null)
+        IReadOnlyList<AttendanceTime>? times = null, bool isGuest = false)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
         ArgumentNullException.ThrowIfNull(seat);
@@ -103,7 +121,7 @@ public sealed class AttendanceEntry : ValueObject
             ? MissingMark()
             : Result<AttendanceEntry>.Success(new AttendanceEntry(enrollmentId, seat, mark,
                 Array.AsReadOnly(corrections?.ToArray() ?? []), Array.AsReadOnly(observations?.ToArray() ?? []),
-                Array.AsReadOnly(times?.ToArray() ?? [])));
+                Array.AsReadOnly(times?.ToArray() ?? []), isGuest));
     }
 
     internal Result<AttendanceEntry> WithMark(AttendanceMark mark, UserId author, DateTimeOffset now)
@@ -125,7 +143,7 @@ public sealed class AttendanceEntry : ValueObject
         }
 
         return Mark == AttendanceMark.NotRecorded
-            ? Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark, Corrections, Observations, Times))
+            ? Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark, Corrections, Observations, Times, IsGuest))
             : WithCorrection(mark, author, now, null);
     }
 
@@ -133,7 +151,7 @@ public sealed class AttendanceEntry : ValueObject
         AttendanceCorrectionReason? reason)
         => AttendanceCorrection.Create(Mark, mark, author, now, reason).Bind(correction =>
                 Result<AttendanceEntry>.Success(new AttendanceEntry(EnrollmentId, Seat, mark,
-                    Array.AsReadOnly<AttendanceCorrection>([.. Corrections, correction]), Observations, Times)));
+                    Array.AsReadOnly<AttendanceCorrection>([.. Corrections, correction]), Observations, Times, IsGuest)));
 
     internal Result<AttendanceEntry> WithTime(AttendanceTime time, int expectedRevision)
     {
@@ -164,11 +182,11 @@ public sealed class AttendanceEntry : ValueObject
         return Result<AttendanceEntry>.Success(Times.Count > 0 && Times[^1].SameEvidence(time)
             ? this
             : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections, Observations,
-                Array.AsReadOnly<AttendanceTime>([.. Times, time])));
+                Array.AsReadOnly<AttendanceTime>([.. Times, time]), IsGuest));
     }
 
     internal AttendanceEntry WithoutObservations()
-        => Observations.Count == 0 ? this : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections, [], Times);
+        => Observations.Count == 0 ? this : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections, [], Times, IsGuest);
 
     internal Result<AttendanceEntry> WithObservation(AttendanceObservation observation)
         => Mark == AttendanceMark.NotRecorded
@@ -176,7 +194,7 @@ public sealed class AttendanceEntry : ValueObject
             : Result<AttendanceEntry>.Success(Observations.Count > 0 && Observations[^1].Text == observation.Text
                 ? this
                 : new AttendanceEntry(EnrollmentId, Seat, Mark, Corrections,
-                    Array.AsReadOnly<AttendanceObservation>([.. Observations, observation]), Times));
+                    Array.AsReadOnly<AttendanceObservation>([.. Observations, observation]), Times, IsGuest));
 
     private static Result<AttendanceEntry> MissingMark()
         => Result<AttendanceEntry>.Failure(AttendanceSheetErrorCodes.MarkRequired,
@@ -188,6 +206,7 @@ public sealed class AttendanceEntry : ValueObject
         yield return EnrollmentId;
         yield return Seat;
         yield return Mark;
+        yield return IsGuest;
         foreach (var correction in Corrections)
         {
             yield return correction;

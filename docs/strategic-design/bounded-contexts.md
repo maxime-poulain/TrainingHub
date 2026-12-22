@@ -317,7 +317,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-two consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-four consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
@@ -325,7 +325,7 @@ verification, the account's language, account erasure.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
   changes, the account's erasure, a session completed or canceled, an occurrence moved or
   postponed without a date, canceled alone, held elsewhere or declined, a date still missing, a colleague invited, a seat offered, taken, given back or
-  changed for one occurrence, a break asked for, answered or ended early, a reconfirmation invitation due, a remote room changed or an occurrence a day away, a training handed
+  changed for one occurrence, a break asked for, answered or ended early, a make-up class asked for or changed, a reconfirmation invitation due, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
   `TrainerReinstatedIntegrationEvent`, `TrainingWithheldIntegrationEvent`,
@@ -339,6 +339,7 @@ verification, the account's language, account erasure.
   `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`, `ParticipantDeclinedOccurrenceIntegrationEvent`,
   `ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
+  `MakeUpChangedIntegrationEvent`,
   `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
   `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
@@ -369,6 +370,9 @@ verification, the account's language, account erasure.
 - **Break.** A request reaches the responsible trainer, their answer the participant, and an early
   return the trainer. While on break the participant still reads that a date changed, and receives
   neither the reminder nor the way in of a class they miss (NOT-39, NOT-40).
+- **Make-up class.** Each step is told to whoever did not decide it. A guest is reminded of the class
+  they booked and hears what changes about it, and nothing of the host session's other dates
+  (NOT-41 to NOT-44).
 - **Missing date.** Scheduling stages a reminder to the trainer, then an alert to the administrators,
   whose accounts Identity answers through `IAdministrationAccountQuery` (NOT-38).
 - **Simulated SMS.** Independent consumers use `ISmsSender` before either start for a dated
@@ -510,7 +514,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **TrainingSession** | One planned delivery of a training, made of one or more occurrences | Aggregate root; born a draft, for one training and one trainer |
 | **TrainerCalendar** | Everything one trainer is committed to deliver | Aggregate root; one per trainer, identified by the trainer; refuses an overlap |
 | **TrainingSessionStatus** | Where a session stands | `Draft`, `Published`, `Canceled`, `Completed` or `Discarded`. Canceled and completed sessions refuse every change. Only drafts without enrollment history can be discarded. The same commit removes them |
-| **AttendanceSheet** | What was recorded of one occurrence: who was there, and whether the occurrence was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the occurrence began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat for that occurrence. The trainer can close it after the occurrence ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
+| **AttendanceSheet** | What was recorded of one occurrence: who was there, and whether the occurrence was given | Aggregate root; one per occurrence, opened by its trainer, by the cancellation of a session after the occurrence began, or by the settlement ([ADR 0149](../adr/0149-build-the-attendance-sheet-on-three-ways-to-open-it.md)); lists the enrollments that held a seat for that occurrence, and the guests who make up a class there, marked as such ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)). The trainer can close it after the occurrence ends. Cancellation can record an interruption before then (ADR 0162). Its outcome never changes ([ADR 0145](../adr/0145-prove-a-day-by-the-attendance-sheet-its-trainer-closes.md)) |
 | **EvaluationScore** | A grade for one attendee | Integer from 0 to 10. A grade below 6 requires an explanation. Below 3 it is negative. |
 | **FeedbackSurvey** | What the participants of one completed session think of it | Aggregate root; one per completed session, open for 14 days. It takes one answer per invited enrollment and stores none ([ADR 0204](../adr/0204-add-up-anonymous-answers-and-never-store-one.md)) |
 | **FeedbackAnswer** | The four ratings one participant sends | Content, trainer, organization and recommendation, all required. It ends in the tally and is never kept (ENR-96) |
@@ -580,6 +584,11 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AccommodationRequest** | The practical needs a participant shares in order to attend, on their enrollment alone | At least one need, each once, never without a consent; replaced whole, and deleted when the enrollment or the session ends; no event carries it ([ADR 0202](../adr/0202-keep-a-participants-practical-needs-on-their-enrollment-alone.md)) |
 | **AccommodationNeed** | One thing to arrange for a participant, never why | One of five values. A refusal does not repeat what was sent |
 | **AccommodationConsent** | The participant's agreement to share their needs | Exists only once given, with its instant |
+| **MakeUp** | One absence followed up in one class of another session of the same training | Aggregate root; names the enrollment and never the account; one open per absence, which a filtered unique index settles; the place itself is counted by the host occurrence ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)) |
+| **HostClass** | The class proposed or booked to make up another | Its session, its occurrence and the start the participant was shown; one that moved since asks for a new confirmation |
+| **MakeUpDates** | The instants a make-up lives by | The missed start, ninety days after which no class may start, and the end of the twenty-four hours to confirm, never past the class's start |
+| **MakeUpStatus** | Where a make-up stands | `Requested`, `Proposed` or `Booked` while open; `Refused`, `Canceled`, `Closed` or `Missed` once over |
+| **MakeUpStep** | What just happened to a make-up | What a notice is about, such as `Moved` or `Reopened`, which the status alone would not tell |
 | **LostTeaching** | The occurrences one participant was promised and no longer has | Those canceled since they enrolled and those they declined, each counted once; owed at the end by duration |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
 | **Reprimand** | A formal warning for a single incident during the enrollment | Records the severity, decision maker and time. The decision to exclude remains separate. |
@@ -590,7 +599,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **HandoverStep** | What staff attest about handing over an exclusion | `InPerson` or `Video` for the meeting, `Refused` when the participant does not sign, `Handwritten` or `Electronic` for the signature |
 | **CorrectedExclusion** | The original decision and its administrative correction | Retains the decision maker, grounds and time together with the administrator and the correction time. |
 | **EnrollmentStatus** | Where an enrollment stands | `Confirmed`, `Withdrawn`, `Left`, `Refused`, `Excluded` or `Canceled` with its session. Confirmation survives the last occurrence and carries no attendance verdict. |
-| **EnrollmentDomainService** | The one way a seat is taken, changed for an occurrence or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each occurrence's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)) |
+| **EnrollmentDomainService** | The one way a seat is taken, changed for an occurrence or given back | Domain service; refuses the session's own trainer, an address not verified and a second seat, then asks the session for the seat and starts the enrollment; changes the seat of one occurrence until forty-eight hours before it starts; withdraws only before the first occurrence starts, and gives each occurrence's seat back ([ADR 0127](../adr/0127-enroll-a-member-through-an-aggregate-of-its-own.md)); gives back an erased account's seat without announcing it, and ends an enrollment as `Canceled` when its session is ([ADR 0135](../adr/0135-cancel-the-enrollments-with-their-session.md)); takes and gives back the place of a guest for one occurrence ([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)) |
 | **TrainingSessionPlanningDomainService** | The one way a session and its trainer's calendar change together | Domain service; plans, moves, removes and reschedules an occurrence, cancels and discards a session, withdraws its training or its trainer, and settles its enrollment at the close; asks the session first, the calendar second, and changes both or neither |
 | **TrainingWithdrawal** | How a training left the trainer who planned its sessions | `Final` for a deletion or a transfer, `Reversible` for an unpublication or a withholding. A published session with occupied seats stays open only to its current participants |
 | **TrainerWithdrawal** | How the trainer of a session was taken away from it | `Final` for a deletion with the account, `Reversible` for a suspension. Either cancels published sessions unless already over. Suspension preserves all drafts |
@@ -629,6 +638,7 @@ onward.
 - `Enrollment` — one member's seat in one session, and what became of it.
 - `AttendanceSheet` — what was recorded of one occurrence of a session, and whether it was given.
 - `FeedbackSurvey` — what the participants of one completed session think of it, added up.
+- `MakeUp` — one missed class to follow in another session, and what became of the request.
 
 Each is its own consistency boundary, and they name each other by identifier only. They commit
 together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `scheduling` schema
@@ -668,6 +678,11 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   one open break at most, which ends with it
   ([ENR-67 to ENR-73](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
   [ADR 0199](../adr/0199-keep-the-seat-of-a-participant-on-break.md)).
+- A guest who makes up a missed class holds a place on that date alone, taken after the waiting
+  list. The host session counts them in the room of that occurrence, and nowhere else. The absence
+  stays recorded, and is made up once at most
+  ([ENR-74 to ENR-84](../functional/scheduling-rules.md#8-enrollment-and-withdrawal),
+  [ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)).
 - A reservation changes the session and calendar together. A trainer can declare an
   unavailable period independently. It prevents new bookings and flags commitments that
   need to move. The calendar requires 60 free minutes between physical locations and
@@ -703,7 +718,7 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
 - A session's occupancy is the count of the enrollments that hold a seat in it, and of those its
   cancellation ended: a seat is taken or given back
   by `EnrollmentDomainService` alone, with the enrollment it belongs to. Each occurrence counts the
-  seats held for that occurrence, and the room's capacity is judged per occurrence: a participant changes seat for
+  seats held for that occurrence, a guest's included, and the room's capacity is judged per occurrence: a participant changes seat for
   one occurrence, toward the room only while it has a seat left for that occurrence
   ([ADR 0142](../adr/0142-let-a-participant-change-seat-for-one-occurrence.md)). A member holds one seat
   per session, which a filtered unique index settles when two requests race; they do not enroll in
@@ -799,8 +814,8 @@ needs from the catalog, and of an account, arrives through the layers no context
 | Actor | What they may do | Status |
 |---|---|---|
 | **Administrator** | Find participants with recorded marks by both names and correct one mark with a confidential reason | Implemented on both stacks. Only the trainer may supply the first mark, except in answer to a request after the trainer’s window (ADM-07, ATT-13, ATT-31). |
-| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; approve or refuse a participant's request for a break; open the attendance sheet of an occurrence of their own session, take each participant's mark, close it or declare the occurrence not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25), and a request for a break is answered from the Participants tab (ENR-68). A session of somebody else's is not found rather than forbidden |
-| **Member** | Enroll in a published session of somebody else's, in a seat it offers, once they confirmed the prerequisites of its training; change the seat held for one occurrence; withdraw before it begins; ask for a break with a date of return, take the request back or return early; read their own enrollments, each with its session, the title enrolled under and its training's present title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat per occurrence and the break (ENR-67, ENR-72). An enrollment of somebody else's is not found |
+| **Trainer** | Create a session for one of their own trainings, plan, move and remove its occurrences, describe how it is delivered, when it can be enrolled in, the fewest participants it needs and its price, publish it, return it to draft or discard the draft before the first enrollment, reschedule an occurrence and cancel a published session, read it back and read who holds a seat; approve or refuse a participant's request for a break; propose a class to a participant who asks to make one up, or refuse; open the attendance sheet of an occurrence of their own session, take each participant's mark, close it or declare the occurrence not given, and read it | Implemented, on both stacks, with screens reached from each training's "Sessions" — the attendance sheet opens from the Planning tab (ATT-24, ATT-25), and a request for a break is answered from the Participants tab (ENR-68). A session of somebody else's is not found rather than forbidden |
+| **Member** | Enroll in a published session of somebody else's, in a seat it offers, once they confirmed the prerequisites of its training; change the seat held for one occurrence; withdraw before it begins; ask for a break with a date of return, take the request back or return early; ask to make up a class they missed, confirm the class proposed or give it up; read their own enrollments, each with its session, the title enrolled under and its training's present title | Implemented, on both stacks, with screens: the catalog's training page and "My enrollments", which offers the change of seat per occurrence and the break (ENR-67, ENR-72). An enrollment of somebody else's is not found |
 | **Visitor** | Read the sessions a training is offered in — when, how, where, at what price, how many seats are left — without signing in | Implemented, on both stacks, under the catalog's training page ([ADR 0128](../adr/0128-offer-a-trainings-sessions-to-anybody-and-show-a-member-what-they-enrolled-in.md)) |
 
 ### Business capabilities
@@ -869,9 +884,13 @@ Every one of them exists twice, once per application style.
 | Cancel one occurrence, or hold it elsewhere | Trainer or administrator | `TrainingSession` and the calendar of whoever teaches it, through `TrainingSessionPlanningDomainService`. The slot confirmed must be the present one (CAN-07, SES-29). |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
 | Ask for accommodations, change or withdraw the request | Participant | `Enrollment`, once its session is known to have a class left that they attend. Withdrawing deletes the request (ENR-85, ENR-86). |
-| Read the accommodation requests of a session | Responsible trainer, replacement or administrator | `Enrollment`, for the classes the caller must act on, without those missed on break. A replacement reads those they teach alone (ENR-87). |
+| Read the accommodation requests of a session | Responsible trainer, replacement or administrator | `Enrollment`, for the classes the caller must act on, without those missed on break. A replacement reads those they teach alone, and nobody reads a guest's from the host session (ENR-87). |
 | Reconfirm attendance | Participant | `EnrollmentDomainService` checks the current first class revision and the response window. The enrollment keeps the reply (ENR-59). |
 | Leave a session in progress | Participant | `EnrollmentDomainService` ends the enrollment and releases only remaining places. Started classes keep their attendance and evaluations (ENR-58). |
+| Ask to make up a missed class, or take it back | Participant | `MakeUp`, through `EnrollmentDomainService`, against the sheet of the missed class (ENR-74, ENR-82) |
+| Propose a class, or refuse | Trainer | `MakeUp`, through `EnrollmentDomainService`. Only the host session's own trainer proposes (ENR-76) |
+| Confirm the class | Participant | The host `TrainingSession` and `MakeUp`, through `EnrollmentDomainService`, in one transaction. The session's version settles the last place (ENR-79) |
+| Read the requests that await an answer | Trainer | `MakeUp`, for the trainings of their published sessions, each participant named by their account |
 | Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title, place on the offer and withholding are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50) |
 | Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |
 
@@ -898,7 +917,8 @@ a draft. Both outcomes preserve enrollment history
 
 And one reaction to a fact no context owns: `AccountErased` gives back the account's seats in the
 sessions that have not begun, through `EnrollmentDomainService`, and keeps its enrollments as
-history, without the accommodation requests they held (ENR-88).
+history, without the accommodation requests they held (ENR-88). It also closes the account's open
+make-ups and gives back the places not used yet (ENR-84).
 
 Each host periodically settles published sessions still awaiting a verdict after enrollment
 closes. Cancellation below the minimum releases the trainer's hours
@@ -935,6 +955,11 @@ save that canceled it, each missing sheet of an occurrence begun and records any
 And one more reaction inside the transaction: a rescheduled occurrence moves its sheet, if one was opened,
 to the new schedule, in the save that moved it, and its marks stay
 ([ADR 0150](../adr/0150-keep-an-attendance-sheet-on-its-day-when-the-day-moves.md)).
+
+Make-ups follow inside the transaction too. A host class canceled, with its session or alone, or
+declared not given opens the request again. A host class that moves asks the participant to confirm its new date. An
+absence corrected or an enrollment ended closes what is still open and gives an unused place back
+([ADR 0200](../adr/0200-make-up-a-missed-class-as-a-guest-of-another-session.md)).
 
 And one reminder nobody asks for: a second worker finds each confirmed enrollment with an
 occurrence a day away, records it in a ledger so that it is sent once, and stages the fact a

@@ -194,7 +194,8 @@ public sealed class AttendanceSheetsOnCancellationTests : IAsyncLifetime
         public async Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
         {
             var handler = new OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDomainEventHandler(
-                new TrainingSessionRepository(Context), new EnrollmentRepository(Context), new AttendanceSheetRepository(Context));
+                new TrainingSessionRepository(Context), new EnrollmentRepository(Context), new AttendanceSheetRepository(Context),
+                new MakeUpRepository(Context));
 
             foreach (var canceled in domainEvents.OfType<TrainingSessionCanceledDomainEvent>())
             {

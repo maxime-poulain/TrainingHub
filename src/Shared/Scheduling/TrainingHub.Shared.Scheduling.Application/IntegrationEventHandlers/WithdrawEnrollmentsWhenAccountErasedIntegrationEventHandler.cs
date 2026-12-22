@@ -1,6 +1,8 @@
 using TrainingHub.Shared.Application.IntegrationEvents;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
@@ -26,6 +28,7 @@ namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
     IEnrollmentRepository enrollmentRepository,
     ITrainingSessionRepository sessionRepository,
+    IMakeUpRepository makeUpRepository,
     ISchedulingUnitOfWork unitOfWork,
     TimeProvider timeProvider)
     : IIntegrationEventHandler<AccountErasedIntegrationEvent>
@@ -73,6 +76,10 @@ public sealed class WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler(
                     () => sessionRepository.Update(session),
                     _ => CloseTheRequest(session, enrollment, now));
             }
+
+            // Nobody is left to catch up on a class, even one missed in a session that is over (ADR 0200).
+            var open = await makeUpRepository.GetOpenByEnrollmentAsync(enrollment.Id, cancellationToken);
+            await MakeUpChange.CloseAsync(open, makeUpRepository, sessionRepository, now, cancellationToken);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

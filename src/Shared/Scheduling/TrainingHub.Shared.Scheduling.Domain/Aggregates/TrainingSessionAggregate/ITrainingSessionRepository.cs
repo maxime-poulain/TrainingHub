@@ -27,9 +27,13 @@ public interface ITrainingSessionRepository
     /// <summary>Hold the member's calendar stable against competing commitments until the write commits.</summary>
     Task<ICommitmentLock> LockCommitmentsAsync(UserId member, CancellationToken cancellationToken = default);
 
-    /// <summary>Other dated commitments with the venue of each effective seat or teaching assignment.</summary>
+    /// <summary>
+    /// Other dated commitments with the venue of each effective seat or teaching assignment. The session
+    /// set aside is the one being joined; a booking for one class, made elsewhere or in that very session,
+    /// is always counted (ADR 0200).
+    /// </summary>
     Task<IReadOnlyList<MemberAppointment>> GetAppointmentsAsync(
-        UserId member, TrainerId? trainer, TrainingSessionId exceptSession, CancellationToken cancellationToken = default);
+        UserId member, TrainerId? trainer, TrainingSessionId? exceptSession, CancellationToken cancellationToken = default);
 
     /// <summary>The member's confirmed attendance and assigned teaching in other published sessions.</summary>
     Task<IReadOnlyList<OccurrenceSchedule>> GetCommitmentsAsync(

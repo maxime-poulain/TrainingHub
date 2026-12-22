@@ -5,6 +5,19 @@ using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.FeedbackSurveys
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetPage;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetByTrainingSessionId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.Answer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.GetByCurrentTrainer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.GetClasses;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.MakeUps.GetByCurrentTrainer;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.MakeUps.GetClasses;
+using TrainingHub.Shared.Scheduling.Application.Dtos.MakeUps;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Cancel;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Confirm;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Create;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Propose;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Refuse;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
@@ -363,7 +376,7 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(changeSeat, CancellationToken.None),
             OpenAttendanceSheetCommand open => await new OpenAttendanceSheetCommandHandler(
-                sessions, new EnrollmentRepository(context), new AttendanceSheetRepository(context), caller,
+                sessions, new EnrollmentRepository(context), new AttendanceSheetRepository(context), new MakeUpRepository(context), caller,
                 new FixedClock(Now), unitOfWork)
                 .Handle(open, CancellationToken.None),
             EvaluateParticipantCommand evaluation => await new EvaluateParticipantCommandHandler(
@@ -421,11 +434,19 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
             DecideParticipationBreakCommand answer => await new DecideParticipationBreakCommandHandler(
                 sessions, new EnrollmentRepository(context), caller, new FixedClock(Now), unitOfWork)
                 .Handle(answer, CancellationToken.None),
+            RequestMakeUpCommand ask => await new RequestMakeUpCommandHandler(MakeUps(member)).Handle(ask, CancellationToken.None),
+            ProposeMakeUpCommand propose => await new ProposeMakeUpCommandHandler(MakeUps(caller)).Handle(propose, CancellationToken.None),
+            RefuseMakeUpCommand refuse => await new RefuseMakeUpCommandHandler(MakeUps(caller)).Handle(refuse, CancellationToken.None),
+            ConfirmMakeUpCommand confirm => await new ConfirmMakeUpCommandHandler(MakeUps(member)).Handle(confirm, CancellationToken.None),
+            CancelMakeUpCommand giveUp => await new CancelMakeUpCommandHandler(MakeUps(member)).Handle(giveUp, CancellationToken.None),
             WithdrawEnrollmentCommand withdraw => await new WithdrawEnrollmentCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(withdraw, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(command), command.GetType().Name, "No handler is wired for that command.")
         };
+
+        MakeUpChange MakeUps(ICurrentUserService actor) => new(new MakeUpRepository(context), new EnrollmentRepository(context),
+            sessions, new AttendanceSheetRepository(context), actor, unitOfWork, new FixedClock(Now));
     }
 
     /// <summary>Reads what the member confirms before taking a seat, as its query handler does.</summary>
@@ -488,7 +509,8 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetEnrollmentByIdQueryHandler(
                 context, _accounts, new SignedInMember(Member, MemberAsTrainer), new TrainingTitles(_trainingTitles),
                 new TrainingOffers(_trainingTitles, _trainingsOffTheOffer, _withheldTrainings),
-                new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context), new FeedbackInvitationQuery(context), new FixedClock(Now))
+                new ExclusionRefundQuery(context), new EnrollmentRefundQuery(context),
+                new FeedbackInvitationQuery(context), MakeUpsOf(context), new FixedClock(Now))
             .Handle(new GetEnrollmentByIdQuery(enrollmentId), CancellationToken.None);
     }
 
@@ -588,6 +610,57 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
 
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
     public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
+
+    /// <summary>
+    /// Stores a class the member missed and another session of the same training, whose trainer becomes
+    /// <see cref="Caller"/>, and moves the clock to the next day (ADR 0200).
+    /// </summary>
+    /// <param name="onsiteSeats">The seats of the host room.</param>
+    /// <returns>Both classes.</returns>
+    public async Task<MakeUpScene> MissedClassAsync(int onsiteSeats = 10)
+    {
+        var scene = await PublishedSessions.MissedClassAsync(_store, Member, onsiteSeats);
+        Caller = scene.HostTrainer;
+        Now = scene.Asked;
+        NameTraining(scene.Training, "Advanced C#");
+
+        return scene;
+    }
+
+    /// <summary>Reads a stored make-up.</summary>
+    /// <param name="makeUpId">The make-up.</param>
+    /// <returns>The make-up, or <see langword="null"/> when none was stored.</returns>
+    public async Task<MakeUp?> ReadMakeUpAsync(Guid makeUpId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new MakeUpRepository(context).GetByIdAsync(MakeUpId.Create(makeUpId));
+    }
+
+    /// <summary>Reads what is open for the trainings <see cref="Caller"/> gives.</summary>
+    /// <returns>The first page.</returns>
+    public async Task<PagedResult<MakeUpRequestDto>> GetMakeUpRequestsAsync()
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetMakeUpRequestsByCurrentTrainerQueryHandler(MakeUpsOf(context), new SignedInUser(Caller, CallerAccount))
+            .Handle(new GetMakeUpRequestsByCurrentTrainerQuery(new PageRequest()), CancellationToken.None);
+    }
+
+    /// <summary>Reads the classes the member may wish for.</summary>
+    /// <param name="enrollmentId">Their enrollment.</param>
+    /// <param name="missed">The missed class.</param>
+    /// <returns>The first page, or <see langword="null"/> when the class is not theirs.</returns>
+    public async Task<PagedResult<MakeUpClassDto>?> GetMakeUpClassesAsync(Guid enrollmentId, Guid missed)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new GetMakeUpClassesByMissedOccurrenceQueryHandler(MakeUpsOf(context), new SignedInMember(Member, MemberAsTrainer))
+            .Handle(new GetMakeUpClassesByMissedOccurrenceQuery(enrollmentId, missed, new PageRequest()), CancellationToken.None);
+    }
+
+    private MakeUpQuery MakeUpsOf(SchedulingDbContext context)
+        => new(context, new TrainingTitles(_trainingTitles), _accounts, new FixedClock(Now));
 
     /// <summary>Stores a weekly session of <see cref="Caller"/> from now on, with the member enrolled in it.</summary>
     /// <returns>The session and the enrollment.</returns>

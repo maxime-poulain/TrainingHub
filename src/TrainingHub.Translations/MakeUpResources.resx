@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AbsenceStays" xml:space="preserve">
+    <value>An absence stays recorded, even once the class is made up.</value>
+  </data>
+  <data name="AnswerFailed" xml:space="preserve">
+    <value>Your answer may not have reached us. Review the request below before trying again.</value>
+  </data>
+  <data name="AnswerRefused" xml:space="preserve">
+    <value>This answer was not accepted. Review the request below.</value>
+  </data>
+  <data name="AnyClass" xml:space="preserve">
+    <value>You left the choice of the class to the trainer.</value>
+  </data>
+  <data name="AnyMakeUp" xml:space="preserve">
+    <value>Make-up: {0}.</value>
+  </data>
+  <data name="AttendedStanding" xml:space="preserve">
+    <value>You attended this class, so the missed one is made up.</value>
+  </data>
+  <data name="BookedPostponed" xml:space="preserve">
+    <value>Your place is kept until the new date is known.</value>
+  </data>
+  <data name="BookedStanding" xml:space="preserve">
+    <value>Your place is held for this class only.</value>
+  </data>
+  <data name="BookedStarted" xml:space="preserve">
+    <value>This class has started. Its attendance sheet will say whether the missed class is made up.</value>
+  </data>
+  <data name="CancelPlace" xml:space="preserve">
+    <value>Give the place back</value>
+  </data>
+  <data name="CancelPlaceExplanation" xml:space="preserve">
+    <value>Your place in the class of {0} at {1} is released at once. You can ask again while the missed class can still be made up.</value>
+  </data>
+  <data name="CancelPlaceTitle" xml:space="preserve">
+    <value>Give this place back?</value>
+  </data>
+  <data name="CanceledMessage" xml:space="preserve">
+    <value>Done. You will not attend a make-up class through this request.</value>
+  </data>
+  <data name="CanceledStanding" xml:space="preserve">
+    <value>You gave this make-up up.</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>Your change may not have reached us. Review the make-up below before trying again.</value>
+  </data>
+  <data name="ChangeRefused" xml:space="preserve">
+    <value>This make-up could not be changed. Review its latest state below.</value>
+  </data>
+  <data name="ChooseSeat" xml:space="preserve">
+    <value>How will you attend?</value>
+  </data>
+  <data name="ChooseWish" xml:space="preserve">
+    <value>Which class would you like to attend?</value>
+  </data>
+  <data name="ClassChoice" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="ClassConsidered" xml:space="preserve">
+    <value>Class being considered</value>
+  </data>
+  <data name="ClassFormerSlot" xml:space="preserve">
+    <value>Was planned for {0} at {1}. New date pending.</value>
+  </data>
+  <data name="ClassLine" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="ClassLost" xml:space="preserve">
+    <value>Class lost: {0} at {1}</value>
+  </data>
+  <data name="ClassMakeUp" xml:space="preserve">
+    <value>Make-up: {0}, class of {1} at {2}.</value>
+  </data>
+  <data name="ClassPages" xml:space="preserve">
+    <value>Pages of classes</value>
+  </data>
+  <data name="ClassStart" xml:space="preserve">
+    <value>{0} at {1}</value>
+  </data>
+  <data name="ClassesFailed" xml:space="preserve">
+    <value>The classes could not be loaded. You can retry, or leave the choice to the trainer.</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="ClosedStanding" xml:space="preserve">
+    <value>This request is closed: the class can no longer be made up through it.</value>
+  </data>
+  <data name="ConfirmBefore" xml:space="preserve">
+    <value>Confirm before {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="ConfirmFailed" xml:space="preserve">
+    <value>Your confirmation may not have reached us. Close this window and check the make-up before trying again.</value>
+  </data>
+  <data name="ConfirmPlace" xml:space="preserve">
+    <value>Confirm my place</value>
+  </data>
+  <data name="ConfirmRefused" xml:space="preserve">
+    <value>Your place was not booked. Review the class and try again.</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>Confirm your make-up class</value>
+  </data>
+  <data name="ConfirmationOver" xml:space="preserve">
+    <value>The time to confirm has passed. Your trainer can propose a class again.</value>
+  </data>
+  <data name="ConsideredMark" xml:space="preserve">
+    <value>Being considered</value>
+  </data>
+  <data name="FollowMakeUp" xml:space="preserve">
+    <value>See the make-up</value>
+  </data>
+  <data name="GiveUp" xml:space="preserve">
+    <value>Give the class up</value>
+  </data>
+  <data name="GiveUpExplanation" xml:space="preserve">
+    <value>You will not attend the class of {0} at {1}. You can ask again while the missed class can still be made up.</value>
+  </data>
+  <data name="GiveUpTitle" xml:space="preserve">
+    <value>Give this class up?</value>
+  </data>
+  <data name="Guest" xml:space="preserve">
+    <value>Guest</value>
+  </data>
+  <data name="GuestExplanation" xml:space="preserve">
+    <value>Makes up a class of another session: marked here, never graded here.</value>
+  </data>
+  <data name="MadeUpCount" xml:space="preserve">
+    <value>Of these absences, made up: {0}</value>
+  </data>
+  <data name="MakeUpClass" xml:space="preserve">
+    <value>Make-up class</value>
+  </data>
+  <data name="MakeUpThisClass" xml:space="preserve">
+    <value>Make up this class</value>
+  </data>
+  <data name="MarkedAbsent" xml:space="preserve">
+    <value>Marked absent</value>
+  </data>
+  <data name="MissedClasses" xml:space="preserve">
+    <value>Missed classes</value>
+  </data>
+  <data name="MissedClassesLink" xml:space="preserve">
+    <value>Missed classes and make-ups</value>
+  </data>
+  <data name="MissedNumbered" xml:space="preserve">
+    <value>Missed class {0}: {1} at {2}</value>
+  </data>
+  <data name="MissedOn" xml:space="preserve">
+    <value>Missed class: {0} at {1}</value>
+  </data>
+  <data name="MissedStanding" xml:space="preserve">
+    <value>You were not marked present at this class, so the missed one is not made up.</value>
+  </data>
+  <data name="ModeHybrid" xml:space="preserve">
+    <value>On site or remote</value>
+  </data>
+  <data name="ModeOnsite" xml:space="preserve">
+    <value>On site</value>
+  </data>
+  <data name="ModeRemote" xml:space="preserve">
+    <value>Remote</value>
+  </data>
+  <data name="NoClassYet" xml:space="preserve">
+    <value>No other session has a class to offer yet. You can still ask, and the trainer may propose one later.</value>
+  </data>
+  <data name="NoPlaceHeld" xml:space="preserve">
+    <value>No place is held until you confirm.</value>
+  </data>
+  <data name="NoRequest" xml:space="preserve">
+    <value>No make-up request is waiting and no guest is expected.</value>
+  </data>
+  <data name="NoteAbsenceStays" xml:space="preserve">
+    <value>The class you missed stays recorded as an absence.</value>
+  </data>
+  <data name="NoteOneClass" xml:space="preserve">
+    <value>A make-up is free and gives access to one class, on its date only.</value>
+  </data>
+  <data name="NotePlaceChecked" xml:space="preserve">
+    <value>The room is checked when you confirm: somebody may take the last place first.</value>
+  </data>
+  <data name="NoteTrainerDecides" xml:space="preserve">
+    <value>The trainer decides which class is equivalent. A request holds no place.</value>
+  </data>
+  <data name="NothingToMakeUp" xml:space="preserve">
+    <value>No missed class can be made up right now.</value>
+  </data>
+  <data name="PlaceConfirmed" xml:space="preserve">
+    <value>Your place is booked for this class.</value>
+  </data>
+  <data name="ProposalSent" xml:space="preserve">
+    <value>Proposal sent. The participant is told by email until when to confirm.</value>
+  </data>
+  <data name="Propose" xml:space="preserve">
+    <value>Propose a class</value>
+  </data>
+  <data name="ProposeChoose" xml:space="preserve">
+    <value>Choose an equivalent class of one of your published sessions, starting by {0} at the latest.</value>
+  </data>
+  <data name="ProposeHoldsNoPlace" xml:space="preserve">
+    <value>A proposal holds no place. The participant has 24 hours to confirm, or until the class starts, and the waiting list comes first.</value>
+  </data>
+  <data name="ProposeLoadFailed" xml:space="preserve">
+    <value>Your sessions could not be loaded.</value>
+  </data>
+  <data name="ProposeNone" xml:space="preserve">
+    <value>None of your published sessions of this training has a class to come in that time.</value>
+  </data>
+  <data name="ProposeTitle" xml:space="preserve">
+    <value>Propose a class to {0}</value>
+  </data>
+  <data name="ProposedPostponed" xml:space="preserve">
+    <value>This class was postponed. You can confirm once it has a new date.</value>
+  </data>
+  <data name="ProposedStanding" xml:space="preserve">
+    <value>Your trainer proposes this class. No place is held until you confirm.</value>
+  </data>
+  <data name="Refuse" xml:space="preserve">
+    <value>Refuse</value>
+  </data>
+  <data name="RefuseExplanation" xml:space="preserve">
+    <value>{0} will read that no equivalent class was found, and may ask again while the class can still be made up.</value>
+  </data>
+  <data name="RefuseTitle" xml:space="preserve">
+    <value>Refuse this request?</value>
+  </data>
+  <data name="RefusedMessage" xml:space="preserve">
+    <value>Request refused. The participant is told by email.</value>
+  </data>
+  <data name="RefusedStanding" xml:space="preserve">
+    <value>The trainer has no equivalent class to offer you.</value>
+  </data>
+  <data name="ReopenedStanding" xml:space="preserve">
+    <value>This class can no longer make up for the one you missed. Your request went back to the trainer, and you have nothing to do.</value>
+  </data>
+  <data name="RequestAnyClass" xml:space="preserve">
+    <value>The participant leaves the choice of the class to you.</value>
+  </data>
+  <data name="RequestBooked" xml:space="preserve">
+    <value>The participant is expected as a guest at this class.</value>
+  </data>
+  <data name="RequestFailed" xml:space="preserve">
+    <value>Your request may not have reached us. Close this window and check the missed class before trying again.</value>
+  </data>
+  <data name="RequestLapsed" xml:space="preserve">
+    <value>The proposal was not confirmed in time. Propose a class again, or refuse.</value>
+  </data>
+  <data name="RequestPages" xml:space="preserve">
+    <value>Pages of requests</value>
+  </data>
+  <data name="RequestProposed" xml:space="preserve">
+    <value>Proposed, and no place is held yet. The participant can confirm until {0} at {1}.</value>
+  </data>
+  <data name="RequestReceived" xml:space="preserve">
+    <value>Requested on {0}. The make-up class starts by {1} at the latest.</value>
+  </data>
+  <data name="RequestRefused" xml:space="preserve">
+    <value>This request was not accepted. Review the missed class and try again.</value>
+  </data>
+  <data name="RequestReopened" xml:space="preserve">
+    <value>The class proposed before can no longer be used. Propose another one, or refuse.</value>
+  </data>
+  <data name="RequestSent" xml:space="preserve">
+    <value>Request sent. We will email you when the trainer answers.</value>
+  </data>
+  <data name="RequestTitle" xml:space="preserve">
+    <value>Make up the class of {0}</value>
+  </data>
+  <data name="RequestedOn" xml:space="preserve">
+    <value>Requested on {0}. Your trainer still has to answer.</value>
+  </data>
+  <data name="RequestsIntro" xml:space="preserve">
+    <value>Participants marked absent ask to make up a class. Propose a class of one of your sessions, or refuse. A proposal holds no place: the participant takes one only by confirming within 24 hours.</value>
+  </data>
+  <data name="RequestsLoadFailed" xml:space="preserve">
+    <value>The make-up requests could not be loaded.</value>
+  </data>
+  <data name="RequestsReadOnly" xml:space="preserve">
+    <value>Your trainer account is suspended. You can read the requests but not answer them.</value>
+  </data>
+  <data name="RequestsTitle" xml:space="preserve">
+    <value>Make-up requests</value>
+  </data>
+  <data name="ReviewAndConfirm" xml:space="preserve">
+    <value>Review and confirm</value>
+  </data>
+  <data name="SeatsTaken" xml:space="preserve">
+    <value>Seats taken in the room: {0} of {1}</value>
+  </data>
+  <data name="SendProposal" xml:space="preserve">
+    <value>Send the proposal</value>
+  </data>
+  <data name="SendRequest" xml:space="preserve">
+    <value>Send the request</value>
+  </data>
+  <data name="StaleHint" xml:space="preserve">
+    <value>Close this window to read the make-up as it stands now.</value>
+  </data>
+  <data name="StaleRequestHint" xml:space="preserve">
+    <value>Close this window to read the request as it stands now.</value>
+  </data>
+  <data name="StartsBy" xml:space="preserve">
+    <value>The make-up class starts by {0} at the latest.</value>
+  </data>
+  <data name="StatusAttended" xml:space="preserve">
+    <value>Made up</value>
+  </data>
+  <data name="StatusBooked" xml:space="preserve">
+    <value>Booked</value>
+  </data>
+  <data name="StatusCanceled" xml:space="preserve">
+    <value>Given up</value>
+  </data>
+  <data name="StatusClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="StatusMissed" xml:space="preserve">
+    <value>Missed too</value>
+  </data>
+  <data name="StatusProposed" xml:space="preserve">
+    <value>Proposed</value>
+  </data>
+  <data name="StatusRefused" xml:space="preserve">
+    <value>Refused</value>
+  </data>
+  <data name="StatusRequested" xml:space="preserve">
+    <value>Requested</value>
+  </data>
+  <data name="TakeBack" xml:space="preserve">
+    <value>Take the request back</value>
+  </data>
+  <data name="TakeBackExplanation" xml:space="preserve">
+    <value>The trainer will no longer look for a class for you. You can ask again while the missed class can still be made up.</value>
+  </data>
+  <data name="TakeBackTitle" xml:space="preserve">
+    <value>Take this request back?</value>
+  </data>
+  <data name="TrainerChooses" xml:space="preserve">
+    <value>Leave the choice to the trainer</value>
+  </data>
+  <data name="TrainingGone" xml:space="preserve">
+    <value>Training no longer available</value>
+  </data>
+  <data name="UnnamedParticipant" xml:space="preserve">
+    <value>Unnamed participant</value>
+  </data>
+  <data name="YourSeat" xml:space="preserve">
+    <value>Your seat: {0}</value>
+  </data>
+</root>

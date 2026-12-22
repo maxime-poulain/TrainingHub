@@ -21,6 +21,14 @@ public interface IEnrollmentRepository
     Task<Enrollment?> GetByIdAsync(EnrollmentId id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds the enrollments that attend one class of another session, named by its sheet (ADR 0200).
+    /// </summary>
+    /// <param name="ids">The enrollments.</param>
+    /// <param name="cancellationToken">A token to cancel the read.</param>
+    /// <returns>Those that exist.</returns>
+    Task<IReadOnlyList<Enrollment>> GetGuestsAsync(IReadOnlyCollection<EnrollmentId> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Finds every confirmed enrollment of a member, including those in finished sessions.
     /// </summary>
     /// <param name="participant">The member.</param>

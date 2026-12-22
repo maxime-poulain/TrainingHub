@@ -193,6 +193,49 @@ public sealed class EnrollmentNoticeConsumerTests
             new EmailMessage("trainer@account.example.org", "Returned", "Next class"));
     }
 
+    /// <summary>
+    /// NOT-41, NOT-42. Each step of a make-up is written to whoever did not decide it, and an account gone since
+    /// reads nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("Requested", false, true)]
+    [InlineData("Proposed", true, false)]
+    [InlineData("Refused", true, false)]
+    [InlineData("Booked", true, true)]
+    [InlineData("Canceled", false, true)]
+    [InlineData("Moved", true, false)]
+    [InlineData("Reopened", true, true)]
+    public async Task AMakeUp_IsToldToWhoeverDidNotDecideIt(string step, bool tellsParticipant, bool tellsTrainer)
+    {
+        TrainerHasAnAccount();
+        ParticipantHasAnAccount();
+        var member = (await _participants.Object.GetByParticipantIdAsync(ParticipantId, CancellationToken.None))!;
+        var enrollment = Guid.CreateVersion7();
+        var (host, deadline, last) = (StartsAt.AddDays(6), StartsAt.AddDays(2), StartsAt.AddDays(90));
+        var fact = new MakeUpChangedIntegrationEvent(
+            Guid.CreateVersion7(), enrollment, TrainingId, ParticipantId, TrainerId, step, StartsAt, host, deadline, last);
+        var notice = new MakeUpNotice("Advanced C#", step, StartsAt, host, deadline, last);
+        _composer.Setup(composer => composer.MakeUpChanged(member.Language, "Ada Lovelace", notice, enrollment))
+            .Returns(new Notification("Yours", "Participant"));
+        _composer.Setup(composer => composer.MakeUpChangedForTheTrainer("fr", "Alan Turing", "Ada Lovelace", notice))
+            .Returns(new Notification("Theirs", "Trainer"));
+        var participant = new NotifyParticipantWhenMakeUpChangedIntegrationEventHandler(
+            _participants.Object, _titles.Object, _composer.Object, _emailSender.Object);
+        var trainer = new NotifyTrainerWhenMakeUpChangedIntegrationEventHandler(
+            _trainer.Object, _participants.Object, _titles.Object, _composer.Object, _emailSender.Object,
+            NullLogger<NotifyTrainerWhenMakeUpChangedIntegrationEventHandler>.Instance);
+
+        foreach (var told in new[] { fact, fact with { ParticipantId = Guid.CreateVersion7() } })
+        {
+            await participant.HandleAsync(told, CancellationToken.None);
+            await trainer.HandleAsync(told, CancellationToken.None);
+        }
+
+        _sent.Contains(new EmailMessage(member.EmailAddress, "Yours", "Participant")).Should().Be(tellsParticipant);
+        _sent.Contains(new EmailMessage("trainer@account.example.org", "Theirs", "Trainer")).Should().Be(tellsTrainer);
+        _sent.Should().HaveCount((tellsParticipant ? 1 : 0) + (tellsTrainer ? 1 : 0));
+    }
+
     /// <summary>The separate alert names the participant and counts entries in the trainer's language.</summary>
     [Fact]
     public async Task ANegativeRecordWarnsOnlyTheTrainerInAdditionToTheUsualNotice()

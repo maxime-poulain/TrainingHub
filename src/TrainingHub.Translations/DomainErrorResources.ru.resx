@@ -66,6 +66,33 @@
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>У вас уже есть место в этой сессии.</value>
   </data>
+  <data name="AttendanceSheet.GuestNotEvaluated" xml:space="preserve">
+    <value>Участник, отрабатывающий занятие, оценивается в своей сессии.</value>
+  </data>
+  <data name="MakeUp.NotAnAbsence" xml:space="preserve">
+    <value>Отработать можно только проведённое занятие, на котором отмечено ваше отсутствие.</value>
+  </data>
+  <data name="MakeUp.TooLate" xml:space="preserve">
+    <value>Занятие для отработки начинается не позднее чем через девяносто дней после пропущенного.</value>
+  </data>
+  <data name="MakeUp.AlreadyOpen" xml:space="preserve">
+    <value>Отработка этого занятия уже запрошена или забронирована.</value>
+  </data>
+  <data name="MakeUp.AlreadyMadeUp" xml:space="preserve">
+    <value>Вы уже отработали это занятие.</value>
+  </data>
+  <data name="MakeUp.InvalidHost" xml:space="preserve">
+    <value>Выберите занятие того же курса в сессии, на которую участник не записан.</value>
+  </data>
+  <data name="MakeUp.Changed" xml:space="preserve">
+    <value>Этот запрос изменился или на него уже ответили. Просмотрите его снова.</value>
+  </data>
+  <data name="MakeUp.ProposalExpired" xml:space="preserve">
+    <value>Время для подтверждения этого занятия истекло. Преподаватель может предложить его снова.</value>
+  </data>
+  <data name="MakeUp.ClassStarted" xml:space="preserve">
+    <value>Это занятие уже началось. Преподаватель отмечает ваше присутствие.</value>
+  </data>
   <data name="Enrollment.BreakAlreadyOpen" xml:space="preserve">
     <value>У вас уже есть перерыв. Отзовите запрос или вернитесь, прежде чем просить о другом.</value>
   </data>

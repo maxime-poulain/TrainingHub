@@ -2,6 +2,14 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.An
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetByTrainingSessionId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.FeedbackSurveys.GetPage;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Cancel;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Confirm;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Create;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.GetByCurrentTrainer;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.GetClasses;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Propose;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Refuse;
+using TrainingHub.Shared.Scheduling.Api.Contracts.MakeUps;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.DeleteAccommodations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.RequestAccommodations;
@@ -1063,5 +1071,32 @@ public static class HttpToApplicationMappings
 
     /// <summary>Read one page of the surveyed sessions.</summary>
     public static GetSurveyedSessionsQuery ToSurveyedSessionsQuery(PaginationHttpRequest? pagination)
+        => new(pagination.ToPageRequest());
+
+    /// <summary>Maps the request to make up a class, with the identifier the controller publishes.</summary>
+    public static RequestMakeUpCommand ToCommand(this RequestMakeUpHttpRequest request)
+        => new(Guid.NewGuid(), request.ToApplicationRequest());
+
+    /// <summary>Maps the class a trainer designates.</summary>
+    public static ProposeMakeUpCommand ToCommand(this MakeUpClassHttpRequest request, Guid makeUpId)
+        => new(makeUpId, request.ToApplicationRequest());
+
+    /// <summary>Maps what a participant confirms.</summary>
+    public static ConfirmMakeUpCommand ToCommand(this ConfirmMakeUpHttpRequest request, Guid makeUpId)
+        => new(makeUpId, request.ToApplicationRequest());
+
+    /// <summary>Builds the refusal of a request to make up a class.</summary>
+    public static RefuseMakeUpCommand ToRefuseMakeUpCommand(Guid makeUpId) => new(makeUpId);
+
+    /// <summary>Builds the cancellation of a make-up.</summary>
+    public static CancelMakeUpCommand ToCancelMakeUpCommand(Guid makeUpId) => new(makeUpId);
+
+    /// <summary>Maps the page of classes a participant may wish for.</summary>
+    public static GetMakeUpClassesByMissedOccurrenceQuery ToMakeUpClassesQuery(
+        this PaginationHttpRequest pagination, Guid enrollmentId, Guid trainingOccurrenceId)
+        => new(enrollmentId, trainingOccurrenceId, pagination.ToPageRequest());
+
+    /// <summary>Maps the page of make-ups open for a trainer.</summary>
+    public static GetMakeUpRequestsByCurrentTrainerQuery ToMakeUpRequestsQuery(this PaginationHttpRequest pagination)
         => new(pagination.ToPageRequest());
 }

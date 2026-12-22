@@ -796,6 +796,10 @@ public sealed partial class HttpBoundaryRules
     /// for the state they explain as the session's own response names them — so it joins this list
     /// for the reason <c>TrainingSessionHttpResponse</c> is on it, its reason published.
     /// </para>
+    /// <para>
+    /// A make-up is requested, confirmed or given up by the participant who reads it. A trainer who has no
+    /// equivalent class refuses without a motive, because the model collects none (ADR 0200).
+    /// </para>
     /// </remarks>
     private static readonly string[] StatesTheirReaderChose =
     [
@@ -803,7 +807,9 @@ public sealed partial class HttpBoundaryRules
         "OccurrenceRescheduleHttpResponse",
         "VenueChangeHttpResponse",
         "EnrollmentHttpResponse",
-        "EnrollmentSessionHttpResponse"
+        "EnrollmentSessionHttpResponse",
+        "MakeUpHttpResponse",
+        "MakeUpRequestHttpResponse"
     ];
 
     /// <summary>The two ways the pairing breaks, stated apart because they read differently.</summary>

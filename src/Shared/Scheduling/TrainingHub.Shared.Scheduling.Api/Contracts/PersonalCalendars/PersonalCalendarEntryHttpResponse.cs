@@ -47,4 +47,7 @@ public sealed class PersonalCalendarEntryHttpResponse
 
     /// <summary>Whether the caller misses it during a break. It stays a commitment, since the seat is kept.</summary>
     public required bool OnBreak { get; init; }
+
+    /// <summary>Whether the caller attends this one class to make up for one they missed in their own session.</summary>
+    public required bool IsMakeUp { get; init; }
 }

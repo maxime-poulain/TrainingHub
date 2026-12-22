@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
+using TrainingHub.Shared.Scheduling.Application.Dtos.MakeUps;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 
@@ -155,6 +156,12 @@ public sealed record EnrollmentDto
 
     /// <summary>When each occurrence the participant declined was declined, by occurrence.</summary>
     internal IReadOnlyDictionary<Guid, DateTimeOffset> DeclinedOccurrences { get; init; } = new Dictionary<Guid, DateTimeOffset>();
+
+    /// <summary>What the participant asked to make up, oldest first, on their own detail only (ADR 0200).</summary>
+    public IReadOnlyList<MakeUpDto> MakeUps { get; init; } = [];
+
+    /// <summary>The absences they may ask to make up now, oldest first, on their own detail only (ADR 0200).</summary>
+    public IReadOnlyList<MakeUpOpportunityDto> MakeUpOpportunities { get; init; } = [];
 
     /// <summary>Every break the participant asked for, before the latest is described.</summary>
     internal IReadOnlyCollection<ParticipationBreak> BreaksTaken { get; init; } = [];

@@ -1,0 +1,277 @@
+@using TrainingHub.Blazor.Client.Components.Sessions
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IMakeUpClient MakeUpClient
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<MakeUpResources> L
+@inject IStringLocalizer<EnrollmentResources> Enrollments
+@inject IStringLocalizer<CommonResources> Common
+
+@* The classes one enrollment missed and what became of each make-up, on the enrollment that missed
+   them (ENR-81). A missed day is a ticket, and its make-ups are entered under it like the lines of a
+   ledger, newest first: the absence is never replaced, only answered (ATT-35, ADR 0200). Each state
+   and each choice comes from the API; the clock only hides an answer whose time ran out while the
+   page stayed open. *@
+@if (_days.Count > 0 || MakeUps.MayHaveMissedAClass(Enrollment, DateTimeOffset.UtcNow))
+{
+    <MudPaper Outlined="true" Class="pa-5 mt-6 th-missed-classes">
+        <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-cue-label">@L["MissedClasses"]</MudText>
+        @if (_days.Count == 0)
+        {
+            <MudText Class="mt-2 th-missed-none">@L["NothingToMakeUp"]</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mb-2 th-make-up-aside">@L["AbsenceStays"]</MudText>
+        }
+        @foreach (var day in _days)
+        {
+            <section @key="day.Id" class="th-missed-class" aria-label="@NameOf(day)">
+                @if (day is { StartsAt: { } start, EndsAt: { } end })
+                {
+                    <DayTicket StartsAt="start" EndsAt="end">
+                        <span class="th-make-up-place">@L["MarkedAbsent"]</span>
+                    </DayTicket>
+                }
+                else
+                {
+                    <MudText Typo="Typo.subtitle1">@NameOf(day)</MudText>
+                }
+                @if (day.MakeUps.Count > 0)
+                {
+                    <ol class="th-make-up-ledger">
+                        @foreach (var makeUp in day.MakeUps)
+                        {
+                            <li @key="makeUp.Id" class="@($"th-make-up th-make-up-{makeUp.Status}")">
+                                <MudChip T="string" Size="Size.Small" Color="@ColorOf(makeUp)" Variant="Variant.Outlined" Class="ma-0 th-make-up-status">
+                                    @L[makeUp.Attended ? "StatusAttended" : $"Status{makeUp.Status}"]
+                                </MudChip>
+                                @if (makeUp.Class is { } named)
+                                {
+                                    @if (makeUp is { Status: MakeUps.Requested, Reopened: false, ConfirmBy: null })
+                                    {
+                                        <MudText Typo="Typo.caption" Class="d-block th-make-up-considered">@L["ClassConsidered"]</MudText>
+                                    }
+                                    <MakeUpClass Class="named" Seat="@makeUp.Seat" Lost="@(makeUp is { Status: MakeUps.Requested, Reopened: true })" />
+                                }
+                                <MudText Typo="Typo.body2" Class="th-make-up-standing">@StandingOf(makeUp)</MudText>
+                                @if (makeUp.Status is MakeUps.Requested)
+                                {
+                                    @if (makeUp.Class is null)
+                                    {
+                                        <MudText Typo="Typo.body2" Class="th-make-up-any-class">@L["AnyClass"]</MudText>
+                                    }
+                                    <MudText Typo="Typo.caption" Class="d-block th-make-up-starts-by th-make-up-aside">
+                                        @L["StartsBy", SessionTimes.Day(makeUp.ClosesAt)]
+                                    </MudText>
+                                }
+                                @if (MayConfirm(makeUp) && makeUp.ConfirmBy is { } deadline)
+                                {
+                                    <MudText Typo="Typo.body2" Class="th-make-up-confirm-by">
+                                        @L["ConfirmBefore", SessionTimes.Day(deadline), SessionTimes.Time(deadline)]
+                                    </MudText>
+                                }
+                                @if (makeUp.Access is { } access)
+                                {
+                                    <div class="th-make-up-access">
+                                        @if (access.RemoteUrl is { } remoteUrl)
+                                        {
+                                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Href="@remoteUrl"
+                                                       Target="_blank" Rel="noopener noreferrer" Class="th-make-up-join">
+                                                @Enrollments["JoinRemoteRoom"]
+                                            </MudButton>
+                                            @if (access.RemoteInstructions is { } remoteInstructions)
+                                            {
+                                                <MudText Typo="Typo.caption" Class="d-block">@remoteInstructions</MudText>
+                                            }
+                                        }
+                                        @if (access.Street is { } street)
+                                        {
+                                            <MudText Typo="Typo.body2" Class="th-make-up-address">@AddressOf(access, street)</MudText>
+                                            @if (access.OnsiteInstructions is { } onsiteInstructions)
+                                            {
+                                                <MudText Typo="Typo.caption" Class="d-block">@onsiteInstructions</MudText>
+                                            }
+                                        }
+                                    </div>
+                                }
+                                <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+                                    @if (MayConfirm(makeUp))
+                                    {
+                                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy"
+                                                   Class="th-make-up-confirm" OnClick="@(() => ConfirmAsync(makeUp))">
+                                            @L["ReviewAndConfirm"]
+                                        </MudButton>
+                                    }
+                                    @if (MayCancel(makeUp))
+                                    {
+                                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Disabled="_busy"
+                                                   Class="th-make-up-cancel" OnClick="@(() => CancelAsync(makeUp))">
+                                            @L[CancelKeyOf(makeUp)]
+                                        </MudButton>
+                                    }
+                                </MudStack>
+                            </li>
+                        }
+                    </ol>
+                }
+                @if (day.Opportunity is { } opportunity)
+                {
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="2" Class="mt-2">
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Disabled="_busy"
+                                   Class="th-make-up-ask" OnClick="@(() => RequestAsync(opportunity))">
+                            @L["MakeUpThisClass"]
+                        </MudButton>
+                        <MudText Typo="Typo.caption" Class="th-make-up-ask-by th-make-up-aside">
+                            @L["StartsBy", SessionTimes.Day(opportunity.ClosesAt)]
+                        </MudText>
+                    </MudStack>
+                }
+            </section>
+        }
+    </MudPaper>
+}
+
+@code {
+    private sealed record MissedDay(
+        Guid Id, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt,
+        IReadOnlyList<MakeUpHttpResponse> MakeUps, MakeUpOpportunityHttpResponse? Opportunity);
+
+    private IReadOnlyList<MissedDay> _days = [];
+    private bool _busy;
+
+    /// <summary>The enrollment read in full: only its own detail carries the make-ups.</summary>
+    [Parameter, EditorRequired]
+    public EnrollmentHttpResponse Enrollment { get; set; } = null!;
+
+    /// <summary>Has the page read the enrollment again.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task> Changed { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        var classes = (Enrollment.Session?.Occurrences ?? []).ToDictionary(day => day.Id);
+        var opportunities = (Enrollment.MakeUpOpportunities ?? []).ToDictionary(open => open.TrainingOccurrenceId);
+        var makeUps = (Enrollment.MakeUps ?? []).ToLookup(makeUp => makeUp.MissedOccurrenceId);
+
+        _days =
+        [
+            .. opportunities.Keys.Union(makeUps.Select(group => group.Key))
+                .Select(id =>
+                {
+                    var missed = classes.GetValueOrDefault(id);
+                    var open = opportunities.GetValueOrDefault(id);
+                    return new MissedDay(id, missed?.StartsAt ?? open?.StartsAt, missed?.EndsAt,
+                        [.. makeUps[id].OrderByDescending(makeUp => makeUp.RequestedAt)], open);
+                })
+                .OrderBy(day => day.StartsAt)
+        ];
+    }
+
+    private string NameOf(MissedDay day) => day.StartsAt is { } start
+        ? L["MissedOn", SessionTimes.Day(start), SessionTimes.Time(start)]
+        : L["MarkedAbsent"];
+
+    // The API's own answer decides; the clock only withdraws a choice whose time has passed.
+    private static bool MayConfirm(MakeUpHttpResponse makeUp) =>
+        makeUp is { Status: MakeUps.Proposed, Class.AwaitsNewDate: false } && DateTimeOffset.UtcNow < makeUp.ConfirmBy;
+
+    private static bool MayCancel(MakeUpHttpResponse makeUp) =>
+        makeUp.CanCancel && (makeUp.Status != MakeUps.Booked
+            || makeUp.Class is not { AwaitsNewDate: false } named || named.StartsAt > DateTimeOffset.UtcNow);
+
+    private string StandingOf(MakeUpHttpResponse makeUp) => makeUp switch
+    {
+        { Attended: true } => L["AttendedStanding"],
+        { Status: MakeUps.Requested, Reopened: true } => L["ReopenedStanding"],
+        { Status: MakeUps.Requested, ConfirmBy: not null } => L["ConfirmationOver"],
+        { Status: MakeUps.Requested } => L["RequestedOn", SessionTimes.Day(makeUp.RequestedAt)],
+        { Status: MakeUps.Proposed, Class.AwaitsNewDate: true } => L["ProposedPostponed"],
+        { Status: MakeUps.Proposed } => MayConfirm(makeUp) ? L["ProposedStanding"] : L["ConfirmationOver"],
+        { Status: MakeUps.Booked, Class.AwaitsNewDate: true } => L["BookedPostponed"],
+        { Status: MakeUps.Booked } => MayCancel(makeUp) ? L["BookedStanding"] : L["BookedStarted"],
+        { Status: MakeUps.Refused } => L["RefusedStanding"],
+        { Status: MakeUps.Canceled } => L["CanceledStanding"],
+        { Status: MakeUps.Missed } => L["MissedStanding"],
+        _ => L["ClosedStanding"]
+    };
+
+    private static Color ColorOf(MakeUpHttpResponse makeUp) => makeUp switch
+    {
+        { Status: MakeUps.Booked } => Color.Success,
+        { Status: MakeUps.Requested, Reopened: true } or { Status: MakeUps.Proposed } => Color.Warning,
+        { Status: MakeUps.Refused or MakeUps.Missed } => Color.Error,
+        _ => Color.Default
+    };
+
+    private static string CancelKeyOf(MakeUpHttpResponse makeUp) => makeUp.Status switch
+    {
+        MakeUps.Booked => "CancelPlace",
+        MakeUps.Proposed => "GiveUp",
+        _ => "TakeBack"
+    };
+
+    private string AddressOf(SessionAccessHttpResponse access, string street) =>
+        access.VenueName is { } venue
+            ? Enrollments["PlaceLine", venue, street, access.PostalCode ?? string.Empty, access.City ?? string.Empty]
+            : Enrollments["PlaceLineUnnamed", street, access.PostalCode ?? string.Empty, access.City ?? string.Empty];
+
+    private async Task RequestAsync(MakeUpOpportunityHttpResponse opportunity)
+    {
+        if (await MakeUps.RequestAsync(DialogService, L["RequestTitle", SessionTimes.Day(opportunity.StartsAt)],
+            Enrollment.Id, opportunity.TrainingOccurrenceId, Changed))
+        {
+            Snackbar.Add(L["RequestSent"], Severity.Success);
+        }
+    }
+
+    private async Task ConfirmAsync(MakeUpHttpResponse makeUp)
+    {
+        if (await MakeUps.ConfirmAsync(DialogService, L["ConfirmTitle"], makeUp, Changed))
+        {
+            Snackbar.Add(L["PlaceConfirmed"], Severity.Success);
+        }
+    }
+
+    private async Task CancelAsync(MakeUpHttpResponse makeUp)
+    {
+        var key = CancelKeyOf(makeUp);
+        string explanation = makeUp is { Class: { } named, Status: not MakeUps.Requested }
+            ? L[$"{key}Explanation", SessionTimes.Day(named.StartsAt), SessionTimes.Time(named.StartsAt)]
+            : L["TakeBackExplanation"];
+        if (await DialogService.ShowMessageBoxAsync(L[$"{key}Title"], explanation,
+            yesText: L[key], cancelText: Common["Cancel"]) != true)
+        {
+            return;
+        }
+
+        // The click that opened the dialog was drawn long ago, so the busy state asks to be drawn.
+        _busy = true;
+        StateHasChanged();
+        try
+        {
+            await MakeUpClient.CancelMakeUpAsync(makeUp.Id);
+            Snackbar.Add(L["CanceledMessage"], Severity.Success);
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            foreach (var message in ProblemDetailsMessages.Read(refusal.Result, L["ChangeRefused"]))
+            {
+                Snackbar.Add(message, Severity.Error);
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            Snackbar.Add(L["ChangeFailed"], Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await Changed();
+    }
+}

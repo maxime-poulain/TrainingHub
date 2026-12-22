@@ -4,6 +4,7 @@ using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.DomainEvents;
 
@@ -21,6 +22,7 @@ public sealed class OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDoma
     ITrainingSessionRepository sessionRepository,
     IEnrollmentRepository enrollmentRepository,
     IAttendanceSheetRepository sheetRepository,
+    IMakeUpRepository makeUpRepository,
     ITrainerCalendarRepository? calendars = null)
     : IDomainEventHandler<TrainingSessionCanceledDomainEvent>
 {
@@ -50,6 +52,7 @@ public sealed class OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDoma
         var opened = (await sheetRepository.GetBySessionAsync(session.Id, cancellationToken))
             .ToDictionary(sheet => sheet.TrainingOccurrenceId);
         IReadOnlyList<Enrollment>? enrollments = null;
+        IReadOnlyList<MakeUp>? makeUps = null;
 
         foreach (var occurrence in session.Occurrences.Where(candidate => !candidate.NeedsReplacement && candidate.FirstStart <= canceledAt))
         {
@@ -66,7 +69,8 @@ public sealed class OpenSheetsForBegunOccurrencesWhenTrainingSessionCanceledDoma
             }
 
             enrollments ??= await enrollmentRepository.GetParticipantsBySessionAsync(session.Id, cancellationToken);
-            sheetRepository.Add(AttendanceSheet.Open(session, occurrence.Id, enrollments, canceledAt).Match(
+            makeUps ??= await makeUpRepository.GetByHostSessionAsync(session.Id, cancellationToken);
+            sheetRepository.Add(AttendanceSheet.Open(session, occurrence.Id, enrollments, canceledAt, makeUps).Match(
                 created => created,
                 errors => throw Refused(errors)));
         }

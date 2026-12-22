@@ -39,7 +39,7 @@ public sealed class EnrollmentRefusalTests
         enrollment.RefusalRefundDue!.AmountIncludingVat.Should().Be(544.50m);
         enrollment.WithdrawnAt.Should().BeNull();
         enrollment.CanceledAt.Should().BeNull();
-        enrollment.DomainEvents.Should().ContainSingle().Which.Should().Be(new EnrollmentRefusedDomainEvent(
+        enrollment.DomainEvents.OfType<EnrollmentRefusedDomainEvent>().Should().ContainSingle().Which.Should().Be(new EnrollmentRefusedDomainEvent(
             enrollment.Id, session.Id, enrollment.Participant, session.TrainerId, session.TrainingId));
     }
 

@@ -430,6 +430,52 @@
     overflow-wrap: anywhere;
 }
 
+/* A missed class and its make-ups: the absence stands as the day's ticket, and each make-up is a line
+   entered under it, ruled in brass like the corrections of an attendance sheet. */
+.th-missed-class {
+    padding-block: 16px;
+}
+
+.th-missed-class + .th-missed-class {
+    border-block-start: 1px solid var(--mud-palette-lines-default);
+}
+
+.th-make-up-ledger {
+    display: grid;
+    gap: 16px;
+    margin: 12px 0 0;
+    padding-inline-start: 16px;
+    border-inline-start: 2px solid var(--mud-palette-secondary);
+    list-style: none;
+}
+
+.th-make-up {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+}
+
+.th-make-up-place {
+    font-size: 0.875rem;
+}
+
+/* Its choices are sentences on two lines or more, so they stand apart, and focus is drawn like a row's. */
+.th-make-up-wishes .mud-radio,
+.th-propose-classes .mud-radio {
+    margin-block-end: 10px;
+}
+
+.th-missed-class .mud-button-root:focus-visible,
+.th-make-up-request .mud-button-root:focus-visible {
+    outline: 2px solid var(--mud-palette-secondary);
+    outline-offset: 2px;
+}
+
+.th-make-up-place,
+.th-make-up-aside {
+    color: var(--mud-palette-text-secondary);
+}
+
 .th-observation-text {
     white-space: pre-wrap;
 }

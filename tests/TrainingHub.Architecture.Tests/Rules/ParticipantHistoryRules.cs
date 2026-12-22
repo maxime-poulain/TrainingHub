@@ -57,7 +57,7 @@ public sealed class ParticipantHistoryRules
         typeof(EnrollmentHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("Id", "TrainingSessionId", "Seat", "SeatChanges", "AgreedPrice", "AgreedTitle", "ConfirmedPrerequisites", "PrerequisitesConfirmedAt", "FullRefundDue", "PartialRefundDue", "RefundPending", "EnrolledAt",
                 "ReconfirmationScheduleId", "Reconfirmed", "CanTransfer", "IncomingTransferId", "OutgoingTransferId",
-                "Status", "IsActive", "AwaitsNewDates", "ParticipationBreak", "CanRequestBreak", "CanReturnFromBreak", "CanLeave", "LeftAt", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId",
+                "Status", "IsActive", "AwaitsNewDates", "ParticipationBreak", "MakeUps", "MakeUpOpportunities", "CanRequestBreak", "CanReturnFromBreak", "CanLeave", "LeftAt", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId",
                 "ExcludedAt", "ExclusionRefundDue", "CanPayExclusionRefund", "SignatureDeadline", "Session", "Statement", "Participation", "AttendanceReviews",
                 "Accommodations", "Feedback");
         typeof(FeedbackInvitationHttpResponse).GetProperties().Select(property => property.Name)
@@ -66,7 +66,7 @@ public sealed class ParticipantHistoryRules
             .Should().BeEquivalentTo("TrainingOccurrenceId", "StartsAt", "CurrentMark", "RequestedMark",
                 "RequestedAt", "ReviewedAt", "Accepted", "Appeal", "CanRequest");
         typeof(EnrollmentParticipationSummaryHttpResponse).GetProperties().Select(property => property.Name)
-            .Should().BeEquivalentTo("Present", "Late", "Absent", "Unknown", "Undelivered", "OnBreak", "Pending", "Interrupted", "AttendedMinutes");
+            .Should().BeEquivalentTo("Present", "Late", "Absent", "MadeUp", "Unknown", "Undelivered", "OnBreak", "Pending", "Interrupted", "AttendedMinutes");
         typeof(AttendanceStatementHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("ParticipantName", "TrainingTitle", "IssuedAt", "Revision", "Occurrences");
         typeof(AttestedOccurrenceHttpResponse).GetProperties().Select(property => property.Name)

@@ -181,6 +181,7 @@ public interface IEnrollmentApplicationService
 /// <param name="accounts">Check the participant account before an administrative read.</param>
 /// <param name="feedback">The open surveys that invite the participant (ADR 0204).</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
+/// <param name="makeUps">The classes the participant makes up in another session (ADR 0200).</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
 public sealed class EnrollmentApplicationService(
@@ -199,6 +200,7 @@ public sealed class EnrollmentApplicationService(
     IEnrollmentRefundQuery refunds,
     IFeedbackInvitationQuery feedback,
     IWaitingEntryQuery waitingEntries,
+    IMakeUpQuery makeUps,
     IAccountSearch accounts)
     : IEnrollmentApplicationService
 {
@@ -445,7 +447,8 @@ public sealed class EnrollmentApplicationService(
         }
 
         var evidence = await sheets.GetBySessionAsync(enrollment.TrainingSessionId, cancellationToken);
-        var participation = detail.WithParticipation(evidence, now);
+        var participation = detail.WithParticipation(evidence, now)
+            .WithMakeUps(await makeUps.GetByEnrollmentAsync(detail.Id, now, cancellationToken), evidence, now);
         return participation.CanHaveStatement(now)
             ? await participation.WithStatementAsync(evidence, names, currentUserService.UserId, now, cancellationToken)
             : participation;

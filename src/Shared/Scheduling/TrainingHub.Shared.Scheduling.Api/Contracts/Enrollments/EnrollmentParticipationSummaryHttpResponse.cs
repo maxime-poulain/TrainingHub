@@ -12,6 +12,9 @@ public sealed class EnrollmentParticipationSummaryHttpResponse
     /// <summary>Marked absent on an occurrence that was not called off.</summary>
     public required int Absent { get; init; }
 
+    /// <summary>Absences caught up on in another session. Each is counted once and stays counted as absent.</summary>
+    public required int MadeUp { get; init; }
+
     /// <summary>Past or interrupted occurrences without a retained mark.</summary>
     public required int Unknown { get; init; }
 

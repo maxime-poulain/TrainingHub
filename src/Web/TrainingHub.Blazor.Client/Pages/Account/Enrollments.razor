@@ -10,6 +10,7 @@
 @inject ISnackbar Snackbar
 @inject IStringLocalizer<CalendarResources> CalendarText
 @inject IStringLocalizer<EnrollmentResources> L
+@inject IStringLocalizer<MakeUpResources> MakeUpText
 @inject IStringLocalizer<CommonResources> Common
 
 @* A member's own enrollments, newest first, whatever became of them: the training under the title
@@ -19,7 +20,8 @@
    that day still allows it (ADR 0142). A day called off without a new date reads as the former
    slot it is, never as an appointment, and a seat held with nothing left to attend says that new
    dates are pending (ADR 0186). A break is asked for, followed and ended here, and each class it
-   covers is marked so, with nothing to join and nothing to change (ADR 0199). *@
+   covers is marked so, with nothing to join and nothing to change (ADR 0199). Read alone, an enrollment also says which
+   classes were missed and what became of each make-up; the list only leads there (ADR 0200). *@
 <PageTitle>@L["MyEnrollments"] — TrainingHub</PageTitle>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="my-4">
@@ -452,6 +454,11 @@
                                 @L["FeedbackUntil", SessionTimes.Day(survey.ClosesAt), SessionTimes.Time(survey.ClosesAt)]
                             </MudText>
                         }
+                        @if (EnrollmentId is null && MakeUps.MayHaveMissedAClass(context, DateTimeOffset.UtcNow))
+                        {
+                            <MudButton Href="@($"/account/enrollments/{context.Id}")" Size="Size.Small"
+                                       Class="th-enrollment-missed" Color="Color.Primary">@MakeUpText["MissedClassesLink"]</MudButton>
+                        }
                         @if (context.Reconfirmed)
                         {
                             <MudText Typo="Typo.body2" Class="th-reconfirmed" role="status">@L["Reconfirmed"]</MudText>
@@ -525,6 +532,11 @@
                 }
             </ChildRowContent>
         </MudTable>
+
+        @if (EnrollmentId.HasValue)
+        {
+            <MissedClasses Enrollment="_page.Items[0]" Changed="LoadAsync" />
+        }
 
         @if (_page.TotalPages > 1)
         {

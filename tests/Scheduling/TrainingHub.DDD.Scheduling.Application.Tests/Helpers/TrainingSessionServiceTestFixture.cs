@@ -1,3 +1,7 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
+using TrainingHub.DDD.Scheduling.Application.Services.MakeUpServices;
+using TrainingHub.Shared.Scheduling.Application.Changes;
+using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.DDD.Scheduling.Application.Services.TrainerCalendarServices;
 using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
@@ -264,10 +268,38 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new EnrollmentRefundQuery(context),
             new FeedbackInvitationQuery(context),
             new WaitingEntryQuery(context),
+            MakeUpsOf(context),
             _accounts);
 
         return await useCase(service);
     }
+
+    /// <summary>Runs one use case of a make-up class, as its participant or as the trainer, in a scope of its own.</summary>
+    /// <typeparam name="TResult">What the use case answers.</typeparam>
+    /// <param name="useCase">The use case.</param>
+    /// <param name="asTrainer">Whether <see cref="Caller"/> acts instead of <see cref="Member"/>.</param>
+    /// <param name="saveFails">The exception the save throws, to play a lost race.</param>
+    /// <returns>What the use case answered.</returns>
+    public async Task<TResult> RunMakeUpAsync<TResult>(
+        Func<IMakeUpApplicationService, Task<TResult>> useCase,
+        bool asTrainer = false,
+        Exception? saveFails = null)
+    {
+        ArgumentNullException.ThrowIfNull(useCase);
+
+        await using var context = _store.OpenSession();
+        ISchedulingUnitOfWork unitOfWork = saveFails is null
+            ? new SchedulingUnitOfWork(context)
+            : new FailingUnitOfWork(saveFails);
+        ICurrentUserService caller = asTrainer ? new SignedInUser(Caller, CallerAccount) : new SignedInMember(Member, MemberAsTrainer);
+        var change = new MakeUpChange(new MakeUpRepository(context), new EnrollmentRepository(context), new TrainingSessionRepository(context),
+            new AttendanceSheetRepository(context), caller, unitOfWork, new FixedClock(Now));
+
+        return await useCase(new MakeUpApplicationService(change, MakeUpsOf(context), caller));
+    }
+
+    private MakeUpQuery MakeUpsOf(SchedulingDbContext context)
+        => new(context, new TrainingTitles(_trainingTitles), _accounts, new FixedClock(Now));
 
     /// <summary>Runs one attendance use case as <see cref="Caller"/>, in a scope of its own.</summary>
     /// <typeparam name="TResult">What the use case answers.</typeparam>
@@ -289,6 +321,7 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainingSessionRepository(context),
             new EnrollmentRepository(context),
             new AttendanceSheetRepository(context),
+            new MakeUpRepository(context),
             ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount),
             new FixedClock(Now),
             unitOfWork,
@@ -383,6 +416,32 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
 
     /// <summary>Stores the member's enrollment in a session canceled before it began.</summary>
     public Task<Guid> ACanceledEnrollmentAsync() => PublishedSessions.CanceledEnrollmentAsync(_store, Member);
+
+    /// <summary>
+    /// Stores a class the member missed and another session of the same training, whose trainer becomes
+    /// <see cref="Caller"/>, and moves the clock to the next day (ADR 0200).
+    /// </summary>
+    /// <param name="onsiteSeats">The seats of the host room.</param>
+    /// <returns>Both classes.</returns>
+    public async Task<MakeUpScene> MissedClassAsync(int onsiteSeats = 10)
+    {
+        var scene = await PublishedSessions.MissedClassAsync(_store, Member, onsiteSeats);
+        Caller = scene.HostTrainer;
+        Now = scene.Asked;
+        NameTraining(scene.Training, "Advanced C#");
+
+        return scene;
+    }
+
+    /// <summary>Reads a stored make-up.</summary>
+    /// <param name="makeUpId">The make-up.</param>
+    /// <returns>The make-up, or <see langword="null"/> when none was stored.</returns>
+    public async Task<MakeUp?> ReadMakeUpAsync(Guid makeUpId)
+    {
+        await using var context = _store.OpenSession();
+
+        return await new MakeUpRepository(context).GetByIdAsync(MakeUpId.Create(makeUpId));
+    }
 
     /// <summary>Stores a weekly session of <see cref="Caller"/> from now on, with the member enrolled in it.</summary>
     /// <returns>The session and the enrollment.</returns>

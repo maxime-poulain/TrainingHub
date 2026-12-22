@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.DomainEvents;
 using AwesomeAssertions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
@@ -42,7 +43,7 @@ public sealed class EnrollmentExclusionTests
         enrollment.ExclusionMotive.Should().Be(Theft);
         enrollment.AgreedPrice.Should().Be(Prices.Standard);
         enrollment.Status.IsActiveAt(session.Status, end, first).Should().BeFalse();
-        enrollment.DomainEvents.Should().BeEmpty();
+        enrollment.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<EnrollmentEndedDomainEvent>();
     }
 
     /// <summary>No caller can cross the enrollment boundary, including an administrator acting on themselves.</summary>
@@ -243,7 +244,7 @@ public sealed class EnrollmentExclusionTests
             .ShouldContainError(EnrollmentErrorCodes.InvalidDocument);
         enrollment.ExclusionDocument.Should().BeSameAs(document);
         enrollment.Status.Should().Be(EnrollmentStatus.Excluded);
-        enrollment.DomainEvents.Should().BeEmpty();
+        enrollment.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<EnrollmentEndedDomainEvent>();
     }
 
     /// <summary>The reserved seat can be restored after completion without changing existing marks or occupancy.</summary>

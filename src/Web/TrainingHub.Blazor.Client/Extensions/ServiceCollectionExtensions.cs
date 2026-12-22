@@ -70,7 +70,9 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IOfferedSessionClient, OfferedSessionClient>(HttpClientNames.Api);
         services.AddHttpClient<IPersonalCalendarClient, PersonalCalendarClient>(HttpClientNames.Api);
         services.AddHttpClient<IEnrollmentClient, EnrollmentClient>(HttpClientNames.Api);
+        services.AddHttpClient<IMakeUpClient, MakeUpClient>(HttpClientNames.Api);
         // The trainer's session screens: planning, describing and publishing a session (ADR 0117).
+        services.AddHttpClient<IMakeUpRequestClient, MakeUpRequestClient>(HttpClientNames.Api);
         services.AddHttpClient<IParticipantHistoryClient, ParticipantHistoryClient>(HttpClientNames.Api);
         services.AddHttpClient<IAttendanceClient, AttendanceClient>(HttpClientNames.Api);
         services.AddHttpClient<IEnrollmentAdministrationClient, EnrollmentAdministrationClient>(HttpClientNames.Api);

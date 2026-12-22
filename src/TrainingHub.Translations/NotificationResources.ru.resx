@@ -762,6 +762,78 @@
   <data name="ReturnedFromBreakClassesUndated" xml:space="preserve">
     <value>Занятий, которые участник всё же посетит: {0}. Новая дата пока не назначена.</value>
   </data>
+  <data name="MakeUpProposedSubject" xml:space="preserve">
+    <value>Вам предложено занятие для отработки</value>
+  </data>
+  <data name="MakeUpProposedBody" xml:space="preserve">
+    <value>Преподаватель предлагает занятие другой сессии взамен пропущенного. Место не закреплено, пока вы не подтвердите.</value>
+  </data>
+  <data name="MakeUpMovedSubject" xml:space="preserve">
+    <value>У вашего занятия для отработки новая дата</value>
+  </data>
+  <data name="MakeUpMovedBody" xml:space="preserve">
+    <value>Предложенное занятие перенесено. Ваше место освобождено, поэтому подтвердите снова, если новая дата вам подходит.</value>
+  </data>
+  <data name="MakeUpBookedSubject" xml:space="preserve">
+    <value>Ваше занятие для отработки забронировано</value>
+  </data>
+  <data name="MakeUpBookedBody" xml:space="preserve">
+    <value>Место закреплено только на это занятие, бесплатно. В вашей записи указано, как попасть на него. Пропущенное занятие остаётся отмеченным как отсутствие.</value>
+  </data>
+  <data name="MakeUpRefusedSubject" xml:space="preserve">
+    <value>Занятие для отработки не найдено</value>
+  </data>
+  <data name="MakeUpRefusedBody" xml:space="preserve">
+    <value>Преподаватель не может предложить равноценное занятие. Вы можете попросить снова, пока отработка ещё возможна.</value>
+  </data>
+  <data name="MakeUpReopenedSubject" xml:space="preserve">
+    <value>Ваше занятие для отработки не состоится</value>
+  </data>
+  <data name="MakeUpReopenedBody" xml:space="preserve">
+    <value>Назначенное занятие больше не может заменить пропущенное. Ваш запрос вернулся к преподавателю, от вас ничего не требуется.</value>
+  </data>
+  <data name="MakeUpTraining" xml:space="preserve">
+    <value>Курс: «{0}»</value>
+  </data>
+  <data name="MakeUpMissedClass" xml:space="preserve">
+    <value>Пропущенное занятие: {0} в {1}, брюссельское время</value>
+  </data>
+  <data name="MakeUpHostClass" xml:space="preserve">
+    <value>Другое занятие: {0} в {1}, брюссельское время</value>
+  </data>
+  <data name="MakeUpConfirmBy" xml:space="preserve">
+    <value>Подтвердите до {0}, {1}, брюссельское время. После этого преподавателю придётся предложить его снова.</value>
+  </data>
+  <data name="MakeUpEnrollmentLink" xml:space="preserve">
+    <value>Ваша запись: {0}</value>
+  </data>
+  <data name="MakeUpTrainerRequestedSubject" xml:space="preserve">
+    <value>Участник просит отработать занятие</value>
+  </data>
+  <data name="MakeUpTrainerRequestedBody" xml:space="preserve">
+    <value>{0} просит отработать занятие, на котором было отмечено отсутствие. Предложите равноценное занятие одной из ваших сессий или откажите.</value>
+  </data>
+  <data name="MakeUpTrainerReopenedSubject" xml:space="preserve">
+    <value>Запрос на отработку ждёт другого занятия</value>
+  </data>
+  <data name="MakeUpTrainerReopenedBody" xml:space="preserve">
+    <value>Занятие, предложенное участнику {0}, больше не может заменить пропущенное. Предложите другое или откажите.</value>
+  </data>
+  <data name="MakeUpTrainerBookedSubject" xml:space="preserve">
+    <value>Участник отработает занятие у вас</value>
+  </data>
+  <data name="MakeUpTrainerBookedBody" xml:space="preserve">
+    <value>{0} подтвердил(а) занятие ниже и будет в его листе посещаемости как гость.</value>
+  </data>
+  <data name="MakeUpTrainerCanceledSubject" xml:space="preserve">
+    <value>Участник отказался от отработки</value>
+  </data>
+  <data name="MakeUpTrainerCanceledBody" xml:space="preserve">
+    <value>{0} не придёт на это занятие. Если место было закреплено, оно освобождено.</value>
+  </data>
+  <data name="MakeUpTrainerAction" xml:space="preserve">
+    <value>Занятие для отработки должно начаться не позднее {0}. Ответьте на странице запросов на отработку: {1}</value>
+  </data>
   <data name="NewDatePending" xml:space="preserve">
     <value>Занятие «{0}», назначенное на {1} в {2} по брюссельскому времени, было отложено {3}. Новая дата до сих пор не назначена.</value>
   </data>

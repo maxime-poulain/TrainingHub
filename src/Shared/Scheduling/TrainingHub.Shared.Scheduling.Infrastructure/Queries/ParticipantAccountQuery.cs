@@ -95,6 +95,9 @@ public sealed class ParticipantAccountQuery(
                 day.PostponedAt == null && day.Schedule.StartsAt < until && day.Schedule.EndsAt > from));
         var attendance = await Appointments.AttendanceAsync(nearby,
             seats.Where(seat => onsite.Keys.Contains(seat.Participant)), cancellationToken);
+        attendance.AddRange(await Appointments.GuestAttendanceAsync(Appointments.Guests(schedulingDbContext)
+            .Where(guest => onsite.Keys.Contains(guest.Enrollment.Participant)
+                && guest.Day.Schedule.StartsAt < until && guest.Day.Schedule.EndsAt > from), cancellationToken));
         var teaching = await Appointments.TeachingAsync(nearby, null, cancellationToken);
         if (teaching.Count != 0)
         {
@@ -155,8 +158,10 @@ public sealed class ParticipantAccountQuery(
             .Where(enrollment => enrollment.TrainingSessionId == sessionId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        var guests = await GuestsOf(occurrenceId).Where(guest => guest.Seat == DeliveryChoice.Onsite)
+            .Select(guest => guest.Enrollment.Participant).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<Guid> onsite = [.. enrollments.Where(enrollment => enrollment.SeatExpectedOn(occurrenceId) == DeliveryChoice.Onsite)
-            .Select(enrollment => enrollment.Participant.Value)];
+            .Select(enrollment => enrollment.Participant).Concat(guests).Select(participant => participant.Value)];
 
         return new VenueChangeRecipientsDto(
             new MovedClassNotice(new NoticeSchedule(day.Schedule.StartsAt, day.Schedule.EndsAt),
@@ -220,8 +225,10 @@ public sealed class ParticipantAccountQuery(
                                          && occurrence.Schedule.StartsAt == startsAt)))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        var guests = await GuestsOf(occurrenceId).Where(guest => guest.Day.PostponedAt != null && guest.Day.Schedule.StartsAt == startsAt)
+            .Select(guest => guest.Enrollment.Participant).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<Guid> expected = [.. enrolled.Where(enrollment => !enrollment.HasDeclined(occurrenceId))
-            .Select(enrollment => enrollment.Participant.Value)];
+            .Select(enrollment => enrollment.Participant).Concat(guests).Select(participant => participant.Value)];
 
         return expected.Count == 0 ? [] : await AccountsOfAsync(expected, cancellationToken).ConfigureAwait(false);
     }
@@ -351,11 +358,23 @@ public sealed class ParticipantAccountQuery(
             .Select(enrollment => enrollment.Participant)
             .ToList();
 
+        // Whoever makes up one of its classes remotely opens the same room, until that class ends (ADR 0200).
+        var now = timeProvider.GetUtcNow();
+        participants.AddRange(await Appointments.Guests(schedulingDbContext)
+            .Where(guest => guest.Session.Id == sessionId && guest.Seat == DeliveryChoice.Remote
+                && (guest.Day.PostponedAt != null || guest.Day.Schedule.EndsAt > now))
+            .Select(guest => guest.Enrollment.Participant)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false));
+
         return participants.Count == 0
             ? []
             : await AccountsOfAsync(participants.ConvertAll(participant => participant.Value), cancellationToken)
                 .ConfigureAwait(false);
     }
+
+    private IQueryable<BookedGuest> GuestsOf(TrainingOccurrenceId occurrenceId)
+        => Appointments.Guests(schedulingDbContext).Where(guest => guest.Day.Id == occurrenceId);
 
     /// <inheritdoc />
     public async Task<ParticipantAccountDto?> GetByParticipantIdAsync(

@@ -17,11 +17,21 @@ namespace TrainingHub.Shared.Scheduling.Application.Projections;
 /// </remarks>
 public static class AttendanceSheetProjections
 {
+    /// <summary>The enrollments of other sessions the sheet names, whose participants make up a class there (ADR 0200).</summary>
+    /// <param name="sheet">The sheet.</param>
+    /// <returns>Their identifiers.</returns>
+    public static List<EnrollmentId> Guests(this AttendanceSheet sheet)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+
+        return [.. sheet.Entries.Where(entry => entry.IsGuest).Select(entry => entry.EnrollmentId)];
+    }
+
     /// <summary>
     /// Names each entry of a sheet.
     /// </summary>
     /// <param name="sheet">The sheet.</param>
-    /// <param name="enrollments">The enrollments of the sheet's session, which say whose each seat is.</param>
+    /// <param name="enrollments">The enrollments of the sheet's session and those of its guests, which say whose each seat is.</param>
     /// <param name="history">Sheets from the same session for an eligible absence.</param>
     /// <param name="accountNames">Where the names live.</param>
     /// <param name="now">The instant used to determine whether recording is open.</param>
@@ -84,6 +94,7 @@ public static class AttendanceSheetProjections
                         Firstname = name?.Firstname,
                         Lastname = name?.Lastname,
                         Seat = entry.Seat.Name,
+                        IsGuest = entry.IsGuest,
                         IsMarkLocked = entry.IsMarkLocked,
                         OfferSupport = confirmed.Contains(entry.EnrollmentId) && prompts.Contains(entry.EnrollmentId),
                         Times = ToTimes(entry.Times),

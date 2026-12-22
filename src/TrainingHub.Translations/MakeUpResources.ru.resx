@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AbsenceStays" xml:space="preserve">
+    <value>Пропуск остаётся отмеченным, даже когда занятие отработано.</value>
+  </data>
+  <data name="AnswerFailed" xml:space="preserve">
+    <value>Возможно, ответ не дошёл. Проверьте запрос ниже, прежде чем повторить.</value>
+  </data>
+  <data name="AnswerRefused" xml:space="preserve">
+    <value>Ответ не принят. Проверьте запрос ниже.</value>
+  </data>
+  <data name="AnyClass" xml:space="preserve">
+    <value>Вы оставили выбор занятия преподавателю.</value>
+  </data>
+  <data name="AnyMakeUp" xml:space="preserve">
+    <value>Отработка: {0}.</value>
+  </data>
+  <data name="AttendedStanding" xml:space="preserve">
+    <value>Вы посетили это занятие, пропущенное занятие отработано.</value>
+  </data>
+  <data name="BookedPostponed" xml:space="preserve">
+    <value>Место сохраняется за вами, пока не назначена новая дата.</value>
+  </data>
+  <data name="BookedStanding" xml:space="preserve">
+    <value>Место закреплено за вами только на это занятие.</value>
+  </data>
+  <data name="BookedStarted" xml:space="preserve">
+    <value>Это занятие уже началось. Лист посещаемости покажет, отработано ли пропущенное занятие.</value>
+  </data>
+  <data name="CancelPlace" xml:space="preserve">
+    <value>Освободить место</value>
+  </data>
+  <data name="CancelPlaceExplanation" xml:space="preserve">
+    <value>Ваше место на занятии {0} в {1} освободится сразу. Вы сможете попросить снова, пока отработка ещё возможна.</value>
+  </data>
+  <data name="CancelPlaceTitle" xml:space="preserve">
+    <value>Освободить это место?</value>
+  </data>
+  <data name="CanceledMessage" xml:space="preserve">
+    <value>Готово. По этому запросу отработки не будет.</value>
+  </data>
+  <data name="CanceledStanding" xml:space="preserve">
+    <value>Вы отказались от этой отработки.</value>
+  </data>
+  <data name="ChangeFailed" xml:space="preserve">
+    <value>Возможно, изменение не дошло. Проверьте отработку ниже, прежде чем повторить.</value>
+  </data>
+  <data name="ChangeRefused" xml:space="preserve">
+    <value>Не удалось изменить эту отработку. Проверьте её текущее состояние ниже.</value>
+  </data>
+  <data name="ChooseSeat" xml:space="preserve">
+    <value>Как вы будете участвовать?</value>
+  </data>
+  <data name="ChooseWish" xml:space="preserve">
+    <value>На какое занятие вы хотели бы прийти?</value>
+  </data>
+  <data name="ClassChoice" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="ClassConsidered" xml:space="preserve">
+    <value>Рассматриваемое занятие</value>
+  </data>
+  <data name="ClassFormerSlot" xml:space="preserve">
+    <value>Было запланировано: {0}, {1}. Новая дата уточняется.</value>
+  </data>
+  <data name="ClassLine" xml:space="preserve">
+    <value>{0}, {1} – {2}</value>
+  </data>
+  <data name="ClassLost" xml:space="preserve">
+    <value>Занятие не подошло: {0} в {1}</value>
+  </data>
+  <data name="ClassMakeUp" xml:space="preserve">
+    <value>Отработка: {0}, занятие {1} в {2}.</value>
+  </data>
+  <data name="ClassPages" xml:space="preserve">
+    <value>Страницы занятий</value>
+  </data>
+  <data name="ClassStart" xml:space="preserve">
+    <value>{0} в {1}</value>
+  </data>
+  <data name="ClassesFailed" xml:space="preserve">
+    <value>Не удалось загрузить занятия. Повторите попытку или оставьте выбор преподавателю.</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="ClosedStanding" xml:space="preserve">
+    <value>Запрос закрыт: отработать занятие по нему больше нельзя.</value>
+  </data>
+  <data name="ConfirmBefore" xml:space="preserve">
+    <value>Подтвердите до {0}, {1}, брюссельское время.</value>
+  </data>
+  <data name="ConfirmFailed" xml:space="preserve">
+    <value>Возможно, подтверждение не дошло. Закройте это окно и проверьте отработку, прежде чем повторить.</value>
+  </data>
+  <data name="ConfirmPlace" xml:space="preserve">
+    <value>Подтвердить место</value>
+  </data>
+  <data name="ConfirmRefused" xml:space="preserve">
+    <value>Место не забронировано. Проверьте занятие и повторите попытку.</value>
+  </data>
+  <data name="ConfirmTitle" xml:space="preserve">
+    <value>Подтвердить занятие для отработки</value>
+  </data>
+  <data name="ConfirmationOver" xml:space="preserve">
+    <value>Время для подтверждения истекло. Преподаватель может снова предложить занятие.</value>
+  </data>
+  <data name="ConsideredMark" xml:space="preserve">
+    <value>Рассматривается</value>
+  </data>
+  <data name="FollowMakeUp" xml:space="preserve">
+    <value>Посмотреть отработку</value>
+  </data>
+  <data name="GiveUp" xml:space="preserve">
+    <value>Отказаться от занятия</value>
+  </data>
+  <data name="GiveUpExplanation" xml:space="preserve">
+    <value>Вы не придёте на занятие {0} в {1}. Вы сможете попросить снова, пока отработка ещё возможна.</value>
+  </data>
+  <data name="GiveUpTitle" xml:space="preserve">
+    <value>Отказаться от этого занятия?</value>
+  </data>
+  <data name="Guest" xml:space="preserve">
+    <value>Гость</value>
+  </data>
+  <data name="GuestExplanation" xml:space="preserve">
+    <value>Отрабатывает занятие другой сессии: здесь отмечается присутствие, но оценка не ставится.</value>
+  </data>
+  <data name="MadeUpCount" xml:space="preserve">
+    <value>Из них отработано: {0}</value>
+  </data>
+  <data name="MakeUpClass" xml:space="preserve">
+    <value>Занятие для отработки</value>
+  </data>
+  <data name="MakeUpThisClass" xml:space="preserve">
+    <value>Отработать это занятие</value>
+  </data>
+  <data name="MarkedAbsent" xml:space="preserve">
+    <value>Отмечено отсутствие</value>
+  </data>
+  <data name="MissedClasses" xml:space="preserve">
+    <value>Пропущенные занятия</value>
+  </data>
+  <data name="MissedClassesLink" xml:space="preserve">
+    <value>Пропуски и отработки</value>
+  </data>
+  <data name="MissedNumbered" xml:space="preserve">
+    <value>Пропущенное занятие № {0}: {1} в {2}</value>
+  </data>
+  <data name="MissedOn" xml:space="preserve">
+    <value>Пропущенное занятие: {0} в {1}</value>
+  </data>
+  <data name="MissedStanding" xml:space="preserve">
+    <value>На этом занятии ваше присутствие не отмечено, поэтому пропущенное занятие не отработано.</value>
+  </data>
+  <data name="ModeHybrid" xml:space="preserve">
+    <value>Очно или дистанционно</value>
+  </data>
+  <data name="ModeOnsite" xml:space="preserve">
+    <value>Очно</value>
+  </data>
+  <data name="ModeRemote" xml:space="preserve">
+    <value>Дистанционно</value>
+  </data>
+  <data name="NoClassYet" xml:space="preserve">
+    <value>Пока ни в одной другой сессии нет подходящего занятия. Вы всё равно можете отправить запрос: преподаватель сможет предложить занятие позже.</value>
+  </data>
+  <data name="NoPlaceHeld" xml:space="preserve">
+    <value>Место не закреплено, пока вы не подтвердите.</value>
+  </data>
+  <data name="NoRequest" xml:space="preserve">
+    <value>Запросов на отработку нет, гости не ожидаются.</value>
+  </data>
+  <data name="NoteAbsenceStays" xml:space="preserve">
+    <value>Пропущенное занятие останется отмеченным как отсутствие.</value>
+  </data>
+  <data name="NoteOneClass" xml:space="preserve">
+    <value>Отработка бесплатна и даёт доступ только к одному занятию в его день.</value>
+  </data>
+  <data name="NotePlaceChecked" xml:space="preserve">
+    <value>Наличие мест проверяется при подтверждении: последнее место могут занять раньше.</value>
+  </data>
+  <data name="NoteTrainerDecides" xml:space="preserve">
+    <value>Равноценное занятие определяет преподаватель. Запрос не закрепляет место.</value>
+  </data>
+  <data name="NothingToMakeUp" xml:space="preserve">
+    <value>Сейчас нет пропущенных занятий, которые можно отработать.</value>
+  </data>
+  <data name="PlaceConfirmed" xml:space="preserve">
+    <value>Место на этом занятии забронировано.</value>
+  </data>
+  <data name="ProposalSent" xml:space="preserve">
+    <value>Предложение отправлено. Участнику сообщат по почте, до какого времени подтвердить.</value>
+  </data>
+  <data name="Propose" xml:space="preserve">
+    <value>Предложить занятие</value>
+  </data>
+  <data name="ProposeChoose" xml:space="preserve">
+    <value>Выберите равноценное занятие одной из ваших опубликованных сессий, которое начнётся не позднее {0}.</value>
+  </data>
+  <data name="ProposeHoldsNoPlace" xml:space="preserve">
+    <value>Предложение не закрепляет место. У участника 24 часа на подтверждение, но не дольше начала занятия, а лист ожидания имеет приоритет.</value>
+  </data>
+  <data name="ProposeLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить ваши сессии.</value>
+  </data>
+  <data name="ProposeNone" xml:space="preserve">
+    <value>Ни в одной из ваших опубликованных сессий этого курса нет предстоящих занятий в этот срок.</value>
+  </data>
+  <data name="ProposeTitle" xml:space="preserve">
+    <value>Предложить занятие: {0}</value>
+  </data>
+  <data name="ProposedPostponed" xml:space="preserve">
+    <value>Это занятие отложено. Подтвердить можно будет, когда появится новая дата.</value>
+  </data>
+  <data name="ProposedStanding" xml:space="preserve">
+    <value>Преподаватель предлагает это занятие. Место не закреплено, пока вы не подтвердите.</value>
+  </data>
+  <data name="Refuse" xml:space="preserve">
+    <value>Отказать</value>
+  </data>
+  <data name="RefuseExplanation" xml:space="preserve">
+    <value>{0} узнает, что равноценное занятие не найдено, и сможет попросить снова, пока отработка ещё возможна.</value>
+  </data>
+  <data name="RefuseTitle" xml:space="preserve">
+    <value>Отказать в этом запросе?</value>
+  </data>
+  <data name="RefusedMessage" xml:space="preserve">
+    <value>В запросе отказано. Участнику отправлено письмо.</value>
+  </data>
+  <data name="RefusedStanding" xml:space="preserve">
+    <value>Преподаватель не может предложить равноценное занятие.</value>
+  </data>
+  <data name="ReopenedStanding" xml:space="preserve">
+    <value>Это занятие больше не может заменить пропущенное. Ваш запрос вернулся к преподавателю, от вас ничего не требуется.</value>
+  </data>
+  <data name="RequestAnyClass" xml:space="preserve">
+    <value>Участник оставляет выбор занятия вам.</value>
+  </data>
+  <data name="RequestBooked" xml:space="preserve">
+    <value>Участник придёт на это занятие как гость.</value>
+  </data>
+  <data name="RequestFailed" xml:space="preserve">
+    <value>Возможно, запрос не дошёл. Закройте это окно и проверьте пропущенное занятие, прежде чем повторить.</value>
+  </data>
+  <data name="RequestLapsed" xml:space="preserve">
+    <value>Предложение не подтвердили вовремя. Предложите занятие ещё раз или откажите.</value>
+  </data>
+  <data name="RequestPages" xml:space="preserve">
+    <value>Страницы запросов</value>
+  </data>
+  <data name="RequestProposed" xml:space="preserve">
+    <value>Предложено, место ещё не закреплено. Участник может подтвердить до {0}, {1}.</value>
+  </data>
+  <data name="RequestReceived" xml:space="preserve">
+    <value>Запрошено {0}. Занятие для отработки начнётся не позднее {1}.</value>
+  </data>
+  <data name="RequestRefused" xml:space="preserve">
+    <value>Запрос не принят. Проверьте пропущенное занятие и повторите попытку.</value>
+  </data>
+  <data name="RequestReopened" xml:space="preserve">
+    <value>Прежнее занятие больше не подходит. Предложите другое или откажите.</value>
+  </data>
+  <data name="RequestSent" xml:space="preserve">
+    <value>Запрос отправлен. Мы напишем вам, когда преподаватель ответит.</value>
+  </data>
+  <data name="RequestTitle" xml:space="preserve">
+    <value>Отработать занятие {0}</value>
+  </data>
+  <data name="RequestedOn" xml:space="preserve">
+    <value>Запрошено {0}. Преподаватель ещё не ответил.</value>
+  </data>
+  <data name="RequestsIntro" xml:space="preserve">
+    <value>Участники с отметкой об отсутствии просят отработать занятие. Предложите занятие одной из ваших сессий или откажите. Предложение не закрепляет место: участник получает его, только подтвердив в течение 24 часов.</value>
+  </data>
+  <data name="RequestsLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить запросы на отработку.</value>
+  </data>
+  <data name="RequestsReadOnly" xml:space="preserve">
+    <value>Ваша учётная запись преподавателя приостановлена. Запросы можно читать, но не отвечать на них.</value>
+  </data>
+  <data name="RequestsTitle" xml:space="preserve">
+    <value>Запросы на отработку</value>
+  </data>
+  <data name="ReviewAndConfirm" xml:space="preserve">
+    <value>Проверить и подтвердить</value>
+  </data>
+  <data name="SeatsTaken" xml:space="preserve">
+    <value>Занято мест в аудитории: {0} из {1}</value>
+  </data>
+  <data name="SendProposal" xml:space="preserve">
+    <value>Отправить предложение</value>
+  </data>
+  <data name="SendRequest" xml:space="preserve">
+    <value>Отправить запрос</value>
+  </data>
+  <data name="StaleHint" xml:space="preserve">
+    <value>Закройте это окно, чтобы увидеть текущее состояние отработки.</value>
+  </data>
+  <data name="StaleRequestHint" xml:space="preserve">
+    <value>Закройте это окно, чтобы увидеть текущее состояние запроса.</value>
+  </data>
+  <data name="StartsBy" xml:space="preserve">
+    <value>Занятие для отработки начнётся не позднее {0}.</value>
+  </data>
+  <data name="StatusAttended" xml:space="preserve">
+    <value>Отработано</value>
+  </data>
+  <data name="StatusBooked" xml:space="preserve">
+    <value>Забронировано</value>
+  </data>
+  <data name="StatusCanceled" xml:space="preserve">
+    <value>Отменено вами</value>
+  </data>
+  <data name="StatusClosed" xml:space="preserve">
+    <value>Закрыто</value>
+  </data>
+  <data name="StatusMissed" xml:space="preserve">
+    <value>Тоже пропущено</value>
+  </data>
+  <data name="StatusProposed" xml:space="preserve">
+    <value>Предложено</value>
+  </data>
+  <data name="StatusRefused" xml:space="preserve">
+    <value>Отказано</value>
+  </data>
+  <data name="StatusRequested" xml:space="preserve">
+    <value>Запрошено</value>
+  </data>
+  <data name="TakeBack" xml:space="preserve">
+    <value>Отозвать запрос</value>
+  </data>
+  <data name="TakeBackExplanation" xml:space="preserve">
+    <value>Преподаватель больше не будет подбирать вам занятие. Вы сможете попросить снова, пока отработка ещё возможна.</value>
+  </data>
+  <data name="TakeBackTitle" xml:space="preserve">
+    <value>Отозвать этот запрос?</value>
+  </data>
+  <data name="TrainerChooses" xml:space="preserve">
+    <value>Пусть выберет преподаватель</value>
+  </data>
+  <data name="TrainingGone" xml:space="preserve">
+    <value>Курс больше недоступен</value>
+  </data>
+  <data name="UnnamedParticipant" xml:space="preserve">
+    <value>Участник без имени</value>
+  </data>
+  <data name="YourSeat" xml:space="preserve">
+    <value>Ваше место: {0}</value>
+  </data>
+</root>

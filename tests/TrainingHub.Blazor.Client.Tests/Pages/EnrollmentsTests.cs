@@ -131,7 +131,11 @@ public sealed class EnrollmentsTests : ComponentTest
     }
 
     /// <summary>Registers the enrollment client.</summary>
-    public EnrollmentsTests() => Services.AddSingleton(_enrollments.Object);
+    public EnrollmentsTests()
+    {
+        Services.AddSingleton(_enrollments.Object);
+        Services.AddSingleton(new Mock<IMakeUpClient>().Object);
+    }
 
     /// <summary>
     /// An enrollment reads its training's title as a link to the catalog, the seat, the price agreed

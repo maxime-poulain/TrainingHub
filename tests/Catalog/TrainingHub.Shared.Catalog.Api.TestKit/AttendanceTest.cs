@@ -989,6 +989,94 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
     }
 
     /// <summary>
+    /// AC-ENR-61, AC-ATT-18. A member asks to make up a class they missed, the trainer proposes one of another
+    /// session, and the member comes to it: their own absence stays, counted as made up once.
+    /// </summary>
+    [Fact]
+    public async Task AMissedClass_IsMadeUpInAnotherSession()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync(weeklyRepeats: 1);
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var own = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}");
+        var (hostId, host, hostStart) = await AHostTomorrowAsync(trainer, own.GetProperty("trainingId").GetGuid());
+        var request = new { enrollmentId, trainingOccurrenceId = dayId, wishedClass = host };
+        async Task<JsonElement> MakeUpAsync() => (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}")).GetProperty("makeUps")[0];
+
+        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync("/MakeUp", request), HttpStatusCode.BadRequest, "MakeUp.NotAnAbsence");
+        var sheet = Sheet(sessionId, dayId);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Absent" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var stranger = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await stranger.PostAsJsonAsync("/MakeUp", request)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var classes = await member.GetFromJsonAsync<JsonElement>($"/MakeUp/classes/{enrollmentId}/{dayId}");
+        classes.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("trainingSessionId").GetGuid())
+            .Should().Equal([hostId, hostId], "each class of another session of the training is listed").And.NotContain(sessionId);
+
+        var asked = await member.PostAsJsonAsync("/MakeUp", request);
+        asked.StatusCode.Should().Be(HttpStatusCode.Created);
+        asked.Headers.Location!.ToString().Should().EndWith($"/Enrollment/{enrollmentId}");
+        var id = await asked.Content.ReadFromJsonAsync<Guid>();
+        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync("/MakeUp", request), HttpStatusCode.Conflict, "MakeUp.AlreadyOpen");
+
+        var confirmation = new { expectedStart = hostStart, seat = "Onsite" };
+        var pending = (await trainer.GetFromJsonAsync<JsonElement>("/MakeUpRequest")).GetProperty("items")[0];
+        pending.GetProperty("id").GetGuid().Should().Be(id);
+        pending.GetProperty("status").GetString().Should().Be("Requested");
+        (await member.PostAsJsonAsync($"/MakeUpRequest/{id}/proposal", host)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var elsewhere = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        (await elsewhere.PostAsJsonAsync($"/MakeUpRequest/{id}/proposal", host)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsJsonAsync($"/MakeUp/{id}/confirmation", confirmation), HttpStatusCode.Conflict, "MakeUp.Changed");
+        (await trainer.PostAsJsonAsync($"/MakeUpRequest/{id}/proposal", host)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await member.PostAsJsonAsync($"/MakeUp/{id}/confirmation", confirmation)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var booked = await MakeUpAsync();
+        booked.GetProperty("status").GetString().Should().Be("Booked");
+        booked.GetProperty("access").GetRawText().Should().Contain("Rue de la Loi 16").And.NotContain("meet.example.com");
+        var welcomed = await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{hostId}");
+        welcomed.GetProperty("occurrences").EnumerateArray().Select(day => day.GetProperty("onsiteSeatsTaken").GetInt32())
+            .Should().Equal([1, 0], "the guest holds a place on that date alone");
+        (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items").GetArrayLength().Should().Be(1);
+
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, hostId, TimeSpan.FromHours(24));
+        var hostSheet = Sheet(hostId, host.TrainingOccurrenceId);
+        (await trainer.PutAsync(hostSheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.GetFromJsonAsync<JsonElement>(hostSheet)).GetProperty("entries").EnumerateArray()
+            .Select(entry => entry.GetProperty("isGuest").GetBoolean()).Should().BeEquivalentTo([true, false]);
+        (await trainer.PutAsJsonAsync($"{hostSheet}/marks/{enrollmentId}", new { mark = "Present" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{hostSheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        (await MakeUpAsync()).GetProperty("attended").GetBoolean().Should().BeTrue();
+        var summary = (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}")).GetProperty("participation");
+        summary.GetProperty("absent").GetInt32().Should().Be(1);
+        summary.GetProperty("madeUp").GetInt32().Should().Be(1);
+        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync("/MakeUp", request), HttpStatusCode.Conflict, "MakeUp.AlreadyMadeUp");
+    }
+
+    // Another session of the same training, tomorrow and a week later, with one participant of its own so that
+    // the settlement of enrollments keeps it.
+    private async Task<(Guid SessionId, HostClass Class, DateTimeOffset StartsAt)> AHostTomorrowAsync(HttpClient trainer, Guid trainingId)
+    {
+        var tomorrow = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Factory.Clock.GetUtcNow(), Brussels).DateTime).AddDays(1);
+        var created = await trainer.PostAsJsonAsync("/TrainingSession", new { trainingId });
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var sessionId = await PublishSessionAsync(trainer, await created.Content.ReadFromJsonAsync<Guid>(), new SessionPlan(
+            Day: tomorrow, StartsAt: "08:10:00", EndsAt: "08:20:00",
+            OpensOn: tomorrow.AddDays(-2), OpensAt: "09:00:00",
+            ClosesOn: tomorrow, ClosesAt: "08:05:00",
+            MinimumParticipants: 1), onsiteCapacity: 12, weeklyRepeats: 1);
+        var participant = await AuthHelper.RegisterAndGetAuthenticatedMemberAsync(Factory);
+        (await SessionJourneys.EnrollAsync(participant, sessionId, "Remote")).StatusCode.Should().Be(HttpStatusCode.Created);
+        var day = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("occurrences")[0];
+
+        return (sessionId, new HostClass(sessionId, day.GetProperty("id").GetGuid()), day.GetProperty("startsAt").GetDateTimeOffset());
+    }
+
+    private sealed record HostClass(Guid TrainingSessionId, Guid TrainingOccurrenceId);
+
+    /// <summary>
     /// A day postponed without a new date has no start left to reach: past its former start both of
     /// the member's reads still say the enrollment is active and the day postponed, and the member
     /// withdraws from the whole session, once (ENR-10, #309).

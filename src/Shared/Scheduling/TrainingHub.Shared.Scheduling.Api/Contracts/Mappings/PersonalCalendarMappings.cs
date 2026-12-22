@@ -25,7 +25,8 @@ public static class PersonalCalendarMappings
             EndsAt = entry.EndsAt,
             Overlaps = entry.Overlaps,
             ShortTrip = entry.ShortTrip,
-            OnBreak = entry.OnBreak
+            OnBreak = entry.OnBreak,
+            IsMakeUp = entry.IsMakeUp
         })];
     }
 }

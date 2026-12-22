@@ -171,6 +171,7 @@
   <data name="ManageExclusions" xml:space="preserve">
     <value>Exclusions de participants</value>
   </data>
+  <data name="MakeUpRequests" xml:space="preserve"><value>Demandes de rattrapage</value></data>
   <data name="Replacements" xml:space="preserve"><value>Remplacements de formateurs</value></data>
   <data name="MyCommitments" xml:space="preserve">
     <value>Mes engagements</value>

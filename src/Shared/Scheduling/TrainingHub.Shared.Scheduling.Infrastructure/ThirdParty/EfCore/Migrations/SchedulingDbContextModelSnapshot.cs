@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222160930_CollectSessionFeedback";
+    public override string LastMigrationId => "20261222161442_StoreMakeUpClasses";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -458,6 +458,103 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_FeedbackSurvey_OnePerSession");
 
                 b.ToTable("FeedbackSurvey", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.MakeUp", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("BookedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<DateTimeOffset?>("ConfirmBy")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset?>("EndedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid>("EnrollmentId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("MissedOccurrenceId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<Guid>("MissedSessionId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("MissedStart")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset?>("PlaceLostAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<DateTimeOffset?>("ReopenedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<string>("Seat")
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<Guid>("TrainingId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Host", "TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate.MakeUp.Host#HostClass", b1 =>
+                    {
+                        b1.Property<DateTimeOffset>("StartsAt")
+                            .HasPrecision(7)
+                            .HasColumnType("datetimeoffset(7)")
+                            .HasColumnName("HostStartsAt");
+
+                        b1.Property<Guid>("TrainingOccurrenceId")
+                            .HasColumnType("uniqueidentifier")
+                            .HasColumnName("HostOccurrenceId");
+
+                        b1.Property<Guid>("TrainingSessionId")
+                            .HasColumnType("uniqueidentifier")
+                            .HasColumnName("HostSessionId");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("EnrollmentId", "MissedOccurrenceId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_MakeUp_OneOpenPerAbsence")
+                    .HasFilter("[Status] IN ('Requested', 'Proposed', 'Booked')");
+
+                b.HasIndex("TrainingId", "Status");
+
+                b.ToTable("MakeUp", "scheduling");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.TrainerCalendar", b =>

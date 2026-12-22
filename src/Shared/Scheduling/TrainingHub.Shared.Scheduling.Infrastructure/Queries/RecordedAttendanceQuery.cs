@@ -24,11 +24,14 @@ public static class RecordedAttendanceQuery
 
         // A participant can have several enrollments in one session. Match the precise enrollment
         // inside the converted document before counting an occurrence or disclosing a participant.
+        // A guest is marked on the sheet of another session, under the same enrollment (ADR 0200).
         var candidates =
             from enrollment in context.Enrollments.AsNoTracking()
             where participants.Contains(enrollment.Participant)
-            join sheet in context.AttendanceSheets.AsNoTracking()
-                on enrollment.TrainingSessionId equals sheet.TrainingSessionId
+            from sheet in context.AttendanceSheets.AsNoTracking()
+            where sheet.TrainingSessionId == enrollment.TrainingSessionId
+                || context.MakeUps.Any(makeUp => makeUp.EnrollmentId == enrollment.Id
+                    && makeUp.Host!.TrainingOccurrenceId == sheet.TrainingOccurrenceId)
             join session in context.TrainingSessions.AsNoTracking()
                 on enrollment.TrainingSessionId equals session.Id
             orderby sheet.Schedule.StartsAt descending, sheet.TrainingOccurrenceId, enrollment.Id

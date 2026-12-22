@@ -100,6 +100,72 @@ public sealed class AttendanceStatementTests : ComponentTest
         }
     }
 
+    /// <summary>
+    /// ENR-57, ATT-35. The classes made up are said beside the absences, which stay as they are, and each
+    /// absence listed says what became of its own make-up.
+    /// </summary>
+    [Theory]
+    [InlineData("en", "Absent: 3", "Of these absences, made up: 1", "Make-up: Made up, class of")]
+    [InlineData("fr", "Absences : 3", "Dont rattrapées : 1", "Rattrapage : Effectué, séance du")]
+    [InlineData("ru", "Пропуски: 3", "Из них отработано: 1", "Отработка: Отработано, занятие")]
+    public void ClassesMadeUp_AreReadBesideTheAbsences_WithoutLoweringThem(string culture, string absent, string madeUp, string made)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var (repaired, asked, untouched, present) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+            var host = Start.AddDays(20);
+            _client.Setup(client => client.GetEnrollmentByIdAsync(_id)).ReturnsAsync(new EnrollmentHttpResponse
+            {
+                Participation = new EnrollmentParticipationSummaryHttpResponse { Present = 1, Absent = 3, MadeUp = 1 },
+                AttendanceReviews =
+                [
+                    new AttendanceReceiptHttpResponse { TrainingOccurrenceId = repaired, StartsAt = Start, CurrentMark = "Absent" },
+                    new AttendanceReceiptHttpResponse { TrainingOccurrenceId = asked, StartsAt = Start, CurrentMark = "Absent" },
+                    new AttendanceReceiptHttpResponse { TrainingOccurrenceId = untouched, StartsAt = Start, CurrentMark = "Absent" },
+                    new AttendanceReceiptHttpResponse { TrainingOccurrenceId = present, StartsAt = Start, CurrentMark = "Present" }
+                ],
+                MakeUps =
+                [
+                    new MakeUpHttpResponse { MissedOccurrenceId = repaired, Status = "Refused", RequestedAt = Start.AddDays(1) },
+                    new MakeUpHttpResponse
+                    {
+                        MissedOccurrenceId = repaired, Status = "Booked", Attended = true, RequestedAt = Start.AddDays(2),
+                        Class = new MakeUpClassHttpResponse { StartsAt = host }
+                    },
+                    new MakeUpHttpResponse { MissedOccurrenceId = asked, Status = "Requested", RequestedAt = Start.AddDays(2) },
+                    new MakeUpHttpResponse { MissedOccurrenceId = present, Status = "Closed", RequestedAt = Start.AddDays(2) }
+                ]
+            });
+
+            var page = Render<AttendanceStatement>(parameters => parameters.Add(view => view.EnrollmentId, _id));
+
+            page.Find(".th-participation-marks").TextContent.Should().Contain(absent);
+            page.Find(".th-participation-made-up").TextContent.Should().Be(madeUp);
+            page.Find(".th-participation-make-ups").GetAttribute("href").Should().Be($"/account/enrollments/{_id}");
+            var lines = page.FindAll(".th-review-make-up");
+            lines.Should().HaveCount(2);
+            lines[0].TextContent.Should().Contain(made).And.Contain(SessionTimes.Day(host));
+            lines[1].QuerySelector("a")!.GetAttribute("href").Should().Be($"/account/enrollments/{_id}");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>Without an absence there is nothing to make up, and the summary says nothing about it.</summary>
+    [Fact]
+    public void WithoutAnAbsence_NothingIsSaidOfAMakeUp()
+    {
+        _client.Setup(client => client.GetEnrollmentByIdAsync(_id)).ReturnsAsync(
+            new EnrollmentHttpResponse { Participation = new EnrollmentParticipationSummaryHttpResponse { Present = 2 } });
+
+        Render<AttendanceStatement>(parameters => parameters.Add(view => view.EnrollmentId, _id))
+            .FindAll(".th-participation-made-up, .th-participation-make-ups").Should().BeEmpty();
+    }
+
     /// <summary>One read updates both views while keeping the summary outside the printable article.</summary>
     [Fact]
     public void RefreshReplacesAnAbsenceAfterCorrection()

@@ -10,6 +10,7 @@ using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.MakeUpAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 
 namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
@@ -127,6 +128,7 @@ public interface IAttendanceApplicationService
 /// <param name="trainingSessionRepository">Where sessions are found.</param>
 /// <param name="enrollmentRepository">Where the participants of a session are found.</param>
 /// <param name="sheetRepository">Where sheets are found and staged.</param>
+/// <param name="makeUpRepository">Where the guests of a class are found (ADR 0200).</param>
 /// <param name="currentUserService">The caller, as a trainer.</param>
 /// <param name="timeProvider">The clock, read once per use case.</param>
 /// <param name="unitOfWork">Scheduling's unit of work (ADR 0114).</param>
@@ -136,6 +138,7 @@ public sealed class AttendanceApplicationService(
     ITrainingSessionRepository trainingSessionRepository,
     IEnrollmentRepository enrollmentRepository,
     IAttendanceSheetRepository sheetRepository,
+    IMakeUpRepository makeUpRepository,
     ICurrentUserService currentUserService,
     TimeProvider timeProvider,
     ISchedulingUnitOfWork unitOfWork,
@@ -149,6 +152,7 @@ public sealed class AttendanceApplicationService(
             trainingSessionRepository,
             enrollmentRepository,
             sheetRepository,
+            makeUpRepository,
             unitOfWork,
             TrainerId.Create(currentUserService.TrainerId),
             trainingSessionId,
@@ -236,11 +240,13 @@ public sealed class AttendanceApplicationService(
 
         var enrollments = await enrollmentRepository.GetParticipantsBySessionAsync(sheet.TrainingSessionId, cancellationToken);
 
+        var guests = await enrollmentRepository.GetGuestsAsync(sheet.Guests(), cancellationToken);
+
         var history = sheet.HasConfirmedAbsences()
             ? await sheetRepository.GetBySessionAsync(sheet.TrainingSessionId, cancellationToken)
             : [];
 
-        return Result<AttendanceSheetDto>.Success(await sheet.ToDtoAsync(enrollments, history, accountNames, timeProvider.GetUtcNow(), cancellationToken));
+        return Result<AttendanceSheetDto>.Success(await sheet.ToDtoAsync([.. enrollments, .. guests], history, accountNames, timeProvider.GetUtcNow(), cancellationToken));
     }
 
     /// <inheritdoc />

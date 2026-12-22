@@ -659,6 +659,61 @@ public sealed class NotificationComposer(
             Day(notice.ReturnStart, culture), Time(notice.ReturnStart, culture)];
 
     /// <inheritdoc />
+    public Notification MakeUpChanged(string? language, string recipient, MakeUpNotice changed, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(changed);
+
+        var culture = Resolve(language);
+        return Compose(language, () => new Notification(
+            localizer[$"MakeUp{changed.Step}Subject"],
+            Paragraphs(
+            [
+                localizer["EnrollmentNoticeGreeting", recipient],
+                localizer[$"MakeUp{changed.Step}Body"],
+                ClassesOf(changed, culture),
+                .. changed.ConfirmBy is { } deadline
+                    ? new string[] { localizer["MakeUpConfirmBy", Day(deadline, culture), Time(deadline, culture)] }
+                    : [],
+                localizer["MakeUpEnrollmentLink", publicSite.Value.LinkTo($"/account/enrollments/{enrollmentId}")],
+                localizer["EnrollmentNoticeSignature"]
+            ])));
+    }
+
+    /// <inheritdoc />
+    public Notification MakeUpChangedForTheTrainer(string? language, string recipient, string participant, MakeUpNotice changed)
+    {
+        ArgumentNullException.ThrowIfNull(recipient);
+        ArgumentNullException.ThrowIfNull(changed);
+
+        var culture = Resolve(language);
+        var asksForAnAnswer = changed.Step is "Requested" or "Reopened";
+        return Compose(language, () => new Notification(
+            localizer[$"MakeUpTrainer{changed.Step}Subject"],
+            Paragraphs(
+            [
+                localizer["EnrollmentNoticeGreeting", recipient],
+                localizer[$"MakeUpTrainer{changed.Step}Body", participant],
+                ClassesOf(changed, culture),
+                .. asksForAnAnswer
+                    ? new string[] { localizer["MakeUpTrainerAction", Day(changed.ClosesAt, culture), publicSite.Value.LinkTo("/make-ups")] }
+                    : [],
+                localizer["EnrollmentNoticeSignature"]
+            ])));
+    }
+
+    private string ClassesOf(MakeUpNotice notice, CultureInfo culture)
+    {
+        var title = notice.Title is null ? string.Empty : $"{localizer["MakeUpTraining", notice.Title]}\n";
+        var missed = localizer["MakeUpMissedClass", Day(notice.MissedStart, culture), Time(notice.MissedStart, culture)];
+        var host = notice.HostStart is { } start
+            ? $"\n{localizer["MakeUpHostClass", Day(start, culture), Time(start, culture)]}"
+            : string.Empty;
+
+        return $"{title}{missed}{host}";
+    }
+
+    /// <inheritdoc />
     public Notification ParticipantWithdrewForTheTrainer(string? language, string recipient, string participant, SeatNotice seat)
         => ForTheTrainer(
             language,

@@ -288,6 +288,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         End(EnrollmentStatus.Left);
         LeftAt = now.ToUniversalTime();
         AddDomainEvent(new ParticipantLeftDomainEvent(Id, TrainingSessionId, Participant));
+        AddDomainEvent(new EnrollmentEndedDomainEvent(Id));
         return Result.Success();
     }
 
@@ -312,6 +313,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         if (byItsParticipant)
         {
             AddDomainEvent(new ParticipantWithdrewDomainEvent(Id, TrainingSessionId, Participant, Seat));
+            AddDomainEvent(new EnrollmentEndedDomainEvent(Id));
         }
 
         return Result.Success();
@@ -388,6 +390,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         ExcludedBy = author;
         ExclusionMotive = motive;
         End(EnrollmentStatus.Excluded);
+        AddDomainEvent(new EnrollmentEndedDomainEvent(Id));
         return Result.Success();
     }
 
@@ -427,6 +430,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
         RefusedAt = now;
         RefusalMotive = motive;
         AddDomainEvent(new EnrollmentRefusedDomainEvent(Id, TrainingSessionId, Participant, trainerId, trainingId));
+        AddDomainEvent(new EnrollmentEndedDomainEvent(Id));
 
         return Result.Success();
     }
@@ -556,6 +560,7 @@ public sealed partial class Enrollment : AggregateRoot<EnrollmentId>
 
         End(EnrollmentStatus.Canceled);
         CanceledAt = canceledAt;
+        AddDomainEvent(new EnrollmentEndedDomainEvent(Id));
 
         return Result.Success();
     }

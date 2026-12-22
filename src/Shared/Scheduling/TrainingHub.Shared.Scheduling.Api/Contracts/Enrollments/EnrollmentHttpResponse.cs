@@ -1,4 +1,5 @@
 using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
+using TrainingHub.Shared.Scheduling.Api.Contracts.MakeUps;
 using TrainingHub.Shared.Scheduling.Api.Contracts.TrainingSessions;
 
 namespace TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
@@ -107,6 +108,12 @@ public sealed class EnrollmentHttpResponse
 
     /// <summary>The last break the participant asked for, whatever became of it, or null.</summary>
     public ParticipationBreakHttpResponse? ParticipationBreak { get; init; }
+
+    /// <summary>What the participant asked to make up in another session, oldest first, on the owner's detail only.</summary>
+    public IReadOnlyList<MakeUpHttpResponse> MakeUps { get; init; } = [];
+
+    /// <summary>The absences the participant may ask to make up now, on the owner's detail only.</summary>
+    public IReadOnlyList<MakeUpOpportunityHttpResponse> MakeUpOpportunities { get; init; } = [];
 
     /// <summary>Whether the participant may ask for a break now, for the classes whose <c>canTakeBreak</c> is true.</summary>
     public bool CanRequestBreak { get; init; }
