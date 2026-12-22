@@ -322,6 +322,46 @@ public class PersonalCalendarExportTests
             .Should().Equal(standing is null ? [] : [("Participant", standing)]);
     }
 
+    /// <summary>The file keeps a make-up class once given, exactly as the screen does (CAL-13).</summary>
+    [Theory]
+    [InlineData("HostCompleted")]
+    [InlineData("HostCanceled")]
+    [InlineData("Left")]
+    [InlineData("OwnSessionCanceled")]
+    public async Task AMakeUpClassGiven_StaysHeld_AsTheCalendarShows(string change)
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member);
+        await PublishedSessions.ChangeAfterMakeUpAsync(store, scene, change);
+
+        await using var read = store.OpenSession();
+        var query = Query(read, now: scene.HostSchedule.EndsAt);
+        var commitments = (await ExportAsync(query, Caller(member))).Commitments;
+
+        commitments.Should().ContainSingle(item => item.TrainingOccurrenceId == scene.HostClass)
+            .Which.Standing.Should().Be(ExportedCommitmentDto.Held);
+        var shown = await query.GetAsync(Caller(member), new PageRequest(), CancellationToken.None);
+        commitments.Where(item => item.Standing == ExportedCommitmentDto.Held).Select(item => item.TrainingOccurrenceId)
+            .Should().Equal(shown.Items.Select(item => item.TrainingOccurrenceId));
+    }
+
+    /// <summary>A copy made before the departure is corrected for a make-up class whose new date was still ahead (CAL-16).</summary>
+    [Fact]
+    public async Task AMakeUpClassMovedPastADeparture_IsGivenUp()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member);
+        await PublishedSessions.LeaveBeforeAnInterruptedMakeUpResumesAsync(store, scene);
+
+        await using var read = store.OpenSession();
+        (await ExportAsync(Query(read, now: scene.HostSchedule.EndsAt), Caller(member))).Commitments
+            .Single(item => item.TrainingOccurrenceId == scene.HostClass).Standing.Should().Be(ExportedCommitmentDto.GivenUp);
+    }
+
     /// <summary>A member who never enrolled has nothing to export, and neither has one whose record has expired.</summary>
     [Fact]
     public async Task NothingIsExported_WithoutAVisibleEnrollment()

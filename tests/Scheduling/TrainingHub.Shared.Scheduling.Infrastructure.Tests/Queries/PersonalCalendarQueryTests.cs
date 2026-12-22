@@ -128,16 +128,16 @@ public class PersonalCalendarQueryTests
     }
 
     private static (PersonalCalendarQuery Query, ICurrentUserService User) CalendarOf(
-        SchedulingDbContext read, UserId member, TrainerId trainer)
+        SchedulingDbContext read, UserId member, TrainerId? trainer = null, DateTimeOffset? now = null)
     {
         var user = new Mock<ICurrentUserService>();
         user.SetupGet(item => item.UserId).Returns(member.Value);
-        user.SetupGet(item => item.IsTrainer).Returns(true);
-        user.SetupGet(item => item.TrainerId).Returns(trainer.Value);
+        user.SetupGet(item => item.IsTrainer).Returns(trainer is not null);
+        user.SetupGet(item => item.TrainerId).Returns(trainer?.Value ?? Guid.Empty);
         var titles = new Mock<ITrainingTitleQuery>();
         titles.Setup(item => item.FindTitlesAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, string>());
-        return (new PersonalCalendarQuery(read, titles.Object, new ManualClock(Moments.Now)), user.Object);
+        return (new PersonalCalendarQuery(read, titles.Object, new ManualClock(now ?? Moments.Now)), user.Object);
     }
 
     /// <summary>An invitation changes neither calendar until the candidate accepts.</summary>
@@ -234,5 +234,66 @@ public class PersonalCalendarQueryTests
 
         clock.Advance(TimeSpan.FromDays(800));
         (await ReadAsync(query, user.Object, new())).Items.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// A class given to make up another belongs to the history like any other, whatever happens afterwards to the
+    /// session that gave it or to the participant's own enrollment (CAL-12).
+    /// </summary>
+    [Theory]
+    [InlineData("HostCompleted")]
+    [InlineData("HostCanceled")]
+    [InlineData("Left")]
+    [InlineData("OwnSessionCanceled")]
+    public async Task AMakeUpClassGiven_StaysInTheHistory(string change)
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member);
+        await PublishedSessions.ChangeAfterMakeUpAsync(store, scene, change);
+
+        await using var read = store.OpenSession();
+        var (query, user) = CalendarOf(read, member, now: scene.HostSchedule.EndsAt);
+
+        var entry = (await ReadAsync(query, user, new())).Items.Where(item => item.TrainingSessionId == scene.Host)
+            .Should().ContainSingle("the guest follows one class of that session").Which;
+        entry.TrainingOccurrenceId.Should().Be(scene.HostClass);
+        entry.EnrollmentId.Should().Be(scene.Enrollment);
+        entry.IsMakeUp.Should().BeTrue();
+        entry.Seat.Should().Be("Onsite");
+    }
+
+    /// <summary>A departure ends a make-up class whose new date is still ahead, as it ends the others.</summary>
+    [Fact]
+    public async Task AMakeUpClassMovedPastADeparture_IsNoLongerTheirs()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member);
+        await PublishedSessions.LeaveBeforeAnInterruptedMakeUpResumesAsync(store, scene);
+
+        await using var read = store.OpenSession();
+        var (query, user) = CalendarOf(read, member, now: scene.HostSchedule.EndsAt);
+
+        (await ReadAsync(query, user, new())).Items.Should().ContainSingle().Which.TrainingOccurrenceId.Should().Be(scene.Missed);
+    }
+
+    /// <summary>A make-up class leaves the history with the enrollment it belongs to (RET-01).</summary>
+    [Fact]
+    public async Task AMakeUpClass_ExpiresWithItsEnrollment()
+    {
+        await using var store = await SchedulingStore.CreateAsync();
+        var member = UserId.Generate();
+        var scene = await PublishedSessions.MissedClassAsync(store, member, laterHostClass: true);
+        await PublishedSessions.BookMakeUpAsync(store, scene, member);
+        var expiry = scene.MissedSchedule.EndsAt.AddDays(7).AddMonths(24);
+
+        await using var read = store.OpenSession();
+        var (last, user) = CalendarOf(read, member, now: expiry.AddSeconds(-1));
+        (await ReadAsync(last, user, new())).Items.Should().ContainSingle(item => item.IsMakeUp);
+        var (expired, _) = CalendarOf(read, member, now: expiry);
+        (await ReadAsync(expired, user, new())).Items.Should().BeEmpty();
     }
 }
