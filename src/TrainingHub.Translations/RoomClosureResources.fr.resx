@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AffectedClass" xml:space="preserve">
+    <value>{0} : {1}, de {2} à {3}, salle {4}</value>
+  </data>
+  <data name="AffectedNone" xml:space="preserve">
+    <value>Aucune séance n’est réservée dans ces salles pendant la fermeture.</value>
+  </data>
+  <data name="AffectedNote" xml:space="preserve">
+    <value>Ces séances restent où elles sont. Leurs formateurs ont été prévenus et décident de les déplacer, de les reporter ou de les annuler.</value>
+  </data>
+  <data name="AffectedTitle" xml:space="preserve">
+    <value>Séances encore réservées : {0}</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Fermer des salles</value>
+  </data>
+  <data name="CloseConfirm" xml:space="preserve">
+    <value>Fermer les salles</value>
+  </data>
+  <data name="CloseFailed" xml:space="preserve">
+    <value>Impossible de savoir si les salles ont été fermées. Vérifiez la liste avant de réessayer.</value>
+  </data>
+  <data name="CloseRefused" xml:space="preserve">
+    <value>Les salles n’ont pas été fermées. Vérifiez votre saisie.</value>
+  </data>
+  <data name="Closed" xml:space="preserve">
+    <value>Les salles sont fermées.</value>
+  </data>
+  <data name="ClosedNotShown" xml:space="preserve">
+    <value>Les salles sont fermées, mais les séances qui y sont réservées n’ont pas pu être chargées. Rechargez la page pour les voir.</value>
+  </data>
+  <data name="DeclaredBy" xml:space="preserve">
+    <value>Enregistrée par {0} le {1} à {2}</value>
+  </data>
+  <data name="FirstDay" xml:space="preserve">
+    <value>Premier jour de fermeture</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Une salle fermée ne peut pas être réservée pendant les jours choisis. Les séances déjà réservées ne sont jamais déplacées ni annulées à votre place.</value>
+  </data>
+  <data name="LastDay" xml:space="preserve">
+    <value>Dernier jour de fermeture</value>
+  </data>
+  <data name="Lift" xml:space="preserve">
+    <value>Rouvrir les salles</value>
+  </data>
+  <data name="LiftCouldNot" xml:space="preserve">
+    <value>Impossible de savoir si les salles ont été rouvertes. Vérifiez la liste avant de réessayer.</value>
+  </data>
+  <data name="LiftExplanation" xml:space="preserve">
+    <value>Ces salles pourront de nouveau être réservées immédiatement : {0}.</value>
+  </data>
+  <data name="LiftGone" xml:space="preserve">
+    <value>Cette fermeture n’existe plus.</value>
+  </data>
+  <data name="LiftNotAllowed" xml:space="preserve">
+    <value>Votre compte ne permet plus de rouvrir des salles.</value>
+  </data>
+  <data name="LiftRefused" xml:space="preserve">
+    <value>Les salles n’ont pas été rouvertes.</value>
+  </data>
+  <data name="LiftSuccess" xml:space="preserve">
+    <value>Les salles peuvent de nouveau être réservées.</value>
+  </data>
+  <data name="LiftTitle" xml:space="preserve">
+    <value>Rouvrir ces salles ?</value>
+  </data>
+  <data name="LiftedBy" xml:space="preserve">
+    <value>Rouvertes par {0} le {1} à {2}</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>Les fermetures de salles n’ont pas pu être chargées.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Aucune salle n’a été fermée.</value>
+  </data>
+  <data name="OneDay" xml:space="preserve">
+    <value>Fermées le {0}</value>
+  </data>
+  <data name="Over" xml:space="preserve">
+    <value>Cette fermeture est terminée.</value>
+  </data>
+  <data name="Period" xml:space="preserve">
+    <value>Fermées du {0} au {1} inclus</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Motif</value>
+  </data>
+  <data name="ReasonHelp" xml:space="preserve">
+    <value>Seule l’administration le lit.</value>
+  </data>
+  <data name="Rooms" xml:space="preserve">
+    <value>Codes des salles</value>
+  </data>
+  <data name="RoomsHelp" xml:space="preserve">
+    <value>Séparez les codes par une virgule ou un retour à la ligne. Pour fermer un site, saisissez toutes ses salles, 50 au maximum.</value>
+  </data>
+  <data name="UnknownPerson" xml:space="preserve">
+    <value>un ancien administrateur</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>Formation retirée du catalogue</value>
+  </data>
+</root>

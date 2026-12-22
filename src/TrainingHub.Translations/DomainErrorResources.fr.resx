@@ -464,4 +464,22 @@
   <data name="TrainingSession.OccurrenceAwaitsNewDate" xml:space="preserve">
     <value>Cette séance attend une nouvelle date. Fixez la date avant de changer le lieu.</value>
   </data>
+  <data name="RoomClosure.InvalidRooms" xml:space="preserve">
+    <value>Indiquez entre 1 et 50 salles à fermer.</value>
+  </data>
+  <data name="RoomClosure.InvalidPeriod" xml:space="preserve">
+    <value>Le dernier jour de fermeture doit être le premier ou un jour ultérieur.</value>
+  </data>
+  <data name="RoomClosure.InvalidReason" xml:space="preserve">
+    <value>Indiquez pourquoi les salles sont fermées, en 500 caractères au maximum.</value>
+  </data>
+  <data name="RoomClosure.AlreadyOver" xml:space="preserve">
+    <value>Le dernier jour de cette fermeture est passé.</value>
+  </data>
+  <data name="RoomClosure.AlreadyLifted" xml:space="preserve">
+    <value>Ces salles ont déjà été rouvertes.</value>
+  </data>
+  <data name="RoomClosure.RoomClosed" xml:space="preserve">
+    <value>La salle est fermée pour au moins un de ces créneaux. Choisissez une autre salle ou un autre moment.</value>
+  </data>
 </root>

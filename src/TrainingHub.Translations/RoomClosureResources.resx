@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AffectedClass" xml:space="preserve">
+    <value>{0}: {1}, from {2} to {3}, room {4}</value>
+  </data>
+  <data name="AffectedNone" xml:space="preserve">
+    <value>No class is booked in these rooms during the closure.</value>
+  </data>
+  <data name="AffectedNote" xml:space="preserve">
+    <value>These classes stay where they are. Their trainers have been told, and decide whether to move, postpone or cancel them.</value>
+  </data>
+  <data name="AffectedTitle" xml:space="preserve">
+    <value>Classes still booked: {0}</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close rooms</value>
+  </data>
+  <data name="CloseConfirm" xml:space="preserve">
+    <value>Close the rooms</value>
+  </data>
+  <data name="CloseFailed" xml:space="preserve">
+    <value>We could not tell whether the rooms were closed. Check the list before you try again.</value>
+  </data>
+  <data name="CloseRefused" xml:space="preserve">
+    <value>The rooms were not closed. Check what you entered.</value>
+  </data>
+  <data name="Closed" xml:space="preserve">
+    <value>The rooms are closed.</value>
+  </data>
+  <data name="ClosedNotShown" xml:space="preserve">
+    <value>The rooms are closed, but the classes booked in them could not be loaded. Reload the page to see them.</value>
+  </data>
+  <data name="DeclaredBy" xml:space="preserve">
+    <value>Recorded by {0} on {1} at {2}</value>
+  </data>
+  <data name="FirstDay" xml:space="preserve">
+    <value>First closed day</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>A closed room cannot be booked for the days you choose. Classes already booked are never moved or canceled for you.</value>
+  </data>
+  <data name="LastDay" xml:space="preserve">
+    <value>Last closed day</value>
+  </data>
+  <data name="Lift" xml:space="preserve">
+    <value>Reopen the rooms</value>
+  </data>
+  <data name="LiftCouldNot" xml:space="preserve">
+    <value>We could not tell whether the rooms were reopened. Check the list before you try again.</value>
+  </data>
+  <data name="LiftExplanation" xml:space="preserve">
+    <value>These rooms can be booked again at once: {0}.</value>
+  </data>
+  <data name="LiftGone" xml:space="preserve">
+    <value>This closure no longer exists.</value>
+  </data>
+  <data name="LiftNotAllowed" xml:space="preserve">
+    <value>Your account can no longer reopen rooms.</value>
+  </data>
+  <data name="LiftRefused" xml:space="preserve">
+    <value>The rooms were not reopened.</value>
+  </data>
+  <data name="LiftSuccess" xml:space="preserve">
+    <value>The rooms can be booked again.</value>
+  </data>
+  <data name="LiftTitle" xml:space="preserve">
+    <value>Reopen these rooms?</value>
+  </data>
+  <data name="LiftedBy" xml:space="preserve">
+    <value>Reopened by {0} on {1} at {2}</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>The room closures could not be loaded.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>No room has been closed.</value>
+  </data>
+  <data name="OneDay" xml:space="preserve">
+    <value>Closed on {0}</value>
+  </data>
+  <data name="Over" xml:space="preserve">
+    <value>This closure is over.</value>
+  </data>
+  <data name="Period" xml:space="preserve">
+    <value>Closed from {0} to {1}, both days included</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="ReasonHelp" xml:space="preserve">
+    <value>Only the administration reads it.</value>
+  </data>
+  <data name="Rooms" xml:space="preserve">
+    <value>Room codes</value>
+  </data>
+  <data name="RoomsHelp" xml:space="preserve">
+    <value>Separate codes with a comma or a new line. To close a site, enter all of its rooms, 50 at most.</value>
+  </data>
+  <data name="UnknownPerson" xml:space="preserve">
+    <value>a former administrator</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>Training no longer in the catalog</value>
+  </data>
+</root>

@@ -4,6 +4,7 @@ using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Infrastructure.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.Offer;
@@ -79,14 +80,23 @@ public sealed class TrainingSessionRepository(SchedulingDbContext schedulingDbCo
         DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(room);
-        return await schedulingDbContext.TrainingSessions.AsNoTracking()
-            .Where(session => session.Status == TrainingSessionStatus.Published && session.Id != exceptSession)
-            .SelectMany(session => session.Occurrences, (session, day) => new { Usual = EF.Property<string?>(session, "RoomCode"), Day = day })
-            // An occurrence held elsewhere books that room, and leaves its session's own (ADR 0195).
-            .Where(slot => (EF.Property<string?>(slot.Day, "RoomCode") ?? slot.Usual) == room.Value
-                && slot.Day.PostponedAt == null && slot.Day.Schedule.StartsAt < until && slot.Day.Schedule.EndsAt > from)
-            .Select(slot => slot.Day.Schedule)
+        return await RoomBookings.All(schedulingDbContext)
+            .Where(booking => booking.Session.Id != exceptSession && booking.Room == room.Value
+                && booking.Day.Schedule.StartsAt < until && booking.Day.Schedule.EndsAt > from)
+            .Select(booking => booking.Day.Schedule)
             .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ClosurePeriod>> GetRoomClosuresAsync(RoomCode room,
+        DateTimeOffset from, DateTimeOffset until, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        var closures = await schedulingDbContext.RoomClosures.AsNoTracking()
+            .Where(closure => closure.LiftedAt == null && closure.Period.StartsAt < until && closure.Period.EndsAt > from)
+            .ToListAsync(cancellationToken);
+
+        return [.. closures.Where(closure => closure.Rooms.Codes.Contains(room)).Select(closure => closure.Period)];
     }
 
     /// <inheritdoc />

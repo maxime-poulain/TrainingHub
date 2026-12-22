@@ -81,7 +81,8 @@ the 12-month alert window (OPEN-25).
    unforeseen reason — **or cancel the session** for a cause they choose; the participants are
    told, and cancellation ends only the enrollments that still hold a seat.
    One occurrence can be canceled while the others go on (CAN-07), or held elsewhere when its room
-   is lost (SES-29). A participant may decline an occurrence that was moved and keep the others
+   is lost (SES-29). The administration may close rooms for a period. New bookings are refused and
+   the trainers of the classes already there are told (SES-30 to SES-34). A participant may decline an occurrence that was moved and keep the others
    (ENR-64). An occurrence left without a date is recalled to its trainer after fourteen days, then to
    the administration (NOT-38).
 9. **Attendance is recorded per occurrence.** Once it starts, the trainer opens the sheet,

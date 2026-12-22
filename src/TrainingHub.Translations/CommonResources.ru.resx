@@ -176,4 +176,7 @@
   <data name="MyCommitments" xml:space="preserve">
     <value>Моё расписание</value>
   </data>
+  <data name="RoomClosures" xml:space="preserve">
+    <value>Закрытие аудиторий</value>
+  </data>
 </root>

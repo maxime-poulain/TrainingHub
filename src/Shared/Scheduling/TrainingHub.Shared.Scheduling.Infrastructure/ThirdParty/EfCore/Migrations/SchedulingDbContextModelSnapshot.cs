@@ -17,7 +17,7 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222161442_StoreMakeUpClasses";
+    public override string LastMigrationId => "20261222173015_StoreRoomClosures";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -555,6 +555,77 @@ partial class SchedulingDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TrainingId", "Status");
 
                 b.ToTable("MakeUp", "scheduling");
+            });
+
+        modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate.RoomClosure", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("CreatedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<DateTimeOffset>("DeclaredAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid>("DeclaredBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset?>("LiftedAt")
+                    .HasPrecision(7)
+                    .HasColumnType("datetimeoffset(7)");
+
+                b.Property<Guid?>("LiftedBy")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime?>("ModifiedOn")
+                    .HasPrecision(7)
+                    .HasColumnType("datetime2(7)");
+
+                b.Property<string>("Rooms")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Period", "TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate.RoomClosure.Period#ClosurePeriod", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<DateTimeOffset>("EndsAt")
+                            .HasPrecision(7)
+                            .HasColumnType("datetimeoffset(7)")
+                            .HasColumnName("EndsAt");
+
+                        b1.Property<DateTimeOffset>("StartsAt")
+                            .HasPrecision(7)
+                            .HasColumnType("datetimeoffset(7)")
+                            .HasColumnName("StartsAt");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Reason", "TrainingHub.Shared.Scheduling.Domain.Aggregates.RoomClosureAggregate.RoomClosure.Reason#ClosureReason", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Value")
+                            .IsRequired()
+                            .HasMaxLength(500)
+                            .HasColumnType("nvarchar(500)")
+                            .HasColumnName("Reason");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("Period.EndsAt");
+
+                b.ToTable("RoomClosure", "scheduling");
             });
 
         modelBuilder.Entity("TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainerCalendarAggregate.TrainerCalendar", b =>

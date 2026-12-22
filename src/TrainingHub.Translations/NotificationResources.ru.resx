@@ -858,4 +858,22 @@
   <data name="NewDateEscalationAction" xml:space="preserve">
     <value>Рассмотрите занятие и решите вместе с преподавателем, назначить дату или отменить его: {0}</value>
   </data>
+  <data name="RoomClosedSubject" xml:space="preserve">
+    <value>Забронированная вами аудитория закрыта</value>
+  </data>
+  <data name="RoomClosedBody" xml:space="preserve">
+    <value>Аудитории, забронированные для вашего курса «{0}», закрыты с {1} по {2} включительно. Это касается следующих занятий:</value>
+  </data>
+  <data name="RoomClosedBodyUntitled" xml:space="preserve">
+    <value>Аудитории, забронированные для одной из ваших сессий, закрыты с {0} по {1} включительно. Это касается следующих занятий:</value>
+  </data>
+  <data name="RoomClosedClass" xml:space="preserve">
+    <value>Аудитория {0}, {1}, {2}</value>
+  </data>
+  <data name="RoomClosedNothingMoved" xml:space="preserve">
+    <value>Ничего не перенесено и не отменено, участникам мы не сообщали.</value>
+  </data>
+  <data name="RoomClosedAction" xml:space="preserve">
+    <value>Перенесите или отмените эти занятия на странице сессии: {0}</value>
+  </data>
 </root>

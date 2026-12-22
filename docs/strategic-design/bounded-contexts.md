@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it, read what participants think of each completed session | Implemented — thirty-two endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover, read the practical needs shared for a session, hold one occurrence elsewhere or cancel it, read what participants think of each completed session, close rooms and open them again | Implemented — thirty-six endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -317,7 +317,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-four consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its forty-five consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
@@ -339,7 +339,7 @@ verification, the account's language, account erasure.
   `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`, `ParticipantDeclinedOccurrenceIntegrationEvent`,
   `ParticipationBreakRequestedIntegrationEvent`, `ParticipationBreakDecidedIntegrationEvent`, `ParticipantReturnedFromBreakIntegrationEvent`,
-  `MakeUpChangedIntegrationEvent`,
+  `MakeUpChangedIntegrationEvent`, `RoomClosureAffectedSessionIntegrationEvent`,
   `NewDateReminderDueIntegrationEvent`, `NewDateEscalationDueIntegrationEvent`,
   `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
@@ -590,6 +590,10 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **MakeUpStatus** | Where a make-up stands | `Requested`, `Proposed` or `Booked` while open; `Refused`, `Canceled`, `Closed` or `Missed` once over |
 | **MakeUpStep** | What just happened to a make-up | What a notice is about, such as `Moved` or `Reopened`, which the status alone would not tell |
 | **LostTeaching** | The occurrences one participant was promised and no longer has | Those canceled since they enrolled and those they declined, each counted once; owed at the end by duration |
+| **RoomClosure** | Rooms nobody can book for whole days, for maintenance or because their building is shut | Aggregate root; declared and lifted by the administration, never edited. It shows the classes booked in it and changes none ([ADR 0205](../adr/0205-close-a-room-without-moving-the-classes-already-booked-in-it.md)) |
+| **ClosedRooms** | The rooms one closure names | 1 to 50 room codes, each once, in one order; a site is the list of its rooms |
+| **ClosurePeriod** | The days a closure lasts | A first and a last day, both closed, in Brussels time; it says whether a class falls in it |
+| **ClosureReason** | Why the rooms are closed | 1 to 500 characters, read by the administration alone |
 | **ConductMotive** | The trainer's confidential reason for refusing a seat | One of seven values. Only Other requires a trimmed explanation of 1–500 characters. Evaluations use the same list. |
 | **Reprimand** | A formal warning for a single incident during the enrollment | Records the severity, decision maker and time. The decision to exclude remains separate. |
 | **ReprimandSeverity** | How serious a formal warning is | Three minor warnings, two serious warnings or one of each permit a decision. |
@@ -639,6 +643,7 @@ onward.
 - `AttendanceSheet` — what was recorded of one occurrence of a session, and whether it was given.
 - `FeedbackSurvey` — what the participants of one completed session think of it, added up.
 - `MakeUp` — one missed class to follow in another session, and what became of the request.
+- `RoomClosure` — the rooms closed for a period, by whom, and whether they were reopened.
 
 Each is its own consistency boundary, and they name each other by identifier only. They commit
 together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `scheduling` schema
@@ -874,6 +879,9 @@ Every one of them exists twice, once per application style.
 | Declare an occurrence not given | Trainer | `AttendanceSheet`, once the occurrence has ended, with a cause and an optional note |
 | Answer the survey of a completed session | Participant | `FeedbackSurvey`, once and anonymously, within 14 days of the completion, after attending one class or more (ENR-95 to ENR-97) |
 | Read the averages of a survey | Session trainer or administrator | `FeedbackSurvey`, once it has closed and from 5 answers (ENR-98) |
+| Close rooms for a period | Administrator | `RoomClosure`, under the lock of each room; the classes already booked are shown and their trainers told (SES-30 to SES-32) |
+| Reopen the rooms of a closure | Administrator | `RoomClosure`, once, until its last day ends (SES-33) |
+| Read the closures and the classes they affect | Administrator | `RoomClosure`, with the bookings of its rooms that have not begun |
 | Read My commitments | Signed-in member | Scheduling combines the caller’s enrollments and teaching assignments. Only the authorized detail provides access instructions (CAL-12). |
 | Download My commitments as a calendar file | Signed-in member | The same read, with the commitments the member lost marked as canceled. The file gives no way in and nothing records the download (CAL-13 to CAL-18). |
 | Check travel before taking an onsite seat | Member | Scheduling combines the member’s effective seat on each date with assigned teaching. Only the member sees and may accept a short trip (ENR-60, NOT-35). |

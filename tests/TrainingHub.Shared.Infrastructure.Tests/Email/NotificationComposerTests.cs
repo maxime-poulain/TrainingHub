@@ -1340,6 +1340,28 @@ public sealed class NotificationComposerTests
         }
     }
 
+    /// <summary>NOT-51. A trainer reads which of their classes are in a closed room, and that nothing was moved for them.</summary>
+    [Theory]
+    [InlineData("en", "Nothing was moved or canceled")]
+    [InlineData("fr", "Rien n’a été déplacé ni annulé")]
+    [InlineData("ru", "Ничего не перенесено и не отменено")]
+    public void AClosedRoom_IsToldToTheTrainer_WithTheirClasses(string language, string promise)
+    {
+        var session = Guid.CreateVersion7();
+        foreach (var title in new[] { "Advanced C#", null })
+        {
+            var notice = _sut.RoomClosedForTheTrainer(language, Recipient, new RoomClosureNotice(
+                title, session, new DateOnly(2027, 3, 30), new DateOnly(2027, 4, 2), [new ClassInClosedRoom("BRU-1", SessionStart)]));
+
+            notice.Subject.Should().NotBeNullOrWhiteSpace();
+            notice.Body.Should().Contain(Recipient).And.Contain("BRU-1").And.Contain(promise).And.Contain($"/sessions/{session}")
+                .And.Contain(InBrussels(new DateTime(2027, 3, 30), "D", language))
+                .And.Contain(InBrussels(new DateTime(2027, 3, 31), "D", language))
+                .And.Contain(InBrussels(new DateTime(2027, 4, 2), "D", language));
+            notice.Body.Contains("Advanced C#", StringComparison.Ordinal).Should().Be(title is not null);
+        }
+    }
+
     /// <summary>Only the affected member receives the trip, in the language they read.</summary>
     [Theory]
     [InlineData("en", "Check your travel time")]

@@ -858,4 +858,22 @@
   <data name="NewDateEscalationAction" xml:space="preserve">
     <value>Review the class and decide with its trainer whether to set a date or cancel it: {0}</value>
   </data>
+  <data name="RoomClosedSubject" xml:space="preserve">
+    <value>A room you booked is closed</value>
+  </data>
+  <data name="RoomClosedBody" xml:space="preserve">
+    <value>Rooms booked for your training “{0}” are closed from {1} to {2}, both days included. These classes are concerned:</value>
+  </data>
+  <data name="RoomClosedBodyUntitled" xml:space="preserve">
+    <value>Rooms booked for one of your sessions are closed from {0} to {1}, both days included. These classes are concerned:</value>
+  </data>
+  <data name="RoomClosedClass" xml:space="preserve">
+    <value>Room {0}, {1} at {2}</value>
+  </data>
+  <data name="RoomClosedNothingMoved" xml:space="preserve">
+    <value>Nothing was moved or canceled, and your participants have not been told.</value>
+  </data>
+  <data name="RoomClosedAction" xml:space="preserve">
+    <value>Move, postpone or cancel these classes from your session: {0}</value>
+  </data>
 </root>

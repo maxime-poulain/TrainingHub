@@ -464,4 +464,22 @@
   <data name="TrainingSession.OccurrenceAwaitsNewDate" xml:space="preserve">
     <value>This class awaits a new date. Set the date before changing the place.</value>
   </data>
+  <data name="RoomClosure.InvalidRooms" xml:space="preserve">
+    <value>Name between 1 and 50 rooms to close.</value>
+  </data>
+  <data name="RoomClosure.InvalidPeriod" xml:space="preserve">
+    <value>The last closed day must be the first one or a later day.</value>
+  </data>
+  <data name="RoomClosure.InvalidReason" xml:space="preserve">
+    <value>Say why the rooms are closed, in at most 500 characters.</value>
+  </data>
+  <data name="RoomClosure.AlreadyOver" xml:space="preserve">
+    <value>The last day of this closure has passed.</value>
+  </data>
+  <data name="RoomClosure.AlreadyLifted" xml:space="preserve">
+    <value>These rooms were already reopened.</value>
+  </data>
+  <data name="RoomClosure.RoomClosed" xml:space="preserve">
+    <value>The room is closed for at least one of these times. Choose another room or another time.</value>
+  </data>
 </root>

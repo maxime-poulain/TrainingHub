@@ -9,7 +9,12 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.GetByCurre
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.GetClasses;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Propose;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.MakeUps.Refuse;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.RoomClosures.Declare;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.RoomClosures.GetById;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.RoomClosures.GetPage;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.RoomClosures.Lift;
 using TrainingHub.Shared.Scheduling.Api.Contracts.MakeUps;
+using TrainingHub.Shared.Scheduling.Api.Contracts.RoomClosures;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.DeleteAccommodations;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.RequestAccommodations;
@@ -1099,4 +1104,17 @@ public static class HttpToApplicationMappings
     /// <summary>Maps the page of make-ups open for a trainer.</summary>
     public static GetMakeUpRequestsByCurrentTrainerQuery ToMakeUpRequestsQuery(this PaginationHttpRequest pagination)
         => new(pagination.ToPageRequest());
+
+    /// <summary>Maps what closes rooms, with the identifier the controller publishes.</summary>
+    public static DeclareRoomClosureCommand ToCommand(this DeclareRoomClosureHttpRequest request)
+        => new(Guid.NewGuid(), request.ToApplicationRequest());
+
+    /// <summary>Builds the lifting of a room closure.</summary>
+    public static LiftRoomClosureCommand ToLiftRoomClosureCommand(Guid roomClosureId) => new(roomClosureId);
+
+    /// <summary>Maps the page of room closures.</summary>
+    public static GetRoomClosuresQuery ToRoomClosuresQuery(PaginationHttpRequest? pagination) => new(pagination.ToPageRequest());
+
+    /// <summary>Builds the reading of one room closure.</summary>
+    public static GetRoomClosureByIdQuery ToRoomClosureByIdQuery(Guid roomClosureId) => new(roomClosureId);
 }

@@ -62,7 +62,7 @@ public sealed class SchedulingPersistenceTests(SchedulingDatabase database) : IC
             "scheduling.PendingDateFollowUp",
             "scheduling.AttendanceSheet",
             "scheduling.FeedbackSurvey",
-            "scheduling.MakeUp",
+            "scheduling.MakeUp", "scheduling.RoomClosure",
             "scheduling.WaitingEntry",
             "scheduling.LateApproval",
             "scheduling.TrainerReplacement",

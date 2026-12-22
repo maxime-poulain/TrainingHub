@@ -1,0 +1,142 @@
+@page "/administration/room-closures"
+@attribute [Authorize(Roles = SessionRoles.Administrator)]
+@using TrainingHub.Blazor.Client.Components.Administration
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IRoomClosureClient Client
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IStringLocalizer<RoomClosureResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<PageTitle>@Common["RoomClosures"] — TrainingHub</PageTitle>
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-4">
+    <MudStack Spacing="3">
+        <MudText Typo="Typo.h4" HtmlTag="h1">@Common["RoomClosures"]</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">@L["Intro"]</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="align-self-start th-closures-close" OnClick="CloseAsync">@L["Close"]</MudButton>
+        @* What was just recorded comes first whatever its dates, so the classes it affects are never on another page. *@
+        @if (_recorded is { } recorded)
+        {
+            <div role="status" class="th-closures-recorded">
+                <RoomClosureCard Closure="recorded" Busy="_lifting" OnLift="LiftAsync" />
+            </div>
+        }
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" Class="th-closures-loading" aria-label="@Common["RoomClosures"]" />
+        }
+        else if (_closures is null)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-closures-failed">@L["LoadFailed"]</MudAlert>
+            <MudButton OnClick="@(() => LoadAsync(_page))" Class="th-closures-retry align-self-start">@Common["Retry"]</MudButton>
+        }
+        else if (_closures.Items.Count == 0)
+        {
+            <MudText role="status" Class="th-closures-none">@L["None"]</MudText>
+        }
+        else
+        {
+            @foreach (var closure in _closures.Items.Where(closure => closure.Id != _recorded?.Id))
+            {
+                <RoomClosureCard @key="closure.Id" Closure="closure" Busy="_lifting" OnLift="LiftAsync" />
+            }
+        }
+        @if (_closures is { TotalPages: > 1 } pages)
+        {
+            <MudPagination Count="pages.TotalPages" Selected="_page" SelectedChanged="LoadAsync" Class="th-closures-pages" />
+        }
+    </MudStack>
+</MudContainer>
+
+@code {
+    private const int PageSize = 10;
+    private PagedHttpResponseOfRoomClosureHttpResponse? _closures;
+    private RoomClosureHttpResponse? _recorded;
+    private int _page = 1;
+    private int _request;
+    private bool _loading;
+    private bool _lifting;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private async Task LoadAsync(int page)
+    {
+        var request = ++_request;
+        _page = page;
+        _loading = true;
+        PagedHttpResponseOfRoomClosureHttpResponse? read = null;
+        try
+        {
+            read = await Client.GetRoomClosuresAsync(page, PageSize);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+        }
+
+        // An earlier page that arrives last is not the one asked for.
+        if (request == _request)
+        {
+            _closures = read;
+            _loading = false;
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        var options = new DialogOptions { CloseButton = true, CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<CloseRoomsDialog>(L["Close"], new DialogParameters(), options);
+        if (await dialog.Result is not { Canceled: false, Data: Guid id })
+        {
+            return;
+        }
+
+        Snackbar.Add(L["Closed"], Severity.Success);
+        await ShowRecordedAsync(id);
+        await LoadAsync(1);
+    }
+
+    private async Task LiftAsync(RoomClosureHttpResponse closure)
+    {
+        if (_lifting || await DialogService.ShowMessageBoxAsync(L["LiftTitle"], L["LiftExplanation", string.Join(", ", closure.Rooms)].Value,
+                yesText: L["Lift"], cancelText: Common["Cancel"]) != true)
+        {
+            return;
+        }
+
+        _lifting = true;
+        try
+        {
+            await AdministrationFailures.RunAsync(Snackbar, () => Client.LiftRoomClosureAsync(closure.Id), new AdministrationCopy(
+                L["LiftSuccess"], L["LiftGone"], L["LiftRefused"], L["LiftNotAllowed"], L["LiftCouldNot"], L["LiftCouldNot"]));
+        }
+        finally
+        {
+            _lifting = false;
+        }
+
+        // Whatever the answer, the closure shown may no longer be the one stored: the list has the last word.
+        if (_recorded?.Id == closure.Id)
+        {
+            _recorded = null;
+        }
+
+        await LoadAsync(_page);
+    }
+
+    private async Task ShowRecordedAsync(Guid id)
+    {
+        try
+        {
+            _recorded = await Client.GetRoomClosureByIdAsync(id);
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _recorded = null;
+            Snackbar.Add(L["ClosedNotShown"], Severity.Warning);
+        }
+    }
+}
