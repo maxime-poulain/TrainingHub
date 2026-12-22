@@ -355,6 +355,9 @@
   <data name="TrainingSession.WaitingPriority" xml:space="preserve">
     <value>Invitez d’abord la prochaine personne sur la liste d’attente.</value>
   </data>
+  <data name="TrainingSession.AlreadyInvited" xml:space="preserve">
+    <value>Ce membre a déjà reçu une invitation.</value>
+  </data>
   <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
     <value>Personne n’attend. Saisissez une référence de membre.</value>
   </data>
@@ -365,6 +368,9 @@
     <value>Choisissez une autre présence et vérifiez les données de la demande.</value>
   </data>
   <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Vérifiez l’ordre des présences et des pauses pendant le cours, à la minute près. Saisissez seulement les heures déjà observées.</value></data>
+  <data name="Enrollment.ReconfirmationOutdated" xml:space="preserve">
+    <value>L’horaire ou l’inscription a changé. Consultez votre inscription.</value>
+  </data>
   <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
     <value>Cet horaire ne peut plus être reconfirmé. Consultez votre inscription.</value>
   </data>

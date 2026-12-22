@@ -461,6 +461,41 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         result.ShouldBeFailure().Select(error => error.ErrorCode).Should().BeEquivalentTo(expectedErrors);
     }
 
+    /// <summary>After the trainer's window, accepting the pending request supplies the first mark. Nothing else does.</summary>
+    [Fact]
+    public async Task Review_AfterTheRecordingWindow_SuppliesTheMissingMark()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var sheet = (await GetAsync(session, day)).ShouldBeSuccess();
+        var enrollment = sheet.Entries.Single().EnrollmentId;
+        _fixture.Now = sheet.RecordingClosesAt;
+        _fixture.ActingForCenter = true;
+        var approve = new AttendanceDecisionRequest(_fixture.Now, false, "NotRecorded", 0, true, "Signed register");
+        Task<Result> DecideAsync(Exception? saveFails = null)
+            => _fixture.RunAttendanceAsync(service => service.DecideAttendanceReviewAsync(enrollment, day, approve), saveFails: saveFails);
+        (await DecideAsync(new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+
+        _fixture.ActingForCenter = false;
+        (await _fixture.RunAsMemberAsync(service => service.RequestAttendanceReviewAsync(enrollment, day,
+            new AttendanceReviewRequest("Present", false)))).ShouldBeSuccess();
+        _fixture.ActingForCenter = true;
+        (await _fixture.RunAttendanceAsync(service => service.GetPendingReviewsAsync(new PageRequest())))
+            .Items.Single().CanApprove.Should().BeTrue();
+        (await DecideAsync(new ConcurrencyConflictException("Sheet changed.", new InvalidOperationException())))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.RunAttendanceAsync(service => service.GetPendingReviewsAsync(new PageRequest())))
+            .Items.Should().ContainSingle("a lost race leaves the request pending");
+        (await DecideAsync()).ShouldBeSuccess();
+
+        (await _fixture.RunAttendanceAsync(service => service.GetPendingReviewsAsync(new PageRequest()))).Items.Should().BeEmpty();
+        _fixture.ActingForCenter = false;
+        var entry = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single();
+        entry.Mark.Should().Be("Present");
+        entry.Corrections.Single().PreviousMark.Should().Be("NotRecorded");
+    }
+
     /// <summary>A pending review belongs to one participant and can only be decided by the center.</summary>
     [Fact]
     public async Task Review_OnlyAdministrationCanChangeTheEvidence()

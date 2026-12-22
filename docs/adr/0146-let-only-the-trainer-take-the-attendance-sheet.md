@@ -1,6 +1,6 @@
 # 0146 — Let only the trainer take the attendance sheet
 
-- **Status:** Accepted — amended by [0169](0169-correct-recorded-attendance-from-administration.md) for administrative corrections
+- **Status:** Accepted — amended by [0169](0169-correct-recorded-attendance-from-administration.md) for administrative corrections; amended by [0198](0198-let-an-accepted-review-supply-the-mark-nobody-recorded.md): an accepted review supplies a missing mark once the trainer's window has closed
 - **Date:** 2026-12-18
 
 ## Context

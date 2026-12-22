@@ -61,6 +61,37 @@ public sealed class AttendanceReviewsTests : ComponentTest
                 && body.Reason == (missing ? null : "Signed register"))), Times.Once);
     }
 
+    /// <summary>Once only administration can supply a missing mark, the queue says so and asks for the reason.</summary>
+    [Fact]
+    public void Review_MissingMarkAfterTheRecordingWindow_IsRecordedWithAReason()
+    {
+        var row = new PendingReviewHttpResponse
+        {
+            EnrollmentId = Guid.CreateVersion7(),
+            TrainingOccurrenceId = Guid.CreateVersion7(),
+            CanApprove = true,
+            OriginalMark = "NotRecorded",
+            CurrentMark = "NotRecorded",
+            RequestedMark = "Present",
+            StartsAt = DateTimeOffset.UtcNow,
+            RequestedAt = DateTimeOffset.UtcNow
+        };
+        _client.Setup(client => client.GetPendingReviewsAsync(1, 10))
+            .ReturnsAsync(new PagedHttpResponseOfPendingReviewHttpResponse { Items = [row] });
+        var page = Render<AttendanceReviews>();
+        page.Find(".th-review-load").Click();
+
+        page.FindAll(".th-review-escalated").Should().BeEmpty();
+        page.Find(".th-review-first-mark").TextContent.Should().Contain("The trainer can no longer record this mark.");
+        page.Find(".th-review-approve").HasAttribute("disabled").Should().BeTrue();
+        page.Find(".th-review-item textarea").Input("Signed register");
+        page.Find(".th-review-approve").Click();
+
+        _client.Verify(client => client.DecideAttendanceReviewAsync(row.EnrollmentId, row.TrainingOccurrenceId,
+            It.Is<DecideAttendanceReviewHttpRequest>(body => body.Accepted && body.ExpectedMark == "NotRecorded"
+                && body.Reason == "Signed register")), Times.Once);
+    }
+
     /// <summary>Allow another attempt when the queue is unavailable.</summary>
     [Fact]
     public void Review_QueueUnavailableShowsAnError()

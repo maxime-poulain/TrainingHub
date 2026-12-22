@@ -1061,6 +1061,9 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
 
         (await _fixture.SendAsync(new ReconfirmEnrollmentCommand(id, Guid.NewGuid()), new InvalidOperationException()))
             .ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+        (await _fixture.SendAsync(new ReconfirmEnrollmentCommand(id, revision),
+            new ConcurrencyConflictException("Session changed.", new InvalidOperationException())))
+            .ShouldContainError(EnrollmentErrorCodes.ReconfirmationOutdated);
         (await _fixture.SendAsync(new ReconfirmEnrollmentCommand(id, revision))).ShouldBeSuccess();
         var roster = (await _fixture.SessionDetailAsync(session))!;
         roster.ReconfirmedCount.Should().Be(1);

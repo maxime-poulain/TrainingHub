@@ -23,7 +23,8 @@ public static class PersonalCalendarMappings
             IsReplacement = entry.IsReplacement,
             StartsAt = entry.StartsAt,
             EndsAt = entry.EndsAt,
-            Overlaps = entry.Overlaps
+            Overlaps = entry.Overlaps,
+            ShortTrip = entry.ShortTrip
         })];
     }
 }

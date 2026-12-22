@@ -13,4 +13,5 @@ public sealed record PersonalCalendarEntryDto(
     bool IsReplacement,
     DateTimeOffset? StartsAt,
     DateTimeOffset? EndsAt,
-    bool Overlaps);
+    bool Overlaps,
+    bool ShortTrip);

@@ -355,6 +355,9 @@
   <data name="TrainingSession.WaitingPriority" xml:space="preserve">
     <value>Сначала пригласите следующего участника из списка ожидания.</value>
   </data>
+  <data name="TrainingSession.AlreadyInvited" xml:space="preserve">
+    <value>Этот участник уже получил приглашение.</value>
+  </data>
   <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
     <value>Список ожидания пуст. Введите код участника.</value>
   </data>
@@ -365,6 +368,9 @@
     <value>Выберите другую отметку и проверьте данные обращения.</value>
   </data>
   <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Проверьте порядок визитов и перерывов в пределах занятия с точностью до минуты. Укажите только уже известное время.</value></data>
+  <data name="Enrollment.ReconfirmationOutdated" xml:space="preserve">
+    <value>Расписание или запись изменились. Проверьте свою запись.</value>
+  </data>
   <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
     <value>Повторное подтверждение для этого расписания недоступно. Проверьте свою запись.</value>
   </data>

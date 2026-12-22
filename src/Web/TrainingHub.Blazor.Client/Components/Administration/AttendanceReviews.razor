@@ -35,6 +35,10 @@
                     {
                         <MudAlert Severity="Severity.Info" Class="th-review-escalated">@Marks["ReviewEscalated"]</MudAlert>
                     }
+                    else if (item.CurrentMark == "NotRecorded")
+                    {
+                        <MudAlert Severity="Severity.Info" Class="th-review-first-mark">@Marks["ReviewFirstMark"]</MudAlert>
+                    }
                     @if (needsReason)
                     {
                         <MudTextField T="string" Value="@_reasons.GetValueOrDefault(item)" Immediate="true" Lines="2"

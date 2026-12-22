@@ -34,6 +34,13 @@ public sealed class AttendanceMark : ValueObject
             && !ParticipantRetention.AttendanceExpired(schedule.EndsAt, outcome, now);
     }
 
+    /// <summary>
+    /// Whether accepting a participant's request may supply the first mark: only once the trainer can no
+    /// longer take it, so that a missing mark always has exactly one party able to record it (ADR 0198).
+    /// </summary>
+    public static bool CanSupplyOnReview(OccurrenceSchedule schedule, OccurrenceOutcome? outcome, DateTimeOffset now)
+        => CanCorrectAsAdministrator(schedule, outcome, now) && !CanRecord(schedule, outcome, now);
+
     /// <summary>Nothing was recorded of the participant yet.</summary>
     public static readonly AttendanceMark NotRecorded = new("NotRecorded");
 

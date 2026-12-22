@@ -355,6 +355,9 @@
   <data name="TrainingSession.WaitingPriority" xml:space="preserve">
     <value>Invite the next member on the waiting list first.</value>
   </data>
+  <data name="TrainingSession.AlreadyInvited" xml:space="preserve">
+    <value>This member already holds an invitation.</value>
+  </data>
   <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
     <value>No one is waiting. Enter a member reference.</value>
   </data>
@@ -365,6 +368,9 @@
     <value>Request a different attendance mark and check the review details.</value>
   </data>
   <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Check that visits and breaks are in order, within the class and in whole minutes. Enter only times already observed.</value></data>
+  <data name="Enrollment.ReconfirmationOutdated" xml:space="preserve">
+    <value>The schedule or enrollment changed. Review your enrollment.</value>
+  </data>
   <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
     <value>You can no longer reconfirm this schedule. Review your enrollment.</value>
   </data>

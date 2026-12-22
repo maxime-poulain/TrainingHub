@@ -464,6 +464,52 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         }, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
     }
 
+    /// <summary>After the trainer's window, accepting the pending request supplies the first mark. Nothing else does.</summary>
+    [Fact]
+    public async Task Review_AfterTheRecordingWindow_SuppliesTheMissingMark()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var sheet = (await _fixture.GetAttendanceSheetAsync(session, day))!;
+        var enrollment = sheet.Entries.Single().EnrollmentId;
+        _fixture.Now = sheet.RecordingClosesAt;
+        _fixture.ActingForCenter = true;
+        var approve = new DecideAttendanceReviewCommand
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            ExpectedMark = "NotRecorded",
+            ExpectedMarkRevision = 0,
+            Appeal = false,
+            RequestedAt = _fixture.Now,
+            Accepted = true,
+            Reason = "Signed register"
+        };
+        (await _fixture.SendAsync(approve, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+
+        _fixture.ActingForCenter = false;
+        (await _fixture.SendAsync(new RequestAttendanceReviewCommand
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            RequestedMark = "Present",
+            Appeal = false
+        })).ShouldBeSuccess();
+        _fixture.ActingForCenter = true;
+        (await _fixture.GetPendingReviewsAsync()).Items.Single().CanApprove.Should().BeTrue();
+        (await _fixture.SendAsync(approve, saveFails: new ConcurrencyConflictException("Sheet changed.", new InvalidOperationException())))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.GetPendingReviewsAsync()).Items.Should().ContainSingle("a lost race leaves the request pending");
+        (await _fixture.SendAsync(approve)).ShouldBeSuccess();
+
+        (await _fixture.GetPendingReviewsAsync()).Items.Should().BeEmpty();
+        _fixture.ActingForCenter = false;
+        var entry = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single();
+        entry.Mark.Should().Be("Present");
+        entry.Corrections.Single().PreviousMark.Should().Be("NotRecorded");
+    }
+
     /// <summary>Refusing a stale or duplicate request saves neither a mark nor a decision.</summary>
     [Fact]
     public async Task Review_RejectsStaleEvidenceAndAllowsAppeal()

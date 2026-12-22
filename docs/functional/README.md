@@ -104,7 +104,8 @@ the 12-month alert window (OPEN-25).
    (ATT-13, ADM-07).
    From their participation summary, participants can request a correction within 30 days of
    the end of class and appeal once within seven days of refusal. Administration handles
-   requests and follows up on missing marks with the trainer (ATT-31).
+   requests, follows up on missing marks with the trainer and, once the trainer’s seven
+   days are over, records the missing mark of a request it accepts (ATT-31).
    After an interruption the trainer declares teaching minutes excluding breaks.
    Administrators can review teaching time by date, including occurrences with no
    marks, and correct a disputed presumption or declaration with a confidential reason.
