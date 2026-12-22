@@ -130,7 +130,7 @@ public sealed partial class TrainingSession
     }
 
     internal Result TakeOfferedSeat(UserId member, WaitingEntryId entryId, EnrollmentId enrollmentId,
-        DateTimeOffset now, Func<Result> checkAvailability)
+        DateTimeOffset now, Func<Result> checkAvailability, LateOfferRevision? reviewedOffer)
     {
         var entry = _waitingEntries.Find(item => item.Member == member && item.Id == entryId);
         if (entry?.ExpiresAt is null)
@@ -151,6 +151,9 @@ public sealed partial class TrainingSession
             .Bind(() => EnsureTheSeatIsOffered(choice))
             .Bind(() => choice == DeliveryChoice.Onsite && FreePlaces < ReservedOnsite(now)
                 ? Result.Failure(TrainingSessionErrorCodes.SeatsExhausted, "There is no seat left.")
+                : Result.Success())
+            .Bind(() => approval is not null && reviewedOffer != LateOfferRevision.For(this, approval)
+                ? Result.Failure(EnrollmentErrorCodes.OfferChanged, "Review the current invitation before accepting.")
                 : Result.Success())
             .Bind(checkAvailability)
             .Tap(() =>

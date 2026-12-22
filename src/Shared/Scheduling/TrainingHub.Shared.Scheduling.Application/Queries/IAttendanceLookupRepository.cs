@@ -69,4 +69,4 @@ public sealed record PendingAbsence(TrainingSessionId SessionId, TrainingOccurre
 
 /// <summary>One request alongside the latest evidence.</summary>
 public sealed record PendingReview(TrainingOccurrenceId OccurrenceId, DateTimeOffset StartsAt,
-    AttendanceReview Review, AttendanceMark Current, bool CanApprove);
+    AttendanceReview Review, AttendanceMark Current, bool CanApprove, int MarkRevision);

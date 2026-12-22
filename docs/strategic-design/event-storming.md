@@ -666,7 +666,7 @@ the reschedule notice. The reason for the absence stays private.
 | Evaluate an attendee | `AttendanceSheet` | Owner, present or late, before the seven-day deadline. Keep each revision. Scores below 6 and Other require a comment (EVA-01 to EVA-04). | *(none)* | Recompute the mean on read from recorded scores (EVA-05) | — |
 | Add a private observation (ATT-27) | `AttendanceSheet` | A marked entry within the recording window. Keep observations on the sheet only, independently of grades | *(none)* | — | — |
 | Correct a recorded mark as administrator (ATT-13, ADM-07) | `AttendanceSheet` | Before attendance expires, verify the reviewed mark, keep the confidential reason and lock further trainer changes to the mark. No event. |
-| Request, appeal or decide an attendance review (ATT-31) | `AttendanceSheet` | Verify enrollment ownership on submission and administrator rights on decision. Preserve earlier decisions, escalate a missing mark and correct only the reviewed mark. No event. |
+| Request, appeal or decide an attendance review (ATT-31) | `AttendanceSheet` | Verify enrollment ownership on submission and administrator rights on decision. Preserve earlier decisions, escalate a missing mark and check the reviewed mark and its correction count before approval or refusal. No event. |
 | Take or correct a mark from Planning (ATT-05, ATT-24, ATT-26) | `AttendanceSheet` | Within the occurrence window, keep both marks, author and instant for each replacement. A correction to absent removes the grade from all calculations | *(none)* | — | — |
 | Read the private support prompt (ATT-28) | `AttendanceSheet` | Recount the current marks for this trainer and enrollment on days confirmed given. A correction changes the next read | *(none)* | — | — |
 | Close the sheet (ATT-25) | `AttendanceSheet` | The occurrence has ended and the occurrence has no outcome; the occurrence is `Given` | *(none)* | — | — |
@@ -798,7 +798,7 @@ The invitation is dispatched from the Scheduling outbox after commit (ADR 0172).
 | The member accepts in time | Recheck eligibility and exchange the reservation for a confirmed enrollment in one operation. | The ordinary enrollment notices follow. |
 | The member declines or the offer expires | Release the reservation and consider the next member while enrollment remains open. | An old invitation cannot claim the seat. |
 | Enrollment closes | End ordinary offers. Keep former positions for onsite priority. Settle the minimum on confirmed enrollments. | No old link works after closing. |
-| The owner invites a member after a successful close | Check priority and room, record approval and issue a new personal offer (ENR-61). | Until the earlier of 24 hours and the first start, the member can accept or decline. |
+| The owner invites a member after a successful close | Check priority and room, record approval and issue a new personal offer (ENR-61). | Until the earlier of 24 hours and the first start, the member can accept or decline. Changed dates, seat or price require fresh consent. |
 
 ## What the boards show that the code does not
 

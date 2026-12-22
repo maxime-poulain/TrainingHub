@@ -1,4 +1,6 @@
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 
@@ -19,6 +21,12 @@ public sealed class WaitingEntryDto
 
     /// <summary>Whether the invitation is for remote participation.</summary>
     public bool Remote { get; init; }
+
+    /// <summary>Only a late invitation requires confirmation of the displayed terms.</summary>
+    public string? OfferRevision => LateInvitation
+        ? LateOfferRevision.For(WaitingEntryId.Create(Id), Remote, AmountIncludingVat,
+            Occurrences.Select(day => (day.StartsAt, day.EndsAt, day.Postponed))).Reference
+        : null;
 
     /// <summary>The current total in euros.</summary>
     public required decimal AmountIncludingVat { get; init; }

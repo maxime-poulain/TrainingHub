@@ -122,7 +122,11 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
         (await other.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         var accept = $"{path}/{offer.GetProperty("id").GetGuid()}/accept";
         (await other.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await member.PostAsync(accept, null)).StatusCode.Should().Be(HttpStatusCode.Created);
+        await ShouldBeRefusedWithAsync(await member.PostAsync(accept, null), HttpStatusCode.Conflict, "Enrollment.OfferChanged");
+        await ShouldBeRefusedWithAsync(await member.PostAsync($"{accept}?offerRevision=stale", null),
+            HttpStatusCode.Conflict, "Enrollment.OfferChanged");
+        var revision = offer.GetProperty("offerRevision").GetString();
+        (await member.PostAsync($"{accept}?offerRevision={revision}", null)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await member.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 

@@ -298,9 +298,10 @@ public sealed class EnrollmentController(
         [NotEmptyIdentifier] Guid trainingSessionId,
         [NotEmptyIdentifier] Guid waitingEntryId,
         [FromHeader(Name = "X-Travel-Acknowledgment")] string? travelAcknowledgment = null,
+        [FromQuery] string? offerRevision = null,
         CancellationToken cancellationToken = default)
     {
-        var command = HttpToApplicationMappings.ToAcceptSeatOfferCommand(trainingSessionId, waitingEntryId, travelAcknowledgment);
+        var command = HttpToApplicationMappings.ToAcceptSeatOfferCommand(trainingSessionId, waitingEntryId, travelAcknowledgment, offerRevision);
         var enrollmentId = command.EnrollmentId;
         var result = await commandDispatcher.DispatchAsync(command, cancellationToken);
 
@@ -331,6 +332,7 @@ public sealed class EnrollmentController(
         }
 
         return errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
+                                   || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
                                    || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
             ? this.Problem(StatusCodes.Status409Conflict, errors)
             : this.Problem(StatusCodes.Status400BadRequest, errors);

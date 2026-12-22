@@ -745,8 +745,9 @@ public static class HttpToApplicationMappings
     }
 
     /// <summary>Ordinary offers are onsite. A late approval determines its own seat.</summary>
-    public static EnrollInTrainingSessionCommand ToAcceptSeatOfferCommand(Guid trainingSessionId, Guid waitingEntryId, string? travelAcknowledgment = null)
-        => new() { TrainingSessionId = trainingSessionId, WaitingEntryId = waitingEntryId, Seat = "Onsite", TravelAcknowledgment = travelAcknowledgment };
+    public static EnrollInTrainingSessionCommand ToAcceptSeatOfferCommand(Guid trainingSessionId, Guid waitingEntryId,
+        string? travelAcknowledgment = null, string? offerRevision = null)
+        => new() { TrainingSessionId = trainingSessionId, WaitingEntryId = waitingEntryId, Seat = "Onsite", ReviewedOffer = offerRevision, TravelAcknowledgment = travelAcknowledgment };
 
     /// <summary>Requests a whole-session onsite place.</summary>
     public static JoinWaitingListCommand ToJoinWaitingListCommand(Guid trainingSessionId)
@@ -879,6 +880,7 @@ public static class HttpToApplicationMappings
             RequestedAt = request.RequestedAt,
             Appeal = request.Appeal,
             ExpectedMark = request.ExpectedMark,
+            ExpectedMarkRevision = request.ExpectedMarkRevision,
             Accepted = request.Accepted,
             Reason = request.Reason
         };

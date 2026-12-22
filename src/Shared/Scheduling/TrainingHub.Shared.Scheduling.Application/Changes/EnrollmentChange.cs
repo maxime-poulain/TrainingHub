@@ -55,7 +55,7 @@ public static class EnrollmentChange
     /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
     /// <param name="offerId">The caller’s private reservation, for acceptance only.</param>
     /// <param name="transferFromEnrollmentId">The caller's enrollment to replace, for transfers only.</param>
-    /// <param name="reviewedOffer">The offer revision seen before transfer confirmation.</param>
+    /// <param name="reviewedOffer">The terms reviewed for a transfer or late invitation.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>The enrollment, or why it was refused.</returns>
     public static async Task<Result<Enrollment>> EnrollAsync(
@@ -92,7 +92,7 @@ public static class EnrollmentChange
         }
 
         (TrainingSession Session, Enrollment Enrollment)? transferFrom = null;
-        if (reviewedOffer is not null && transferFromEnrollmentId is null)
+        if (reviewedOffer is not null && transferFromEnrollmentId is null && offerId is null)
         {
             return Result<Enrollment>.Failure(EnrollmentErrorCodes.InvalidTransfer, "Choose the enrollment to replace.");
         }
@@ -136,7 +136,8 @@ public static class EnrollmentChange
                 now,
                 cancellationToken,
                 offerId,
-                await AgreedTitleFactory.FromTheTrainingAsync(
+                reviewedOffer: LateOfferRevision.TryFrom(reviewedOffer, out var revision) ? revision : null,
+                agreedTitle: await AgreedTitleFactory.FromTheTrainingAsync(
                     trainingTitles, trainingSession.TrainingId.Value, cancellationToken),
                 transferFrom: transferFrom,
                 appointments: appointments, travelAcknowledgment: travelAcknowledgment),

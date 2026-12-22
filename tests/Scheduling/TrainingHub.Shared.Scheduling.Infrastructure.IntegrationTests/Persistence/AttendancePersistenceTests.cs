@@ -249,7 +249,7 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         var register = (await first.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
         var review = (await second.ServiceProvider.GetRequiredService<IAttendanceSheetRepository>().GetByOccurrenceAsync(day))!;
         var reason = AttendanceCorrectionReason.Create("Signed register").ShouldBeSuccess();
-        review.DecideAttendanceReview(enrollment.Id, AttendanceMark.Absent, now, false, true, reason,
+        review.DecideAttendanceReview(enrollment.Id, ReviewedMark.Create("Absent", 0).ShouldBeSuccess(), now, false, true, reason,
             UserId.Generate(), now).ShouldBeSuccess();
         register.RecordMark(enrollment.Id, AttendanceMark.Late, UserId.Generate(), now).ShouldBeSuccess();
         await CommitAsync(first, register);

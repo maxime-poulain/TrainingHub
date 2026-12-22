@@ -25,6 +25,9 @@ public sealed class DecideAttendanceReviewCommand : ICommand<Result>
     /// <summary>The mark the administrator saw.</summary>
     public required string ExpectedMark { get; init; }
 
+    /// <summary>Number of corrections when the administrator reviewed this mark.</summary>
+    public required int ExpectedMarkRevision { get; init; }
+
     /// <summary>Whether to approve.</summary>
     public required bool Accepted { get; init; }
 
@@ -42,7 +45,8 @@ public sealed class DecideAttendanceReviewCommandHandler(
     public async ValueTask<Result> Handle(DecideAttendanceReviewCommand request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var input = new AttendanceDecisionRequest(request.RequestedAt, request.Appeal, request.ExpectedMark, request.Accepted, request.Reason);
+        var input = new AttendanceDecisionRequest(request.RequestedAt, request.Appeal, request.ExpectedMark,
+            request.ExpectedMarkRevision, request.Accepted, request.Reason);
         return await AdministrativeAttendanceChange.DecideAsync(sheetRepository, unitOfWork,
             request.EnrollmentId, request.TrainingOccurrenceId, currentUserService,
             input, timeProvider.GetUtcNow(), cancellationToken);

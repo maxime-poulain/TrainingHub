@@ -40,6 +40,7 @@ public static class EnrollmentDomainService
     /// <param name="enrollments">Whether the member holds a seat or was refused in this session.</param>
     /// <param name="now">The present instant.</param>
     /// <param name="cancellationToken">A token to cancel the reads.</param>
+    /// <param name="reviewedOffer">Terms the invited member saw before accepting.</param>
     /// <param name="offerId">The private invitation, which determines the seat on acceptance.</param>
     /// <param name="transferFrom">The session and enrollment the participant agrees to replace.</param>
     /// <param name="commitments">The member's other confirmed attendance and assigned teaching.</param>
@@ -66,6 +67,7 @@ public static class EnrollmentDomainService
         CancellationToken cancellationToken = default,
         WaitingEntryId? offerId = null,
         AgreedTitle? agreedTitle = null,
+        LateOfferRevision? reviewedOffer = null,
         IReadOnlyList<OccurrenceSchedule>? commitments = null,
         (TrainingSession Session, Enrollment Enrollment)? transferFrom = null,
         IReadOnlyList<MemberAppointment>? appointments = null,
@@ -108,7 +110,7 @@ public static class EnrollmentDomainService
 
         var seatResult = admissionResult.Bind(() => offerId is null
             ? CheckAvailability().Bind(() => trainingSession.ReserveSeat(seat, now))
-            : trainingSession.TakeOfferedSeat(participant, offerId, enrollmentId, now, CheckAvailability));
+            : trainingSession.TakeOfferedSeat(participant, offerId, enrollmentId, now, CheckAvailability, reviewedOffer));
 
         return seatResult
             .Bind(() => offerId is null && trainingSession.WaitingEntries.Count > 0

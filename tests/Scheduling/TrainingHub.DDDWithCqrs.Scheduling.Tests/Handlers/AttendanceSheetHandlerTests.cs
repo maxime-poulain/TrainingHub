@@ -484,6 +484,7 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             TrainingOccurrenceId = day,
             EnrollmentId = enrollment,
             ExpectedMark = expected,
+            ExpectedMarkRevision = pending.MarkRevision,
             RequestedAt = pending.RequestedAt,
             Appeal = false,
             Accepted = false

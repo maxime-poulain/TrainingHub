@@ -29,6 +29,7 @@ public sealed class AttendanceReviewsTests : ComponentTest
             EnrollmentId = Guid.CreateVersion7(),
             TrainingOccurrenceId = Guid.CreateVersion7(),
             CanApprove = !missing,
+            MarkRevision = 2,
             OriginalMark = "NotRecorded",
             CurrentMark = missing ? "NotRecorded" : "Absent",
             RequestedMark = "Present",
@@ -56,7 +57,7 @@ public sealed class AttendanceReviewsTests : ComponentTest
         page.WaitForAssertion(() => page.FindAll(".th-review-empty").Should().ContainSingle());
         _client.Verify(client => client.DecideAttendanceReviewAsync(row.EnrollmentId, row.TrainingOccurrenceId,
             It.Is<DecideAttendanceReviewHttpRequest>(body => body.RequestedAt == row.RequestedAt
-                && body.ExpectedMark == row.CurrentMark && body.Accepted == !missing
+                && body.ExpectedMarkRevision == 2 && body.ExpectedMark == row.CurrentMark && body.Accepted == !missing
                 && body.Reason == (missing ? null : "Signed register"))), Times.Once);
     }
 

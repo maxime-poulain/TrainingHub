@@ -59,7 +59,32 @@ public sealed class WaitingListTests : ComponentTest
 
         page.Markup.Should().Contain("Invitation after enrollment closed");
         page.Find(".th-accept-offer").TextContent.Should().Contain("remotely");
-        _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null), Times.Never);
+        _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null, null), Times.Never);
+    }
+
+    /// <summary>A stale invitation reloads the offer and waits for another click.</summary>
+    [Fact]
+    public void ChangedDates_RequireAnotherClickWithTheNewRevision()
+    {
+        _entry.LateInvitation = true;
+        _entry.OfferRevision = "first";
+        var updated = new WaitingEntryHttpResponse
+        {
+            Id = _entry.Id,
+            LateInvitation = true,
+            OfferRevision = "second",
+            ExpiresAt = _entry.ExpiresAt,
+            Occurrences = _entry.Occurrences
+        };
+        _client.SetupSequence(client => client.GetWaitingEntryAsync(_session)).ReturnsAsync(_entry).ReturnsAsync(updated);
+        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null, "first"))
+            .ThrowsAsync(new ApiException("Changed", 409, null, new Dictionary<string, IEnumerable<string>>(), null));
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+        page.Find(".th-accept-offer").Click();
+        page.WaitForAssertion(() => page.FindAll(".th-waiting-notice").Should().ContainSingle());
+        _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null, "second"), Times.Never);
+        page.Find(".th-accept-offer").Click();
+        page.WaitForAssertion(() => _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null, "second"), Times.Once));
     }
 
     /// <summary>Waiting without a reservation never offers acceptance.</summary>
@@ -102,7 +127,7 @@ public sealed class WaitingListTests : ComponentTest
     [Fact]
     public async Task TravelWarning_AcceptanceRetriesTheSameOffer()
     {
-        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null))
+        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null, null))
             .ThrowsAsync(ApiExceptions.TravelWarning("current"));
         var dialogs = Render<MudDialogProvider>();
         var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
@@ -111,7 +136,7 @@ public sealed class WaitingListTests : ComponentTest
         dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("15/60 min"));
         dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Accept and continue").Click();
 
-        page.WaitForAssertion(() => _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, "current"), Times.Once));
+        page.WaitForAssertion(() => _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, "current", null), Times.Once));
     }
 
     /// <summary>A click at expiry refreshes state and explains why no enrollment was made.</summary>
@@ -120,7 +145,7 @@ public sealed class WaitingListTests : ComponentTest
     {
         var expired = new ApiException("Expired", 404, null, new Dictionary<string, IEnumerable<string>>(), null);
         _client.SetupSequence(client => client.GetWaitingEntryAsync(_session)).ReturnsAsync(_entry).ThrowsAsync(expired);
-        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null)).ThrowsAsync(expired);
+        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null, null)).ThrowsAsync(expired);
         var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
 
         page.Find(".th-offer-deadline").TextContent.Should().Contain("10:15:30");

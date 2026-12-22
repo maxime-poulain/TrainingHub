@@ -138,7 +138,7 @@ public static class ParticipationProjections
             var name = names.GetValueOrDefault(review.Participant.Value);
             return new PendingReviewDto(item.OccurrenceId.Value, item.StartsAt, review.EnrollmentId.Value,
                 name?.Firstname, name?.Lastname, review.Original.Name, item.Current.Name, review.Requested.Name,
-                review.RequestedAt, review.Appeal, item.CanApprove);
+                review.RequestedAt, review.Appeal, item.CanApprove, item.MarkRevision);
         });
     }
 }

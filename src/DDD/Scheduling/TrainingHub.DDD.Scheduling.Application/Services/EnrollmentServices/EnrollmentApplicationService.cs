@@ -37,7 +37,8 @@ public interface IEnrollmentApplicationService
     Task<WaitingEntryDto?> GetWaitingEntryAsync(Guid trainingSessionId, CancellationToken cancellationToken = default);
 
     /// <summary>Accepts a specific invitation for the seat it offers.</summary>
-    Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default, string? travelAcknowledgment = null);
+    Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default,
+        string? travelAcknowledgment = null, string? offerRevision = null);
 
     /// <summary>Removes the caller’s request, declining any offer.</summary>
     Task<Result> LeaveWaitingListAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default);
@@ -328,14 +329,16 @@ public sealed class EnrollmentApplicationService(
             timeProvider.GetUtcNow(), cancellationToken);
 
     /// <inheritdoc />
-    public async Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default, string? travelAcknowledgment = null)
+    public async Task<Result<Guid>> EnrollFromOfferAsync(Guid trainingSessionId, Guid waitingEntryId, CancellationToken cancellationToken = default,
+        string? travelAcknowledgment = null, string? offerRevision = null)
     {
         var enrollmentResult = await EnrollmentChange.EnrollAsync(
             trainingSessionRepository, enrollmentRepository, participantVerification, trainingTitles, unitOfWork,
             EnrollmentId.Generate(), trainingSessionId, "Onsite",
             UserId.Create(currentUserService.UserId),
             currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
-            timeProvider.GetUtcNow(), cancellationToken, WaitingEntryId.Create(waitingEntryId), travelAcknowledgment: travelAcknowledgment);
+            timeProvider.GetUtcNow(), cancellationToken, WaitingEntryId.Create(waitingEntryId),
+            reviewedOffer: offerRevision, travelAcknowledgment: travelAcknowledgment);
 
         return enrollmentResult.Match(enrollment => Result<Guid>.Success(enrollment.Id.Value), Result<Guid>.Failure);
     }

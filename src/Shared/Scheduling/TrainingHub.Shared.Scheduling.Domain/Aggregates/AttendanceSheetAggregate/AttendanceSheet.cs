@@ -290,12 +290,12 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     }
 
     /// <summary>Apply a decision only to the request and current mark the administrator saw.</summary>
-    public Result DecideAttendanceReview(EnrollmentId enrollmentId, AttendanceMark expectedMark,
+    public Result DecideAttendanceReview(EnrollmentId enrollmentId, ReviewedMark expected,
         DateTimeOffset requestedAt, bool appeal, bool accepted, AttendanceCorrectionReason? reason,
         UserId administrator, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
-        ArgumentNullException.ThrowIfNull(expectedMark);
+        ArgumentNullException.ThrowIfNull(expected);
         ArgumentNullException.ThrowIfNull(administrator);
         var index = _reviews.FindLastIndex(item => item.EnrollmentId == enrollmentId);
         if (index < 0 || ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
@@ -304,8 +304,9 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         }
 
         var pending = _reviews[index];
+        var entry = _entries.Find(item => item.EnrollmentId == enrollmentId);
         if (pending.Accepted.HasValue || pending.RequestedAt != requestedAt || pending.Appeal != appeal
-            || _entries.Find(item => item.EnrollmentId == enrollmentId)?.Mark != expectedMark)
+            || entry is null || entry.Mark != expected.Mark || entry.Corrections.Count != expected.Revision)
         {
             return ReviewConflict();
         }
@@ -314,11 +315,11 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
             requestedAt, appeal, administrator, now, accepted).Match(decision =>
         {
             // A trainer may already have supplied the requested mark. Never invent another change.
-            var result = !accepted || expectedMark == pending.Requested
+            var result = !accepted || expected.Mark == pending.Requested
                 ? Result.Success()
                 : reason is null
                     ? Result.Failure(AttendanceSheetErrorCodes.InvalidCorrectionReason, "Enter a correction reason.")
-                    : CorrectRecordedMark(enrollmentId, expectedMark, pending.Requested, reason, administrator, now);
+                    : CorrectRecordedMark(enrollmentId, expected.Mark, pending.Requested, reason, administrator, now);
             return result.Bind(() =>
             {
                 _reviews[index] = decision;

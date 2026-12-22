@@ -17,6 +17,9 @@ public sealed class WaitingEntryHttpResponse
     /// <summary>Whether this is a private exception after enrollment closed.</summary>
     public bool LateInvitation { get; init; }
 
+    /// <summary>Send this revision back when accepting the late invitation.</summary>
+    public string? OfferRevision { get; init; }
+
     /// <summary>Whether the invitation is for remote participation.</summary>
     public bool Remote { get; init; }
 
