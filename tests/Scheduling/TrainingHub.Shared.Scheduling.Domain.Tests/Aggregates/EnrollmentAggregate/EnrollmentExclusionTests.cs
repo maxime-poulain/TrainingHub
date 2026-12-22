@@ -81,7 +81,7 @@ public sealed class EnrollmentExclusionTests
             now = now.AddMinutes(1);
             EnrollmentDomainService.Exclude(session, enrollment, author, session.TrainerId, false, motive, now)
                 .ShouldContainError(EnrollmentErrorCodes.ReprimandsRequired);
-            EnrollmentDomainService.RecordReprimand(session, enrollment, author, session.TrainerId, false, severity, now, "Recorded incident")
+            EnrollmentDomainService.RecordReprimand(session, enrollment, author, session.TrainerId, false, severity, now, Justifications.Of("Recorded incident"))
                 .ShouldBeSuccess();
         }
 
@@ -119,9 +119,11 @@ public sealed class EnrollmentExclusionTests
         var motive = ExclusionMotive.Create(code, "The justified decision").ShouldBeSuccess();
 
         EnrollmentDomainService.Exclude(session, enrollment, author, null, true, motive, now).ShouldBeSuccess();
-        EnrollmentDomainService.Reinstate(session, enrollment, author, false, now, "Wrong participant").ShouldContainError(EnrollmentErrorCodes.NotAuthorized);
+        EnrollmentDomainService.Reinstate(session, enrollment, author, false, now, Justifications.Of("Wrong participant"))
+            .ShouldContainError(EnrollmentErrorCodes.NotAuthorized);
         enrollment.Status.Should().Be(EnrollmentStatus.Excluded);
-        EnrollmentDomainService.Reinstate(session, enrollment, administrator, true, now.AddMinutes(1), "Wrong participant").ShouldBeSuccess();
+        EnrollmentDomainService.Reinstate(session, enrollment, administrator, true, now.AddMinutes(1), Justifications.Of("Wrong participant"))
+            .ShouldBeSuccess();
 
         enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
         enrollment.ExcludedAt.Should().BeNull();
@@ -146,7 +148,7 @@ public sealed class EnrollmentExclusionTests
         var now = first.FirstStart.AddMinutes(150);
         var sheet = AttendanceSheet.Open(session, first.Id, [enrollment, peer], first.FirstStart).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, author, now).ShouldBeSuccess();
-        sheet.Evaluate(enrollment.Id, 8, null, [], session.Status, now).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(enrollment.Id, 8, null, [], now), session.Status).ShouldBeSuccess();
 
         EnrollmentDomainService.Exclude(session, enrollment, author, session.TrainerId, false, Theft, now).ShouldBeSuccess();
 
@@ -174,33 +176,31 @@ public sealed class EnrollmentExclusionTests
         var administrator = UserId.Generate();
         var minorOrSerious = ReprimandSeverity.Create(first).ShouldBeSuccess();
         var other = ReprimandSeverity.Create(second).ShouldBeSuccess();
-        EnrollmentDomainService.RecordReprimand(session, enrollment, teacher, session.TrainerId, false,
-            minorOrSerious, now, " ").ShouldContainError(EnrollmentErrorCodes.InvalidExplanation);
+        DisciplinaryJustification.Create(" ").ShouldContainError(EnrollmentErrorCodes.InvalidExplanation);
         enrollment.Reprimands.Should().BeEmpty();
 
         EnrollmentDomainService.RecordReprimand(session, enrollment, teacher, session.TrainerId, false,
-            minorOrSerious, now, "First incident").ShouldBeSuccess();
+            minorOrSerious, now, Justifications.Of("First incident")).ShouldBeSuccess();
         EnrollmentDomainService.RecordReprimand(session, enrollment, administrator, null, true,
-            other, now.AddMinutes(1), "Second incident").ShouldBeSuccess();
+            other, now.AddMinutes(1), Justifications.Of("Second incident")).ShouldBeSuccess();
         var at = now.AddMinutes(2);
         Reprimand.IsThresholdMet(enrollment.Reprimands, at).Should().BeTrue();
         enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
 
-        EnrollmentDomainService.CorrectReprimand(session, enrollment, teacher, false, 0, "Mistake", at)
+        EnrollmentDomainService.CorrectReprimand(session, enrollment, teacher, false, 0, Justifications.Of("Mistake"), at)
             .ShouldContainError(EnrollmentErrorCodes.NotAuthorized);
-        EnrollmentDomainService.CorrectReprimand(session, enrollment, administrator, true, 0, null, at)
-            .ShouldContainError(EnrollmentErrorCodes.InvalidExplanation);
+        DisciplinaryJustification.Create(null).ShouldContainError(EnrollmentErrorCodes.InvalidExplanation);
         Reprimand.IsThresholdMet(enrollment.Reprimands, at).Should().BeTrue();
-        EnrollmentDomainService.CorrectReprimand(session, enrollment, administrator, true, 0, "Wrong participant", at)
+        EnrollmentDomainService.CorrectReprimand(session, enrollment, administrator, true, 0, Justifications.Of("Wrong participant"), at)
             .ShouldBeSuccess();
-        EnrollmentDomainService.CorrectReprimand(session, enrollment, administrator, true, 0, "Other", at)
+        EnrollmentDomainService.CorrectReprimand(session, enrollment, administrator, true, 0, Justifications.Of("Other"), at)
             .ShouldContainError(EnrollmentErrorCodes.InvalidReprimand);
         Reprimand.IsThresholdMet(enrollment.Reprimands, at).Should().BeFalse();
         Reprimand.IsThresholdMet(enrollment.Reprimands, at.AddTicks(-1)).Should().BeTrue();
         var corrected = enrollment.Reprimands.First();
-        corrected.Justification.Should().Be("First incident");
+        corrected.Justification.Text.Should().Be("First incident");
         corrected.CorrectedBy.Should().Be(administrator);
-        corrected.CorrectionReason.Should().Be("Wrong participant");
+        corrected.CorrectionReason!.Text.Should().Be("Wrong participant");
         corrected.RecordedBy.Should().Be(teacher);
         enrollment.DomainEvents.Should().BeEmpty();
     }
@@ -220,18 +220,18 @@ public sealed class EnrollmentExclusionTests
         EnrollmentDomainService.Exclude(session, enrollment, author, session.TrainerId, false, Theft, start)
             .ShouldBeSuccess();
 
-        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, method, at)
+        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, HandoverStep.Create(method).ShouldBeSuccess(), at)
             .ShouldContainError(EnrollmentErrorCodes.InvalidDocument);
-        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, mode, at)
+        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, HandoverStep.Create(mode).ShouldBeSuccess(), at)
             .ShouldBeSuccess();
-        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, "Refused", at)
+        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, HandoverStep.Refused, at)
             .ShouldBeSuccess();
-        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, mode, at.AddDays(2))
+        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, HandoverStep.Create(mode).ShouldBeSuccess(), at.AddDays(2))
             .ShouldContainError(EnrollmentErrorCodes.InvalidDocument);
         enrollment.ExclusionDocument!.CanPay.Should().BeFalse();
 
         var signed = late ? midnight : midnight.AddTicks(-1);
-        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, method, signed)
+        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, HandoverStep.Create(method).ShouldBeSuccess(), signed)
             .ShouldBeSuccess();
         var document = enrollment.ExclusionDocument!;
         document.DeliveredAt.Should().Be(at);
@@ -239,7 +239,7 @@ public sealed class EnrollmentExclusionTests
         document.SignedAt.Should().Be(signed);
         document.SignatureDeadline.Should().Be(new DateOnly(2027, 11, 2));
         document.CanPay.Should().Be(!late);
-        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, "Refused", midnight)
+        EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, null, true, HandoverStep.Refused, midnight)
             .ShouldContainError(EnrollmentErrorCodes.InvalidDocument);
         enrollment.ExclusionDocument.Should().BeSameAs(document);
         enrollment.Status.Should().Be(EnrollmentStatus.Excluded);
@@ -266,10 +266,8 @@ public sealed class EnrollmentExclusionTests
         later.Close(second.Schedule.EndsAt).ShouldBeSuccess();
         session.Complete([first.Id, second.Id]).ShouldBeSuccess();
         var now = second.Schedule.EndsAt.AddDays(1);
-        EnrollmentDomainService.Reinstate(session, enrollment, admin, true, now, " ")
-            .ShouldContainError(EnrollmentErrorCodes.InvalidExplanation);
         enrollment.Status.Should().Be(EnrollmentStatus.Excluded);
-        EnrollmentDomainService.Reinstate(session, enrollment, admin, true, now, "Mistaken identity").ShouldBeSuccess();
+        EnrollmentDomainService.Reinstate(session, enrollment, admin, true, now, Justifications.Of("Mistaken identity")).ShouldBeSuccess();
         firstSheet.RestoreParticipant(enrollment, now).ShouldBeSuccess();
         later.RestoreParticipant(enrollment, now).ShouldBeSuccess();
         later.Entries.Should().ContainSingle();
@@ -278,7 +276,7 @@ public sealed class EnrollmentExclusionTests
         firstSheet.Entries.Should().ContainSingle().Which.Mark.Should().Be(AttendanceMark.Present);
         second.Occupancy.Should().Be(originalOccupancy);
         enrollment.ExcludedAt.Should().BeNull();
-        enrollment.CorrectedExclusions.Should().ContainSingle().Which.Justification.Should().Be("Mistaken identity");
+        enrollment.CorrectedExclusions.Should().ContainSingle().Which.Justification.Text.Should().Be("Mistaken identity");
     }
 
     private static async Task<Enrollment> EnrollAsync(TrainingSession session)

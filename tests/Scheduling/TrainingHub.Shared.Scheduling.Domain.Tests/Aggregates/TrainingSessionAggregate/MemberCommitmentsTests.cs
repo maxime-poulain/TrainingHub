@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
@@ -36,11 +37,11 @@ public sealed class MemberCommitmentsTests
         warning.ErrorMessage.Should().Contain("Academy, Charleroi").And.Contain("Brussels")
             .And.Contain($"{gap}/60 min").And.Contain("10/60 min").And.NotContain("Private street");
         warning.Acknowledgment.Should().NotBeNullOrWhiteSpace();
-        MemberCommitments.CheckAttendance([day], venue, [before, after], warning.Acknowledgment).ShouldBeSuccess();
-        MemberCommitments.CheckAttendance([day], venue, [before], warning.Acknowledgment)
+        MemberCommitments.CheckAttendance([day], venue, [before, after], Accepting(warning)).ShouldBeSuccess();
+        MemberCommitments.CheckAttendance([day], venue, [before], Accepting(warning))
             .ShouldContainError(TrainingSessionErrorCodes.TravelWarning);
         MemberCommitments.CheckAttendance([day], venue, [before, MemberAppointment.Create(day, null).ShouldBeSuccess()],
-            warning.Acknowledgment).ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
+            Accepting(warning)).ShouldContainError(TrainingSessionErrorCodes.CommitmentConflict);
     }
 
     /// <summary>Recheck a moved session and include its other dates when deciding adjacency.</summary>
@@ -56,7 +57,7 @@ public sealed class MemberCommitmentsTests
         var warning = MemberCommitments.CheckAttendance([day], venue, [earlier], sessionVersion: [1])
             .ShouldBeFailure().Single();
 
-        MemberCommitments.CheckAttendance([day], venue, [earlier], warning.Acknowledgment, sessionVersion: [2])
+        MemberCommitments.CheckAttendance([day], venue, [earlier], Accepting(warning), sessionVersion: [2])
             .ShouldContainError(TrainingSessionErrorCodes.TravelWarning);
         MemberCommitments.CheckAttendance([day], venue, [earlier], otherDates: [between]).ShouldBeSuccess();
     }
@@ -105,4 +106,9 @@ public sealed class MemberCommitmentsTests
 
         MemberCommitments.Check([afternoon], [morning]).ShouldBeSuccess();
     }
+
+    private static TravelAcknowledgment Accepting(Error warning)
+        => TravelAcknowledgment.TryFrom(warning.Acknowledgment, out var accepted)
+            ? accepted
+            : throw new InvalidOperationException("The warning carries no reference to accept.");
 }

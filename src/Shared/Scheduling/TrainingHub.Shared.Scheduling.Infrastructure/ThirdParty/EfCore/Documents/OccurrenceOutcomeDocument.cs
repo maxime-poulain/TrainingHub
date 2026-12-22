@@ -42,7 +42,8 @@ internal static class OccurrenceOutcomeDocument
     }
 
     private static TeachingRecord ReadTeachingRecord(StoredTeachingRecord record)
-        => StoredValue.Read(TeachingRecord.Create(record.Minutes, UserId.Create(record.AuthorId), record.RecordedAt,
+        => StoredValue.Read(TeachingRecord.Create(
+            StoredValue.Read(TaughtMinutes.Create(record.Minutes), Column), UserId.Create(record.AuthorId), record.RecordedAt,
             record.Reason is null ? null : StoredValue.Read(AttendanceCorrectionReason.Create(record.Reason), Column)), Column);
 
     // Older outcomes have no teaching declarations. Reading them must not invent one.

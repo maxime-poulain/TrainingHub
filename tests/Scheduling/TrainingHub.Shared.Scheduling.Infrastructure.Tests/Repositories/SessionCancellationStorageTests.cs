@@ -32,7 +32,7 @@ public sealed class SessionCancellationStorageTests : IAsyncLifetime
     {
         var note = CancellationNote.Create("The room flooded.").ShouldBeSuccess();
         var cancellation = SessionCancellation.Create(
-            CancellationCause.VenueUnavailable.Name, Cancellations.Trainer, Moments.Now, note).ShouldBeSuccess();
+            CancellationCause.VenueUnavailable, Cancellations.Trainer, Moments.Now, note).ShouldBeSuccess();
 
         var read = await StoreCanceledAsync(cancellation);
 

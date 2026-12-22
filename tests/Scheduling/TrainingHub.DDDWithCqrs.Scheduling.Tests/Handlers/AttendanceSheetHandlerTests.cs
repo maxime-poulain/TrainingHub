@@ -260,6 +260,8 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         (await _fixture.SendAsync(Grade(8))).ShouldBeSuccess();
         (await _fixture.SendAsync(Grade(5), saveFails: new InvalidOperationException()))
             .ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        (await _fixture.SendAsync(Grade(11), saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
         var row = (await _fixture.GetEvaluationsAsync(session))!.Entries.Should().ContainSingle().Which;
         row.Score.Should().Be(8);
         row.Average.Should().Be(8m);
@@ -268,6 +270,7 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         _fixture.SignInAsAnotherTrainer();
         (await _fixture.GetEvaluationsAsync(session)).Should().BeNull();
         (await _fixture.SendAsync(Grade(9))).ShouldContainError(ErrorCodes.NotFound);
+        (await _fixture.SendAsync(Grade(11))).ShouldContainError(ErrorCodes.NotFound);
     }
 
     /// <summary>The shared projection reports the window and both histories to the sheet's trainer.</summary>

@@ -36,15 +36,11 @@ public sealed class AttendanceCorrection : ValueObject
 
     /// <summary>Restore a correction, rejecting an inconsistent correction type and reason.</summary>
     public static Result<AttendanceCorrection> Restore(AttendanceMark previousMark, AttendanceMark newMark,
-        UserId author, DateTimeOffset correctedAt, bool isAdministrative, string? reason)
-        => isAdministrative switch
-        {
-            false when reason is null => Create(previousMark, newMark, author, correctedAt),
-            true => AttendanceCorrectionReason.Create(reason).Bind(value =>
-                Create(previousMark, newMark, author, correctedAt, value)),
-            _ => Result<AttendanceCorrection>.Failure(AttendanceSheetErrorCodes.InvalidCorrection,
-                "Only an administrative correction can carry a reason.")
-        };
+        UserId author, DateTimeOffset correctedAt, bool isAdministrative, AttendanceCorrectionReason? reason)
+        => isAdministrative == (reason is not null)
+            ? Create(previousMark, newMark, author, correctedAt, reason)
+            : Result<AttendanceCorrection>.Failure(AttendanceSheetErrorCodes.InvalidCorrection,
+                "An administrative correction carries a reason, and only an administrative one does.");
 
     /// <summary>Replace a recorded mark, retaining the mandatory reason for an administrative correction.</summary>
     public static Result<AttendanceCorrection> Create(AttendanceMark previousMark, AttendanceMark newMark,

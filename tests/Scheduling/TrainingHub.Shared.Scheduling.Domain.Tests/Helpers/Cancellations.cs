@@ -16,5 +16,5 @@ public static class Cancellations
     /// <param name="at">The instant the session is canceled, and judged.</param>
     /// <returns>The cancellation.</returns>
     public static SessionCancellation ByTheTrainer(DateTimeOffset at)
-        => SessionCancellation.Create(CancellationCause.TrainerUnavailable.Name, Trainer, at).ShouldBeSuccess();
+        => SessionCancellation.Create(CancellationCause.TrainerUnavailable, Trainer, at).ShouldBeSuccess();
 }

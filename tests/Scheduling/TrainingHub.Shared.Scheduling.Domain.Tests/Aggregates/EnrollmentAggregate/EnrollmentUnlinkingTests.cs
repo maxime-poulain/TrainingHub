@@ -112,9 +112,9 @@ public sealed class EnrollmentUnlinkingTests
         var administrator = UserId.Generate();
         var theft = ExclusionMotive.Create("Theft", "Explained at the meeting").ShouldBeSuccess();
         EnrollmentDomainService.RecordReprimand(session, enrollment, administrator, session.TrainerId, false,
-            ReprimandSeverity.Minor, now, "Recorded incident").ShouldBeSuccess();
+            ReprimandSeverity.Minor, now, Justifications.Of("Recorded incident")).ShouldBeSuccess();
         EnrollmentDomainService.Exclude(session, enrollment, administrator, null, true, theft, now).ShouldBeSuccess();
-        EnrollmentDomainService.Reinstate(session, enrollment, administrator, true, now.AddMinutes(1), "Wrong participant")
+        EnrollmentDomainService.Reinstate(session, enrollment, administrator, true, now.AddMinutes(1), Justifications.Of("Wrong participant"))
             .ShouldBeSuccess();
         EnrollmentDomainService.Exclude(session, enrollment, administrator, null, true, theft, now.AddMinutes(2)).ShouldBeSuccess();
         enrollment.ClearDomainEvents();

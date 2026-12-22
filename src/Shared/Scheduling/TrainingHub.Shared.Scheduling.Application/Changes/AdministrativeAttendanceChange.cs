@@ -67,9 +67,21 @@ public static class AdministrativeAttendanceChange
             return Result.Failure(ErrorCodes.NotFound, "No attendance sheet exists for this occurrence.");
         }
 
-        var correctionResult = AttendanceCorrectionReason.Create(reason).Match(
-            justification => sheet.CorrectTaughtMinutesByAdministrator(
-                expectedMinutes, minutes, justification, administratorId, now),
+        var errors = new ErrorCollection();
+        TaughtMinutes? expected = null;
+        TaughtMinutes? replacement = null;
+        AttendanceCorrectionReason? justification = null;
+
+        if (expectedMinutes is { } read)
+        {
+            TaughtMinutes.Create(read).Switch(value => expected = value, errors.AddErrors);
+        }
+
+        TaughtMinutes.Create(minutes).Switch(value => replacement = value, errors.AddErrors);
+        AttendanceCorrectionReason.Create(reason).Switch(value => justification = value, errors.AddErrors);
+
+        var correctionResult = errors.Match(
+            () => sheet.CorrectTaughtMinutesByAdministrator(expected, replacement!, justification!, administratorId, now),
             Result.Failure);
         return await AttendanceChange.SaveAsync(sheetRepository, unitOfWork, sheet, correctionResult, cancellationToken);
     }

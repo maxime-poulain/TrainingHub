@@ -215,4 +215,5 @@ simpler from the outside.
 | [0185](0185-keep-on-each-enrollment-the-title-its-training-carried-when-the-seat-was-taken.md) | Keep on each enrollment the title its training carried when the seat was taken | Accepted — amended by [0187](0187-tell-a-participant-that-their-training-is-withheld-never-why.md): a participant now reads that the administration withholds their training, in a notice and in a word on the page this record left silent |
 | [0186](0186-treat-the-former-slot-of-a-postponed-occurrence-as-no-appointment.md) | Treat the former slot of a postponed occurrence as no appointment | Accepted |
 | [0187](0187-tell-a-participant-that-their-training-is-withheld-never-why.md) | Tell a participant that their training is withheld, never why | Accepted |
+| [0188](0188-hand-the-domain-value-objects-never-primitives.md) | Hand the domain value objects, never primitives | Accepted |
 | [0192](0192-authorize-late-admission-through-a-private-invitation.md) | Authorize late admission through a private invitation | Accepted |

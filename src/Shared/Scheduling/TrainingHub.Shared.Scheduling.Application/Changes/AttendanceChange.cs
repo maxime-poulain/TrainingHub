@@ -341,7 +341,9 @@ public static class AttendanceChange
         CancellationToken cancellationToken)
         => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
             trainingSessionId, trainingOccurrenceId,
-            (sheet, session) => sheet.Evaluate(EnrollmentId.Create(enrollmentId), score, comment, motives, session.Status, now),
+            (sheet, session) => EvaluationScore.Create(score)
+                .Bind(grade => OccurrenceEvaluation.Create(EnrollmentId.Create(enrollmentId), grade, comment, motives, now))
+                .Match(evaluation => sheet.Evaluate(evaluation, session.Status), Result.Failure),
             cancellationToken);
 
     /// <summary>Record private words on a participant's line with the usual ownership and concurrency guards.</summary>
@@ -351,7 +353,9 @@ public static class AttendanceChange
         Guid trainingOccurrenceId, Guid enrollmentId, string text, DateTimeOffset now, CancellationToken cancellationToken)
         => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
             trainingSessionId, trainingOccurrenceId,
-            (sheet, _) => sheet.RecordObservation(EnrollmentId.Create(enrollmentId), text, now),
+            (sheet, _) => AttendanceObservation.Create(text, now).Match(
+                observation => sheet.RecordObservation(EnrollmentId.Create(enrollmentId), observation),
+                Result.Failure),
             cancellationToken);
 
     /// <summary>Record teaching time for an interrupted occurrence on the caller's existing sheet.</summary>
@@ -361,7 +365,9 @@ public static class AttendanceChange
         Guid trainingOccurrenceId, int minutes, UserId author, DateTimeOffset now, CancellationToken cancellationToken)
         => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
             trainingSessionId, trainingOccurrenceId,
-            (sheet, session) => sheet.DeclareTaughtMinutes(session, minutes, author, now),
+            (sheet, session) => TaughtMinutes.Create(minutes).Match(
+                taught => sheet.DeclareTaughtMinutes(session, taught, author, now),
+                Result.Failure),
             cancellationToken);
 
     /// <summary>Use the assigned trainer guard before validating or writing attendance evidence.</summary>

@@ -41,7 +41,7 @@ For a new business factory use `Result<T>` or `Task<Result<T>>` to return a valu
 requires tracing their callers. They do not set the convention for new methods.
 
 The factory takes value objects, one parameter each, not a parameter object of primitives: the
-shape of what the application layer receives is none of the domain's business. It may also be handed
+shape of what the application layer receives is none of the domain's business (ADR 0188). It may also be handed
 other aggregates the use case loaded, to read and never hold: `AttendanceSheet.Open` and
 `OpenToPresume` read the session and its enrollments to copy the day's schedule and roster, and keep
 only their identifiers. It raises the

@@ -135,6 +135,59 @@ public sealed class DomainModelingRules
             .ShouldHold();
 
     /// <summary>
+    /// The positions an aggregate assigned itself, which a domain operation may take as a number.
+    /// </summary>
+    /// <remarks>
+    /// Pinned by name, like the questions above: a place in a sequence the aggregate numbers has no
+    /// format to refuse and no meaning outside that sequence. Any other number is a business value
+    /// and has a value object.
+    /// </remarks>
+    private static readonly (string Type, string Method, string Parameter)[] OwnPositions =
+    [
+        ("AttendanceSheet", "RecordTime", "expectedRevision"),
+        ("Enrollment", "CorrectReprimand", "index"),
+        ("EnrollmentDomainService", "CorrectReprimand", "index"),
+        ("WaitingEntry", "Join", "position"),
+    ];
+
+    /// <summary>
+    /// No domain operation, takes a primitive.
+    /// </summary>
+    /// <remarks>
+    /// Two strings swap without a word from the compiler, and an aggregate that receives one has to
+    /// validate it beside the rule it exists for. The application layer builds the value object and
+    /// handles its refusal, so what reaches an aggregate, an entity or a domain service is already
+    /// valid (ADR 0188).
+    /// <para>
+    /// A value object's own factory is out of reach by construction: it is where a primitive becomes
+    /// a value. A yes or no, the present instant and a cancellation token are not business values.
+    /// Private methods are the type's own affair, and a compiler-generated one carries a <c>&lt;</c>
+    /// in its name.
+    /// </para>
+    /// </remarks>
+    [Fact]
+    [ArchitectureRule("0188",
+        "the application layer turns primitives into value objects, and the domain receives them already valid")]
+    public void NoDomainOperation_TakesAPrimitive() =>
+        DomainTypes
+            .Where(type => Base(type, "Entity`1") is not null
+                           || type.Name.EndsWith("DomainService", StringComparison.Ordinal))
+            .SelectMany(type => type
+                .GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
+                            | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .Where(method => (method.IsPublic || method.IsAssembly) && !method.IsSpecialName
+                                 && !method.Name.Contains('<', StringComparison.Ordinal))
+                .SelectMany(method => method.GetParameters().Select(parameter => (type, method, parameter))))
+            .Selected("parameter of a public or internal method of an aggregate, an entity or a domain service")
+            .Where(entry => IsAPrimitive(entry.parameter.ParameterType)
+                            && !OwnPositions.Contains((entry.type.Name, entry.method.Name, entry.parameter.Name!)))
+            .Select(entry =>
+                $"{entry.type.Name}.{entry.method.Name} takes '{entry.parameter.Name}' as a " +
+                $"{entry.parameter.ParameterType.Name}. Build its value object in the application layer, " +
+                "handle the refusal there, and pass the value: two primitives swap without the compiler noticing")
+            .ShouldHold();
+
+    /// <summary>
     /// No aggregate, holds another aggregate.
     /// </summary>
     [Fact]
@@ -574,6 +627,26 @@ public sealed class DomainModelingRules
         return returnType.IsGenericType
                && returnType.GetGenericTypeDefinition().Name.StartsWith("Task", StringComparison.Ordinal)
                && returnType.GetGenericArguments()[0] == typeof(Result);
+    }
+
+    /// <summary>Whether the type, or what it is a collection of, is a bare text, number, identifier or date.</summary>
+    private static bool IsAPrimitive(Type type)
+    {
+        var bare = Nullable.GetUnderlyingType(type) ?? type;
+
+        if (bare.IsArray)
+        {
+            return IsAPrimitive(bare.GetElementType()!);
+        }
+
+        if (bare != typeof(string) && bare.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(bare))
+        {
+            return Array.Exists(bare.GetGenericArguments(), IsAPrimitive);
+        }
+
+        return bare == typeof(string) || bare == typeof(decimal) || bare == typeof(Guid)
+               || bare == typeof(DateOnly) || bare == typeof(TimeOnly) || bare == typeof(DateTime) || bare == typeof(TimeSpan)
+               || (bare.IsPrimitive && bare != typeof(bool));
     }
 
     private static bool IsAsynchronous(Type returnType) =>

@@ -41,7 +41,7 @@ internal static class CancellationDocument
             ? SessionCancellation.ByTheSystem(CancellationCause.FromName(stored.Cause), stored.CanceledAt)
             : StoredValue.Read(
                 SessionCancellation.Create(
-                    stored.Cause,
+                    StoredValue.Read(CancellationCause.ChosenByTheTrainer(stored.Cause), Column),
                     UserId.Create(stored.CanceledBy.Value),
                     stored.CanceledAt,
                     stored.Note is null ? null : StoredValue.Read(CancellationNote.Create(stored.Note), Column)),

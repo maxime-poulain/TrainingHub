@@ -70,7 +70,7 @@ public sealed class TrainingSessionCancellationTests
         var (session, calendar) = Sessions.Published();
         var note = CancellationNote.Create("The room flooded.").ShouldBeSuccess();
         var cancellation = SessionCancellation.Create(
-            CancellationCause.VenueUnavailable.Name, Cancellations.Trainer, Moments.Now, note).ShouldBeSuccess();
+            CancellationCause.VenueUnavailable, Cancellations.Trainer, Moments.Now, note).ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.Cancel(session, calendar, cancellation).ShouldBeSuccess();
 
@@ -80,6 +80,14 @@ public sealed class TrainingSessionCancellationTests
         session.Cancellation.Note!.Value.Should().Be("The room flooded.");
         calendar.Commitments.Should().BeEmpty("the session gave its hours back");
     }
+
+    /// <summary>
+    /// A trainer does not cancel for a cause only the system records.
+    /// </summary>
+    [Fact]
+    public void Create_ACauseOfTheSystem_IsRefused() =>
+        SessionCancellation.Create(CancellationCause.BelowMinimum, Cancellations.Trainer, Moments.Now)
+            .ShouldContainError(TrainingSessionErrorCodes.UnknownCancellationCause);
 
     /// <summary>
     /// A cancellation the session refuses leaves no record behind.

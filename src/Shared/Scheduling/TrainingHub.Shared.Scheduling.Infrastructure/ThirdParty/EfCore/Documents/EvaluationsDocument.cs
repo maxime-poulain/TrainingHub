@@ -14,8 +14,8 @@ internal static class EvaluationsDocument
 
     public static List<OccurrenceEvaluation> Read(string json)
         => StoredDocument.Read<List<StoredRevision>>(json, Column).ConvertAll(item => StoredValue.Read(
-            OccurrenceEvaluation.Create(EnrollmentId.Create(item.EnrollmentId), item.Score,
-                item.Comment, item.Motives, item.RecordedAt), Column));
+            OccurrenceEvaluation.Create(EnrollmentId.Create(item.EnrollmentId),
+                StoredValue.Read(EvaluationScore.Create(item.Score), Column), item.Comment, item.Motives, item.RecordedAt), Column));
 
     private sealed record StoredRevision(Guid EnrollmentId, int Score, string? Comment, string[] Motives, DateTimeOffset RecordedAt);
 }

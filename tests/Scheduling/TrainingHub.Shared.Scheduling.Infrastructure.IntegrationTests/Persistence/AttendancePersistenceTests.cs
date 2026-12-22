@@ -89,7 +89,7 @@ public sealed class AttendancePersistenceTests(SchedulingDatabase database) : IC
         var author = UserId.Generate();
         register.RecordMark(enrollment.Id, AttendanceMark.Absent, author, TheDayStarts).ShouldBeSuccess();
         await CommitAsync(first, register);
-        grading.Evaluate(enrollment.Id, 10, null, [], session.Status, TheDayStarts).ShouldBeSuccess();
+        grading.Evaluate(Evaluations.Of(enrollment.Id, 10, null, [], TheDayStarts), session.Status).ShouldBeSuccess();
         var save = () => CommitAsync(second, grading);
 
         await save.Should().ThrowAsync<ConcurrencyConflictException>();

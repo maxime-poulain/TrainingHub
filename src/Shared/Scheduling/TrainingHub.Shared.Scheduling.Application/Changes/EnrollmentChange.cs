@@ -139,7 +139,8 @@ public static class EnrollmentChange
                 await AgreedTitleFactory.FromTheTrainingAsync(
                     trainingTitles, trainingSession.TrainingId.Value, cancellationToken),
                 transferFrom: transferFrom,
-                appointments: appointments, travelAcknowledgment: travelAcknowledgment),
+                appointments: appointments,
+                travelAcknowledgment: TravelAcknowledgment.TryFrom(travelAcknowledgment, out var accepted) ? accepted : null),
             Result<Enrollment>.FailureAsync);
 
         return await enrollmentResult.MatchAsync(
@@ -303,7 +304,7 @@ public static class EnrollmentChange
                         ? await trainingSessionRepository.GetAppointmentsAsync(
                             participant, participantAsTrainer, trainingSession.Id, cancellationToken)
                         : [],
-                    travelAcknowledgment),
+                    TravelAcknowledgment.TryFrom(travelAcknowledgment, out var accepted) ? accepted : null),
                 "The session changed while you were changing your seat: another participant may have taken the last seat in the room. Try again.",
                 cancellationToken),
             Result.FailureAsync);

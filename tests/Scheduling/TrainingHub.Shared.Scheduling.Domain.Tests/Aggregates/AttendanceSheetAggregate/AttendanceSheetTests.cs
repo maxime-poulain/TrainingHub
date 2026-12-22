@@ -463,9 +463,9 @@ public sealed class AttendanceSheetTests
         OccurrenceOutcome.Create("Forgotten", recordedAt, null, null).ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
 
         var enrollmentId = EnrollmentId.Generate();
-        AttendanceEntry.Create(enrollmentId, DeliveryChoice.Remote, AttendanceMark.NotRecorded.Name).ShouldBeSuccess()
+        AttendanceEntry.Create(enrollmentId, DeliveryChoice.Remote, AttendanceMark.NotRecorded).ShouldBeSuccess()
             .Mark.Should().Be(AttendanceMark.NotRecorded);
-        AttendanceEntry.Create(enrollmentId, DeliveryChoice.Remote, "Asleep").ShouldContainError(AttendanceSheetErrorCodes.UnknownMark);
+        AttendanceMark.Parse("Asleep").ShouldContainError(AttendanceSheetErrorCodes.UnknownMark);
     }
 
     /// <summary>A grade under three and a conduct concern are independent reasons for a negative entry.</summary>
@@ -475,16 +475,16 @@ public sealed class AttendanceSheetTests
         var enrollment = EnrollmentId.Generate();
         EvaluationScore.Create(-1).ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
         EvaluationScore.Create(11).ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
-        OccurrenceEvaluation.Create(enrollment, 0, "Try again", [], FirstDayStart).ShouldBeSuccess().IsNegative.Should().BeTrue();
-        OccurrenceEvaluation.Create(enrollment, 2, "Review", [], FirstDayStart).ShouldBeSuccess().IsNegative.Should().BeTrue();
-        OccurrenceEvaluation.Create(enrollment, 3, "Review", [], FirstDayStart).ShouldBeSuccess().IsNegative.Should().BeFalse();
-        OccurrenceEvaluation.Create(enrollment, 10, null, ["Unknown"], FirstDayStart)
+        Evaluations.Of(enrollment, 0, "Try again", [], FirstDayStart).IsNegative.Should().BeTrue();
+        Evaluations.Of(enrollment, 2, "Review", [], FirstDayStart).IsNegative.Should().BeTrue();
+        Evaluations.Of(enrollment, 3, "Review", [], FirstDayStart).IsNegative.Should().BeFalse();
+        OccurrenceEvaluation.Create(enrollment, Evaluations.Score(10), null, ["Unknown"], FirstDayStart)
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
-        OccurrenceEvaluation.Create(enrollment, 10, null, ["Other"], FirstDayStart)
+        OccurrenceEvaluation.Create(enrollment, Evaluations.Score(10), null, ["Other"], FirstDayStart)
             .ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
 
-        var evaluation = OccurrenceEvaluation.Create(enrollment, 10, "  Discuss privately  ",
-            ["Other", "ArrivesLate", "Other"], FirstDayStart).ShouldBeSuccess();
+        var evaluation = Evaluations.Of(enrollment, 10, "  Discuss privately  ",
+            ["Other", "ArrivesLate", "Other"], FirstDayStart);
         evaluation.Comment.Should().Be("Discuss privately");
         evaluation.Motives.Should().Equal("ArrivesLate", "Other");
         evaluation.Score.IsNegative.Should().BeFalse();
@@ -498,14 +498,16 @@ public sealed class AttendanceSheetTests
         var (sheet, enrollment) = await OpenAsync();
         var id = enrollment.Id;
         var status = TrainingSessionStatus.Published;
-        sheet.Evaluate(id, 6, null, [], status, FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
+        sheet.Evaluate(Evaluations.Of(id, 6, null, [], FirstDayStart), status)
+            .ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
         sheet.RecordMark(id, AttendanceMark.Absent, Author, FirstDayStart).ShouldBeSuccess();
-        sheet.Evaluate(id, 6, null, [], status, FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
+        sheet.Evaluate(Evaluations.Of(id, 6, null, [], FirstDayStart), status)
+            .ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
         sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayStart).ShouldBeSuccess();
-        sheet.Evaluate(id, 6, null, [], status, FirstDayStart).ShouldBeSuccess();
-        sheet.Evaluate(id, 6, " ", [], status, FirstDayEnd).ShouldBeSuccess();
-        sheet.Evaluate(id, 5, "  ", [], status, FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
-        sheet.Evaluate(EnrollmentId.Generate(), 7, null, [], status, FirstDayEnd)
+        sheet.Evaluate(Evaluations.Of(id, 6, null, [], FirstDayStart), status).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(id, 6, " ", [], FirstDayEnd), status).ShouldBeSuccess();
+        OccurrenceEvaluation.Create(id, Evaluations.Score(5), "  ", [], FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        sheet.Evaluate(Evaluations.Of(EnrollmentId.Generate(), 7, null, [], FirstDayEnd), status)
             .ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
 
         var original = sheet.Evaluations.Should().ContainSingle().Which;
@@ -513,7 +515,8 @@ public sealed class AttendanceSheetTests
         original.RecordedAt.Should().Be(FirstDayStart);
         sheet.DomainEvents.Should().BeEmpty();
         sheet.DeclareNotGiven(NotGivenCause.Other, null, FirstDayEnd).ShouldBeSuccess();
-        sheet.Evaluate(id, 8, null, [], status, FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
+        sheet.Evaluate(Evaluations.Of(id, 8, null, [], FirstDayEnd), status)
+            .ShouldContainError(AttendanceSheetErrorCodes.AttendanceRequired);
         sheet.Evaluations.Should().ContainSingle().Which.Should().Be(original);
     }
 
@@ -525,16 +528,18 @@ public sealed class AttendanceSheetTests
         var id = enrollment.Id;
         var deadline = FirstDayEnd.AddDays(7);
         sheet.RecordMark(id, AttendanceMark.Present, Author, FirstDayStart).ShouldBeSuccess();
-        sheet.Evaluate(id, 8, null, [], TrainingSessionStatus.Published, FirstDayStart.AddTicks(-1))
+        sheet.Evaluate(Evaluations.Of(id, 8, null, [], FirstDayStart.AddTicks(-1)), TrainingSessionStatus.Published)
             .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
-        sheet.Evaluate(id, 8, null, [], TrainingSessionStatus.Published, FirstDayStart).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(id, 8, null, [], FirstDayStart), TrainingSessionStatus.Published)
+            .ShouldBeSuccess();
         sheet.Close(FirstDayEnd).ShouldBeSuccess();
-        sheet.Evaluate(id, 9, null, [], TrainingSessionStatus.Canceled, FirstDayEnd)
+        sheet.Evaluate(Evaluations.Of(id, 9, null, [], FirstDayEnd), TrainingSessionStatus.Canceled)
             .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
-        sheet.Evaluate(id, 9, null, [], TrainingSessionStatus.Completed, deadline.AddTicks(-1)).ShouldBeSuccess();
-        sheet.Evaluate(id, 10, null, [], TrainingSessionStatus.Completed, deadline)
+        sheet.Evaluate(Evaluations.Of(id, 9, null, [], deadline.AddTicks(-1)), TrainingSessionStatus.Completed)
+            .ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(id, 10, null, [], deadline), TrainingSessionStatus.Completed)
             .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
-        sheet.Evaluate(id, 10, null, [], TrainingSessionStatus.Published, deadline.AddTicks(1))
+        sheet.Evaluate(Evaluations.Of(id, 10, null, [], deadline.AddTicks(1)), TrainingSessionStatus.Published)
             .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
 
         sheet.Evaluations.Select(item => item.Score.Value).Should().Equal(8, 9);
@@ -579,14 +584,14 @@ public sealed class AttendanceSheetTests
         sheet.RecordMark(id, AttendanceMark.Present, Author, FirstDayStart.AddTicks(-1))
             .ShouldContainError(AttendanceSheetErrorCodes.NotStarted);
         sheet.RecordMark(id, AttendanceMark.Present, Author, FirstDayStart).ShouldBeSuccess();
-        sheet.RecordObservation(id, "Arrived", FirstDayStart).ShouldBeSuccess();
+        sheet.RecordObservation(id, Evaluations.Observation("Arrived", FirstDayStart)).ShouldBeSuccess();
         sheet.RecordMark(id, AttendanceMark.Late, Author, deadline.AddTicks(-1)).ShouldBeSuccess();
-        sheet.RecordObservation(id, "Delayed", deadline.AddTicks(-1)).ShouldBeSuccess();
+        sheet.RecordObservation(id, Evaluations.Observation("Delayed", deadline.AddTicks(-1))).ShouldBeSuccess();
         var line = sheet.Entries.Single();
         foreach (var instant in new[] { deadline, deadline.AddTicks(1) })
         {
             sheet.RecordMark(id, AttendanceMark.Absent, Author, instant).ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
-            sheet.RecordObservation(id, "Absent", instant).ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
+            sheet.RecordObservation(id, Evaluations.Observation("Absent", instant)).ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
         }
 
         sheet.Entries.Single().Should().BeSameAs(line);
@@ -620,7 +625,7 @@ public sealed class AttendanceSheetTests
             .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
         sheet.CorrectMarkByAdministrator(enrollment.Id, AttendanceMark.Present, AttendanceMark.Late, Reason, UserId.Generate(), FirstDayEnd)
             .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
-        sheet.RecordObservation(enrollment.Id, "Late", FirstDayEnd)
+        sheet.RecordObservation(enrollment.Id, Evaluations.Observation("Late", FirstDayEnd))
             .ShouldContainError(AttendanceSheetErrorCodes.RecordingClosed);
         sheet.Entries.Single().Should().BeSameAs(line);
     }
@@ -631,15 +636,15 @@ public sealed class AttendanceSheetTests
     {
         var (sheet, enrollment) = await OpenAsync();
         var id = enrollment.Id;
-        sheet.RecordObservation(id, "No show", FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.MarkRequired);
+        sheet.RecordObservation(id, Evaluations.Observation("No show", FirstDayStart)).ShouldContainError(AttendanceSheetErrorCodes.MarkRequired);
         sheet.RecordMark(id, AttendanceMark.Absent, Author, FirstDayStart).ShouldBeSuccess();
-        sheet.RecordObservation(id, "  ", FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.InvalidObservation);
+        AttendanceObservation.Create("  ", FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.InvalidObservation);
         var limit = new string('x', AttendanceObservation.MaximumLength);
-        sheet.RecordObservation(id, limit + "x", FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.InvalidObservation);
-        sheet.RecordObservation(id, "  No show ", FirstDayStart).ShouldBeSuccess();
-        sheet.RecordObservation(id, "No show", FirstDayEnd).ShouldBeSuccess();
+        AttendanceObservation.Create(limit + "x", FirstDayStart).ShouldContainError(AttendanceSheetErrorCodes.InvalidObservation);
+        sheet.RecordObservation(id, Evaluations.Observation("  No show ", FirstDayStart)).ShouldBeSuccess();
+        sheet.RecordObservation(id, Evaluations.Observation("No show", FirstDayEnd)).ShouldBeSuccess();
         sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayEnd).ShouldBeSuccess();
-        sheet.RecordObservation(id, limit, FirstDayEnd).ShouldBeSuccess();
+        sheet.RecordObservation(id, Evaluations.Observation(limit, FirstDayEnd)).ShouldBeSuccess();
 
         var entry = sheet.Entries.Single();
         entry.Observations.Should().Equal(AttendanceObservation.Create("No show", FirstDayStart).ShouldBeSuccess(),
@@ -662,12 +667,12 @@ public sealed class AttendanceSheetTests
         AttendanceCorrection.Create(absent, AttendanceMark.NotRecorded, Author, FirstDayStart)
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
         var correction = AttendanceCorrection.Create(absent, late, Author, FirstDayStart).ShouldBeSuccess();
-        AttendanceEntry.Create(id, DeliveryChoice.Remote, absent.Name, [correction])
+        AttendanceEntry.Create(id, DeliveryChoice.Remote, absent, [correction])
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
-        AttendanceEntry.Create(id, DeliveryChoice.Remote, late.Name, [correction, correction])
+        AttendanceEntry.Create(id, DeliveryChoice.Remote, late, [correction, correction])
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
         var note = AttendanceObservation.Create("No show", FirstDayStart).ShouldBeSuccess();
-        AttendanceEntry.Create(id, DeliveryChoice.Remote, AttendanceMark.NotRecorded.Name, [], [note])
+        AttendanceEntry.Create(id, DeliveryChoice.Remote, AttendanceMark.NotRecorded, [], [note])
             .ShouldContainError(AttendanceSheetErrorCodes.MarkRequired);
     }
 
@@ -680,8 +685,8 @@ public sealed class AttendanceSheetTests
         AttendanceCorrectionReason.Create("  ").ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
         AttendanceCorrectionReason.Create(limit + "x").ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
         AttendanceCorrection.Restore(AttendanceMark.Late, AttendanceMark.Absent, Author, FirstDayEnd, isAdministrative: true, reason: null)
-            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
-        AttendanceCorrection.Restore(AttendanceMark.Late, AttendanceMark.Absent, Author, FirstDayEnd, isAdministrative: false, reason: limit)
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
+        AttendanceCorrection.Restore(AttendanceMark.Late, AttendanceMark.Absent, Author, FirstDayEnd, isAdministrative: false, Reason)
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
     }
 
@@ -697,7 +702,7 @@ public sealed class AttendanceSheetTests
             .ShouldBeSuccess();
 
         sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayEnd).ShouldContainError(AttendanceSheetErrorCodes.MarkLocked);
-        sheet.RecordObservation(id, "Called later", FirstDayEnd).ShouldBeSuccess();
+        sheet.RecordObservation(id, Evaluations.Observation("Called later", FirstDayEnd)).ShouldBeSuccess();
         sheet.CorrectMarkByAdministrator(id, AttendanceMark.Absent, AttendanceMark.Late, Reason, administrator, FirstDayEnd)
             .ShouldBeSuccess();
 
@@ -783,9 +788,11 @@ public sealed class AttendanceSheetTests
         var (sheet, enrollment) = await OpenAsync();
         var id = enrollment.Id;
         sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayStart).ShouldBeSuccess();
-        sheet.RecordObservation(id, "Private", FirstDayStart).ShouldBeSuccess();
-        sheet.Evaluate(id, 1, "First", ["ArrivesLate"], TrainingSessionStatus.Published, FirstDayStart).ShouldBeSuccess();
-        sheet.Evaluate(id, 6, null, [], TrainingSessionStatus.Published, FirstDayEnd).ShouldBeSuccess();
+        sheet.RecordObservation(id, Evaluations.Observation("Private", FirstDayStart)).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(id, 1, "First", ["ArrivesLate"], FirstDayStart), TrainingSessionStatus.Published)
+            .ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(id, 6, null, [], FirstDayEnd), TrainingSessionStatus.Published)
+            .ShouldBeSuccess();
         sheet.Close(FirstDayEnd).ShouldBeSuccess();
         var outcome = sheet.Outcome;
         var first = FirstDayEnd.AddMonths(12);

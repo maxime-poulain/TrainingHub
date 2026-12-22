@@ -119,11 +119,12 @@ public sealed class AttendanceLookupFixture : TimeProvider, IAsyncLifetime, ITra
 
         sheet.RecordMark(other.Id, AttendanceMark.Present, trainer, now).ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, AttendanceMark.Present, trainer, now).ShouldBeSuccess();
-        sheet.Evaluate(other.Id, 9, null, [], session.Status, now).ShouldBeSuccess();
-        sheet.Evaluate(enrollment.Id, 8, null, [], session.Status, now).ShouldBeSuccess();
-        sheet.Evaluate(enrollment.Id, 2, "Review", ["NotActive"], session.Status, now.AddSeconds(30)).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(other.Id, 9, null, [], now), session.Status).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(enrollment.Id, 8, null, [], now), session.Status).ShouldBeSuccess();
+        sheet.Evaluate(Evaluations.Of(enrollment.Id, 2, "Review", ["NotActive"], now.AddSeconds(30)), session.Status)
+            .ShouldBeSuccess();
         sheet.RecordMark(enrollment.Id, mark, trainer, now.AddMinutes(1)).ShouldBeSuccess();
-        sheet.RecordObservation(enrollment.Id, "Confidential", now.AddMinutes(2)).ShouldBeSuccess();
+        sheet.RecordObservation(enrollment.Id, Evaluations.Observation("Confidential", now.AddMinutes(2))).ShouldBeSuccess();
 
         await using var context = Store.OpenSession();
         new TrainerCalendarRepository(context).Add(calendar);

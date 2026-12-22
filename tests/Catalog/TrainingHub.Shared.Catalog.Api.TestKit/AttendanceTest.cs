@@ -556,6 +556,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         var outsider = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
         (await outsider.GetAsync(register)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await outsider.PutAsJsonAsync(url, new { score = 10 })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await outsider.PutAsJsonAsync(url, new { score = 5 })).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     /// <summary>Immediate participant notice and later planning work without a replacement invitation.</summary>

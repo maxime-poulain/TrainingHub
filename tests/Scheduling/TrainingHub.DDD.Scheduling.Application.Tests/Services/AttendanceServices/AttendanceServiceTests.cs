@@ -255,6 +255,9 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         (await _fixture.RunAttendanceAsync(service => service.EvaluateAsync(session, day, enrollment,
             new EvaluationRequest { Score = 9 }), saveFails: new InvalidOperationException()))
             .ShouldContainError(AttendanceSheetErrorCodes.EvaluationClosed);
+        (await _fixture.RunAttendanceAsync(service => service.EvaluateAsync(session, day, enrollment,
+            new EvaluationRequest { Score = 11 }), saveFails: new InvalidOperationException()))
+            .ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
         var final = (await _fixture.RunAttendanceAsync(service => service.GetEvaluationsAsync(session))).ShouldBeSuccess();
         final.Entries.Single().Average.Should().Be(6m);
         final.Entries.Single().IsProvisional.Should().BeFalse();

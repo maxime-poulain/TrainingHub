@@ -22,7 +22,7 @@ public sealed class CorrectedExclusion : ValueObject
     public DateTimeOffset CorrectedAt { get; private init; }
 
     /// <summary>Why the administrator reversed this exclusion.</summary>
-    public string Justification { get; }
+    public DisciplinaryJustification Justification { get; }
 
     /// <summary>Evidence of delivery and signature preserved when the entitlement ends.</summary>
     public ExclusionDocument? Document { get; }
@@ -31,7 +31,7 @@ public sealed class CorrectedExclusion : ValueObject
     public bool RequiresReconciliation => Document?.CanPay == true;
 
     private CorrectedExclusion(UserId excludedBy, DateTimeOffset excludedAt, ExclusionMotive motive,
-        UserId correctedBy, DateTimeOffset correctedAt, string justification, ExclusionDocument? document)
+        UserId correctedBy, DateTimeOffset correctedAt, DisciplinaryJustification justification, ExclusionDocument? document)
     {
         ExcludedBy = excludedBy;
         ExcludedAt = excludedAt;
@@ -44,16 +44,13 @@ public sealed class CorrectedExclusion : ValueObject
 
     /// <summary>Keep both decisions in chronological order.</summary>
     public static Result<CorrectedExclusion> Create(UserId excludedBy, DateTimeOffset excludedAt,
-        ExclusionMotive motive, UserId correctedBy, DateTimeOffset correctedAt, string? justification, ExclusionDocument? document)
+        ExclusionMotive motive, UserId correctedBy, DateTimeOffset correctedAt,
+        DisciplinaryJustification justification, ExclusionDocument? document)
     {
         ArgumentNullException.ThrowIfNull(excludedBy);
         ArgumentNullException.ThrowIfNull(motive);
         ArgumentNullException.ThrowIfNull(correctedBy);
-        if (string.IsNullOrWhiteSpace(justification))
-        {
-            return Result<CorrectedExclusion>.Failure(EnrollmentErrorCodes.InvalidExplanation,
-                "Reinstatement requires a written justification.");
-        }
+        ArgumentNullException.ThrowIfNull(justification);
 
         if (correctedAt < excludedAt || document?.DeliveredAt < excludedAt ||
             correctedAt < (document?.SignedAt ?? document?.RefusedAt ?? document?.DeliveredAt))
@@ -63,7 +60,7 @@ public sealed class CorrectedExclusion : ValueObject
         }
 
         return Result<CorrectedExclusion>.Success(new CorrectedExclusion(excludedBy, excludedAt.ToUniversalTime(),
-            motive, correctedBy, correctedAt.ToUniversalTime(), justification.Trim(), document));
+            motive, correctedBy, correctedAt.ToUniversalTime(), justification, document));
     }
 
     /// <inheritdoc />

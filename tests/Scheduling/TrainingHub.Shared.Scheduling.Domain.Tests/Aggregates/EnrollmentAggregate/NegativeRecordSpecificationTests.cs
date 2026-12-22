@@ -31,8 +31,8 @@ public sealed class NegativeRecordSpecificationTests
     [InlineData(2, true, true)]
     public void AGradeBelowThreeOrAMotiveQualifies(int score, bool withMotive, bool expected)
     {
-        var revision = OccurrenceEvaluation.Create(EnrollmentId.Generate(), score, "Explanation",
-            withMotive ? ["NotActive"] : [], Moments.Now).ShouldBeSuccess();
+        var revision = Evaluations.Of(EnrollmentId.Generate(), score, "Explanation",
+            withMotive ? ["NotActive"] : [], Moments.Now);
 
         _rule.IsSatisfiedBy(new Entry(revision, revision)).Should().Be(expected);
     }
@@ -42,8 +42,8 @@ public sealed class NegativeRecordSpecificationTests
     public void AnEvaluationMustQualifyAtEnrollmentAndAtDelivery()
     {
         var id = EnrollmentId.Generate();
-        var low = OccurrenceEvaluation.Create(id, 1, "Review", [], Moments.Now).ShouldBeSuccess();
-        var high = OccurrenceEvaluation.Create(id, 9, null, [], Moments.Now).ShouldBeSuccess();
+        var low = Evaluations.Of(id, 1, "Review", [], Moments.Now);
+        var high = Evaluations.Of(id, 9, null, [], Moments.Now);
 
         _rule.IsSatisfiedBy(new Entry(low, high)).Should().BeFalse();
         _rule.IsSatisfiedBy(new Entry(high, low)).Should().BeFalse();

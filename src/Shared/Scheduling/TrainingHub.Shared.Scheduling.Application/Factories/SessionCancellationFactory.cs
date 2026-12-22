@@ -32,10 +32,11 @@ public static class SessionCancellationFactory
             CancellationNote.Create(note).Switch(value => written = value, errors.AddErrors);
         }
 
-        SessionCancellation? cancellation = null;
-        SessionCancellation.Create(cause, canceledBy, now, written)
-            .Switch(value => cancellation = value, errors.AddErrors);
+        CancellationCause? chosen = null;
+        CancellationCause.ChosenByTheTrainer(cause).Switch(value => chosen = value, errors.AddErrors);
 
-        return errors.ToResult(cancellation!);
+        return errors.Match(
+            () => SessionCancellation.Create(chosen!, canceledBy, now, written),
+            Result<SessionCancellation>.Failure);
     }
 }

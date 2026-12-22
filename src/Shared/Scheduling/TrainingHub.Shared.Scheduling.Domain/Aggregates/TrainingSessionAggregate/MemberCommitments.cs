@@ -37,7 +37,7 @@ public static class MemberCommitments
         IEnumerable<OccurrenceSchedule> requested,
         TrainingLocation? destination,
         IReadOnlyList<MemberAppointment> appointments,
-        string? travelAcknowledgment = null,
+        TravelAcknowledgment? travelAcknowledgment = null,
         IEnumerable<OccurrenceSchedule>? otherDates = null,
         byte[]? sessionVersion = null)
     {
@@ -54,7 +54,7 @@ public static class MemberCommitments
         OccurrenceSchedule[] days,
         TrainingLocation destination,
         IReadOnlyList<MemberAppointment> appointments,
-        string? acknowledgment,
+        TravelAcknowledgment? acknowledgment,
         IEnumerable<OccurrenceSchedule> otherDates,
         byte[] sessionVersion)
     {
@@ -97,7 +97,7 @@ public static class MemberCommitments
         // Even an unnamed venue can move within one city before the first seat is sold.
         var revision = Convert.ToHexString(sessionVersion);
         var reference = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{revision}:{details}")));
-        return acknowledgment == reference
+        return acknowledgment?.Reference == reference
             ? Result.Success()
             : Result.Failure(new ErrorCollection
             {

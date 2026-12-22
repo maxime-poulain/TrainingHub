@@ -30,9 +30,9 @@ public sealed class ExclusionRepositoryTests
         var start = days[0].FirstStart;
         var now = start.AddHours(1);
         EnrollmentDomainService.RecordReprimand(session, enrollment, trainer, session.TrainerId, false,
-            ReprimandSeverity.Serious, start, "Recorded incident").ShouldBeSuccess();
+            ReprimandSeverity.Serious, start, Justifications.Of("Recorded incident")).ShouldBeSuccess();
         EnrollmentDomainService.RecordReprimand(session, enrollment, trainer, session.TrainerId, false,
-            ReprimandSeverity.Serious, now, "Recorded incident").ShouldBeSuccess();
+            ReprimandSeverity.Serious, now, Justifications.Of("Recorded incident")).ShouldBeSuccess();
 
         await using (var context = store.OpenSession())
         {
@@ -52,11 +52,11 @@ public sealed class ExclusionRepositoryTests
             held.Reprimands.Should().Equal(enrollment.Reprimands);
             EnrollmentDomainService.Exclude(session, held, trainer, session.TrainerId, false, motive, now).ShouldBeSuccess();
             EnrollmentDomainService.RecordExclusionDocument(session, held, trainer, session.TrainerId, false,
-                "Video", now).ShouldBeSuccess();
+                HandoverStep.Video, now).ShouldBeSuccess();
             EnrollmentDomainService.RecordExclusionDocument(session, held, trainer, session.TrainerId, false,
-                "Refused", now).ShouldBeSuccess();
+                HandoverStep.Refused, now).ShouldBeSuccess();
             EnrollmentDomainService.RecordExclusionDocument(session, held, trainer, session.TrainerId, false,
-                "Electronic", now).ShouldBeSuccess();
+                HandoverStep.Electronic, now).ShouldBeSuccess();
             enrollments.Update(held);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
@@ -84,9 +84,10 @@ public sealed class ExclusionRepositoryTests
 
             var amounts = await new ExclusionRefundQuery(context).GetByEnrollmentIdsAsync([enrollment.Id.Value, enrollment.Id.Value]);
             amounts.Should().ContainSingle().Which.Value.Should().Be(453.75m);
-            EnrollmentDomainService.Reinstate(session, excluded, admin, true, now.AddMinutes(1), "Wrong participant").ShouldBeSuccess();
+            EnrollmentDomainService.Reinstate(session, excluded, admin, true, now.AddMinutes(1), Justifications.Of("Wrong participant"))
+                .ShouldBeSuccess();
             EnrollmentDomainService.CorrectReprimand(session, excluded, admin, true, 0,
-                "Incorrect attribution", now.AddMinutes(2)).ShouldBeSuccess();
+                Justifications.Of("Incorrect attribution"), now.AddMinutes(2)).ShouldBeSuccess();
             enrollments.Update(excluded);
             await new SchedulingUnitOfWork(context).SaveChangesAsync();
         }
@@ -104,13 +105,13 @@ public sealed class ExclusionRepositoryTests
         correction.CorrectedBy.Should().Be(admin);
         correction.CorrectedAt.Should().Be(now.AddMinutes(1));
         correction.RequiresReconciliation.Should().BeTrue();
-        correction.Document!.SignatureMethod.Should().Be("Electronic");
+        correction.Document!.SignatureMethod.Should().Be(HandoverStep.Electronic);
         correction.Document.RefusedBy.Should().Be(trainer);
-        correction.Justification.Should().Be("Wrong participant");
+        correction.Justification.Text.Should().Be("Wrong participant");
         restored.ExclusionDocument.Should().BeNull();
         restored.Reprimands.First().CorrectedBy.Should().Be(admin);
-        restored.Reprimands.First().CorrectionReason.Should().Be("Incorrect attribution");
-        restored.Reprimands.First().Justification.Should().Be("Recorded incident");
+        restored.Reprimands.First().CorrectionReason!.Text.Should().Be("Incorrect attribution");
+        restored.Reprimands.First().Justification.Text.Should().Be("Recorded incident");
         restored.Reprimands.Last().CorrectedBy.Should().BeNull();
         (await new ExclusionRefundQuery(read).GetByEnrollmentIdsAsync([enrollment.Id.Value])).Should().BeEmpty();
     }
@@ -151,9 +152,9 @@ public sealed class ExclusionRepositoryTests
         DisciplineAuthority.CanAct(assigned, replacement, end).Should().BeFalse();
         DisciplineAuthority.CanAct(assigned, TrainerId.Generate(), gap).Should().BeFalse();
         EnrollmentDomainService.RecordReprimand(assigned, participant, UserId.Generate(), assigned.TrainerId, false,
-            ReprimandSeverity.Serious, start, "First incident").ShouldBeSuccess();
+            ReprimandSeverity.Serious, start, Justifications.Of("First incident")).ShouldBeSuccess();
         EnrollmentDomainService.RecordReprimand(assigned, participant, UserId.Generate(), replacement, false,
-            ReprimandSeverity.Minor, gap, "Second incident").ShouldBeSuccess();
+            ReprimandSeverity.Minor, gap, Justifications.Of("Second incident")).ShouldBeSuccess();
         var motive = ExclusionMotive.Create("DisturbsOthers", "Disruptions continued").ShouldBeSuccess();
         EnrollmentDomainService.Exclude(assigned, participant, UserId.Generate(), replacement, false, motive, gap)
             .ShouldBeSuccess();

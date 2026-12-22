@@ -221,7 +221,8 @@ The directory guides and skills give the detail. These are the rules most often 
   aggregate. A decision with no single owner goes to a recorded domain service.
 - **No primitive obsession.** Typed identifiers for identity, immutable value objects with a private
   constructor and a factory returning `Result<T>` for business values. Collections stay private
-  behind read-only views. Primitives stay at the boundary.
+  behind read-only views. The application layer builds the value objects and handles their refusals,
+  so no aggregate, entity or domain service takes a primitive, factories included (ADR 0188).
 - **Every public business method returns `Result` or `Result<T>`**, even when nothing can refuse it
   (`Trainer.MarkForDeletion`), and so do `internal` mutations on aggregate roots (ADR 0130).
   `private` and `protected` helpers may return `void`.

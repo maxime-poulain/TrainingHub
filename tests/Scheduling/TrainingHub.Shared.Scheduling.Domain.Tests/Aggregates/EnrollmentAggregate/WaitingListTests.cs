@@ -33,7 +33,8 @@ public sealed class WaitingListTests
         Task<Result<Enrollment>> AcceptAsync(string? acknowledgment) => EnrollmentDomainService.EnrollAsync(
             session, EnrollmentId.Generate(), First, null, DeliveryChoice.Onsite,
             new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now,
-            offerId: offer.Id, appointments: [earlier], travelAcknowledgment: acknowledgment);
+            offerId: offer.Id, appointments: [earlier],
+            travelAcknowledgment: TravelAcknowledgment.TryFrom(acknowledgment, out var accepted) ? accepted : null);
 
         var warning = (await AcceptAsync(null)).ShouldBeFailure().Single();
         warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);

@@ -121,7 +121,7 @@ public sealed class TrainingSessionProjectionTests : IAsyncLifetime
         TrainingSessionPlanningDomainService.Cancel(
                 session,
                 calendar,
-                SessionCancellation.Create(CancellationCause.TrainerUnavailable.Name, Cancellations.Trainer, Moments.Now, note)
+                SessionCancellation.Create(CancellationCause.TrainerUnavailable, Cancellations.Trainer, Moments.Now, note)
                     .ShouldBeSuccess())
             .ShouldBeSuccess();
         await StoreAsync(calendar, session);

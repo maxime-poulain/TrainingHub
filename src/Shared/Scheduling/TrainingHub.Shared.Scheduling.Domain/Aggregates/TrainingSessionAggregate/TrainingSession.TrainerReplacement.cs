@@ -48,7 +48,7 @@ public sealed partial class TrainingSession
         // Consent covers a whole selection. No other appointment changes hands when an invitation lapses.
         foreach (var invitation in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending && item.Selection.Contains(id)))
         {
-            invitation.Finish("Expired", now);
+            invitation.Finish(ReplacementOutcome.Expired, now);
             Announce(invitation);
         }
     }
@@ -136,12 +136,12 @@ public sealed partial class TrainingSession
         if (Status != TrainingSessionStatus.Published || proposal.ExpiresAt <= now
             || selected.Count != proposal.Selection.Count || selected.Exists(item => !item.NeedsReplacement))
         {
-            return Finish(proposal, "Expired", now);
+            return Finish(proposal, ReplacementOutcome.Expired, now);
         }
 
         if (!accept)
         {
-            return Finish(proposal, "Declined", now);
+            return Finish(proposal, ReplacementOutcome.Declined, now);
         }
 
         var schedule = proposal.ProposedSchedule;
@@ -152,8 +152,8 @@ public sealed partial class TrainingSession
                 postponedAt: selected[0].PostponedAt).Match(Confirm, Result.Failure));
 
         return result.Match(
-            () => Finish(proposal, TrainerReplacement.Accepted, now),
-            _ => Finish(proposal, "Unavailable", now));
+            () => Finish(proposal, ReplacementOutcome.Accepted, now),
+            _ => Finish(proposal, ReplacementOutcome.Unavailable, now));
 
         Result Confirm(OccurrenceReschedule? move) => reserve(selected).Tap(() =>
         {
@@ -184,7 +184,7 @@ public sealed partial class TrainingSession
 
         foreach (var invitation in _replacements.Where(item => item.CandidateId == trainer && item.Outcome == TrainerReplacement.Pending))
         {
-            invitation.Finish(invitation.ExpiresAt <= now ? "Expired" : "Unavailable", now);
+            invitation.Finish(invitation.ExpiresAt <= now ? ReplacementOutcome.Expired : ReplacementOutcome.Unavailable, now);
             Announce(invitation);
         }
 
@@ -217,14 +217,14 @@ public sealed partial class TrainingSession
 
         foreach (var proposal in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending && item.ExpiresAt <= now))
         {
-            proposal.Finish("Expired", now);
+            proposal.Finish(ReplacementOutcome.Expired, now);
             Announce(proposal);
         }
 
         return Result.Success();
     }
 
-    private Result Finish(TrainerReplacement proposal, string outcome, DateTimeOffset now)
+    private Result Finish(TrainerReplacement proposal, ReplacementOutcome outcome, DateTimeOffset now)
     {
         proposal.Finish(outcome, now);
         Announce(proposal);

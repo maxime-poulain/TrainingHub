@@ -27,33 +27,33 @@ public sealed class TeachingRecordTests
         var trainer = Cancellations.Trainer;
         var administrator = UserId.Generate();
 
-        sheet.CorrectTaughtMinutesByAdministrator(null, 50, Reason, administrator, at)
+        sheet.CorrectTaughtMinutesByAdministrator(null, Evaluations.Minutes(50), Reason, administrator, at)
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
-        sheet.DeclareTaughtMinutes(session, -1, trainer, at).ShouldContainError(AttendanceSheetErrorCodes.InvalidTaughtMinutes);
-        sheet.DeclareTaughtMinutes(Sessions.Published().Session, 10, trainer, at)
+        TaughtMinutes.Create(-1).ShouldContainError(AttendanceSheetErrorCodes.InvalidTaughtMinutes);
+        sheet.DeclareTaughtMinutes(Sessions.Published().Session, Evaluations.Minutes(10), trainer, at)
             .ShouldContainError(AttendanceSheetErrorCodes.UnknownOccurrence);
         sheet.Outcome.Should().BeSameAs(original);
         sheet.DomainEvents.Should().BeEmpty();
 
-        sheet.DeclareTaughtMinutes(session, 55, trainer, at).ShouldBeSuccess();
+        sheet.DeclareTaughtMinutes(session, Evaluations.Minutes(55), trainer, at).ShouldBeSuccess();
         var declared = sheet.Outcome;
-        sheet.DeclareTaughtMinutes(session, 60, trainer, at).ShouldContainError(AttendanceSheetErrorCodes.TeachingAlreadyRecorded);
-        sheet.CorrectTaughtMinutesByAdministrator(null, 60, Reason, administrator, at)
+        sheet.DeclareTaughtMinutes(session, Evaluations.Minutes(60), trainer, at)
+            .ShouldContainError(AttendanceSheetErrorCodes.TeachingAlreadyRecorded);
+        sheet.CorrectTaughtMinutesByAdministrator(null, Evaluations.Minutes(60), Reason, administrator, at)
             .ShouldContainError(AttendanceSheetErrorCodes.TeachingRecordChanged);
-        sheet.CorrectTaughtMinutesByAdministrator(55, 55, Reason, administrator, at)
+        sheet.CorrectTaughtMinutesByAdministrator(Evaluations.Minutes(55), Evaluations.Minutes(55), Reason, administrator, at)
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
-        sheet.CorrectTaughtMinutesByAdministrator(55, -1, Reason, administrator, at)
-            .ShouldContainError(AttendanceSheetErrorCodes.InvalidTaughtMinutes);
         sheet.Outcome.Should().BeSameAs(declared);
         sheet.DomainEvents.Should().BeEmpty();
 
-        sheet.CorrectTaughtMinutesByAdministrator(55, 60, Reason, administrator, at.AddHours(1)).ShouldBeSuccess();
+        sheet.CorrectTaughtMinutesByAdministrator(Evaluations.Minutes(55), Evaluations.Minutes(60), Reason, administrator, at.AddHours(1))
+            .ShouldBeSuccess();
         sheet.Outcome!.TaughtMinutes.Should().Be(60);
         sheet.Outcome.Kind.Should().Be(OccurrenceOutcome.InterruptedName);
         sheet.Outcome.RecordedAt.Should().Be(at);
         sheet.Outcome.TeachingRecords.Should().Equal(
-            TeachingRecord.Create(55, trainer, at).ShouldBeSuccess(),
-            TeachingRecord.Create(60, administrator, at.AddHours(1), Reason).ShouldBeSuccess());
+            TeachingRecord.Create(Evaluations.Minutes(55), trainer, at).ShouldBeSuccess(),
+            TeachingRecord.Create(Evaluations.Minutes(60), administrator, at.AddHours(1), Reason).ShouldBeSuccess());
         declared!.TeachingRecords.Should().ContainSingle();
         original!.TeachingRecords.Should().BeEmpty();
     }
@@ -70,12 +70,12 @@ public sealed class TeachingRecordTests
         var sheet = AttendanceSheet.Open(session, day.Id, [], end).ShouldBeSuccess();
         var author = UserId.Generate();
 
-        sheet.DeclareTaughtMinutes(session, 30, author, end).ShouldContainError(AttendanceSheetErrorCodes.NotInterrupted);
+        sheet.DeclareTaughtMinutes(session, Evaluations.Minutes(30), author, end).ShouldContainError(AttendanceSheetErrorCodes.NotInterrupted);
         sheet.Outcome.Should().BeNull();
         (given ? sheet.Close(end) : sheet.DeclareNotGiven(NotGivenCause.Other, null, end)).ShouldBeSuccess();
         var original = sheet.Outcome;
-        sheet.DeclareTaughtMinutes(session, 30, author, end).ShouldContainError(AttendanceSheetErrorCodes.NotInterrupted);
-        sheet.CorrectTaughtMinutesByAdministrator(null, 30, Reason, author, end)
+        sheet.DeclareTaughtMinutes(session, Evaluations.Minutes(30), author, end).ShouldContainError(AttendanceSheetErrorCodes.NotInterrupted);
+        sheet.CorrectTaughtMinutesByAdministrator(null, Evaluations.Minutes(30), Reason, author, end)
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidOutcome);
 
         sheet.Outcome.Should().BeSameAs(original);
@@ -96,7 +96,7 @@ public sealed class TeachingRecordTests
         var note = CancellationNote.Create("Private note").ShouldBeSuccess();
         sheet.DeclareNotGiven(NotGivenCause.Other, note, end).ShouldBeSuccess();
 
-        sheet.DeclareTaughtMinutes(session, 30, author, end).ShouldBeSuccess();
+        sheet.DeclareTaughtMinutes(session, Evaluations.Minutes(30), author, end).ShouldBeSuccess();
         sheet.RemoveExpiredData(end.AddMonths(25)).ShouldBeSuccess();
 
         sheet.Outcome!.Kind.Should().Be(OccurrenceOutcome.NotGivenName);

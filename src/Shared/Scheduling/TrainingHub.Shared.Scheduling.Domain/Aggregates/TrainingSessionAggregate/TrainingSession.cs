@@ -747,7 +747,7 @@ public sealed partial class TrainingSession : AggregateRoot<TrainingSessionId>
         Cancellation = cancellation;
         foreach (var proposal in _replacements.Where(item => item.Outcome == TrainerReplacement.Pending))
         {
-            proposal.Finish("Expired", cancellation.CanceledAt);
+            proposal.Finish(ReplacementOutcome.Expired, cancellation.CanceledAt);
             Announce(proposal);
         }
 

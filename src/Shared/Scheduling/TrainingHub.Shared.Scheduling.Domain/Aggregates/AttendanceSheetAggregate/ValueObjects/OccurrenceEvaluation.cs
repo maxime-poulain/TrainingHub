@@ -53,28 +53,26 @@ public sealed class OccurrenceEvaluation : ValueObject
     }
 
     /// <summary>Check the entire revision before replacing the current assessment.</summary>
-    public static Result<OccurrenceEvaluation> Create(EnrollmentId enrollmentId, int score,
+    public static Result<OccurrenceEvaluation> Create(EnrollmentId enrollmentId, EvaluationScore score,
         string? comment, IReadOnlyCollection<string> motives, DateTimeOffset recordedAt)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
+        ArgumentNullException.ThrowIfNull(score);
         ArgumentNullException.ThrowIfNull(motives);
         if (motives.Any(motive => !ConductMotive.IsKnown(motive)))
         {
             return Result<OccurrenceEvaluation>.Failure(AttendanceSheetErrorCodes.InvalidMotive, "Unknown conduct motive.");
         }
 
-        return EvaluationScore.Create(score).Bind(grade =>
+        if ((score.RequiresComment || motives.Contains(ConductMotive.OtherName)) && string.IsNullOrWhiteSpace(comment))
         {
-            if ((grade.RequiresComment || motives.Contains(ConductMotive.OtherName)) && string.IsNullOrWhiteSpace(comment))
-            {
-                return Result<OccurrenceEvaluation>.Failure(AttendanceSheetErrorCodes.MissingComment,
-                    "Explain a grade below 6 or a conduct motive of Other.");
-            }
+            return Result<OccurrenceEvaluation>.Failure(AttendanceSheetErrorCodes.MissingComment,
+                "Explain a grade below 6 or a conduct motive of Other.");
+        }
 
-            return Result<OccurrenceEvaluation>.Success(new OccurrenceEvaluation(enrollmentId, grade,
-                string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
-                [.. motives.Distinct().Order(StringComparer.Ordinal)], recordedAt));
-        });
+        return Result<OccurrenceEvaluation>.Success(new OccurrenceEvaluation(enrollmentId, score,
+            string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
+            [.. motives.Distinct().Order(StringComparer.Ordinal)], recordedAt));
     }
 
     /// <inheritdoc />

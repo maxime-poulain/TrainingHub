@@ -44,7 +44,7 @@ public static class EnrollmentDomainService
     /// <param name="transferFrom">The session and enrollment the participant agrees to replace.</param>
     /// <param name="commitments">The member's other confirmed attendance and assigned teaching.</param>
     /// <param name="appointments">The effective seat or teaching venue on each other date.</param>
-    /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
+    /// <param name="travelAcknowledgment">The exact travel warning the member accepted, if any.</param>
     /// <param name="agreedTitle">
     /// What the Catalog calls the session's training now, for the enrollment to keep (ADR 0185), or
     /// <see langword="null"/> when it states none: a fact handed in, which refuses nothing.
@@ -69,7 +69,7 @@ public static class EnrollmentDomainService
         IReadOnlyList<OccurrenceSchedule>? commitments = null,
         (TrainingSession Session, Enrollment Enrollment)? transferFrom = null,
         IReadOnlyList<MemberAppointment>? appointments = null,
-        string? travelAcknowledgment = null)
+        TravelAcknowledgment? travelAcknowledgment = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -206,9 +206,11 @@ public static class EnrollmentDomainService
 
     /// <summary>Record one formal reprimand without ending participation.</summary>
     public static Result RecordReprimand(TrainingSession session, Enrollment enrollment, UserId author,
-        TrainerId? trainer, bool forCenter, ReprimandSeverity severity, DateTimeOffset now, string? justification)
+        TrainerId? trainer, bool forCenter, ReprimandSeverity severity, DateTimeOffset now,
+        DisciplinaryJustification justification)
     {
         ArgumentNullException.ThrowIfNull(severity);
+        ArgumentNullException.ThrowIfNull(justification);
         return CanAct(session, enrollment, author, trainer, forCenter, now)
             .Bind(() => enrollment.RecordReprimand(severity, author, now, justification));
     }
@@ -224,21 +226,30 @@ public static class EnrollmentDomainService
 
     /// <summary>Only administration can set aside a reprimand, retaining the original and a reason.</summary>
     public static Result CorrectReprimand(TrainingSession session, Enrollment enrollment, UserId author,
-        bool forCenter, int index, string? justification, DateTimeOffset now)
-        => Authorize(session, enrollment, author, null, forCenter, now)
+        bool forCenter, int index, DisciplinaryJustification justification, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(justification);
+        return Authorize(session, enrollment, author, null, forCenter, now)
             .Bind(() => enrollment.CorrectReprimand(index, author, now, justification));
+    }
 
     /// <summary>Correct an exclusion even after the session ends. The original seats were never released.</summary>
     public static Result Reinstate(TrainingSession session, Enrollment enrollment, UserId author,
-        bool forCenter, DateTimeOffset now, string? justification)
-        => Authorize(session, enrollment, author, null, forCenter, now)
+        bool forCenter, DateTimeOffset now, DisciplinaryJustification justification)
+    {
+        ArgumentNullException.ThrowIfNull(justification);
+        return Authorize(session, enrollment, author, null, forCenter, now)
             .Bind(() => enrollment.Reinstate(author, now, justification, session.Cancellation?.CanceledAt));
+    }
 
     /// <summary>Record handover or a witnessed response even after the session ends.</summary>
     public static Result RecordExclusionDocument(TrainingSession session, Enrollment enrollment, UserId author,
-        TrainerId? trainer, bool forCenter, string action, DateTimeOffset now)
-        => Authorize(session, enrollment, author, trainer, forCenter, now)
-            .Bind(() => enrollment.RecordExclusionDocument(action, author, now));
+        TrainerId? trainer, bool forCenter, HandoverStep step, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        return Authorize(session, enrollment, author, trainer, forCenter, now)
+            .Bind(() => enrollment.RecordExclusionDocument(step, author, now));
+    }
 
     private static Result Authorize(TrainingSession session, Enrollment enrollment, UserId author,
         TrainerId? trainer, bool forCenter, DateTimeOffset now)
@@ -398,7 +409,7 @@ public static class EnrollmentDomainService
     /// <param name="seat">The kind of seat asked for.</param>
     /// <param name="now">The present instant.</param>
     /// <param name="appointments">The effective seat or teaching venue on each other date.</param>
-    /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
+    /// <param name="travelAcknowledgment">The exact travel warning the member accepted, if any.</param>
     /// <returns>
     /// Success, or a refusal: the session is canceled or completed, the enrollment no longer holds
     /// a seat, the session is not published, it has no such occurrence, it does not offer that kind of seat, the occurrence has begun or
@@ -412,7 +423,7 @@ public static class EnrollmentDomainService
         DeliveryChoice seat,
         DateTimeOffset now,
         IReadOnlyList<MemberAppointment>? appointments = null,
-        string? travelAcknowledgment = null)
+        TravelAcknowledgment? travelAcknowledgment = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSession);
         ArgumentNullException.ThrowIfNull(enrollment);

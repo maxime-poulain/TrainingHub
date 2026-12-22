@@ -30,9 +30,19 @@ public static class EnrollmentDiscipline
         string severity, string justification, CancellationToken cancellationToken)
         => ChangeAsync(sessions, enrollments, unitOfWork, caller, clock, trainingSessionId, enrollmentId,
             (session, enrollment, author, trainer, forCenter, now) =>
-                ReprimandSeverity.Create(severity).Match(
-                    grade => EnrollmentDomainService.RecordReprimand(session, enrollment, author, trainer, forCenter,
-                        grade, now, justification), Result.Failure), cancellationToken);
+            {
+                var errors = new ErrorCollection();
+                ReprimandSeverity? grade = null;
+                DisciplinaryJustification? reason = null;
+
+                ReprimandSeverity.Create(severity).Switch(value => grade = value, errors.AddErrors);
+                DisciplinaryJustification.Create(justification).Switch(value => reason = value, errors.AddErrors);
+
+                return errors.Match(
+                    () => EnrollmentDomainService.RecordReprimand(session, enrollment, author, trainer, forCenter,
+                        grade!, now, reason!),
+                    Result.Failure);
+            }, cancellationToken);
 
     /// <summary>Correct an incident by stable position in the append-only history.</summary>
     public static Task<Result> CorrectReprimandAsync(
@@ -41,8 +51,9 @@ public static class EnrollmentDiscipline
         int index, string justification, CancellationToken cancellationToken)
         => ChangeAsync(sessions, enrollments, unitOfWork, caller, clock, trainingSessionId, enrollmentId,
             (session, enrollment, author, _, forCenter, now) =>
-                EnrollmentDomainService.CorrectReprimand(session, enrollment, author, forCenter, index,
-                    justification, now), cancellationToken);
+                DisciplinaryJustification.Create(justification).Match(
+                    reason => EnrollmentDomainService.CorrectReprimand(session, enrollment, author, forCenter, index,
+                        reason, now), Result.Failure), cancellationToken);
 
     /// <summary>Record the individual handover or a witnessed response.</summary>
     public static Task<Result> RecordExclusionDocumentAsync(
@@ -51,8 +62,9 @@ public static class EnrollmentDiscipline
         string action, CancellationToken cancellationToken)
         => ChangeAsync(sessions, enrollments, unitOfWork, caller, clock, trainingSessionId, enrollmentId,
             (session, enrollment, author, trainer, forCenter, now) =>
-                EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, trainer, forCenter,
-                    action, now), cancellationToken);
+                HandoverStep.Create(action).Match(
+                    step => EnrollmentDomainService.RecordExclusionDocument(session, enrollment, author, trainer, forCenter,
+                        step, now), Result.Failure), cancellationToken);
 
     /// <summary>Restore the participant and any missing attendance rows in the same commit.</summary>
     public static Task<Result> ReinstateAsync(
@@ -63,7 +75,9 @@ public static class EnrollmentDiscipline
         ArgumentNullException.ThrowIfNull(sheets);
         return ChangeAsync(sessions, enrollments, unitOfWork, caller, clock, trainingSessionId, enrollmentId,
             (session, enrollment, author, _, forCenter, now) =>
-                EnrollmentDomainService.Reinstate(session, enrollment, author, forCenter, now, justification),
+                DisciplinaryJustification.Create(justification).Match(
+                    reason => EnrollmentDomainService.Reinstate(session, enrollment, author, forCenter, now, reason),
+                    Result.Failure),
             cancellationToken, sheets);
     }
 

@@ -26,7 +26,7 @@ public sealed class TrainingSessionEventTests
         var firstDay = session.Occurrences.Single().Schedule;
         var note = CancellationNote.Create("Taken ill.").ShouldBeSuccess();
         var cancellation = SessionCancellation.Create(
-            CancellationCause.TrainerUnavailable.Name, Cancellations.Trainer, Moments.Now, note).ShouldBeSuccess();
+            CancellationCause.TrainerUnavailable, Cancellations.Trainer, Moments.Now, note).ShouldBeSuccess();
 
         TrainingSessionPlanningDomainService.Cancel(session, calendar, cancellation).ShouldBeSuccess();
 

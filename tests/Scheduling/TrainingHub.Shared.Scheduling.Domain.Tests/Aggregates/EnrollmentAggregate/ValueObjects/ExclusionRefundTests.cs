@@ -76,7 +76,7 @@ public sealed class ExclusionRefundTests
         Refund(OccurrenceOutcome.NotGiven(NotGivenCause.Other, null, end)).Should().Be(900m);
         Refund(OccurrenceOutcome.Given(end)).Should().Be(450m);
         Refund(OccurrenceOutcome.PresumedGiven(end.AddDays(7))).Should().Be(450m);
-        var taught = TeachingRecord.Create(150, UserId.Generate(), end).ShouldBeSuccess();
+        var taught = TeachingRecord.Create(Evaluations.Minutes(150), UserId.Generate(), end).ShouldBeSuccess();
         Refund(OccurrenceOutcome.Create(OccurrenceOutcome.InterruptedName, end, null, null, [taught])
             .ShouldBeSuccess()).Should().Be(712.50m);
     }
@@ -96,7 +96,7 @@ public sealed class ExclusionRefundTests
         var missed = OccurrenceOutcome.NotGiven(NotGivenCause.Other, null, first.Schedule.EndsAt);
         EnrollmentStatus.Excluded.RefundDueOnExclusion(price, Start.AddMinutes(30), [(first, missed)])
             .ShouldBeSuccess().Should().Be(250m);
-        var taught = TeachingRecord.Create(45, UserId.Generate(), first.Schedule.EndsAt).ShouldBeSuccess();
+        var taught = TeachingRecord.Create(Evaluations.Minutes(45), UserId.Generate(), first.Schedule.EndsAt).ShouldBeSuccess();
         var attested = OccurrenceOutcome.Create(OccurrenceOutcome.NotGivenName, first.Schedule.EndsAt,
             NotGivenCause.Other, null, [taught]).ShouldBeSuccess();
         EnrollmentStatus.Excluded.RefundDueOnExclusion(price, Start.AddDays(1), [(first, attested)])
@@ -119,7 +119,7 @@ public sealed class ExclusionRefundTests
         var between = Start.AddDays(1);
         decimal? Refund(DateTimeOffset decision, DateTimeOffset interruption, int minutes)
         {
-            var record = TeachingRecord.Create(minutes, UserId.Generate(), interruption.AddMinutes(5)).ShouldBeSuccess();
+            var record = TeachingRecord.Create(Evaluations.Minutes(minutes), UserId.Generate(), interruption.AddMinutes(5)).ShouldBeSuccess();
             var outcome = OccurrenceOutcome.Create(OccurrenceOutcome.InterruptedName, interruption, null, null, [record])
                 .ShouldBeSuccess();
             return EnrollmentStatus.Excluded.RefundDueOnExclusion(price, decision, [(day, outcome)]).ShouldBeSuccess();

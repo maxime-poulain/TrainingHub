@@ -41,7 +41,7 @@ internal static class AttendanceEntriesDocument
             AttendanceEntry.Create(
                 EnrollmentId.Create(stored.EnrollmentId),
                 DeliveryChoice.FromName(stored.Seat),
-                stored.Mark,
+                StoredValue.Read(AttendanceMark.Parse(stored.Mark), Column),
                 stored.Corrections?.ConvertAll(ReadCorrection),
                 stored.Observations?.ConvertAll(note => StoredValue.Read(
                     AttendanceObservation.Create(note.Text, note.RecordedAt), Column)),
@@ -53,7 +53,8 @@ internal static class AttendanceEntriesDocument
             StoredValue.Read(AttendanceMark.Take(change.PreviousMark), Column),
             StoredValue.Read(AttendanceMark.Take(change.NewMark), Column),
             UserId.Create(change.Author),
-            change.CorrectedAt, change.IsAdministrative, change.Reason), Column);
+            change.CorrectedAt, change.IsAdministrative,
+            change.Reason is null ? null : StoredValue.Read(AttendanceCorrectionReason.Create(change.Reason), Column)), Column);
 
     // Sheets written before ADR 0168 only carry the first three fields.
     private sealed record StoredEntry(Guid EnrollmentId, string Seat, string Mark,

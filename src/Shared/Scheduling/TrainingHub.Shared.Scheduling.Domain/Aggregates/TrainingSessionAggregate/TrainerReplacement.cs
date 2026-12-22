@@ -61,9 +61,9 @@ public sealed class TrainerReplacement : Entity<TrainerReplacementId>
     }
 
     /// <summary>Keep the outcome with its resolution time.</summary>
-    internal void Finish(string outcome, DateTimeOffset now)
+    internal void Finish(ReplacementOutcome outcome, DateTimeOffset now)
     {
-        Outcome = outcome;
+        Outcome = outcome.Name;
         AnsweredAt = now;
     }
 }
