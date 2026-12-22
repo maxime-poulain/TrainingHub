@@ -591,4 +591,7 @@
   <data name="ReplacementDeclined" xml:space="preserve"><value>Replacement declined</value></data>
   <data name="ReplacementExpired" xml:space="preserve"><value>Replacement invitation expired</value></data>
   <data name="ReplacementUnavailable" xml:space="preserve"><value>Replacement unavailable</value></data>
+  <data name="OccurrenceRescheduledTravel" xml:space="preserve">
+    <value>Check your travel time between classes. Available time / recommended time in minutes, Brussels time — {0}. Both commitments remain in place.</value>
+  </data>
 </root>

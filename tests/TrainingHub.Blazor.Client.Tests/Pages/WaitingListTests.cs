@@ -2,8 +2,10 @@ using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using MudBlazor;
 using TrainingHub.Blazor.Client.Infrastructure;
 using TrainingHub.Blazor.Client.Pages.Account;
+using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using TrainingHub.GeneratedClients;
 using Xunit;
 
@@ -81,13 +83,29 @@ public sealed class WaitingListTests : ComponentTest
         page.FindAll(".th-accept-offer").Should().ContainSingle();
     }
 
+    /// <summary>Only retry the invitation the member chose.</summary>
+    [Fact]
+    public async Task TravelWarning_AcceptanceRetriesTheSameOffer()
+    {
+        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null))
+            .ThrowsAsync(ApiExceptions.TravelWarning("current"));
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
+
+        await page.InvokeAsync(() => page.Find(".th-accept-offer").Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("15/60 min"));
+        dialogs.FindAll("button").Single(button => button.TextContent.Trim() == "Accept and continue").Click();
+
+        page.WaitForAssertion(() => _client.Verify(client => client.AcceptSeatOfferAsync(_session, _entry.Id, "current"), Times.Once));
+    }
+
     /// <summary>A click at expiry refreshes state and explains why no enrollment was made.</summary>
     [Fact]
     public void ExpiredWhileOpen_ShowsTheDeadlineThenReadsAgain()
     {
         var expired = new ApiException("Expired", 404, null, new Dictionary<string, IEnumerable<string>>(), null);
         _client.SetupSequence(client => client.GetWaitingEntryAsync(_session)).ReturnsAsync(_entry).ThrowsAsync(expired);
-        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id)).ThrowsAsync(expired);
+        _client.Setup(client => client.AcceptSeatOfferAsync(_session, _entry.Id, null)).ThrowsAsync(expired);
         var page = Render<WaitingList>(parameters => parameters.Add(component => component.TrainingSessionId, _session));
 
         page.Find(".th-offer-deadline").TextContent.Should().Contain("10:15:30");

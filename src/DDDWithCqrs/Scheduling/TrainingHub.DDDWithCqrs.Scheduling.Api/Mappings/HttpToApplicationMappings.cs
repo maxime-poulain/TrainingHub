@@ -492,7 +492,7 @@ public static class HttpToApplicationMappings
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return new EnrollInTrainingSessionCommand { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat };
+        return new EnrollInTrainingSessionCommand { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat, TravelAcknowledgment = request.TravelAcknowledgment };
     }
 
     /// <summary>
@@ -513,7 +513,8 @@ public static class HttpToApplicationMappings
         {
             EnrollmentId = enrollmentId,
             TrainingOccurrenceId = trainingOccurrenceId,
-            Seat = request.Seat
+            Seat = request.Seat,
+            TravelAcknowledgment = request.TravelAcknowledgment
         };
     }
 
@@ -719,8 +720,8 @@ public static class HttpToApplicationMappings
     }
 
     /// <summary>Acceptance always enrolls onsite.</summary>
-    public static EnrollInTrainingSessionCommand ToAcceptSeatOfferCommand(Guid trainingSessionId, Guid waitingEntryId)
-        => new() { TrainingSessionId = trainingSessionId, WaitingEntryId = waitingEntryId, Seat = "Onsite" };
+    public static EnrollInTrainingSessionCommand ToAcceptSeatOfferCommand(Guid trainingSessionId, Guid waitingEntryId, string? travelAcknowledgment = null)
+        => new() { TrainingSessionId = trainingSessionId, WaitingEntryId = waitingEntryId, Seat = "Onsite", TravelAcknowledgment = travelAcknowledgment };
 
     /// <summary>Requests a whole-session onsite place.</summary>
     public static JoinWaitingListCommand ToJoinWaitingListCommand(Guid trainingSessionId)

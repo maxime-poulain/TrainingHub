@@ -21,4 +21,7 @@ public sealed class EnrollInTrainingSessionHttpRequest
     /// </summary>
     [Required]
     public string Seat { get; init; } = null!;
+
+    /// <summary>Echo the private reference only after accepting the displayed travel warning.</summary>
+    public string? TravelAcknowledgment { get; init; }
 }

@@ -24,6 +24,25 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
 {
     private TrainingSessionServiceTestFixture _fixture = null!;
 
+    /// <summary>Leaving the warning unanswered creates no enrollment or confirmation.</summary>
+    [Fact]
+    public async Task Enroll_ShortTrip_RequiresAcknowledgment()
+    {
+        var (morning, afternoon) = await _fixture.ShortTripAsync();
+        (await EnrollAsync(morning, "Onsite")).ShouldBeSuccess();
+        var warning = (await EnrollAsync(afternoon, "Onsite")).ShouldBeFailure().Single();
+
+        warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);
+        (await _fixture.ReadSessionAsync(afternoon))!.Occupancy.Total.Should().Be(0);
+        (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(new EnrollmentRequest
+        {
+            TrainingSessionId = afternoon,
+            Seat = "Onsite",
+            TravelAcknowledgment = warning.Acknowledgment
+        }))).ShouldBeSuccess();
+        (await _fixture.ReadSessionAsync(afternoon))!.Occupancy.Total.Should().Be(1);
+    }
+
     /// <summary>Departure ends access but keeps a participant's own evidence of earlier teaching.</summary>
     [Fact]
     public async Task Leave_KeepsAttendanceEvidenceAndEndsAccess()

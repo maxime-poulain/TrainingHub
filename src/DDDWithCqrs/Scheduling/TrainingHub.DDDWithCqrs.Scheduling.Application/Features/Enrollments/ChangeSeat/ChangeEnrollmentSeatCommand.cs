@@ -23,6 +23,9 @@ public sealed class ChangeEnrollmentSeatCommand : ICommand<Result>
 
     /// <summary>The kind of seat asked for: <c>Onsite</c> or <c>Remote</c>.</summary>
     public string Seat { get; init; } = null!;
+
+    /// <summary>Echo the private reference only after accepting the displayed travel warning.</summary>
+    public string? TravelAcknowledgment { get; init; }
 }
 
 /// <summary>
@@ -60,6 +63,8 @@ public sealed class ChangeEnrollmentSeatCommandHandler(
             request.Seat,
             UserId.Create(currentUserService.UserId),
             timeProvider.GetUtcNow(),
-            cancellationToken);
+            cancellationToken,
+            currentUserService.IsTrainer ? TrainerId.Create(currentUserService.TrainerId) : null,
+            request.TravelAcknowledgment);
     }
 }

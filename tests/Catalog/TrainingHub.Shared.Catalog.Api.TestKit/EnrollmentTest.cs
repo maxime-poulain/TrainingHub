@@ -142,6 +142,34 @@ public abstract class EnrollmentTest<TFactory>(TFactory factory) : IntegrationTe
             await EnrollAsync(member, sessionId, "Onsite"), HttpStatusCode.Conflict, "Enrollment.AlreadyEnrolled");
     }
 
+    /// <summary>Two different streets in the same city still require an explicit choice on both hosts.</summary>
+    [Fact]
+    public async Task ShortTrip_RequiresAcknowledgmentBeforeTakingTheSeat()
+    {
+        var morning = await APublishedSessionOfAsync(await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var afternoon = await APublishedSessionOfAsync(await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory),
+            "Advanced design", new SessionPlan(PlanningDay, "12:15:00", "15:00:00",
+                today.AddDays(-1), "09:00:00", today.AddDays(20), "18:00:00", 2), street: "Another street 2");
+        var member = await AMemberCalledAsync("Ada", verified: true);
+        (await EnrollAsync(member, morning, "Onsite")).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var response = await EnrollAsync(member, afternoon, "Onsite");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var warning = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("domainErrors")[0];
+        warning.GetProperty("errorCode").GetString().Should().Be("TrainingSession.TravelWarning");
+        warning.GetProperty("errorMessage").GetString().Should().Contain("15/60 min").And.NotContain("Another street");
+        (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("totalCount").GetInt32().Should().Be(1);
+        var accepted = await member.PostAsJsonAsync("/Enrollment", new
+        {
+            trainingSessionId = afternoon,
+            seat = "Onsite",
+            travelAcknowledgment = warning.GetProperty("acknowledgment").GetString()
+        });
+        accepted.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
     /// <summary>Two sessions contend for one member even when they have separate trainers and seats.</summary>
     [Fact]
     public async Task ConcurrentEnrollments_CommitOnlyOneOverlappingSeat()

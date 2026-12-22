@@ -68,6 +68,19 @@ public sealed class TranslationsTests
             "architecture rule holds every culture to exactly the neutral file's keys");
     }
 
+    /// <summary>The travel choice preserves the actual gap in every language.</summary>
+    [Theory]
+    [InlineData("en", "Accept and continue", "travel")]
+    [InlineData("fr", "Accepter et continuer", "trajet")]
+    [InlineData("ru", "Принять и продолжить", "дорогу")]
+    public void TravelWarning_TranslatesDetailsAndChoice(string language, string accept, string word) =>
+        InCulture(language, () =>
+        {
+            Localizer<EnrollmentResources>()["TravelAccept"].Value.Should().Be(accept);
+            Localizer<DomainErrorResources>()["TrainingSession.TravelWarning", "15/60 min"].Value
+                .Should().Contain(word).And.Contain("15/60 min");
+        });
+
     /// <summary>The localizer a surface would inject, resolved the way a surface resolves it.</summary>
     private static IStringLocalizer<TResources> Localizer<TResources>() =>
         Provider.GetRequiredService<IStringLocalizer<TResources>>();

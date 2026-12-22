@@ -61,6 +61,7 @@ public static class ApplicationToHttpMappings
         {
             ErrorMessage = error.ErrorMessage,
             ItemIndex = error.ItemIndex,
+            Acknowledgment = error.Acknowledgment,
             ErrorCode = error.ErrorCode.Value
         })];
 }

@@ -591,4 +591,7 @@
   <data name="ReplacementDeclined" xml:space="preserve"><value>Remplacement refusé</value></data>
   <data name="ReplacementExpired" xml:space="preserve"><value>Proposition de remplacement expirée</value></data>
   <data name="ReplacementUnavailable" xml:space="preserve"><value>Remplaçant indisponible</value></data>
+  <data name="OccurrenceRescheduledTravel" xml:space="preserve">
+    <value>Vérifiez votre temps de trajet entre les cours. Temps disponible / temps conseillé en minutes, heure de Bruxelles — {0}. Vos deux engagements sont maintenus.</value>
+  </data>
 </root>

@@ -260,9 +260,10 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
     public async Task<ActionResult> AcceptSeatOfferAsync(
         [NotEmptyIdentifier] Guid trainingSessionId,
         [NotEmptyIdentifier] Guid waitingEntryId,
+        [FromHeader(Name = "X-Travel-Acknowledgment")] string? travelAcknowledgment = null,
         CancellationToken cancellationToken = default)
     {
-        var result = await enrollmentApplicationService.EnrollFromOfferAsync(trainingSessionId, waitingEntryId, cancellationToken);
+        var result = await enrollmentApplicationService.EnrollFromOfferAsync(trainingSessionId, waitingEntryId, cancellationToken, travelAcknowledgment);
 
         return result.Match<ActionResult>(
             enrollmentId => CreatedAtAction("GetEnrollmentById", new { enrollmentId }, enrollmentId),

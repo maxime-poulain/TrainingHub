@@ -34,4 +34,8 @@ public sealed class ErrorHttpResponse
     /// <summary>The zero-based item that failed, when a request submitted a collection.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? ItemIndex { get; init; }
+
+    /// <summary>The optional reference to echo when accepting this specific warning.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Acknowledgment { get; init; }
 }

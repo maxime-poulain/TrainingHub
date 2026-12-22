@@ -10252,12 +10252,12 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId);
+        System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment);
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, System.Threading.CancellationToken cancellationToken);
+        System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, System.Threading.CancellationToken cancellationToken);
 
         /// <returns>No Content</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
@@ -11385,15 +11385,15 @@ namespace TrainingHub.GeneratedClients
 
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId)
+        public virtual System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment)
         {
-            return AcceptSeatOfferAsync(trainingSessionId, waitingEntryId, System.Threading.CancellationToken.None);
+            return AcceptSeatOfferAsync(trainingSessionId, waitingEntryId, x_Travel_Acknowledgment, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>Created</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<System.Guid> AcceptSeatOfferAsync(System.Guid trainingSessionId, System.Guid waitingEntryId, string? x_Travel_Acknowledgment, System.Threading.CancellationToken cancellationToken)
         {
             if (trainingSessionId == null)
                 throw new System.ArgumentNullException("trainingSessionId");
@@ -11407,6 +11407,9 @@ namespace TrainingHub.GeneratedClients
             {
                 using (var request_ = new System.Net.Http.HttpRequestMessage())
                 {
+
+                    if (x_Travel_Acknowledgment != null)
+                        request_.Headers.TryAddWithoutValidation("X-Travel-Acknowledgment", ConvertToString(x_Travel_Acknowledgment, System.Globalization.CultureInfo.InvariantCulture));
                     request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
                     request_.Method = new System.Net.Http.HttpMethod("POST");
                     request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
@@ -19174,6 +19177,12 @@ namespace TrainingHub.GeneratedClients
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Seat { get; set; } = default!;
 
+        /// <summary>
+        /// Echo the private reference only after accepting the displayed travel warning.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("travelAcknowledgment")]
+        public string? TravelAcknowledgment { get; set; } = default!;
+
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
         [System.Text.Json.Serialization.JsonExtensionData]
@@ -20120,6 +20129,12 @@ namespace TrainingHub.GeneratedClients
         [System.Text.Json.Serialization.JsonPropertyName("seat")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         public string Seat { get; set; } = default!;
+
+        /// <summary>
+        /// Echo the private reference only after accepting the displayed travel warning.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("travelAcknowledgment")]
+        public string? TravelAcknowledgment { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 

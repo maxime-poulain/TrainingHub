@@ -34,7 +34,11 @@ public sealed record ParticipantAccountDto(
 public sealed record MaintainedSessionDto(Guid TrainingId, DateTimeOffset StartsAt, IReadOnlyList<ParticipantAccountDto> Participants);
 
 /// <summary>Accounts and assigned trainers with a simultaneous class in another session.</summary>
-public sealed record OverlappingCommitmentsDto(IReadOnlyList<Guid> Participants, IReadOnlyList<Guid> Trainers);
+public sealed record OverlappingCommitmentsDto(IReadOnlyList<Guid> Participants, IReadOnlyList<Guid> Trainers)
+{
+    /// <summary>Short trips by recipient, for their private notices only.</summary>
+    public IReadOnlyDictionary<Guid, string> Travel { get; init; } = new Dictionary<Guid, string>();
+}
 
 /// <summary>
 /// Reads the accounts of the members who hold a seat in a session, or held one when it was

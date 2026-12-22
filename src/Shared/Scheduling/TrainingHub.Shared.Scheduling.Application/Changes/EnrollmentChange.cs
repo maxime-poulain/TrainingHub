@@ -51,6 +51,7 @@ public static class EnrollmentChange
     /// <param name="participant">The caller's account.</param>
     /// <param name="participantAsTrainer">The trainer the caller also is, or <see langword="null"/>.</param>
     /// <param name="now">The present instant, read once by the use case.</param>
+    /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
     /// <param name="offerId">The caller’s private reservation, for acceptance only.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>The enrollment, or why it was refused.</returns>
@@ -67,7 +68,8 @@ public static class EnrollmentChange
         TrainerId? participantAsTrainer,
         DateTimeOffset now,
         CancellationToken cancellationToken = default,
-        WaitingEntryId? offerId = null)
+        WaitingEntryId? offerId = null,
+        string? travelAcknowledgment = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
@@ -84,7 +86,7 @@ public static class EnrollmentChange
             return Result<Enrollment>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
         }
 
-        var commitments = await trainingSessionRepository.GetCommitmentsAsync(
+        var appointments = await trainingSessionRepository.GetAppointmentsAsync(
             participant, participantAsTrainer, trainingSession.Id, cancellationToken);
 
         var enrollmentResult = await choiceResult.MatchAsync(
@@ -101,7 +103,7 @@ public static class EnrollmentChange
                 offerId,
                 await AgreedTitleFactory.FromTheTrainingAsync(
                     trainingTitles, trainingSession.TrainingId.Value, cancellationToken),
-                commitments),
+                appointments: appointments, travelAcknowledgment: travelAcknowledgment),
             Result<Enrollment>.FailureAsync);
 
         return await enrollmentResult.MatchAsync(
@@ -176,7 +178,7 @@ public static class EnrollmentChange
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
         => ChangeOwnAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId, participant,
-            (session, enrollment) => EnrollmentDomainService.Leave(session, enrollment, now),
+            (session, enrollment) => Task.FromResult(EnrollmentDomainService.Leave(session, enrollment, now)),
             "The session or enrollment changed while you were leaving. Try again.", cancellationToken);
 
     /// <summary>
@@ -209,7 +211,7 @@ public static class EnrollmentChange
             unitOfWork,
             enrollmentId,
             participant,
-            (trainingSession, enrollment) => EnrollmentDomainService.Withdraw(trainingSession, enrollment, now),
+            (trainingSession, enrollment) => Task.FromResult(EnrollmentDomainService.Withdraw(trainingSession, enrollment, now)),
             "The session or the enrollment changed while you were withdrawing. Try again.",
             cancellationToken);
     }
@@ -226,6 +228,8 @@ public static class EnrollmentChange
     /// <param name="participant">The caller's account.</param>
     /// <param name="now">The present instant, read once by the use case.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
+    /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
+    /// <param name="participantAsTrainer">The member’s trainer identity, when applicable.</param>
     /// <returns>Success, or why the change was refused.</returns>
     public static async Task<Result> ChangeSeatAsync(
         ITrainingSessionRepository trainingSessionRepository,
@@ -236,23 +240,39 @@ public static class EnrollmentChange
         string seat,
         UserId participant,
         DateTimeOffset now,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        TrainerId? participantAsTrainer = null,
+        string? travelAcknowledgment = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
         ArgumentNullException.ThrowIfNull(enrollmentRepository);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        return await DeliveryChoice.Create(seat).MatchAsync(
+        await using var commitmentLock = await trainingSessionRepository.LockCommitmentsAsync(participant, cancellationToken);
+        var changeResult = await DeliveryChoice.Create(seat).MatchAsync(
             async choice => await ChangeOwnAsync(
                 trainingSessionRepository,
                 enrollmentRepository,
                 unitOfWork,
                 enrollmentId,
                 participant,
-                (trainingSession, enrollment) => EnrollmentDomainService.ChangeSeat(
-                    trainingSession, enrollment, TrainingOccurrenceId.Create(trainingOccurrenceId), choice, now),
+                async (trainingSession, enrollment) => EnrollmentDomainService.ChangeSeat(
+                    trainingSession, enrollment, TrainingOccurrenceId.Create(trainingOccurrenceId), choice, now,
+                    choice == DeliveryChoice.Onsite
+                        ? await trainingSessionRepository.GetAppointmentsAsync(
+                            participant, participantAsTrainer, trainingSession.Id, cancellationToken)
+                        : [],
+                    travelAcknowledgment),
                 "The session changed while you were changing your seat: another participant may have taken the last seat in the room. Try again.",
                 cancellationToken),
+            Result.FailureAsync);
+
+        return await changeResult.MatchAsync(
+            async () =>
+            {
+                await commitmentLock.CommitAsync(cancellationToken);
+                return Result.Success();
+            },
             Result.FailureAsync);
     }
 
@@ -265,7 +285,7 @@ public static class EnrollmentChange
         ISchedulingUnitOfWork unitOfWork,
         Guid enrollmentId,
         UserId participant,
-        Func<TrainingSession, Enrollment, Result> decide,
+        Func<TrainingSession, Enrollment, Task<Result>> decide,
         string lostRace,
         CancellationToken cancellationToken)
     {
@@ -286,7 +306,8 @@ public static class EnrollmentChange
         var previousStatus = enrollment.Status;
         var previousChangeCount = enrollment.SeatChanges.Count;
 
-        return await decide(trainingSession, enrollment).MatchAsync(
+        var decisionResult = await decide(trainingSession, enrollment);
+        return await decisionResult.MatchAsync(
             async () =>
             {
                 if (enrollment.Status == previousStatus && enrollment.SeatChanges.Count == previousChangeCount)

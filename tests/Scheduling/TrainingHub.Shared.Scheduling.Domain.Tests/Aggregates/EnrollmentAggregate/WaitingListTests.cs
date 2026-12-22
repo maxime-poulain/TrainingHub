@@ -17,6 +17,42 @@ public sealed class WaitingListTests
     private static readonly UserId First = UserId.Create(Guid.NewGuid());
     private static readonly UserId Second = UserId.Create(Guid.NewGuid());
 
+    /// <summary>Neither a pending offer nor a remote seat changes until the trip is accepted.</summary>
+    [Fact]
+    public async Task ShortTrip_LeavesOfferAndRemoteSeatIntactUntilAcknowledged()
+    {
+        var (session, participant, _) = await FullSessionAsync();
+        EnrollmentDomainService.Withdraw(session, participant, Moments.Now).ShouldBeSuccess();
+        var offer = session.WaitingEntries.Single(entry => entry.Member == First);
+        var day = session.Occurrences.MaxBy(item => item.Schedule.StartsAt)!;
+        var end = day.Schedule.StartsAt.AddMinutes(-15);
+        var earlier = MemberAppointment.Create(OccurrenceSchedule.Create(end.AddHours(-1), end).ShouldBeSuccess(),
+            Deliveries.Location("Another street")).ShouldBeSuccess();
+        session.ClearDomainEvents();
+
+        Task<Result<Enrollment>> AcceptAsync(string? acknowledgment) => EnrollmentDomainService.EnrollAsync(
+            session, EnrollmentId.Generate(), First, null, DeliveryChoice.Onsite,
+            new ParticipantVerifications(), new EnrollmentQuestions(), Moments.Now,
+            offerId: offer.Id, appointments: [earlier], travelAcknowledgment: acknowledgment);
+
+        var warning = (await AcceptAsync(null)).ShouldBeFailure().Single();
+        warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);
+        session.WaitingEntries.Should().Contain(offer);
+        session.DomainEvents.Should().BeEmpty();
+        var member = (await AcceptAsync(warning.Acknowledgment)).ShouldBeSuccess();
+        EnrollmentDomainService.ChangeSeat(session, member, day.Id, DeliveryChoice.Remote, Moments.Now).ShouldBeSuccess();
+        session.ClearDomainEvents();
+        member.ClearDomainEvents();
+
+        var changeResult = EnrollmentDomainService.ChangeSeat(session, member, day.Id, DeliveryChoice.Onsite, Moments.Now, [earlier]);
+
+        changeResult.ShouldContainError(TrainingSessionErrorCodes.TravelWarning);
+        member.SeatChanges.Should().ContainSingle();
+        member.DomainEvents.Should().BeEmpty();
+        session.DomainEvents.Should().BeEmpty();
+        day.Occupancy.Remote.Should().Be(1);
+    }
+
     /// <summary>AC-WAI-01. The first free day alone does not make a whole-session seat.</summary>
     [Fact]
     public async Task ChangeSeat_WhenEveryDayHasRoom_OffersOnlyTheFirstMember()

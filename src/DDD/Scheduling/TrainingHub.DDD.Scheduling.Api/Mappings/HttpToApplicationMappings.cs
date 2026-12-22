@@ -179,7 +179,7 @@ public static class HttpToApplicationMappings
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return new EnrollmentRequest { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat };
+        return new EnrollmentRequest { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat, TravelAcknowledgment = request.TravelAcknowledgment };
     }
 
     /// <summary>
@@ -191,7 +191,7 @@ public static class HttpToApplicationMappings
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return new EnrollmentSeatRequest { Seat = request.Seat };
+        return new EnrollmentSeatRequest { Seat = request.Seat, TravelAcknowledgment = request.TravelAcknowledgment };
     }
 
     /// <summary>

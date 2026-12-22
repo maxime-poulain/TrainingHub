@@ -19,6 +19,17 @@ internal static class ApiExceptions
     /// <summary>The room refusal names no competing trainer, session or participant.</summary>
     internal const string RoomUnavailable = "The room is already booked for at least one of these times.";
 
+    /// <summary>A private trip that can be acknowledged by its current reference.</summary>
+    public static ApiException<ProblemDetails> TravelWarning(string reference)
+    {
+        var exception = Refused(400, "Charleroi → Brussels · 15/60 min");
+        exception.Result.AdditionalProperties["domainErrors"] = JsonSerializer.SerializeToElement(new[]
+        {
+            new { errorCode = "TrainingSession.TravelWarning", acknowledgment = reference, errorMessage = exception.Result.Detail }
+        });
+        return exception;
+    }
+
     /// <summary>A refusal whose problem document leads with one sentence.</summary>
     /// <param name="statusCode">The status the API answered.</param>
     /// <param name="detail">The document's <c>detail</c>.</param>

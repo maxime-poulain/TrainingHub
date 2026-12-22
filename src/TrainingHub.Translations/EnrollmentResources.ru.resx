@@ -435,4 +435,13 @@
   <data name="StatementPrint" xml:space="preserve">
     <value>Распечатать справку</value>
   </data>
+  <data name="TravelTitle" xml:space="preserve">
+    <value>Проверьте время на дорогу</value>
+  </data>
+  <data name="TravelAccept" xml:space="preserve">
+    <value>Принять и продолжить</value>
+  </data>
+  <data name="TravelCancel" xml:space="preserve">
+    <value>Назад</value>
+  </data>
 </root>

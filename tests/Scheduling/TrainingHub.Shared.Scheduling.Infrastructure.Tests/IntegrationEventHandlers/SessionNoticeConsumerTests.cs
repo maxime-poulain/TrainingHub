@@ -199,11 +199,14 @@ public sealed class SessionNoticeConsumerTests
         var moved = new NoticeSchedule(StartsAt.AddDays(7), StartsAt.AddDays(7).AddHours(3));
         _participants.Setup(query => query.GetOverlappingCommitmentsAsync(
                 SessionId, It.IsAny<Guid>(), moved.StartsAt, moved.EndsAt, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new OverlappingCommitmentsDto(attends ? [account] : [], teaches ? [TrainerId] : []));
+            .ReturnsAsync(new OverlappingCommitmentsDto(attends ? [account] : [], teaches ? [TrainerId] : [])
+            {
+                Travel = new Dictionary<Guid, string> { [account] = "15/60 min" }
+            });
         _trainer.Setup(query => query.FindAccountIdsAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, Guid> { [TrainerId] = account });
         _composer
-            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen", attends || teaches))
+            .Setup(composer => composer.OccurrenceRescheduled("ru", "Ada Lovelace", "Advanced C#", previous, moved, "Unforeseen", attends || teaches, "15/60 min"))
             .Returns(new Notification("subject ru", "body ru"));
 
         await new NotifyParticipantsWhenTrainingOccurrenceRescheduledIntegrationEventHandler(
