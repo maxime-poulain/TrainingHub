@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+
 namespace TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 
 /// <summary>
@@ -12,6 +15,28 @@ public sealed class OfferedSessionDto
 {
     /// <summary>The session.</summary>
     public required Guid Id { get; init; }
+
+    /// <summary>
+    /// Fingerprint of the terms the member reviews. Other people taking seats change availability
+    /// but leave the dates and delivery intact. Admission rechecks availability separately.
+    /// </summary>
+    public string OfferRevision
+    {
+        get
+        {
+            var terms = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                Id,
+                Mode,
+                VenueName,
+                City,
+                Price.AmountExcludingVat,
+                Price.VatRate,
+                Dates = Occurrences.Select(day => new { Start = day.StartsAt.UtcTicks, End = day.EndsAt.UtcTicks, day.Postponed })
+            });
+            return Convert.ToHexString(SHA256.HashData(terms));
+        }
+    }
 
     /// <summary>The session's occurrences, the earliest first.</summary>
     public required IReadOnlyList<SessionOccurrenceDto> Occurrences { get; init; }

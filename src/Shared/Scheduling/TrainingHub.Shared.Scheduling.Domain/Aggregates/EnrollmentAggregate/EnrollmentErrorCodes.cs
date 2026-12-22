@@ -12,6 +12,12 @@ public static class EnrollmentErrorCodes
     /// <summary>The declaration or justification can no longer be changed.</summary>
     public static readonly ErrorCode InvalidAbsence = new("Enrollment.InvalidAbsence");
 
+    /// <summary>The participant needs to review the current offer.</summary>
+    public static readonly ErrorCode OfferChanged = new("Enrollment.OfferChanged");
+
+    /// <summary>The two sessions cannot be exchanged on the agreed terms.</summary>
+    public static readonly ErrorCode InvalidTransfer = new("Enrollment.InvalidTransfer");
+
     /// <summary>The document history is missing or out of sequence.</summary>
     public static readonly ErrorCode InvalidDocument = new("Enrollment.InvalidDocument");
 

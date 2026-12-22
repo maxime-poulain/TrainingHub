@@ -435,6 +435,36 @@
   <data name="StatementPrint" xml:space="preserve">
     <value>Imprimer l’attestation</value>
   </data>
+  <data name="ChangeSession" xml:space="preserve">
+    <value>Changer de session</value>
+  </data>
+  <data name="ReviewTransfer" xml:space="preserve">
+    <value>Vérifier le transfert</value>
+  </data>
+  <data name="NoTransfer" xml:space="preserve">
+    <value>Aucune autre session ouverte ne propose de place au tarif convenu.</value>
+  </data>
+  <data name="TransferredIn" xml:space="preserve">
+    <value>Inscription transférée depuis une autre session</value>
+  </data>
+  <data name="TransferredOut" xml:space="preserve">
+    <value>Inscription transférée vers une autre session</value>
+  </data>
+  <data name="TransferComplete" xml:space="preserve">
+    <value>Vous avez changé de session. Les nouvelles dates figurent dans votre agenda.</value>
+  </data>
+  <data name="TransferNotice" xml:space="preserve">
+    <value>Votre nouvelle place remplace la place actuelle au même tarif. Les accès et les rappels suivent les nouvelles dates. Les présences et les évaluations restent liées à la session initiale. En cas de refus, vous gardez votre place actuelle.</value>
+  </data>
+  <data name="PreviousDates" xml:space="preserve">
+    <value>Dates que vous quittez</value>
+  </data>
+  <data name="NewDates" xml:space="preserve">
+    <value>Nouvelles dates</value>
+  </data>
+  <data name="ConfirmTransfer" xml:space="preserve">
+    <value>Confirmer le transfert</value>
+  </data>
   <data name="TravelTitle" xml:space="preserve">
     <value>Vérifiez votre temps de trajet</value>
   </data>

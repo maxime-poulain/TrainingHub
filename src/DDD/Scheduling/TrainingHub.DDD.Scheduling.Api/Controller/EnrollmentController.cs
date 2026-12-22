@@ -56,6 +56,8 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
         return result.Match<ActionResult>(
             enrollmentId => CreatedAtAction("GetEnrollmentById", new { enrollmentId }, enrollmentId),
             errors => errors.Any(error => error.ErrorCode == EnrollmentErrorCodes.AlreadyEnrolled
+                                          || error.ErrorCode == EnrollmentErrorCodes.NotActive
+                                          || error.ErrorCode == EnrollmentErrorCodes.OfferChanged
                                           || error.ErrorCode == ErrorCodes.ConcurrencyConflict)
                 ? this.Problem(StatusCodes.Status409Conflict, errors)
                 : this.Problem(StatusCodes.Status400BadRequest, errors));

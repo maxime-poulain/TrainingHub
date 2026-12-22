@@ -492,7 +492,14 @@ public static class HttpToApplicationMappings
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return new EnrollInTrainingSessionCommand { TrainingSessionId = request.TrainingSessionId, Seat = request.Seat, TravelAcknowledgment = request.TravelAcknowledgment };
+        return new EnrollInTrainingSessionCommand
+        {
+            TrainingSessionId = request.TrainingSessionId,
+            Seat = request.Seat,
+            TravelAcknowledgment = request.TravelAcknowledgment,
+            TransferFromEnrollmentId = request.TransferFromEnrollmentId,
+            ReviewedOffer = request.ReviewedOffer
+        };
     }
 
     /// <summary>

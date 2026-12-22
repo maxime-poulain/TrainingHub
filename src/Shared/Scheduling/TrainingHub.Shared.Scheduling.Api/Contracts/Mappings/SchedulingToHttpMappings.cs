@@ -179,6 +179,8 @@ public static class SchedulingToHttpMappings
             ],
             AgreedPrice = enrollment.AgreedPrice.ToHttp(),
             AgreedTitle = enrollment.AgreedTitle,
+            IncomingTransferId = enrollment.IncomingTransferId,
+            OutgoingTransferId = enrollment.OutgoingTransferId,
             Participation = enrollment.Participation is { } summary
                 ? new EnrollmentParticipationSummaryHttpResponse
                 {
@@ -218,6 +220,7 @@ public static class SchedulingToHttpMappings
             WithdrawnAt = enrollment.WithdrawnAt,
             LeftAt = enrollment.LeftAt,
             CanLeave = enrollment.CanLeave,
+            CanTransfer = enrollment.CanTransfer,
             CanceledAt = enrollment.CanceledAt,
             ExcludedAt = enrollment.ExcludedAt,
             ExclusionRefundDue = enrollment.ExclusionRefundDue,
@@ -375,6 +378,7 @@ public static class SchedulingToHttpMappings
             .. sessions.Select(session => new OfferedSessionHttpResponse
             {
                 Id = session.Id,
+                OfferRevision = session.OfferRevision,
                 Occurrences = [.. session.Occurrences.Select(ToHttp)],
                 Mode = session.Mode,
                 VenueName = session.VenueName,

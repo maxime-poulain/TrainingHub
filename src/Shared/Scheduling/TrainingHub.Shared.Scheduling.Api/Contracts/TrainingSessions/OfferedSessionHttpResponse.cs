@@ -13,6 +13,9 @@ public sealed class OfferedSessionHttpResponse
     /// <summary>The session, to enroll in.</summary>
     public required Guid Id { get; init; }
 
+    /// <summary>Identifies the delivery, dates and price shown before a transfer.</summary>
+    public required string OfferRevision { get; init; }
+
     /// <summary>The session's occurrences, the earliest first.</summary>
     public required IReadOnlyList<SessionOccurrenceHttpResponse> Occurrences { get; init; }
 

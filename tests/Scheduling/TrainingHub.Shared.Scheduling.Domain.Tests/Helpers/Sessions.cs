@@ -25,9 +25,10 @@ public static class Sessions
     /// A draft holding everything publication asks of the session itself: one occurrence in thirty
     /// days, a delivery configuration, an open enrollment period and a minimum of two participants.
     /// </summary>
-    public static PlannedSession ReadyDraft(DeliveryConfiguration? delivery = null, OccurrenceSchedule? schedule = null)
+    public static PlannedSession ReadyDraft(DeliveryConfiguration? delivery = null, TrainingId? training = null, OccurrenceSchedule? schedule = null)
     {
-        var (session, calendar) = Draft();
+        var calendar = TrainerCalendar.OpenFor(TrainerId.Generate());
+        var session = TrainingSession.CreateDraft(TrainingSessionId.Generate(), training ?? TrainingId.Generate(), calendar.Id, null);
 
         TrainingSessionPlanningDomainService.PlanOccurrence(
                 session, calendar, TrainingOccurrenceId.Generate(), schedule ?? Moments.ScheduleIn(days: 30), Moments.Now)
@@ -48,7 +49,7 @@ public static class Sessions
             .ShouldBeSuccess()).ShouldBeSuccess();
         var delivery = DeliveryConfiguration.Create(DeliveryMode.Hybrid, location, Deliveries.Seats(8), Deliveries.RemoteRoom())
             .ShouldBeSuccess();
-        var planned = ReadyDraft(delivery, OccurrenceSchedule.Create(start, start.AddHours(2)).ShouldBeSuccess());
+        var planned = ReadyDraft(delivery, schedule: OccurrenceSchedule.Create(start, start.AddHours(2)).ShouldBeSuccess());
         planned.Session.PublishOnOffer(planned.Calendar, Moments.Now).ShouldBeSuccess();
         return planned;
     }

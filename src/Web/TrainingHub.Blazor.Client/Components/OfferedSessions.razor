@@ -11,7 +11,7 @@
    rather than during the prerendered pass: seats move by the minute, and a count the prerender
    froze would be wrong by the time the button under it wakes. *@
 <section class="th-offered-sessions mt-8">
-    <MudText Typo="Typo.h5" GutterBottom="true">@L["UpcomingSessions"]</MudText>
+    <MudText Typo="Typo.h5" GutterBottom="true">@(TransferFrom is null ? L["UpcomingSessions"] : L["ChangeSession"])</MudText>
 
     @if (_isLoading)
     {
@@ -29,7 +29,7 @@
     }
     else if (_sessions.Count == 0)
     {
-        <MudAlert Severity="Severity.Info" Class="th-offered-sessions-none">@L["NoUpcomingSession"]</MudAlert>
+        <MudAlert Severity="Severity.Info" Class="th-offered-sessions-none">@(TransferFrom is null ? L["NoUpcomingSession"] : L["NoTransfer"])</MudAlert>
     }
     else
     {
@@ -85,7 +85,7 @@
                         </MudText>
                     </MudCardContent>
                     <MudCardActions>
-                        @if (session.OnsiteSeatsLeft == 0 && HasOpened(session))
+                        @if (TransferFrom is null && session.OnsiteSeatsLeft == 0 && HasOpened(session))
                         {
                             <AuthorizeView Policy="@SessionPolicies.Member" Context="waitingMember">
                                 <MudButton Href="@($"/waiting-list/{session.Id}")" Color="Color.Primary"
@@ -111,7 +111,7 @@
                                                    Disabled="@(!HasOpened(session))"
                                                    OnClick="@(() => EnrollAsync(session))"
                                                    Class="th-offered-enroll">
-                                            @L["Enroll"]
+                                            @(TransferFrom is null ? L["Enroll"] : L["ReviewTransfer"])
                                         </MudButton>
                                     </AuthorizeView>
                                 </Authorized>
@@ -136,8 +136,7 @@
     private const string Remote = "Remote";
     private const string Hybrid = "Hybrid";
 
-    // One page, and the first: a training offered in more sessions than this at once is not one
-    // this platform has met.
+    // The catalog shows the first page. A transfer checks subsequent pages for matching terms.
     private const int PageSize = 20;
 
     private IReadOnlyList<OfferedSessionHttpResponse> _sessions = [];
@@ -147,6 +146,14 @@
     /// <summary>The training whose sessions to show.</summary>
     [Parameter]
     public Guid TrainingId { get; set; }
+
+    /// <summary>When replacing an enrollment, show only alternatives on the agreed terms.</summary>
+    [Parameter]
+    public EnrollmentHttpResponse? TransferFrom { get; set; }
+
+    /// <summary>Refresh the participant's commitments after a successful transfer.</summary>
+    [Parameter]
+    public EventCallback Transferred { get; set; }
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -162,7 +169,8 @@
     {
         try
         {
-            _sessions = (await OfferedSessionClient.GetOfferedSessionsByTrainingAsync(TrainingId, 1, PageSize)).Items;
+            var page = await OfferedSessionClient.GetOfferedSessionsByTrainingAsync(TrainingId, 1, PageSize);
+            _sessions = TransferFrom is { } source ? await AlternativesAsync(source, page) : page.Items;
             _failed = false;
         }
         catch (Exception exception)
@@ -178,8 +186,43 @@
         }
     }
 
+    private async Task<IReadOnlyList<OfferedSessionHttpResponse>> AlternativesAsync(
+        EnrollmentHttpResponse source, PagedHttpResponseOfOfferedSessionHttpResponse page)
+    {
+        var now = DateTimeOffset.UtcNow;
+        bool Matches(OfferedSessionHttpResponse session) =>
+            session.Id != source.TrainingSessionId
+            && (decimal)session.Price.AmountExcludingVat == (decimal)source.AgreedPrice.AmountExcludingVat
+            && session.Price.VatRate == source.AgreedPrice.VatRate
+            && session.EnrollmentOpensAt <= now && now < session.EnrollmentClosesAt
+            && !IsFull(session);
+
+        List<OfferedSessionHttpResponse> alternatives = [.. page.Items.Where(Matches)];
+        for (var index = 2; index <= page.TotalPages; index++)
+        {
+            page = await OfferedSessionClient.GetOfferedSessionsByTrainingAsync(TrainingId, index, PageSize);
+            alternatives.AddRange(page.Items.Where(Matches));
+        }
+
+        return alternatives;
+    }
+
     private async Task EnrollAsync(OfferedSessionHttpResponse session)
     {
+        if (TransferFrom is { } source)
+        {
+            if (await EnrollDialogs.EnrollAsync(DialogService, session, L["ReviewTransfer"], source))
+            {
+                await Transferred.InvokeAsync();
+            }
+            else
+            {
+                await LoadAsync();
+            }
+
+            return;
+        }
+
         if (!await EnrollDialogs.EnrollAsync(DialogService, session, L["EnrollTitle"]))
         {
             return;

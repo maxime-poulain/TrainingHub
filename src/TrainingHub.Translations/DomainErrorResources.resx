@@ -340,6 +340,12 @@
     <value>The teaching duration has changed. Check it before trying again.</value>
   </data>
   <data name="TrainingSession.InvalidReplacement" xml:space="preserve"><value>Select an eligible colleague and future occurrences. Only one occurrence can change date at a time.</value></data>
+  <data name="Enrollment.InvalidTransfer" xml:space="preserve">
+    <value>Choose another session of the same training at the agreed price before either session begins.</value>
+  </data>
+  <data name="Enrollment.OfferChanged" xml:space="preserve">
+    <value>The offer has changed. Close this dialog and review the current dates and delivery before transferring.</value>
+  </data>
   <data name="TrainingSession.TravelWarning" xml:space="preserve">
     <value>You may have too little time to travel. Available time / recommended time in minutes, Brussels time — {0}.</value>
   </data>

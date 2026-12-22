@@ -22,6 +22,12 @@ public sealed record EnrollmentSessionDto
     /// <summary>The training the session delivers.</summary>
     public required Guid TrainingId { get; init; }
 
+    /// <summary>When enrollment opens, absent when the session no longer accepts new participants.</summary>
+    internal DateTimeOffset? OpensAt { get; init; }
+
+    /// <summary>When enrollment closes.</summary>
+    internal DateTimeOffset? ClosesAt { get; init; }
+
     /// <summary>
     /// The training's title as the Catalog states it when read, or <see langword="null"/> when the
     /// training no longer exists. The title the participant enrolled under is the enrollment's own

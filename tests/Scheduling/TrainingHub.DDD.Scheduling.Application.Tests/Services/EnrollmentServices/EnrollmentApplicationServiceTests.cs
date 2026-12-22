@@ -24,6 +24,77 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
 {
     private TrainingSessionServiceTestFixture _fixture = null!;
 
+    /// <summary>Declining travel warnings keeps the original seat, and acknowledgment completes the transfer.</summary>
+    [Fact]
+    public async Task Transfer_ShortTrip_KeepsTheOriginalUntilAcknowledged()
+    {
+        var (destination, source) = await _fixture.TransferSessionsAsync();
+        var (_, afternoon) = await _fixture.ShortTripAsync();
+        var original = await EnrolledAsync(source, "Remote");
+        (await EnrollAsync(afternoon, "Onsite")).ShouldBeSuccess();
+        var offers = await _fixture.RunAsVisitorAsync(service => service.GetByTrainingAsync(original.Session!.TrainingId, new PageRequest()));
+        EnrollmentRequest Request(string? key) => new()
+        {
+            TrainingSessionId = destination,
+            Seat = "Onsite",
+            TransferFromEnrollmentId = original.Id,
+            ReviewedOffer = offers.Items.Single(item => item.Id == destination).OfferRevision,
+            TravelAcknowledgment = key
+        };
+
+        var warning = (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(Request(null)))).ShouldBeFailure().Single();
+        warning.ErrorCode.Should().Be(TrainingSessionErrorCodes.TravelWarning);
+        (await _fixture.ReadEnrollmentAsync(original.Id))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+        (await _fixture.ReadSessionAsync(destination))!.Occupancy.Total.Should().Be(0);
+        (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(Request(warning.Acknowledgment)))).ShouldBeSuccess();
+        (await _fixture.ReadSessionAsync(source))!.Occupancy.Total.Should().Be(0);
+        (await _fixture.ReadSessionAsync(destination))!.Occupancy.Total.Should().Be(1);
+    }
+
+    /// <summary>AC-ENR-57. A failed commit leaves the original seat intact. A retry swaps access only once.</summary>
+    [Fact]
+    public async Task Transfer_CommitsBothSeatsOrNeither()
+    {
+        var (source, destination) = await _fixture.TransferSessionsAsync();
+        var original = await EnrolledAsync(source, "Onsite");
+        original.CanTransfer.Should().BeTrue();
+        var offers = await _fixture.RunAsVisitorAsync(service => service.GetByTrainingAsync(original.Session!.TrainingId, new PageRequest()));
+        (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(new EnrollmentRequest
+        {
+            TrainingSessionId = destination,
+            Seat = "Remote",
+            TransferFromEnrollmentId = original.Id,
+            ReviewedOffer = "stale"
+        }), saveFails: new InvalidOperationException())).ShouldContainError(EnrollmentErrorCodes.OfferChanged);
+        var request = new EnrollmentRequest
+        {
+            TrainingSessionId = destination,
+            Seat = "Remote",
+            TransferFromEnrollmentId = original.Id,
+            ReviewedOffer = offers.Items.Single(item => item.Id == destination).OfferRevision
+        };
+        (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(request),
+            saveFails: new ConcurrencyConflictException("Session changed.", new InvalidOperationException())))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadEnrollmentAsync(original.Id))!.Status.Should().Be(EnrollmentStatus.Confirmed);
+        (await _fixture.ReadSessionAsync(source))!.Occupancy.Total.Should().Be(1);
+        (await _fixture.ReadSessionAsync(destination))!.Occupancy.Total.Should().Be(0);
+
+        var replacement = (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(request))).ShouldBeSuccess();
+        (await _fixture.RunAsMemberAsync(service => service.EnrollAsync(request))).ShouldContainError(EnrollmentErrorCodes.NotActive);
+
+        var before = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(original.Id))).ShouldBeSuccess();
+        var after = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(replacement))).ShouldBeSuccess();
+        before.Status.Should().Be("Withdrawn");
+        before.Session!.Access.Should().BeNull();
+        before.OutgoingTransferId.Should().NotBeNull().And.Be(after.IncomingTransferId);
+        after.Status.Should().Be("Confirmed");
+        after.Session!.Access.Should().NotBeNull();
+        after.SeatChanges.Should().BeEmpty();
+        (await _fixture.ReadSessionAsync(source))!.Occupancy.Total.Should().Be(0);
+        (await _fixture.ReadSessionAsync(destination))!.Occupancy.Total.Should().Be(1);
+    }
+
     /// <summary>Leaving the warning unanswered creates no enrollment or confirmation.</summary>
     [Fact]
     public async Task Enroll_ShortTrip_RequiresAcknowledgment()

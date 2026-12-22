@@ -435,6 +435,36 @@
   <data name="StatementPrint" xml:space="preserve">
     <value>Print statement</value>
   </data>
+  <data name="ChangeSession" xml:space="preserve">
+    <value>Change session</value>
+  </data>
+  <data name="ReviewTransfer" xml:space="preserve">
+    <value>Review transfer</value>
+  </data>
+  <data name="NoTransfer" xml:space="preserve">
+    <value>No other open session has a seat at your agreed price.</value>
+  </data>
+  <data name="TransferredIn" xml:space="preserve">
+    <value>Transferred from another session</value>
+  </data>
+  <data name="TransferredOut" xml:space="preserve">
+    <value>Transferred to another session</value>
+  </data>
+  <data name="TransferComplete" xml:space="preserve">
+    <value>You changed sessions. Your new dates are in your calendar.</value>
+  </data>
+  <data name="TransferNotice" xml:space="preserve">
+    <value>Your new seat replaces your current seat at the same price. Access and reminders switch to the new dates. Attendance and evaluations stay with the original session. If the transfer is refused, you keep your current seat.</value>
+  </data>
+  <data name="PreviousDates" xml:space="preserve">
+    <value>Dates you give up</value>
+  </data>
+  <data name="NewDates" xml:space="preserve">
+    <value>New dates</value>
+  </data>
+  <data name="ConfirmTransfer" xml:space="preserve">
+    <value>Confirm transfer</value>
+  </data>
   <data name="TravelTitle" xml:space="preserve">
     <value>Check your travel time</value>
   </data>

@@ -3,6 +3,7 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Application.Factories;
+using TrainingHub.Shared.Scheduling.Application.Projections;
 using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
@@ -53,6 +54,8 @@ public static class EnrollmentChange
     /// <param name="now">The present instant, read once by the use case.</param>
     /// <param name="travelAcknowledgment">The reference of the exact travel warning accepted, if any.</param>
     /// <param name="offerId">The caller’s private reservation, for acceptance only.</param>
+    /// <param name="transferFromEnrollmentId">The caller's enrollment to replace, for transfers only.</param>
+    /// <param name="reviewedOffer">The offer revision seen before transfer confirmation.</param>
     /// <param name="cancellationToken">A token to cancel the use case.</param>
     /// <returns>The enrollment, or why it was refused.</returns>
     public static async Task<Result<Enrollment>> EnrollAsync(
@@ -69,6 +72,8 @@ public static class EnrollmentChange
         DateTimeOffset now,
         CancellationToken cancellationToken = default,
         WaitingEntryId? offerId = null,
+        Guid? transferFromEnrollmentId = null,
+        string? reviewedOffer = null,
         string? travelAcknowledgment = null)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
@@ -86,8 +91,38 @@ public static class EnrollmentChange
             return Result<Enrollment>.Failure(ErrorCodes.NotFound, SessionNotFound(trainingSessionId));
         }
 
+        (TrainingSession Session, Enrollment Enrollment)? transferFrom = null;
+        if (reviewedOffer is not null && transferFromEnrollmentId is null)
+        {
+            return Result<Enrollment>.Failure(EnrollmentErrorCodes.InvalidTransfer, "Choose the enrollment to replace.");
+        }
+
+        if (transferFromEnrollmentId is { } originalId)
+        {
+            var original = await FindOwnAsync(enrollmentRepository, participant, originalId, cancellationToken);
+            if (original is null)
+            {
+                return Result<Enrollment>.Failure(ErrorCodes.NotFound, EnrollmentNotFound(originalId));
+            }
+
+            var source = await trainingSessionRepository.GetEnrolledInAsync(original.TrainingSessionId, cancellationToken);
+            if (source is null)
+            {
+                return Result<Enrollment>.Failure(ErrorCodes.NotFound, EnrollmentNotFound(originalId));
+            }
+
+            var offered = OfferedSessionProjections.ToOfferedDtoExpression(now).Compile()(trainingSession);
+            if (!string.Equals(reviewedOffer, offered.OfferRevision, StringComparison.Ordinal))
+            {
+                return Result<Enrollment>.Failure(EnrollmentErrorCodes.OfferChanged, "Review the current offer before transferring.");
+            }
+
+            transferFrom = (source, original);
+        }
+
+        // Only the commitment being replaced disappears. Admission still rejects a seat already held.
         var appointments = await trainingSessionRepository.GetAppointmentsAsync(
-            participant, participantAsTrainer, trainingSession.Id, cancellationToken);
+            participant, participantAsTrainer, transferFrom?.Session.Id ?? trainingSession.Id, cancellationToken);
 
         var enrollmentResult = await choiceResult.MatchAsync(
             async choice => await EnrollmentDomainService.EnrollAsync(
@@ -103,6 +138,7 @@ public static class EnrollmentChange
                 offerId,
                 await AgreedTitleFactory.FromTheTrainingAsync(
                     trainingTitles, trainingSession.TrainingId.Value, cancellationToken),
+                transferFrom: transferFrom,
                 appointments: appointments, travelAcknowledgment: travelAcknowledgment),
             Result<Enrollment>.FailureAsync);
 
@@ -111,6 +147,11 @@ public static class EnrollmentChange
             {
                 trainingSessionRepository.Update(trainingSession);
                 enrollmentRepository.Add(enrollment);
+                if (transferFrom is { } previous)
+                {
+                    trainingSessionRepository.Update(previous.Session);
+                    enrollmentRepository.Update(previous.Enrollment);
+                }
 
                 try
                 {

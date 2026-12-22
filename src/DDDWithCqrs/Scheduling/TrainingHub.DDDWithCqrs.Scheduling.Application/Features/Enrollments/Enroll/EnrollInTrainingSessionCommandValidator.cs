@@ -18,6 +18,7 @@ public sealed class EnrollInTrainingSessionCommandValidator : AbstractValidator<
     {
         RuleFor(command => command.WaitingEntryId).NotEmpty().When(command => command.WaitingEntryId.HasValue);
         RuleFor(command => command.EnrollmentId).NotEmpty();
+        RuleFor(command => command.TransferFromEnrollmentId).NotEqual(Guid.Empty);
         RuleFor(command => command.TrainingSessionId).NotEmpty();
     }
 }

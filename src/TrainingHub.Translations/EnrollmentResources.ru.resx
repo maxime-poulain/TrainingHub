@@ -435,6 +435,36 @@
   <data name="StatementPrint" xml:space="preserve">
     <value>Распечатать справку</value>
   </data>
+  <data name="ChangeSession" xml:space="preserve">
+    <value>Сменить группу</value>
+  </data>
+  <data name="ReviewTransfer" xml:space="preserve">
+    <value>Проверить условия перевода</value>
+  </data>
+  <data name="NoTransfer" xml:space="preserve">
+    <value>В других группах с открытой записью нет мест по вашей цене.</value>
+  </data>
+  <data name="TransferredIn" xml:space="preserve">
+    <value>Перевод из другой группы</value>
+  </data>
+  <data name="TransferredOut" xml:space="preserve">
+    <value>Перевод в другую группу</value>
+  </data>
+  <data name="TransferComplete" xml:space="preserve">
+    <value>Вы перешли в другую группу. Новые даты появились в календаре.</value>
+  </data>
+  <data name="TransferNotice" xml:space="preserve">
+    <value>Вы перейдёте в другую группу по той же цене. Доступ и напоминания будут действовать для новых дат. Посещаемость и оценки останутся в прежней группе. В случае отказа вы сохраните своё место.</value>
+  </data>
+  <data name="PreviousDates" xml:space="preserve">
+    <value>Прежние даты</value>
+  </data>
+  <data name="NewDates" xml:space="preserve">
+    <value>Новые даты</value>
+  </data>
+  <data name="ConfirmTransfer" xml:space="preserve">
+    <value>Подтвердить перевод</value>
+  </data>
   <data name="TravelTitle" xml:space="preserve">
     <value>Проверьте время на дорогу</value>
   </data>

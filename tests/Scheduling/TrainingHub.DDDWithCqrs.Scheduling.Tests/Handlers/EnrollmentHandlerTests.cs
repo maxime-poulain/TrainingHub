@@ -29,6 +29,45 @@ public sealed class EnrollmentHandlerTests : IAsyncLifetime
 {
     private TrainingSessionCommandTestFixture _fixture = null!;
 
+    /// <summary>AC-ENR-57. The old commitment may overlap. The new one appears exactly once.</summary>
+    [Fact]
+    public async Task Transfer_OnlyReplacesTheCallersConfirmedEnrollment()
+    {
+        var (source, destination) = await _fixture.TransferSessionsAsync();
+        var original = new EnrollInTrainingSessionCommand { TrainingSessionId = source, Seat = "Onsite" };
+        (await _fixture.SendAsync(original)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetEnrollmentAsync(original.EnrollmentId))!;
+        var offers = await _fixture.GetOfferedSessionsAsync(enrollment.Session!.TrainingId);
+        var transfer = new EnrollInTrainingSessionCommand
+        {
+            TrainingSessionId = destination,
+            Seat = "Remote",
+            TransferFromEnrollmentId = original.EnrollmentId,
+            ReviewedOffer = offers.Items.Single(item => item.Id == destination).OfferRevision
+        };
+        (await _fixture.SendAsync(transfer)).ShouldBeSuccess();
+        (await _fixture.SendAsync(transfer)).ShouldContainError(EnrollmentErrorCodes.NotActive);
+
+        var page = await _fixture.GetMemberEnrollmentsAsync();
+        page.Items.Should().HaveCount(2);
+        var before = page.Items.Single(item => item.Id == original.EnrollmentId);
+        var after = page.Items.Single(item => item.Id == transfer.EnrollmentId);
+        before.CanTransfer.Should().BeFalse();
+        before.Session!.Access.Should().BeNull();
+        before.OutgoingTransferId.Should().NotBeNull().And.Be(after.IncomingTransferId);
+        after.Status.Should().Be("Confirmed");
+        after.Session!.Access.Should().NotBeNull();
+
+        _fixture.SignInAsAnotherMember();
+        (await _fixture.SendAsync(new EnrollInTrainingSessionCommand
+        {
+            TrainingSessionId = source,
+            Seat = "Onsite",
+            TransferFromEnrollmentId = after.Id
+        })).ShouldContainError(ErrorCodes.NotFound);
+        (await _fixture.ReadSessionAsync(destination))!.Occupancy.Total.Should().Be(1);
+    }
+
     /// <summary>Check the following appointment before accepting an earlier class.</summary>
     [Fact]
     public async Task Enroll_ShortTrip_StoresOnlyAfterAcceptance()
