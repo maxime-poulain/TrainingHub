@@ -1,3 +1,4 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.PersonalCalendars.GetByCurrentMember;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
@@ -856,6 +857,41 @@ public static class HttpToApplicationMappings
             EnrollmentId = enrollmentId,
             ReportedAt = request.ReportedAt,
             Accepted = request.Accepted
+        };
+    }
+
+    /// <summary>Read pending attendance requests.</summary>
+    public static GetPendingReviewsByCurrentAdministratorQuery ToPendingReviewsQuery(PaginationHttpRequest? pagination)
+        => new() { Paging = pagination.ToPageRequest() };
+
+    /// <summary>Decide a pending challenge.</summary>
+    public static DecideAttendanceReviewCommand ToCommand(this DecideAttendanceReviewHttpRequest request,
+        Guid enrollmentId, Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new DecideAttendanceReviewCommand
+        {
+            EnrollmentId = enrollmentId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            RequestedAt = request.RequestedAt,
+            Appeal = request.Appeal,
+            ExpectedMark = request.ExpectedMark,
+            Accepted = request.Accepted,
+            Reason = request.Reason
+        };
+    }
+
+    /// <summary>Request review of a mark on the caller’s enrollment.</summary>
+    public static RequestAttendanceReviewCommand ToCommand(this RequestAttendanceReviewHttpRequest request,
+        Guid enrollmentId, Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new RequestAttendanceReviewCommand
+        {
+            EnrollmentId = enrollmentId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            RequestedMark = request.RequestedMark,
+            Appeal = request.Appeal
         };
     }
 }

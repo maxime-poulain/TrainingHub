@@ -396,4 +396,36 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
 
         return await new AttendanceSheetRepository(context).GetByOccurrenceAsync(day);
     }
+
+    /// <summary>Reload a pending request and a decision. A corrupt document fails with the column name.</summary>
+    [Fact]
+    public async Task Reviews_RoundTripAndDisappearFromTheQueueAfterDecision()
+    {
+        var (session, enrollment) = await StoreASessionAsync();
+        var day = session.Occurrences.Single();
+        var sheet = AttendanceSheet.Open(session, day.Id, [enrollment], AfterTheDay).ShouldBeSuccess();
+        sheet.RequestAttendanceReview(enrollment, enrollment.Participant, AttendanceMark.Late, false, AfterTheDay)
+            .ShouldBeSuccess();
+        await AddAsync(sheet);
+        var administrator = UserId.Generate();
+        await using (var context = _store.OpenSession())
+        {
+            var pending = await context.GetPendingReviewsAsync(AfterTheDay, default).SingleAsync();
+            pending.Review.Should().Be(sheet.Reviews.Single());
+            pending.CanApprove.Should().BeFalse();
+            var repository = new AttendanceSheetRepository(context);
+            var stored = (await repository.GetByOccurrenceAsync(day.Id))!;
+            stored.DecideAttendanceReview(enrollment.Id, AttendanceMark.NotRecorded, AfterTheDay, false,
+                false, null, administrator, AfterTheDay).ShouldBeSuccess();
+            repository.Update(stored);
+            await new SchedulingUnitOfWork(context).SaveChangesAsync();
+        }
+
+        await using var read = _store.OpenSession();
+        (await read.GetPendingReviewsAsync(AfterTheDay, default).AnyAsync()).Should().BeFalse();
+        (await ReadAsync(day.Id))!.Reviews.Single().ReviewedBy.Should().Be(administrator);
+        await read.Database.ExecuteSqlRawAsync("UPDATE [AttendanceSheet] SET [Reviews] = REPLACE([Reviews], 'Late', 'Invalid')");
+        var load = () => ReadAsync(day.Id);
+        await load.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Reviews*");
+    }
 }

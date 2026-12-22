@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -127,6 +128,43 @@ public static class RecordedAttendanceQuery
             {
                 yield return new PendingAbsence(row.SessionId, row.OccurrenceId, row.Schedule, row.EnrollmentId,
                     row.Participant, report.ReportedAt);
+            }
+        }
+    }
+
+    /// <summary>Return only unresolved requests, in occurrence and enrollment order.</summary>
+    public static async IAsyncEnumerable<PendingReview> GetPendingReviewsAsync(
+        this SchedulingDbContext context, DateTimeOffset now, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        // Keep the cutoff conservative across month ends. The exact anniversary is checked below.
+        var cutoff = now.AddMonths(-ParticipantRetention.AttendanceMonths).AddDays(-3);
+        var candidates =
+            from sheet in context.AttendanceSheets.AsNoTracking()
+            where sheet.Schedule.EndsAt > cutoff
+            orderby sheet.Schedule.StartsAt, sheet.TrainingOccurrenceId
+            select new
+            {
+                sheet.TrainingOccurrenceId,
+                sheet.Schedule,
+                sheet.Outcome,
+                Reviews = EF.Property<List<AttendanceReview>>(sheet, AttendanceSheetConfiguration.ReviewsField),
+                Entries = EF.Property<List<AttendanceEntry>>(sheet, AttendanceSheetConfiguration.EntriesField)
+            };
+
+        await foreach (var row in candidates.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            if (ParticipantRetention.AttendanceExpired(row.Schedule.EndsAt, row.Outcome, now))
+            {
+                continue;
+            }
+
+            foreach (var review in row.Reviews.Where(item => !item.Accepted.HasValue).OrderBy(item => item.EnrollmentId.Value))
+            {
+                var current = row.Entries.Single(item => item.EnrollmentId == review.EnrollmentId).Mark;
+                yield return new PendingReview(row.TrainingOccurrenceId, row.Schedule.StartsAt, review, current,
+                    current == review.Requested || (current != AttendanceMark.NotRecorded
+                        && AttendanceMark.CanCorrectAsAdministrator(row.Schedule, row.Outcome, now)));
             }
         }
     }

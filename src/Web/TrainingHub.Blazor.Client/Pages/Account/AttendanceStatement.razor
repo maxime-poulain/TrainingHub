@@ -54,6 +54,54 @@
             <MudText Typo="Typo.body2" Class="th-participation-minutes">@L["ParticipationMinutesUnknown"]</MudText>
         </MudPaper>
     }
+    @if (_enrollment?.AttendanceReviews is { Count: > 0 } reviews)
+    {
+        <MudPaper Outlined="true" Class="pa-5 mb-4 th-reviews">
+            <MudText Typo="Typo.h6" HtmlTag="h2" Class="th-cue-label">@Marks["ReviewTitle"]</MudText>
+            <MudText Typo="Typo.body2">@Marks["ReviewWindow"]</MudText>
+            @foreach (var entry in reviews)
+            {
+                <MudDivider Class="my-3" />
+                <MudText Typo="Typo.subtitle1">@L["StatementLine", SessionTimes.Day(entry.StartsAt), SessionTimes.Time(entry.StartsAt), Marks[entry.CurrentMark]]</MudText>
+                @if (entry.RequestedAt is { } submitted && entry.RequestedMark is { } mark)
+                {
+                    <MudText Class="th-review-receipt" role="status">
+                        @Marks[entry.Appeal ? "AppealReceipt" : "ReviewReceipt", SessionTimes.Day(submitted), Marks[mark], Status(entry)]
+                    </MudText>
+                }
+                @if (entry.ReviewedAt is { } reviewed)
+                {
+                    <MudText Typo="Typo.caption">@Marks["ReviewTime", SessionTimes.Day(reviewed), SessionTimes.Time(reviewed)]</MudText>
+                }
+                @if (entry.CanRequest)
+                {
+                    <MudText Typo="Typo.body2" Class="mt-2">@Marks[entry.RequestedAt.HasValue ? "AppealPrompt" : "ReviewPrompt"]</MudText>
+                    <MudStack Row="true" Wrap="Wrap.Wrap" Class="mt-2">
+                        @foreach (var value in ReviewMarks.Where(value => value != entry.CurrentMark))
+                        {
+                            <MudButton Class="@($"th-propose-{value}")" Color="Color.Primary"
+                                       Variant="@(_selected == entry && _mark == value ? Variant.Filled : Variant.Outlined)"
+                                       Disabled="_submitting" OnClick="@(() => SelectMark(entry, value))"
+                                       aria-pressed="@(_selected == entry && _mark == value ? "true" : "false")">
+                                @Marks[value]
+                            </MudButton>
+                        }
+                    </MudStack>
+                    @if (entry == _selected && _mark is { } selected)
+                    {
+                        <MudButton Class="th-review-send mt-2" Color="Color.Primary" Variant="Variant.Filled"
+                                   Disabled="_submitting" OnClick="@(() => RequestAsync(entry, selected))">
+                            @Marks[entry.RequestedAt.HasValue ? "SendAppeal" : "SendReview", Marks[selected]]
+                        </MudButton>
+                    }
+                }
+            }
+        </MudPaper>
+    }
+    @foreach (var message in _reviewErrors)
+    {
+        <MudAlert Severity="Severity.Error" Class="th-review-error mb-4">@message</MudAlert>
+    }
     @if (_enrollment?.Statement is { } statement)
     {
         <MudPaper Outlined="true" Class="pa-5">
@@ -91,6 +139,66 @@
     [Parameter]
     public Guid EnrollmentId { get; set; }
 
+    private static readonly string[] ReviewMarks = ["Present", "Late", "Absent"];
+    private string[] _reviewErrors = [];
+    private bool _submitting;
+    private AttendanceReceiptHttpResponse? _selected;
+    private string? _mark;
+
+    private void SelectMark(AttendanceReceiptHttpResponse entry, string mark)
+    {
+        _selected = entry;
+        _mark = mark;
+    }
+
+    private string Status(AttendanceReceiptHttpResponse entry) => entry.Accepted switch
+    {
+        true => Marks["ReviewApproved"],
+        false => Marks["ReviewRejected"],
+        null when entry.CurrentMark == "NotRecorded" => Marks["ReviewEscalated"],
+        _ => Marks["ReviewPending"]
+    };
+
+    private async Task RequestAsync(AttendanceReceiptHttpResponse entry, string mark)
+    {
+        if (_submitting)
+        {
+            return;
+        }
+
+        var request = _request;
+        _submitting = true;
+        string[] errors = [];
+        try
+        {
+            await Enrollments.RequestAttendanceReviewAsync(EnrollmentId, entry.TrainingOccurrenceId,
+                new RequestAttendanceReviewHttpRequest { RequestedMark = mark, Appeal = entry.RequestedAt.HasValue });
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            errors = refusal.StatusCode == 409 ? [Marks["ReviewChanged"]]
+                : [.. ProblemDetailsMessages.Read(refusal.Result, Marks["ReviewFailed"])];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            errors = [Marks["ReviewFailed"]];
+        }
+        finally
+        {
+            _submitting = false;
+        }
+
+        if (request == _request)
+        {
+            await LoadAsync();
+            if (_request == request + 1)
+            {
+                _reviewErrors = errors;
+            }
+        }
+    }
+
     private EnrollmentHttpResponse? _enrollment;
     private ElementReference _document;
     private bool _loading;
@@ -104,6 +212,9 @@
     private async Task LoadAsync()
     {
         var request = ++_request;
+        _reviewErrors = [];
+        _selected = null;
+        _mark = null;
         _loading = true;
         _failed = false;
         _printFailed = false;

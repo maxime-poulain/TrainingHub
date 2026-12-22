@@ -205,4 +205,67 @@
     <value>This correction affects the refund calculation for every participant.</value>
   </data>
   <data name="OfferSupport" xml:space="preserve"><value>Two absences recorded. Reach out privately to offer support.</value></data>
+  <data name="ReviewTitle" xml:space="preserve">
+    <value>Attendance corrections</value>
+  </data>
+  <data name="ReviewWindow" xml:space="preserve">
+    <value>Request a correction within 30 days of the end of class. You can appeal once within 7 days of a refusal.</value>
+  </data>
+  <data name="ReviewReceipt" xml:space="preserve">
+    <value>Requested {1} on {0}. {2}</value>
+  </data>
+  <data name="AppealReceipt" xml:space="preserve">
+    <value>Appealed on {0} for {1}. {2}</value>
+  </data>
+  <data name="ReviewPending" xml:space="preserve">
+    <value>Awaiting review.</value>
+  </data>
+  <data name="ReviewApproved" xml:space="preserve">
+    <value>Approved.</value>
+  </data>
+  <data name="ReviewRejected" xml:space="preserve">
+    <value>Rejected.</value>
+  </data>
+  <data name="ReviewEscalated" xml:space="preserve">
+    <value>Missing mark reported to administration. Only the trainer can record the first mark during the recording period.</value>
+  </data>
+  <data name="AppealPrompt" xml:space="preserve">
+    <value>Select a mark to send your appeal.</value>
+  </data>
+  <data name="ReviewPrompt" xml:space="preserve">
+    <value>Select a mark to request a correction.</value>
+  </data>
+  <data name="ReviewFailed" xml:space="preserve">
+    <value>The review could not be completed. Refresh and check its status.</value>
+  </data>
+  <data name="ReviewQueue" xml:space="preserve">
+    <value>Show pending attendance corrections</value>
+  </data>
+  <data name="ReviewEmpty" xml:space="preserve">
+    <value>No attendance corrections await review.</value>
+  </data>
+  <data name="ReviewEvidence" xml:space="preserve">
+    <value>At submission, {0}. Current mark, {1}.</value>
+  </data>
+  <data name="ReviewEntry" xml:space="preserve">
+    <value>Enrollment {0}</value>
+  </data>
+  <data name="ReviewApprove" xml:space="preserve">
+    <value>Approve request</value>
+  </data>
+  <data name="ReviewReject" xml:space="preserve">
+    <value>Reject request</value>
+  </data>
+  <data name="ReviewTime" xml:space="preserve">
+    <value>Decision on {0} at {1}.</value>
+  </data>
+  <data name="SendReview" xml:space="preserve">
+    <value>Request {0}</value>
+  </data>
+  <data name="SendAppeal" xml:space="preserve">
+    <value>Appeal for {0}</value>
+  </data>
+  <data name="ReviewChanged" xml:space="preserve">
+    <value>The request or mark changed. Refresh and check it before trying again.</value>
+  </data>
 </root>

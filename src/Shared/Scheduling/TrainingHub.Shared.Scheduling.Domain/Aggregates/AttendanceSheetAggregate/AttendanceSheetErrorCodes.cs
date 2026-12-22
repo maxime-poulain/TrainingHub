@@ -82,4 +82,10 @@ public static class AttendanceSheetErrorCodes
 
     /// <summary>Record attendance before adding an observation.</summary>
     public static readonly ErrorCode MarkRequired = new("AttendanceSheet.MarkRequired");
+
+    /// <summary>The request or appeal falls outside the permitted window.</summary>
+    public static readonly ErrorCode ReviewClosed = new("AttendanceSheet.ReviewClosed");
+
+    /// <summary>A review must propose a different mark and have a consistent decision.</summary>
+    public static readonly ErrorCode InvalidReview = new("AttendanceSheet.InvalidReview");
 }

@@ -358,4 +358,10 @@
   <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
     <value>Список ожидания пуст. Введите код участника.</value>
   </data>
+  <data name="AttendanceSheet.ReviewClosed" xml:space="preserve">
+    <value>Срок оспаривания отметки истёк.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
+    <value>Выберите другую отметку и проверьте данные обращения.</value>
+  </data>
 </root>

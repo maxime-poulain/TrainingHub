@@ -139,4 +139,34 @@ public sealed class AttendanceAdministrationController(
             request.ToCommand(trainingSessionId, trainingOccurrenceId, enrollmentId), cancellationToken);
         return Corrected(result);
     }
+
+    /// <summary>Page pending requests and missing marks.</summary>
+    [HttpGet("reviews")]
+    [ProducesResponseType(typeof(PagedHttpResponse<PendingReviewHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedHttpResponse<PendingReviewHttpResponse>>> GetPendingReviewsAsync(
+        [FromQuery] PaginationHttpRequest? pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await queryDispatcher.DispatchAsync(
+            HttpToApplicationMappings.ToPendingReviewsQuery(pagination), cancellationToken);
+        return Ok(page.ToHttp(items => items.Select(item => item.ToHttp()).ToList()));
+    }
+
+    /// <summary>Decide a pending challenge.</summary>
+    [HttpPost("occurrences/{trainingOccurrenceId:guid}/enrollments/{enrollmentId:guid}/review")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DecideAttendanceReviewAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] DecideAttendanceReviewHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await commandDispatcher.DispatchAsync(
+            request.ToCommand(enrollmentId, trainingOccurrenceId), cancellationToken);
+        return Corrected(result);
+    }
 }

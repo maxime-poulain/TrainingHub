@@ -1,3 +1,5 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
+using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Infrastructure.Features.Enrollments.History;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.ExcludeEnrollment;
@@ -313,6 +315,12 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
                 sessions, new EnrollmentRepository(context), new Verification(MemberIsVerified),
                 new TrainingTitles(_trainingTitles), member, new FixedClock(Now), unitOfWork)
                 .Handle(enroll, CancellationToken.None),
+            RequestAttendanceReviewCommand challenge => await new RequestAttendanceReviewCommandHandler(
+                new EnrollmentRepository(context), new AttendanceSheetRepository(context), unitOfWork, member, new FixedClock(Now))
+                .Handle(challenge, CancellationToken.None),
+            DecideAttendanceReviewCommand decision => await new DecideAttendanceReviewCommandHandler(
+                new AttendanceSheetRepository(context), unitOfWork, caller, new FixedClock(Now))
+                .Handle(decision, CancellationToken.None),
             ReportAbsenceCommand report => await new ReportAbsenceCommandHandler(
                 sessions, new EnrollmentRepository(context), member, new FixedClock(Now), unitOfWork)
                 .Handle(report, CancellationToken.None),
@@ -656,5 +664,14 @@ public sealed class TrainingSessionCommandTestFixture : IAsyncDisposable
         return await new GetPendingAbsencesByCurrentAdministratorQueryHandler(context, _accounts, new FixedClock(Now),
                 ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount))
             .Handle(new GetPendingAbsencesByCurrentAdministratorQuery(), CancellationToken.None);
+    }
+
+    /// <summary>Read the queue as a trainer or the administration.</summary>
+    public async Task<PagedResult<PendingReviewDto>> GetPendingReviewsAsync()
+    {
+        await using var context = _store.OpenSession();
+        return await new GetPendingReviewsByCurrentAdministratorQueryHandler(context, _accounts, new FixedClock(Now),
+                ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount))
+            .Handle(new GetPendingReviewsByCurrentAdministratorQuery(), CancellationToken.None);
     }
 }

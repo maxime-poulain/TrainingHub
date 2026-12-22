@@ -358,4 +358,10 @@
   <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
     <value>Personne n’attend. Saisissez une référence de membre.</value>
   </data>
+  <data name="AttendanceSheet.ReviewClosed" xml:space="preserve">
+    <value>Le délai de contestation de la présence est dépassé.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
+    <value>Choisissez une autre présence et vérifiez les données de la demande.</value>
+  </data>
 </root>

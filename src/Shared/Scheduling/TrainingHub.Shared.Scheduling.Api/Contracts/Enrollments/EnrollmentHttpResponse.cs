@@ -7,6 +7,9 @@ namespace TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
 /// </summary>
 public sealed class EnrollmentHttpResponse
 {
+    /// <summary>Reviewable entries and receipts on the owner's detail only.</summary>
+    public IReadOnlyList<AttendanceReceiptHttpResponse> AttendanceReviews { get; init; } = [];
+
     /// <summary>Current participation counts on the owner's detail only.</summary>
     public EnrollmentParticipationSummaryHttpResponse? Participation { get; init; }
 

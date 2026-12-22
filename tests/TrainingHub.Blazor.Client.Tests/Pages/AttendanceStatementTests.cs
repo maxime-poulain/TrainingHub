@@ -1,3 +1,4 @@
+using TrainingHub.Blazor.Client.Tests.Infrastructure;
 using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
@@ -182,4 +183,109 @@ public sealed class AttendanceStatementTests : ComponentTest
             ]
         }
     };
+
+    /// <summary>Submission refreshes the receipt separately from printable evidence.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OwnerCanRequestReviewOrAppeal(bool appeal)
+    {
+        var day = Guid.CreateVersion7();
+        var receipt = new AttendanceReceiptHttpResponse
+        {
+            TrainingOccurrenceId = day,
+            StartsAt = Start,
+            CurrentMark = "Absent",
+            CanRequest = true,
+            RequestedAt = appeal ? Start : null,
+            Accepted = appeal ? false : null,
+            RequestedMark = appeal ? "Present" : null
+        };
+        var detail = Issued();
+        detail.AttendanceReviews = [receipt];
+        _client.Setup(client => client.GetEnrollmentByIdAsync(_id)).ReturnsAsync(detail);
+        _client.Setup(client => client.RequestAttendanceReviewAsync(_id, day,
+            It.Is<RequestAttendanceReviewHttpRequest>(body => body.Appeal == appeal && body.RequestedMark == "Present")))
+            .Callback(() =>
+            {
+                receipt.RequestedAt = Start.AddDays(1);
+                receipt.Appeal = appeal;
+                receipt.Accepted = null;
+                receipt.RequestedMark = "Present";
+                receipt.CanRequest = false;
+            }).Returns(Task.CompletedTask);
+        var page = Render<AttendanceStatement>(parameters => parameters.Add(view => view.EnrollmentId, _id));
+        page.FindAll(".th-propose-Absent").Should().BeEmpty();
+        page.Find(".th-propose-Present").Click();
+        page.Find(".th-review-send").Click();
+        page.WaitForAssertion(() => page.Find(".th-review-receipt").TextContent.Should().Contain("Awaiting review"));
+        page.FindAll(".th-propose-Present").Should().BeEmpty();
+        page.Find(".th-statement").TextContent.Should().NotContain("Awaiting review");
+        _client.Verify(client => client.GetEnrollmentByIdAsync(_id), Times.Exactly(2));
+    }
+
+    /// <summary>A request refused after the deadline refreshes the stale action.</summary>
+    [Fact]
+    public void Review_StaleRequestRefreshesThePage()
+    {
+        var receipt = new AttendanceReceiptHttpResponse
+        {
+            TrainingOccurrenceId = Guid.CreateVersion7(),
+            StartsAt = Start,
+            CurrentMark = "NotRecorded",
+            CanRequest = true
+        };
+        _client.SetupSequence(client => client.GetEnrollmentByIdAsync(_id))
+            .ReturnsAsync(new EnrollmentHttpResponse { AttendanceReviews = [receipt] }).ReturnsAsync(Issued());
+        _client.Setup(client => client.RequestAttendanceReviewAsync(_id, receipt.TrainingOccurrenceId,
+            It.IsAny<RequestAttendanceReviewHttpRequest>())).ThrowsAsync(ApiExceptions.Refused(400, "Review closed."));
+        var page = Render<AttendanceStatement>(parameters => parameters.Add(view => view.EnrollmentId, _id));
+        page.Find(".th-propose-Present").Click();
+        page.Find(".th-review-send").Click();
+        page.WaitForAssertion(() => page.Find(".th-review-error").TextContent.Should().Contain("Review closed."));
+        page.FindAll(".th-reviews").Should().BeEmpty();
+    }
+
+    /// <summary>A final decision and a missing mark each have their own localized status.</summary>
+    [Theory]
+    [InlineData("en", "Approved.", "Missing mark reported")]
+    [InlineData("fr", "Demande acceptée.", "Absence de pointage signalée")]
+    [InlineData("ru", "Одобрено.", "Отсутствие отметки передано")]
+    public void Review_ReceiptsArePrivateAndLocalized(string culture, string approved, string escalated)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var detail = Issued();
+            detail.AttendanceReviews =
+            [
+                new AttendanceReceiptHttpResponse
+                {
+                    StartsAt = Start,
+                    RequestedAt = Start,
+                    CurrentMark = "Present",
+                    RequestedMark = "Present",
+                    Accepted = true,
+                    ReviewedAt = Start.AddDays(1)
+                },
+                new AttendanceReceiptHttpResponse
+                {
+                    StartsAt = Start.AddDays(2),
+                    RequestedAt = Start.AddDays(2),
+                    CurrentMark = "NotRecorded",
+                    RequestedMark = "Late"
+                }
+            ];
+            _client.Setup(client => client.GetEnrollmentByIdAsync(_id)).ReturnsAsync(detail);
+            var page = Render<AttendanceStatement>(parameters => parameters.Add(view => view.EnrollmentId, _id));
+            page.Find(".th-reviews").TextContent.Should().Contain(approved).And.Contain(escalated);
+            page.Find(".th-statement").TextContent.Should().NotContain(approved).And.NotContain(escalated);
+            page.FindAll(".th-propose-Present").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
 }

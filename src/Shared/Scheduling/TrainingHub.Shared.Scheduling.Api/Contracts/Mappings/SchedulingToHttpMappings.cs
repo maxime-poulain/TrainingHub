@@ -181,6 +181,9 @@ public static class SchedulingToHttpMappings
             AgreedTitle = enrollment.AgreedTitle,
             IncomingTransferId = enrollment.IncomingTransferId,
             OutgoingTransferId = enrollment.OutgoingTransferId,
+            AttendanceReviews = [.. enrollment.AttendanceReviews.Select(item => new AttendanceReceiptHttpResponse(
+                item.TrainingOccurrenceId, item.StartsAt, item.CurrentMark, item.RequestedMark, item.RequestedAt,
+                item.ReviewedAt, item.Accepted, item.Appeal, item.CanRequest))],
             Participation = enrollment.Participation is { } summary
                 ? new EnrollmentParticipationSummaryHttpResponse
                 {
@@ -547,5 +550,14 @@ public static class SchedulingToHttpMappings
             ReportedAt = report.ReportedAt,
             CanReview = report.CanReview
         };
+    }
+
+    /// <summary>Only administrators read pending requests.</summary>
+    public static PendingReviewHttpResponse ToHttp(this PendingReviewDto item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return new PendingReviewHttpResponse(item.TrainingOccurrenceId, item.StartsAt, item.EnrollmentId,
+            item.Firstname, item.Lastname, item.OriginalMark, item.CurrentMark, item.RequestedMark, item.RequestedAt,
+            item.Appeal, item.CanApprove);
     }
 }

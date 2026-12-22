@@ -358,4 +358,10 @@
   <data name="TrainingSession.NobodyWaiting" xml:space="preserve">
     <value>No one is waiting. Enter a member reference.</value>
   </data>
+  <data name="AttendanceSheet.ReviewClosed" xml:space="preserve">
+    <value>The attendance review window is closed.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
+    <value>Request a different attendance mark and check the review details.</value>
+  </data>
 </root>

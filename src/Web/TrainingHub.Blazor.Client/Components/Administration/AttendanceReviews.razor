@@ -1,0 +1,125 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IAttendanceAdministrationClient Attendance
+@inject IStringLocalizer<AdministrationResources> L
+@inject IStringLocalizer<AttendanceResources> Marks
+
+<MudPaper Outlined="true" Class="pa-4">
+    <MudStack Spacing="2">
+        <MudButton Class="th-review-load align-self-start" Color="Color.Primary" Variant="Variant.Outlined"
+                   Disabled="_busy" OnClick="@(() => LoadAsync(1))">@Marks["ReviewQueue"]</MudButton>
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" Class="th-review-loading" />
+        }
+        @foreach (var error in _errors)
+        {
+            <MudAlert Severity="Severity.Error" Class="th-review-error">@error</MudAlert>
+        }
+        @if (_page is { } page)
+        {
+            @if (page.Items.Count == 0)
+            {
+                <MudText role="status" Class="th-review-empty">@Marks["ReviewEmpty"]</MudText>
+            }
+            @foreach (var item in page.Items)
+            {
+                var needsReason = item.CanApprove && item.CurrentMark != item.RequestedMark;
+                <MudStack Spacing="1" @key="item" Class="th-review-item">
+                    <MudDivider />
+                    <MudText Typo="Typo.subtitle1">@item.Lastname @item.Firstname — @SessionTimes.Day(item.StartsAt) @SessionTimes.Time(item.StartsAt)</MudText>
+                    <MudText Typo="Typo.body2" Class="text-break">@Marks["ReviewEntry", item.EnrollmentId]</MudText>
+                    <MudText>@Marks[item.Appeal ? "AppealReceipt" : "ReviewReceipt", SessionTimes.Day(item.RequestedAt), Marks[item.RequestedMark], Marks["ReviewPending"]]</MudText>
+                    <MudText>@Marks["ReviewEvidence", Marks[item.OriginalMark], Marks[item.CurrentMark]]</MudText>
+                    @if (!item.CanApprove)
+                    {
+                        <MudAlert Severity="Severity.Info" Class="th-review-escalated">@Marks["ReviewEscalated"]</MudAlert>
+                    }
+                    @if (needsReason)
+                    {
+                        <MudTextField T="string" Value="@_reasons.GetValueOrDefault(item)" Immediate="true" Lines="2"
+                                      ValueChanged="@(value => _reasons[item] = value)" Label="@L["ReasonLabel"]"
+                                      HelperText="@L["ConfidentialReason"]" MaxLength="500" Disabled="_busy" />
+                    }
+                    <MudStack Row="true" Wrap="Wrap.Wrap">
+                        @if (item.CanApprove)
+                        {
+                            <MudButton Class="th-review-approve" Variant="Variant.Filled" Color="Color.Primary"
+                                       Disabled="@(_busy || (needsReason && string.IsNullOrWhiteSpace(_reasons.GetValueOrDefault(item))))"
+                                       OnClick="@(() => DecideAsync(item, true))">@Marks["ReviewApprove"]</MudButton>
+                        }
+                        <MudButton Class="th-review-reject" Disabled="_busy" OnClick="@(() => DecideAsync(item, false))">
+                            @Marks["ReviewReject"]
+                        </MudButton>
+                    </MudStack>
+                </MudStack>
+            }
+            @if (page.TotalPages > 1)
+            {
+                <MudPagination Count="page.TotalPages" Selected="page.Page" SelectedChanged="LoadAsync" Disabled="_busy" />
+            }
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    private readonly Dictionary<PendingReviewHttpResponse, string?> _reasons = [];
+    private PagedHttpResponseOfPendingReviewHttpResponse? _page;
+    private bool _busy;
+    private string[] _errors = [];
+
+    private Task LoadAsync(int page) => RunAsync(page, null);
+
+    private Task DecideAsync(PendingReviewHttpResponse item, bool accepted) =>
+        RunAsync(1, () => Attendance.DecideAttendanceReviewAsync(item.EnrollmentId, item.TrainingOccurrenceId,
+            new DecideAttendanceReviewHttpRequest
+            {
+                ExpectedMark = item.CurrentMark,
+                RequestedAt = item.RequestedAt,
+                Appeal = item.Appeal,
+                Accepted = accepted,
+                Reason = accepted ? _reasons.GetValueOrDefault(item)?.Trim() : null
+            }));
+
+    private async Task RunAsync(int page, Func<Task>? decide)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errors = [];
+        try
+        {
+            if (decide is not null)
+            {
+                await decide();
+            }
+
+            _page = await Attendance.GetPendingReviewsAsync(page, 10);
+            _reasons.Clear();
+        }
+        catch (ApiException<ProblemDetails> refusal)
+        {
+            if (refusal.StatusCode != 400)
+            {
+                _page = null;
+                _reasons.Clear();
+            }
+            _errors = refusal.StatusCode == 409 ? [Marks["ReviewChanged"]]
+                : [.. ProblemDetailsMessages.Read(refusal.Result, Marks["ReviewFailed"])];
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception.GetType().Name);
+            _errors = [Marks["ReviewFailed"]];
+            _page = null;
+            _reasons.Clear();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

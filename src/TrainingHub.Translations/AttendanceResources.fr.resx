@@ -205,4 +205,67 @@
     <value>Cette correction modifie le calcul du remboursement pour tous les participants.</value>
   </data>
   <data name="OfferSupport" xml:space="preserve"><value>Deux absences enregistrées. Proposez votre aide en privé.</value></data>
+  <data name="ReviewTitle" xml:space="preserve">
+    <value>Corrections de présence</value>
+  </data>
+  <data name="ReviewWindow" xml:space="preserve">
+    <value>Demandez une correction dans les 30 jours suivant la fin du cours. Vous pouvez introduire un seul recours dans les 7 jours suivant un refus.</value>
+  </data>
+  <data name="ReviewReceipt" xml:space="preserve">
+    <value>Demande du {0} pour « {1} ». {2}</value>
+  </data>
+  <data name="AppealReceipt" xml:space="preserve">
+    <value>Recours du {0} pour « {1} ». {2}</value>
+  </data>
+  <data name="ReviewPending" xml:space="preserve">
+    <value>En attente de décision.</value>
+  </data>
+  <data name="ReviewApproved" xml:space="preserve">
+    <value>Demande acceptée.</value>
+  </data>
+  <data name="ReviewRejected" xml:space="preserve">
+    <value>Demande refusée.</value>
+  </data>
+  <data name="ReviewEscalated" xml:space="preserve">
+    <value>Absence de pointage signalée à l’administration. Seul le formateur peut saisir la première présence pendant la période de pointage.</value>
+  </data>
+  <data name="AppealPrompt" xml:space="preserve">
+    <value>Choisissez une présence pour envoyer votre recours.</value>
+  </data>
+  <data name="ReviewPrompt" xml:space="preserve">
+    <value>Choisissez une présence pour demander une correction.</value>
+  </data>
+  <data name="ReviewFailed" xml:space="preserve">
+    <value>Impossible de traiter la demande. Actualisez pour vérifier son état.</value>
+  </data>
+  <data name="ReviewQueue" xml:space="preserve">
+    <value>Afficher les corrections de présence en attente</value>
+  </data>
+  <data name="ReviewEmpty" xml:space="preserve">
+    <value>Aucune correction de présence en attente.</value>
+  </data>
+  <data name="ReviewEvidence" xml:space="preserve">
+    <value>À la demande, « {0} ». Présence actuelle, « {1} ».</value>
+  </data>
+  <data name="ReviewEntry" xml:space="preserve">
+    <value>Inscription {0}</value>
+  </data>
+  <data name="ReviewApprove" xml:space="preserve">
+    <value>Accepter la demande</value>
+  </data>
+  <data name="ReviewReject" xml:space="preserve">
+    <value>Refuser la demande</value>
+  </data>
+  <data name="ReviewTime" xml:space="preserve">
+    <value>Décision du {0} à {1}.</value>
+  </data>
+  <data name="SendReview" xml:space="preserve">
+    <value>Demander « {0} »</value>
+  </data>
+  <data name="SendAppeal" xml:space="preserve">
+    <value>Introduire un recours pour « {0} »</value>
+  </data>
+  <data name="ReviewChanged" xml:space="preserve">
+    <value>La demande ou la présence a changé. Actualisez et vérifiez avant de réessayer.</value>
+  </data>
 </root>

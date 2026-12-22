@@ -1,3 +1,4 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using AwesomeAssertions;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Close;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectMark;
@@ -447,5 +448,53 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             TrainingOccurrenceId = day,
             Minutes = 20
         }, saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>Refusing a stale or duplicate request saves neither a mark nor a decision.</summary>
+    [Fact]
+    public async Task Review_RejectsStaleEvidenceAndAllowsAppeal()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync();
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
+        _fixture.Now = DuringTheDay.AddDays(1);
+        var challenge = new RequestAttendanceReviewCommand
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            RequestedMark = "Present",
+            Appeal = false
+        };
+        (await _fixture.SendAsync(challenge)).ShouldBeSuccess();
+        (await _fixture.SendAsync(challenge, saveFails: new InvalidOperationException()))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.GetPendingReviewsAsync()).Items.Should().BeEmpty();
+        _fixture.ActingForCenter = true;
+        var pending = (await _fixture.GetPendingReviewsAsync()).Items.Single();
+        pending.CanApprove.Should().BeFalse();
+        _fixture.ActingForCenter = false;
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+
+        DecideAttendanceReviewCommand Reject(string expected) => new()
+        {
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            ExpectedMark = expected,
+            RequestedAt = pending.RequestedAt,
+            Appeal = false,
+            Accepted = false
+        };
+
+        (await _fixture.SendAsync(Reject("Late"))).ShouldContainError(ErrorCodes.NotFound);
+        _fixture.ActingForCenter = true;
+        (await _fixture.SendAsync(Reject(pending.CurrentMark))).ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.SendAsync(Reject("Late"))).ShouldBeSuccess();
+        (await _fixture.GetPendingReviewsAsync()).Items.Should().BeEmpty();
+        _fixture.ActingForCenter = false;
+        var receipt = (await _fixture.GetEnrollmentAsync(enrollment))!.AttendanceReviews.Single();
+        receipt.Accepted.Should().BeFalse();
+        receipt.CurrentMark.Should().Be("Late");
+        receipt.CanRequest.Should().BeTrue();
     }
 }

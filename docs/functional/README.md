@@ -98,6 +98,9 @@ the 12-month alert window (OPEN-25).
    Administrators can correct a recorded mark with a confidential reason even after the
    trainer deadline. Further changes to that mark require another administrative correction
    (ATT-13, ADM-07).
+   From their participation summary, participants can request a correction within 30 days of
+   the end of class and appeal once within seven days of refusal. Administration handles
+   requests and follows up on missing marks with the trainer (ATT-31).
    After an interruption the trainer declares teaching minutes excluding breaks.
    Administrators can review teaching time by date, including occurrences with no
    marks, and correct a disputed presumption or declaration with a confidential reason.

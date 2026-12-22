@@ -7,6 +7,9 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 /// </summary>
 public sealed record EnrollmentDto
 {
+    /// <summary>Reviewable entries and receipts on the owner's detail only.</summary>
+    public IReadOnlyList<AttendanceReceiptDto> AttendanceReviews { get; init; } = [];
+
     /// <summary>Current participation counts on the owner's detail only.</summary>
     public ParticipationSummaryDto? Participation { get; init; }
 

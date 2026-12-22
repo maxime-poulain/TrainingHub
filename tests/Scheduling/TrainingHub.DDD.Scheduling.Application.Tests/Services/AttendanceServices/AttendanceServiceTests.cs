@@ -1,3 +1,5 @@
+using TrainingHub.Shared.Common.Pagination;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using AwesomeAssertions;
 using TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 using TrainingHub.DDD.Scheduling.Application.Tests.Helpers;
@@ -428,5 +430,43 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         var record = (await _fixture.ReadSheetAsync(day))!.Outcome!.TeachingRecords.Single();
         record.AuthorId.Should().Be(_fixture.Administrator);
         record.Reason!.Text.Should().Be("Class did not take place");
+    }
+
+    /// <summary>A pending review belongs to one participant and can only be decided by the center.</summary>
+    [Fact]
+    public async Task Review_OnlyAdministrationCanChangeTheEvidence()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Absent")).ShouldBeSuccess();
+        _fixture.Now = DuringTheDay.AddDays(1);
+        (await CloseAsync(session, day)).ShouldBeSuccess();
+
+        _fixture.NameTraining((await _fixture.ReadBackAsync(session)).TrainingId, "Practical DDD");
+        var request = new AttendanceReviewRequest("Late", false);
+        (await _fixture.RunAsMemberAsync(service => service.RequestAttendanceReviewAsync(enrollment, day, request)))
+            .ShouldBeSuccess();
+        var detail = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment))).ShouldBeSuccess();
+        detail.Statement.Should().BeNull();
+        detail.AttendanceReviews.Single().CurrentMark.Should().Be("Absent");
+        var decision = new AttendanceDecisionRequest(_fixture.Now, false, "Absent", true, "Register");
+        (await _fixture.RunAttendanceAsync(service => service.DecideAttendanceReviewAsync(enrollment, day, decision),
+            saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+        (await _fixture.RunAttendanceAsync(service => service.GetPendingReviewsAsync(new PageRequest()))).Items.Should().BeEmpty();
+
+        _fixture.ActingForCenter = true;
+        var page = await _fixture.RunAttendanceAsync(service => service.GetPendingReviewsAsync(new PageRequest()));
+        page.Items.Single().Firstname.Should().Be("Ada");
+        (await _fixture.RunAttendanceAsync(service => service.DecideAttendanceReviewAsync(enrollment, day, decision)))
+            .ShouldBeSuccess();
+        _fixture.ActingForCenter = false;
+        var reviewed = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment))).ShouldBeSuccess();
+        reviewed.AttendanceReviews.Single().Accepted.Should().BeTrue();
+        reviewed.Statement!.Occurrences.Single().Mark.Should().Be("Late");
+        _fixture.SignInAsAnotherMember();
+        (await _fixture.RunAsMemberAsync(service => service.RequestAttendanceReviewAsync(enrollment, day, request)))
+            .ShouldContainError(ErrorCodes.NotFound);
     }
 }

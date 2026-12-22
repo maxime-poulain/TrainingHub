@@ -330,4 +330,21 @@ public sealed class EnrollmentController(IEnrollmentApplicationService enrollmen
             enrollmentId, trainingOccurrenceId, cancellationToken);
         return result.Match<ActionResult>(NoContent, EnrollmentFailure);
     }
+
+    /// <summary>Request review of a mark on the caller’s enrollment.</summary>
+    [HttpPost("{enrollmentId:guid}/occurrences/{trainingOccurrenceId:guid}/review")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RequestAttendanceReviewAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] RequestAttendanceReviewHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentApplicationService.RequestAttendanceReviewAsync(
+            enrollmentId, trainingOccurrenceId, request.ToApplicationRequest(), cancellationToken);
+        return result.Match<ActionResult>(NoContent, EnrollmentFailure);
+    }
 }

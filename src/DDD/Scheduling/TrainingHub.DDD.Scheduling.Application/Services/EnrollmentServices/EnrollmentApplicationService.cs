@@ -21,6 +21,10 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.EnrollmentServices;
 /// </summary>
 public interface IEnrollmentApplicationService
 {
+    /// <summary>Request review of a mark on the caller’s enrollment.</summary>
+    Task<Result> RequestAttendanceReviewAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        AttendanceReviewRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Declare an absence before the occurrence starts.</summary>
     Task<Result> ReportAbsenceAsync(Guid enrollmentId, Guid trainingOccurrenceId, ReportAbsenceRequest request,
         CancellationToken cancellationToken = default);
@@ -339,4 +343,10 @@ public sealed class EnrollmentApplicationService(
         CancellationToken cancellationToken = default)
         => AbsenceChange.ChangeAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId,
             trainingOccurrenceId, UserId.Create(currentUserService.UserId), null, timeProvider.GetUtcNow(), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result> RequestAttendanceReviewAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        AttendanceReviewRequest request, CancellationToken cancellationToken = default)
+        => AttendanceReviewChange.RequestAsync(enrollmentRepository, sheets, unitOfWork, enrollmentId,
+            trainingOccurrenceId, UserId.Create(currentUserService.UserId), request, timeProvider.GetUtcNow(), cancellationToken);
 }

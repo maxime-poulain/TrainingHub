@@ -72,4 +72,34 @@ public static class AdministrativeAttendanceChange
             Result.Failure);
         return await AttendanceChange.SaveAsync(sheetRepository, unitOfWork, sheet, correctionResult, cancellationToken);
     }
+
+    /// <summary>Save the decision and any resulting mark correction together.</summary>
+    public static async Task<Result> DecideAsync(IAttendanceSheetRepository sheets, ISchedulingUnitOfWork unitOfWork,
+        Guid enrollmentId, Guid occurrenceId, ICurrentUserService caller, AttendanceDecisionRequest request,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(sheets);
+        ArgumentNullException.ThrowIfNull(caller);
+        var sheet = caller.CanActForCenter
+            ? await sheets.GetByOccurrenceAsync(TrainingOccurrenceId.Create(occurrenceId), cancellationToken)
+            : null;
+        if (sheet is null)
+        {
+            return Result.Failure(ErrorCodes.NotFound, "No such attendance review.");
+        }
+
+        var errors = new ErrorCollection();
+        AttendanceMark? expected = null;
+        AttendanceCorrectionReason? reason = null;
+        AttendanceMark.Parse(request.ExpectedMark).Switch(value => expected = value, errors.AddErrors);
+        if (request.Accepted && request.Reason is not null)
+        {
+            AttendanceCorrectionReason.Create(request.Reason).Switch(value => reason = value, errors.AddErrors);
+        }
+
+        var result = errors.Match(() => sheet.DecideAttendanceReview(EnrollmentId.Create(enrollmentId), expected!,
+            request.RequestedAt, request.Appeal, request.Accepted, reason, UserId.Create(caller.UserId), now), Result.Failure);
+        return await AttendanceChange.SaveAsync(sheets, unitOfWork, sheet, result, cancellationToken);
+    }
 }

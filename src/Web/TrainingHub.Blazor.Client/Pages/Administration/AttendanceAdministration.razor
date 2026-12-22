@@ -14,6 +14,7 @@
         <MudText Typo="Typo.h4" HtmlTag="h1">@Common["ManageAttendance"]</MudText>
         @if (_selected is null)
         {
+            <AttendanceReviews />
             <TeachingTimeReview />
             <MudPaper Outlined="true" Class="pa-4">
                 <AbsenceReports ReadReports="@(page => Attendance.GetPendingAbsencesAsync(page, PageSize))" Review="ReviewAbsenceAsync" />

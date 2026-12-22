@@ -20,6 +20,13 @@ namespace TrainingHub.DDD.Scheduling.Application.Services.AttendanceServices;
 /// </summary>
 public interface IAttendanceApplicationService
 {
+    /// <summary>Decide a pending challenge.</summary>
+    Task<Result> DecideAttendanceReviewAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        AttendanceDecisionRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Read unresolved attendance challenges and escalations.</summary>
+    Task<PagedResult<PendingReviewDto>> GetPendingReviewsAsync(PageRequest paging, CancellationToken cancellationToken = default);
+
     /// <summary>Read pending requests as an administrator.</summary>
     Task<PagedResult<AbsenceReportDto>> GetPendingAbsencesAsync(PageRequest paging, CancellationToken cancellationToken = default);
 
@@ -313,4 +320,20 @@ public sealed class AttendanceApplicationService(
                 .PendingAsync(paging, accountNames, cancellationToken)
             : Task.FromResult(new PagedResult<AbsenceReportDto>([], paging.Page, paging.PageSize, 0));
     }
+
+    /// <inheritdoc />
+    public Task<PagedResult<PendingReviewDto>> GetPendingReviewsAsync(PageRequest paging, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paging);
+        return currentUserService.CanActForCenter
+            ? absenceLookup.GetPendingReviewsAsync(timeProvider.GetUtcNow(), cancellationToken)
+                .PendingReviewsAsync(paging, accountNames, cancellationToken)
+            : Task.FromResult(new PagedResult<PendingReviewDto>([], paging.Page, paging.PageSize, 0));
+    }
+
+    /// <inheritdoc />
+    public Task<Result> DecideAttendanceReviewAsync(Guid enrollmentId, Guid trainingOccurrenceId,
+        AttendanceDecisionRequest request, CancellationToken cancellationToken = default)
+        => AdministrativeAttendanceChange.DecideAsync(sheetRepository, unitOfWork, enrollmentId,
+            trainingOccurrenceId, currentUserService, request, timeProvider.GetUtcNow(), cancellationToken);
 }

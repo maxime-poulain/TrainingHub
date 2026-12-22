@@ -16,7 +16,7 @@ may justify preserving evidence while the entry has already stopped influencing 
 | Data and purpose | Operational limit | Start of the period |
 |---|---|---|
 | Enrollment details and seat changes for session administration | 24 calendar months | Withdrawal, refusal, exclusion or cancellation time for an ended enrollment. For a confirmed enrollment, the last occurrence end or earlier session cancellation. |
-| Attendance marks and correction history for attendance disputes | 24 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
+| Attendance marks, review requests, appeals, decisions and correction history for attendance disputes | 24 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
 | Observations, evaluations, all revisions, comments and conduct motives | 12 calendar months | Scheduled end of the occurrence, or the interruption time if it ended early. |
 | Refusal motive and explanation (#244) | 12 calendar months | Time of refusal. |
 | The enrollment's link to the participant's account, and its discipline details | 24 calendar months, then 31 days | The enrollment's own end, as for its details. |
@@ -58,7 +58,7 @@ including a refusal on hold. The enrollment remains searchable for 24 months. Th
 | Store | Current behavior and policy implications |
 |---|---|
 | Identity and Scheduling | Erasure removes the account name. Scheduling withdraws confirmed seats in published sessions that have yet to start. It retains the enrollment, including the participant ID, agreed price, agreed title and seat changes. The ID links records across sessions until cleanup unlinks each enrollment, 31 days after its operational window (ENR-20, ERA-05–07, RET-04). |
-| Attendance sheets | `AttendanceEntriesDocument` stores enrollment IDs, marks, correction history and private observations in `Entries`. `EvaluationsDocument` stores every revision, including scores, comments and conduct motives, in `Evaluations`. Free text may identify people. Removing an enrollment alone leaves those JSON records in place (ATT-05, ATT-27, EVA-01–05). |
+| Attendance sheets | `ReviewsDocument` stores the enrollment and participant IDs, requested and original marks, submission time, appeal flag, reviewer ID, decision and review time in `Reviews` (ATT-31). `AttendanceEntriesDocument` stores enrollment IDs, marks, correction history and private observations in `Entries`. `EvaluationsDocument` stores every revision, including scores, comments and conduct motives, in `Evaluations`. Free text may identify people. Removing an enrollment alone leaves those JSON records in place (ATT-05, ATT-27, EVA-01–05). |
 | Refusals | The 12-month cleanup removes the motive and explanation outside held sessions. The status survives the 24-month visibility window to enforce the same-session ban and preserve refund evidence (ENR-35–37, FIN-23). |
 | Delivery and operations | An erasure message carries the account ID and email. By default the outbox sweeps delivered messages after 14 days. Pending and poison messages require separate review. API file logging defaults to 31 retained files (ERA-07, `OutboxOptions`, `ApiLoggingOptions`). |
 
@@ -182,7 +182,7 @@ restore checks and handling of undeliverable messages before rollout.
 | One participant has grades of 8 and 0 from two occurrences. The 8 expires first. | The mean changes from 4 to 0 with one counted grade. When the 0 expires, the mean is null and the count is zero. No historical average survives. |
 | A session of ten participants once averaged 7.5. All evaluations expire. | No group average survives, even if it would be anonymous. |
 | An account is erased after a warning was queued. | A direct history link stops working and the warning is suppressed, even if the worker has yet to run. |
-| An attendance mark expires before the nightly cleanup. | Neither host allows a correction at the cutoff, even while the mark remains in storage. |
+| An attendance mark expires before the nightly cleanup. | Neither host displays a review or allows a request, decision or correction at the cutoff, even while the mark remains in storage. |
 | A negative evaluation relates to an occurrence ending March 4, 2026 at 10:00 UTC. | It can count at 09:59 UTC on March 4, 2027. At 10:00 UTC it drops out, even if cleanup has yet to run. |
 | A positive evaluation becomes negative between enrollment and a retry. | The retry adds no warning about that evaluation. |
 | A notice for the March 4 entry queued at 09:59 UTC is retried at 10:01 UTC. | Omit the expired entry. If it was the only one, send no warning. The ordinary enrollment notice still applies. |
