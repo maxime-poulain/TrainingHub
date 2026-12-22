@@ -136,4 +136,50 @@ public sealed class AttendanceAdministrationController(
             request.ToApplicationRequest(), cancellationToken);
         return Corrected(result);
     }
+
+    /// <summary>Page pending requests and missing marks.</summary>
+    [HttpGet("reviews")]
+    [ProducesResponseType(typeof(PagedHttpResponse<PendingReviewHttpResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedHttpResponse<PendingReviewHttpResponse>>> GetPendingReviewsAsync(
+        [FromQuery] PaginationHttpRequest? pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var page = await attendance.GetPendingReviewsAsync(pagination.ToPageRequest(), cancellationToken);
+        return Ok(page.ToHttp(items => items.Select(item => item.ToHttp()).ToList()));
+    }
+
+    /// <summary>Decide a pending challenge.</summary>
+    [HttpPost("occurrences/{trainingOccurrenceId:guid}/enrollments/{enrollmentId:guid}/review")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DecideAttendanceReviewAsync(
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [FromBody] DecideAttendanceReviewHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await attendance.DecideAttendanceReviewAsync(
+            enrollmentId, trainingOccurrenceId, request.ToApplicationRequest(), cancellationToken);
+        return Corrected(result);
+    }
+
+    /// <summary>Correct one participant’s attendance times.</summary>
+    [HttpPost("occurrences/{trainingOccurrenceId:guid}/enrollments/{enrollmentId:guid}/time-corrections")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CorrectTimeAsync(
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] CorrectAttendanceTimeHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await corrections.CorrectTimeAsync(
+            trainingOccurrenceId, enrollmentId, request.ToApplicationRequest(), cancellationToken);
+        return Corrected(result);
+    }
 }

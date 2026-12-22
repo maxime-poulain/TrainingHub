@@ -1,5 +1,8 @@
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Reviews;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.PersonalCalendars.GetByCurrentMember;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.CorrectTime;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.RecordTime;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
@@ -30,6 +33,7 @@ using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetByCurrentParticipant;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetById;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Leave;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Reconfirm;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.OfferedSessions.GetByTrainingId;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.TrainingSessions.Cancel;
@@ -858,4 +862,67 @@ public static class HttpToApplicationMappings
             Accepted = request.Accepted
         };
     }
+
+    /// <summary>Read pending attendance requests.</summary>
+    public static GetPendingReviewsByCurrentAdministratorQuery ToPendingReviewsQuery(PaginationHttpRequest? pagination)
+        => new() { Paging = pagination.ToPageRequest() };
+
+    /// <summary>Decide a pending challenge.</summary>
+    public static DecideAttendanceReviewCommand ToCommand(this DecideAttendanceReviewHttpRequest request,
+        Guid enrollmentId, Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new DecideAttendanceReviewCommand
+        {
+            EnrollmentId = enrollmentId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            RequestedAt = request.RequestedAt,
+            Appeal = request.Appeal,
+            ExpectedMark = request.ExpectedMark,
+            Accepted = request.Accepted,
+            Reason = request.Reason
+        };
+    }
+
+    /// <summary>Request review of a mark on the caller’s enrollment.</summary>
+    public static RequestAttendanceReviewCommand ToCommand(this RequestAttendanceReviewHttpRequest request,
+        Guid enrollmentId, Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new RequestAttendanceReviewCommand
+        {
+            EnrollmentId = enrollmentId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            RequestedMark = request.RequestedMark,
+            Appeal = request.Appeal
+        };
+    }
+
+    /// <summary>Address the attendance times to the reviewed entry.</summary>
+    public static CorrectAttendanceTimeCommand ToCommand(this CorrectAttendanceTimeHttpRequest request,
+        Guid trainingOccurrenceId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new CorrectAttendanceTimeCommand
+        {
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            Time = request.ToTimeRequest()
+        };
+    }
+
+    /// <summary>Address the observed times to one participant.</summary>
+    public static RecordAttendanceTimeCommand ToCommand(this AttendanceTimeHttpRequest request,
+        Guid trainingSessionId, Guid trainingOccurrenceId, Guid enrollmentId)
+        => new()
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            Time = request.ToTimeRequest()
+        };
+
+    /// <summary>Reconfirms the schedule the caller saw.</summary>
+    public static ReconfirmEnrollmentCommand ToReconfirmEnrollmentCommand(Guid enrollmentId, Guid firstScheduleId) =>
+        new(enrollmentId, firstScheduleId);
 }

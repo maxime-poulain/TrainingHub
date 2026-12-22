@@ -40,7 +40,7 @@ public sealed class OccurrenceReminderPersistenceTests(SchedulingDatabase databa
     [Fact]
     public async Task TwoHostsOwedTheSameReminder_TheSecondIsRefused_AndOneFactIsStaged()
     {
-        var enrollmentId = await AConfirmedSeatAsync();
+        var enrollmentId = await AConfirmedSeatAsync(database);
         await using var first = database.OpenScope();
         await using var second = database.OpenScope();
         var lateLedger = second.ServiceProvider.GetRequiredService<IOccurrenceReminderLedger>();
@@ -80,7 +80,7 @@ public sealed class OccurrenceReminderPersistenceTests(SchedulingDatabase databa
             scope.ServiceProvider.GetRequiredService<ISchedulingUnitOfWork>(),
             new HalfADayBeforeClock());
 
-    private async Task<Guid> AConfirmedSeatAsync()
+    internal static async Task<Guid> AConfirmedSeatAsync(SchedulingDatabase database)
     {
         var (session, calendar) = Sessions.Published();
         var enrollment = (await EnrollmentDomainService.EnrollAsync(

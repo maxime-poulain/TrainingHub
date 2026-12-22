@@ -24,6 +24,9 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
     /// </summary>
     internal const string EntriesField = "_entries";
 
+    /// <summary>The field containing requests and decisions.</summary>
+    internal const string ReviewsField = "_reviews";
+
     /// <summary>The field containing the ordered evaluation revisions.</summary>
     internal const string EvaluationsField = "_evaluations";
 
@@ -76,6 +79,15 @@ public sealed class AttendanceSheetConfiguration : AggregateRootTypeConfiguratio
                 evaluations => EvaluationsDocument.Write(evaluations),
                 json => EvaluationsDocument.Read(json),
                 ValueList.Comparer<OccurrenceEvaluation>())
+            .IsRequired();
+
+        builder.Ignore(sheet => sheet.Reviews);
+        builder.Property<List<AttendanceReview>>(ReviewsField)
+            .HasColumnName("Reviews")
+            .HasConversion(
+                reviews => ReviewsDocument.Write(reviews),
+                json => ReviewsDocument.Read(json),
+                ValueList.Comparer<AttendanceReview>())
             .IsRequired();
 
         builder.Ignore(sheet => sheet.Entries);

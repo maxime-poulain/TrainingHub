@@ -9,6 +9,9 @@ namespace TrainingHub.Shared.Scheduling.Application.Queries;
 /// <summary>Recorded attendance for one participant or a batch of namesakes.</summary>
 public interface IAttendanceLookupRepository
 {
+    /// <summary>Unresolved challenges to retained marks, including missing marks.</summary>
+    IAsyncEnumerable<PendingReview> GetPendingReviewsAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Pending justification requests before the review deadline.</summary>
     IAsyncEnumerable<PendingAbsence> GetPendingAbsencesAsync(DateTimeOffset now, CancellationToken cancellationToken);
 
@@ -41,6 +44,12 @@ public sealed class RecordedAttendance
     /// <summary>What became of the occurrence.</summary>
     public OccurrenceOutcome? Outcome { get; init; }
 
+    /// <summary>The participant's time evidence.</summary>
+    public IReadOnlyList<AttendanceTime> Times { get; init; } = [];
+
+    /// <summary>Current duration when established.</summary>
+    public int? AttendedMinutes { get; init; }
+
     /// <summary>The current mark alone.</summary>
     public required AttendanceMark Mark { get; init; }
 }
@@ -57,3 +66,7 @@ public sealed record RecordedTeaching(
 /// <summary>One actionable request with the current occurrence schedule.</summary>
 public sealed record PendingAbsence(TrainingSessionId SessionId, TrainingOccurrenceId OccurrenceId,
     OccurrenceSchedule Schedule, EnrollmentId EnrollmentId, UserId Participant, DateTimeOffset ReportedAt);
+
+/// <summary>One request alongside the latest evidence.</summary>
+public sealed record PendingReview(TrainingOccurrenceId OccurrenceId, DateTimeOffset StartsAt,
+    AttendanceReview Review, AttendanceMark Current, bool CanApprove);

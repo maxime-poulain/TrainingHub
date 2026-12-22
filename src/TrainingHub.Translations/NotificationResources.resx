@@ -600,4 +600,16 @@
   <data name="RemoteSeatOfferedBody" xml:space="preserve">
     <value>{0} starts on {1} at {2}. The full session costs €{3} including VAT. Accept before {4} (Brussels time) to enroll remotely.</value>
   </data>
+  <data name="ReconfirmationSubject" xml:space="preserve">
+    <value>Will you attend your upcoming session?</value>
+  </data>
+  <data name="ReconfirmationClass" xml:space="preserve">
+    <value>{0} starts on {1} at {2} (Brussels time).</value>
+  </data>
+  <data name="ReconfirmationUntitled" xml:space="preserve">
+    <value>Your session</value>
+  </data>
+  <data name="ReconfirmationAction" xml:space="preserve">
+    <value>In My enrollments, choose Reconfirm attendance to help your trainer prepare. You keep your seat even without a reply. To give it up, withdraw from the session.</value>
+  </data>
 </root>

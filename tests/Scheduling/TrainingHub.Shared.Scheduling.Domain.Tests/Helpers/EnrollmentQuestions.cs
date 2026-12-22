@@ -83,4 +83,8 @@ public sealed class EnrollmentQuestions(bool holdsASeat = false, bool wasRefused
     public void Update(Enrollment enrollment)
     {
     }
+
+    /// <inheritdoc />
+    public Task<(int Reconfirmed, int Pending)> CountRepliesAsync(
+        TrainingSessionId sessionId, FirstScheduleId scheduleId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }

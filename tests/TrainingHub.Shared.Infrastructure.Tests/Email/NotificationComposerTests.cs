@@ -1153,4 +1153,15 @@ public sealed class NotificationComposerTests
         notice.Body.Should().Contain(Recipient).And.Contain("C# basics").And.Contain("129")
             .And.Contain("10:15:30").And.Contain(zone).And.Contain($"/waiting-list/{session}/{request}");
     }
+
+    /// <summary>The participant reads how to reply and what silence means.</summary>
+    [Theory]
+    [InlineData("en", "My enrollments", "keep your seat")]
+    [InlineData("fr", "Mes inscriptions", "gardez votre place")]
+    [InlineData("ru", "Мои записи", "Место сохранится")]
+    public void Reconfirmation_ExplainsHowToReplyInTheRecipientsLanguage(string language, string action, string silence)
+    {
+        var message = _sut.ReconfirmationInvitation(language, Recipient, "Advanced C#", DateTimeOffset.UnixEpoch);
+        message.Body.Should().Contain("Advanced C#").And.Contain(action).And.Contain(silence);
+    }
 }

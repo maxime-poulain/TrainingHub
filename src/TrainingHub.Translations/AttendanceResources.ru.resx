@@ -205,4 +205,89 @@
     <value>Исправление повлияет на расчёт возврата для всех участников.</value>
   </data>
   <data name="OfferSupport" xml:space="preserve"><value>Отмечены два пропуска. Предложите помощь в личной беседе.</value></data>
+  <data name="ReviewTitle" xml:space="preserve">
+    <value>Исправление отметок</value>
+  </data>
+  <data name="ReviewWindow" xml:space="preserve">
+    <value>Подайте запрос в течение 30 дней после окончания занятия. Обжаловать отказ можно один раз в течение 7 дней.</value>
+  </data>
+  <data name="ReviewReceipt" xml:space="preserve">
+    <value>Запрос от {0} на отметку «{1}». {2}</value>
+  </data>
+  <data name="AppealReceipt" xml:space="preserve">
+    <value>Апелляция от {0} на отметку «{1}». {2}</value>
+  </data>
+  <data name="ReviewPending" xml:space="preserve">
+    <value>На рассмотрении.</value>
+  </data>
+  <data name="ReviewApproved" xml:space="preserve">
+    <value>Одобрено.</value>
+  </data>
+  <data name="ReviewRejected" xml:space="preserve">
+    <value>Отказано.</value>
+  </data>
+  <data name="ReviewEscalated" xml:space="preserve">
+    <value>Отсутствие отметки передано администрации. Первую отметку может поставить только преподаватель в период учёта посещаемости.</value>
+  </data>
+  <data name="AppealPrompt" xml:space="preserve">
+    <value>Выберите отметку, чтобы подать апелляцию.</value>
+  </data>
+  <data name="ReviewPrompt" xml:space="preserve">
+    <value>Выберите отметку, чтобы запросить исправление.</value>
+  </data>
+  <data name="ReviewFailed" xml:space="preserve">
+    <value>Не удалось обработать запрос. Обновите страницу и проверьте его статус.</value>
+  </data>
+  <data name="ReviewQueue" xml:space="preserve">
+    <value>Показать запросы на исправление отметок</value>
+  </data>
+  <data name="ReviewEmpty" xml:space="preserve">
+    <value>Нет запросов на исправление отметок.</value>
+  </data>
+  <data name="ReviewEvidence" xml:space="preserve">
+    <value>При подаче запроса — «{0}». Сейчас — «{1}».</value>
+  </data>
+  <data name="ReviewEntry" xml:space="preserve">
+    <value>Запись {0}</value>
+  </data>
+  <data name="ReviewApprove" xml:space="preserve">
+    <value>Одобрить запрос</value>
+  </data>
+  <data name="ReviewReject" xml:space="preserve">
+    <value>Отклонить запрос</value>
+  </data>
+  <data name="ReviewTime" xml:space="preserve">
+    <value>Решение принято {0} в {1}.</value>
+  </data>
+  <data name="SendReview" xml:space="preserve">
+    <value>Запросить отметку «{0}»</value>
+  </data>
+  <data name="SendAppeal" xml:space="preserve">
+    <value>Подать апелляцию на отметку «{0}»</value>
+  </data>
+  <data name="ReviewChanged" xml:space="preserve">
+    <value>Запрос или отметка изменились. Обновите страницу и проверьте данные перед повторной попыткой.</value>
+  </data>
+  <data name="VerifiedMinutes" xml:space="preserve"><value>Подтверждённое время участия (мин): {0}</value></data>
+  <data name="TimeUnknown" xml:space="preserve"><value>Время участия неизвестно</value></data>
+  <data name="TimeHistory" xml:space="preserve"><value>История записей ({0})</value></data>
+  <data name="VisitList" xml:space="preserve"><value>{0} · Присутствие: {1}</value></data>
+  <data name="BreakList" xml:space="preserve"><value>Перерывы: {0}. Окончание занятия: {1}.</value></data>
+  <data name="EditTime" xml:space="preserve"><value>Указать время участия</value></data>
+  <data name="TimeHelp" xml:space="preserve"><value>Укажите время по Брюсселю. Неизвестные часы оставьте пустыми. После каждого возвращения добавьте интервал. Для подсчёта минут подтвердите перерывы и фактическое окончание.</value></data>
+  <data name="Arrival" xml:space="preserve"><value>Приход</value></data>
+  <data name="Departure" xml:space="preserve"><value>Уход</value></data>
+  <data name="BreakStart" xml:space="preserve"><value>Начало перерыва</value></data>
+  <data name="BreakEnd" xml:space="preserve"><value>Конец перерыва</value></data>
+  <data name="RemoveInterval" xml:space="preserve"><value>Удалить интервал</value></data>
+  <data name="AddVisit" xml:space="preserve"><value>Добавить интервал участия</value></data>
+  <data name="AddBreak" xml:space="preserve"><value>Добавить перерыв</value></data>
+  <data name="BreaksKnown" xml:space="preserve"><value>Мне известны все перерывы или их отсутствие</value></data>
+  <data name="ActualEnd" xml:space="preserve"><value>Фактическое окончание занятия</value></data>
+  <data name="TimeReason" xml:space="preserve"><value>Конфиденциальная причина исправления</value></data>
+  <data name="TimeInvalid" xml:space="preserve"><value>Выберите время вне периода перевода часов.</value></data>
+  <data name="SaveTime" xml:space="preserve"><value>Сохранить время участия</value></data>
+  <data name="NoneRecorded" xml:space="preserve"><value>Нет</value></data>
+  <data name="TimeSaved" xml:space="preserve"><value>Время участия сохранено.</value></data>
+  <data name="TimeConflict" xml:space="preserve"><value>Время изменилось. Проверьте его снова.</value></data>
 </root>

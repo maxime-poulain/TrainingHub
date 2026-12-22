@@ -55,7 +55,9 @@ public sealed partial class TrainingSession
 
     private void Postpone(TrainingOccurrence occurrence, DateTimeOffset now, TrainerId? calendarToRelease = null)
     {
+        var first = FirstSchedule;
         occurrence.Postpone(now);
+        RenewIfFirstScheduleChanged(first);
         AddDomainEvent(new TrainerReplacementChangedDomainEvent(
             Id, TrainingId, null, null, TrainerId, null, ReplacementOutcome.Postponed, occurrence.Schedule, occurrence.Id, calendarToRelease));
     }
@@ -155,6 +157,7 @@ public sealed partial class TrainingSession
 
         Result Confirm(OccurrenceReschedule? move) => reserve(selected).Tap(() =>
         {
+            var first = FirstSchedule;
             foreach (var item in selected)
             {
                 if (move is not null)
@@ -166,6 +169,8 @@ public sealed partial class TrainingSession
 
                 item.AssignTo(candidateId == TrainerId ? null : candidateId);
             }
+
+            RenewIfFirstScheduleChanged(first);
         });
     }
 

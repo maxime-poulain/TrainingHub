@@ -39,6 +39,11 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
     /// <summary>The exclusive deadline follows the current schedule, independently of completion.</summary>
     public DateTimeOffset EvaluationDeadline => Schedule.EndsAt + OccurrenceEvaluation.GracePeriod;
 
+    private readonly List<AttendanceReview> _reviews = [];
+
+    /// <summary>Requests and appeals in submission order, including decisions.</summary>
+    public IReadOnlyList<AttendanceReview> Reviews => _reviews.AsReadOnly();
+
     private readonly List<AttendanceEntry> _entries = [];
 
     /// <summary>
@@ -180,6 +185,7 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         if (ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
         {
             _entries.Clear();
+            _reviews.Clear();
         }
         else
         {
@@ -251,8 +257,85 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
             return Result.Success();
         }, Result.Failure);
 
+    /// <summary>Challenge only the participant's own entry, preserving any earlier refusal.</summary>
+    public Result RequestAttendanceReview(Enrollment enrollment, UserId participant, AttendanceMark requested,
+        bool appeal, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(enrollment);
+        ArgumentNullException.ThrowIfNull(participant);
+        ArgumentNullException.ThrowIfNull(requested);
+        var entry = _entries.Find(item => item.EnrollmentId == enrollment.Id);
+        if (entry is null || enrollment.Participant != participant || enrollment.TrainingSessionId != TrainingSessionId
+            || ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
+        {
+            return Result.Failure(ErrorCodes.NotFound, "No such attendance entry.");
+        }
+
+        var last = _reviews.FindLast(item => item.EnrollmentId == enrollment.Id);
+        if (last is { Accepted: null } || appeal != (last is not null))
+        {
+            return ReviewConflict();
+        }
+
+        if (!AttendanceReview.CanRequest(Schedule, Outcome, last, now))
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.ReviewClosed, "The attendance review window is closed.");
+        }
+
+        return AttendanceReview.Create(enrollment.Id, participant, entry.Mark, requested, now, appeal).Match(review =>
+        {
+            _reviews.Add(review);
+            return Result.Success();
+        }, Result.Failure);
+    }
+
+    /// <summary>Apply a decision only to the request and current mark the administrator saw.</summary>
+    public Result DecideAttendanceReview(EnrollmentId enrollmentId, AttendanceMark expectedMark,
+        DateTimeOffset requestedAt, bool appeal, bool accepted, AttendanceCorrectionReason? reason,
+        UserId administrator, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(enrollmentId);
+        ArgumentNullException.ThrowIfNull(expectedMark);
+        ArgumentNullException.ThrowIfNull(administrator);
+        var index = _reviews.FindLastIndex(item => item.EnrollmentId == enrollmentId);
+        if (index < 0 || ParticipantRetention.AttendanceExpired(Schedule.EndsAt, Outcome, now))
+        {
+            return Result.Failure(ErrorCodes.NotFound, "No such attendance review.");
+        }
+
+        var pending = _reviews[index];
+        if (pending.Accepted.HasValue || pending.RequestedAt != requestedAt || pending.Appeal != appeal
+            || _entries.Find(item => item.EnrollmentId == enrollmentId)?.Mark != expectedMark)
+        {
+            return ReviewConflict();
+        }
+
+        return AttendanceReview.Create(enrollmentId, pending.Participant, pending.Original, pending.Requested,
+            requestedAt, appeal, administrator, now, accepted).Match(decision =>
+        {
+            // A trainer may already have supplied the requested mark. Never invent another change.
+            var result = !accepted || expectedMark == pending.Requested
+                ? Result.Success()
+                : reason is null
+                    ? Result.Failure(AttendanceSheetErrorCodes.InvalidCorrectionReason, "Enter a correction reason.")
+                    : CorrectRecordedMark(enrollmentId, expectedMark, pending.Requested, reason, administrator, now);
+            return result.Bind(() =>
+            {
+                _reviews[index] = decision;
+                return Result.Success();
+            });
+        }, Result.Failure);
+    }
+
+    private static Result ReviewConflict()
+        => Result.Failure(ErrorCodes.ConcurrencyConflict, "The request or mark changed. Read it again.");
+
     /// <summary>Correct an existing mark after checking the version the administrator reviewed.</summary>
     public Result CorrectMarkByAdministrator(EnrollmentId enrollmentId, AttendanceMark expectedMark,
+        AttendanceMark mark, AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now)
+        => CorrectRecordedMark(enrollmentId, expectedMark, mark, reason, administratorId, now);
+
+    private Result CorrectRecordedMark(EnrollmentId enrollmentId, AttendanceMark expectedMark,
         AttendanceMark mark, AttendanceCorrectionReason reason, UserId administratorId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(enrollmentId);
@@ -281,6 +364,32 @@ public sealed class AttendanceSheet : AggregateRoot<AttendanceSheetId>
         }
 
         return ReplaceEntry(index, entry.WithCorrection(mark, administratorId, now, reason));
+    }
+
+    /// <summary>Record observations or correct an existing revision within the author's window.</summary>
+    public Result RecordTime(EnrollmentId enrollmentId, AttendanceTime time, int expectedRevision, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(enrollmentId);
+        ArgumentNullException.ThrowIfNull(time);
+        if (time.Schedule != Schedule || time.RecordedAt != now)
+        {
+            return Result.Failure(AttendanceSheetErrorCodes.InvalidAttendanceTime, "Review the current occurrence times.");
+        }
+
+        if (time.Reason is null)
+        {
+            return ChangeEntry(enrollmentId, now, entry => entry.WithTime(time, expectedRevision));
+        }
+
+        var index = _entries.FindIndex(entry => entry.EnrollmentId == enrollmentId);
+        if (index < 0)
+        {
+            return Result.Failure(ErrorCodes.NotFound, "This enrollment has no attendance entry.");
+        }
+
+        return AttendanceMark.CanCorrectAsAdministrator(Schedule, Outcome, now)
+            ? ReplaceEntry(index, _entries[index].WithTime(time, expectedRevision))
+            : Result.Failure(AttendanceSheetErrorCodes.RecordingClosed, "Attendance recording is closed for this occurrence.");
     }
 
     /// <summary>Append a private observation even for an absence, without assigning a score.</summary>

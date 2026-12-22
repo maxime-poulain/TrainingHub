@@ -10,7 +10,7 @@ namespace TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 /// carries the session's trainer nowhere: only that trainer can read it, so the answer would
 /// repeat the caller to the caller.
 /// </remarks>
-public sealed class TrainingSessionDto
+public sealed record TrainingSessionDto
 {
     /// <summary>
     /// The identifier of the session.
@@ -98,4 +98,13 @@ public sealed class TrainingSessionDto
     /// a body (ADR 0010), and an edit sends it back in <c>If-Match</c>.
     /// </summary>
     public byte[] RowVersion { get; init; } = [];
+
+    /// <summary>Participants who reconfirmed the current first class, on the trainer's detail view.</summary>
+    public int? ReconfirmedCount { get; init; }
+
+    /// <summary>Current holders with no reply for this revision, on the trainer's detail view.</summary>
+    public int? PendingCount { get; init; }
+
+    /// <summary>The revision for counting replies on the detail view.</summary>
+    public Guid FirstScheduleId { get; init; }
 }

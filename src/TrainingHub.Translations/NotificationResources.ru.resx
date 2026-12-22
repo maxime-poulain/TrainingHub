@@ -600,4 +600,16 @@
   <data name="RemoteSeatOfferedBody" xml:space="preserve">
     <value>Сессия {0} начнётся {1} в {2}. Стоимость всей сессии — {3} € с НДС. Чтобы записаться дистанционно, примите предложение до {4} (брюссельское время).</value>
   </data>
+  <data name="ReconfirmationSubject" xml:space="preserve">
+    <value>Вы планируете участвовать в предстоящей сессии?</value>
+  </data>
+  <data name="ReconfirmationClass" xml:space="preserve">
+    <value>{0} начинается {1} в {2} по брюссельскому времени.</value>
+  </data>
+  <data name="ReconfirmationUntitled" xml:space="preserve">
+    <value>Ваша сессия</value>
+  </data>
+  <data name="ReconfirmationAction" xml:space="preserve">
+    <value>В разделе «Мои записи» выберите «Повторно подтвердить участие», чтобы помочь преподавателю подготовиться. Место сохранится за вами и без ответа. Чтобы освободить его, отмените запись.</value>
+  </data>
 </root>

@@ -355,6 +355,8 @@ public sealed class TrainingSessionTests : ComponentTest
         }
 
         var published = Reading(TrainingSessionSamples.Published(TrainingId, seatsTaken: 1));
+        published.ReconfirmedCount = 10;
+        published.PendingCount = 2;
         var participant = new SessionParticipantHttpResponse
         {
             EnrollmentId = Guid.CreateVersion7(),
@@ -376,6 +378,7 @@ public sealed class TrainingSessionTests : ComponentTest
         await page.InvokeAsync(() => page.FindComponent<MudTabs>().Instance.ActivatePanelAsync(2, false));
 
         page.WaitForAssertion(() => page.Find(".th-participant-name").TextContent.Should().Contain("Ada"));
+        page.Find(".th-reconfirmation-counts").TextContent.Should().Contain("Attendance reconfirmed by 10. Awaiting a reply from 2.");
         page.FindAll(".th-participant-refuse").Should().HaveCount(actions);
     }
 

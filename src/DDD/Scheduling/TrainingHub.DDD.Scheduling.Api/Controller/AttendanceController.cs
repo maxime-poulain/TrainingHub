@@ -250,4 +250,20 @@ public sealed class AttendanceController(IAttendanceApplicationService attendanc
             trainingSessionId, trainingOccurrenceId, pagination.ToPageRequest(), cancellationToken);
         return reports is null ? NotFound() : Ok(reports.ToHttp(items => items.Select(item => item.ToHttp()).ToList()));
     }
+
+    /// <summary>Record times for one participant.</summary>
+    [Authorize(Policy = ActiveTrainerPolicy.Name)]
+    [HttpPut("{trainingSessionId:guid}/occurrences/{trainingOccurrenceId:guid}/times/{enrollmentId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RecordAttendanceTimeAsync(
+        [NotEmptyIdentifier] Guid trainingSessionId,
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] AttendanceTimeHttpRequest request,
+        CancellationToken cancellationToken = default)
+        => Acted(await attendanceApplicationService.RecordTimeAsync(
+            trainingSessionId, trainingOccurrenceId, enrollmentId, request.ToApplicationRequest(), cancellationToken));
 }

@@ -89,4 +89,10 @@ public sealed class TrainingSessionHttpResponse
     /// Why and when the session was canceled, or absent while it is not.
     /// </summary>
     public TrainingSessionCancellationHttpResponse? Cancellation { get; init; }
+
+    /// <summary>Participants who reconfirmed the current first class, on the trainer's detail view.</summary>
+    public int? ReconfirmedCount { get; init; }
+
+    /// <summary>Current holders with no reply for this revision, on the trainer's detail view.</summary>
+    public int? PendingCount { get; init; }
 }

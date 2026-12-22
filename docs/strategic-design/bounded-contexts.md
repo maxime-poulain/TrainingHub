@@ -161,7 +161,7 @@ holds a `Trainer` instance.
 | **Trainer** | Everything in this context, and only to their own data | Implemented — `ICurrentUserService.TrainerId` |
 | **Visitor** | Browse the public catalog, write to a trainer through it, register, then sign in | Implemented — the reading needs no account (ADR 0062, ADR 0070, ADR 0082) |
 | **Member** | Become a trainer, once, with a name and a contact address | Implemented — `POST /Auth/become-trainer`, which writes the catalog and nothing else (ADR 0126) |
-| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks, review absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover | Implemented — twenty-five endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
+| **Administrator** | Suspend and reinstate a trainer; withhold and release a training; list either, filtered by state; read the delivery backlog and hand a poison message back to the worker, find participants and correct recorded marks and attendance times, review attendance challenges, absence justification requests and disputed teaching minutes, exclude a participant and correct an exclusion, arrange temporary teaching cover | Implemented — twenty-eight endpoints under `/Administration`, behind the `Administrator` role (ADR 0051, ADR 0052, ADR 0055, ADR 0061). Removing a trainer is still not among them, and now by decision rather than by delay: erasure is the account's own act, behind the account's own password (ADR 0085) |
 
 The administrator's row has said three different things in three commits, and the sequence is the point. It
 began by saying the permission was absent — no role was ever granted, so the rules it named could
@@ -317,7 +317,7 @@ verification, the account's language, account erasure.
 - **Language:** `EmailMessage` — a recipient, a subject, a body. Deliberately primitive: the port
   carries no domain type, so the notifier can never grow an opinion about trainers.
 - **Aggregates:** none.
-- **Status:** real. `IEmailSender` is declared in the application layer beside its thirty consumers
+- **Status:** real. `IEmailSender` is declared in the application layer beside its thirty-one consumers
   and implemented by `SmtpEmailSender` over MailKit — Mailpit locally, any relay by configuration
   ([ADR 0031](../adr/0031-send-email-over-smtp-and-prove-it-against-a-real-server.md)). The
   protocol is the boundary: only the infrastructure names the mail client, and a rule holds that
@@ -325,7 +325,7 @@ verification, the account's language, account erasure.
 - **Fed by:** the transactional outbox, end to end. Registration, recovery, verification, address
   changes, the account's erasure, a session completed or canceled, an occurrence moved or
   postponed without a date, a colleague invited, a seat offered, taken, given back or
-  changed for one occurrence, a remote room changed or an occurrence a day away, a training handed
+  changed for one occurrence, a reconfirmation invitation due, a remote room changed or an occurrence a day away, a training handed
   over, and the administration's decisions commit `TrainerCreatedIntegrationEvent`,
   `TrainerContactEmailChangedIntegrationEvent`, `TrainerSuspendedIntegrationEvent`,
   `TrainerReinstatedIntegrationEvent`, `TrainingWithheldIntegrationEvent`,
@@ -337,7 +337,7 @@ verification, the account's language, account erasure.
   `TrainingOccurrencePostponedIntegrationEvent`, `TrainingSessionMaintainedIntegrationEvent`,
   `ParticipantEnrolledIntegrationEvent`, `ParticipantWithdrewIntegrationEvent`, `ParticipantLeftIntegrationEvent`, `EnrollmentRefusedIntegrationEvent`, `TrainerReplacementChangedIntegrationEvent`, `SeatOfferedIntegrationEvent`,
   `ParticipantChangedSeatIntegrationEvent`,
-  `TrainingSessionRemoteAccessChangedIntegrationEvent` and
+  `EnrollmentReconfirmationDueIntegrationEvent`, `TrainingSessionRemoteAccessChangedIntegrationEvent` and
   `TrainingOccurrenceReminderDueIntegrationEvent` with the change itself, or for the last with the
   ledger line that settles it (ADR 0002, ADR 0024,
   ADR 0056, ADR 0082, ADR 0084, ADR 0085, ADR 0090, ADR 0132, ADR 0136, ADR 0139, ADR 0140, ADR 0143, ADR 0155), and the delivery worker hands each fact to the consumer
@@ -505,11 +505,14 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **AttendanceEntry** | One participant's line on a sheet | The enrollment, the seat for that occurrence and one mark; every mark begins `NotRecorded` |
 | **AttendanceCorrection** | A change between recorded marks | The entry keeps both marks, the authenticated author and the instant (ATT-05) |
 | **AttendanceCorrectionReason** | The confidential justification for an administrative correction | Required for each administrative change, 1 to 500 characters after trimming. The trainer sees the change without the reason (ATT-13). |
+| **AttendanceReview** | A challenge to the participant’s own entry on an existing sheet | One pending request per entry. A refusal permits one appeal. Approval follows the administrative correction rules. The receipt expires with the evidence (ATT-31). |
 | **AttendanceObservation** | Private text about one participant on one occurrence | Requires a mark, including Absent. Independent of grades (ATT-27) |
 | **MemberAppointment** | A class a member attends or teaches | Combines a dated schedule with the actual onsite location, when known, to check neighboring trips (ENR-60). |
 | **AbsenceReport** | A declaration for a single occurrence on a confirmed enrollment | Holds the optional request, the administrator who reviewed it, the time and the decision independently of the attendance mark (ATT-29, ATT-30). |
 | **AttendanceMark** | What the trainer saw of one participant during one occurrence | `NotRecorded`, `Present`, `Late` or `Absent`; the trainer takes the last three; a mark proves nothing about the occurrence and refunds nothing |
 | **OccurrenceOutcome** | What happened during one occurrence | `Given`, when the trainer closes the sheet; `NotGiven`, with a cause and an optional confidential note; `Interrupted` when cancellation cuts an occurrence short (ADR 0162), or `PresumedGiven` after seven days without a verdict; recorded once |
+| **AttendanceInterval** | A visit or break observed to the minute | A visit may have just an arrival or departure. A break must have both endpoints (ATT-32) |
+| **AttendanceTime** | A participant’s visits, known breaks and observed end of teaching | The sheet retains attributable revisions and derives minutes only from complete evidence on the current schedule (ATT-32) |
 | **TeachingRecord** | Actual minutes taught excluding breaks | One trainer declaration after interruption. Administrative corrections retain the reviewed history, author, instant and private reason. A disputed presumption may be corrected directly. Only the latest minutes count toward delivery, up to the planned duration (ATT-11, ATT-23, FIN-12, ADR 0182) |
 | **NotGivenCause** | Why a trainer says an occurrence was not given | `TrainerUnavailable`, `VenueUnavailable` or `Other` |
 | **OccurrenceSchedule** | When an occurrence takes place | Two instants, the end after the start; written in Brussels time, and the hour that does not exist or happens twice is refused |
@@ -648,6 +651,9 @@ together through `ISchedulingUnitOfWork`, in `SchedulingDbContext` and the `sche
   ([ADR 0161](../adr/0161-preserve-the-enrollment-verdict-at-the-close.md)).
   A session that has already begun when judged stays published even below its minimum
   ([ADR 0123](../adr/0123-never-cancel-a-session-for-its-minimum-once-it-has-started.md)).
+- A participant may reconfirm the first dated class in the last week (ENR-59). The enrollment
+  records the revision it accepted. Silence leaves the seat and minimum count intact. The trainer
+  alone sees reply totals. Only an unanswered revision warrants an invitation (NOT-34).
 - A session's occupancy is the count of the enrollments that hold a seat in it, and of those its
   cancellation ended: a seat is taken or given back
   by `EnrollmentDomainService` alone, with the enrollment it belongs to. Each occurrence counts the
@@ -783,6 +789,7 @@ Every one of them exists twice, once per application style.
 | Read one own training's sessions | Trainer | `TrainingSession`, a page newest first; a training of somebody else's answers none |
 | Read who holds a seat in one own session | Trainer | `Enrollment`, each named by its account |
 | Open the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, once the occurrence has begun. After cancellation the trainer can only reopen an existing sheet, without changing it (ATT-17) |
+| Record or correct attendance times | Assigned trainer or administrator | The sheet checks the current mark, window and reviewed revision. Administrative changes require a private reason (ATT-32) |
 | Print an attendance statement | Enrollment owner | Scheduling combines the account name and training title with retained evidence from this enrollment alone (ENR-51) |
 | Read a participation summary | Enrollment owner | Scheduling counts the owner’s marks and missing evidence separately. The printable statement still requires confirmed teaching (ENR-51, ENR-57). |
 | Read the attendance sheet of one own occurrence | Trainer | `AttendanceSheet`, each participant named by their account |
@@ -803,6 +810,7 @@ Every one of them exists twice, once per application style.
 | Enroll in a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the training's title is asked of the Catalog once and kept by the enrollment (ENR-49) |
 | Change the seat held for one occurrence | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction; the session's version settles the last seat of the room |
 | Withdraw from a session | Member | `TrainingSession` and `Enrollment`, through `EnrollmentDomainService`, in one transaction |
+| Reconfirm attendance | Participant | `EnrollmentDomainService` checks the current first class revision and the response window. The enrollment keeps the reply (ENR-59). |
 | Leave a session in progress | Participant | `EnrollmentDomainService` ends the enrollment and releases only remaining places. Started classes keep their attendance and evaluations (ENR-58). |
 | Read one own enrollment, or a page of them | Member | `Enrollment`, with the title it keeps and its session, whose training's present title, place on the offer and withholding are asked of the Catalog through `ITrainingTitleQuery` and `ITrainingOfferQuery` (ENR-50) |
 | Read a training's offered sessions | Anybody | `TrainingSession`, published, open to newcomers, enrollment not closed, closing soonest first |

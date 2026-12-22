@@ -28,7 +28,10 @@ internal static class AttendanceEntriesDocument
             [.. entry.Corrections.Select(change => new StoredCorrection(
                 change.PreviousMark.Name, change.NewMark.Name, change.Author.Value, change.CorrectedAt,
                 change.IsAdministrative, change.Reason?.Text))],
-            [.. entry.Observations.Select(note => new StoredObservation(note.Text, note.RecordedAt))])));
+            [.. entry.Observations.Select(note => new StoredObservation(note.Text, note.RecordedAt))],
+            [.. entry.Times.Select(time => new StoredTime(StoredSchedule.From(time.Schedule),
+                [.. time.Visits.Select(Store)], time.Breaks?.Select(Store).ToList(), time.ActualEnd,
+                time.Author.Value, time.RecordedAt, time.Reason?.Text))])));
 
     /// <summary>
     /// Rebuilds the lines of a sheet from its document.
@@ -41,7 +44,8 @@ internal static class AttendanceEntriesDocument
                 stored.Mark,
                 stored.Corrections?.ConvertAll(ReadCorrection),
                 stored.Observations?.ConvertAll(note => StoredValue.Read(
-                    AttendanceObservation.Create(note.Text, note.RecordedAt), Column))),
+                    AttendanceObservation.Create(note.Text, note.RecordedAt), Column)),
+                stored.Times?.ConvertAll(ReadTime)),
             Column));
 
     private static AttendanceCorrection ReadCorrection(StoredCorrection change)
@@ -53,11 +57,28 @@ internal static class AttendanceEntriesDocument
 
     // Sheets written before ADR 0168 only carry the first three fields.
     private sealed record StoredEntry(Guid EnrollmentId, string Seat, string Mark,
-        List<StoredCorrection>? Corrections = null, List<StoredObservation>? Observations = null);
+        List<StoredCorrection>? Corrections = null, List<StoredObservation>? Observations = null,
+        List<StoredTime>? Times = null);
 
     // Every correction written before administrative access was made by the trainer.
     private sealed record StoredCorrection(string PreviousMark, string NewMark, Guid Author, DateTimeOffset CorrectedAt,
         bool IsAdministrative = false, string? Reason = null);
 
     private sealed record StoredObservation(string Text, DateTimeOffset RecordedAt);
+
+    private sealed record StoredInterval(DateTimeOffset? From, DateTimeOffset? Until);
+
+    private sealed record StoredTime(StoredSchedule Schedule, List<StoredInterval> Visits, List<StoredInterval>? Breaks,
+        DateTimeOffset? ActualEnd, Guid Author, DateTimeOffset RecordedAt, string? Reason);
+
+    private static StoredInterval Store(AttendanceInterval interval) => new(interval.From, interval.Until);
+
+    private static AttendanceInterval ReadInterval(StoredInterval interval)
+        => StoredValue.Read(AttendanceInterval.Create(interval.From, interval.Until), Column);
+
+    private static AttendanceTime ReadTime(StoredTime time)
+        => StoredValue.Read(AttendanceTime.Create(time.Schedule.ToSchedule(Column),
+            time.Visits.ConvertAll(ReadInterval), time.Breaks?.ConvertAll(ReadInterval), time.ActualEnd,
+            UserId.Create(time.Author), time.RecordedAt,
+            time.Reason is null ? null : StoredValue.Read(AttendanceCorrectionReason.Create(time.Reason), Column)), Column);
 }

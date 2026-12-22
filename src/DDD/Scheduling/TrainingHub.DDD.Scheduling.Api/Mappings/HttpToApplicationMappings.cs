@@ -308,4 +308,29 @@ public static class HttpToApplicationMappings
         ArgumentNullException.ThrowIfNull(request);
         return new ReviewAbsenceRequest(request.Accepted, request.ReportedAt);
     }
+
+    /// <summary>Decide a pending challenge.</summary>
+    public static AttendanceDecisionRequest ToApplicationRequest(this DecideAttendanceReviewHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new AttendanceDecisionRequest(request.RequestedAt, request.Appeal, request.ExpectedMark, request.Accepted, request.Reason);
+    }
+
+    /// <summary>Request review of a mark on the caller’s enrollment.</summary>
+    public static AttendanceReviewRequest ToApplicationRequest(this RequestAttendanceReviewHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new AttendanceReviewRequest(request.RequestedMark, request.Appeal);
+    }
+
+    /// <summary>Map the reviewed attendance evidence.</summary>
+    public static CorrectAttendanceTimeRequest ToApplicationRequest(this CorrectAttendanceTimeHttpRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return request.ToTimeRequest();
+    }
+
+    /// <summary>Map the observed times.</summary>
+    public static AttendanceTimeRequest ToApplicationRequest(this AttendanceTimeHttpRequest request)
+        => request.ToTimeRequest();
 }

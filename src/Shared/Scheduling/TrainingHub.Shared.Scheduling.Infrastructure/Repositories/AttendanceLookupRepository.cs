@@ -19,4 +19,8 @@ public sealed class AttendanceLookupRepository(SchedulingDbContext schedulingDbC
     /// <inheritdoc />
     public IAsyncEnumerable<PendingAbsence> GetPendingAbsencesAsync(DateTimeOffset now, CancellationToken cancellationToken)
         => schedulingDbContext.GetPendingAbsencesAsync(now, cancellationToken);
+
+    /// <inheritdoc />
+    public IAsyncEnumerable<PendingReview> GetPendingReviewsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+        => schedulingDbContext.GetPendingReviewsAsync(now, cancellationToken);
 }

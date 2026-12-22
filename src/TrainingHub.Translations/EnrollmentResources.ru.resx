@@ -480,4 +480,20 @@
   <data name="AcceptRemoteOffer" xml:space="preserve">
     <value>Принять и записаться дистанционно</value>
   </data>
+  <data name="TimedStatementScope" xml:space="preserve"><value>Учитываются только минуты занятий с подтверждённым временем. Справка не подтверждает результаты оценивания.</value></data>
+  <data name="Reconfirmed" xml:space="preserve">
+    <value>Участие подтверждено повторно.</value>
+  </data>
+  <data name="Reconfirm" xml:space="preserve">
+    <value>Повторно подтвердить участие</value>
+  </data>
+  <data name="ReconfirmationOptional" xml:space="preserve">
+    <value>Место сохранится за вами и без ответа.</value>
+  </data>
+  <data name="ReconfirmationRefused" xml:space="preserve">
+    <value>Перед ответом проверьте актуальное расписание.</value>
+  </data>
+  <data name="ReconfirmationFailed" xml:space="preserve">
+    <value>Не удалось отправить ответ. Попробуйте ещё раз.</value>
+  </data>
 </root>

@@ -55,6 +55,11 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
             .HasConversion(id => id.Value, value => TrainingSessionId.Create(value))
             .IsRequired();
 
+        builder.Property(enrollment => enrollment.InvitedScheduleId)
+            .HasConversion(id => id!.Value, value => FirstScheduleId.Create(value));
+        builder.Property(enrollment => enrollment.ReconfirmedScheduleId)
+            .HasConversion(id => id!.Value, value => FirstScheduleId.Create(value));
+
         builder.Property(enrollment => enrollment.Participant)
             .HasConversion(id => id.Value, value => UserId.Create(value))
             .IsRequired();
