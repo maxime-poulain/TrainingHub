@@ -38,6 +38,9 @@
       <PackageReference Include="AspNetCore.HealthChecks.UI" />
       <PackageReference Include="AspNetCore.HealthChecks.UI.Client" />
       <PackageReference Include="AspNetCore.HealthChecks.UI.InMemory.Storage" />
+      <!-- Loaded by the dashboard's collector, which does not declare it. Excluded from
+           compilation, so no code here can use it. See Directory.Packages.props. -->
+      <PackageReference Include="IdentityModel" ExcludeAssets="compile" />
       <!-- The telemetry pipeline both hosts share: TelemetryExtensions subscribes the SDK to the
            platform's own sources and to the solution's, and exports the three signals over OTLP.
            Wired by that one seam, and a rule keeps the library there. See ADR 0095. -->

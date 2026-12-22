@@ -91,6 +91,18 @@
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <!--
+      Needed by the collector of AspNetCore.HealthChecks.UI 9.0.0 and by nothing written here. The
+      collector uses a type of this assembly on every poll and its package never declares it: it
+      used to arrive through KubernetesClient 15.0.1, which the pin above replaces. Without it each
+      poll fails to load the assembly and the dashboard stays empty. 5.2.0 is the exact version the
+      collector was compiled against. The package is legacy, unlisted and replaced by
+      Duende.IdentityModel, whose assembly has another name and cannot stand in for this one. It
+      has no known vulnerability. Remove this pin and its reference in TrainingHub.Shared.Api once
+      the dashboard's package declares what it needs or stops needing it. HealthTest says when
+      that is safe.
+    -->
+    <PackageVersion Include="IdentityModel" Version="5.2.0" />
+    <!--
       The SMTP and MIME client, under MIT. Microsoft documents System.Net.Mail.SmtpClient as
       obsolete for new development and names this library as its replacement. SMTP is to mail what
       S3 is to storage in ADR 0021: the protocol every provider on the shortlist speaks, so the

@@ -10,7 +10,9 @@ using TrainingHub.Shared.Infrastructure.ThirdParty.Identity;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.Json;
@@ -229,6 +231,13 @@ public abstract class ApiFactory<TEntryPoint>
             // this registration, so a trip moves all of them at once.
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+
+            // The dashboard's collector calls its own host over HTTP, and this host listens on no
+            // port: its client is handed the in-memory server instead. The name is the library's
+            // own, internal to it, so a version that renames it turns HealthTest red.
+            services.AddHttpClient("health-checks")
+                .ConfigurePrimaryHttpMessageHandler(serviceProvider =>
+                    ((TestServer)serviceProvider.GetRequiredService<IServer>()).CreateHandler());
         });
 
         // The suites must behave the same on every machine, and a developer's
@@ -302,6 +311,10 @@ public abstract class ApiFactory<TEntryPoint>
         // and a 500 says nothing on purpose. Without this an assertion reports the status and the
         // cause stays in a stream nobody reads.
         builder.ConfigureLogging(logging => logging.AddProvider(new RecordingLoggerProvider(_serverErrors)));
+
+        // The address the collector completes the dashboard's relative endpoint with. A real host
+        // reads it from the addresses it listens on, and the in-memory server reports none.
+        builder.UseSetting(WebHostDefaults.ServerUrlsKey, "http://localhost");
 
         // The Development file names the local dashboard's OTLP endpoint, and this factory runs
         // under Development; blanked so no suite ever opens an exporter toward a collector that
