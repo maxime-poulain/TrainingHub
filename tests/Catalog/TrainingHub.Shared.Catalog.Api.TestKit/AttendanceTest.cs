@@ -274,14 +274,7 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         var url = $"/TrainingSession/{sessionId}";
-        var status = "Published";
-        for (var attempt = 0; attempt < 40 && status != "Completed"; attempt++)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(250));
-            status = (await trainer.GetFromJsonAsync<JsonElement>(url)).GetProperty("status").GetString();
-        }
-
-        status.Should().Be("Completed", "the attendance worker completes a session whose every day has an outcome");
+        await ShouldBecomeCompletedAsync(trainer, sessionId);
         var detail = await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}");
         var history = (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine"))
             .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
@@ -303,6 +296,74 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         await ShouldBeRefusedWithAsync(
             await member.PutAsJsonAsync($"/Enrollment/{enrollmentId}/occurrences/{dayId}/seat", new { seat = "Onsite" }),
             HttpStatusCode.BadRequest, "TrainingSession.Completed");
+    }
+
+    /// <summary>
+    /// AC-ENR-75, AC-ENR-76 and AC-ENR-78. The participant of a completed session answers its survey once, before the
+    /// deadline. Its trainer and the administration read why there is no average, and never how many people answered.
+    /// </summary>
+    [Fact]
+    public async Task TheSurveyOfACompletedSession_TakesOneAnswer_AndShowsNoAverageOfTooFew()
+    {
+        using var trip = TravelToAMorningInBrussels();
+        var (trainer, sessionId, dayId, enrollmentId, member) = await ADayWithAParticipantAsync();
+        await AdvancePastTheEnrollmentsCloseAsync(trainer, sessionId, TimeSpan.FromMinutes(25));
+        var sheet = Sheet(sessionId, dayId);
+        var answer = $"/Enrollment/{enrollmentId}/feedback";
+        var results = $"/Feedback/{sessionId}";
+        var ratings = new { content = 5, trainer = 4, organization = 3, recommendation = 5 };
+        (await member.PostAsJsonAsync(answer, ratings)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the session is not completed");
+        (await trainer.GetAsync(results)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await trainer.PutAsync(sheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Absent" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{sheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBecomeCompletedAsync(trainer, sessionId);
+
+        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync(answer, ratings), HttpStatusCode.BadRequest, "FeedbackSurvey.NotInvited");
+        (await trainer.PutAsJsonAsync($"{sheet}/marks/{enrollmentId}", new { mark = "Late" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var invitation = (await member.GetFromJsonAsync<JsonElement>($"/Enrollment/{enrollmentId}")).GetProperty("feedback");
+        invitation.GetProperty("answered").GetBoolean().Should().BeFalse();
+
+        await ShouldBeRefusedWithAsync(
+            await member.PostAsJsonAsync(answer, new { content = 5, trainer = 6, organization = 3, recommendation = 5 }),
+            HttpStatusCode.BadRequest, "FeedbackSurvey.InvalidRating");
+        (await member.PostAsJsonAsync(answer, new { content = 5, trainer = 4, organization = 3 })).StatusCode
+            .Should().Be(HttpStatusCode.BadRequest, "every theme is rated");
+        (await member.PostAsJsonAsync(answer, new { content = 5, trainer = 4, organization = 3, recommendation = 5, comment = "Hello" }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest, "no text travels with an answer");
+        (await trainer.PostAsJsonAsync(answer, ratings)).StatusCode.Should().Be(HttpStatusCode.NotFound, "the enrollment is not the trainer's");
+        (await member.PostAsJsonAsync($"/Enrollment/{Guid.Empty}/feedback", ratings)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await member.PostAsJsonAsync(answer, ratings)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync(answer, ratings), HttpStatusCode.Conflict, "FeedbackSurvey.AlreadyAnswered");
+        (await member.GetFromJsonAsync<JsonElement>("/Enrollment/mine")).GetProperty("items")[0]
+            .GetProperty("feedback").GetProperty("answered").GetBoolean().Should().BeTrue();
+
+        var admin = await AuthHelper.SignInAsAdministratorAsync(Factory);
+        var intruder = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        (await intruder.GetAsync(results)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await member.GetAsync(results)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await trainer.GetAsync("/Administration/feedback")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await ShouldReadNoAverageAsync("Open");
+        Factory.Clock.Advance(TimeSpan.FromDays(14));
+        await ShouldReadNoAverageAsync("TooFewAnswers");
+        await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync(answer, ratings), HttpStatusCode.BadRequest, "FeedbackSurvey.Closed");
+
+        async Task ShouldReadNoAverageAsync(string availability)
+        {
+            using var response = await trainer.GetAsync(results);
+            response.Headers.CacheControl!.NoStore.Should().BeTrue();
+            var own = await response.Content.ReadFromJsonAsync<JsonElement>();
+            var listed = (await admin.GetFromJsonAsync<JsonElement>("/Administration/feedback"))
+                .GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+            listed.GetProperty("trainingSessionId").GetGuid().Should().Be(sessionId);
+            listed.GetProperty("trainingTitle").GetString().Should().Be("A training held this morning");
+            foreach (var read in new[] { own, listed.GetProperty("feedback") })
+            {
+                read.GetProperty("availability").GetString().Should().Be(availability);
+                read.EnumerateObject().Where(field => field.Value.ValueKind != JsonValueKind.Null).Select(field => field.Name)
+                    .Should().BeEquivalentTo("availability", "closesAt");
+            }
+        }
     }
 
     /// <summary>Another trainer can read an assessment without gaining access to the sheet or its private notes.</summary>
@@ -1464,6 +1525,19 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             (session.TryGetProperty("access", out var access) && access.ValueKind != JsonValueKind.Null)
                 .Should().BeFalse("a former slot gives no way in");
         }
+    }
+
+    // The attendance worker completes a session whose every day has an outcome, at its next poll.
+    private static async Task ShouldBecomeCompletedAsync(HttpClient trainer, Guid sessionId)
+    {
+        var status = "Published";
+        for (var attempt = 0; attempt < 40 && status != "Completed"; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            status = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}")).GetProperty("status").GetString();
+        }
+
+        status.Should().Be("Completed", "the attendance worker completes a session whose every day has an outcome");
     }
 
     private static async Task ShouldBeRefusedWithAsync(HttpResponseMessage response, HttpStatusCode status, string errorCode)

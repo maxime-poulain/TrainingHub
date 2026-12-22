@@ -576,6 +576,12 @@
   <data name="SessionCompletedThanks" xml:space="preserve">
     <value>Спасибо, что выбрали TrainingHub для обучения.</value>
   </data>
+  <data name="SessionCompletedFeedback" xml:space="preserve">
+    <value>Расскажите, что вы думаете об этой сессии: четыре оценки, без текста. Ваши оценки прибавляются к итогам без вашего имени, и читаются только средние значения. Срок ответа: {0}, {1} по брюссельскому времени.</value>
+  </data>
+  <data name="SessionCompletedFeedbackLink" xml:space="preserve">
+    <value>Поделиться мнением можно здесь: {0}</value>
+  </data>
   <data name="SessionCompletedNext" xml:space="preserve">
     <value>Другие курсы доступны по ссылке {0}</value>
   </data>

@@ -93,6 +93,18 @@
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Подтвердите адрес электронной почты перед записью: все уведомления о сессии приходят на него.</value>
   </data>
+  <data name="FeedbackSurvey.AlreadyAnswered" xml:space="preserve">
+    <value>Вы уже ответили, и ответ нельзя изменить.</value>
+  </data>
+  <data name="FeedbackSurvey.Closed" xml:space="preserve">
+    <value>Опрос закрыт. Ответы принимались в течение 14 дней после завершения сессии.</value>
+  </data>
+  <data name="FeedbackSurvey.InvalidRating" xml:space="preserve">
+    <value>Поставьте каждой теме оценку от 1 до 5.</value>
+  </data>
+  <data name="FeedbackSurvey.NotInvited" xml:space="preserve">
+    <value>Ответить может только участник, посетивший хотя бы одно занятие.</value>
+  </data>
   <data name="Trainer.AlreadySuspended" xml:space="preserve">
     <value>Этот тренер уже приостановлен.</value>
   </data>

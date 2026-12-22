@@ -199,7 +199,7 @@ commands, CI traps, architecture, HTTP, localization, observability, C# style, d
 | Context | Aggregates | Domain services | Persists through |
 |---|---|---|---|
 | **Catalog** | `Trainer`, `Training` | `TrainingTransferDomainService` | `TrainingContext`, `IUnitOfWork` |
-| **Scheduling** | `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet` | `TrainingSessionPlanningDomainService`, `EnrollmentDomainService` | `SchedulingDbContext`, `ISchedulingUnitOfWork` |
+| **Scheduling** | `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey` | `TrainingSessionPlanningDomainService`, `EnrollmentDomainService` | `SchedulingDbContext`, `ISchedulingUnitOfWork` |
 
 A training describes an offer. A session owns its schedule, actual price and seats, and a
 `TrainingOccurrence` changes through its session. The shared Identity store holds accounts: `UserId`

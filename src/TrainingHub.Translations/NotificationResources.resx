@@ -576,6 +576,12 @@
   <data name="SessionCompletedThanks" xml:space="preserve">
     <value>Thank you for choosing TrainingHub for your training.</value>
   </data>
+  <data name="SessionCompletedFeedback" xml:space="preserve">
+    <value>Tell us what you think of this session: four ratings, without any text. Your ratings are added to totals without your name, and only averages are read. Your answer is accepted before {0} at {1}, Brussels time.</value>
+  </data>
+  <data name="SessionCompletedFeedbackLink" xml:space="preserve">
+    <value>Give your opinion here: {0}</value>
+  </data>
   <data name="SessionCompletedNext" xml:space="preserve">
     <value>Explore other training opportunities at {0}</value>
   </data>

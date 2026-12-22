@@ -290,6 +290,7 @@ public static class SchedulingToHttpMappings
                     ]
                 }
                 : null,
+            Feedback = enrollment.Feedback?.ToHttp(),
             FullRefundDue = enrollment.FullRefundDue,
             PartialRefundDue = enrollment.PartialRefundDue,
             RefundPending = enrollment.RefundPending,

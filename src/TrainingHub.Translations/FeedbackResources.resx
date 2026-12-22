@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Anonymity" xml:space="preserve">
+    <value>Your ratings are added to totals without your name. We record that you have answered, but keep no copy of your answer. Once sent, your answer cannot be read back, changed or withdrawn.</value>
+  </data>
+  <data name="Answered" xml:space="preserve">
+    <value>Thank you, your answer has been counted. We keep no copy of it, so it cannot be shown or changed.</value>
+  </data>
+  <data name="Average" xml:space="preserve">
+    <value>{0:F1} out of 5</value>
+  </data>
+  <data name="Content" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Deadline" xml:space="preserve">
+    <value>Answers are accepted before {0} at {1}.</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>The survey could not be loaded.</value>
+  </data>
+  <data name="NoSurvey" xml:space="preserve">
+    <value>There is no survey to answer for this session. A survey is open for 14 days after the session is completed, to participants present at one class or more.</value>
+  </data>
+  <data name="NoSurveyForSession" xml:space="preserve">
+    <value>This session has no survey. Surveys are opened when a session is completed, and sessions completed earlier have none.</value>
+  </data>
+  <data name="NoSurveys" xml:space="preserve">
+    <value>No completed session has a survey yet.</value>
+  </data>
+  <data name="Organization" xml:space="preserve">
+    <value>Organization</value>
+  </data>
+  <data name="Recommendation" xml:space="preserve">
+    <value>Would you recommend this training?</value>
+  </data>
+  <data name="ResultsIntro" xml:space="preserve">
+    <value>Ratings go from 1 to 5. Averages are shown once the survey has closed, and only from 5 answers, which makes one participant’s answer harder to work out.</value>
+  </data>
+  <data name="Scale" xml:space="preserve">
+    <value>Rate each point from 1, very poor, to 5, excellent.</value>
+  </data>
+  <data name="Send" xml:space="preserve">
+    <value>Send my answer</value>
+  </data>
+  <data name="SendAgain" xml:space="preserve">
+    <value>Another answer arrived at the same moment, so yours was not counted. Send it again.</value>
+  </data>
+  <data name="SendFailed" xml:space="preserve">
+    <value>Your answer could not be sent. Try again.</value>
+  </data>
+  <data name="StillOpen" xml:space="preserve">
+    <value>The survey is open until {0} at {1}. Its averages are shown after that.</value>
+  </data>
+  <data name="Tab" xml:space="preserve">
+    <value>Feedback</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Your opinion of the session</value>
+  </data>
+  <data name="TooFewAnswers" xml:space="preserve">
+    <value>Too few answers were received to show averages.</value>
+  </data>
+  <data name="Trainer" xml:space="preserve">
+    <value>Trainer</value>
+  </data>
+  <data name="UnknownTraining" xml:space="preserve">
+    <value>Training no longer in the catalog</value>
+  </data>
+</root>

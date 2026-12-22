@@ -63,7 +63,8 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
 
     /// <summary>
     /// ENR-88. The save that completes a session deletes the practical needs its participants shared,
-    /// although their enrollments stay confirmed. A day still without an outcome keeps them.
+    /// although their enrollments stay confirmed, and opens the survey that asks for their opinion (ENR-95).
+    /// A day still without an outcome keeps the needs and asks nothing.
     /// </summary>
     /// <param name="due">Whether the last day's outcome is due.</param>
     [Theory]
@@ -85,8 +86,8 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         {
             dispatcher.Enrollments = new EnrollmentRepository(context);
             await new AttendanceSettlement(new TrainingSessionRepository(context), dispatcher.Enrollments,
-                    new AttendanceSheetRepository(context), new SchedulingUnitOfWork(context),
-                    new FixedClock(due ? Presumable : Presumable.AddMinutes(-1)))
+                    new AttendanceSheetRepository(context), new FeedbackSurveyRepository(context),
+                    new SchedulingUnitOfWork(context), new FixedClock(due ? Presumable : Presumable.AddMinutes(-1)))
                 .SettleDueAsync(50);
         }
 
@@ -96,6 +97,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
         var stored = (await new EnrollmentRepository(read).GetByIdAsync(enrollment.Id))!;
         stored.Status.Should().Be(EnrollmentStatus.Confirmed);
         (stored.AccommodationRequest is null).Should().Be(due);
+        read.FeedbackSurveys.AsEnumerable().Any(survey => survey.TrainingSessionId == session.Id).Should().Be(due);
     }
 
     /// <summary>
@@ -360,6 +362,7 @@ public sealed class AttendanceSettlementTests : IAsyncLifetime
                 new TrainingSessionRepository(context),
                 new EnrollmentRepository(context),
                 new AttendanceSheetRepository(context),
+                new FeedbackSurveyRepository(context),
                 new SchedulingUnitOfWork(context),
                 new FixedClock(now))
             .SettleDueAsync(batchSize);

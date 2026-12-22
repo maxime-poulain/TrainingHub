@@ -444,6 +444,14 @@
                                 @L["AccommodationsWithdraw"]
                             </MudButton>
                         }
+                        @if (context.Feedback is { Answered: false } survey)
+                        {
+                            <MudButton Href="@($"/account/enrollments/{context.Id}/feedback")" Size="Size.Small"
+                                       Variant="Variant.Outlined" Class="th-enrollment-feedback" Color="Color.Primary">@L["GiveFeedback"]</MudButton>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="d-block">
+                                @L["FeedbackUntil", SessionTimes.Day(survey.ClosesAt), SessionTimes.Time(survey.ClosesAt)]
+                            </MudText>
+                        }
                         @if (context.Reconfirmed)
                         {
                             <MudText Typo="Typo.body2" Class="th-reconfirmed" role="status">@L["Reconfirmed"]</MudText>

@@ -24,6 +24,12 @@
   <data name="AbsenceRetracted" xml:space="preserve">
     <value>Сообщение об отсутствии отозвано.</value>
   </data>
+  <data name="FeedbackUntil" xml:space="preserve">
+    <value>Срок: {0}, {1}</value>
+  </data>
+  <data name="GiveFeedback" xml:space="preserve">
+    <value>Поделиться мнением</value>
+  </data>
   <data name="ReportAbsence" xml:space="preserve">
     <value>Сообщить об отсутствии</value>
   </data>

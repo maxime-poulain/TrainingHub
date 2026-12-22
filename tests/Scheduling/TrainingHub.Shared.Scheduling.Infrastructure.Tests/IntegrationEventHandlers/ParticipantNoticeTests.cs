@@ -4,8 +4,11 @@ using Moq;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Application.Notifications;
 using TrainingHub.Shared.Application.Queries;
+using TrainingHub.Shared.Scheduling.Application.Dtos.Feedback;
 using TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 using TrainingHub.Shared.Scheduling.Application.Queries;
+using TrainingHub.Shared.Scheduling.Domain.Tests.Helpers;
+using TrainingHub.Shared.Scheduling.Infrastructure.Tests.Helpers;
 using Xunit;
 
 namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHandlers;
@@ -14,6 +17,7 @@ namespace TrainingHub.Shared.Scheduling.Infrastructure.Tests.IntegrationEventHan
 public sealed class ParticipantNoticeTests
 {
     private readonly Mock<IParticipantAccountQuery> _accounts = new(MockBehavior.Strict);
+    private readonly Mock<IFeedbackInvitationQuery> _invitations = new();
     private readonly Mock<INotificationComposer> _composer = new(MockBehavior.Strict);
     private readonly Mock<IEmailSender> _sender = new();
     private readonly Guid _sessionId = Guid.CreateVersion7();
@@ -22,13 +26,14 @@ public sealed class ParticipantNoticeTests
     [Fact]
     public async Task Completion_ThanksEachParticipantWithoutCertifyingAttendance()
     {
+        Inviting();
         Holding(
             new ParticipantAccountDto("ada@example.org", "Ada", "Lovelace", "fr"),
             new ParticipantAccountDto("grace@example.org", null, null, null),
             new ParticipantAccountDto("other@example.org", null, null, "ru") { CanceledEnrollmentId = Guid.CreateVersion7() });
-        _composer.Setup(composer => composer.SessionCompleted("fr", "Ada Lovelace"))
+        _composer.Setup(composer => composer.SessionCompleted("fr", "Ada Lovelace", null))
             .Returns(new Notification("subject fr", "body fr"));
-        _composer.Setup(composer => composer.SessionCompleted(null, "grace@example.org"))
+        _composer.Setup(composer => composer.SessionCompleted(null, "grace@example.org", null))
             .Returns(new Notification("subject en", "body en"));
         var sent = new List<EmailMessage>();
         _sender.Setup(sender => sender.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None))
@@ -44,10 +49,44 @@ public sealed class ParticipantNoticeTests
         ]);
     }
 
+    /// <summary>
+    /// Each participant receives one email. The invitation is added for those the survey invites, and for nobody else.
+    /// </summary>
+    [Fact]
+    public async Task Completion_AddsTheInvitationForInvitedParticipantsAlone()
+    {
+        var present = Guid.CreateVersion7();
+        var answered = Guid.CreateVersion7();
+        var enrollment = Guid.CreateVersion7();
+        var closesAt = Moments.Now.AddDays(14);
+        Holding(
+            new ParticipantAccountDto("present@example.org", null, null, "fr") { AccountId = present },
+            new ParticipantAccountDto("absent@example.org", null, null, null) { AccountId = Guid.CreateVersion7() },
+            new ParticipantAccountDto("answered@example.org", null, null, null) { AccountId = answered });
+        Inviting(
+            new FeedbackInvitationDto(enrollment, present, closesAt, false),
+            new FeedbackInvitationDto(Guid.CreateVersion7(), answered, closesAt, true));
+        _composer.Setup(composer => composer.SessionCompleted("fr", "present@example.org", new FeedbackNotice(enrollment, closesAt)))
+            .Returns(new Notification("thanks", "invited"));
+        _composer.Setup(composer => composer.SessionCompleted(null, "absent@example.org", null))
+            .Returns(new Notification("thanks", "plain"));
+        _composer.Setup(composer => composer.SessionCompleted(null, "answered@example.org", null))
+            .Returns(new Notification("thanks", "plain"));
+        var sent = new List<(string To, string Body)>();
+        _sender.Setup(sender => sender.SendAsync(It.IsAny<EmailMessage>(), CancellationToken.None))
+            .Callback<EmailMessage, CancellationToken>((message, _) => sent.Add((message.Recipient, message.Body)))
+            .Returns(Task.CompletedTask);
+
+        await DeliverCompletionAsync();
+
+        sent.Should().Equal(("present@example.org", "invited"), ("absent@example.org", "plain"), ("answered@example.org", "plain"));
+    }
+
     /// <summary>There is no email when no account remains.</summary>
     [Fact]
     public async Task Completion_NoRemainingAccount_SendsNothing()
     {
+        Inviting();
         Holding();
 
         await DeliverCompletionAsync();
@@ -318,8 +357,12 @@ public sealed class ParticipantNoticeTests
 
     private Task DeliverCompletionAsync() =>
         new ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler(
-            _accounts.Object, _composer.Object, _sender.Object)
+            _accounts.Object, _invitations.Object, _composer.Object, _sender.Object, new ManualClock(Moments.Now))
             .HandleAsync(new TrainingSessionCompletedIntegrationEvent(_sessionId), CancellationToken.None);
+
+    private void Inviting(params FeedbackInvitationDto[] invitations) =>
+        _invitations.Setup(query => query.GetByTrainingSessionIdAsync(_sessionId, Moments.Now, CancellationToken.None))
+            .ReturnsAsync(invitations.ToDictionary(invitation => invitation.ParticipantId));
 
     private void Holding(params ParticipantAccountDto[] accounts) =>
         _accounts.Setup(query => query.GetByTrainingSessionIdAsync(_sessionId, CancellationToken.None)).ReturnsAsync(accounts);

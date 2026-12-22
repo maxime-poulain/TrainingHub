@@ -4,11 +4,19 @@ using TrainingHub.Shared.Scheduling.Application.Queries;
 
 namespace TrainingHub.Shared.Scheduling.Application.IntegrationEventHandlers;
 
-/// <summary>Thanks the people enrolled without inferring who attended or earned a certificate.</summary>
+/// <summary>
+/// Thanks the people enrolled, and asks those who attended a class for their opinion in the same email.
+/// </summary>
+/// <remarks>
+/// The thanks say nothing of attendance or certificates (ADR 0180). The invitation travels with them so that
+/// nobody receives a second notice, and only while the survey still accepts answers (ADR 0204).
+/// </remarks>
 public sealed class ThankParticipantsWhenTrainingSessionCompletedIntegrationEventHandler(
     IParticipantAccountQuery participants,
+    IFeedbackInvitationQuery invitations,
     INotificationComposer composer,
-    IEmailSender emailSender)
+    IEmailSender emailSender,
+    TimeProvider timeProvider)
     : IIntegrationEventHandler<TrainingSessionCompletedIntegrationEvent>
 {
     /// <inheritdoc />
@@ -20,9 +28,14 @@ public sealed class ThankParticipantsWhenTrainingSessionCompletedIntegrationEven
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
         var accounts = await participants.GetByTrainingSessionIdAsync(integrationEvent.TrainingSessionId, cancellationToken);
+        var invited = await invitations.GetByTrainingSessionIdAsync(
+            integrationEvent.TrainingSessionId, timeProvider.GetUtcNow(), cancellationToken);
         foreach (var account in accounts.Where(account => account.CanceledEnrollmentId is null))
         {
-            var notice = composer.SessionCompleted(account.Language, account.Addressee);
+            var request = invited.GetValueOrDefault(account.AccountId) is { Answered: false } invitation
+                ? new FeedbackNotice(invitation.EnrollmentId, invitation.ClosesAt)
+                : null;
+            var notice = composer.SessionCompleted(account.Language, account.Addressee, request);
             await emailSender.SendAsync(new EmailMessage(account.EmailAddress, notice.Subject, notice.Body), cancellationToken);
         }
     }

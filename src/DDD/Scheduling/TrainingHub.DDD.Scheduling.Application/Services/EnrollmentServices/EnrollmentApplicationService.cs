@@ -179,6 +179,7 @@ public interface IEnrollmentApplicationService
 /// <param name="trainingPrerequisites">What the Catalog asks a participant to confirm (ADR 0203).</param>
 /// <param name="trainingOffers">Which trainings anybody can still open in the catalog (ADR 0185).</param>
 /// <param name="accounts">Check the participant account before an administrative read.</param>
+/// <param name="feedback">The open surveys that invite the participant (ADR 0204).</param>
 /// <param name="waitingEntries">The caller’s private waiting request.</param>
 /// <param name="exclusions">Exclusion refunds for the participant.</param>
 /// <param name="refunds">Refunds after cancellation or completion.</param>
@@ -196,6 +197,7 @@ public sealed class EnrollmentApplicationService(
     ITrainingOfferQuery trainingOffers,
     IExclusionRefundQuery exclusions,
     IEnrollmentRefundQuery refunds,
+    IFeedbackInvitationQuery feedback,
     IWaitingEntryQuery waitingEntries,
     IAccountSearch accounts)
     : IEnrollmentApplicationService
@@ -387,7 +389,7 @@ public sealed class EnrollmentApplicationService(
         var sessions = await trainingSessionRepository.GetForEnrollmentsAsync(
             [.. page.Items.Select(enrollment => enrollment.TrainingSessionId).Distinct()], cancellationToken);
 
-        return await page.Map(enrollment => enrollment.ToDto()).WithSessionsAsync(
+        var detailed = await page.Map(enrollment => enrollment.ToDto()).WithSessionsAsync(
             sessions.ToDictionary(session => session.Id.Value, session => session.ToEnrollmentSessionDto()),
             trainingTitles,
             trainingOffers,
@@ -395,6 +397,8 @@ public sealed class EnrollmentApplicationService(
             exclusions,
             now,
             cancellationToken);
+
+        return await detailed.WithFeedbackAsync(feedback, now, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -432,8 +436,9 @@ public sealed class EnrollmentApplicationService(
             return null;
         }
 
-        var detail = await enrollment.ToDto().WithSessionAsync(
+        var read = await enrollment.ToDto().WithSessionAsync(
             session?.ToEnrollmentSessionDto(), trainingTitles, trainingOffers, refunds, exclusions, now, cancellationToken);
+        var detail = await read.WithFeedbackAsync(feedback, now, cancellationToken);
         if (!detail.NeedsAttendanceSheets(now))
         {
             return detail.WithParticipation([], now);

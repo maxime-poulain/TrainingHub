@@ -93,6 +93,18 @@
   <data name="Enrollment.UnverifiedParticipant" xml:space="preserve">
     <value>Confirmez votre adresse e-mail avant de vous inscrire : chaque avis concernant la session y est envoyé.</value>
   </data>
+  <data name="FeedbackSurvey.AlreadyAnswered" xml:space="preserve">
+    <value>Vous avez déjà répondu, et une réponse ne peut pas être modifiée.</value>
+  </data>
+  <data name="FeedbackSurvey.Closed" xml:space="preserve">
+    <value>Cette enquête est fermée. Les réponses étaient acceptées pendant 14 jours une fois la session marquée comme terminée.</value>
+  </data>
+  <data name="FeedbackSurvey.InvalidRating" xml:space="preserve">
+    <value>Donnez à chaque thème une note de 1 à 5.</value>
+  </data>
+  <data name="FeedbackSurvey.NotInvited" xml:space="preserve">
+    <value>Seul un participant présent à au moins un cours peut répondre.</value>
+  </data>
   <data name="Trainer.AlreadySuspended" xml:space="preserve">
     <value>Ce formateur est déjà suspendu.</value>
   </data>

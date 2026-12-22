@@ -28,7 +28,7 @@ validation failure that never reaches the domain.
 |---|---|---|
 | 🟠 **Domain event** | A business fact, past tense | `…/DomainEvents/*.cs` |
 | 🔵 **Command** | An intent, imperative | An application service, or a `*Command` |
-| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet` on Board 3 |
+| 🟡 **Aggregate** | What decides whether the command is allowed | `Trainer`, `Training`; `TrainingSession`, `TrainerCalendar`, `Enrollment`, `AttendanceSheet`, `FeedbackSurvey` on Board 3 |
 | 🟣 **Policy** | *When this happened, do that* | `…/EventHandlers/*.cs`, and `…/IntegrationEventHandlers/*.cs` for a reaction to another context's fact |
 | 🟢 **Read model** | What a screen reads | A `*Dto`, a query handler |
 | 👤 **Actor** | Who starts it | — |
@@ -329,6 +329,9 @@ flowchart LR
     AW(["⏱ Attendance worker"]) --> C13["🔵 Presume the occurrences nobody attested;<br/>complete a settled session"]
     C13 --> SH
     C13 --> AG
+    C13 --> FS["🟡 FeedbackSurvey"]
+    M --> C15["🔵 Answer the survey of a completed session"]
+    C15 --> FS
     M(["👤 Member"]) --> C5["🔵 Enroll in a session"]
     M --> C6["🔵 Withdraw from a session"]
     M --> C9["🔵 Change seat for one occurrence"]
@@ -432,8 +435,8 @@ flowchart LR
     classDef invariant fill:#fecaca,stroke:#b91c1c,color:#000
 
     class E1,E2,E3,E4,E5,E6,E7,E8,E9,E10 event
-    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14,C362 command
-    class AG,CAL,DS,ES,EN,SH aggregate
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14,C15,C16,C17,C362 command
+    class AG,CAL,DS,ES,EN,SH,FS aggregate
     class P1,P2,P3,P4,P5,P6,P7,P8,P9,P10,P11,P12,P13,P14,P15,P16,P17,P18,P19 policy
     class A,W,M,RW,AW actor
     class CF,AF,OB,NO external
@@ -475,7 +478,8 @@ to the participants who follow at least one occurrence remotely, until the sessi
 The fourth is `TrainingSessionCompletedDomainEvent`, raised by a worker, never by a person, when a
 published session's every occurrence has an outcome (ADR 0145). The handler stages the session ID
 for a thank-you email even when every outcome is `NotGiven`. The email makes no
-claim about attendance (ADR 0180, NOT-29).
+claim about attendance (ADR 0180, NOT-29). It also invites those who attended to answer the survey the
+same save opened. Answering raises no event, because the event would say who answered and when (ADR 0204).
 One occurrence can also be decided on alone. `TrainingOccurrenceCanceledDomainEvent` says that it was
 called off while the others go on (ADR 0194), and `TrainingOccurrenceVenueChangedDomainEvent` that it
 is held in another place (ADR 0195). The notices give the cause of a cancellation and the new
@@ -728,6 +732,8 @@ the reschedule notice. The reason for the absence stays private.
 | Presume the occurrences nobody attested *(attendance worker)* | `AttendanceSheet` | An occurrence that ended seven days ago and has no outcome: an open sheet whatever its session's status, and an occurrence nobody opened only in a published session; its marks stay as they were | *(none)* | — | — |
 | Complete a session *(attendance worker)* | `TrainingSession` | Published, and every occurrence has an outcome; from then on it refuses every change, as a canceled session does | `TrainingSessionCompletedDomainEvent` | Log completion and stage the fact for the participant thank-you email | `AuditWhenTrainingSessionCompletedDomainEventHandler`, `PublishIntegrationEventWhenTrainingSessionCompletedDomainEventHandler` |
 | Complete a session *(attendance worker)* | `Enrollment` | — | `TrainingSessionCompletedDomainEvent` | Delete the accommodation requests of its enrollments, in the same save (ENR-88) | `DeleteAccommodationRequestsWhenTrainingSessionCompletedDomainEventHandler` |
+| Open a survey *(attendance worker)* | `FeedbackSurvey` | The session has just become completed, in the same save; one per session (NOT-50) | *(none)* | — | — |
+| Answer a survey | `FeedbackSurvey` | A confirmed enrollment present or late at one class or more, before the deadline, once (ENR-95, ENR-96) | *(none, so that nothing says who answered and when)* | — | — |
 | Reconfirm attendance *(participant)* | `Enrollment` | The current holder and revision in the week before the first class (ENR-59) | — | — | — |
 | Stage an invitation *(reminder worker)* | `Enrollment` | An unanswered current revision within the window (NOT-34) | `EnrollmentReconfirmationDueIntegrationEvent` | — | — |
 | Stage the reminders owed *(reminder worker)* | *(no aggregate: a ledger)* | A confirmed enrollment with an occurrence a day away, recorded once; waived when the confirmation already announced that start | *(none: `TrainingOccurrenceReminderDueIntegrationEvent` is staged directly)* | — | — |
@@ -755,7 +761,7 @@ fact or on a timer, and named for what it does:
 | `AccountErasedIntegrationEvent` | `WithdrawEnrollmentsWhenAccountErasedIntegrationEventHandler` | `EnrollmentDomainService` |
 | A timer, every minute unless configured otherwise | `EnrollmentSettlementWorker`, through `EnrollmentSettlement` | `TrainingSessionPlanningDomainService` |
 | A timer, every minute unless configured otherwise | `OccurrenceReminderWorker`, through `OccurrenceReminders`, `ReconfirmationInvitations` and `PendingDates` | `IOccurrenceReminderLedger`, `IReconfirmationInvitations` and `IPendingDateLedger` |
-| A timer, every minute unless configured otherwise | `AttendanceSettlementWorker`, through `AttendanceSettlement` | `AttendanceSheet.OpenToPresume` and `PresumeGiven`, and `TrainingSession.Complete` |
+| A timer, every minute unless configured otherwise | `AttendanceSettlementWorker`, through `AttendanceSettlement` | `AttendanceSheet.OpenToPresume` and `PresumeGiven`, `TrainingSession.Complete` and `FeedbackSurvey.Open` |
 | A timer, once a day at `ParticipantRetention:HourUtc`, 02:00 UTC unless configured otherwise | `ParticipantRetentionWorker`, through `ParticipantRetentionBatch` | `AttendanceSheet.RemoveExpiredData`, `Enrollment.RemoveExpiredRefusalMotive` and `Enrollment.UnlinkExpiredParticipant`, only when `ReportOnly` is off |
 
 And the notices are written by consumers of Scheduling's own facts, after the commit:

@@ -7,6 +7,7 @@ using TrainingHub.Shared.Api.Authorization;
 using TrainingHub.Shared.Api.Controllers;
 using TrainingHub.Shared.Application.IntegrationEvents;
 using TrainingHub.Shared.Scheduling.Api.Contracts.Enrollments;
+using TrainingHub.Shared.Scheduling.Api.Contracts.Feedback;
 using Xunit;
 using CqrsHistory = TrainingHub.DDDWithCqrs.Scheduling.Api.Controller.ParticipantHistoryController;
 using LayeredHistory = TrainingHub.DDD.Scheduling.Api.Controller.ParticipantHistoryController;
@@ -58,7 +59,9 @@ public sealed class ParticipantHistoryRules
                 "ReconfirmationScheduleId", "Reconfirmed", "CanTransfer", "IncomingTransferId", "OutgoingTransferId",
                 "Status", "IsActive", "AwaitsNewDates", "ParticipationBreak", "CanRequestBreak", "CanReturnFromBreak", "CanLeave", "LeftAt", "WithdrawnAt", "CanceledAt", "RefusedAt", "RefusedByTrainerId",
                 "ExcludedAt", "ExclusionRefundDue", "CanPayExclusionRefund", "SignatureDeadline", "Session", "Statement", "Participation", "AttendanceReviews",
-                "Accommodations");
+                "Accommodations", "Feedback");
+        typeof(FeedbackInvitationHttpResponse).GetProperties().Select(property => property.Name)
+            .Should().BeEquivalentTo("ClosesAt", "Answered");
         typeof(AttendanceReceiptHttpResponse).GetProperties().Select(property => property.Name)
             .Should().BeEquivalentTo("TrainingOccurrenceId", "StartsAt", "CurrentMark", "RequestedMark",
                 "RequestedAt", "ReviewedAt", "Accepted", "Appeal", "CanRequest");
