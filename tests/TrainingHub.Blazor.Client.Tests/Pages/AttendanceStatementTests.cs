@@ -288,4 +288,19 @@ public sealed class AttendanceStatementTests : ComponentTest
             CultureInfo.CurrentUICulture = previous;
         }
     }
+
+    /// <summary>A verified zero prints beside its own class. Missing minutes remain blank.</summary>
+    [Fact]
+    public void VerifiedZeroIsDistinctFromMissingTimes()
+    {
+        var detail = Issued();
+        detail.Statement!.Occurrences[0].AttendedMinutes = 0;
+        detail.Participation = new EnrollmentParticipationSummaryHttpResponse { AttendedMinutes = 0 };
+        _client.Setup(client => client.GetEnrollmentByIdAsync(_id)).ReturnsAsync(detail);
+
+        var page = Render<AttendanceStatement>(parameters => parameters.Add(view => view.EnrollmentId, _id));
+
+        page.FindAll(".th-statement-minutes").Single().TextContent.Should().Contain("0");
+        page.Find(".th-participation-minutes").TextContent.Should().Contain("0");
+    }
 }

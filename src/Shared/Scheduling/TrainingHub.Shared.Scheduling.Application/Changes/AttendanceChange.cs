@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
@@ -362,4 +363,41 @@ public static class AttendanceChange
             trainingSessionId, trainingOccurrenceId,
             (sheet, session) => sheet.DeclareTaughtMinutes(session, minutes, author, now),
             cancellationToken);
+
+    /// <summary>Use the assigned trainer guard before validating or writing attendance evidence.</summary>
+    public static Task<Result> RecordTimeAsync(ITrainingSessionRepository sessions, IAttendanceSheetRepository sheets,
+        ISchedulingUnitOfWork unitOfWork, TrainerId trainer, Guid trainingSessionId, Guid trainingOccurrenceId,
+        Guid enrollmentId, UserId author, AttendanceTimeRequest request, DateTimeOffset now, CancellationToken cancellationToken)
+        => ChangeAsync(sessions, sheets, unitOfWork, trainer, trainingSessionId, trainingOccurrenceId,
+            (sheet, _) => ApplyTime(sheet, enrollmentId, author, request, now, null), cancellationToken);
+
+    internal static Result ApplyTime(AttendanceSheet sheet, Guid enrollmentId, UserId author,
+        AttendanceTimeRequest request, DateTimeOffset now, CorrectAttendanceTimeRequest? correction)
+    {
+        var errors = new ErrorCollection();
+        AttendanceCorrectionReason? reason = null;
+        if (correction is not null)
+        {
+            AttendanceCorrectionReason.Create(correction.Reason).Switch(value => reason = value, errors.AddErrors);
+        }
+
+        var visits = ReadIntervals(request.Visits, errors);
+        var breaks = request.Breaks is null ? null : ReadIntervals(request.Breaks, errors);
+        AttendanceTime? time = null;
+        AttendanceTime.Create(sheet.Schedule, visits, breaks, request.ActualEnd, author, now, reason)
+            .Switch(value => time = value, errors.AddErrors);
+        return errors.Match(() => sheet.RecordTime(EnrollmentId.Create(enrollmentId), time!, request.ExpectedRevision, now),
+            Result.Failure);
+    }
+
+    private static List<AttendanceInterval> ReadIntervals(List<AttendanceIntervalRequest> intervals, ErrorCollection errors)
+    {
+        var values = new List<AttendanceInterval>();
+        foreach (var interval in intervals)
+        {
+            AttendanceInterval.Create(interval?.From, interval?.Until).Switch(values.Add, errors.AddErrors);
+        }
+
+        return values;
+    }
 }

@@ -1,3 +1,4 @@
+using TrainingHub.Shared.Scheduling.Application.Dtos.Attendance;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Results;
 using TrainingHub.Shared.Scheduling.Domain;
@@ -100,6 +101,23 @@ public static class AdministrativeAttendanceChange
 
         var result = errors.Match(() => sheet.DecideAttendanceReview(EnrollmentId.Create(enrollmentId), expected!,
             request.RequestedAt, request.Appeal, request.Accepted, reason, UserId.Create(caller.UserId), now), Result.Failure);
+        return await AttendanceChange.SaveAsync(sheets, unitOfWork, sheet, result, cancellationToken);
+    }
+
+    /// <summary>Correct a reviewed timeline on an existing sheet only.</summary>
+    public static async Task<Result> CorrectTimeAsync(IAttendanceSheetRepository sheets,
+        ISchedulingUnitOfWork unitOfWork, UserId administrator, Guid trainingOccurrenceId, Guid enrollmentId,
+        CorrectAttendanceTimeRequest request, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(sheets);
+        ArgumentNullException.ThrowIfNull(request);
+        var sheet = await sheets.GetByOccurrenceAsync(TrainingOccurrenceId.Create(trainingOccurrenceId), cancellationToken);
+        if (sheet is null)
+        {
+            return Result.Failure(ErrorCodes.NotFound, "No attendance sheet exists for this occurrence.");
+        }
+
+        var result = AttendanceChange.ApplyTime(sheet, enrollmentId, administrator, request.Time, now, request);
         return await AttendanceChange.SaveAsync(sheets, unitOfWork, sheet, result, cancellationToken);
     }
 }

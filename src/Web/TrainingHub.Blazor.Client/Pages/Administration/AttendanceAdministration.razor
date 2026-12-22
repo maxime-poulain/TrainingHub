@@ -113,6 +113,13 @@
                                        Disabled="_busy" OnClick="@(() => Edit(row))">@L["CorrectMark"]</MudButton>
                         }
                     </MudStack>
+                    @if (row.Times is { Count: > 0 })
+                    {
+                        <AttendanceTimes StartsAt="row.StartsAt" Times="row.Times" Minutes="row.AttendedMinutes"
+                                         Administrative="true" Busy="_busy"
+                                         CanEdit="@(row.CanCorrect && row.Mark is ("Present" or "Late") && _editing is null)"
+                                         OnSave="@(request => SaveTimeAsync(row, request))" />
+                    }
                     @if (row == _editing)
                     {
                         <MarkCorrection Current="row" Busy="_busy" OnCancel="@(() => Edit(null))" OnConfirm="SaveAsync" />
@@ -197,6 +204,24 @@
         _page = page;
         _marks = await Attendance.GetParticipantMarksAsync(_selected!.ParticipantId, page, PageSize);
     }
+
+    private Task SaveTimeAsync(ParticipantMarkHttpResponse row, CorrectAttendanceTimeHttpRequest request)
+        => RunAsync(async () =>
+        {
+            try
+            {
+                await Attendance.CorrectTimeAsync(row.TrainingOccurrenceId, row.EnrollmentId, request);
+                _notice = Marks["TimeSaved"];
+                _severity = Severity.Success;
+            }
+            catch (ApiException exception) when (exception.StatusCode == 409)
+            {
+                _notice = Marks["TimeConflict"];
+                _severity = Severity.Warning;
+            }
+
+            await ReadMarksAsync(_page);
+        });
 
     private Task SaveAsync(CorrectAttendanceMarkHttpRequest request) => RunAsync(async () =>
     {

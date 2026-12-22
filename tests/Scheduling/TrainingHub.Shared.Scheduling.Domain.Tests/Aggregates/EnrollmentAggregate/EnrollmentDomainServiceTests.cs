@@ -788,4 +788,85 @@ public sealed class EnrollmentDomainServiceTests
             new EnrollmentQuestions(alreadyHoldsASeat),
             Moments.Now,
             agreedTitle: agreedTitle);
+
+    /// <summary>A reply concerns the whole session and changes neither minimum nor occupancy.</summary>
+    [Fact]
+    public async Task Reconfirm_OnlyInTheLastWeek_LeavesTheSeatUntouched()
+    {
+        var (session, _, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        var revision = session.FirstScheduleId;
+        var start = FirstOf(session).Schedule.StartsAt;
+        var occupancy = session.Occupancy;
+        var minimum = session.MinimumParticipants;
+        enrollment.ClearDomainEvents();
+        session.ClearDomainEvents();
+
+        EnrollmentDomainService.Reconfirm(session, enrollment, revision, start.AddDays(-7).AddTicks(-1))
+            .ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+        enrollment.ReconfirmedScheduleId.Should().BeNull();
+        EnrollmentDomainService.Reconfirm(session, enrollment, revision, start.AddDays(-7)).ShouldBeSuccess();
+        EnrollmentDomainService.Reconfirm(session, enrollment, revision, start.AddTicks(-1)).ShouldBeSuccess();
+        EnrollmentDomainService.Reconfirm(session, enrollment, revision, start)
+            .ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+
+        enrollment.ReconfirmedScheduleId.Should().Be(revision);
+        enrollment.Status.Should().Be(EnrollmentStatus.Confirmed);
+        session.Occupancy.Should().Be(occupancy);
+        session.MinimumParticipants.Should().Be(minimum);
+        session.DomainEvents.Should().BeEmpty();
+        enrollment.DomainEvents.Should().BeEmpty();
+    }
+
+    /// <summary>Only a change of the earliest class renews the invitation, even after a return.</summary>
+    [Fact]
+    public async Task Reconfirm_OnlyTheFirstScheduleInvalidatesTheEarlierReply()
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        var first = FirstOf(session);
+        var original = first.Schedule;
+        var revision = session.FirstScheduleId;
+        var now = original.StartsAt.AddDays(-6);
+        EnrollmentDomainService.Reconfirm(session, enrollment, revision, now).ShouldBeSuccess();
+
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, LastOf(session).Id,
+            Moments.ScheduleIn(45), RescheduleReason.Planned, Cancellations.Trainer, now).ShouldBeSuccess();
+        session.FirstScheduleId.Should().Be(revision);
+
+        foreach (var schedule in new[] { Moments.ScheduleIn(31), original })
+        {
+            TrainingSessionPlanningDomainService.RescheduleOccurrence(session, calendar, first.Id,
+                schedule, RescheduleReason.Planned, Cancellations.Trainer, now).ShouldBeSuccess();
+            session.FirstScheduleId.Should().NotBe(revision);
+            EnrollmentDomainService.Reconfirm(session, enrollment, revision, now)
+                .ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+            enrollment.ReconfirmedScheduleId.Should().Be(revision);
+        }
+
+        EnrollmentDomainService.Reconfirm(session, enrollment, session.FirstScheduleId, now).ShouldBeSuccess();
+        enrollment.ReconfirmedScheduleId.Should().Be(session.FirstScheduleId);
+    }
+
+    /// <summary>A former slot cannot receive a reply, even from its original holder.</summary>
+    [Fact]
+    public async Task Reconfirm_PostponementMovesTheRequestToTheNextDatedClass()
+    {
+        var (session, calendar, enrollment) = await AConfirmedSessionOverTwoDaysAsync();
+        var now = FirstOf(session).Schedule.StartsAt.AddDays(-1);
+        var original = session.FirstScheduleId;
+        EnrollmentDomainService.Reconfirm(session, enrollment, original, now).ShouldBeSuccess();
+
+        PostponeOnTheEveOfTheSession(session, calendar, FirstOf(session));
+        var remaining = session.FirstScheduleId;
+        remaining.Should().NotBe(original);
+        EnrollmentDomainService.Reconfirm(session, enrollment, original, now)
+            .ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+        EnrollmentDomainService.Reconfirm(session, enrollment, remaining, now).ShouldBeSuccess();
+
+        PostponeOnTheEveOfTheSession(session, calendar, LastOf(session));
+        session.FirstScheduledStart.Should().BeNull();
+        session.FirstScheduleId.Should().NotBe(remaining);
+        EnrollmentDomainService.Reconfirm(session, enrollment, session.FirstScheduleId, now)
+            .ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+        enrollment.ReconfirmedScheduleId.Should().Be(remaining);
+    }
 }

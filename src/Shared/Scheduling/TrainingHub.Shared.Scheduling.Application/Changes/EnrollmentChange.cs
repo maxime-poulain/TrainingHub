@@ -345,13 +345,15 @@ public static class EnrollmentChange
         // A withdrawal changes the status and a seat change appends to the history. Let the domain
         // check even a repeated request before deciding whether either aggregate needs saving (ENR-29).
         var previousStatus = enrollment.Status;
+        var previousReply = enrollment.ReconfirmedScheduleId;
         var previousChangeCount = enrollment.SeatChanges.Count;
 
         var decisionResult = await decide(trainingSession, enrollment);
         return await decisionResult.MatchAsync(
             async () =>
             {
-                if (enrollment.Status == previousStatus && enrollment.SeatChanges.Count == previousChangeCount)
+                if (enrollment.Status == previousStatus && enrollment.SeatChanges.Count == previousChangeCount
+                    && enrollment.ReconfirmedScheduleId == previousReply)
                 {
                     return Result.Success();
                 }
@@ -446,4 +448,19 @@ public static class EnrollmentChange
             },
             Result.FailureAsync);
     }
+
+    /// <summary>Records the caller's reply and checks both versions on save.</summary>
+    public static Task<Result> ReconfirmAsync(
+        ITrainingSessionRepository trainingSessionRepository,
+        IEnrollmentRepository enrollmentRepository,
+        ISchedulingUnitOfWork unitOfWork,
+        Guid enrollmentId,
+        Guid firstScheduleId,
+        UserId participant,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        ChangeOwnAsync(trainingSessionRepository, enrollmentRepository, unitOfWork, enrollmentId, participant,
+            (session, enrollment) => Task.FromResult(EnrollmentDomainService.Reconfirm(
+                session, enrollment, FirstScheduleId.Create(firstScheduleId), now)),
+            "The schedule or enrollment changed. Review your enrollment.", cancellationToken);
 }

@@ -73,6 +73,10 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
             var sheet = (await repository.GetByOccurrenceAsync(day.Id))!;
             sheet.Entries.Single().Corrections.Should().BeEmpty();
             sheet.Entries.Single().Observations.Should().BeEmpty();
+            sheet.Entries.Single().Times.Should().BeEmpty();
+            var arrival = AttendanceInterval.Create(sheet.Schedule.StartsAt.AddMinutes(5), null).ShouldBeSuccess();
+            var observed = AttendanceTime.Create(sheet.Schedule, [arrival], null, null, author, at).ShouldBeSuccess();
+            sheet.RecordTime(enrollment.Id, observed, 0, at).ShouldBeSuccess();
             sheet.RecordMark(enrollment.Id, AttendanceMark.Absent, author, at).ShouldBeSuccess();
             sheet.RecordObservation(enrollment.Id, "No prior notice", at).ShouldBeSuccess();
             sheet.RecordObservation(enrollment.Id, "Called later", at.AddMinutes(2)).ShouldBeSuccess();
@@ -84,6 +88,12 @@ public sealed class AttendanceSheetRepositoryTests : IAsyncLifetime
         entry.Mark.Should().Be(AttendanceMark.Absent);
         entry.Corrections.Should().ContainSingle().Which.Should().Be(
             AttendanceCorrection.Create(AttendanceMark.Late, AttendanceMark.Absent, author, at).ShouldBeSuccess());
+        var time = entry.Times.Should().ContainSingle().Which;
+        time.Visits.Single().Until.Should().BeNull();
+        time.Author.Should().Be(author);
+        time.RecordedAt.Should().Be(at);
+        time.Breaks.Should().BeNull();
+        time.Minutes.Should().BeNull();
         entry.Observations.Select(item => item.Text).Should().Equal("No prior notice", "Called later");
         entry.Observations[^1].RecordedAt.Should().Be(at.AddMinutes(2));
     }

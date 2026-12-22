@@ -303,6 +303,19 @@
                         <MudButton Href="@($"/account/enrollments/{context.Id}/statement")" Size="Size.Small"
                                    Class="th-enrollment-statement" Color="Color.Primary">@L["ParticipationLink"]</MudButton>
                     }
+                    @if (context.Reconfirmed)
+                    {
+                        <MudText Typo="Typo.body2" Class="th-reconfirmed" role="status">@L["Reconfirmed"]</MudText>
+                    }
+                    else if (context.ReconfirmationScheduleId is { } revision)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
+                                   Class="th-reconfirm" Disabled="_isBusy"
+                                   OnClick="@(() => ReconfirmAsync(context.Id, revision))">
+                            @L["Reconfirm"]
+                        </MudButton>
+                        <MudText Typo="Typo.caption" Class="th-reconfirmation-note">@L["ReconfirmationOptional"]</MudText>
+                    }
                     @if (context.Status == Refused && context.RefusedByTrainerId is { } trainerId)
                     {
                         <MudLink Href="@($"/catalog/trainers/{trainerId}")" Class="th-enrollment-contact">
@@ -480,6 +493,10 @@
     // The session was read and the catalog no longer holds its training: its owner deleted it.
     private static bool WasDeleted(EnrollmentHttpResponse enrollment) =>
         enrollment.Session is { TrainingTitle: null };
+
+    private Task ReconfirmAsync(Guid enrollmentId, Guid revision) =>
+        SendAsync(_ => EnrollmentClient.ReconfirmEnrollmentAsync(enrollmentId, revision),
+            L["Reconfirmed"], L["ReconfirmationRefused"], L["ReconfirmationFailed"]);
 
     private async Task LeaveAsync(EnrollmentHttpResponse enrollment)
     {

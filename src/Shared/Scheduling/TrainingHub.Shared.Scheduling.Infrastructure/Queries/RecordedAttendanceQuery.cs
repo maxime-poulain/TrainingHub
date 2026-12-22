@@ -59,6 +59,8 @@ public static class RecordedAttendanceQuery
                 EnrollmentId = row.EnrollmentId,
                 Schedule = row.Schedule,
                 Outcome = row.Outcome,
+                Times = entry.Times,
+                AttendedMinutes = entry.AttendedMinutes(row.Schedule, row.Outcome),
                 Mark = entry.Mark
             };
         }

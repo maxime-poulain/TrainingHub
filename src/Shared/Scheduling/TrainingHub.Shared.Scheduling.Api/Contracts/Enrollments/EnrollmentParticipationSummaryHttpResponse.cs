@@ -23,4 +23,7 @@ public sealed class EnrollmentParticipationSummaryHttpResponse
 
     /// <summary>Occurrences cut short by cancellation, also counted under their mark or unknown.</summary>
     public required int Interrupted { get; init; }
+
+    /// <summary>Verified minutes from complete evidence only. Null when none are known.</summary>
+    public int? AttendedMinutes { get; init; }
 }

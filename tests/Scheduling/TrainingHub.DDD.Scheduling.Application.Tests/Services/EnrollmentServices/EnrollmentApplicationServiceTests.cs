@@ -259,7 +259,22 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
         var corrected = (await ReadAsync())!;
         corrected.Revision.Should().NotBe(statement.Revision);
         corrected.Occurrences.Single().Mark.Should().Be("Late");
+        corrected.Occurrences.Single().AttendedMinutes.Should().BeNull();
+        var time = new AttendanceTimeRequest
+        {
+            ExpectedRevision = 0,
+            Visits = [new() { From = day.StartsAt.AddMinutes(20), Until = day.EndsAt.AddMinutes(-30) }],
+            Breaks = [new() { From = day.StartsAt.AddHours(1), Until = day.StartsAt.AddMinutes(75) }],
+            ActualEnd = day.EndsAt
+        };
+        (await _fixture.RunAttendanceAsync(service => service.RecordTimeAsync(
+            session.Id, day.Id, enrollment.Id, time))).ShouldBeSuccess();
+        var timed = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess();
+        timed.Statement!.Revision.Should().NotBe(corrected.Revision);
+        timed.Statement.Occurrences.Single().AttendedMinutes.Should().Be(115);
+        timed.Participation!.AttendedMinutes.Should().Be(115);
         await MarkAsync("Absent");
+        (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess().Participation!.AttendedMinutes.Should().BeNull();
         (await ReadAsync()).Should().BeNull();
         await MarkAsync("Present");
         (await ReadAsync())!.Revision.Should().NotBe(statement.Revision);
@@ -1188,4 +1203,33 @@ public sealed class EnrollmentApplicationServiceTests : IAsyncLifetime
     // The seats taken in the room, day by day, as the session stores them.
     private async Task<IEnumerable<int>> OnsiteSeatsByDayAsync(Guid trainingSessionId)
         => (await _fixture.ReadSessionAsync(trainingSessionId))!.Occurrences.Select(day => day.Occupancy.Onsite);
+
+    /// <summary>Only the current participant can reply. Their seat stays occupied.</summary>
+    [Fact]
+    public async Task Reconfirm_CountsOnlyCurrentRepliesAndKeepsTheSeat()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrollment = await EnrolledAsync(session.Id, "Onsite");
+        _fixture.Now = enrollment.Session!.Occurrences[0].StartsAt.AddDays(-7);
+        var open = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment.Id))).ShouldBeSuccess();
+        var revision = open.ReconfirmationScheduleId!.Value;
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, Guid.NewGuid()),
+            saveFails: new InvalidOperationException())).ShouldContainError(EnrollmentErrorCodes.ReconfirmationUnavailable);
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision),
+            saveFails: new ConcurrencyConflictException("Session changed.", new InvalidOperationException())))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.ReadBackAsync(session.Id)).PendingCount.Should().Be(1);
+
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision))).ShouldBeSuccess();
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision),
+            saveFails: new InvalidOperationException())).ShouldBeSuccess();
+        _fixture.SignInAsAnotherMember();
+        (await _fixture.RunAsMemberAsync(service => service.ReconfirmAsync(enrollment.Id, revision),
+            saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
+
+        var detail = await _fixture.ReadBackAsync(session.Id);
+        detail.ReconfirmedCount.Should().Be(1);
+        detail.PendingCount.Should().Be(0);
+        detail.OnsiteSeatsTaken.Should().Be(1);
+    }
 }

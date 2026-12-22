@@ -40,8 +40,16 @@ public static class ParticipationProjections
             .ToArray();
         var counts = days.CountBy(item => Classify(enrollment, item.Day, item.Sheet, now))
             .ToDictionary();
+        var verified = days
+            .Where(item => item.Sheet?.Outcome?.Kind == OccurrenceOutcome.GivenName
+                           && Classify(enrollment, item.Day, item.Sheet, now) is Category.Present or Category.Late)
+            .Select(item => item.Sheet!)
+            .Select(sheet => sheet.Entries.First(entry => entry.EnrollmentId.Value == enrollment.Id)
+                .AttendedMinutes(sheet.Schedule, sheet.Outcome))
+            .OfType<int>().ToArray();
         var summary = new ParticipationSummaryDto
         {
+            AttendedMinutes = verified.Length == 0 ? null : verified.Sum(),
             Present = counts.GetValueOrDefault(Category.Present),
             Late = counts.GetValueOrDefault(Category.Late),
             Absent = counts.GetValueOrDefault(Category.Absent),

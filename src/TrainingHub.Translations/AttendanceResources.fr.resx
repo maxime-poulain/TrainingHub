@@ -268,4 +268,26 @@
   <data name="ReviewChanged" xml:space="preserve">
     <value>La demande ou la présence a changé. Actualisez et vérifiez avant de réessayer.</value>
   </data>
+  <data name="VerifiedMinutes" xml:space="preserve"><value>Présence attestée (minutes) : {0}</value></data>
+  <data name="TimeUnknown" xml:space="preserve"><value>Durée de présence inconnue</value></data>
+  <data name="TimeHistory" xml:space="preserve"><value>Historique des horaires ({0})</value></data>
+  <data name="VisitList" xml:space="preserve"><value>{0} · Présence : {1}</value></data>
+  <data name="BreakList" xml:space="preserve"><value>Pauses : {0}. Fin du cours : {1}.</value></data>
+  <data name="EditTime" xml:space="preserve"><value>Saisir les horaires de présence</value></data>
+  <data name="TimeHelp" xml:space="preserve"><value>Utilisez l’heure de Bruxelles. Laissez les heures inconnues vides. Ajoutez une plage à chaque retour. Confirmez les pauses et la fin réelle pour attester la durée.</value></data>
+  <data name="Arrival" xml:space="preserve"><value>Arrivée</value></data>
+  <data name="Departure" xml:space="preserve"><value>Départ</value></data>
+  <data name="BreakStart" xml:space="preserve"><value>Début de pause</value></data>
+  <data name="BreakEnd" xml:space="preserve"><value>Fin de pause</value></data>
+  <data name="RemoveInterval" xml:space="preserve"><value>Retirer la plage</value></data>
+  <data name="AddVisit" xml:space="preserve"><value>Ajouter une plage de présence</value></data>
+  <data name="AddBreak" xml:space="preserve"><value>Ajouter une pause</value></data>
+  <data name="BreaksKnown" xml:space="preserve"><value>Je connais toutes les pauses, y compris s’il n’y en a pas eu</value></data>
+  <data name="ActualEnd" xml:space="preserve"><value>Fin réelle du cours</value></data>
+  <data name="TimeReason" xml:space="preserve"><value>Motif confidentiel de la correction</value></data>
+  <data name="TimeInvalid" xml:space="preserve"><value>Choisissez une heure hors du changement d’heure.</value></data>
+  <data name="SaveTime" xml:space="preserve"><value>Enregistrer les horaires</value></data>
+  <data name="NoneRecorded" xml:space="preserve"><value>Aucune</value></data>
+  <data name="TimeSaved" xml:space="preserve"><value>Horaires de présence enregistrés.</value></data>
+  <data name="TimeConflict" xml:space="preserve"><value>Les horaires ont changé. Vérifiez-les à nouveau.</value></data>
 </root>

@@ -126,6 +126,10 @@ public sealed class TrainingSessionConfiguration : AggregateRootTypeConfiguratio
         builder.Property(session => session.KeptForItsParticipants)
             .IsRequired();
 
+        builder.Property(session => session.FirstScheduleId)
+            .HasConversion(id => id.Value, value => FirstScheduleId.Create(value))
+            .IsRequired();
+
         // Read with the status and the close by the worker that settles enrollments, every poll of
         // every host: one index answers the due set without touching a settled row (ADR 0121).
         builder.Property(session => session.EnrollmentSettled)

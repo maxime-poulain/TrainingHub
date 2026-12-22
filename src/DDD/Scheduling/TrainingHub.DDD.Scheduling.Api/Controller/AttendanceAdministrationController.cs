@@ -165,4 +165,21 @@ public sealed class AttendanceAdministrationController(
             enrollmentId, trainingOccurrenceId, request.ToApplicationRequest(), cancellationToken);
         return Corrected(result);
     }
+
+    /// <summary>Correct one participant’s attendance times.</summary>
+    [HttpPost("occurrences/{trainingOccurrenceId:guid}/enrollments/{enrollmentId:guid}/time-corrections")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CorrectTimeAsync(
+        [NotEmptyIdentifier] Guid trainingOccurrenceId,
+        [NotEmptyIdentifier] Guid enrollmentId,
+        [FromBody] CorrectAttendanceTimeHttpRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await corrections.CorrectTimeAsync(
+            trainingOccurrenceId, enrollmentId, request.ToApplicationRequest(), cancellationToken);
+        return Corrected(result);
+    }
 }

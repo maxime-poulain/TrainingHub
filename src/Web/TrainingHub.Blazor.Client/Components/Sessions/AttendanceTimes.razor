@@ -1,0 +1,162 @@
+@using TrainingHub.Blazor.Client.Infrastructure
+@using TrainingHub.GeneratedClients
+@inject IStringLocalizer<AttendanceResources> L
+@inject IStringLocalizer<CommonResources> Common
+
+<MudStack Spacing="1" Class="th-attendance-times">
+    <MudText Typo="Typo.body2" Class="th-time-total">
+        @(Minutes is { } minutes ? L["VerifiedMinutes", minutes] : L["TimeUnknown"])
+    </MudText>
+    @if (History.Count > 0)
+    {
+        <details>
+            <summary class="th-time-history">@L["TimeHistory", History.Count]</summary>
+            <ol class="th-attendance-ledger">
+                @foreach (var revision in History)
+                {
+                    <li>
+                        <MudText Typo="Typo.caption">@L["CorrectedBy", L[revision.IsAdministrative ? "Administrator" : "Trainer"], SessionTimes.Day(revision.RecordedAt), SessionTimes.Time(revision.RecordedAt)]</MudText>
+                        <MudText Typo="Typo.body2">@L["VisitList", SessionTimes.Day(revision.ScheduledStart), Describe(revision.Visits)]</MudText>
+                        <MudText Typo="Typo.body2">@L["BreakList", Describe(revision.Breaks), Display(revision.ActualEnd)]</MudText>
+                    </li>
+                }
+            </ol>
+        </details>
+    }
+    @if (CanEdit && (Administrative || History.LastOrDefault()?.IsAdministrative != true))
+    {
+        @if (!_editing)
+        {
+            <MudButton Color="Color.Primary" Size="Size.Small" Class="th-time-edit align-self-start"
+                       Disabled="Busy" OnClick="Edit">@L["EditTime"]</MudButton>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2">@L["TimeHelp"]</MudText>
+            @foreach (var list in _known ? new[] { _visits, _breaks } : new[] { _visits })
+            {
+                var visits = list == _visits;
+                @foreach (var interval in list)
+                {
+                    <MudStack @key="interval" Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+                        <MudTimePicker @bind-Time="interval.From" AmPm="false" Clearable="true" Disabled="Busy"
+                                       Label="@L[visits ? "Arrival" : "BreakStart"]" Class="th-time-from" />
+                        <MudTimePicker @bind-Time="interval.Until" AmPm="false" Clearable="true" Disabled="Busy"
+                                       Label="@L[visits ? "Departure" : "BreakEnd"]" Class="th-time-until" />
+                        <MudButton Class="th-time-remove" Disabled="Busy" OnClick="@(() => list.Remove(interval))">@L["RemoveInterval"]</MudButton>
+                    </MudStack>
+                }
+                <MudButton Class="th-time-add align-self-start" Color="Color.Primary" Disabled="Busy"
+                           OnClick="@(() => list.Add(new Interval()))">@L[visits ? "AddVisit" : "AddBreak"]</MudButton>
+                @if (visits)
+                {
+                    <MudCheckBox T="bool" @bind-Value="_known" Class="th-time-known" Disabled="Busy"
+                                 Label="@L["BreaksKnown"]" />
+                }
+            }
+            <MudTimePicker @bind-Time="_end" AmPm="false" Clearable="true" Disabled="Busy"
+                           Label="@L["ActualEnd"]" Class="th-time-end" />
+            @if (Administrative)
+            {
+                <MudTextField T="string" @bind-Value="_reason" Immediate="true" Disabled="Busy"
+                              Class="th-time-reason" Label="@L["TimeReason"]" MaxLength="500" />
+            }
+            @if (_invalid)
+            {
+                <MudAlert Severity="Severity.Error" Class="th-time-invalid">@L["TimeInvalid"]</MudAlert>
+            }
+            <MudStack Row="true" Wrap="Wrap.Wrap">
+                <MudButton Color="Color.Primary" Variant="Variant.Filled" Class="th-time-save"
+                           Disabled="@(Busy || (Administrative && string.IsNullOrWhiteSpace(_reason)))"
+                           OnClick="SaveAsync">@L["SaveTime"]</MudButton>
+                <MudButton Class="th-time-cancel" Disabled="Busy" OnClick="@(() => _editing = false)">@Common["Cancel"]</MudButton>
+            </MudStack>
+        }
+    }
+</MudStack>
+
+@code {
+    /// <summary>Start of the current scheduled occurrence.</summary>
+    [Parameter] public DateTimeOffset StartsAt { get; set; }
+    /// <summary>Previously recorded evidence.</summary>
+    [Parameter] public IEnumerable<AttendanceTimeHttpResponse>? Times { get; set; }
+    /// <summary>Current observed duration when known.</summary>
+    [Parameter] public int? Minutes { get; set; }
+    /// <summary>Whether the author can edit.</summary>
+    [Parameter] public bool CanEdit { get; set; }
+    /// <summary>Whether to require a confidential reason.</summary>
+    [Parameter] public bool Administrative { get; set; }
+    /// <summary>Prevent overlapping submissions.</summary>
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>Submit the revision through the current surface.</summary>
+    [Parameter] public EventCallback<CorrectAttendanceTimeHttpRequest> OnSave { get; set; }
+
+    private List<AttendanceTimeHttpResponse> History => Times?.ToList() ?? [];
+    private bool _editing;
+    private bool _invalid;
+    private bool _known;
+    private string _reason = string.Empty;
+    private TimeSpan? _end;
+    private List<Interval> _visits = [];
+    private List<Interval> _breaks = [];
+
+    private sealed class Interval
+    {
+        public TimeSpan? From { get; set; }
+        public TimeSpan? Until { get; set; }
+    }
+
+    private static TimeSpan? Local(DateTimeOffset? instant) => instant.HasValue ? SessionTimes.LocalTime(instant.Value) : null;
+
+    private static Interval Read(AttendanceIntervalHttpResponse interval)
+        => new() { From = Local(interval.From), Until = Local(interval.Until) };
+
+    private static string Display(DateTimeOffset? value) => value.HasValue ? SessionTimes.Time(value.Value) : "—";
+
+    private string Describe(IEnumerable<AttendanceIntervalHttpResponse>? intervals)
+        => intervals is null ? "—" : intervals.Any()
+            ? string.Join(", ", intervals.Select(span => $"{Display(span.From)}–{Display(span.Until)}"))
+            : L["NoneRecorded"];
+
+    private void Edit()
+    {
+        var current = History.LastOrDefault(time => time.ScheduledStart == StartsAt);
+        _visits = current?.Visits.Select(Read).ToList() ?? [new Interval()];
+        _breaks = current?.Breaks?.Select(Read).ToList() ?? [];
+        _end = Local(current?.ActualEnd);
+        _known = current?.Breaks is not null;
+        _editing = true;
+        _reason = string.Empty;
+        _invalid = false;
+    }
+
+    private AttendanceIntervalHttpRequest Write(Interval interval) => new()
+    {
+        From = SessionTimes.Observation(StartsAt, interval.From),
+        Until = SessionTimes.Observation(StartsAt, interval.Until)
+    };
+
+    private Task SaveAsync()
+    {
+        _invalid = false;
+        try
+        {
+            return OnSave.InvokeAsync(new CorrectAttendanceTimeHttpRequest
+            {
+                Reason = _reason,
+                Time = new AttendanceTimeHttpRequest
+                {
+                    ExpectedRevision = History.Count,
+                    ActualEnd = SessionTimes.Observation(StartsAt, _end),
+                    Visits = [.. _visits.Select(Write)],
+                    Breaks = _known ? [.. _breaks.Select(Write)] : null
+                }
+            });
+        }
+        catch (ArgumentException)
+        {
+            _invalid = true;
+            return Task.CompletedTask;
+        }
+    }
+}

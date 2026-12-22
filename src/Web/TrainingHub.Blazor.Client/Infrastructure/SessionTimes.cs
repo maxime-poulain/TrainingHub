@@ -85,5 +85,27 @@ public static class SessionTimes
     /// <returns>The amount, without its currency sign.</returns>
     public static string Euros(double amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
 
+    /// <summary>Resolve an observed wall time, including midnight at the end of a class.</summary>
+    internal static DateTimeOffset? Observation(DateTimeOffset start, TimeSpan? time)
+    {
+        if (time is null)
+        {
+            return null;
+        }
+
+        var local = LocalDay(start).Add(time.Value);
+        if (time == TimeSpan.Zero && LocalTime(start) > TimeSpan.Zero)
+        {
+            local = local.AddDays(1);
+        }
+
+        if (Brussels.IsAmbiguousTime(local) || Brussels.IsInvalidTime(local))
+        {
+            throw new ArgumentException("Choose an unambiguous time in Brussels.", nameof(time));
+        }
+
+        return TimeZoneInfo.ConvertTimeToUtc(local, Brussels);
+    }
+
     private static DateTimeOffset InBrussels(DateTimeOffset instant) => TimeZoneInfo.ConvertTime(instant, Brussels);
 }

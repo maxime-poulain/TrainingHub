@@ -280,7 +280,7 @@
     <value>Период оценки этого занятия закрыт.</value>
   </data>
   <data name="AttendanceSheet.AttendanceRequired" xml:space="preserve">
-    <value>Оценивать можно только присутствующих или опоздавших участников.</value>
+    <value>Сначала отметьте присутствие или опоздание участника, затем укажите время участия или оценку.</value>
   </data>
   <data name="Enrollment.InvalidMotive" xml:space="preserve">
     <value>Выберите основание из списка.</value>
@@ -363,5 +363,9 @@
   </data>
   <data name="AttendanceSheet.InvalidReview" xml:space="preserve">
     <value>Выберите другую отметку и проверьте данные обращения.</value>
+  </data>
+  <data name="AttendanceSheet.InvalidAttendanceTime" xml:space="preserve"><value>Проверьте порядок визитов и перерывов в пределах занятия с точностью до минуты. Укажите только уже известное время.</value></data>
+  <data name="Enrollment.ReconfirmationUnavailable" xml:space="preserve">
+    <value>Повторное подтверждение для этого расписания недоступно. Проверьте свою запись.</value>
   </data>
 </root>

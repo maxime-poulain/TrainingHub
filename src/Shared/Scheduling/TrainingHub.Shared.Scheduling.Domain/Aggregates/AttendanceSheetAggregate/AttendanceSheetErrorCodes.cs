@@ -88,4 +88,7 @@ public static class AttendanceSheetErrorCodes
 
     /// <summary>A review must propose a different mark and have a consistent decision.</summary>
     public static readonly ErrorCode InvalidReview = new("AttendanceSheet.InvalidReview");
+
+    /// <summary>Invalid or inconsistent attendance time evidence.</summary>
+    public static readonly ErrorCode InvalidAttendanceTime = new("AttendanceSheet.InvalidAttendanceTime");
 }

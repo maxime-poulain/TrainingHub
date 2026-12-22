@@ -83,4 +83,7 @@ public sealed record EnrollmentSessionDto
     /// the enrollment it reads, then drops it.
     /// </remarks>
     internal SessionAccessDto? EveryAccess { get; init; }
+
+    /// <summary>The current first class revision.</summary>
+    public Guid FirstScheduleId { get; init; }
 }

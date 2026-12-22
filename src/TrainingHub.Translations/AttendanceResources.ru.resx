@@ -268,4 +268,26 @@
   <data name="ReviewChanged" xml:space="preserve">
     <value>Запрос или отметка изменились. Обновите страницу и проверьте данные перед повторной попыткой.</value>
   </data>
+  <data name="VerifiedMinutes" xml:space="preserve"><value>Подтверждённое время участия (мин): {0}</value></data>
+  <data name="TimeUnknown" xml:space="preserve"><value>Время участия неизвестно</value></data>
+  <data name="TimeHistory" xml:space="preserve"><value>История записей ({0})</value></data>
+  <data name="VisitList" xml:space="preserve"><value>{0} · Присутствие: {1}</value></data>
+  <data name="BreakList" xml:space="preserve"><value>Перерывы: {0}. Окончание занятия: {1}.</value></data>
+  <data name="EditTime" xml:space="preserve"><value>Указать время участия</value></data>
+  <data name="TimeHelp" xml:space="preserve"><value>Укажите время по Брюсселю. Неизвестные часы оставьте пустыми. После каждого возвращения добавьте интервал. Для подсчёта минут подтвердите перерывы и фактическое окончание.</value></data>
+  <data name="Arrival" xml:space="preserve"><value>Приход</value></data>
+  <data name="Departure" xml:space="preserve"><value>Уход</value></data>
+  <data name="BreakStart" xml:space="preserve"><value>Начало перерыва</value></data>
+  <data name="BreakEnd" xml:space="preserve"><value>Конец перерыва</value></data>
+  <data name="RemoveInterval" xml:space="preserve"><value>Удалить интервал</value></data>
+  <data name="AddVisit" xml:space="preserve"><value>Добавить интервал участия</value></data>
+  <data name="AddBreak" xml:space="preserve"><value>Добавить перерыв</value></data>
+  <data name="BreaksKnown" xml:space="preserve"><value>Мне известны все перерывы или их отсутствие</value></data>
+  <data name="ActualEnd" xml:space="preserve"><value>Фактическое окончание занятия</value></data>
+  <data name="TimeReason" xml:space="preserve"><value>Конфиденциальная причина исправления</value></data>
+  <data name="TimeInvalid" xml:space="preserve"><value>Выберите время вне периода перевода часов.</value></data>
+  <data name="SaveTime" xml:space="preserve"><value>Сохранить время участия</value></data>
+  <data name="NoneRecorded" xml:space="preserve"><value>Нет</value></data>
+  <data name="TimeSaved" xml:space="preserve"><value>Время участия сохранено.</value></data>
+  <data name="TimeConflict" xml:space="preserve"><value>Время изменилось. Проверьте его снова.</value></data>
 </root>

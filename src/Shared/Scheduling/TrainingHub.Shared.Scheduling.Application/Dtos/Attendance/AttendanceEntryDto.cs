@@ -35,4 +35,10 @@ public sealed class AttendanceEntryDto
 
     /// <summary>Whether an administrator has taken responsibility for further mark changes.</summary>
     public bool IsMarkLocked { get; init; }
+
+    /// <summary>Verified minutes from complete evidence only. Null when none are known.</summary>
+    public int? AttendedMinutes { get; init; }
+
+    /// <summary>Time revisions without account identifiers or confidential reasons.</summary>
+    public List<AttendanceTimeDto> Times { get; init; } = [];
 }

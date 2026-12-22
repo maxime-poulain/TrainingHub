@@ -43,6 +43,8 @@ public static class SchedulingToHttpMappings
                     Seat = entry.Seat,
                     OfferSupport = entry.OfferSupport,
                     Mark = entry.Mark,
+                    AttendedMinutes = entry.AttendedMinutes,
+                    Times = entry.Times.ConvertAll(ToTime),
                     IsMarkLocked = entry.IsMarkLocked,
                     Corrections = [.. entry.Corrections.Select(change => new AttendanceCorrectionHttpResponse
                     {
@@ -119,6 +121,8 @@ public static class SchedulingToHttpMappings
             MinimumParticipants = trainingSession.MinimumParticipants,
             Price = trainingSession.Price?.ToHttp(),
             OnsiteSeatsTaken = trainingSession.OnsiteSeatsTaken,
+            ReconfirmedCount = trainingSession.ReconfirmedCount,
+            PendingCount = trainingSession.PendingCount,
             RemoteSeatsTaken = trainingSession.RemoteSeatsTaken,
             EnrollmentHasBegun = trainingSession.HasEverHadAnEnrollment,
             EnrollmentSettled = trainingSession.EnrollmentSettled,
@@ -187,6 +191,7 @@ public static class SchedulingToHttpMappings
             Participation = enrollment.Participation is { } summary
                 ? new EnrollmentParticipationSummaryHttpResponse
                 {
+                    AttendedMinutes = summary.AttendedMinutes,
                     Present = summary.Present,
                     Late = summary.Late,
                     Absent = summary.Absent,
@@ -208,6 +213,7 @@ public static class SchedulingToHttpMappings
                         .. statement.Occurrences.Select(day => new AttestedOccurrenceHttpResponse
                         {
                             StartsAt = day.StartsAt,
+                            AttendedMinutes = day.AttendedMinutes,
                             Mark = day.Mark
                         })
                     ]
@@ -224,6 +230,8 @@ public static class SchedulingToHttpMappings
             LeftAt = enrollment.LeftAt,
             CanLeave = enrollment.CanLeave,
             CanTransfer = enrollment.CanTransfer,
+            Reconfirmed = enrollment.Reconfirmed,
+            ReconfirmationScheduleId = enrollment.ReconfirmationScheduleId,
             CanceledAt = enrollment.CanceledAt,
             ExcludedAt = enrollment.ExcludedAt,
             ExclusionRefundDue = enrollment.ExclusionRefundDue,
@@ -463,6 +471,8 @@ public static class SchedulingToHttpMappings
             StartsAt = item.StartsAt,
             EndsAt = item.EndsAt,
             Mark = item.Mark,
+            AttendedMinutes = item.AttendedMinutes,
+            Times = item.Times.ConvertAll(ToTime),
             CanCorrect = item.CanCorrect
         })];
     }
@@ -560,4 +570,18 @@ public static class SchedulingToHttpMappings
             item.Firstname, item.Lastname, item.OriginalMark, item.CurrentMark, item.RequestedMark, item.RequestedAt,
             item.Appeal, item.CanApprove);
     }
+
+    private static AttendanceTimeHttpResponse ToTime(AttendanceTimeDto time)
+        => new()
+        {
+            Visits = time.Visits.ConvertAll(ToInterval),
+            Breaks = time.Breaks?.ConvertAll(ToInterval),
+            ActualEnd = time.ActualEnd,
+            ScheduledStart = time.ScheduledStart,
+            RecordedAt = time.RecordedAt,
+            IsAdministrative = time.IsAdministrative
+        };
+
+    private static AttendanceIntervalHttpResponse ToInterval(AttendanceIntervalDto interval)
+        => new() { From = interval.From, Until = interval.Until };
 }

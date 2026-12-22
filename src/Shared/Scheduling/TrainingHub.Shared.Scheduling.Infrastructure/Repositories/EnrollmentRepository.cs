@@ -122,4 +122,9 @@ public sealed class EnrollmentRepository(SchedulingDbContext schedulingDbContext
 
     /// <inheritdoc />
     public void Update(Enrollment enrollment) => schedulingDbContext.MarkRootAsChanged(enrollment);
+
+    /// <inheritdoc />
+    public Task<(int Reconfirmed, int Pending)> CountRepliesAsync(
+        TrainingSessionId sessionId, FirstScheduleId scheduleId, CancellationToken cancellationToken) =>
+        schedulingDbContext.CountRepliesAsync(sessionId, scheduleId, cancellationToken);
 }

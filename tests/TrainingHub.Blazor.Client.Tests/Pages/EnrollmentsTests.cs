@@ -1890,4 +1890,38 @@ public sealed class EnrollmentsTests : ComponentTest
             } : null
         };
     }
+
+    /// <summary>Both a reply and a stale page refresh the holder's own schedule. Neither withdraws.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Reconfirmation_ReloadsAfterSuccessOrRefusal(bool accepted)
+    {
+        var revision = Guid.NewGuid();
+        var open = AnEnrollment(Guid.NewGuid(), "Advanced C#");
+        open.ReconfirmationScheduleId = revision;
+        var current = AnEnrollment(Guid.NewGuid(), "Advanced C#");
+        current.Id = open.Id;
+        current.Reconfirmed = accepted;
+        _enrollments.SetupSequence(client => client.GetMineAsync(It.IsAny<int?>(), It.IsAny<int?>()))
+            .ReturnsAsync(APageOf(open)).ReturnsAsync(APageOf(current));
+        var request = _enrollments.Setup(client => client.ReconfirmEnrollmentAsync(open.Id, revision));
+        if (accepted)
+        {
+            request.Returns(Task.CompletedTask);
+        }
+        else
+        {
+            request.ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "Review your enrollment."));
+        }
+
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-reconfirm").Should().ContainSingle());
+        await page.Find(".th-reconfirm").ClickAsync(new());
+        page.WaitForAssertion(() => page.FindAll(".th-reconfirm").Should().BeEmpty());
+        page.FindAll(".th-reconfirmed").Should().HaveCount(accepted ? 1 : 0);
+        Shown().Should().Contain(message => message.Message == (accepted ? "Attendance reconfirmed." : "Review your enrollment."));
+        page.FindAll(".th-enrollment-withdraw").Should().ContainSingle();
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+    }
 }

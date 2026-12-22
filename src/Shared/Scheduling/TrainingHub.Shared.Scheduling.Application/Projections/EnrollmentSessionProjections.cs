@@ -4,6 +4,7 @@ using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
@@ -30,6 +31,7 @@ public static class EnrollmentSessionProjections
         session => new EnrollmentSessionDto
         {
             Id = session.Id.Value,
+            FirstScheduleId = session.FirstScheduleId.Value,
             TrainingId = session.TrainingId.Value,
             OpensAt = session.KeptForItsParticipants || session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.OpensAt,
             ClosesAt = session.EnrollmentPeriod == null ? null : session.EnrollmentPeriod.ClosesAt,
@@ -224,6 +226,10 @@ public static class EnrollmentSessionProjections
             AffectedByDeparture = canLeave && (day.NeedsReplacement || (day.InterruptedStart ?? day.StartsAt) > now)
         })];
         List<EnrollmentOccurrenceDto> scheduled = [.. occurrences.Where(occurrence => !occurrence.Postponed)];
+        var firstStart = scheduled.Min(day => (DateTimeOffset?)day.StartsAt);
+        var eligible = status == EnrollmentStatus.Confirmed && sessionStatus == TrainingSessionStatus.Published
+            && !begun && firstStart > now && firstStart <= now + EnrollmentDomainService.ReconfirmationLeadTime;
+        var replied = eligible && enrollment.ReconfirmedScheduleId == session.FirstScheduleId;
         var lastScheduledEnd = scheduled.Max(occurrence => (DateTimeOffset?)occurrence.EndsAt);
         var active = status.IsActiveAt(sessionStatus, lastScheduledEnd, now);
 
@@ -246,6 +252,8 @@ public static class EnrollmentSessionProjections
             CanLeave = canLeave,
             CanTransfer = status == EnrollmentStatus.Confirmed && sessionStatus == TrainingSessionStatus.Published
                 && !begun && session.OpensAt <= now && now < session.ClosesAt,
+            Reconfirmed = replied,
+            ReconfirmationScheduleId = eligible && !replied ? session.FirstScheduleId : null,
             AwaitsNewDates = status.AwaitsNewDatesAt(sessionStatus, lastScheduledEnd, scheduled.Count < occurrences.Count, now),
             FullRefundDue = enrollment.FullRefundDue ?? refund?.FullRefundDue,
             PartialRefundDue = refund?.PartialRefundDue,
