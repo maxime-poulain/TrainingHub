@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -200,6 +201,39 @@ public abstract class AdministrativeNoticeTest<TFactory>(TFactory factory) : Int
         released.GetProperty("trainingIsWithheld").GetBoolean().Should().BeFalse();
         released.GetProperty("trainingIsOnOffer").GetBoolean()
             .Should().BeFalse("a released training is its owner's to publish again (ADR 0052)");
+    }
+
+    /// <summary>
+    /// Canceling a session whose training left the catalog, sends its participants to the catalog
+    /// rather than to a page that no longer answers.
+    /// </summary>
+    /// <remarks>
+    /// The trainer unpublishes the training, the session goes on for its participants, and its
+    /// trainer calls it off later for a reason of their own. The title is still known and the cause
+    /// says nothing of the training, so only the Catalog can tell that its page is gone (NOT-18).
+    /// </remarks>
+    [Fact]
+    public async Task CancelingASession_WhoseTrainingLeftTheCatalog_LinksItsParticipantsToTheCatalog()
+    {
+        var trainer = await AuthHelper.RegisterAndGetAuthenticatedClientAsync(Factory);
+        var sessionId = await SessionJourneys.APublishedSessionOfAsync(trainer);
+        var trainingId = (await trainer.GetFromJsonAsync<JsonElement>($"/TrainingSession/{sessionId}"))
+            .GetProperty("trainingId").GetGuid();
+        var (member, memberAddress) = await RegisterMemberAsync();
+        (await SessionJourneys.EnrollAsync(member, sessionId, "Remote")).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await trainer.PostAsync($"/Training/{trainingId}/unpublish", content: null))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        // Waited for first, so the cancellation below is that of a session kept for its participants.
+        await Mailbox.WaitForEmailAsync(Factory, memberAddress, "Your TrainingHub session remains on schedule");
+
+        (await trainer.PostAsJsonAsync($"/TrainingSession/{sessionId}/cancel", new { cause = "TrainerUnavailable" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var day = SessionJourneys.PlanningDay.ToString("D", CultureInfo.GetCultureInfo("en"));
+        var text = await Mailbox.WaitForEmailAsync(
+            Factory, memberAddress, $"Session of “A training to enroll in” on {day} canceled");
+        text.Should().Contain("Other trainings may be waiting for you in the catalog: ")
+            .And.NotContain(trainingId.ToString(), "the training's page answers nobody once it left the catalog");
     }
 
     /// <summary>

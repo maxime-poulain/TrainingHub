@@ -415,7 +415,7 @@ public sealed class NotificationComposer(
         string? language,
         string? firstName,
         string? title,
-        Guid trainingId,
+        Guid? offeredTrainingId,
         DateTimeOffset startsAt,
         string cause,
         SessionCancellationDelivery? delivery = null,
@@ -440,10 +440,10 @@ public sealed class NotificationComposer(
                 localizer["SessionCanceledEnrollment"],
                 .. CancellationRefund(fullRefundDue, partialRefundDue, culture),
                 // The training's own page, where its other sessions are offered; the catalog when
-                // the training is withdrawn or gone, whose page offers nothing (ADR 0137).
-                title is null || cause == "TrainingWithdrawn"
+                // the training is not on offer, whose page answers nobody (ADR 0137, NOT-18).
+                offeredTrainingId is null
                     ? localizer["SessionCanceledNextCatalog", publicSite.Value.LinkTo("/catalog")]
-                    : localizer["SessionCanceledNext", publicSite.Value.LinkTo($"/catalog/{trainingId}")],
+                    : localizer["SessionCanceledNext", publicSite.Value.LinkTo($"/catalog/{offeredTrainingId}")],
                 localizer["SessionCanceledApology"],
                 localizer["SessionCanceledSignature"]
             ])));
