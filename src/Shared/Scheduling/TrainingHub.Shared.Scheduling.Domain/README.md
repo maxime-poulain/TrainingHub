@@ -133,7 +133,8 @@ Every behavior that depends on the present instant receives it as a parameter
 ([ADR 0113](../../../../docs/adr/0113-hand-the-domain-the-present-instant-never-a-clock.md)), and
 every behavior that changes an aggregate answers a `Result`, even when nothing can refuse it today
 ([ADR 0130](../../../../docs/adr/0130-answer-every-change-to-an-aggregate-with-a-result.md)).
-A session raises five domain events. A whole-session reservation raises `SeatOfferedDomainEvent`.
+The root README [lists every domain event](../../../../README.md#domain-events). A whole-session
+reservation raises `SeatOfferedDomainEvent`.
 A member can leave or accept through their current `WaitingEntryId`. Each entry has a position
 under the session's version. The busiest occurrence limits capacity and an offer protects a
 place on every date until its exclusive deadline ([ADR 0172](../../../../docs/adr/0172-offer-a-place-in-a-full-room-to-the-next-waiting-member.md)).
@@ -141,7 +142,7 @@ After a successful close the trainer can authorize a fresh invitation before tea
 The session retains onsite priority and records the decision in `LateApproval` (ADR 0192).
 Once every occurrence has an outcome, `Complete`
 raises `TrainingSessionCompletedDomainEvent`. Scheduling logs completion and stages
-the session ID for a thank-you email (ADR 0180). The other events are
+the session ID for a thank-you email (ADR 0180). A session also raises
 `TrainingSessionCanceledDomainEvent` from `Cancel`, the one way a session becomes canceled whoever
 decides it, `TrainingOccurrenceRescheduledDomainEvent` from a rescheduled occurrence, and
 `RemoteAccessChangedDomainEvent` from `ChangeDelivery` when the remote room's address or
@@ -152,12 +153,12 @@ the reason, never the note a trainer wrote, which stays on the session
 cancellation also ends the session's enrollments and opens the sheet of each occurrence it held, in the
 save that canceled it
 ([ADR 0135](../../../../docs/adr/0135-cancel-the-enrollments-with-their-session.md), ADR 0149). An
-enrollment raises three more: `ParticipantEnrolledDomainEvent` as it starts, and
+enrollment raises `ParticipantEnrolledDomainEvent` as it starts, and
 `ParticipantWithdrewDomainEvent` when its participant withdraws, which the trainer is told of and
 the member gets a confirmation of; the seat of an erased account goes back without either
 ([ADR 0136](../../../../docs/adr/0136-tell-the-trainer-and-the-member-of-every-seat-taken-or-given-back.md)).
-The third is `ParticipantChangedSeatDomainEvent`, raised when a change of seat for one occurrence
-is recorded and never for a request for the seat already held; it carries the change the
+It raises `ParticipantChangedSeatDomainEvent` when a change of seat for one occurrence
+is recorded, never for a request for the seat already held. The event carries the change the
 enrollment keeps, and the trainer and the participant are told the same way
 ([ADR 0143](../../../../docs/adr/0143-tell-the-trainer-and-the-participant-of-a-seat-changed-for-one-occurrence.md)). A
 discarded draft is left in `TrainingSessionStatus.Discarded`, never stored: whoever discarded it
