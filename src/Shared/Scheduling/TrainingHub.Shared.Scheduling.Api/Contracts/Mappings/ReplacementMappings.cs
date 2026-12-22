@@ -26,6 +26,7 @@ public static class ReplacementMappings
                 PostponedAt = slot.PostponedAt,
                 CanPropose = slot.CanPropose,
                 CanPostpone = slot.CanPostpone,
+                CanViewAbsences = slot.CanViewAbsences,
                 CanTakeAttendance = slot.CanTakeAttendance,
                 InvitationId = slot.InvitationId,
                 CandidateId = slot.CandidateId,

@@ -12,6 +12,48 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="NoPendingAbsences" xml:space="preserve">
+    <value>Нет запросов на рассмотрении.</value>
+  </data>
+  <data name="PendingAbsences" xml:space="preserve">
+    <value>Рассмотреть запросы об отсутствии</value>
+  </data>
+  <data name="AbsenceAccepted" xml:space="preserve">
+    <value>Сообщение об отсутствии получено. Запрос одобрен.</value>
+  </data>
+  <data name="AbsenceDecisionSaved" xml:space="preserve">
+    <value>Решение сохранено. Отметка о посещении не изменилась.</value>
+  </data>
+  <data name="AbsencePending" xml:space="preserve">
+    <value>Сообщение об отсутствии получено. Запрос на рассмотрении.</value>
+  </data>
+  <data name="AbsenceRejected" xml:space="preserve">
+    <value>Сообщение об отсутствии получено. Запрос отклонён.</value>
+  </data>
+  <data name="AbsenceReportHint" xml:space="preserve">
+    <value>Участники сохраняют свои места. Отмечайте посещаемость как обычно, даже если причина отсутствия признана уважительной.</value>
+  </data>
+  <data name="AbsenceReported" xml:space="preserve">
+    <value>Сообщение об отсутствии без запроса.</value>
+  </data>
+  <data name="AbsenceReportsLoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить сообщения об отсутствии. Попробуйте ещё раз.</value>
+  </data>
+  <data name="AbsenceReviewFailed" xml:space="preserve">
+    <value>Не удалось сохранить решение. Перед повторной попыткой проверьте последнее сообщение об отсутствии.</value>
+  </data>
+  <data name="AcceptJustification" xml:space="preserve">
+    <value>Признать причину уважительной</value>
+  </data>
+  <data name="AdvanceAbsences" xml:space="preserve">
+    <value>Сообщения об отсутствии</value>
+  </data>
+  <data name="NoAbsenceReports" xml:space="preserve">
+    <value>На этом занятии никто не сообщил о предстоящем отсутствии.</value>
+  </data>
+  <data name="RejectJustification" xml:space="preserve">
+    <value>Отклонить запрос</value>
+  </data>
   <data name="Absent" xml:space="preserve">
     <value>Отсутствует</value>
   </data>

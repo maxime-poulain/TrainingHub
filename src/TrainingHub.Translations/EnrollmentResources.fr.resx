@@ -12,6 +12,36 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="AbsenceChangeFailed" xml:space="preserve">
+    <value>La modification n’a pas pu être envoyée. Réessayez.</value>
+  </data>
+  <data name="AbsenceChangeRefused" xml:space="preserve">
+    <value>Impossible de modifier la déclaration d’absence. Vérifiez la date du cours.</value>
+  </data>
+  <data name="AbsenceReported" xml:space="preserve">
+    <value>Absence signalée.</value>
+  </data>
+  <data name="AbsenceRetracted" xml:space="preserve">
+    <value>Déclaration d’absence retirée.</value>
+  </data>
+  <data name="ReportAbsence" xml:space="preserve">
+    <value>Signaler une absence</value>
+  </data>
+  <data name="ReportAbsenceExplanation" xml:space="preserve">
+    <value>Votre formateur verra que vous prévoyez de manquer le cours du {0} à {1} (heure de Bruxelles). Vous gardez votre place et pouvez encore participer. Souhaitez-vous que l’administration considère votre absence comme justifiée ?</value>
+  </data>
+  <data name="ReportOnly" xml:space="preserve">
+    <value>Signaler uniquement</value>
+  </data>
+  <data name="RequestJustification" xml:space="preserve">
+    <value>Signaler et demander une justification</value>
+  </data>
+  <data name="RetractAbsence" xml:space="preserve">
+    <value>Retirer la déclaration d’absence</value>
+  </data>
+  <data name="RetractAbsenceExplanation" xml:space="preserve">
+    <value>Retirer votre déclaration d’absence pour le {0} à {1} (heure de Bruxelles) ainsi que toute demande associée ?</value>
+  </data>
   <data name="AgreedPriceNotice" xml:space="preserve">
     <value>Vous paierez {0} € TVAC : le prix de la session aujourd'hui, quoi qu'il devienne ensuite.</value>
   </data>

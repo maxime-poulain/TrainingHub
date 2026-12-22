@@ -1,6 +1,7 @@
 @page "/account/enrollments"
 @page "/account/enrollments/{EnrollmentId:guid}"
 @attribute [Authorize(Policy = SessionPolicies.Member)]
+@using TrainingHub.Blazor.Client.Components.Sessions
 @using TrainingHub.Blazor.Client.Infrastructure
 @using TrainingHub.GeneratedClients
 @inject IEnrollmentClient EnrollmentClient
@@ -107,7 +108,7 @@
                         @foreach (var occurrence in context.Session?.Occurrences ?? [])
                         {
                             <div class="th-enrollment-day mb-2">
-                                <MudText Typo="Typo.body2">
+                                <MudText Typo="Typo.body2" Class="th-enrollment-day-time">
                                     @if (occurrence.Postponed && StillExpectsADate(context))
                                     {
                                         <MudAlert Severity="Severity.Warning" Class="th-enrollment-day-pending">@CalendarText["Postponed"]</MudAlert>
@@ -121,6 +122,18 @@
                                         @L["OccurrenceLine", SessionTimes.Day(occurrence.StartsAt), SessionTimes.Time(occurrence.StartsAt), SessionTimes.Time(occurrence.EndsAt)]
                                     }
                                 </MudText>
+                                @if (occurrence.AbsenceStatus is { } status)
+                                {
+                                    <AbsenceStatus Status="@status" />
+                                }
+                                @if (CanReportAbsence(context, occurrence))
+                                {
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary"
+                                               Class="th-absence-change" Disabled="_isBusy"
+                                               OnClick="@(() => ChangeAbsenceAsync(context.Id, occurrence))">
+                                        @(occurrence.AbsenceStatus is null ? L["ReportAbsence"] : L["RetractAbsence"])
+                                    </MudButton>
+                                }
                                 @if (ChoosesSeatByOccurrence(context))
                                 {
                                     @* The seat held that day and, while the day allows it, the other one:
@@ -464,6 +477,37 @@
                 L["WithdrawnMessage"],
                 L["WithdrawalNotAccepted"],
                 L["WithdrawFailed"]);
+        }
+    }
+
+    private static bool CanReportAbsence(EnrollmentHttpResponse enrollment, EnrollmentOccurrenceHttpResponse day) =>
+        enrollment is { IsActive: true, Status: Confirmed, Session.Status: "Published" }
+        && !day.Postponed && (day.InterruptedStart ?? day.StartsAt) > DateTimeOffset.UtcNow;
+
+    private async Task ChangeAbsenceAsync(Guid enrollmentId, EnrollmentOccurrenceHttpResponse day)
+    {
+        var date = SessionTimes.Day(day.StartsAt);
+        var time = SessionTimes.Time(day.StartsAt);
+        if (day.AbsenceStatus is not null)
+        {
+            if (await DialogService.ShowMessageBoxAsync(L["RetractAbsence"], L["RetractAbsenceExplanation", date, time],
+                    yesText: L["RetractAbsence"], cancelText: Common["Cancel"]) == true)
+            {
+                await SendAsync(() => EnrollmentClient.RetractAbsenceAsync(enrollmentId, day.Id),
+                    L["AbsenceRetracted"], L["AbsenceChangeRefused"], L["AbsenceChangeFailed"]);
+            }
+
+            return;
+        }
+
+        var requestJustification = await DialogService.ShowMessageBoxAsync(
+            L["ReportAbsence"], L["ReportAbsenceExplanation", date, time],
+            yesText: L["RequestJustification"], noText: L["ReportOnly"], cancelText: Common["Cancel"]);
+        if (requestJustification is { } requested)
+        {
+            await SendAsync(() => EnrollmentClient.ReportAbsenceAsync(enrollmentId, day.Id,
+                    new ReportAbsenceHttpRequest { RequestJustification = requested }),
+                L["AbsenceReported"], L["AbsenceChangeRefused"], L["AbsenceChangeFailed"]);
         }
     }
 

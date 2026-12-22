@@ -2,6 +2,8 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using TrainingHub.Shared.Scheduling.Application.Queries;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.AttendanceSheetAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate.ValueObjects;
+using TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggregate.ValueObjects;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore;
 using TrainingHub.Shared.Scheduling.Infrastructure.ThirdParty.EfCore.Configurations;
 
@@ -93,4 +95,39 @@ public static class RecordedAttendanceQuery
 
     private static DateTimeOffset Midnight(DateOnly day) =>
         TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels"));
+
+    /// <summary>Read the current schedule and declarations without loading any attendance sheet.</summary>
+    public static async IAsyncEnumerable<PendingAbsence> GetPendingAbsencesAsync(
+        this SchedulingDbContext context, DateTimeOffset now, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var cutoff = now - AttendanceMark.RecordingPeriod;
+        var candidates =
+            from enrollment in context.Enrollments.AsNoTracking()
+            where enrollment.Status == EnrollmentStatus.Confirmed
+            join session in context.TrainingSessions.AsNoTracking() on enrollment.TrainingSessionId equals session.Id
+            where session.Status == TrainingSessionStatus.Published || session.Status == TrainingSessionStatus.Completed
+            from day in session.Occurrences
+            where day.PostponedAt == null && day.Schedule.EndsAt > cutoff
+            orderby day.Schedule.EndsAt, day.Id, enrollment.Id
+            select new
+            {
+                SessionId = session.Id,
+                OccurrenceId = day.Id,
+                day.Schedule,
+                EnrollmentId = enrollment.Id,
+                enrollment.Participant,
+                Reports = EF.Property<List<AbsenceReport>>(enrollment, EnrollmentConfiguration.AbsenceReportsField)
+            };
+
+        await foreach (var row in candidates.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            var report = row.Reports.Find(item => item.TrainingOccurrenceId == row.OccurrenceId);
+            if (report is not null && report.CanReview(row.Schedule.EndsAt, now))
+            {
+                yield return new PendingAbsence(row.SessionId, row.OccurrenceId, row.Schedule, row.EnrollmentId,
+                    row.Participant, report.ReportedAt);
+            }
+        }
+    }
 }

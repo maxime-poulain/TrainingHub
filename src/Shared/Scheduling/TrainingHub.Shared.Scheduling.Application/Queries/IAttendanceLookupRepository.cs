@@ -9,6 +9,9 @@ namespace TrainingHub.Shared.Scheduling.Application.Queries;
 /// <summary>Recorded attendance for one participant or a batch of namesakes.</summary>
 public interface IAttendanceLookupRepository
 {
+    /// <summary>Pending justification requests before the review deadline.</summary>
+    IAsyncEnumerable<PendingAbsence> GetPendingAbsencesAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Read reviewable teaching time on a Brussels day, independently of attendance marks.</summary>
     IAsyncEnumerable<RecordedTeaching> GetTeachingAsync(DateOnly day, CancellationToken cancellationToken);
 
@@ -50,3 +53,7 @@ public sealed record RecordedTeaching(
     OccurrenceSchedule Schedule,
     string Kind,
     int? TaughtMinutes);
+
+/// <summary>One actionable request with the current occurrence schedule.</summary>
+public sealed record PendingAbsence(TrainingSessionId SessionId, TrainingOccurrenceId OccurrenceId,
+    OccurrenceSchedule Schedule, EnrollmentId EnrollmentId, UserId Participant, DateTimeOffset ReportedAt);

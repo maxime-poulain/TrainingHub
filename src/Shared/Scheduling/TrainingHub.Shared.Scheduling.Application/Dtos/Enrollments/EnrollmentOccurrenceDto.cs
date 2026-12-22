@@ -46,4 +46,7 @@ public sealed record EnrollmentOccurrenceDto
     /// counted back from the start.
     /// </summary>
     public DateTimeOffset SeatChangesUntil => (InterruptedStart ?? StartsAt) - TrainingSession.SeatChangeNotice;
+
+    /// <summary>Reported, Pending, Accepted, Rejected or null when no absence is declared.</summary>
+    public string? AbsenceStatus { get; init; }
 }

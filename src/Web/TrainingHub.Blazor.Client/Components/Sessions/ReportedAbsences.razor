@@ -1,0 +1,17 @@
+@using TrainingHub.GeneratedClients
+@inject IAttendanceClient Attendance
+
+<AbsenceReports ReadReports="ReadAsync" />
+
+@code {
+    /// <summary>The assigned session.</summary>
+    [Parameter, EditorRequired]
+    public Guid SessionId { get; set; }
+
+    /// <summary>The class whose advance declarations are visible to the trainer.</summary>
+    [Parameter, EditorRequired]
+    public Guid OccurrenceId { get; set; }
+
+    private Task<PagedHttpResponseOfAbsenceReportHttpResponse> ReadAsync(int page) =>
+        Attendance.GetAbsenceReportsAsync(SessionId, OccurrenceId, page, 10);
+}

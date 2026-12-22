@@ -34,4 +34,7 @@ public sealed class EnrollmentOccurrenceHttpResponse
     /// The last instant the seat held for it may change: forty-eight hours before it starts.
     /// </summary>
     public required DateTimeOffset SeatChangesUntil { get; init; }
+
+    /// <summary>Reported, Pending, Accepted, Rejected or null when no absence is declared.</summary>
+    public string? AbsenceStatus { get; init; }
 }

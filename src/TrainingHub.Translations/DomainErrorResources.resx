@@ -66,6 +66,9 @@
   <data name="Enrollment.AlreadyEnrolled" xml:space="preserve">
     <value>You already hold a seat in this session.</value>
   </data>
+  <data name="Enrollment.InvalidAbsence" xml:space="preserve">
+    <value>The absence report or its review cannot be changed.</value>
+  </data>
   <data name="Enrollment.NotActive" xml:space="preserve">
     <value>This enrollment no longer holds a seat.</value>
   </data>

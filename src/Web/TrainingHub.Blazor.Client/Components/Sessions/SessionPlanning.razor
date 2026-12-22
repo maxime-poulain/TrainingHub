@@ -93,6 +93,10 @@
                     </MudStack>
                 }
             </MudStack>
+            @if (Session.Status is Published or "Completed" && occurrence.AssignedToOwner && !occurrence.Postponed)
+            {
+                <ReportedAbsences @key="occurrence" SessionId="Session.Id" OccurrenceId="occurrence.Id" />
+            }
             @if (occurrence.Reschedules.Count > 0)
             {
                 @* The occurrence's corrections, kept like a ledger's: what was promised before, struck

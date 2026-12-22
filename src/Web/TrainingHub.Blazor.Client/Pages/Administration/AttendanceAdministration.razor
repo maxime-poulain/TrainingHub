@@ -16,6 +16,9 @@
         {
             <TeachingTimeReview />
             <MudPaper Outlined="true" Class="pa-4">
+                <AbsenceReports ReadReports="@(page => Attendance.GetPendingAbsencesAsync(page, PageSize))" Review="ReviewAbsenceAsync" />
+            </MudPaper>
+            <MudPaper Outlined="true" Class="pa-4">
                 <MudText Typo="Typo.body2" Class="mb-3">@L["FindParticipant"]</MudText>
                 <MudForm OnEnterPressed="StartSearchAsync">
                     <MudGrid Class="align-center">
@@ -128,6 +131,10 @@
 </MudContainer>
 
 @code {
+    private Task ReviewAbsenceAsync(AbsenceReportHttpResponse report, bool accepted) =>
+        Attendance.ReviewAbsenceAsync(report.TrainingSessionId, report.TrainingOccurrenceId, report.EnrollmentId,
+            new ReviewAbsenceHttpRequest { Accepted = accepted, ReportedAt = report.ReportedAt });
+
     private const int PageSize = 10;
     private string? _lastname;
     private string? _firstname;

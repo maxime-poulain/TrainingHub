@@ -15,6 +15,9 @@ public sealed class TrainingOccurrenceHttpResponse
     /// </summary>
     public required Guid Id { get; init; }
 
+    /// <summary>Whether the session owner is assigned to teach this occurrence.</summary>
+    public required bool AssignedToOwner { get; init; }
+
     /// <summary>The date shown is the missed slot until the principal sets a new one.</summary>
     public required bool Postponed { get; init; }
 

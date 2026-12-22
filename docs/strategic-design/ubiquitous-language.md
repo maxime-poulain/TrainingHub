@@ -276,6 +276,8 @@ A **mark** answers “Did this participant attend?” An **outcome** answers “
 | Term | Meaning | In the code | Rules |
 | --- | --- | --- | --- |
 | **Attendance sheet** | The session trainer's record of attendance and the outcome for one occurrence. Each occurrence has at most one sheet. After cancellation, missing sheets stay missing. Two classes on the same date have separate sheets in Planning. | `AttendanceSheet` | [ATT-01][att], [ATT-04][att], [ATT-15–17][att], [ATT-24][att] |
+| **Absence report** | A participant expects to miss one occurrence. They can still attend. The trainer records actual attendance independently. | `AbsenceReport` | [ATT-29][att] |
+| **Justification request** | The participant asks administration to excuse an anticipated absence. The decision carries the reviewer and time. No medical record is collected. | `AbsenceReport.JustificationRequested` | [ATT-30][att] |
 | **Support prompt** | A private suggestion to contact a participant after two recorded absences with the same trainer in one enrollment. It has no disciplinary effect. | `AttendanceSupport.SecondAbsences` | [ATT-28][att] |
 | **Entry** | One line for each enrollment that held a seat for the occurrence. It shows the onsite or remote seat, the current mark, any corrections, and the trainer's private observations. | `AttendanceEntry` | [ATT-01–02][att], [ENR-32][enr] |
 | **Mark** | One participant's attendance status for one occurrence. Only the active session trainer can record the first mark by choosing *present*, *late*, or *absent*. | `AttendanceMark` | [ATT-02][att], [ATT-04][att], [ATT-08][att] |

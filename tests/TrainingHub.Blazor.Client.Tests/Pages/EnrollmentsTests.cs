@@ -915,9 +915,11 @@ public sealed class EnrollmentsTests : ComponentTest
 
         page.WaitForAssertion(() => page.Find(".th-enrollment-status").TextContent.Trim().Should().Be("Confirmed"));
         var days = page.FindAll(".th-enrollment-day");
-        days[0].TextContent.Trim().Should().Be(
+        days[0].QuerySelector(".th-enrollment-day-time")!.TextContent.Trim().Should().Be(
             $"{SessionTimes.Day(dated.StartsAt)}, {SessionTimes.Time(dated.StartsAt)} – {SessionTimes.Time(dated.EndsAt)}");
         days[0].QuerySelectorAll(".th-enrollment-day-former, .th-enrollment-day-pending").Should().BeEmpty();
+        days[0].QuerySelectorAll(".th-absence-change").Should().ContainSingle();
+        days[1].QuerySelectorAll(".th-absence-change").Should().BeEmpty();
         days[1].QuerySelectorAll(".th-enrollment-day-former").Should().ContainSingle();
         days[1].QuerySelectorAll(".th-enrollment-day-pending").Should().ContainSingle();
         page.Find(".th-enrollment-place").TextContent.Trim().Should().Be("Rue Royale 12, 1000 Brussels");
@@ -1491,6 +1493,122 @@ public sealed class EnrollmentsTests : ComponentTest
     // it: a title and the word beside it stay two words.
     private static string WordsOf(string text) =>
         string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>A declaration and an optional request concern only the selected future class.</summary>
+    [Theory]
+    [InlineData("Report only", false)]
+    [InlineData("Report and request an excused absence", true)]
+    [InlineData("Cancel", null)]
+    public async Task ReportingAnAbsence_LeavesTheSeatAlone(string action, bool? request)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var future = ADay(now.AddDays(2), "Remote");
+        var interrupted = ADay(now.AddDays(3), "Remote");
+        interrupted.InterruptedStart = now.AddHours(-2);
+        var enrollment = AnEnrollmentOver(ADay(now, "Onsite"), APostponedDay(now.AddDays(1)), future, interrupted);
+        Listing(enrollment);
+        _enrollments.Setup(client => client.ReportAbsenceAsync(enrollment.Id, future.Id, It.IsAny<ReportAbsenceHttpRequest>()))
+            .Callback(() => future.AbsenceStatus = request == true ? "Pending" : "Reported")
+            .Returns(Task.CompletedTask);
+
+        var page = await ChangeAbsenceAsync(action);
+
+        if (request is { } requested)
+        {
+            page.WaitForAssertion(() => page.Find(".th-absence-status").TextContent.Trim().Should().Be(
+                requested ? "Absence reported. Request pending." : "Absence reported without a request."));
+            _enrollments.Verify(client => client.ReportAbsenceAsync(enrollment.Id, future.Id,
+                It.Is<ReportAbsenceHttpRequest>(body => body.RequestJustification == requested)), Times.Once);
+        }
+        else
+        {
+            _enrollments.Verify(client => client.ReportAbsenceAsync(It.IsAny<Guid>(), It.IsAny<Guid>(),
+                It.IsAny<ReportAbsenceHttpRequest>()), Times.Never);
+        }
+
+        _enrollments.Verify(client => client.WithdrawEnrollmentAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    /// <summary>After a deadline refusal the refreshed page no longer offers the stale action.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RetractingAnAbsence_RefreshesTheDayEvenAfterARefusal(bool refused)
+    {
+        var day = ADay(DateTimeOffset.UtcNow.AddDays(1), "Onsite");
+        day.AbsenceStatus = "Accepted";
+        var enrollment = AnEnrollmentOver(day);
+        Listing(enrollment);
+        var attempt = _enrollments.Setup(client => client.RetractAbsenceAsync(enrollment.Id, day.Id));
+        if (refused)
+        {
+            attempt.Callback(() => day.StartsAt = DateTimeOffset.UtcNow.AddMinutes(-1))
+                .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(409, "The class has started."));
+        }
+        else
+        {
+            attempt.Callback(() => day.AbsenceStatus = null).Returns(Task.CompletedTask);
+        }
+
+        var page = await ChangeAbsenceAsync("Withdraw absence report");
+
+        page.WaitForAssertion(() => Shown().Should().Contain(snackbar =>
+            snackbar.Message == (refused ? "The class has started." : "Absence report withdrawn.")));
+        page.FindAll(".th-absence-change").Should().HaveCount(refused ? 0 : 1);
+        page.FindAll(".th-absence-status").Should().HaveCount(refused ? 1 : 0);
+        _enrollments.Verify(client => client.RetractAbsenceAsync(enrollment.Id, day.Id), Times.Once);
+    }
+
+    /// <summary>Participants can still see the decision after the reporting deadline.</summary>
+    [Theory]
+    [InlineData("en", "Accepted", "Absence reported. Request accepted.")]
+    [InlineData("fr", "Rejected", "Absence signalée. Demande refusée.")]
+    [InlineData("ru", "Pending", "Сообщение об отсутствии получено. Запрос на рассмотрении.")]
+    public void AfterTheStart_TheParticipantStillSeesTheDecision(string culture, string status, string message)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var day = ADay(DateTimeOffset.UtcNow.AddMinutes(-1), "Onsite");
+            day.AbsenceStatus = status;
+            Listing(AnEnrollmentOver(day));
+
+            var page = Render<Enrollments>();
+
+            page.Find(".th-absence-status").TextContent.Trim().Should().Be(message);
+            page.FindAll(".th-absence-change").Should().BeEmpty();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    /// <summary>A former or inactive participant cannot report or retract.</summary>
+    [Fact]
+    public void InactiveEnrollments_HideAbsenceControls()
+    {
+        Listing(AnEnrollment(Guid.CreateVersion7(), "DDD", status: "Withdrawn"),
+            AnEnrollment(Guid.CreateVersion7(), "CQRS", sessionStatus: "Canceled"));
+
+        var page = Render<Enrollments>();
+
+        page.FindAll(".th-enrollment-day").Should().HaveCount(2);
+        page.FindAll(".th-absence-change").Should().BeEmpty();
+    }
+
+    private async Task<IRenderedComponent<Enrollments>> ChangeAbsenceAsync(string action)
+    {
+        var dialogs = Render<MudDialogProvider>();
+        var page = Render<Enrollments>();
+        page.WaitForAssertion(() => page.FindAll(".th-absence-change").Should().ContainSingle());
+
+        await page.InvokeAsync(() => page.Find(".th-absence-change").Click());
+        dialogs.WaitForAssertion(() => dialogs.Markup.Should().Contain("Brussels time"));
+        dialogs.FindAll("button").Single(button => button.TextContent.Trim() == action).Click();
+        return page;
+    }
 
     private void Listing(params EnrollmentHttpResponse[] enrollments) =>
         _enrollments

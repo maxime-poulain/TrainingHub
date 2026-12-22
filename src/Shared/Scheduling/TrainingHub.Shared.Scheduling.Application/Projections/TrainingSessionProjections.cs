@@ -135,6 +135,7 @@ public static class TrainingSessionProjections
         => new()
         {
             Id = occurrence.Id.Value,
+            AssignedToOwner = occurrence.ReplacementTrainerId is null && !occurrence.NeedsReplacement,
             Postponed = occurrence.AwaitsNewDate,
             PostponedAt = occurrence.PostponedAt,
             StartsAt = occurrence.Schedule.StartsAt,

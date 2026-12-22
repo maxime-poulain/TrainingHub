@@ -25,6 +25,9 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
     /// </summary>
     internal const string SeatChangesField = "_seatChanges";
 
+    /// <summary>Declarations stored on each enrollment.</summary>
+    internal const string AbsenceReportsField = "_absenceReports";
+
     /// <summary>The reprimand history stored as a single document.</summary>
     public const string ReprimandsField = "_reprimands";
 
@@ -53,6 +56,13 @@ public sealed class EnrollmentConfiguration : AggregateRootTypeConfiguration<Enr
         builder.Property(enrollment => enrollment.Seat)
             .HasConversion(seat => seat.Name, value => DeliveryChoice.FromName(value))
             .HasMaxLength(10)
+            .IsRequired();
+
+        builder.Ignore(enrollment => enrollment.AbsenceReports);
+        builder.Property<List<AbsenceReport>>(AbsenceReportsField)
+            .HasColumnName("AbsenceReports")
+            .HasConversion(reports => AbsenceReportsDocument.Write(reports),
+                json => AbsenceReportsDocument.Read(json), ValueList.Comparer<AbsenceReport>())
             .IsRequired();
 
         // A collection of values made of value objects: one JSON document on the enrollment's own

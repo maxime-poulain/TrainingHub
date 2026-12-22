@@ -194,6 +194,28 @@ public sealed class TrainerReplacementsTests : ComponentTest
             Times.Once());
     }
 
+    /// <summary>A confirmed replacement can see reports before attendance opens.</summary>
+    [Fact]
+    public void OnlyTheAssignedClass_OffersAbsenceReports()
+    {
+        var duties = Duties(false);
+        var assigned = duties.Items.Single().Slots.First();
+        assigned.InvitationId = null;
+        assigned.CanViewAbsences = true;
+        _trainer.Setup(client => client.GetReplacementSessionsAsync(1, 10)).ReturnsAsync(duties);
+        var attendance = new Mock<IAttendanceClient>();
+        attendance.Setup(client => client.GetAbsenceReportsAsync(_sessionId, assigned.OccurrenceId, 1, 10))
+            .ReturnsAsync(new PagedHttpResponseOfAbsenceReportHttpResponse { Items = [], Page = 1, TotalPages = 1 });
+        Services.AddSingleton(attendance.Object);
+
+        var page = Render<TrainerReplacements>();
+        page.FindAll(".th-absences-toggle").Should().ContainSingle();
+        page.Find(".th-absences-toggle").Click();
+
+        page.WaitForAssertion(() => page.FindAll(".th-absences-empty").Should().ContainSingle());
+        attendance.Verify(client => client.GetAbsenceReportsAsync(_sessionId, assigned.OccurrenceId, 1, 10), Times.Once);
+    }
+
     private PagedHttpResponseOfReplacementSessionHttpResponse Duties(bool administration)
     {
         var start = new DateTimeOffset(2030, 3, 25, 8, 0, 0, TimeSpan.Zero);

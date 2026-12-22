@@ -60,6 +60,8 @@ public sealed class ReplacementScheduleQuery(
                     session.Status == TrainingSessionStatus.Published && invitation is null && (administration || session.TrainerId == trainer) && (item.FirstStart > now || item.NeedsReplacement),
                     session.Status == TrainingSessionStatus.Published && (administration || session.TrainerId == trainer)
                         && item.PostponedAt is null && item.FirstStart > now,
+                    assigned == trainer && !item.NeedsReplacement && !item.AwaitsNewDate
+                        && session.Status != TrainingSessionStatus.Canceled,
                     assigned == trainer && !item.NeedsReplacement && item.FirstStart <= now,
                     trainer is not null && invitation?.CandidateId == trainer ? invitation.Id.Value : null,
                     invitation?.CandidateId.Value, invitation?.ProposedSchedule?.StartsAt, invitation?.ProposedSchedule?.EndsAt,

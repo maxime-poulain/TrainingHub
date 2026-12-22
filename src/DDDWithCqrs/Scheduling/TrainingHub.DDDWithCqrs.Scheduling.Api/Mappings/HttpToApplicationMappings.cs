@@ -1,4 +1,6 @@
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.PersonalCalendars.GetByCurrentMember;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.GetWaitingEntry;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.LeaveWaitingList;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.JoinWaitingList;
@@ -795,4 +797,43 @@ public static class HttpToApplicationMappings
     /// <summary>Only paging is supplied by the caller.</summary>
     public static GetPersonalCalendarByCurrentMemberQuery ToPersonalCalendarQuery(this PaginationHttpRequest pagination)
         => new(pagination.ToPageRequest());
+    /// <summary>Report an absence on a single date.</summary>
+    public static ReportAbsenceCommand ToCommand(this ReportAbsenceHttpRequest request, Guid enrollmentId, Guid trainingOccurrenceId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ReportAbsenceCommand
+        {
+            EnrollmentId = enrollmentId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            RequestJustification = request.RequestJustification
+        };
+    }
+
+    /// <summary>Retract the declaration.</summary>
+    public static RetractAbsenceCommand ToRetractAbsenceCommand(Guid enrollmentId, Guid trainingOccurrenceId)
+        => new() { EnrollmentId = enrollmentId, TrainingOccurrenceId = trainingOccurrenceId };
+
+    /// <summary>Identify the reports visible to the assigned trainer.</summary>
+    public static GetAbsenceReportsByOccurrenceQuery ToAbsenceReportsQuery(
+        Guid trainingSessionId, Guid trainingOccurrenceId, PaginationHttpRequest? pagination)
+        => new() { TrainingSessionId = trainingSessionId, TrainingOccurrenceId = trainingOccurrenceId, Paging = pagination.ToPageRequest() };
+
+    /// <summary>Read one page of pending administrative decisions.</summary>
+    public static GetPendingAbsencesByCurrentAdministratorQuery ToPendingAbsencesQuery(PaginationHttpRequest? pagination)
+        => new() { Paging = pagination.ToPageRequest() };
+
+    /// <summary>Review the exact declaration the administrator saw.</summary>
+    public static ReviewAbsenceCommand ToCommand(this ReviewAbsenceHttpRequest request, Guid trainingSessionId,
+        Guid trainingOccurrenceId, Guid enrollmentId)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new ReviewAbsenceCommand
+        {
+            TrainingSessionId = trainingSessionId,
+            TrainingOccurrenceId = trainingOccurrenceId,
+            EnrollmentId = enrollmentId,
+            ReportedAt = request.ReportedAt,
+            Accepted = request.Accepted
+        };
+    }
 }

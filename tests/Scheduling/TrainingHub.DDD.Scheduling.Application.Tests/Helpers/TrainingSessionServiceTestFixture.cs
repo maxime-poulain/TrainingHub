@@ -275,10 +275,11 @@ public sealed class TrainingSessionServiceTestFixture : IAsyncDisposable
             new TrainingSessionRepository(context),
             new EnrollmentRepository(context),
             new AttendanceSheetRepository(context),
-            new SignedInUser(Caller, CallerAccount),
+            ActingForCenter ? new SignedInMember(Administrator, null, true) : new SignedInUser(Caller, CallerAccount),
             new FixedClock(Now),
             unitOfWork,
-            _accounts);
+            _accounts,
+            new AttendanceLookupRepository(context));
 
         return await useCase(service);
     }

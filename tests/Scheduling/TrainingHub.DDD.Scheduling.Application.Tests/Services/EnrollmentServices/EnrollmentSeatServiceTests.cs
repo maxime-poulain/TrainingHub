@@ -5,6 +5,7 @@ using TrainingHub.Shared.Common;
 using TrainingHub.Shared.Common.Errors;
 using TrainingHub.Shared.Common.Pagination;
 using TrainingHub.Shared.Common.Results;
+using TrainingHub.Shared.Scheduling.Application.Changes;
 using TrainingHub.Shared.Scheduling.Application.Dtos.Enrollments;
 using TrainingHub.Shared.Scheduling.Application.Dtos.TrainingSessions;
 using TrainingHub.Shared.Scheduling.Domain.Aggregates.EnrollmentAggregate;
@@ -315,4 +316,62 @@ public sealed class EnrollmentSeatServiceTests : IAsyncLifetime
     private async Task<int?> SeatsLeftAsync(Guid trainingId)
         => (await _fixture.RunAsVisitorAsync(service => service.GetByTrainingAsync(trainingId, new PageRequest())))
             .Items.Single().OnsiteSeatsLeft;
+
+    /// <summary>The assigned trainer sees a declaration, but cannot read or decide a request.</summary>
+    [Fact]
+    public async Task AbsenceReviewBelongsToAdministration()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var enrollmentId = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+        var day = (await DaysAsync(session.Id))[0];
+        (await _fixture.RunAsMemberAsync(service => service.ReportAbsenceAsync(enrollmentId, day,
+            new ReportAbsenceRequest(true)))).ShouldBeSuccess();
+
+        var reports = await _fixture.RunAttendanceAsync(service => service.GetAbsenceReportsAsync(session.Id, day, new PageRequest()));
+        var report = reports!.Items.Should().ContainSingle().Which;
+        report.AbsenceStatus.Should().Be("Reported");
+        report.CanReview.Should().BeFalse();
+        var review = new ReviewAbsenceRequest(false, report.ReportedAt);
+        (await _fixture.RunAttendanceAsync(service => service.ReviewAbsenceAsync(session.Id, day, enrollmentId, review)))
+            .ShouldContainError(ErrorCodes.NotFound);
+
+        _fixture.ActingForCenter = true;
+        var page = await _fixture.RunAttendanceAsync(service => service.GetPendingAbsencesAsync(new PageRequest()));
+        page.Items.Should().ContainSingle().Which.EnrollmentId.Should().Be(enrollmentId);
+        (await _fixture.RunAttendanceAsync(service => service.ReviewAbsenceAsync(session.Id, day, enrollmentId, review)))
+            .ShouldBeSuccess();
+        _fixture.ActingForCenter = false;
+
+        var detail = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollmentId))).ShouldBeSuccess();
+        detail.Session!.Occurrences.Single(item => item.Id == day).AbsenceStatus.Should().Be("Rejected");
+        _fixture.SignInAsAnotherMember();
+        (await _fixture.RunAsMemberAsync(service => service.RetractAbsenceAsync(enrollmentId, day)))
+            .ShouldContainError(ErrorCodes.NotFound);
+    }
+
+    /// <summary>Reports recorded in the same instant occupy distinct, stable pages.</summary>
+    [Fact]
+    public async Task AbsenceReportsBreakTiesByEnrollmentBeforePaging()
+    {
+        var session = await _fixture.APublishedSessionOverTwoDaysAsync();
+        var day = (await DaysAsync(session.Id))[0];
+        var ids = new List<Guid>();
+        for (var index = 0; index < 2; index++)
+        {
+            _fixture.SignInAsAnotherMember();
+            var id = (await EnrollAsync(session.Id, "Onsite")).ShouldBeSuccess();
+            (await _fixture.RunAsMemberAsync(service => service.ReportAbsenceAsync(
+                id, day, new ReportAbsenceRequest(false)))).ShouldBeSuccess();
+            ids.Add(id);
+        }
+
+        ids.Sort();
+        for (var number = 1; number <= 2; number++)
+        {
+            var paging = new PageRequest { Page = number, PageSize = 1 };
+            var reports = await _fixture.RunAttendanceAsync(service => service.GetAbsenceReportsAsync(session.Id, day, paging));
+            reports!.TotalCount.Should().Be(2);
+            reports.Items.Should().ContainSingle().Which.EnrollmentId.Should().Be(ids[number - 1]);
+        }
+    }
 }

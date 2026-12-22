@@ -90,6 +90,7 @@ public static class SchedulingToHttpMappings
                 .. trainingSession.Occurrences.Select(occurrence => new TrainingOccurrenceHttpResponse
                 {
                     Id = occurrence.Id,
+                    AssignedToOwner = occurrence.AssignedToOwner,
                     Postponed = occurrence.Postponed,
                     PostponedAt = occurrence.PostponedAt,
                     StartsAt = occurrence.StartsAt,
@@ -246,6 +247,7 @@ public static class SchedulingToHttpMappings
                         AffectedByDeparture = occurrence.AffectedByDeparture,
                         InterruptedStart = occurrence.InterruptedStart,
                         Seat = occurrence.Seat ?? enrollment.Seat,
+                        AbsenceStatus = occurrence.AbsenceStatus,
                         SeatChangesUntil = occurrence.SeatChangesUntil
                     })
                 ],
@@ -520,5 +522,24 @@ public static class SchedulingToHttpMappings
             Kind = item.Kind,
             TaughtMinutes = item.TaughtMinutes
         })];
+    }
+
+    /// <summary>Expose only the details needed for an absence review.</summary>
+    public static AbsenceReportHttpResponse ToHttp(this AbsenceReportDto report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return new AbsenceReportHttpResponse
+        {
+            TrainingSessionId = report.TrainingSessionId,
+            TrainingOccurrenceId = report.TrainingOccurrenceId,
+            StartsAt = report.StartsAt,
+            EndsAt = report.EndsAt,
+            EnrollmentId = report.EnrollmentId,
+            Firstname = report.Firstname,
+            Lastname = report.Lastname,
+            AbsenceStatus = report.AbsenceStatus,
+            ReportedAt = report.ReportedAt,
+            CanReview = report.CanReview
+        };
     }
 }

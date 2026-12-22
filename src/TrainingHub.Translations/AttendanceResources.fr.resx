@@ -12,6 +12,48 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="NoPendingAbsences" xml:space="preserve">
+    <value>Aucune demande de justification en attente.</value>
+  </data>
+  <data name="PendingAbsences" xml:space="preserve">
+    <value>Examiner les demandes de justification</value>
+  </data>
+  <data name="AbsenceAccepted" xml:space="preserve">
+    <value>Absence signalée. Demande acceptée.</value>
+  </data>
+  <data name="AbsenceDecisionSaved" xml:space="preserve">
+    <value>Décision enregistrée. Le relevé de présence reste inchangé.</value>
+  </data>
+  <data name="AbsencePending" xml:space="preserve">
+    <value>Absence signalée. Demande en attente.</value>
+  </data>
+  <data name="AbsenceRejected" xml:space="preserve">
+    <value>Absence signalée. Demande refusée.</value>
+  </data>
+  <data name="AbsenceReportHint" xml:space="preserve">
+    <value>Les participants gardent leur place. Relevez les présences comme d’habitude, même en cas d’absence justifiée.</value>
+  </data>
+  <data name="AbsenceReported" xml:space="preserve">
+    <value>Absence signalée sans demande de justification.</value>
+  </data>
+  <data name="AbsenceReportsLoadFailed" xml:space="preserve">
+    <value>Impossible de charger les déclarations d’absence. Réessayez.</value>
+  </data>
+  <data name="AbsenceReviewFailed" xml:space="preserve">
+    <value>Impossible d’enregistrer votre décision. Vérifiez la dernière déclaration avant de réessayer.</value>
+  </data>
+  <data name="AcceptJustification" xml:space="preserve">
+    <value>Accepter la justification</value>
+  </data>
+  <data name="AdvanceAbsences" xml:space="preserve">
+    <value>Absences signalées</value>
+  </data>
+  <data name="NoAbsenceReports" xml:space="preserve">
+    <value>Aucune absence signalée pour ce cours.</value>
+  </data>
+  <data name="RejectJustification" xml:space="preserve">
+    <value>Refuser la demande</value>
+  </data>
   <data name="Absent" xml:space="preserve">
     <value>Absent</value>
   </data>

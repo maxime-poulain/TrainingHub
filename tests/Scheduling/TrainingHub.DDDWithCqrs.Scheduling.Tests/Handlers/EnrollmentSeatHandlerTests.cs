@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.AttendanceSheets.Absences;
+using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Absences;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.ChangeSeat;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Enroll;
 using TrainingHub.DDDWithCqrs.Scheduling.Application.Features.Enrollments.Withdraw;
@@ -308,4 +310,39 @@ public sealed class EnrollmentSeatHandlerTests : IAsyncLifetime
         => [.. (await _fixture.ReadSessionAsync(trainingSessionId))!.Occurrences
             .OrderBy(day => day.Schedule.StartsAt)
             .Select(day => day.Id.Value)];
+
+    /// <summary>Review is private to administration and retraction preserves the seat.</summary>
+    [Fact]
+    public async Task AbsenceReportRoundTripsWithoutChangingTheSeat()
+    {
+        var session = await _fixture.APublishedHybridSessionOverTwoDaysAsync();
+        var enrollment = await EnrolledAsync(session, "Remote");
+        var day = (await DaysAsync(session))[0];
+        var command = new ReportAbsenceCommand { EnrollmentId = enrollment, TrainingOccurrenceId = day, RequestJustification = true };
+        (await _fixture.SendAsync(command, saveFails: new ConcurrencyConflictException("Session changed.", new InvalidOperationException())))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        (await _fixture.SendAsync(command)).ShouldBeSuccess();
+        (await _fixture.GetAbsenceReportsAsync(session, day))!.Items.Single().AbsenceStatus.Should().Be("Reported");
+        (await _fixture.GetPendingAbsencesAsync()).Items.Should().BeEmpty();
+        var review = new ReviewAbsenceCommand
+        {
+            TrainingSessionId = session,
+            TrainingOccurrenceId = day,
+            EnrollmentId = enrollment,
+            ReportedAt = Moments.Now,
+            Accepted = true
+        };
+        (await _fixture.SendAsync(review)).ShouldContainError(ErrorCodes.NotFound);
+        _fixture.ActingForCenter = true;
+        (await _fixture.GetPendingAbsencesAsync()).Items.Single().AbsenceStatus.Should().Be("Pending");
+        (await _fixture.SendAsync(review)).ShouldBeSuccess();
+        (await _fixture.GetPendingAbsencesAsync()).Items.Should().BeEmpty();
+        _fixture.ActingForCenter = false;
+        var read = (await _fixture.GetEnrollmentAsync(enrollment))!;
+        read.Session!.Occurrences.Single(item => item.Id == day).AbsenceStatus.Should().Be("Accepted");
+        read.Seat.Should().Be("Remote");
+        (await _fixture.SendAsync(new RetractAbsenceCommand { EnrollmentId = enrollment, TrainingOccurrenceId = day }))
+            .ShouldBeSuccess();
+        (await _fixture.GetEnrollmentAsync(enrollment))!.Session!.Occurrences.Should().OnlyContain(item => item.AbsenceStatus == null);
+    }
 }
