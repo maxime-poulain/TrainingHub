@@ -149,6 +149,14 @@ public sealed class TrainerReplacementChange(
             var requested = session.Occurrences.Where(item => proposal.Selection.Contains(item.Id))
                 .Select(item => proposal.ProposedSchedule ?? item.Schedule);
             availabilityResult = MemberCommitments.Check(requested, commitments);
+            if (session.Delivery?.Location?.RoomCode is { } room)
+            {
+                // The enclosing account transaction owns both locks until the answer is saved.
+                await using var roomLock = await sessions.LockRoomAsync(room, cancellationToken);
+                availabilityResult = await availabilityResult.MatchAsync(
+                    async () => await RoomReservation.CheckAsync(sessions, session, room, requested, cancellationToken),
+                    Result.FailureAsync);
+            }
         }
 
         return await availabilityResult.MatchAsync(async () =>

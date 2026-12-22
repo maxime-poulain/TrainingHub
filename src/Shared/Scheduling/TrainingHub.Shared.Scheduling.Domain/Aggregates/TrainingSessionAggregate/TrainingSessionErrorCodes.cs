@@ -11,6 +11,12 @@ namespace TrainingHub.Shared.Scheduling.Domain.Aggregates.TrainingSessionAggrega
 /// </remarks>
 public static class TrainingSessionErrorCodes
 {
+    /// <summary>The supplied room code is malformed.</summary>
+    public static readonly ErrorCode InvalidRoomCode = new("TrainingSession.InvalidRoomCode");
+
+    /// <summary>Another session has already reserved this room.</summary>
+    public static readonly ErrorCode RoomUnavailable = new("TrainingSession.RoomUnavailable");
+
     /// <summary>The member has already agreed to attend or teach at this time.</summary>
     public static readonly ErrorCode CommitmentConflict = new("TrainingSession.CommitmentConflict");
 

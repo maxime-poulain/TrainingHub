@@ -22,16 +22,20 @@ public sealed class TrainingLocation : ValueObject
     /// </summary>
     public VenueName? VenueName { get; private init; }
 
+    /// <summary>The identity used to reserve a managed room across sessions.</summary>
+    public RoomCode? RoomCode { get; private init; }
+
     /// <summary>
     /// How to get in once there, or <see langword="null"/> when nothing needs saying.
     /// </summary>
     public AccessInstructions? Instructions { get; private init; }
 
-    private TrainingLocation(PostalAddress address, VenueName? venueName, AccessInstructions? instructions)
+    private TrainingLocation(PostalAddress address, VenueName? venueName, AccessInstructions? instructions, RoomCode? roomCode)
     {
         Address = address;
         VenueName = venueName;
         Instructions = instructions;
+        RoomCode = roomCode;
     }
 
     /// <summary>
@@ -45,15 +49,17 @@ public sealed class TrainingLocation : ValueObject
     /// <param name="address">Where the place is.</param>
     /// <param name="venueName">What the place is called, if it has a name.</param>
     /// <param name="instructions">How to get in, if anything needs saying.</param>
+    /// <param name="roomCode">The managed room, if any.</param>
     /// <returns>The place.</returns>
     public static Result<TrainingLocation> Create(
         PostalAddress address,
         VenueName? venueName = null,
-        AccessInstructions? instructions = null)
+        AccessInstructions? instructions = null,
+        RoomCode? roomCode = null)
     {
         ArgumentNullException.ThrowIfNull(address);
 
-        return Result<TrainingLocation>.Success(new TrainingLocation(address, venueName, instructions));
+        return Result<TrainingLocation>.Success(new TrainingLocation(address, venueName, instructions, roomCode));
     }
 
     /// <summary>
@@ -64,5 +70,6 @@ public sealed class TrainingLocation : ValueObject
         yield return Address;
         yield return VenueName;
         yield return Instructions;
+        yield return RoomCode;
     }
 }

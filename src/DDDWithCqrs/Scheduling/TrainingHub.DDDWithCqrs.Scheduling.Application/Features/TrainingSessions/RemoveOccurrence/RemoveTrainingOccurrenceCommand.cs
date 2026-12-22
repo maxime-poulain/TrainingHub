@@ -67,7 +67,7 @@ public sealed class RemoveTrainingOccurrenceCommandHandler(
             request.ExpectedVersion,
             (trainingSession, trainerCalendar) =>
                 TrainingSessionPlanningDomainService.RemoveOccurrence(trainingSession, trainerCalendar, occurrenceId),
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         return removalResult.Match(_ => Result.Success(), Result.Failure);
     }

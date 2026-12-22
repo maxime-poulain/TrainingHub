@@ -33,6 +33,107 @@ public sealed class TrainingSessionApplicationServiceTests : IAsyncLifetime
     /// <summary>Closes the connection, and the database with it.</summary>
     public async Task DisposeAsync() => await _fixture.DisposeAsync();
 
+    /// <summary>A conflicting move rolls back the entire change, including the trainer's time.</summary>
+    [Fact]
+    public async Task AFailedRoomMoveKeepsTheOriginalBooking()
+    {
+        await PublishInRoomAsync("bru-a");
+        _fixture.SignInAsAnotherTrainer();
+        var second = await PublishInRoomAsync("BRU-A", 12);
+        var occurrence = await OnlyOccurrenceIdAsync(second.Id);
+        var before = (await _fixture.ReadSessionAsync(second.Id))!.Occurrences.Single().Schedule;
+
+        var result = await _fixture.RunAsync(service => service.RescheduleOccurrenceAsync(
+            second.Id, occurrence, new TrainingOccurrenceRescheduleRequest
+            {
+                Day = Day,
+                StartsAt = new TimeOnly(11, 0),
+                EndsAt = new TimeOnly(14, 0),
+                Reason = "Planned"
+            }));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.RoomUnavailable);
+        var stored = (await _fixture.ReadSessionAsync(second.Id))!.Occurrences.Single();
+        stored.Schedule.Should().Be(before);
+        stored.Reschedules.Should().BeEmpty();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Single().Schedule.Should().Be(before);
+    }
+
+    /// <summary>Moving a published session into another room requires every date to fit.</summary>
+    [Fact]
+    public async Task AFailedRelocationRetainsTheOriginalRoom()
+    {
+        await PublishInRoomAsync("A");
+        _fixture.SignInAsAnotherTrainer();
+        var second = await PublishInRoomAsync("B");
+
+        var result = await _fixture.RunAsync(service => service.ChangeDeliveryAsync(second.Id,
+            TrainingSessionServiceTestFixture.AHybridDelivery(roomCode: "A"), second.RowVersion));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.RoomUnavailable);
+        (await _fixture.ReadBackAsync(second.Id)).Delivery!.Place!.RoomCode.Should().Be("B");
+    }
+
+    /// <summary>A postponed class no longer holds the room at its former time.</summary>
+    [Fact]
+    public async Task PostponementReleasesTheRoom()
+    {
+        var first = await PublishInRoomAsync("A");
+        await _fixture.PostponeWithoutDateAsync(first.Id, await OnlyOccurrenceIdAsync(first.Id));
+        _fixture.SignInAsAnotherTrainer();
+        await PublishInRoomAsync("A");
+    }
+
+    /// <summary>The reserved interval follows the current published state.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LeavingPublicationReleasesTheRoom(bool cancel)
+    {
+        var first = await PublishInRoomAsync("A");
+        var result = await _fixture.RunAsync(service => cancel
+            ? service.CancelAsync(first.Id, new TrainingSessionCancellationRequest { Cause = "VenueUnavailable" })
+            : service.UnpublishAsync(first.Id));
+        result.ShouldBeSuccess();
+
+        _fixture.SignInAsAnotherTrainer();
+        await PublishInRoomAsync("A");
+    }
+
+    /// <summary>After publication, all ways to add a date must respect the room reservation.</summary>
+    [Fact]
+    public async Task OneConflictingDatePreventsAnEntireSelection()
+    {
+        await PublishInRoomAsync("A");
+        _fixture.SignInAsAnotherTrainer();
+        var second = await PublishInRoomAsync("A", 12);
+        var overlap = Request(new TimeOnly(10, 0), new TimeOnly(11, 0));
+        var later = Request(new TimeOnly(16, 0), new TimeOnly(17, 0));
+
+        (await _fixture.RunAsync(service => service.PlanOccurrenceAsync(second.Id, overlap)))
+            .ShouldContainError(TrainingSessionErrorCodes.RoomUnavailable);
+        (await _fixture.RunAsync(service => service.AddOccurrencesAsync(second.Id, new OccurrenceSelectionRequest([later, overlap]))))
+            .ShouldContainError(TrainingSessionErrorCodes.RoomUnavailable);
+        (await _fixture.ReadSessionAsync(second.Id))!.Occurrences.Should().ContainSingle();
+        (await _fixture.ReadCalendarAsync(_fixture.Caller))!.Commitments.Should().ContainSingle();
+    }
+
+    private async Task<TrainingSessionDto> PublishInRoomAsync(string code, int hour = 9)
+    {
+        var draft = await AReadyDraftAsync();
+        if (hour != 9)
+        {
+            var dayId = await OnlyOccurrenceIdAsync(draft.Id);
+            (await _fixture.RunAsync(service => service.ChangeOccurrenceScheduleAsync(draft.Id, dayId,
+                Request(new TimeOnly(hour, 0), new TimeOnly(hour + 3, 0)), draft.RowVersion))).ShouldBeSuccess();
+        }
+
+        (await _fixture.RunAsync(service => service.ChangeDeliveryAsync(draft.Id,
+            TrainingSessionServiceTestFixture.AHybridDelivery(roomCode: code), draft.RowVersion))).ShouldBeSuccess();
+        (await _fixture.RunAsync(service => service.PublishAsync(draft.Id))).ShouldBeSuccess();
+        return draft;
+    }
+
     /// <summary>A trainer who has already taken a seat elsewhere cannot confirm simultaneous teaching.</summary>
     [Fact]
     public async Task PublishingDuringAnEnrollment_LeavesTheSessionInDraft()

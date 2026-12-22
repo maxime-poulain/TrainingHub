@@ -134,6 +134,7 @@ public static class OwnTrainingSessionChange
     /// <param name="trainerId">The caller, who must be the session's trainer.</param>
     /// <param name="trainingSessionId">The session to decide about.</param>
     /// <param name="decide">The decision, asked of the domain service with both aggregates.</param>
+    /// <param name="room">The room reservation required by this change, if any.</param>
     /// <param name="cancellationToken">A token to cancel the change.</param>
     /// <returns>
     /// Success; <see cref="ErrorCodes.NotFound"/> when the caller has no such session;
@@ -147,6 +148,7 @@ public static class OwnTrainingSessionChange
         TrainerId trainerId,
         Guid trainingSessionId,
         Func<TrainingSession, TrainerCalendar, Result> decide,
+        RoomReservation? room = null,
         CancellationToken cancellationToken = default)
     {
         var decisionResult = await ActWithTheCalendarAsync(
@@ -156,6 +158,7 @@ public static class OwnTrainingSessionChange
             trainerId,
             trainingSessionId,
             decide,
+            room,
             cancellationToken);
 
         return decisionResult.Match(_ => Result.Success(), Result.Failure);
@@ -172,6 +175,7 @@ public static class OwnTrainingSessionChange
     /// <param name="trainerId">The caller, who must be the session's trainer.</param>
     /// <param name="trainingSessionId">The session to decide about.</param>
     /// <param name="decide">The decision, asked of the domain service with both aggregates.</param>
+    /// <param name="room">The room reservation required by this change, if any.</param>
     /// <param name="cancellationToken">A token to cancel the change.</param>
     /// <returns>The session as saved, or the outcomes <see cref="DecideWithTheCalendarAsync"/> describes.</returns>
     public static Task<Result<TrainingSession>> ActWithTheCalendarAsync(
@@ -181,6 +185,7 @@ public static class OwnTrainingSessionChange
         TrainerId trainerId,
         Guid trainingSessionId,
         Func<TrainingSession, TrainerCalendar, Result> decide,
+        RoomReservation? room = null,
         CancellationToken cancellationToken = default)
         => ChangeWithTheCalendarAsync(
             trainingSessionRepository,
@@ -190,6 +195,7 @@ public static class OwnTrainingSessionChange
             trainingSessionId,
             expectedVersion: null,
             (session, calendar) => Task.FromResult(decide(session, calendar)),
+            room,
             cancellationToken);
 
     /// <summary>
@@ -203,6 +209,7 @@ public static class OwnTrainingSessionChange
     /// <param name="trainingSessionId">The session to change.</param>
     /// <param name="expectedVersion">The version the caller read, from <c>If-Match</c>.</param>
     /// <param name="edit">The edit, asked of the domain service with both aggregates.</param>
+    /// <param name="room">The room reservation required by this change, if any.</param>
     /// <param name="cancellationToken">A token to cancel the change.</param>
     /// <returns>
     /// The session as saved, or the outcomes <see cref="DecideWithTheCalendarAsync"/> describes,
@@ -217,6 +224,7 @@ public static class OwnTrainingSessionChange
         Guid trainingSessionId,
         byte[] expectedVersion,
         Func<TrainingSession, TrainerCalendar, Result> edit,
+        RoomReservation? room = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(expectedVersion);
@@ -229,6 +237,7 @@ public static class OwnTrainingSessionChange
             trainingSessionId,
             expectedVersion,
             (session, calendar) => Task.FromResult(edit(session, calendar)),
+            room,
             cancellationToken);
     }
 
@@ -249,7 +258,7 @@ public static class OwnTrainingSessionChange
             account, session => session.Occurrences.Where(item => item.PostponedAt is null && item.ReplacementTrainerId is null)
                 .Select(item => item.Schedule),
             (session, calendar) => TrainingSessionPlanningDomainService.PublishAsync(
-                session, calendar, trainingOffer, now, cancellationToken), cancellationToken);
+                session, calendar, trainingOffer, now, cancellationToken), RoomReservation.Publication, cancellationToken);
     }
 
     /// <summary>Check the new slot against the trainer's own attendance before moving the class.</summary>
@@ -269,7 +278,7 @@ public static class OwnTrainingSessionChange
         return ConfirmTeachingAsync(sessions, calendars, unitOfWork, trainer, sessionId,
             account, _ => [reschedule.NewSchedule],
             (session, calendar) => Task.FromResult(reschedule.ApplyTo(session, calendar, occurrenceId, account, now)),
-            cancellationToken);
+            RoomReservation.ForDate(reschedule.NewSchedule), cancellationToken);
     }
 
     private static async Task<Result> ConfirmTeachingAsync(
@@ -281,6 +290,7 @@ public static class OwnTrainingSessionChange
         UserId account,
         Func<TrainingSession, IEnumerable<OccurrenceSchedule>> requested,
         Func<TrainingSession, TrainerCalendar, Task<Result>> confirm,
+        RoomReservation room,
         CancellationToken cancellationToken)
     {
         await using var commitmentLock = await trainingSessionRepository.LockCommitmentsAsync(account, cancellationToken);
@@ -298,6 +308,7 @@ public static class OwnTrainingSessionChange
                 return await MemberCommitments.Check(requested(session), commitments).MatchAsync(
                     async () => await confirm(session, calendar), Result.FailureAsync);
             },
+            room,
             cancellationToken);
 
         return await changeResult.MatchAsync(async _ =>
@@ -315,6 +326,7 @@ public static class OwnTrainingSessionChange
         Guid trainingSessionId,
         byte[]? expectedVersion,
         Func<TrainingSession, TrainerCalendar, Task<Result>> decide,
+        RoomReservation? room,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(trainingSessionRepository);
@@ -336,28 +348,35 @@ public static class OwnTrainingSessionChange
         var storedCalendar = await trainerCalendarRepository.GetByTrainerIdAsync(trainerId, cancellationToken);
         var trainerCalendar = storedCalendar ?? TrainerCalendar.OpenFor(trainerId);
 
-        var decisionResult = await decide(trainingSession, trainerCalendar);
-        return await decisionResult.MatchAsync(
-            async () =>
-            {
-                Stage(trainingSession, trainingSessionRepository);
-                Stage(storedCalendar, trainerCalendar, trainerCalendarRepository);
+        return room is null
+            ? await ConfirmAsync()
+            : await room.ConfirmAsync(trainingSessionRepository, trainingSession, ConfirmAsync, cancellationToken);
 
-                try
+        async Task<Result<TrainingSession>> ConfirmAsync()
+        {
+            var decisionResult = await decide(trainingSession, trainerCalendar);
+            return await decisionResult.MatchAsync(
+                async () =>
                 {
-                    await unitOfWork.SaveChangesAsync(cancellationToken);
-                }
-                catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
-                {
-                    // Another request changed the session or the calendar first, or opened the
-                    // trainer's first calendar a moment earlier: this decision was made on a state
-                    // that is gone, and nothing of it was written.
-                    return Result<TrainingSession>.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
-                }
+                    Stage(trainingSession, trainingSessionRepository);
+                    Stage(storedCalendar, trainerCalendar, trainerCalendarRepository);
 
-                return Result<TrainingSession>.Success(trainingSession);
-            },
-            Result<TrainingSession>.FailureAsync);
+                    try
+                    {
+                        await unitOfWork.SaveChangesAsync(cancellationToken);
+                    }
+                    catch (Exception exception) when (exception is ConcurrencyConflictException or UniqueConstraintViolationException)
+                    {
+                        // Another request changed the session or the calendar first, or opened the
+                        // trainer's first calendar a moment earlier: this decision was made on a state
+                        // that is gone, and nothing of it was written.
+                        return Result<TrainingSession>.Failure(ErrorCodes.ConcurrencyConflict, SessionChanged);
+                    }
+
+                    return Result<TrainingSession>.Success(trainingSession);
+                },
+                Result<TrainingSession>.FailureAsync);
+        }
     }
 
     private static void Stage(TrainingSession trainingSession, ITrainingSessionRepository trainingSessionRepository)

@@ -139,6 +139,7 @@ public static class SchedulingToHttpMappings
             Place = delivery.Place is null ? null : new TrainingSessionPlaceHttpResponse
             {
                 VenueName = delivery.Place.VenueName,
+                RoomCode = delivery.Place.RoomCode,
                 Street = delivery.Place.Street,
                 PostalCode = delivery.Place.PostalCode,
                 City = delivery.Place.City,

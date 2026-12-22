@@ -746,6 +746,17 @@ alert. If the count is zero or an account has gone, stop. Otherwise email the tr
 participant's name, count and history link. The ordinary enrollment notice is independent.
 The trainer alone decides on a refusal (ENR-39, ADR 0147).
 
+### Reserving a physical room
+
+On publication, Scheduling checks all dated occurrences that use the same room code
+(SES-28). This includes onsite and hybrid classes. Remote delivery reserves no physical
+room. A draft can reserve trainer time without reserving the room. When two trainers
+compete for one slot, only the first successful reservation stands. The other trainer
+learns that the room is unavailable. The refusal reveals no roster.
+
+A successful move frees the previous slot. A refusal keeps it. Cancellation and postponement
+without a date release the affected reservations. A new date must pass the same check.
+
 ### Preventing commitment conflicts
 
 Scheduling serializes confirmations for one account and checks all dated occurrences

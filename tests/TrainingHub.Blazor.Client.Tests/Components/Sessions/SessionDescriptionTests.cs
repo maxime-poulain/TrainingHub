@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,8 +74,76 @@ public sealed class SessionDescriptionTests : ComponentTest
                 request.Mode == "Hybrid"
                 && request.Place!.Street == "Rue de la Loi 16"
                 && request.Place.VenueName == null
+                && request.Place.RoomCode == null
                 && request.OnsiteCapacity == 12
                 && request.RemoteRoom!.Url == "https://meet.example.com/session"))));
+    }
+
+    /// <summary>A trainer can change or clear a room booking without changing the address.</summary>
+    [Theory]
+    [InlineData("Onsite", "BXL-B", "BXL-B")]
+    [InlineData("Hybrid", "BXL-B", "BXL-B")]
+    [InlineData("Hybrid", "   ", null)]
+    public void SavingTheRoomCode_KeepsTheAddress(string mode, string entered, string? expected)
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        session.Delivery!.Mode = mode;
+        session.Delivery.Place!.RoomCode = "BXL-A";
+        var description = RenderDescription(session, editable: true);
+        var code = description.Find(".th-delivery-room-code input");
+        code.GetAttribute("value").Should().Be("BXL-A");
+
+        code.Change(entered);
+        description.Find(".th-delivery-save").Click();
+
+        description.WaitForAssertion(() => _sessions.Verify(client => client.ChangeTrainingSessionDeliveryAsync(
+            session.Id, "\"v1\"", It.Is<ChangeTrainingSessionDeliveryHttpRequest>(request =>
+                request.Mode == mode && request.Place!.RoomCode == expected
+                && request.Place.Street == "Rue de la Loi 16"
+                && (mode == "Hybrid" ? request.RemoteRoom != null : request.RemoteRoom == null))), Times.Once()));
+    }
+
+    /// <summary>The trainer can correct a refused code without losing the saved location.</summary>
+    [Theory]
+    [InlineData("BXL-B", ApiExceptions.RoomUnavailable)]
+    [InlineData("BXL B", "Use 1 to 40 letters (A–Z), digits or hyphens for the room code.")]
+    public void ARefusedRoomChange_LeavesTheCodeAvailableForCorrection(string entered, string reason)
+    {
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+        session.Delivery!.Place!.RoomCode = "BXL-A";
+        _sessions.Setup(client => client.ChangeTrainingSessionDeliveryAsync(
+                session.Id, "\"v1\"", It.IsAny<ChangeTrainingSessionDeliveryHttpRequest>()))
+            .ThrowsAsync(ApiExceptions.RefusedWithDomainErrors(400, reason));
+        var description = RenderDescription(session, editable: true);
+
+        description.Find(".th-delivery-room-code input").Change(entered);
+        description.Find(".th-delivery-save").Click();
+
+        description.WaitForAssertion(() => Shown().Should().ContainSingle().Which.Message.Should().Be(reason));
+        description.Find(".th-delivery-room-code input").GetAttribute("value").Should().Be(entered);
+        session.Delivery.Place.RoomCode.Should().Be("BXL-A");
+    }
+
+    /// <summary>The optional room field explains when a room is reserved in every language.</summary>
+    [Theory]
+    [InlineData("en", "Room code (optional)", "Only published sessions")]
+    [InlineData("fr", "Code de la salle (facultatif)", "Seules les sessions publiées")]
+    [InlineData("ru", "Код аудитории (необязательно)", "только для опубликованных сессий")]
+    public void TheRoomCode_ExplainsWhenBookingStarts(string culture, string label, string guidance)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            var session = TrainingSessionSamples.Published(Guid.CreateVersion7());
+            var description = RenderDescription(session, editable: true);
+
+            description.Find(".th-delivery-room-code").TextContent.Should().Contain(label).And.Contain(guidance);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     /// <summary>
@@ -87,6 +156,7 @@ public sealed class SessionDescriptionTests : ComponentTest
         var draft = TrainingSessionSamples.Draft(Guid.CreateVersion7());
         var remote = TrainingSessionSamples.Published(Guid.CreateVersion7());
         remote.Delivery!.Mode = "Remote";
+        remote.Delivery.Place!.RoomCode = "BXL-A";
 
         var empty = RenderDescription(draft, editable: true);
         var remoteOnly = RenderDescription(remote, editable: true);
@@ -94,8 +164,13 @@ public sealed class SessionDescriptionTests : ComponentTest
         empty.FindAll(".th-delivery-street, .th-delivery-remote-url").Should().BeEmpty();
         empty.Find(".th-delivery-save").HasAttribute("disabled").Should().BeTrue();
         empty.Find(".th-period-save").HasAttribute("disabled").Should().BeTrue();
-        remoteOnly.FindAll(".th-delivery-street").Should().BeEmpty();
+        remoteOnly.FindAll(".th-delivery-street, .th-delivery-room-code").Should().BeEmpty();
         remoteOnly.FindAll(".th-delivery-remote-url").Should().ContainSingle();
+
+        remoteOnly.Find(".th-delivery-save").Click();
+
+        _sessions.Verify(client => client.ChangeTrainingSessionDeliveryAsync(
+            remote.Id, "\"v1\"", It.Is<ChangeTrainingSessionDeliveryHttpRequest>(request => request.Place == null)));
     }
 
     /// <summary>
@@ -144,7 +219,13 @@ public sealed class SessionDescriptionTests : ComponentTest
     [Fact]
     public void AFrozenSession_OffersNothingToSave()
     {
-        var description = RenderDescription(TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1), editable: false);
+        var session = TrainingSessionSamples.Published(Guid.CreateVersion7(), seatsTaken: 1);
+        session.Delivery!.Place!.RoomCode = "BXL-A";
+        var description = RenderDescription(session, editable: false);
+
+        var code = description.Find(".th-delivery-room-code input");
+        code.GetAttribute("value").Should().Be("BXL-A");
+        code.HasAttribute("disabled").Should().BeTrue();
 
         description.FindAll(".th-delivery-save, .th-period-save, .th-minimum-save, .th-price-save").Should().BeEmpty();
     }

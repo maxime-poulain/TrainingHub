@@ -23435,6 +23435,12 @@ namespace TrainingHub.GeneratedClients
         public string? VenueName { get; set; } = default!;
 
         /// <summary>
+        /// The site-wide code of a managed physical room, when one is reserved.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("roomCode")]
+        public string? RoomCode { get; set; } = default!;
+
+        /// <summary>
         /// The street of the place, number included.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("street")]
@@ -23484,6 +23490,12 @@ namespace TrainingHub.GeneratedClients
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("venueName")]
         public string? VenueName { get; set; } = default!;
+
+        /// <summary>
+        /// The site-wide code of a managed physical room, when one is reserved.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("roomCode")]
+        public string? RoomCode { get; set; } = default!;
 
         /// <summary>
         /// The street of the place, number included.

@@ -524,6 +524,7 @@ name in the document *is* the name in the code, as it is for the catalog.
 | **DeliveryConfiguration** | A mode with everything it needs and nothing it does not | A place and its capacity, a remote room, or both; a missing or superfluous part is refused. Only the room has a capacity |
 | **TrainingLocation** | The place where the on-site part is delivered | A venue, an address and how to get in; a value the session carries, not a reference to a catalog of places |
 | **VenueName** | What a place is called by the people who go there | Optional on a place; when given, not blank and at most 100 characters |
+| **RoomCode** | The identifier of one managed physical room across sessions | A shared postal address does not imply a shared room. The same code reserves the same room regardless of its display name (SES-28). |
 | **PostalAddress** | The postal address of a place | Street, postal code and city, each required and bounded |
 | **AccessInstructions** | What a participant needs to know to get in | At most 500 characters |
 | **RemoteAccess** | How the remote part is joined | An absolute HTTPS address, and what to know before opening it |
@@ -772,7 +773,7 @@ Every one of them exists twice, once per application style.
 | Say when a session can be enrolled in | Trainer | `TrainingSession`, on the version the caller read |
 | Set a session's minimum of participants | Trainer | `TrainingSession`, on the version the caller read |
 | Set a session's price | Trainer | `TrainingSession`, on the version the caller read |
-| Publish a session | Trainer | `TrainingSession`, which asks the Catalog through `ITrainingOffer` whether its training is on offer |
+| Publish a session | Trainer | `TrainingSession` checks the catalog offer through `ITrainingOffer`. Scheduling also checks the physical room for each dated occurrence (SES-28). |
 | Unpublish a session | Trainer | `TrainingSession` before the first enrollment and first start (LIF-05). The calendar keeps its hours |
 | Discard a session | Trainer | `TrainingSession` and `TrainerCalendar`, through `TrainingSessionPlanningDomainService`. The same commit removes a draft without enrollment history (LIF-07) |
 | Cancel a session | Trainer | `TrainingSession`, `TrainerCalendar` and its `Enrollment`s, in one transaction; announced to the participants |

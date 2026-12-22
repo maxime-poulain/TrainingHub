@@ -111,6 +111,13 @@
                                 {
                                     <DayTicket StartsAt="@(slot.ProposedStart ?? slot.StartsAt)" EndsAt="@(slot.ProposedEnd ?? slot.EndsAt)" />
                                 }
+                                @if (_refusal is { } refusal && refusal.InvitationId == group.Key)
+                                {
+                                    @foreach (var message in refusal.Messages)
+                                    {
+                                        <MudAlert Severity="Severity.Error" Dense="true" Class="th-replacement-refusal">@message</MudAlert>
+                                    }
+                                }
                                 <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_busy || _suspended)"
                                            Class="th-replacement-accept" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, true))">@L["AcceptInvitation"]</MudButton>
                                 <MudButton Disabled="@(_busy || _suspended)" Class="th-replacement-decline" OnClick="@(() => ReplyAsync(session.TrainingSessionId, group.Key, false))">
@@ -172,6 +179,7 @@
     private Guid _sessionId;
     private Guid? _attendance;
     private Guid? _grades;
+    private (Guid InvitationId, IReadOnlyList<string> Messages)? _refusal;
     private bool _suspended;
     private string? _profile;
     private bool _busy;
@@ -205,6 +213,7 @@
     private async Task LoadAsync(int page)
     {
         _loading = true;
+        _refusal = null;
         _page = null;
         ResetSelection();
         try
@@ -323,9 +332,9 @@
             TrainingSessionId = sessionId,
             InvitationId = invitationId,
             Accept = accept
-        }));
+        }), invitationId);
 
-    private async Task SaveAsync(Func<Task> save)
+    private async Task SaveAsync(Func<Task> save, Guid? invitationId = null)
     {
         if (_busy)
         {
@@ -333,11 +342,16 @@
         }
 
         _busy = true;
+        _refusal = null;
         try
         {
             await save();
             Snackbar.Add(L["ReplacementSaved"], Severity.Success);
             await LoadAsync(_page!.Page);
+        }
+        catch (ApiException<ProblemDetails> exception) when (invitationId.HasValue && exception.StatusCode == 400)
+        {
+            _refusal = (invitationId.Value, ProblemDetailsMessages.Read(exception.Result, L["ReplacementFailed"]).ToList());
         }
         catch (ApiException exception) when (exception.StatusCode is 404 or 409)
         {

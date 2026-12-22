@@ -550,12 +550,14 @@ public sealed class TrainingSessionApplicationService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var schedules = request.ResolveSchedules();
         var now = timeProvider.GetUtcNow();
         return OwnTrainingSessionChange.DecideWithTheCalendarAsync(
             trainingSessionRepository, trainerCalendarRepository, unitOfWork,
             TrainerId.Create(currentUserService.TrainerId), trainingSessionId,
             (session, calendar) => TrainingSessionPlanningDomainService.AddOccurrences(
-                session, calendar, request.ResolveSchedules(), now),
+                session, calendar, schedules, now),
+            RoomReservation.ForSelection(schedules),
             cancellationToken);
     }
 
@@ -579,6 +581,7 @@ public sealed class TrainingSessionApplicationService(
                     trainingSessionId,
                     (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.PlanOccurrence(
                         trainingSession, trainerCalendar, occurrenceId, schedule, now),
+                    RoomReservation.ForDate(schedule),
                     cancellationToken))
                 .Match(_ => Result<Guid>.Success(occurrenceId.Value), Result<Guid>.Failure),
             Result<Guid>.FailureAsync);
@@ -593,14 +596,16 @@ public sealed class TrainingSessionApplicationService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var deliveryResult = DeliveryConfigurationFactory.Create(
+            request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom);
         var now = timeProvider.GetUtcNow();
         return await EditWithTheCalendarAsync(
             trainingSessionId,
             expectedVersion,
-            (trainingSession, trainerCalendar) => DeliveryConfigurationFactory
-                .Create(request.Mode, request.Place, request.OnsiteCapacity, request.RemoteRoom)
-                .Match(delivery => TrainingSessionPlanningDomainService.ChangeDelivery(
+            (trainingSession, trainerCalendar) => deliveryResult.Match(
+                delivery => TrainingSessionPlanningDomainService.ChangeDelivery(
                     trainingSession, trainerCalendar, delivery, now), Result.Failure),
+            RoomReservation.ForDelivery(deliveryResult),
             cancellationToken);
     }
 
@@ -726,6 +731,7 @@ public sealed class TrainingSessionApplicationService(
                 expectedVersion,
                 (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.ChangeOccurrenceSchedule(
                     trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId), schedule, now),
+                RoomReservation.ForDate(schedule),
                 cancellationToken),
             Result.FailureAsync);
     }
@@ -741,6 +747,7 @@ public sealed class TrainingSessionApplicationService(
             expectedVersion,
             (trainingSession, trainerCalendar) => TrainingSessionPlanningDomainService.RemoveOccurrence(
                 trainingSession, trainerCalendar, TrainingOccurrenceId.Create(trainingOccurrenceId)),
+            room: null,
             cancellationToken);
 
     /// <inheritdoc />
@@ -799,12 +806,13 @@ public sealed class TrainingSessionApplicationService(
             TrainerId.Create(currentUserService.TrainerId),
             trainingSessionId,
             decide,
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
     private async Task<Result> EditWithTheCalendarAsync(
         Guid trainingSessionId,
         byte[] expectedVersion,
         Func<TrainingSession, TrainerCalendar, Result> edit,
+        RoomReservation? room,
         CancellationToken cancellationToken)
     {
         var editResult = await OwnTrainingSessionChange.EditWithTheCalendarAsync(
@@ -815,6 +823,7 @@ public sealed class TrainingSessionApplicationService(
             trainingSessionId,
             expectedVersion,
             edit,
+            room,
             cancellationToken);
 
         return editResult.Match(_ => Result.Success(), Result.Failure);

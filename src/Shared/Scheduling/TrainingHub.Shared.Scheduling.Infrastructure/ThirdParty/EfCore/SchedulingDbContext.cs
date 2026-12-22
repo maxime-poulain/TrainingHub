@@ -60,5 +60,15 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SchedulingDbContext).Assembly);
         modelBuilder.ApplyOutbox();
+
+        // Index the normalized code in the delivery document without duplicating its ownership.
+        // Old documents and remote sessions have no such path and return null.
+        var sessions = modelBuilder.Entity<TrainingSession>();
+        sessions.Property<string>("RoomCode")
+            .HasMaxLength(40)
+            .HasComputedColumnSql(Database.IsSqlServer()
+                ? "CASE WHEN ISJSON([Delivery]) = 1 THEN CONVERT(nvarchar(40), JSON_VALUE([Delivery], '$.Location.RoomCode')) END"
+                : "CASE WHEN json_valid(Delivery) THEN json_extract(Delivery, '$.Location.RoomCode') END");
+        sessions.HasIndex("RoomCode", nameof(TrainingSession.Status));
     }
 }

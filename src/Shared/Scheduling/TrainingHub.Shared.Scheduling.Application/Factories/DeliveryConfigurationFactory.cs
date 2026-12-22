@@ -55,6 +55,7 @@ public static class DeliveryConfigurationFactory
     {
         PostalAddress? address = null;
         VenueName? name = null;
+        RoomCode? room = null;
         AccessInstructions? instructions = null;
 
         PostalAddress.Create(place.Street, place.PostalCode, place.City)
@@ -63,6 +64,11 @@ public static class DeliveryConfigurationFactory
         if (place.VenueName is not null)
         {
             VenueName.Create(place.VenueName).Switch(value => name = value, errors.AddErrors);
+        }
+
+        if (place.RoomCode is not null)
+        {
+            RoomCode.Create(place.RoomCode).Switch(value => room = value, errors.AddErrors);
         }
 
         if (place.AccessInstructions is not null)
@@ -74,7 +80,7 @@ public static class DeliveryConfigurationFactory
 
         if (address is not null)
         {
-            TrainingLocation.Create(address, name, instructions).Switch(value => location = value, errors.AddErrors);
+            TrainingLocation.Create(address, name, instructions, room).Switch(value => location = value, errors.AddErrors);
         }
 
         return location;

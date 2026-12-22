@@ -24,6 +24,21 @@ public sealed class PublishTrainingSessionCommandHandlerTests : IAsyncLifetime
     /// <summary>Closes the connection, and the database with it.</summary>
     public async Task DisposeAsync() => await _fixture.DisposeAsync();
 
+    /// <summary>Drafts may name the same room. The first publication reserves it.</summary>
+    [Fact]
+    public async Task OnlyAPublishedSessionReservesTheRoom()
+    {
+        var first = await _fixture.AReadyDraftAsync(" bru-a ");
+        (await _fixture.SendAsync(Publish(first))).ShouldBeSuccess();
+        _fixture.SignInAsAnotherTrainer();
+        var competing = await _fixture.AReadyDraftAsync("BRU-A");
+
+        var result = await _fixture.SendAsync(Publish(competing));
+
+        result.ShouldContainError(TrainingSessionErrorCodes.RoomUnavailable);
+        (await _fixture.ReadSessionAsync(competing))!.Status.Should().Be(TrainingSessionStatus.Draft);
+    }
+
     /// <summary>A trainer who has already taken a seat elsewhere cannot confirm simultaneous teaching.</summary>
     [Fact]
     public async Task PublishingDuringAnEnrollment_LeavesTheSessionInDraft()

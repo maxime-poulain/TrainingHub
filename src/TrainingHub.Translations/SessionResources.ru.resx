@@ -307,7 +307,7 @@
     <value>Сессия опубликована. Теперь участники могут записаться.</value>
   </data>
   <data name="PublishNeeds" xml:space="preserve">
-    <value>Чтобы опубликовать сессию, нужно:</value>
+    <value>Пока эту сессию нельзя опубликовать.</value>
   </data>
   <data name="ReasonPlanned" xml:space="preserve">
     <value>Плановый</value>
@@ -443,6 +443,12 @@
   </data>
   <data name="VatRateOption" xml:space="preserve">
     <value>{0} %</value>
+  </data>
+  <data name="RoomCodeLabel" xml:space="preserve">
+    <value>Код аудитории (необязательно)</value>
+  </data>
+  <data name="RoomCodeHelper" xml:space="preserve">
+    <value>Введите уникальный код аудитории длиной до 40 символов (A–Z, цифры и дефисы). Аудитория бронируется только для опубликованных сессий с кодом.</value>
   </data>
   <data name="VenueNameLabel" xml:space="preserve">
     <value>Название места</value>

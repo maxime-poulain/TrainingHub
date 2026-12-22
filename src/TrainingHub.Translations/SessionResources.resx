@@ -307,7 +307,7 @@
     <value>Session published. Members can now enroll.</value>
   </data>
   <data name="PublishNeeds" xml:space="preserve">
-    <value>Before it can be published, the session needs:</value>
+    <value>This session cannot be published yet.</value>
   </data>
   <data name="ReasonPlanned" xml:space="preserve">
     <value>Planned</value>
@@ -443,6 +443,12 @@
   </data>
   <data name="VatRateOption" xml:space="preserve">
     <value>{0} %</value>
+  </data>
+  <data name="RoomCodeLabel" xml:space="preserve">
+    <value>Room code (optional)</value>
+  </data>
+  <data name="RoomCodeHelper" xml:space="preserve">
+    <value>Use the room’s unique code, up to 40 letters (A–Z), digits or hyphens. Only published sessions with a code reserve a room.</value>
   </data>
   <data name="VenueNameLabel" xml:space="preserve">
     <value>Venue name</value>

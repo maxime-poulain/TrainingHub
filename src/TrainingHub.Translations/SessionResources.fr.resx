@@ -307,7 +307,7 @@
     <value>Session publiée. Les membres peuvent désormais s'inscrire.</value>
   </data>
   <data name="PublishNeeds" xml:space="preserve">
-    <value>Avant de pouvoir être publiée, la session a besoin de :</value>
+    <value>Cette session ne peut pas encore être publiée.</value>
   </data>
   <data name="ReasonPlanned" xml:space="preserve">
     <value>Prévu</value>
@@ -443,6 +443,12 @@
   </data>
   <data name="VatRateOption" xml:space="preserve">
     <value>{0} %</value>
+  </data>
+  <data name="RoomCodeLabel" xml:space="preserve">
+    <value>Code de la salle (facultatif)</value>
+  </data>
+  <data name="RoomCodeHelper" xml:space="preserve">
+    <value>Saisissez le code unique de la salle, de 40 caractères maximum (A–Z, chiffres ou traits d’union). Seules les sessions publiées avec un code réservent une salle.</value>
   </data>
   <data name="VenueNameLabel" xml:space="preserve">
     <value>Nom du lieu</value>
