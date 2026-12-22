@@ -248,12 +248,13 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
         (await OpenAsync(session, day)).ShouldBeSuccess();
         var enrollment = (await _fixture.GetAttendanceSheetAsync(session, day))!.Entries.Single().EnrollmentId;
         (await MarkAsync(session, day, enrollment, "Present")).ShouldBeSuccess();
-        EvaluateParticipantCommand Grade(int score) => new()
+        EvaluateParticipantCommand Grade(int score, params string[] motives) => new()
         {
             TrainingSessionId = session,
             TrainingOccurrenceId = day,
             EnrollmentId = enrollment,
-            Score = score
+            Score = score,
+            Motives = motives
         };
 
         (await _fixture.SendAsync(Grade(6))).ShouldBeSuccess();
@@ -262,6 +263,13 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             .ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
         (await _fixture.SendAsync(Grade(11), saveFails: new InvalidOperationException()))
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
+        var invalid = await _fixture.SendAsync(Grade(11, "Unknown", "Other"), saveFails: new InvalidOperationException());
+        invalid.ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
+        invalid.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
+        invalid.ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
+        var low = await _fixture.SendAsync(Grade(5, "Unknown"), saveFails: new InvalidOperationException());
+        low.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
+        low.ShouldContainError(AttendanceSheetErrorCodes.MissingComment);
         var row = (await _fixture.GetEvaluationsAsync(session))!.Entries.Should().ContainSingle().Which;
         row.Score.Should().Be(8);
         row.Average.Should().Be(8m);
@@ -487,6 +495,7 @@ public sealed class AttendanceSheetHandlerTests : IAsyncLifetime
             TrainingOccurrenceId = day,
             EnrollmentId = enrollment,
             ExpectedMark = expected,
+            ExpectedMarkRevision = pending.MarkRevision,
             RequestedAt = pending.RequestedAt,
             Appeal = false,
             Accepted = false

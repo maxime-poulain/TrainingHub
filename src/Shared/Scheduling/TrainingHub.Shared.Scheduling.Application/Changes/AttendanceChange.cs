@@ -342,8 +342,15 @@ public static class AttendanceChange
         => ChangeAsync(trainingSessionRepository, sheetRepository, unitOfWork, trainerId,
             trainingSessionId, trainingOccurrenceId,
             (sheet, session) => EvaluationScore.Create(score)
-                .Bind(grade => OccurrenceEvaluation.Create(EnrollmentId.Create(enrollmentId), grade, comment, motives, now))
-                .Match(evaluation => sheet.Evaluate(evaluation, session.Status), Result.Failure),
+                .Match(
+                    grade => OccurrenceEvaluation.Create(EnrollmentId.Create(enrollmentId), grade, comment, motives, now)
+                        .Match(evaluation => sheet.Evaluate(evaluation, session.Status), Result.Failure),
+                    scoreErrors =>
+                    {
+                        var errors = new ErrorCollection(scoreErrors);
+                        errors.AddErrors(OccurrenceEvaluation.CheckFeedback(null, comment, motives));
+                        return Result.Failure(errors);
+                    }),
             cancellationToken);
 
     /// <summary>Record private words on a participant's line with the usual ownership and concurrency guards.</summary>

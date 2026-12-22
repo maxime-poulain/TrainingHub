@@ -1159,10 +1159,22 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
             requestedAt = row.GetProperty("requestedAt").GetDateTimeOffset(),
             appeal = false,
             expectedMark = "Absent",
+            expectedMarkRevision = row.GetProperty("markRevision").GetInt32(),
             accepted = true,
             reason = "Verified signature"
         };
         (await trainer.PostAsJsonAsync(decide, decision)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var corrections = $"/Administration/attendance/occurrences/{day}/enrollments/{enrollment}/corrections";
+        foreach (var (expectedMark, mark) in new[] { ("Absent", "Late"), ("Late", "Absent") })
+        {
+            (await admin.PostAsJsonAsync(corrections, new { expectedMark, mark, reason = "Checked the register" }))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+
+        (await admin.PostAsJsonAsync(decide, decision)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var refreshed = (await admin.GetFromJsonAsync<JsonElement>(pending)).GetProperty("items")[0];
+        decision = decision with { expectedMarkRevision = refreshed.GetProperty("markRevision").GetInt32() };
+        decision.expectedMarkRevision.Should().Be(2);
         (await admin.PostAsJsonAsync(decide, decision)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await admin.PostAsJsonAsync(decide, decision)).StatusCode.Should().Be(HttpStatusCode.Conflict);
         var updated = await member.GetFromJsonAsync<JsonElement>(detail);

@@ -35,7 +35,7 @@ public sealed class LateInvitationTests
         fixture.SignInAsAnotherTrainer();
         (await fixture.RunAsync(service => service.InviteAfterCloseAsync(id, request))).ShouldContainError(ErrorCodes.NotFound);
         var enrollmentId = (await fixture.RunAsMemberAsync(service =>
-            service.EnrollFromOfferAsync(id, offer.OfferId.Value))).ShouldBeSuccess();
+            service.EnrollFromOfferAsync(id, offer.OfferId.Value, offerRevision: LateOfferRevision.For(invited, offer).Reference))).ShouldBeSuccess();
         (await fixture.ReadEnrollmentAsync(enrollmentId))!.Seat.Should().Be(DeliveryChoice.Remote);
         (await fixture.ReadSessionAsync(id))!.LateApprovals.Single().AcceptedAt.Should().Be(fixture.Now);
     }

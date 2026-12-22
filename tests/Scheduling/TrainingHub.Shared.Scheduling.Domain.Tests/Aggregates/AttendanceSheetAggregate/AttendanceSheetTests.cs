@@ -931,7 +931,7 @@ public sealed class AttendanceSheetTests
         sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, false, submitted)
             .ShouldContainError(ErrorCodes.ConcurrencyConflict);
         sheet.Reviews.Should().ContainSingle().Which.Accepted.Should().BeNull();
-        sheet.DecideAttendanceReview(id, AttendanceMark.Absent, submitted, false, false, null, administrator, refused)
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("Absent", 0).ShouldBeSuccess(), submitted, false, false, null, administrator, refused)
             .ShouldBeSuccess();
         sheet.Entries.Single().Should().BeSameAs(original);
         sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, false, refused)
@@ -939,12 +939,12 @@ public sealed class AttendanceSheetTests
         sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, true, refused.AddDays(7))
             .ShouldContainError(AttendanceSheetErrorCodes.ReviewClosed);
         sheet.RequestAttendanceReview(enrollment, owner, AttendanceMark.Present, true, appealed).ShouldBeSuccess();
-        sheet.DecideAttendanceReview(id, AttendanceMark.Absent, submitted, false, true, Reason, administrator, appealed)
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("Absent", 0).ShouldBeSuccess(), submitted, false, true, Reason, administrator, appealed)
             .ShouldContainError(ErrorCodes.ConcurrencyConflict);
-        sheet.DecideAttendanceReview(id, AttendanceMark.Absent, appealed, true, true, null, administrator, appealed)
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("Absent", 0).ShouldBeSuccess(), appealed, true, true, null, administrator, appealed)
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrectionReason);
         sheet.Entries.Single().Should().BeSameAs(original);
-        sheet.DecideAttendanceReview(id, AttendanceMark.Absent, appealed, true, true, Reason, administrator, appealed)
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("Absent", 0).ShouldBeSuccess(), appealed, true, true, Reason, administrator, appealed)
             .ShouldBeSuccess();
         sheet.Reviews.Select(review => review.Accepted).Should().Equal(false, true);
         sheet.Reviews[^1].ReviewedBy.Should().Be(administrator);
@@ -986,18 +986,18 @@ public sealed class AttendanceSheetTests
         var id = enrollment.Id;
         sheet.RequestAttendanceReview(enrollment, enrollment.Participant, AttendanceMark.Late, false, FirstDayEnd)
             .ShouldBeSuccess();
-        sheet.DecideAttendanceReview(id, AttendanceMark.NotRecorded, FirstDayEnd, false, true, Reason, administrator, FirstDayEnd)
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("NotRecorded", 0).ShouldBeSuccess(), FirstDayEnd, false, true, Reason, administrator, FirstDayEnd)
             .ShouldContainError(AttendanceSheetErrorCodes.InvalidCorrection);
         sheet.Entries.Single().Mark.Should().Be(AttendanceMark.NotRecorded);
         sheet.RecordMark(id, AttendanceMark.Late, Author, FirstDayEnd).ShouldBeSuccess();
-        sheet.DecideAttendanceReview(id, AttendanceMark.NotRecorded, FirstDayEnd, false, true, Reason, administrator, FirstDayEnd)
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("NotRecorded", 0).ShouldBeSuccess(), FirstDayEnd, false, true, Reason, administrator, FirstDayEnd)
             .ShouldContainError(ErrorCodes.ConcurrencyConflict);
         sheet.Reviews.Single().Accepted.Should().BeNull();
-        sheet.DecideAttendanceReview(id, AttendanceMark.Late, FirstDayEnd, false, true, null, administrator, FirstDayEnd)
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("Late", 0).ShouldBeSuccess(), FirstDayEnd, false, true, null, administrator, FirstDayEnd)
             .ShouldBeSuccess();
         sheet.Entries.Single().Corrections.Should().BeEmpty();
         var expires = FirstDayEnd.AddMonths(24);
-        sheet.DecideAttendanceReview(id, AttendanceMark.Late, FirstDayEnd, false, false, null, administrator, expires)
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("Late", 0).ShouldBeSuccess(), FirstDayEnd, false, false, null, administrator, expires)
             .ShouldContainError(ErrorCodes.NotFound);
         sheet.RemoveExpiredData(expires).ShouldBeSuccess();
         sheet.Reviews.Should().BeEmpty();
@@ -1087,5 +1087,45 @@ public sealed class AttendanceSheetTests
             .Should().BeNull();
         sheet.RemoveExpiredData(FirstDayEnd.AddMonths(24)).ShouldBeSuccess();
         sheet.Entries.Should().BeEmpty();
+    }
+
+    /// <summary>Validate both independent inputs and distinguish successive reviews of the same mark.</summary>
+    [Fact]
+    public void ReviewedMark_ReportsBothErrorsAndIncludesTheRevisionInEquality()
+    {
+        var result = ReviewedMark.Create("Unknown", -1);
+        result.ShouldContainError(AttendanceSheetErrorCodes.UnknownMark);
+        result.ShouldContainError(AttendanceSheetErrorCodes.InvalidReview);
+        ReviewedMark.Create("Absent", -1).ShouldContainError(AttendanceSheetErrorCodes.InvalidReview);
+
+        var first = ReviewedMark.Create("Absent", 0).ShouldBeSuccess();
+        first.Should().Be(ReviewedMark.Create("Absent", 0).ShouldBeSuccess());
+        first.Should().NotBe(ReviewedMark.Create("Absent", 2).ShouldBeSuccess());
+        first.Should().NotBe(ReviewedMark.Create("Late", 0).ShouldBeSuccess());
+    }
+
+    /// <summary>Two corrections cannot make an earlier decision current again.</summary>
+    [Fact]
+    public async Task AttendanceReview_ReturnToOriginalMarkRequiresFreshDecision()
+    {
+        var (sheet, enrollment) = await OpenAsync();
+        var id = enrollment.Id;
+        var submitted = FirstDayEnd;
+        sheet.RecordMark(id, AttendanceMark.Absent, Author, FirstDayStart).ShouldBeSuccess();
+        sheet.RequestAttendanceReview(enrollment, enrollment.Participant, AttendanceMark.Present, false, submitted).ShouldBeSuccess();
+        sheet.RecordMark(id, AttendanceMark.Late, Author, submitted.AddMinutes(1)).ShouldBeSuccess();
+        sheet.RecordMark(id, AttendanceMark.Absent, Author, submitted.AddMinutes(2)).ShouldBeSuccess();
+        var administrator = UserId.Generate();
+        var entry = sheet.Entries.Single();
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("Absent", 0).ShouldBeSuccess(), submitted, false, true, Reason, administrator, submitted.AddMinutes(3))
+            .ShouldContainError(ErrorCodes.ConcurrencyConflict);
+        sheet.Entries.Single().Should().BeSameAs(entry);
+        sheet.Reviews.Single().Accepted.Should().BeNull();
+        sheet.DomainEvents.Should().BeEmpty();
+
+        sheet.DecideAttendanceReview(id, ReviewedMark.Create("Absent", entry.Corrections.Count).ShouldBeSuccess(), submitted, false, true, Reason,
+            administrator, submitted.AddMinutes(4)).ShouldBeSuccess();
+        sheet.Entries.Single().Mark.Should().Be(AttendanceMark.Present);
+        sheet.Reviews.Single().Accepted.Should().BeTrue();
     }
 }

@@ -435,6 +435,32 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         record.Reason!.Text.Should().Be("Class did not take place");
     }
 
+    /// <summary>Collect all invalid review fields after checking access and before saving.</summary>
+    [Fact]
+    public async Task Review_ReportsMarkRevisionAndReasonErrorsWithoutSaving()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single().EnrollmentId;
+        var decision = new AttendanceDecisionRequest(_fixture.Now, false, "Unknown", -1, true, "  ");
+
+        Task<Result> DecideAsync() => _fixture.RunAttendanceAsync(
+            service => service.DecideAttendanceReviewAsync(enrollment, day, decision),
+            saveFails: new InvalidOperationException());
+
+        (await DecideAsync()).ShouldBeFailure().Should().ContainSingle(error => error.ErrorCode == ErrorCodes.NotFound);
+        _fixture.ActingForCenter = true;
+        var result = await DecideAsync();
+        ErrorCode[] expectedErrors =
+        [
+            AttendanceSheetErrorCodes.UnknownMark,
+            AttendanceSheetErrorCodes.InvalidReview,
+            AttendanceSheetErrorCodes.InvalidCorrectionReason
+        ];
+        result.ShouldBeFailure().Select(error => error.ErrorCode).Should().BeEquivalentTo(expectedErrors);
+    }
+
     /// <summary>A pending review belongs to one participant and can only be decided by the center.</summary>
     [Fact]
     public async Task Review_OnlyAdministrationCanChangeTheEvidence()
@@ -454,7 +480,7 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         var detail = (await _fixture.RunAsMemberAsync(service => service.GetByIdAsync(enrollment))).ShouldBeSuccess();
         detail.Statement.Should().BeNull();
         detail.AttendanceReviews.Single().CurrentMark.Should().Be("Absent");
-        var decision = new AttendanceDecisionRequest(_fixture.Now, false, "Absent", true, "Register");
+        var decision = new AttendanceDecisionRequest(_fixture.Now, false, "Absent", 0, true, "Register");
         (await _fixture.RunAttendanceAsync(service => service.DecideAttendanceReviewAsync(enrollment, day, decision),
             saveFails: new InvalidOperationException())).ShouldContainError(ErrorCodes.NotFound);
         (await _fixture.RunAttendanceAsync(service => service.GetPendingReviewsAsync(new PageRequest()))).Items.Should().BeEmpty();
@@ -509,5 +535,20 @@ public sealed class AttendanceServiceTests : IAsyncLifetime
         var revised = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single();
         revised.AttendedMinutes.Should().Be(115);
         revised.Times.Select(time => time.IsAdministrative).Should().Equal(false, true);
+    }
+
+    /// <summary>Report independent score and motive failures together.</summary>
+    [Fact]
+    public async Task Evaluate_ReportsBothInvalidScoreAndMotive()
+    {
+        var (session, day) = await ASessionWithAParticipantAsync("Ada", "Lovelace");
+        _fixture.Now = DuringTheDay;
+        (await OpenAsync(session, day)).ShouldBeSuccess();
+        var enrollment = (await GetAsync(session, day)).ShouldBeSuccess().Entries.Single().EnrollmentId;
+        (await MarkAsync(session, day, enrollment, "Late")).ShouldBeSuccess();
+        var result = await _fixture.RunAttendanceAsync(service => service.EvaluateAsync(session, day, enrollment,
+            new EvaluationRequest { Score = 11, Motives = ["Unknown"] }), saveFails: new InvalidOperationException());
+        result.ShouldContainError(AttendanceSheetErrorCodes.InvalidScore);
+        result.ShouldContainError(AttendanceSheetErrorCodes.InvalidMotive);
     }
 }

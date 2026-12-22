@@ -103,9 +103,9 @@ public static class AdministrativeAttendanceChange
         }
 
         var errors = new ErrorCollection();
-        AttendanceMark? expected = null;
+        ReviewedMark? expected = null;
         AttendanceCorrectionReason? reason = null;
-        AttendanceMark.Parse(request.ExpectedMark).Switch(value => expected = value, errors.AddErrors);
+        ReviewedMark.Create(request.ExpectedMark, request.ExpectedMarkRevision).Switch(value => expected = value, errors.AddErrors);
         if (request.Accepted && request.Reason is not null)
         {
             AttendanceCorrectionReason.Create(request.Reason).Switch(value => reason = value, errors.AddErrors);

@@ -50,7 +50,8 @@ public sealed class InviteAfterCloseCommandHandlerTests
         {
             TrainingSessionId = id,
             Seat = "Onsite",
-            WaitingEntryId = offer.OfferId.Value
+            WaitingEntryId = offer.OfferId.Value,
+            ReviewedOffer = LateOfferRevision.For(invited, offer).Reference
         };
         (await fixture.SendAsync(accept)).ShouldBeSuccess();
         var enrollmentId = accept.EnrollmentId;

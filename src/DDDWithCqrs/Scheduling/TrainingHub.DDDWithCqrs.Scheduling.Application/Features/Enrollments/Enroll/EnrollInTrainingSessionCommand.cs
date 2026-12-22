@@ -26,7 +26,7 @@ public sealed class EnrollInTrainingSessionCommand : ICommand<Result>
     /// <summary>The caller's enrollment to replace atomically, only for a confirmed transfer.</summary>
     public Guid? TransferFromEnrollmentId { get; init; }
 
-    /// <summary>The destination terms reviewed by the participant, required for transfers only.</summary>
+    /// <summary>The terms reviewed by the participant for a transfer or late invitation.</summary>
     public string? ReviewedOffer { get; init; }
 
     /// <summary>The reservation, only for explicit acceptance.</summary>

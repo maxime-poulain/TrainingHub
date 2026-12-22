@@ -521,6 +521,7 @@ public static class SchedulingToHttpMappings
             TrainingId = entry.TrainingId,
             ExpiresAt = entry.ExpiresAt,
             LateInvitation = entry.LateInvitation,
+            OfferRevision = entry.OfferRevision,
             Remote = entry.Remote,
             AmountIncludingVat = entry.AmountIncludingVat,
             Occurrences = [.. entry.Occurrences.Select(occurrence => occurrence.ToHttp())]
@@ -568,7 +569,7 @@ public static class SchedulingToHttpMappings
         ArgumentNullException.ThrowIfNull(item);
         return new PendingReviewHttpResponse(item.TrainingOccurrenceId, item.StartsAt, item.EnrollmentId,
             item.Firstname, item.Lastname, item.OriginalMark, item.CurrentMark, item.RequestedMark, item.RequestedAt,
-            item.Appeal, item.CanApprove);
+            item.Appeal, item.CanApprove, item.MarkRevision);
     }
 
     private static AttendanceTimeHttpResponse ToTime(AttendanceTimeDto time)
