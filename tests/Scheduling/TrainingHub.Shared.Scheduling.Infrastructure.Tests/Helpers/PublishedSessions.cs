@@ -164,6 +164,72 @@ public static class PublishedSessions
         }
     }
 
+    /// <summary>What may happen around a make-up class once it has been given, none of which takes it back.</summary>
+    /// <param name="store">The store.</param>
+    /// <param name="scene">The missed class and the host session, whose first class is booked.</param>
+    /// <param name="change">The host session completed or canceled, or the participant's own enrollment ended by them or with its session.</param>
+    public static async Task ChangeAfterMakeUpAsync(SchedulingStore store, MakeUpScene scene, string change)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(scene);
+        await using var context = store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var calendars = new TrainerCalendarRepository(context);
+        var at = scene.HostSchedule.EndsAt;
+        var host = (await sessions.GetByIdAsync(TrainingSessionId.Create(scene.Host)))!;
+        var own = (await sessions.GetByIdAsync(TrainingSessionId.Create(scene.Session)))!;
+        var enrollment = (await new EnrollmentRepository(context).GetByIdAsync(EnrollmentId.Create(scene.Enrollment)))!;
+        switch (change)
+        {
+            case "HostCompleted":
+                Surveys.Complete(host);
+                break;
+            case "HostCanceled":
+                TrainingSessionPlanningDomainService.Cancel(
+                    host, (await calendars.GetByTrainerIdAsync(host.TrainerId))!, Cancellations.ByTheTrainer(at)).ShouldBeSuccess();
+                break;
+            case "Left":
+                EnrollmentDomainService.Leave(own, enrollment, at).ShouldBeSuccess();
+                break;
+            case "OwnSessionCanceled":
+                TrainingSessionPlanningDomainService.Cancel(
+                    own, (await calendars.GetByTrainerIdAsync(own.TrainerId))!, Cancellations.ByTheTrainer(at)).ShouldBeSuccess();
+                EnrollmentDomainService.CancelWithItsSession(own, enrollment).ShouldBeSuccess();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(change), change, "No such change.");
+        }
+
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// The make-up class moves a week on while under way, which keeps its guest, and the participant leaves their
+    /// own session before the new date.
+    /// </summary>
+    /// <param name="store">The store.</param>
+    /// <param name="scene">The missed class and the host session, whose first class is booked.</param>
+    public static async Task LeaveBeforeAnInterruptedMakeUpResumesAsync(SchedulingStore store, MakeUpScene scene)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(scene);
+        await using var context = store.OpenSession();
+        var sessions = new TrainingSessionRepository(context);
+        var at = scene.HostSchedule.StartsAt.AddHours(1);
+        var later = OccurrenceSchedule.Create(scene.HostSchedule.StartsAt.AddDays(7), scene.HostSchedule.EndsAt.AddDays(7)).ShouldBeSuccess();
+        var host = (await sessions.GetByIdAsync(TrainingSessionId.Create(scene.Host)))!;
+        var own = (await sessions.GetByIdAsync(TrainingSessionId.Create(scene.Session)))!;
+        var makeUp = context.MakeUps.Single();
+        var enrollment = (await new EnrollmentRepository(context).GetByIdAsync(EnrollmentId.Create(scene.Enrollment)))!;
+        TrainingSessionPlanningDomainService.RescheduleOccurrence(
+            host, (await new TrainerCalendarRepository(context).GetByTrainerIdAsync(host.TrainerId))!, TrainingOccurrenceId.Create(scene.HostClass),
+            later, RescheduleReason.Unforeseen, UserId.Generate(), at).ShouldBeSuccess();
+        EnrollmentDomainService.MoveMakeUp(host, makeUp, at).ShouldBeSuccess();
+        EnrollmentDomainService.Leave(own, enrollment, at).ShouldBeSuccess();
+        EnrollmentDomainService.CloseMakeUp(host, makeUp, at).ShouldBeSuccess();
+        await new SchedulingUnitOfWork(context).SaveChangesAsync();
+    }
+
     /// <summary>Stores an enrollment canceled with its session before the first start.</summary>
     public static async Task<Guid> CanceledEnrollmentAsync(SchedulingStore store, UserId member)
     {

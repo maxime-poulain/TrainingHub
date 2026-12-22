@@ -43,15 +43,13 @@ public sealed class PersonalCalendarQuery(
             .ToDictionaryAsync(item => item.TrainingSessionId, cancellationToken);
 
         var sessions = enrollments.Keys.ToList();
-        // One class of another session, booked to make up a missed one (ADR 0200).
-        var guests = await Appointments.Guests(context).Where(guest => guest.Enrollment.Participant == participant)
-            .ToDictionaryAsync(guest => guest.Day.Id, cancellationToken);
-        var hosts = guests.Keys.ToList();
-        if (sessions.Count == 0 && trainer is null && hosts.Count == 0)
+        if (sessions.Count == 0 && trainer is null)
         {
             return new([], paging.Page, paging.PageSize, 0);
         }
 
+        var guests = await GuestPlacesAsync(enrollments.Values, cancellationToken);
+        var hosts = guests.Keys.ToList();
         var slots = await (from session in context.TrainingSessions.AsNoTracking()
                            where session.Status == TrainingSessionStatus.Published
                                || session.Status == TrainingSessionStatus.Completed
@@ -102,9 +100,8 @@ public sealed class PersonalCalendarQuery(
                 .ToListAsync(cancellationToken))
             .ToLookup(item => item.TrainingSessionId);
 
-        // One class of another session, booked to make up a missed one (ADR 0200), or booked once and lost since.
-        var guests = await Appointments.Guests(context).Where(guest => guest.Enrollment.Participant == participant)
-            .ToDictionaryAsync(guest => guest.Day.Id, cancellationToken);
+        // The make-up classes booked, and those booked once and lost since.
+        var guests = await GuestPlacesAsync(enrollments.SelectMany(group => group).Where(HeldASeat), cancellationToken);
         var mine = enrollments.SelectMany(group => group).Select(item => item.Id).ToList();
         var lost = (await context.MakeUps.AsNoTracking()
                 .Where(item => mine.Contains(item.EnrollmentId)
@@ -114,7 +111,7 @@ public sealed class PersonalCalendarQuery(
             .ConvertAll(item => item.Host!);
 
         var welcomed = new MakeUpPlaces(guests, [.. lost.Select(host => host.TrainingOccurrenceId)]);
-        var hosts = guests.Values.Select(guest => guest.Session.Id).Concat(lost.Select(host => host.TrainingSessionId)).ToList();
+        var hosts = guests.Values.Select(guest => guest.Session).Concat(lost.Select(host => host.TrainingSessionId)).ToList();
         var enrolled = enrollments.Select(group => group.Key).ToList();
         if (enrolled.Count == 0 && trainer is null)
         {
@@ -140,7 +137,7 @@ public sealed class PersonalCalendarQuery(
             {
                 var own = enrollments[session.Id].OrderByDescending(item => item.EnrolledAt).ToList();
                 var title = names.GetValueOrDefault(session.TrainingId.Value) ?? own.FirstOrDefault()?.AgreedTitle?.Value
-                    ?? guests.Values.FirstOrDefault(guest => guest.Session.Id == session.Id)?.Enrollment.AgreedTitle?.Value;
+                    ?? guests.Values.FirstOrDefault(guest => guest.Session == session.Id)?.Enrollment.AgreedTitle?.Value;
                 return Exported(session, own, trainer, welcomed).Select(item => item with { TrainingTitle = title });
             })
             .OrderBy(item => item.StartsAt)
@@ -150,6 +147,20 @@ public sealed class PersonalCalendarQuery(
         return new(now, commitments);
     }
 
+    // One class of another session, booked to make up a missed one (ADR 0200). A booking outlives the session that
+    // gave the class, so the slot alone decides whether it still shows, and it expires with its enrollment.
+    private async Task<Dictionary<TrainingOccurrenceId, GuestPlace>> GuestPlacesAsync(
+        IEnumerable<Enrollment> enrollments, CancellationToken cancellationToken)
+    {
+        var held = enrollments.ToDictionary(item => item.Id);
+        var ids = held.Keys.ToList();
+        var booked = await context.MakeUps.AsNoTracking()
+            .Where(item => ids.Contains(item.EnrollmentId) && item.Status == MakeUpStatus.Booked)
+            .ToListAsync(cancellationToken);
+        return booked.ToDictionary(item => item.Host!.TrainingOccurrenceId,
+            item => new GuestPlace(held[item.EnrollmentId], item.Host!.TrainingSessionId, item.Seat!));
+    }
+
     // One entry per occurrence and role. What is held comes from the page's own definition, and the rest
     // is what the member once held here: an event of an earlier file nothing else would correct.
     private static IEnumerable<ExportedCommitmentDto> Exported(
@@ -157,13 +168,13 @@ public sealed class PersonalCalendarQuery(
     {
         var enrollment = own.Find(item => HeldASeat(item));
         return session.Occurrences.SelectMany(occurrence => OfOccurrence(session, occurrence, enrollment,
-                own.Count > 0 || makeUps.Lost.Contains(occurrence.Id), trainer, makeUps.Held.GetValueOrDefault(occurrence.Id)))
+                own.Count > 0 || makeUps.WasTheirs(occurrence.Id), trainer, makeUps.Held.GetValueOrDefault(occurrence.Id)))
             .Concat(session.CanceledOccurrences.SelectMany(canceled => OfCanceledOccurrence(session, canceled,
                 makeUps.Lost.Contains(canceled.TrainingOccurrenceId) || own.Exists(item => canceled.WasPromisedTo(item.EnrolledAt)), trainer)));
     }
 
     private static IEnumerable<ExportedCommitmentDto> OfOccurrence(
-        TrainingSession session, TrainingOccurrence occurrence, Enrollment? enrollment, bool wasTheirs, TrainerId? trainer, BookedGuest? guest)
+        TrainingSession session, TrainingOccurrence occurrence, Enrollment? enrollment, bool wasTheirs, TrainerId? trainer, GuestPlace? guest)
     {
         var slot = new Slot(session.Id, session.TrainingId, session.TrainerId, session.Delivery, session.Cancellation,
             occurrence, occurrence.AwaitsNewDate, occurrence.Schedule.StartsAt, occurrence.Schedule.EndsAt);
@@ -257,8 +268,13 @@ public sealed class PersonalCalendarQuery(
         }
     }
 
-    // The classes of other sessions the member holds a place for, and those they confirmed and then lost.
-    private sealed record MakeUpPlaces(Dictionary<TrainingOccurrenceId, BookedGuest> Held, HashSet<TrainingOccurrenceId> Lost);
+    // The classes of other sessions the member booked a place for, and those they confirmed and then lost.
+    private sealed record MakeUpPlaces(Dictionary<TrainingOccurrenceId, GuestPlace> Held, HashSet<TrainingOccurrenceId> Lost)
+    {
+        public bool WasTheirs(TrainingOccurrenceId occurrence) => Held.ContainsKey(occurrence) || Lost.Contains(occurrence);
+    }
+
+    private sealed record GuestPlace(Enrollment Enrollment, TrainingSessionId Session, DeliveryChoice Seat);
 
     private sealed record Slot(
         TrainingSessionId Session, TrainingId Training, TrainerId Responsible, DeliveryConfiguration? Delivery,
@@ -271,21 +287,19 @@ public sealed class PersonalCalendarQuery(
         // A class given before its session was canceled stays in the history.
         public bool IsCalledOff => Cancellation is not null && (Pending || Start >= Cancellation.CanceledAt);
 
-        public IEnumerable<PersonalCalendarEntryDto> For(Enrollment? enrollment, TrainerId? trainer, BookedGuest? guest)
+        public IEnumerable<PersonalCalendarEntryDto> For(Enrollment? enrollment, TrainerId? trainer, GuestPlace? guest)
         {
             if (IsCalledOff)
             {
                 yield break;
             }
 
-            if (enrollment is not null && !enrollment.HasDeclined(Occurrence.Id)
-                && (enrollment.ExcludedAt is null || (!Pending && Start < enrollment.ExcludedAt))
-                && (enrollment.LeftAt is null || (!Pending && Start <= enrollment.LeftAt)))
+            if (enrollment is not null && !enrollment.HasDeclined(Occurrence.Id) && CameBeforeTheEndOf(enrollment))
             {
                 yield return Entry(enrollment);
             }
 
-            if (guest is not null)
+            if (guest is not null && CameBeforeTheEndOf(guest.Enrollment))
             {
                 yield return Entry(guest.Enrollment, guest.Seat) with { IsMakeUp = true };
             }
@@ -296,6 +310,12 @@ public sealed class PersonalCalendarQuery(
                 yield return Entry(null);
             }
         }
+
+        // An enrollment that ended keeps the classes that had started by then, its make-up class included.
+        private bool CameBeforeTheEndOf(Enrollment enrollment)
+            => (enrollment.ExcludedAt is null || (!Pending && Start < enrollment.ExcludedAt))
+               && (enrollment.LeftAt is null || (!Pending && Start <= enrollment.LeftAt))
+               && (enrollment.CanceledAt is null || (!Pending && Start < enrollment.CanceledAt));
 
         private PersonalCalendarEntryDto Entry(Enrollment? enrollment, DeliveryChoice? guestSeat = null)
         {

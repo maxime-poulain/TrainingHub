@@ -1024,7 +1024,8 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
 
     /// <summary>
     /// AC-ENR-61, AC-ATT-18. A member asks to make up a class they missed, the trainer proposes one of another
-    /// session, and the member comes to it: their own absence stays, counted as made up once.
+    /// session, and the member comes to it: their own absence stays, counted as made up once. The class stays
+    /// in their commitments and in the calendar file once that session is completed (CAL-12, CAL-13).
     /// </summary>
     [Fact]
     public async Task AMissedClass_IsMadeUpInAnotherSession()
@@ -1087,6 +1088,18 @@ public abstract class AttendanceTest<TFactory>(TFactory factory) : IntegrationTe
         summary.GetProperty("absent").GetInt32().Should().Be(1);
         summary.GetProperty("madeUp").GetInt32().Should().Be(1);
         await ShouldBeRefusedWithAsync(await member.PostAsJsonAsync("/MakeUp", request), HttpStatusCode.Conflict, "MakeUp.AlreadyMadeUp");
+
+        Factory.Clock.Advance(TimeSpan.FromDays(7));
+        var lastSheet = Sheet(hostId, welcomed.GetProperty("occurrences")[1].GetProperty("id").GetGuid());
+        (await trainer.PutAsync(lastSheet, content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await trainer.PostAsync($"{lastSheet}/close", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await ShouldBecomeCompletedAsync(trainer, hostId);
+        (await member.GetFromJsonAsync<JsonElement>("/PersonalCalendar")).GetProperty("items").EnumerateArray()
+            .Where(item => item.GetProperty("isMakeUp").GetBoolean()).Select(item => item.GetProperty("trainingOccurrenceId").GetGuid())
+            .Should().Equal(host.TrainingOccurrenceId);
+        Unfolded(await member.GetStringAsync("/PersonalCalendar/export"))
+            .SkipWhile(line => line != $"UID:{host.TrainingOccurrenceId}-participant@traininghub").TakeWhile(line => line != "END:VEVENT")
+            .Should().Contain("STATUS:CONFIRMED");
     }
 
     // Another session of the same training, tomorrow and a week later, with one participant of its own so that
